@@ -9,6 +9,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
     public sealed class UnityCanvasGroupFadeTransitionVisual :
         UnityTransitionVisual
     {
+        private const float MaximumFrameStepSeconds = 1f / 30f;
+
         private const float CoveredThreshold = 0.999f;
 
         [SerializeField]
@@ -103,7 +105,12 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 while (elapsed < duration)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    elapsed += Time.unscaledDeltaTime;
+                    // Cap one frame's step so a hitch just before the fade (scene
+                    // activation, unloading unused assets) cannot consume the
+                    // whole duration and turn the fade into a cut.
+                    elapsed += Mathf.Min(
+                        Time.unscaledDeltaTime,
+                        MaximumFrameStepSeconds);
 
                     float progress =
                         Mathf.Clamp01(elapsed / duration);

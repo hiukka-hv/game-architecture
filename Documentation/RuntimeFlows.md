@@ -39,11 +39,12 @@ Update this document when a flow gains or loses a participant, or a gap closes.
   Unity unloads unused assets. Since 2026-11-29 the navigator does that in its
   covered cleanup stage (X1, partly closed).
 - `Default Local Group` packs UI click audio, menu popups, gameplay popups and
-  gameplay content into one bundle. Any loaded item keeps the whole bundle open,
-  and the click sound is loaded and released on every press when nothing else
-  holds the bundle (X2).
-- Rebuildable caches: GameObject pools and the Resource unloader react to
-  `LowMemory`; UINavigation `KeepAlive` targets and Audio do not yet (X3).
+  gameplay content into one bundle. Any loaded item keeps the whole bundle open
+  (X2). UI feedback sounds stay resident for the Persistent scene's lifetime
+  through the Audio SFX bank, so a press no longer loads or releases them.
+- Rebuildable caches: GameObject pools, the Resource unloader and inactive
+  UINavigation `KeepAlive` targets react to `LowMemory`. Resident UI sounds are
+  kept on purpose (small, and needed on every press).
 
 ## Background and interruptions
 
@@ -52,8 +53,7 @@ Update this document when a flow gains or loses a participant, or a gap closes.
   points and does not rely on pause callbacks.
 - Resume: Network refreshes connectivity. Remote Config is fetched only at
   startup; there is no in-session staleness refresh (X6).
-- Full-screen ads pause game time and input but not audio, so game audio plays
-  over the ad (X4).
+- Full-screen ads pause game time, input and game audio until the ad closes.
 
 ## Connectivity and recovery
 
@@ -64,19 +64,20 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 
 ## Input
 
-- No Android back (Escape or Cancel action) handling is wired to UINavigation or
-  routes (X8).
+- Android back (Escape, gamepad East) in Menu closes the top popup; on the root
+  Menu screen it moves the app to the background. Gameplay keeps its
+  `ReturnToMenu` action on the same keys.
 
 ## Gaps
 
 | ID | Gap | Planned batch |
 | --- | --- | --- |
 | X1 | Exited-route assets stay while the shared Scenes bundle is open | 5 (unload at route exit, done); 8 (split the Scenes group per scene plus a shared dependency group) |
-| X2 | Default Local Group mixes lifetimes; UI click audio churns | 8 (groups by lifetime); 6 (resident UI audio bank) |
-| X3 | UINavigation `KeepAlive` cache and Audio ignore `LowMemory` | 6 |
-| X4 | Game audio continues under full-screen ads | 6 (audio suspension API); 7 (ad guard acquires it) |
+| X2 | Default Local Group mixes lifetimes | 8 (groups by lifetime); UI audio churn closed in 6 |
+| X3 | UINavigation `KeepAlive` cache ignored `LowMemory` | Closed in 6 |
+| X4 | Game audio continued under full-screen ads | Closed in 6 |
 | X5 | Settings debounce not flushed on background | 8 |
 | X6 | No in-session Remote Config refresh policy | 7 (decision) |
 | X7 | Advertising not re-initialized after an offline start | 7 |
-| X8 | No Android back handling | 6 |
+| X8 | No Android back handling | Closed in 6 (Menu); Gameplay uses `ReturnToMenu` |
 | X9 | Route reveal and leave hooks missing | Startup Hardening Plan P4.3 |

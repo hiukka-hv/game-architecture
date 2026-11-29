@@ -115,6 +115,7 @@ Unity Architect Bootstrap.
 
 The module has no `Update` or idle per-frame work. During an animation it writes
 one clamped alpha and yields once per frame without creating a separate tween
-object. This design target still requires device validation: profile transition
+object. Each frame advances the fade by at most 1/30 s, so a long frame (for
+example a scene activation spike) slows the fade instead of skipping it. This design target still requires device validation: profile transition
 frames together with scene activation, canvas rebuilds, asset upload, managed
 allocations, and worst-frame time in a Development Build.

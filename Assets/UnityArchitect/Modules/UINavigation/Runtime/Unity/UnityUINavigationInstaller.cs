@@ -130,7 +130,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                             : null,
                         hasCatalogs
                             ? provider.GetRequiredService<IResourceService>()
-                            : null);
+                            : null,
+                        provider.GetService<
+                            UnityArchitect.Platforms.Unity.Lifecycle.IUnityLifecycle>());
                 });
 
             services.AddSingleton<IUINavigationTargetProvider>(

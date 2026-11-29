@@ -32,6 +32,10 @@ namespace Game.Menu
         [SerializeField, InputActionId(nameof(inputMapId))]
         private string startActionId = "Start";
 
+        [Tooltip("System back (Android back, Escape): closes the top popup, then leaves the app from the root Menu.")]
+        [SerializeField, InputActionId(nameof(inputMapId))]
+        private string backActionId = "Back";
+
         protected override IPresenter CreatePresenter(
             IServiceProvider serviceProvider)
         {
@@ -57,7 +61,8 @@ namespace Game.Menu
                 inputMapId,
                 startActionId,
                 settingsPopupRoute,
-                shopPopupRoute);
+                shopPopupRoute,
+                backActionId);
         }
     }
 }

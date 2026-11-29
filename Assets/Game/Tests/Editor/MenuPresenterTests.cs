@@ -191,6 +191,80 @@ namespace Game.Tests
             return route;
         }
 
+        [Test]
+        public async Task Back_WhenPopupIsOpen_DismissesItAndStaysInApp()
+        {
+            RecordingPopupService popups = new RecordingPopupService { Depth = 1 };
+            RecordingInputService input = new RecordingInputService();
+            int backgroundRequests = 0;
+            MenuPresenter presenter = CreateWithBack(popups, input, () => backgroundRequests++);
+
+            presenter.Initialize();
+            presenter.Activate();
+            input.Back.Perform();
+            await WaitUntilAsync(() => popups.DismissCount == 1);
+
+            Assert.That(popups.DismissCount, Is.EqualTo(1));
+            Assert.That(backgroundRequests, Is.Zero);
+            presenter.Dispose();
+        }
+
+        [Test]
+        public async Task Back_OnRootMenu_MovesAppToBackground()
+        {
+            RecordingPopupService popups = new RecordingPopupService();
+            RecordingInputService input = new RecordingInputService();
+            int backgroundRequests = 0;
+            MenuPresenter presenter = CreateWithBack(popups, input, () => backgroundRequests++);
+
+            presenter.Initialize();
+            presenter.Activate();
+            input.Back.Perform();
+            await WaitUntilAsync(() => backgroundRequests == 1);
+
+            Assert.That(backgroundRequests, Is.EqualTo(1));
+            Assert.That(popups.DismissCount, Is.Zero);
+            presenter.Dispose();
+        }
+
+        [Test]
+        public void Back_AfterDeactivate_DoesNothing()
+        {
+            RecordingPopupService popups = new RecordingPopupService();
+            RecordingInputService input = new RecordingInputService();
+            int backgroundRequests = 0;
+            MenuPresenter presenter = CreateWithBack(popups, input, () => backgroundRequests++);
+
+            presenter.Initialize();
+            presenter.Activate();
+            presenter.Deactivate();
+            input.Back.Perform();
+
+            Assert.That(backgroundRequests, Is.Zero);
+            Assert.That(popups.DismissCount, Is.Zero);
+            presenter.Dispose();
+        }
+
+        private static MenuPresenter CreateWithBack(
+            RecordingPopupService popups,
+            RecordingInputService input,
+            Action moveToBackground)
+        {
+            return new MenuPresenter(
+                new RecordingMenuView(),
+                popups,
+                new RecordingRouteNavigator(),
+                input,
+                new RecordingLogService(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
+                "settings",
+                "shop",
+                "Back",
+                moveToBackground);
+        }
+
         private sealed class RecordingMenuView : IMenuView
         {
             public event Action StartRequested
@@ -272,6 +346,8 @@ namespace Game.Tests
             private readonly RecordingInputMap _map =
                 new RecordingInputMap();
 
+            public RecordingInputAction Back => _map.BackAction;
+
             public IReadOnlyList<IInputMap> Maps => new[] { _map };
 
             public bool IsSuspended => false;
@@ -324,24 +400,28 @@ namespace Game.Tests
 
         private sealed class RecordingInputMap : IInputMap
         {
-            private readonly RecordingInputAction _action =
-                new RecordingInputAction();
+            public readonly RecordingInputAction StartAction =
+                new RecordingInputAction("Start");
+            public readonly RecordingInputAction BackAction =
+                new RecordingInputAction("Back");
 
             public string Id => "Menu";
             public bool IsEnabled { get; private set; }
-            public IReadOnlyList<IInputAction> Actions => new[] { _action };
+            public IReadOnlyList<IInputAction> Actions => new[] { StartAction, BackAction };
 
             public void Enable() => IsEnabled = true;
             public void Disable() => IsEnabled = false;
 
             public bool ContainsAction(string actionId) =>
-                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+                actionId == StartAction.Id || actionId == BackAction.Id;
 
             public bool TryGetAction(
                 string actionId,
                 out IInputAction action)
             {
-                action = ContainsAction(actionId) ? _action : null;
+                action = actionId == StartAction.Id
+                    ? StartAction
+                    : actionId == BackAction.Id ? BackAction : null;
                 return action != null;
             }
 
@@ -372,7 +452,16 @@ namespace Game.Tests
 
         private sealed class RecordingInputAction : IInputAction
         {
-            public string Id => "Start";
+            private Action _performed;
+
+            public RecordingInputAction(string id)
+            {
+                Id = id;
+            }
+
+            public string Id { get; }
+
+            public void Perform() => _performed?.Invoke();
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
 
@@ -384,8 +473,8 @@ namespace Game.Tests
 
             public event Action Performed
             {
-                add { }
-                remove { }
+                add => _performed += value;
+                remove => _performed -= value;
             }
 
             public event Action Canceled
@@ -432,7 +521,8 @@ namespace Game.Tests
             public UINavigationRequest LastRequest { get; private set; }
             public bool WasCanceled { get; private set; }
             public string CurrentRoute => string.Empty;
-            public int Depth => 0;
+            public int Depth { get; set; }
+            public int DismissCount { get; private set; }
             public int QueuedCount => 0;
             public bool IsNavigating => false;
 
@@ -460,7 +550,10 @@ namespace Game.Tests
             public Task<bool> DismissAsync(
                 CancellationToken cancellationToken = default)
             {
-                return Task.FromResult(false);
+                DismissCount++;
+                bool dismissed = Depth > 0;
+                Depth = Math.Max(0, Depth - 1);
+                return Task.FromResult(dismissed);
             }
 
             public Task DismissAllAsync(

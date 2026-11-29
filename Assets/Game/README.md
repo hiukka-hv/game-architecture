@@ -619,6 +619,15 @@ game-owned sensory adapter.
 `Configs/Services/Presentation/UiSensoryFeedbackProfile.asset` maps semantic
 cues to catalog-selected Addressable audio and optional haptics. The current
 Confirm cue uses `audio/ui/click`; the clip is project content under `Audio/UI`.
+Click haptics are off in the shipped profile: Android's pattern fallback is a
+vibration pulse, which feels heavy on every press. Enable a binding's haptics
+only for cues that warrant it. Every profile sound is preloaded while the
+startup loading screen is visible and stays resident for the Persistent scene,
+so a press does not load or release its clip.
+
+The Menu presenter maps the Menu input `Back` action (Android back, Escape,
+gamepad East): it closes the top popup, and on the root Menu screen it moves
+the app to the background, as Android expects.
 Place `UGuiButtonSensoryFeedback` below the owning `UnityUIScope`; generated UI
 Navigation popups create and drive that root scope automatically.
 

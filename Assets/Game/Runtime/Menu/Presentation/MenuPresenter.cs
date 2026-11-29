@@ -16,6 +16,8 @@ namespace Game.Menu
         private readonly ApplicationRoute _startRoute;
         private readonly IInputService _input;
         private readonly IInputAction _startAction;
+        private readonly IInputAction _backAction;
+        private readonly Action _moveToBackground;
         private readonly ILogService _logging;
         private readonly UINavigationRequest _settingsRequest;
         private readonly UINavigationRequest _shopRequest;
@@ -37,9 +39,12 @@ namespace Game.Menu
             string inputMapId,
             string startActionId,
             string settingsPopupRoute,
-            string shopPopupRoute)
+            string shopPopupRoute,
+            string backActionId = null,
+            Action moveToBackground = null)
             : base(view)
         {
+            _moveToBackground = moveToBackground ?? AndroidTaskBackground.Move;
             _popupService = popupService
                 ?? throw new ArgumentNullException(nameof(popupService));
             _routeNavigator = routeNavigator
@@ -62,6 +67,9 @@ namespace Game.Menu
             _startAction = _input
                 .GetMap(_inputMapId)
                 .GetAction(startActionId);
+            _backAction = string.IsNullOrWhiteSpace(backActionId)
+                ? null
+                : _input.GetMap(_inputMapId).GetAction(backActionId);
         }
 
         protected override void OnInitialize()
@@ -80,6 +88,11 @@ namespace Game.Menu
             View.SettingsRequested += OnSettingsRequested;
             View.ShopRequested += OnShopRequested;
             _startAction.Performed += OnStartRequested;
+            if (_backAction != null)
+            {
+                _backAction.Performed += OnBackRequested;
+            }
+
             _inputMapHandle = _input.AcquireMap(_inputMapId);
         }
 
@@ -89,6 +102,11 @@ namespace Game.Menu
             View.SettingsRequested -= OnSettingsRequested;
             View.ShopRequested -= OnShopRequested;
             _startAction.Performed -= OnStartRequested;
+            if (_backAction != null)
+            {
+                _backAction.Performed -= OnBackRequested;
+            }
+
             ReleaseInputMap();
             View.SetStartBusy(false);
         }
@@ -99,6 +117,11 @@ namespace Game.Menu
             View.SettingsRequested -= OnSettingsRequested;
             View.ShopRequested -= OnShopRequested;
             _startAction.Performed -= OnStartRequested;
+            if (_backAction != null)
+            {
+                _backAction.Performed -= OnBackRequested;
+            }
+
             ReleaseInputMap();
             _lifetimeSource.Cancel();
             _lifetimeSource.Dispose();
@@ -106,6 +129,39 @@ namespace Game.Menu
             View.SetStartBusy(false);
             View.SetSettingsBusy(false);
             View.SetShopBusy(false);
+        }
+
+        // System back (Android back, Escape, gamepad East): close the top popup
+        // first; on the root Menu screen leave the app as Android expects.
+        private async void OnBackRequested()
+        {
+            if (_popupService.IsNavigating ||
+                !_interactionGate.TryEnter(out IDisposable lease))
+            {
+                return;
+            }
+
+            using (lease)
+            {
+                try
+                {
+                    if (_popupService.Depth > 0)
+                    {
+                        await _popupService.DismissAsync(_lifetimeSource.Token);
+                        return;
+                    }
+
+                    _moveToBackground();
+                }
+                catch (OperationCanceledException)
+                    when (_lifetimeSource.IsCancellationRequested)
+                {
+                }
+                catch (Exception exception)
+                {
+                    _logging.Warning("Back navigation failed.", exception);
+                }
+            }
         }
 
         private async void OnStartRequested()

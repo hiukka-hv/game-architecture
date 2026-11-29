@@ -7,6 +7,7 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Haptics;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
 
 namespace Game.Persistent
@@ -49,6 +50,11 @@ namespace Game.Persistent
             services.AddSingleton<IUiSensoryFeedbackService>(
                 provider => provider.GetRequiredService<
                     GameUiSensoryFeedbackService>());
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider => new UiSensoryFeedbackAudioPreloader(
+                    uiSensoryFeedbackProfile,
+                    provider.GetService<IAudioSfxBank>(),
+                    provider.GetRequiredService<ILogService>()));
         }
     }
 }

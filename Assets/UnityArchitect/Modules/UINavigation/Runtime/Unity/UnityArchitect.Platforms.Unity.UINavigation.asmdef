@@ -6,6 +6,7 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Systems.Resource",
     "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Scene",

@@ -173,6 +173,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 _disposed = true;
             }
 
+            DetachLowMemory();
+
             try
             {
                 _shutdownSource.Cancel();

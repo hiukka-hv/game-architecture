@@ -236,6 +236,10 @@ the destination scene scope exists and while Loading still owns the screen.
 KeepAlive instances and preload handles never survive disposal of that scene
 scope.
 
+When `IUnityLifecycle` is registered, the target provider also releases inactive
+`KeepAlive` and warmed instances on `LowMemory`. Active screens and popups are
+never touched; a released target is loaded again the next time it opens.
+
 ## Lifecycle and failure behavior
 
 Operations are serialized to prevent double-click and competing animation

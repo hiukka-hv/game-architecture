@@ -15,5 +15,5 @@ MonoBehaviour:
   bindings:
   - cue: 2
     audioAddress: audio/ui/click
-    playHaptics: 1
+    playHaptics: 0
     hapticPattern: 1

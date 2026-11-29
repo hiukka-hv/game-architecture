@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
@@ -31,7 +32,8 @@ namespace Game.Persistent
                         provider.GetRequiredService<
                             IMainThreadDispatcher>(),
                         provider.GetRequiredService<IGameClock>(),
-                        provider.GetService<IInputService>()));
+                        provider.GetService<IInputService>(),
+                        provider.GetService<IAudioSuspension>()));
 
             module.ConfigureServices(services);
         }

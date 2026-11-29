@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-28T20:16:01.6641190Z"
-project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
+last_verified_at: "2026-11-28T20:40:31.7049750Z"
+project_fingerprint: "467d7b5695040772cd46e6ea6f89d6985067d235427177c5c4e299bb51f32756"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -47,6 +47,7 @@ Internal assembly references outside this owner:
 
 - `UnityArchitect.Core`
 - `UnityArchitect.Platforms.Unity.EditorUi`
+- `UnityArchitect.Platforms.Unity.Lifecycle`
 - `UnityArchitect.Platforms.Unity.Presentation`
 - `UnityArchitect.Platforms.Unity.Resource`
 - `UnityArchitect.Platforms.Unity.Scene`
@@ -64,7 +65,7 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.ui-navigation` | `0.1.0-beta.18` | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. | com.unity.addressables, com.unity.ugui, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.presentation, com.unityarchitect.resource, com.unityarchitect.scene |
+| `com.unityarchitect.ui-navigation` | `0.1.0-beta.18` | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. | com.unity.addressables, com.unity.ugui, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.lifecycle, com.unityarchitect.presentation, com.unityarchitect.resource, com.unityarchitect.scene |
 
 ## Validation and lifecycle review boundary
 

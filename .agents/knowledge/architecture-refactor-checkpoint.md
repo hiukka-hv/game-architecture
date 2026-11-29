@@ -48,7 +48,7 @@ record the change here.
 | 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) plus Core and GameFlow Editor tooling | done 2026-11-28 |
 | 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | done 2026-11-28 |
 | 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | done 2026-11-29 |
-| 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | pending |
+| 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | implemented 2026-11-29, awaiting commit approval |
 | 7 | Application flow and services: Scene, Network, Privacy, Analytics, Advertising, IAP, Authentication, LocalNotifications, Optimization | pending |
 | 8 | Game (`Assets/Game`), excluding gameplay test content (`Features/Gameplay`) | pending |
 
@@ -96,8 +96,23 @@ record the change here.
   boundary audit valid; Packaging tests 83/83. Observation: two gameplay
   play-mode tests fail only inside a full 2,731-test run and pass alone
   (out of scope; do not use `Game.Tests` as a filter, it selects everything).
-- **First incomplete step:** Batch 6 (presentation modules) review, which must
-  close X2 (UI audio bank), X3, X4 (audio suspension API) and X8.
+- **Batch 6 implemented (uncommitted):** X2 `IAudioSfxBank` resident clips,
+  `PlaySfxAsync` borrows them; Game preloads UI feedback sounds for the
+  Persistent scene. X3 UINavigation provider releases inactive `KeepAlive` and
+  warmed targets on `LowMemory` (resident UI audio kept on purpose). X4
+  `IAudioSuspension` (counted `AudioListener.pause`), held by the full-screen ad
+  guard. X8 Menu input `Back` (Escape, gamepad East): dismiss top popup, else
+  Android `moveTaskToBack`. T6 fade frame step capped at 1/30 s. H1(b) click
+  haptics off in the Game profile; H1(a) native short haptics deferred.
+  Verification: compile 0 warnings; Menu and Presentation 20/20; UINavigation,
+  Audio, Transition 54/54; Game Bootstrap, Flow, ApplicationRouting and rewarded
+  ad 117/117; governance ok; docs current; catalog valid; boundary audit valid;
+  Packaging 83/83. Not unit-tested: Audio backend and UINavigation provider
+  low-memory paths (need AudioListener and Addressables fixtures). Pre-existing:
+  the authoring validator rejects the dotted partial file names in UINavigation
+  (`*.Ownership.cs` and siblings).
+- **First incomplete step:** commit Batch 6, then Batch 7 (services): X6, X7,
+  Privacy network timeout.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).

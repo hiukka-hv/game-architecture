@@ -12,6 +12,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
 {
     internal sealed class UnityAudioBackend :
         IAudioBackend,
+        IAudioSfxBank,
+        IAudioSuspension,
         IDisposable
     {
         private readonly IMainThreadDispatcher _dispatcher;
@@ -29,6 +31,83 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private bool _sfxMuted;
         private volatile bool _disposed;
         private bool _cleanedUp;
+        private int _suspensionCount;
+
+        public bool IsSuspended => Volatile.Read(ref _suspensionCount) > 0;
+
+        public Task PreloadSfxAsync(
+            string key,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            return _sfxPlayer.PreloadAsync(key, cancellationToken);
+        }
+
+        public void ReleasePreloadedSfx(string key)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _sfxPlayer.ReleasePreloaded(key);
+        }
+
+        /// <remarks>Pauses every AudioSource through AudioListener.pause; main thread only.</remarks>
+        public IDisposable AcquireSuspension()
+        {
+            ThrowIfDisposed();
+
+            if (!_dispatcher.IsMainThread)
+            {
+                throw new InvalidOperationException(
+                    "Audio suspension must be acquired on the Unity main thread.");
+            }
+
+            if (Interlocked.Increment(ref _suspensionCount) == 1)
+            {
+                AudioListener.pause = true;
+            }
+
+            return new SuspensionHandle(this);
+        }
+
+        private void ReleaseSuspension()
+        {
+            if (Interlocked.Decrement(ref _suspensionCount) != 0)
+            {
+                return;
+            }
+
+            if (_dispatcher.IsMainThread)
+            {
+                AudioListener.pause = false;
+                return;
+            }
+
+            _dispatcher.Post(() =>
+            {
+                if (Volatile.Read(ref _suspensionCount) == 0)
+                {
+                    AudioListener.pause = false;
+                }
+            });
+        }
+
+        private sealed class SuspensionHandle : IDisposable
+        {
+            private UnityAudioBackend _owner;
+
+            public SuspensionHandle(UnityAudioBackend owner)
+            {
+                _owner = owner;
+            }
+
+            public void Dispose()
+            {
+                Interlocked.Exchange(ref _owner, null)?.ReleaseSuspension();
+            }
+        }
 
         public UnityAudioBackend(
             UnityAudioHost host,
@@ -357,6 +436,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             _cleanedUp = true;
             _lifecycle.Updated -= OnUpdated;
+
+            // Never leave the whole application silent after audio shuts down.
+            if (Interlocked.Exchange(ref _suspensionCount, 0) > 0)
+            {
+                AudioListener.pause = false;
+            }
 
             List<Exception> exceptions = null;
 

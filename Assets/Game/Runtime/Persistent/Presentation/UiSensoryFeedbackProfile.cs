@@ -51,6 +51,27 @@ namespace Game.Persistent
             return false;
         }
 
+        /// <summary>Distinct non-empty audio addresses used by the bindings.</summary>
+        public IReadOnlyList<string> GetAudioAddresses()
+        {
+            List<string> addresses = new List<string>();
+            if (bindings == null)
+            {
+                return addresses;
+            }
+
+            for (int index = 0; index < bindings.Count; index++)
+            {
+                string address = bindings[index]?.AudioAddress;
+                if (!string.IsNullOrWhiteSpace(address) && !addresses.Contains(address))
+                {
+                    addresses.Add(address);
+                }
+            }
+
+            return addresses;
+        }
+
         public void Validate()
         {
             if (bindings == null)

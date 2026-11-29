@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T20:16:01.6641190Z"
-project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
+last_verified_at: "2026-11-28T20:40:31.7049750Z"
+project_fingerprint: "467d7b5695040772cd46e6ea6f89d6985067d235427177c5c4e299bb51f32756"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -19,10 +19,10 @@ source_scope:
 | `UnityArchitect.Core` | Core | Runtime | 30 | 0 |
 | `UnityArchitect.Core.AgentInstructions.Editor` | Core | Editor | 1 | 4 |
 | `UnityArchitect.Core.Tests` | Not in public API scope | Editor | 8 | 6 |
-| `UnityArchitect.Game` | ApplicationShell | Runtime | 268 | 61 |
+| `UnityArchitect.Game` | ApplicationShell | Runtime | 270 | 61 |
 | `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 32 | 30 |
 | `UnityArchitect.Game.Mobile` | ApplicationShell | Runtime | 3 | 9 |
-| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 103 | 63 |
+| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 104 | 63 |
 | `UnityArchitect.GameFlow` | GameFlow | Runtime | 15 | 7 |
 | `UnityArchitect.GameFlow.Editor` | GameFlow | Editor | 4 | 6 |
 | `UnityArchitect.GameFlow.Tests` | Not in public API scope | Editor | 10 | 11 |
@@ -119,7 +119,7 @@ source_scope:
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization` | Presentation | Runtime | 3 | 7 |
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor` | Presentation | Editor | 6 | 10 |
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests` | Not in public API scope | Editor | 4 | 14 |
-| `UnityArchitect.Platforms.Unity.UINavigation` | UINavigation | Runtime | 18 | 10 |
+| `UnityArchitect.Platforms.Unity.UINavigation` | UINavigation | Runtime | 18 | 11 |
 | `UnityArchitect.Platforms.Unity.UINavigation.Editor` | UINavigation | Editor | 19 | 10 |
 | `UnityArchitect.Platforms.Unity.UINavigation.Tests` | Not in public API scope | Editor | 6 | 16 |
 | `UnityArchitect.RemoteConfig.Firebase.Tests` | Not in public API scope | Editor | 1 | 7 |
@@ -128,7 +128,7 @@ source_scope:
 | `UnityArchitect.Systems.Advertising.Tests` | Not in public API scope | Editor | 10 | 8 |
 | `UnityArchitect.Systems.Analytics` | Analytics | Runtime | 18 | 1 |
 | `UnityArchitect.Systems.Analytics.Tests` | Not in public API scope | Editor | 6 | 9 |
-| `UnityArchitect.Systems.Audio` | Audio | Runtime | 8 | 1 |
+| `UnityArchitect.Systems.Audio` | Audio | Runtime | 10 | 1 |
 | `UnityArchitect.Systems.Authentication` | Authentication | Runtime | 7 | 0 |
 | `UnityArchitect.Systems.Haptics` | Haptics | Runtime | 6 | 1 |
 | `UnityArchitect.Systems.IAP` | IAP | Runtime | 15 | 1 |

@@ -5,8 +5,8 @@ document_type: "adoption"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T20:16:01.6641190Z"
-project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
+last_verified_at: "2026-11-28T20:40:31.7049750Z"
+project_fingerprint: "467d7b5695040772cd46e6ea6f89d6985067d235427177c5c4e299bb51f32756"
 source_scope:
   - "Tools/UnityArchitect.Packaging/packages/core.json"
   - "Tools/UnityArchitect.Packaging/README.md"
@@ -57,7 +57,7 @@ Use one explicit extension semantic: `Configure`, `Replace`, ordered `Add`, or `
 | `com.unityarchitect.threading` | `0.1.0-beta.2` | Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects. | com.unityarchitect.core, com.unityarchitect.logging |
 | `com.unityarchitect.time` | `0.1.0-beta.1` | Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects. | com.unityarchitect.core, com.unityarchitect.lifecycle |
 | `com.unityarchitect.transition` | `0.1.0-beta.6` | Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup. | com.unity.ugui, com.unityarchitect.core, com.unityarchitect.editor-ui |
-| `com.unityarchitect.ui-navigation` | `0.1.0-beta.18` | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. | com.unity.addressables, com.unity.ugui, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.presentation, com.unityarchitect.resource, com.unityarchitect.scene |
+| `com.unityarchitect.ui-navigation` | `0.1.0-beta.18` | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. | com.unity.addressables, com.unity.ugui, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.lifecycle, com.unityarchitect.presentation, com.unityarchitect.resource, com.unityarchitect.scene |
 
 
 ## Adoption review

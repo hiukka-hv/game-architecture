@@ -59,9 +59,25 @@ destruction stay out of normal playback when the pool is sized correctly.
 
 `PlayMusicAsync`, `StopMusicAsync`, and `PlaySfxAsync` still allocate operation
 state because they load resources and expose `Task` completion. Do not describe
-individual audio requests as zero-allocation. A later hot-path audio-bank API
-may preload clips and provide synchronous fire-and-forget playback when real
-game content proves that workflow is needed.
+individual audio requests as zero-allocation.
+
+## Resident SFX bank
+
+`IAudioSfxBank` keeps a clip loaded until it is released, so frequent sounds
+such as UI clicks do not load and release their clip (and possibly its bundle)
+on every press. `PlaySfxAsync` borrows a resident clip when one exists and
+otherwise loads on demand. The owner that preloads a key releases it; the Game
+does this for UI feedback sounds for the Persistent scene's lifetime. Resident
+clips are intentionally kept on `LowMemory`: they are small, and dropping them
+would bring back the per-press load the bank exists to avoid.
+
+## Suspension
+
+`IAudioSuspension.AcquireSuspension()` pauses all game audio through
+`AudioListener.pause` until the last handle is disposed. Handles are counted, so
+overlapping owners are safe. The Game's full-screen ad guard holds one while an
+interstitial or rewarded ad owns the screen. Acquire and release on the main
+thread.
 
 ## Cancellation and shutdown
 

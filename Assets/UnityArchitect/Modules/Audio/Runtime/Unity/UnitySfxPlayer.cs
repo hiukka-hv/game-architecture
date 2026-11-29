@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private readonly Func<AudioChannel, float, float> _effectiveVolume;
         private readonly UnityAudioSourcePool _sourcePool;
         private readonly List<SfxPlayback> _playbacks;
+        private readonly Dictionary<string, IResourceHandle<AudioClip>> _resident =
+            new Dictionary<string, IResourceHandle<AudioClip>>(StringComparer.Ordinal);
         private bool _disposed;
 
         public UnitySfxPlayer(
@@ -49,8 +51,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 throw new ArgumentNullException(nameof(options));
             }
 
+            // A resident clip is borrowed: playback releases nothing, so the clip
+            // and its bundle stay loaded between plays.
             IResourceHandle<AudioClip> handle =
-                await _resources.LoadAsync<AudioClip>(
+                await TryBorrowResidentAsync(key, cancellationToken)
+                ?? await _resources.LoadAsync<AudioClip>(
                     key,
                     cancellationToken);
 
@@ -123,6 +128,80 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     },
                     CancellationToken.None);
             }
+        }
+
+        public async Task PreloadAsync(
+            string key,
+            CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+            ValidateKey(key);
+
+            bool alreadyResident = await _dispatcher.InvokeAsync(
+                () => _resident.ContainsKey(key),
+                cancellationToken);
+            if (alreadyResident)
+            {
+                return;
+            }
+
+            IResourceHandle<AudioClip> handle =
+                await _resources.LoadAsync<AudioClip>(key, cancellationToken);
+            bool kept = false;
+
+            try
+            {
+                await _dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        if (_disposed || _resident.ContainsKey(key))
+                        {
+                            return;
+                        }
+
+                        if (handle.Value == null)
+                        {
+                            throw new InvalidOperationException(
+                                $"Audio resource '{key}' returned a null clip.");
+                        }
+
+                        _resident.Add(key, handle);
+                        kept = true;
+                    },
+                    cancellationToken);
+            }
+            finally
+            {
+                if (!kept)
+                {
+                    handle.Release();
+                }
+            }
+        }
+
+        public void ReleasePreloaded(string key)
+        {
+            ValidateKey(key);
+            _dispatcher.Post(
+                () =>
+                {
+                    if (_resident.TryGetValue(key, out IResourceHandle<AudioClip> handle))
+                    {
+                        _resident.Remove(key);
+                        handle.Release();
+                    }
+                });
+        }
+
+        private Task<IResourceHandle<AudioClip>> TryBorrowResidentAsync(
+            string key,
+            CancellationToken cancellationToken)
+        {
+            return _dispatcher.InvokeAsync<IResourceHandle<AudioClip>>(
+                () => _resident.TryGetValue(key, out IResourceHandle<AudioClip> handle)
+                    ? new BorrowedClipHandle(handle)
+                    : null,
+                cancellationToken);
         }
 
         public void Tick()
@@ -208,6 +287,20 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
 
             _playbacks.Clear();
+
+            foreach (IResourceHandle<AudioClip> handle in _resident.Values)
+            {
+                try
+                {
+                    handle.Release();
+                }
+                catch (Exception exception)
+                {
+                    AddException(ref exceptions, exception);
+                }
+            }
+
+            _resident.Clear();
 
             try
             {
@@ -396,6 +489,38 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 {
                     throw releaseException;
                 }
+            }
+        }
+
+        // Lends a resident clip to one playback; releasing it releases nothing.
+        private sealed class BorrowedClipHandle : IResourceHandle<AudioClip>
+        {
+            private readonly IResourceHandle<AudioClip> _resident;
+            private int _released;
+
+            public BorrowedClipHandle(IResourceHandle<AudioClip> resident)
+            {
+                _resident = resident;
+            }
+
+            public string Key => _resident.Key;
+
+            public Type ResourceType => _resident.ResourceType;
+
+            public bool IsReleased => Volatile.Read(ref _released) != 0;
+
+            public AudioClip Value => IsReleased ? null : _resident.Value;
+
+            object IResourceHandle.Value => Value;
+
+            public void Release()
+            {
+                Interlocked.Exchange(ref _released, 1);
+            }
+
+            public void Dispose()
+            {
+                Release();
             }
         }
     }

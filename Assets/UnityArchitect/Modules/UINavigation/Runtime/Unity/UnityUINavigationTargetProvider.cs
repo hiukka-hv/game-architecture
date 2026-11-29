@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.UINavigation;
@@ -54,7 +55,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             int popupBaseSortingOrder,
             Transform popupRoot,
             IUnityResourceService instanceResources,
-            IResourceService assetResources)
+            IResourceService assetResources,
+            IUnityLifecycle lifecycle = null)
         {
             _serviceProvider = serviceProvider
                 ?? throw new ArgumentNullException(nameof(serviceProvider));
@@ -97,6 +99,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 ValidateRootCoverage();
                 Validate(initialScreenRoute, UINavigationLayer.Screen);
+                AttachLowMemory(lifecycle);
             }
             catch
             {
@@ -524,5 +527,51 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
+        private IUnityLifecycle _lifecycle;
+
+        // KeepAlive popups and warmed instances that are not on screen are a
+        // rebuildable cache: on the low-memory warning they are released and the
+        // next open loads them again (Application Flow §7). Targets in use and
+        // explicitly preloaded assets are kept.
+        private void AttachLowMemory(IUnityLifecycle lifecycle)
+        {
+            if (lifecycle == null)
+            {
+                return;
+            }
+
+            _lifecycle = lifecycle;
+            lifecycle.LowMemory += ReleaseInactiveCache;
+        }
+
+        private void DetachLowMemory()
+        {
+            IUnityLifecycle lifecycle = Interlocked.Exchange(ref _lifecycle, null);
+            if (lifecycle != null)
+            {
+                lifecycle.LowMemory -= ReleaseInactiveCache;
+            }
+        }
+
+        internal void ReleaseInactiveCache()
+        {
+            List<LoadedTarget> released;
+
+            lock (_stateGate)
+            {
+                if (_disposed || _inactiveCache.Count == 0)
+                {
+                    return;
+                }
+
+                released = new List<LoadedTarget>(_inactiveCache.Values);
+                _inactiveCache.Clear();
+            }
+
+            for (int index = 0; index < released.Count; index++)
+            {
+                ReleaseOrDefer(released[index]);
+            }
+        }
     }
 }

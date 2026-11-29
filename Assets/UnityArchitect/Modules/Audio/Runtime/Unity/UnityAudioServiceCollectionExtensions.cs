@@ -23,7 +23,13 @@ namespace UnityArchitect.Platforms.Unity.Audio
             host.Initialize();
 
             services.AddSingleton(host);
-            services.AddSingleton<IAudioBackend, UnityAudioBackend>();
+            services.AddSingleton<UnityAudioBackend>();
+            services.AddSingleton<IAudioBackend>(
+                provider => provider.GetRequiredService<UnityAudioBackend>());
+            services.AddSingleton<IAudioSfxBank>(
+                provider => provider.GetRequiredService<UnityAudioBackend>());
+            services.AddSingleton<IAudioSuspension>(
+                provider => provider.GetRequiredService<UnityAudioBackend>());
 
             return services;
         }

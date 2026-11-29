@@ -26,7 +26,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                     BindingFlags.Instance | BindingFlags.Public |
                     BindingFlags.NonPublic)
                 .Single(constructor =>
-                    constructor.GetParameters().Length == 8);
+                    constructor.GetParameters().Length == 9);
 
         [Test]
         public void InitialLease_EntersAndExitsResidentScope()
@@ -345,6 +345,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                         Array.Empty<UINavigationCatalog>(),
                         initialRoute,
                         100,
+                        null,
                         null,
                         null,
                         null
