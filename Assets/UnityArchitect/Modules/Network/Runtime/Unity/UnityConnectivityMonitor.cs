@@ -19,6 +19,12 @@ namespace UnityArchitect.Platforms.Unity.Network
         private readonly double _onlineCheckIntervalSeconds;
         private readonly double _offlineRetryIntervalSeconds;
 
+        // Failed probes back off exponentially from the offline retry interval
+        // up to this cap, so a captive portal or an unreachable endpoint does
+        // not cost a request every few seconds for the whole session.
+        internal const double MaximumOfflineRetrySeconds = 60d;
+        private int _failedProbes;
+
         private ConnectivitySnapshot _current;
         private Task<ConnectivitySnapshot> _activeProbe;
         private TaskCompletionSource<ConnectivitySnapshot>
@@ -187,6 +193,8 @@ namespace UnityArchitect.Platforms.Unity.Network
                 return;
             }
 
+            _failedProbes = 0;
+
             if (!_networkStatus.HasNetworkInterface)
             {
                 Publish(
@@ -223,6 +231,8 @@ namespace UnityArchitect.Platforms.Unity.Network
             {
                 return;
             }
+
+            _failedProbes = 0;
 
             if (!_networkStatus.HasNetworkInterface)
             {
@@ -412,7 +422,7 @@ namespace UnityArchitect.Platforms.Unity.Network
             }
 
             Publish(snapshot);
-            ScheduleNext(snapshot.IsOnline);
+            ScheduleAfterProbe(snapshot.IsOnline);
             completion.TrySetResult(snapshot);
         }
 
@@ -486,6 +496,36 @@ namespace UnityArchitect.Platforms.Unity.Network
             {
                 Changed?.Invoke(snapshot);
             }
+        }
+
+        private void ScheduleAfterProbe(bool isOnline)
+        {
+            if (isOnline)
+            {
+                _failedProbes = 0;
+                ScheduleNext(isOnline: true);
+                return;
+            }
+
+            _failedProbes = Math.Min(_failedProbes + 1, 16);
+            _nextCheck =
+                UnityEngine.Time.unscaledTimeAsDouble +
+                GetOfflineRetryDelaySeconds(
+                    _offlineRetryIntervalSeconds,
+                    _failedProbes);
+        }
+
+        internal static double GetOfflineRetryDelaySeconds(
+            double baseSeconds,
+            int failedProbes)
+        {
+            if (failedProbes <= 1 || baseSeconds >= MaximumOfflineRetrySeconds)
+            {
+                return baseSeconds;
+            }
+
+            double delay = baseSeconds * Math.Pow(2d, failedProbes - 1);
+            return Math.Min(delay, MaximumOfflineRetrySeconds);
         }
 
         private void ScheduleNext(bool isOnline)

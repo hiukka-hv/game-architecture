@@ -48,8 +48,8 @@ record the change here.
 | 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) plus Core and GameFlow Editor tooling | done 2026-11-28 |
 | 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | done 2026-11-28 |
 | 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | done 2026-11-29 |
-| 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | implemented 2026-11-29, awaiting commit approval |
-| 7 | Application flow and services: Scene, Network, Privacy, Analytics, Advertising, IAP, Authentication, LocalNotifications, Optimization | pending |
+| 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | done 2026-11-29 (a579af6) |
+| 7 | Application flow and services: Scene, Network, Privacy, Analytics, Advertising, IAP, Authentication, LocalNotifications, Optimization | implemented 2026-11-29, awaiting commit approval |
 | 8 | Game (`Assets/Game`), excluding gameplay test content (`Features/Gameplay`) | pending |
 
 ## Current position
@@ -111,8 +111,35 @@ record the change here.
   low-memory paths (need AudioListener and Addressables fixtures). Pre-existing:
   the authoring validator rejects the dotted partial file names in UINavigation
   (`*.Ownership.cs` and siblings).
-- **First incomplete step:** commit Batch 6, then Batch 7 (services): X6, X7,
-  Privacy network timeout.
+- **Batch 7 implemented (uncommitted), sources checked first:** AppLovin MAX
+  must initialize once (support.applovin.com); Firebase Remote Config: fetch
+  per launch, activate where values cause no dramatic change, avoid frequent
+  fetches (firebase.google.com/docs/remote-config/loading); AppLovin retry
+  guidance is exponential backoff to a cap.
+  - X7: `AdvertisingService` retry refreshes a degraded consent (providers
+    return early once initialized; MAX runtime never re-runs native init).
+    Game `AdvertisingRecoveryCoordinator` retries a Failed service on
+    reconnect or online resume, at most every 30 s.
+  - X6 (b): Game `RemoteConfigResumeRefresher` refreshes when the app resumes
+    12 h or more after the last refresh, deferred to the initial (Menu)
+    route, not navigating, online. Wall clock, because Android monotonic time
+    stops in deep sleep.
+  - N1: connectivity probe backoff 3 s doubling to a 60 s cap; resets on
+    success, interface change and resume. Network tests get internals.
+  - P1: Privacy step untimed reason `LocalOperation`; README gives the rule
+    per provider kind (network providers must be `BoundedInternally`).
+  - L1: notification provider is `IDisposable`, unsubscribes static
+    Application events, ignores a late subscribe after dispose.
+  Verification: compile 0 warnings; Advertising, Network, Notifications,
+  Privacy 159/161 (2 pre-existing Privacy drawer test failures, also failing
+  alone: `currentViewWidth` called outside OnGUI); Game coordinators 9/9,
+  Bootstrap, Flow, Routing, Menu 115/115, Analytics 17/17; governance ok;
+  docs current; catalog valid; boundary audit valid; Packaging 83/83.
+  Authoring findings left are pre-existing (dotted partials, test file name,
+  two `#if` variants in one file).
+- **First incomplete step:** commit Batch 7, then Batch 8 (Game): X1 split
+  Scenes group, X2 groups by lifetime, X5 settings flush on background, I3
+  release LogConfig, unused Initialize*GameFlowStep, Privacy drawer tests.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).

@@ -51,16 +51,21 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 - Going to background: Analytics flushes; settings changes inside the 0.5 s
   debounce are not flushed (X5). PlayerProgress commits at its own business
   points and does not rely on pause callbacks.
-- Resume: Network refreshes connectivity. Remote Config is fetched only at
-  startup; there is no in-session staleness refresh (X6).
+- Resume: Network refreshes connectivity. Remote Config refreshes when the app
+  resumes 12 hours or more after the last refresh, deferred until the Menu
+  route, settled and online, because new values apply to gameplay Variables at
+  once.
 - Full-screen ads pause game time, input and game audio until the ad closes.
 
 ## Connectivity and recovery
 
 - Analytics recovers when connectivity returns. IAP retries initialization when
   the Shop opens. Cloud progress retries through its own recovery workflow.
-- Advertising initialization that fails during an offline start is not retried
-  later (X7).
+- Advertising initialization that fails (for example an offline start) is
+  retried on reconnect or online resume, at most every 30 s. A retry refreshes
+  a degraded consent state and never re-runs native SDK initialization.
+- Connectivity checks back off from 3 s to 60 s while the internet or probe
+  endpoint stays unreachable.
 
 ## Input
 
@@ -77,7 +82,7 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 | X3 | UINavigation `KeepAlive` cache ignored `LowMemory` | Closed in 6 |
 | X4 | Game audio continued under full-screen ads | Closed in 6 |
 | X5 | Settings debounce not flushed on background | 8 |
-| X6 | No in-session Remote Config refresh policy | 7 (decision) |
-| X7 | Advertising not re-initialized after an offline start | 7 |
+| X6 | No in-session Remote Config refresh policy | Closed in 7 (resume after 12 h, Menu only) |
+| X7 | Advertising not re-initialized after an offline start | Closed in 7 |
 | X8 | No Android back handling | Closed in 6 (Menu); Gameplay uses `ReturnToMenu` |
 | X9 | Route reveal and leave hooks missing | Startup Hardening Plan P4.3 |

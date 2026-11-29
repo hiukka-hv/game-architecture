@@ -67,6 +67,12 @@ silently treating the other operation as successful.
 
 No scene or GameFlow asset is changed automatically. Do not apply an attempt
 timeout that can expire while native consent UI is still owned by the provider.
+Choose the step's untimed reason from what the provider does at initialization:
+the App-Owned provider only reads local storage (`LocalOperation`); a provider
+that shows native consent UI during initialization waits for the player
+(`WaitsForPlayer`). A provider that makes network requests must bound them
+itself and report `BoundedInternally`; an unbounded request would hold the
+loading screen.
 Keep a valid loading visual active and keep collection disabled until the
 required purpose becomes collectable.
 

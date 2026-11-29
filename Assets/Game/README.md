@@ -368,7 +368,17 @@ status/retry, localization, Addressable GameObject pooling, and audio live in
 the Persistent shared scene scope. `LoadSettingsGameFlowStep` runs after
 `LoadPersistentServicesGameFlowStep`, so it resolves Save and Settings from that scope.
 `RefreshRemoteConfigGameFlowStep` then resolves the Persistent Remote Config service
-before Menu loading begins.
+before Menu loading begins. After that, Remote Config refreshes in session only
+when the app resumes at least 12 hours after the last refresh (Firebase's
+production minimum fetch interval). New values write straight to gameplay
+Variables, so `RemoteConfigResumeRefresher` waits until the player is on the
+Menu route, not navigating, and online. A failed startup fetch is also retried
+by Analytics connectivity recovery when the connection returns.
+
+Optional Advertising starts after the first frame. If that start fails (for
+example an offline launch, where consent cannot resolve),
+`AdvertisingRecoveryCoordinator` retries when the connection returns or the app
+resumes online, at most every 30 seconds.
 Settings are included in the active player's game checkpoint through
 `GameSettingsProgressSynchronizer`. It captures applied settings before a progress
 save and restores them when progress data is applied. Cloud save therefore uses

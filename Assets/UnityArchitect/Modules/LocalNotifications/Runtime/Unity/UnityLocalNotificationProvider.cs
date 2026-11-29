@@ -18,7 +18,8 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
 {
 #if UNITYARCHITECT_MOBILE_NOTIFICATIONS
     internal sealed class UnityLocalNotificationProvider :
-        ILocalNotificationProvider
+        ILocalNotificationProvider,
+        IDisposable
     {
         private readonly object _sync = new object();
         private readonly LocalNotificationsConfig _config;
@@ -28,6 +29,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             LocalNotificationAuthorizationStatus.Unknown;
         private bool _initialized;
         private bool _lifecycleSubscribed;
+        private volatile bool _disposed;
         private int _openedQueryActive;
 #if UNITY_ANDROID && !UNITY_EDITOR
         private bool _hasAndroidIntentIdentity;
@@ -439,7 +441,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
 
         private void SubscribeLifecycleOnMainThread()
         {
-            if (_lifecycleSubscribed)
+            if (_lifecycleSubscribed || _disposed)
             {
                 return;
             }
@@ -458,6 +460,27 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
         }
 
         private void HandleApplicationQuitting()
+        {
+            UnsubscribeLifecycleOnMainThread();
+        }
+
+        // Application events are static: without this, a provider from an
+        // earlier scope (or Editor play session with domain reload off) keeps
+        // receiving focus callbacks after its owner is gone.
+        public void Dispose()
+        {
+            _disposed = true;
+            if (_dispatcher.IsMainThread)
+            {
+                UnsubscribeLifecycleOnMainThread();
+            }
+            else
+            {
+                _dispatcher.TryPost(UnsubscribeLifecycleOnMainThread);
+            }
+        }
+
+        private void UnsubscribeLifecycleOnMainThread()
         {
             if (!_lifecycleSubscribed)
             {

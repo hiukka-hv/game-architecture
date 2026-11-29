@@ -1,9 +1,14 @@
 using System;
 using System.Collections.Generic;
+using Game.ApplicationRouting;
+using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.RemoteConfig;
 
 namespace Game.Persistent
 {
@@ -35,6 +40,30 @@ namespace Game.Persistent
         {
             new UnityRemoteConfigModule(config)
                 .ConfigureServices(services);
+
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider =>
+                {
+                    IApplicationRouteNavigator routes =
+                        provider.GetService<IApplicationRouteNavigator>();
+                    ApplicationRoutingConfig routing =
+                        provider.GetService<ApplicationRoutingConfig>();
+                    IConnectivityGate connectivity =
+                        provider.GetService<IConnectivityGate>();
+
+                    // Safe point: settled on the initial (menu) route and
+                    // online. Without routing services nothing is safe, so
+                    // the refresher stays idle.
+                    return new RemoteConfigResumeRefresher(
+                        provider.GetRequiredService<IRemoteConfigService>(),
+                        provider.GetRequiredService<IUnityLifecycle>(),
+                        () => routes != null &&
+                            routing != null &&
+                            !routes.IsNavigating &&
+                            routes.CurrentRoute == routing.InitialRoute &&
+                            (connectivity == null || connectivity.Current.IsOnline),
+                        provider.GetRequiredService<ILogService>());
+                });
         }
     }
 }

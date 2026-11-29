@@ -1,9 +1,13 @@
+using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
@@ -36,6 +40,15 @@ namespace Game.Persistent
                         provider.GetService<IAudioSuspension>()));
 
             module.ConfigureServices(services);
+
+            // Same dependency shape as Analytics recovery: Persistent always
+            // installs Network, so the connectivity gate is required.
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider => new AdvertisingRecoveryCoordinator(
+                    provider.GetRequiredService<IAdvertisingService>(),
+                    provider.GetRequiredService<IConnectivityGate>(),
+                    provider.GetService<IUnityLifecycle>(),
+                    provider.GetRequiredService<ILogService>()));
         }
 
     }

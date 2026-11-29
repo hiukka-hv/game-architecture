@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T20:40:31.7049750Z"
-project_fingerprint: "467d7b5695040772cd46e6ea6f89d6985067d235427177c5c4e299bb51f32756"
+last_verified_at: "2026-11-29T02:25:21.9491340Z"
+project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -19,10 +19,10 @@ source_scope:
 | `UnityArchitect.Core` | Core | Runtime | 30 | 0 |
 | `UnityArchitect.Core.AgentInstructions.Editor` | Core | Editor | 1 | 4 |
 | `UnityArchitect.Core.Tests` | Not in public API scope | Editor | 8 | 6 |
-| `UnityArchitect.Game` | ApplicationShell | Runtime | 270 | 61 |
+| `UnityArchitect.Game` | ApplicationShell | Runtime | 272 | 61 |
 | `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 32 | 30 |
 | `UnityArchitect.Game.Mobile` | ApplicationShell | Runtime | 3 | 9 |
-| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 104 | 63 |
+| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 106 | 63 |
 | `UnityArchitect.GameFlow` | GameFlow | Runtime | 15 | 7 |
 | `UnityArchitect.GameFlow.Editor` | GameFlow | Editor | 4 | 6 |
 | `UnityArchitect.GameFlow.Tests` | Not in public API scope | Editor | 10 | 11 |
@@ -138,7 +138,7 @@ source_scope:
 | `UnityArchitect.Systems.Localization.Tests` | Not in public API scope | Editor | 1 | 6 |
 | `UnityArchitect.Systems.Logging` | Logging | Runtime | 3 | 0 |
 | `UnityArchitect.Systems.Network` | Network | Runtime | 8 | 1 |
-| `UnityArchitect.Systems.Network.Tests` | Not in public API scope | Editor | 2 | 7 |
+| `UnityArchitect.Systems.Network.Tests` | Not in public API scope | Editor | 3 | 7 |
 | `UnityArchitect.Systems.PlayerProgress` | PlayerProgress | Runtime | 35 | 1 |
 | `UnityArchitect.Systems.PlayerProgress.Tests` | Not in public API scope | Editor | 4 | 5 |
 | `UnityArchitect.Systems.Pooling` | Pooling | Runtime | 4 | 1 |

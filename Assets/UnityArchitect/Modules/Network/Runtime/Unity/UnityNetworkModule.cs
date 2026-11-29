@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Network;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Systems.Network.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Network
 {

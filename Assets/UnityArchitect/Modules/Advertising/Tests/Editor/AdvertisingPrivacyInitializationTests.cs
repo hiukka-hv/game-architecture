@@ -65,6 +65,33 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        public async Task RetryAfterDegradedConsent_RefreshesConsentThenInitializesGateway()
+        {
+            var consent = new ControlledAdvertisingConsentService();
+            var gateway = new RecordingAdvertisingGateway();
+            using var service = CreateService(gateway, consent);
+
+            Task first = service.InitializeAsync();
+            consent.Complete(
+                AdvertisingConsentStatus.Unknown,
+                true,
+                "Offline.");
+            Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await first);
+            Assert.That(
+                service.Current.State,
+                Is.EqualTo(AdvertisingServiceState.Failed));
+
+            consent.OnRefresh = () => consent.Complete(
+                AdvertisingConsentStatus.NotRequired);
+            await service.InitializeAsync();
+
+            Assert.That(consent.InitializeCalls, Is.EqualTo(1));
+            Assert.That(consent.RefreshCalls, Is.EqualTo(1));
+            Assert.That(gateway.InitializeCalls, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task ConsentChangesGateRequestsAfterInitialization()
         {
             var consent = new ControlledAdvertisingConsentService();
@@ -246,6 +273,10 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
         public int InitializeCalls { get; private set; }
 
+        public int RefreshCalls { get; private set; }
+
+        public Action OnRefresh { get; set; }
+
         public int SubscriberCount =>
             _changed?.GetInvocationList().Length ?? 0;
 
@@ -268,8 +299,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         public Task RefreshAsync(
-            CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
+            CancellationToken cancellationToken = default)
+        {
+            RefreshCalls++;
+            OnRefresh?.Invoke();
+            return Task.CompletedTask;
+        }
 
         public Task ShowPrivacyOptionsAsync(
             CancellationToken cancellationToken = default) =>

@@ -139,6 +139,17 @@ Input, and projects with their own pause policy can supply a different guard.
 The Editor simulator uses unscaled IMGUI, so its close/reward/failure controls
 remain responsive while the game clock is paused.
 
+## Retrying a failed initialization
+
+`InitializeAsync` may be called again after it failed. When the consent
+provider already initialized but ended degraded (for example an offline start),
+the retry calls the provider's `RefreshAsync` instead, because providers return
+early once initialized. Providers must not re-run native SDK initialization:
+the AppLovin runtime calls `MaxSdk.InitializeSdk` once and shares that result,
+as AppLovin requires. The module does not schedule retries; the Game's
+`AdvertisingRecoveryCoordinator` retries on reconnect or resume, at most every
+30 s.
+
 ## Provider callbacks
 
 Gameplay decisions use operation and show results. In particular, grant a

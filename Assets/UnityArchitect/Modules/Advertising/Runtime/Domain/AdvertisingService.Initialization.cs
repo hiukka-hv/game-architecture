@@ -54,8 +54,23 @@ namespace UnityArchitect.Systems.Advertising
             {
                 if (_consent != null)
                 {
-                    await _consent.InitializeAsync(_lifetime.Token)
-                        .ConfigureAwait(false);
+                    // Consent providers return early once initialized, even
+                    // when that first attempt ended degraded (for example
+                    // offline). A retry must refresh instead, so the provider
+                    // re-reads its state; it never re-runs native SDK init.
+                    AdvertisingConsentSnapshot previous = _consent.Current;
+                    if (previous != null &&
+                        previous.IsInitialized &&
+                        !previous.CanInitializeAdvertising)
+                    {
+                        await _consent.RefreshAsync(_lifetime.Token)
+                            .ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        await _consent.InitializeAsync(_lifetime.Token)
+                            .ConfigureAwait(false);
+                    }
                     AdvertisingConsentSnapshot consentSnapshot =
                         _consent.Current;
 

@@ -37,6 +37,10 @@ initialize the service safely on first use. Call `RequestAuthorizationAsync`
 only from an explicit user-facing action or a clearly explained onboarding
 moment.
 
+The Unity provider listens to Unity's static focus and quitting events after
+initialization and unsubscribes when its scope disposes it, so a stale provider
+never answers focus changes.
+
 Open `Tools > Unity Architect > Local Notifications > Local Notifications
 Manager` to create or select the configuration, edit the Android channel and
 presentation options, and configure Unity Mobile Notifications platform

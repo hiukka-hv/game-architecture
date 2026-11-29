@@ -73,7 +73,12 @@ game backend is reachable. `IConnectivityMonitor` combines that local signal
 with the configured bounded request and publishes `ConnectivitySnapshot`
 changes. The monitor rechecks after focus/resume, immediately reacts to local
 interface loss, uses separate online/offline intervals, deduplicates concurrent
-checks, and never starts more than one request at a time.
+checks, and never starts more than one request at a time. Consecutive failed
+checks back off exponentially from the offline interval (3, 6, 12 s ...) up to
+60 s, so a captive portal or an unreachable endpoint does not cost a request
+every few seconds; the delay resets when the check succeeds, the interface
+changes, or the app resumes. Checks that find no interface send no request and
+keep the plain offline interval.
 
 The package does not own Loading, popup, or feature policy. A game that requires
 network access can await `CheckNowAsync` from its Loading flow and map later
