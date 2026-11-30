@@ -16,7 +16,7 @@ source_scope:
 ---
 # PlayerProgress
 
-PlayerProgress owns typed local sessions, durable checkpoints and pending upload journals. Game integrates guest startup, account switching, whole-game cloud save/load (including settings), route-init restoration and provider-owned QA lookup. Authentication and cloud transports remain separate adapters; the domain journal itself performs no network requests. Implementation does not imply that all providers, platforms or recovery paths have completed acceptance; consult the Game guide and dated verification records for those boundaries.
+Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save.
 
 ## Evidence classification
 
@@ -50,7 +50,11 @@ Project-authored source boundaries observed in the inventory:
 
 - `Assets/UnityArchitect/Modules/PlayerProgress/Runtime`
 
-No standalone package specification is currently mapped to this owner.
+Package specifications that include this owner's source:
+
+| Package | Version | Description | Dependencies |
+|---|---|---|---|
+| `com.unityarchitect.player-progress` | `0.1.0-beta.1` | Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save. | com.unityarchitect.save |
 
 ## Validation and lifecycle review boundary
 

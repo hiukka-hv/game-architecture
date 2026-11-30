@@ -109,7 +109,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 
 - 23 literal Editor menu commands were found in current source.
 - 14 Game-owned Runtime Debug page providers were found.
-- 38 package specifications are present.
+- 39 package specifications are present.
 - Deterministic tools cover architecture queries, filesystem Unity automation, public API inventory, package export and this documentation export.
 
 ## Explicit limits

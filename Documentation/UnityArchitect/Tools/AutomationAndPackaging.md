@@ -20,7 +20,7 @@ The Unity automation bridge accepts bounded compile/test requests tied to source
 
 ## Package export
 
-Package specifications map approved source directories into versioned UPM packages with explicit internal and consumer dependencies. 38 package specifications are present. See [Packaging README](../../../Tools/UnityArchitect.Packaging/README.md).
+Package specifications map approved source directories into versioned UPM packages with explicit internal and consumer dependencies. 39 package specifications are present. See [Packaging README](../../../Tools/UnityArchitect.Packaging/README.md).
 
 ## Public API inventory
 

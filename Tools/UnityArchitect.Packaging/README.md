@@ -31,7 +31,12 @@ python -B Tools/UnityArchitect.Packaging/update_foundation_packages.py <project-
 The updater rejects locally modified packages, keeps a transaction backup,
 preserves Game files and rolls back failed file publication. Reopen Unity and
 validate affected workflows. External provider SDK setup and credentials remain
-explicit; installing an adapter does not activate its service. Backups preserve
+explicit; installing an adapter does not activate its service.
+
+For local player progress, select `--package player-progress`. This adds the
+PlayerProgress domain and its Save dependency. Configure Save and the profile
+session in the consumer, then register feature-owned typed sections before
+opening a profile. Authentication and cloud transports remain separate. Backups preserve
 package folders, manifest and release record together; restore only with Unity
 closed. Breaking API changes need a separate consumer migration, not blind update.
 
