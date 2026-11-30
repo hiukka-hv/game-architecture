@@ -70,6 +70,17 @@ namespace Game.ApplicationRouting
 
         public bool Contains(ApplicationRoute route)
         {
+            return TryGetRegistered(route, out _);
+        }
+
+        /// <summary>
+        /// Finds the registered instance for a route, matching the same object or the same stable id. In a
+        /// player build, content in an Addressables bundle holds its own copy of a route asset that the
+        /// built-in Bootstrap scene also references, so identity across that boundary is the id.
+        /// </summary>
+        public bool TryGetRegistered(ApplicationRoute route, out ApplicationRoute registered)
+        {
+            registered = null;
             if (route == null || routes == null)
             {
                 return false;
@@ -79,6 +90,22 @@ namespace Game.ApplicationRouting
             {
                 if (ReferenceEquals(routes[index], route))
                 {
+                    registered = routes[index];
+                    return true;
+                }
+            }
+
+            if (string.IsNullOrEmpty(route.Id))
+            {
+                return false;
+            }
+
+            for (int index = 0; index < routes.Length; index++)
+            {
+                if (routes[index] != null &&
+                    string.Equals(routes[index].Id, route.Id, StringComparison.Ordinal))
+                {
+                    registered = routes[index];
                     return true;
                 }
             }

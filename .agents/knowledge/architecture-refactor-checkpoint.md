@@ -162,7 +162,16 @@ record the change here.
   Analyze bundle duplicates: none. Authoring validator passed; boundary audit
   and package catalog valid. Not run: `GameplayEntryPlayModeTests` (play mode),
   `check_source.py` (needs Python 3.12).
-- **First incomplete step:** commit Batch 8 after approval; then X10, X11.
+- **Batch 8 committed** as `7d8dbf2`.
+- **X10/X11 (uncommitted, 2026-11-30):** X10 `ApplicationRoutingConfig.TryGetRegistered`
+  matches by reference then stable id; `NavigateAsync` resolves the requested
+  route to the registered instance (Menu's bundle copy of `GameplayRoute` would
+  otherwise throw "not registered" in builds); test
+  `Navigate_WithBundleCopyOfRegisteredRoute_UsesRegisteredRoute`; routing
+  46/46. X11 `TMP Settings` default font LiberationSans, global fallbacks
+  removed; Analyze Resources duplicates now only LiberationSans (Splash) and
+  the TMP mobile shader; localization and text tests 39/39.
+- **First incomplete step:** commit X10/X11 after approval.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).

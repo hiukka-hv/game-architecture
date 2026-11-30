@@ -185,7 +185,10 @@ route preparation, and route commit progress. Each `ApplicationRoute` holds a
 stable lowercase slash-path id, a direct `GameScene` reference, a localized
 navigation message key, and an explicit retention policy. Use ids such as
 `menu`, `gameplay`, or `mode/puzzle`; consumers still select route assets
-directly rather than entering those ids as strings. Keep an id stable after
+directly rather than entering those ids as strings. In a player build, content
+in an Addressables bundle holds its own copy of a route asset that the built-in
+Bootstrap scene registers, so the navigator resolves a requested route to the
+registered instance by id before comparing routes by reference. Keep an id stable after
 shipping because future save, analytics, or deep-link consumers may treat it as
 a data contract. The current initial route is Menu, but changing it to a hub,
 world, gameplay, or another valid route does not change Bootstrap or GameFlow

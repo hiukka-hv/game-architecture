@@ -133,7 +133,7 @@ namespace Game.ApplicationRouting
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            ValidateRegisteredRoute(targetRoute);
+            targetRoute = ResolveRegisteredRoute(targetRoute);
             RequireNoPendingRestart();
 
             if (ReferenceEquals(CurrentRoute, targetRoute))
@@ -1073,6 +1073,13 @@ namespace Game.ApplicationRouting
 
         private void ValidateRegisteredRoute(ApplicationRoute route)
         {
+            ResolveRegisteredRoute(route);
+        }
+
+        // Callers may hold a bundle copy of a registered route; everything after this point (route states,
+        // contributors, CurrentRoute) compares by reference against the registered instance.
+        private ApplicationRoute ResolveRegisteredRoute(ApplicationRoute route)
+        {
             if (route == null)
             {
                 throw new ArgumentNullException(nameof(route));
@@ -1080,12 +1087,14 @@ namespace Game.ApplicationRouting
 
             route.Validate();
 
-            if (!_config.Contains(route))
+            if (!_config.TryGetRegistered(route, out ApplicationRoute registered))
             {
                 throw new InvalidOperationException(
                     $"Application route '{route.Id}' is not registered in " +
                     $"'{_config.name}'.");
             }
+
+            return registered;
         }
 
         private UniTask ExecuteExclusiveAsync(

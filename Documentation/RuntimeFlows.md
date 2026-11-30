@@ -85,8 +85,8 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 | X3 | UINavigation `KeepAlive` cache ignored `LowMemory` | Closed in 6 |
 | X4 | Game audio continued under full-screen ads | Closed in 6 |
 | X5 | Settings debounce not flushed on background | Closed in 8 (best effort; see Background) |
-| X10 | Bootstrap (player data) and scene bundles each hold a copy of three config assets (`ApplicationConnectivityAccessPolicy`, `GameplayRoute`, `GameplayScene`); reference comparisons across the copies would fail in builds only | Open: confirm how routes are compared, then make these assets Addressable or reference them from one side |
-| X11 | `TMP Settings` in Resources references the game fonts, so the font stack ships in player Resources as well as the `Resident` bundle | Open: decide the TMP default font (light default, or load fonts only through Addressables) |
+| X10 | Bootstrap (player data) and scene bundles each hold a copy of `GameplayRoute`, `GameplayScene` and `ApplicationConnectivityAccessPolicy`; Menu's Start passed its bundle copy of the route, which failed the navigator's reference check in builds only | Closed after 8: the navigator resolves routes by id to the registered instance; the policy copy is read by value only |
+| X11 | `TMP Settings` in Resources referenced the game fonts, so the font stack shipped in player Resources as well as the `Resident` bundle | Closed after 8: TMP default font is the stock LiberationSans (already in Resources), no global fallbacks; game text uses `RobotoSDF`, whose own fallback table holds the Noto fonts. Splash still uses LiberationSans, so its bundle copies it (about 2 MB) |
 | X6 | No in-session Remote Config refresh policy | Closed in 7 (resume after 12 h, Menu only) |
 | X7 | Advertising not re-initialized after an offline start | Closed in 7 |
 | X8 | No Android back handling | Closed in 6 (Menu); Gameplay uses `ReturnToMenu` |

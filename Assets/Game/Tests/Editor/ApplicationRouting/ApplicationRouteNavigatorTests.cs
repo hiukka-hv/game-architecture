@@ -162,6 +162,38 @@ namespace Game.Tests.ApplicationRouting
                 Is.False);
         }
 
+        // In a player build a bundle (for example the Menu scene) holds its own copy of a route asset that
+        // the built-in Bootstrap scene registers; navigation must resolve the copy to the registered route.
+        [Test]
+        public async Task Navigate_WithBundleCopyOfRegisteredRoute_UsesRegisteredRoute()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
+            ApplicationRoute bundleCopy = UnityEngine.Object.Instantiate(gameplayRoute);
+            try
+            {
+                RecordingSceneService scenes =
+                    new RecordingSceneService(config.StartupLoadingScene.Id);
+                RecordingContributor contributor =
+                    new RecordingContributor(gameplayRoute);
+                _navigator = CreateNavigator(
+                    config,
+                    scenes,
+                    contributor);
+                await EnterInitialRouteAsync(_navigator);
+
+                Assert.That(config.Contains(bundleCopy), Is.True);
+                await _navigator.NavigateAsync(bundleCopy);
+
+                Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+                Assert.That(contributor.PrepareCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(bundleCopy);
+            }
+        }
+
         [Test]
         public async Task Navigate_WithoutLoadingOwner_CoversTargetPreparation()
         {
