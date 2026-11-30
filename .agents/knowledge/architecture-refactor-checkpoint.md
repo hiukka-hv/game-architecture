@@ -184,7 +184,15 @@ record the change here.
   no completion) when run after the Identity, Debugging and Flow fixtures in
   one request; it passes alone on both baseline and converted code. Cause not
   established.
-- **First incomplete step:** commit the async assert sweep after approval.
+- **Async assert sweep committed** as `af17d48`.
+- **Splash font (2026-11-30):** Splash text uses `RobotoSDF` (Resident) instead
+  of LiberationSans, so the Splash bundle no longer copies TMP's stock font.
+  Splash loaded 11 times in `ApplicationStartupFlowTests` (about 700 ms each).
+  Open: in that run `Addressables_WhenAddressIsMissing_FailsAndAllowsNextLoad`
+  failed after one Splash load stalled 106 s, and
+  `Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly` did not
+  finish within 8 min while the Editor logged continuous "Curl error 35: Cert
+  verify failed"; not yet compared against the pre-change baseline.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).
