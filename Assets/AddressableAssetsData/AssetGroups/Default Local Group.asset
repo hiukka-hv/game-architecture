@@ -14,47 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Default Local Group
   m_GUID: cc61f405749d8bd48b3c89c035b51a42
-  m_SerializeEntries:
-  - m_GUID: 7d6443415ed143ac80803d7091d9315f
-    m_Address: audio/ui/click
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 0a894cd77b854058aa2552ed09e232a9
-    m_Address: ui/popups/settings
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: f97fc755e17141c081574ad8228a1931
-    m_Address: ui/popups/shop
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: f8b35415a9604c54addca8a9d6d4bf39
-    m_Address: ui/gameplay/popups/pause
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c5b312f602fb41fa92b75adb73b6d7e9
-    m_Address: ui/gameplay/popups/result
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 57f17675c8ca4383b42d4ce6c1159e4d
-    m_Address: gameplay/levels/sample
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 53e08febe4d54897b832126da6a5b9e1
-    m_Address: gameplay/players/default
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 0406fc229dfd46a3923da136b5b6a9df
-    m_Address: gameplay/orbs/energy
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
+  m_SerializeEntries: []
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 3352b58fab0ea684490de9dbfc4c99b9, type: 2}
   m_SchemaSet:

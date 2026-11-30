@@ -4,6 +4,7 @@ using Game.Settings;
 using Game.Debugging;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Save;
@@ -54,7 +55,8 @@ namespace Game.Persistent
                 provider.GetRequiredService<IVersionedSaveService>(),
                 provider.GetRequiredService<ILogService>(),
                 provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry,
-                provider.GetRequiredService<GameSettingsProgressSynchronizer>(), captured));
+                provider.GetRequiredService<GameSettingsProgressSynchronizer>(), captured,
+                provider.GetService<IUnityLifecycle>()));
             services.AddSingleton<IGameSettingsPersistence>(
                 provider => provider.GetRequiredService<
                     GameSettingsPersistence>());

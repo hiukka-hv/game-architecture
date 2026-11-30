@@ -33,23 +33,26 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 
 ## Memory
 
-- Scenes other than Bootstrap are Addressables. The `Scenes` group packs all six
-  scenes into one bundle, and Persistent is always loaded, so that bundle never
-  unloads. Assets used only by an exited route therefore stay in memory until
-  Unity unloads unused assets. Since 2026-11-29 the navigator does that in its
-  covered cleanup stage (X1, partly closed).
-- `Default Local Group` packs UI click audio, menu popups, gameplay popups and
-  gameplay content into one bundle. Any loaded item keeps the whole bundle open
-  (X2). UI feedback sounds stay resident for the Persistent scene's lifetime
-  through the Audio SFX bank, so a press no longer loads or releases them.
+- Scenes other than Bootstrap are Addressables. The `Scenes` group packs each
+  scene into its own bundle, so an exited route's scene bundle unloads with it;
+  the navigator also unloads unused assets in its covered cleanup stage.
+- Groups follow lifetime: `Resident` (fonts and their TMP shader, the localized
+  font profile, shared button motion config, UI click audio; open for the
+  Persistent lifetime), `Menu` (Settings and Shop popups), `Gameplay` (gameplay
+  popups and content). Shared dependencies are explicit entries in `Resident`,
+  so Addressables Analyze reports no duplicated bundle dependencies; before
+  2026-11-30 the whole font stack was copied into every bundle that used text.
+  UI feedback sounds stay resident through the Audio SFX bank.
 - Rebuildable caches: GameObject pools, the Resource unloader and inactive
   UINavigation `KeepAlive` targets react to `LowMemory`. Resident UI sounds are
   kept on purpose (small, and needed on every press).
 
 ## Background and interruptions
 
-- Going to background: Analytics flushes; settings changes inside the 0.5 s
-  debounce are not flushed (X5). PlayerProgress commits at its own business
+- Going to background: Analytics flushes; settings changes still inside the
+  0.5 s debounce start saving at once. The file write runs on the thread pool
+  and can finish before the OS suspends the app; work that needs the main
+  thread completes on resume, because Unity stops the player loop while paused. PlayerProgress commits at its own business
   points and does not rely on pause callbacks.
 - Resume: Network refreshes connectivity. Remote Config refreshes when the app
   resumes 12 hours or more after the last refresh, deferred until the Menu
@@ -77,11 +80,13 @@ Update this document when a flow gains or loses a participant, or a gap closes.
 
 | ID | Gap | Planned batch |
 | --- | --- | --- |
-| X1 | Exited-route assets stay while the shared Scenes bundle is open | 5 (unload at route exit, done); 8 (split the Scenes group per scene plus a shared dependency group) |
-| X2 | Default Local Group mixes lifetimes | 8 (groups by lifetime); UI audio churn closed in 6 |
+| X1 | Exited-route assets stay while the shared Scenes bundle is open | Closed in 8 (scenes packed separately, shared assets in `Resident`) |
+| X2 | Default Local Group mixes lifetimes | Closed in 8 (`Resident`, `Menu`, `Gameplay` groups) |
 | X3 | UINavigation `KeepAlive` cache ignored `LowMemory` | Closed in 6 |
 | X4 | Game audio continued under full-screen ads | Closed in 6 |
-| X5 | Settings debounce not flushed on background | 8 |
+| X5 | Settings debounce not flushed on background | Closed in 8 (best effort; see Background) |
+| X10 | Bootstrap (player data) and scene bundles each hold a copy of three config assets (`ApplicationConnectivityAccessPolicy`, `GameplayRoute`, `GameplayScene`); reference comparisons across the copies would fail in builds only | Open: confirm how routes are compared, then make these assets Addressable or reference them from one side |
+| X11 | `TMP Settings` in Resources references the game fonts, so the font stack ships in player Resources as well as the `Resident` bundle | Open: decide the TMP default font (light default, or load fonts only through Addressables) |
 | X6 | No in-session Remote Config refresh policy | Closed in 7 (resume after 12 h, Menu only) |
 | X7 | Advertising not re-initialized after an offline start | Closed in 7 |
 | X8 | No Android back handling | Closed in 6 (Menu); Gameplay uses `ReturnToMenu` |

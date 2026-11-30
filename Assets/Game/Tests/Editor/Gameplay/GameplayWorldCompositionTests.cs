@@ -23,7 +23,7 @@ namespace Game.Tests.Gameplay
             "PlayerCharacter.prefab";
         private const string ContentGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
-            "Default Local Group.asset";
+            "Gameplay.asset";
 
         [Test]
         public void GameplayInput_WhenImported_ProvidesDeviceNeutralMovement()

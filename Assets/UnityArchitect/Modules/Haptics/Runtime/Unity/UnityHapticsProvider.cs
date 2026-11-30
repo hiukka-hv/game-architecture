@@ -56,6 +56,8 @@ namespace UnityArchitect.Platforms.Unity.Haptics
                 return HapticPlayResult.RateLimited;
             }
 
+#if UNITY_ANDROID || UNITY_IOS
+            // Handheld exists only for mobile build targets; other players report Unsupported above.
             try
             {
                 Handheld.Vibrate();
@@ -66,6 +68,9 @@ namespace UnityArchitect.Platforms.Unity.Haptics
             {
                 return HapticPlayResult.Failed;
             }
+#else
+            return HapticPlayResult.Unsupported;
+#endif
         }
     }
 }

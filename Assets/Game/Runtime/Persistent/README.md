@@ -90,8 +90,8 @@ before `LoadSettingsGameFlowStep` runs. Add exactly one migration for each adjac
 schema version; never skip versions or silently downgrade a newer save.
 
 `GameSettingsPersistence` initializes after the schema registry, subscribes to
-settings changes, debounces writable saves, and flushes before the scene scope
-is disposed. A newer or unmigratable settings save is read-only for the entire
+settings changes, debounces writable saves, starts a pending save at once when
+the app goes to background, and flushes before the scene scope is disposed. A newer or unmigratable settings save is read-only for the entire
 session so an older client cannot overwrite it.
 
 Configure its local save window through **SettingsServiceInstaller > Persistence >

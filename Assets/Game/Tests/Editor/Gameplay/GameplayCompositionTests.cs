@@ -36,7 +36,7 @@ namespace Game.Tests.Gameplay
         private const string SceneGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/Scenes.asset";
         private const string ContentGroupPath =
-            "Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset";
+            "Assets/AddressableAssetsData/AssetGroups/Gameplay.asset";
 
         [Test]
         public void GameplayScene_WhenImported_HasOneScopedPresentation()

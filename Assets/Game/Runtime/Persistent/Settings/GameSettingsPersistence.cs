@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Debugging;
 using Game.Settings;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Save;
@@ -27,6 +28,7 @@ namespace Game.Persistent
         private readonly ILogService _logging;
         private readonly DebugDataEditorRegistry _debugRegistry;
         private readonly GameSettingsProgressSynchronizer _profile;
+        private readonly IUnityLifecycle _lifecycle;
         private IDebugDataEditor _debugEditor;
         private long _debugRevision;
         private bool _debugStopped;
@@ -84,7 +86,8 @@ namespace Game.Persistent
             ILogService logging,
             DebugDataEditorRegistry debugRegistry = null,
             GameSettingsProgressSynchronizer profile = null,
-            GameSettingsPersistenceConfig config = null)
+            GameSettingsPersistenceConfig config = null,
+            IUnityLifecycle lifecycle = null)
         {
             _saveDebounce = (config ?? new GameSettingsPersistenceConfig()).SaveDebounce;
             _settings = settings
@@ -96,6 +99,7 @@ namespace Game.Persistent
                 ?? throw new ArgumentNullException(nameof(logging));
             _debugRegistry = debugRegistry;
             _profile = profile;
+            _lifecycle = lifecycle;
         }
 
         public UniTask InitializeAsync(
@@ -110,6 +114,10 @@ namespace Game.Persistent
             }
 
             _settings.Changed += OnSettingsChanged;
+            if (_lifecycle != null)
+            {
+                _lifecycle.PauseChanged += OnPauseChanged;
+            }
             _initialized = true;
             return UniTask.CompletedTask;
         }
@@ -293,6 +301,10 @@ namespace Game.Persistent
             if (_initialized)
             {
                 _settings.Changed -= OnSettingsChanged;
+                if (_lifecycle != null)
+                {
+                    _lifecycle.PauseChanged -= OnPauseChanged;
+                }
                 _initialized = false;
             }
 
@@ -460,6 +472,45 @@ namespace Game.Persistent
 
             NotifyChanged();
             ScheduleSave();
+        }
+
+        // Going to background skips the remaining debounce: Unity stops the player loop while paused, so a
+        // pending delay would not finish until resume. The file write runs on the thread pool and can complete
+        // before the OS suspends the process; continuations that need the main thread finish on resume.
+        private void OnPauseChanged(bool paused)
+        {
+            if (!paused || _disposed)
+            {
+                return;
+            }
+
+            lock (_stateGate)
+            {
+                if (!_dirty || _state != GameSettingsPersistenceState.Ready)
+                {
+                    return;
+                }
+            }
+
+            FlushOnBackgroundAsync().Forget();
+        }
+
+        private async UniTaskVoid FlushOnBackgroundAsync()
+        {
+            try
+            {
+                await FlushAsync(_shutdownSource.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logging.Warning("Settings save on background failed.", exception);
+            }
         }
 
         internal DebugDataCapabilities DebugCapabilities => !_disposed && !_debugStopped && LastLoadStatus.HasValue
@@ -778,6 +829,10 @@ namespace Game.Persistent
 
             _disposed = true;
             _settings.Changed -= OnSettingsChanged;
+            if (_lifecycle != null)
+            {
+                _lifecycle.PauseChanged -= OnPauseChanged;
+            }
             CancelDebounce();
             _shutdownSource.Cancel();
 

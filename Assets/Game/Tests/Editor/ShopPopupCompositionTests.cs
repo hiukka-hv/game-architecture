@@ -19,7 +19,7 @@ namespace Game.Tests
             "MenuUINavigationCatalog.asset";
         private const string AddressableGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
-            "Default Local Group.asset";
+            "Menu.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/" +
             "ActionButton.prefab";

@@ -90,7 +90,7 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void PrepareAsync_WhenInstantiationFails_ReleasesPreload()
+        public async Task PrepareAsync_WhenInstantiationFails_ReleasesPreload()
         {
             GameplayConfig config = LoadConfig();
             RecordingResourceService resources =
@@ -107,7 +107,7 @@ namespace Game.Tests.Gameplay
                 unityResources);
             Attach(contributor);
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await ThrowsAwaitedAsync<InvalidOperationException>(async () =>
                 await contributor.PrepareAsync(config.Route));
 
             Assert.That(resources.ReleaseCount, Is.EqualTo(1));
@@ -115,7 +115,7 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void PrepareAsync_ForDifferentRoute_IsRejectedBeforeLoading()
+        public async Task PrepareAsync_ForDifferentRoute_IsRejectedBeforeLoading()
         {
             GameplayConfig config = LoadConfig();
             RecordingResourceService resources =
@@ -126,7 +126,7 @@ namespace Game.Tests.Gameplay
                 new RecordingUnityResourceService());
             Attach(contributor);
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await ThrowsAwaitedAsync<InvalidOperationException>(async () =>
                 await contributor.PrepareAsync(config.ReturnRoute));
             Assert.That(resources.LoadedKey, Is.Null);
         }
@@ -143,11 +143,11 @@ namespace Game.Tests.Gameplay
             IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
             pool.ReturnException = new InvalidOperationException("mission pool return failed");
 
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
             Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
             Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
         }
@@ -165,10 +165,10 @@ namespace Game.Tests.Gameplay
             Attach(contributor);
             IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
 
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
@@ -190,7 +190,7 @@ namespace Game.Tests.Gameplay
             IShutdownCleanupState cleanup = (IShutdownCleanupState)lease;
 
             Assert.That(cleanup.HasPendingCleanup, Is.False);
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(cleanup.HasPendingCleanup, Is.True);
             Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
             int returnAttempts = pool.ReturnAttempts;
@@ -223,7 +223,7 @@ namespace Game.Tests.Gameplay
             IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
             IShutdownCleanupState cleanup = (IShutdownCleanupState)lease;
 
-            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            await ThrowsAwaitedAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(cleanup.HasPendingCleanup, Is.True);
             Assert.That(resources.ActiveInstanceCount, Is.EqualTo(1));
 
@@ -254,13 +254,13 @@ namespace Game.Tests.Gameplay
                 new InvalidOperationException("mission pool return failed");
             pool.ReturnException = returnFailure;
 
-            AggregateException pending = Assert.ThrowsAsync<AggregateException>(
+            AggregateException pending = await ThrowsAwaitedAsync<AggregateException>(
                 async () => await lease.ReleaseAsync());
             Assert.That(pending.Flatten().InnerExceptions, Does.Contain(returnFailure));
             Assert.That(cleanup.HasPendingCleanup, Is.True);
             int returnAttempts = pool.ReturnAttempts;
 
-            AggregateException terminal = Assert.ThrowsAsync<AggregateException>(
+            AggregateException terminal = await ThrowsAwaitedAsync<AggregateException>(
                 async () => await lease.ReleaseAsync());
 
             Assert.That(terminal.Flatten().InnerExceptions, Does.Contain(returnFailure));
@@ -272,7 +272,7 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void PrepareAsync_WhenPreloadAndContentReleaseFail_PreservesBothFailures()
+        public async Task PrepareAsync_WhenPreloadAndContentReleaseFail_PreservesBothFailures()
         {
             GameplayConfig config = LoadConfig();
             InvalidOperationException preloadFailure = new InvalidOperationException("preload release failed");
@@ -287,7 +287,7 @@ namespace Game.Tests.Gameplay
             GameplayRouteContributor contributor = CreateContributor(config, preload, resources);
             Attach(contributor);
 
-            AggregateException failure = Assert.ThrowsAsync<AggregateException>(
+            AggregateException failure = await ThrowsAwaitedAsync<AggregateException>(
                 async () => await contributor.PrepareAsync(config.Route));
             Assert.That(failure.Flatten().InnerExceptions, Does.Contain(preloadFailure));
             Assert.That(failure.Flatten().InnerExceptions, Has.Count.EqualTo(2));
@@ -295,6 +295,24 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+        }
+
+        // Assert.ThrowsAsync blocks the Unity main thread until the task ends; a failure path that awaits a
+        // main-thread continuation then deadlocks the Edit Mode runner, so expected failures are awaited.
+        private static async Task<TException> ThrowsAwaitedAsync<TException>(Func<Task> action)
+            where TException : Exception
+        {
+            try
+            {
+                await action();
+            }
+            catch (TException exception)
+            {
+                return exception;
+            }
+
+            Assert.Fail($"Expected {typeof(TException).Name}.");
+            return null;
         }
 
         private static GameplayConfig LoadConfig()

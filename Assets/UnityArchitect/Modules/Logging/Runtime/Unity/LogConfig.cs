@@ -59,6 +59,12 @@ namespace UnityArchitect.Platforms.Unity.Logging
         private LogLevelEntry[] levels =
             Array.Empty<LogLevelEntry>();
 
+        [Header("Release Builds")]
+        [SerializeField]
+        [Tooltip("Non-development players drop levels below this one, whatever the switches above say. " +
+                 "The Editor and development builds use the switches only.")]
+        private LogLevel releaseMinimumLevel = LogLevel.Information;
+
         public bool LoggingEnabled => loggingEnabled;
 
         // Kept for source compatibility with projects that used the old name.
@@ -73,7 +79,15 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
         public bool EnableEditorColors => enableEditorColors;
 
+        public LogLevel ReleaseMinimumLevel => releaseMinimumLevel;
+
         public bool IsEnabled(LogLevel level)
+        {
+            return IsEnabled(level, Debug.isDebugBuild);
+        }
+
+        /// <summary>Whether a level is emitted by a development (or Editor) player versus a release player.</summary>
+        public bool IsEnabled(LogLevel level, bool isDevelopmentPlayer)
         {
             EnsureDefined(level);
 
@@ -82,7 +96,8 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
             return loggingEnabled &&
                    entry != null &&
-                   entry.Enabled;
+                   entry.Enabled &&
+                   (isDevelopmentPlayer || (int)level >= (int)releaseMinimumLevel);
         }
 
         public bool HasEnabledLevelBelow(

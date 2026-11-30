@@ -36,7 +36,9 @@ The raw `Log` methods remain available when a level is selected dynamically.
 `LogConfig` contains a `Logging Enabled` master switch and a data-driven entry
 for each `LogLevel`. Each entry owns its enabled state, output tag, and Editor
 color. A message is emitted only when both the master switch and its entry are
-enabled. The Inspector provides these presets:
+enabled. `Release Minimum Level` (default Information) additionally drops
+lower levels in non-development players, so the Editor and development builds
+keep full output from the same asset. The Inspector provides these presets:
 
 - `Development`: every level;
 - `Release`: Information, Warning, Error, and Critical;
@@ -46,7 +48,7 @@ enabled. The Inspector provides these presets:
 Presets mutate the asset through Unity Undo. Fields and presets are unavailable
 during Play Mode, transition into Play Mode, compilation and import. Preset commit
 rechecks this state. A non-development build reports an Editor warning when any `LogConfig`
-asset still emits a level below Information. The warning is intentionally
+asset would still emit a level below Information in that build. The warning is intentionally
 non-blocking because some projects require that output operationally.
 
 When `LogLevel` gains a new enum value, `LogConfig` synchronizes the serialized
@@ -107,10 +109,15 @@ log context; marshal that Unity work to the main thread first.
 
 ## Project and release configuration
 
-The current project `LogConfig` asset uses the Development preset. Apply the
-Release preset before a production build unless Trace or Debug output has an
-operational purpose. The build validator warns but never changes an asset or
+The current project `LogConfig` asset uses the Development preset with
+`Release Minimum Level` set to Warning, so release players emit Warning, Error
+and Critical only. The build validator warns but never changes an asset or
 blocks a build.
+
+Non-development players also drop stack traces for Unity `Log` and `Warning`
+messages at startup through `Application.SetStackTraceLogType`; Error, Assert
+and Exception keep script stack traces. The Player Settings stack trace option
+is left unchanged because it is the same setting the Editor Console uses.
 
 This module intentionally has no history buffer, runtime debug page, custom
 sink pipeline, or structured logging layer. Use the existing `LogConfig`

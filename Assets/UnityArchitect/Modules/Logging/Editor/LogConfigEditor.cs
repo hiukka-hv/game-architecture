@@ -44,6 +44,8 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 serializedObject.FindProperty("enableEditorColors");
             SerializedProperty levels =
                 serializedObject.FindProperty("levels");
+            SerializedProperty releaseMinimum =
+                serializedObject.FindProperty("releaseMinimumLevel");
 
             if (IsAuthoringBusy())
             {
@@ -79,6 +81,12 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 DrawPresets(
                     master,
                     levels);
+
+                EditorGUILayout.Space(8f);
+                EditorUiLayout.DrawSectionHeader("Release Builds");
+                EditorGUILayout.PropertyField(
+                    releaseMinimum,
+                    new GUIContent("Release Minimum Level"));
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -296,13 +304,13 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                     : "Logging is disabled by the master switch.",
                 MessageType.Info);
 
-            if (config.HasEnabledLevelBelow(
+            if ((int)config.ReleaseMinimumLevel < (int)LogLevel.Information &&
+                config.HasEnabledLevelBelow(
                     LogLevel.Information))
             {
                 EditorGUILayout.HelpBox(
-                    "Verbose logging below Information is enabled. Use the " +
-                    "Release preset before a non-development build unless " +
-                    "this output is required.",
+                    "Release builds will emit verbose logging below Information. " +
+                    "Raise Release Minimum Level unless this output is required.",
                     MessageType.Warning);
             }
         }

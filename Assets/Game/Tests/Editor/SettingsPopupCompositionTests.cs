@@ -47,7 +47,7 @@ namespace Game.Tests
             "MenuUINavigationCatalog.asset";
         private const string AddressableGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
-            "Default Local Group.asset";
+            "Menu.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SliderPath =
@@ -873,24 +873,27 @@ namespace Game.Tests
 
         private sealed class TestInputMap : IInputMap
         {
-            private readonly IInputAction _action = new TestInputAction();
+            // Mirrors the Menu map actions the scene binds: Start and the Android Back action.
+            private readonly IInputAction[] _actions =
+                { new TestInputAction("Start"), new TestInputAction("Back") };
 
             public string Id => "Menu";
             public bool IsEnabled { get; private set; }
-            public IReadOnlyList<IInputAction> Actions =>
-                new[] { _action };
+            public IReadOnlyList<IInputAction> Actions => _actions;
 
             public void Enable() => IsEnabled = true;
             public void Disable() => IsEnabled = false;
 
             public bool ContainsAction(string actionId) =>
-                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+                TryGetAction(actionId, out _);
 
             public bool TryGetAction(
                 string actionId,
                 out IInputAction action)
             {
-                action = ContainsAction(actionId) ? _action : null;
+                action = Array.Find(
+                    _actions,
+                    candidate => string.Equals(candidate.Id, actionId, StringComparison.Ordinal));
                 return action != null;
             }
 
@@ -923,7 +926,9 @@ namespace Game.Tests
 
         private sealed class TestInputAction : IInputAction
         {
-            public string Id => "Start";
+            public TestInputAction(string id) => Id = id;
+
+            public string Id { get; }
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
 

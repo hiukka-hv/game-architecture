@@ -390,8 +390,8 @@ boundary so runtime consumers reinitialize against the restored data.
 loading and compositions without the progress synchronizer. With the synchronizer
 installed, saving delegates to the progress owner. Unsupported settings schemas
 block capture rather than overwriting incompatible data. Changes are debounced
-using `GameSettingsPersistenceConfig` (500 ms by default); shutdown flushes dirty
-state. Local persistence timing is separate from cloud autosave policy. Observer
+using `GameSettingsPersistenceConfig` (500 ms by default); going to background
+starts a pending save at once and shutdown flushes dirty state. Local persistence timing is separate from cloud autosave policy. Observer
 failures are isolated and logged. The Save debug page exposes persistence state,
 dirty/write flags, explicit save and flush operations.
 

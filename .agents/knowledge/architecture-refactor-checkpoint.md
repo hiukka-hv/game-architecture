@@ -137,9 +137,32 @@ record the change here.
   docs current; catalog valid; boundary audit valid; Packaging 83/83.
   Authoring findings left are pre-existing (dotted partials, test file name,
   two `#if` variants in one file).
-- **First incomplete step:** commit Batch 7, then Batch 8 (Game): X1 split
-  Scenes group, X2 groups by lifetime, X5 settings flush on background, I3
-  release LogConfig, unused Initialize*GameFlowStep, Privacy drawer tests.
+- **Batch 8 implemented (uncommitted, 2026-11-30):** X5 settings save starts
+  on background (`GameSettingsPersistence` observes `IUnityLifecycle.PauseChanged`);
+  I3 `LogConfig.releaseMinimumLevel` (game asset Warning) and release players
+  drop Log/Warning stack traces via `Application.SetStackTraceLogType` (Player
+  Settings left alone: it is the Editor Console setting too); Privacy drawer
+  tests deterministic through `RunPendingBuilds` (`EditorApplication.delayCall`
+  does not run during an Edit Mode UnityTest); X1/X2 Addressables groups
+  `Resident`/`Menu`/`Gameplay`, Scenes packed separately, Analyze reports no
+  bundle duplicates; Haptics `Handheld` guarded for non-mobile players (it
+  broke Analyze and any desktop player build); SettingsPopup composition test
+  input map gained the Batch 6 `Back` action. Kept unused
+  `Initialize*GameFlowStep`. New open gaps X10, X11 in Runtime Flows.
+- **Batch 8 hang (pre-existing, fixed 2026-11-30):** `GameplayRouteContributorTests`
+  deadlocked the Editor (main thread in `Monitor.Wait`, same test on the
+  stashed baseline): `Assert.ThrowsAsync` blocks the main thread while the
+  release-failure path awaits a main-thread continuation. The fixture now
+  awaits expected failures (`ThrowsAwaitedAsync`). Other fixtures still using
+  `Assert.ThrowsAsync` passed here; convert them if one hangs.
+- **Batch 8 verification (2026-11-30):** Unity bridge, 0 compiler
+  diagnostics: settings background save 3/3, settings persistence 20/20,
+  Logging 24/24, Privacy 14/14, composition 10/10, Gameplay Edit Mode
+  fixtures 10/10 + 23/23 + 15/15, `Game.Tests.Persistent` 86/86; Addressables
+  Analyze bundle duplicates: none. Authoring validator passed; boundary audit
+  and package catalog valid. Not run: `GameplayEntryPlayModeTests` (play mode),
+  `check_source.py` (needs Python 3.12).
+- **First incomplete step:** commit Batch 8 after approval; then X10, X11.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).

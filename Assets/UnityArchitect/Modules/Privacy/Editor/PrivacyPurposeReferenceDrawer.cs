@@ -32,6 +32,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             new Dictionary<int, OptionSnapshot>();
         private static readonly Dictionary<int, int> PendingGenerations =
             new Dictionary<int, int>();
+        private static readonly Dictionary<int, PrivacyConsentCatalog> PendingCatalogs =
+            new Dictionary<int, PrivacyConsentCatalog>();
+        private static readonly List<int> PendingBuffer = new List<int>();
+        private static bool _buildsScheduled;
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "PrivacyPurposeReference serialization is invalid.");
 
@@ -336,26 +340,44 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             }
 
             PendingGenerations[instanceId] = generation;
+            PendingCatalogs[instanceId] = catalog;
 
-            EditorApplication.delayCall += () =>
+            if (!_buildsScheduled)
             {
-                if (!PendingGenerations.TryGetValue(
-                        instanceId,
-                        out int currentGeneration) ||
-                    currentGeneration != generation)
-                {
-                    return;
-                }
+                _buildsScheduled = true;
+                EditorApplication.delayCall += RunPendingBuilds;
+            }
+        }
 
+        // Builds outside OnGUI so a large catalog never stalls a layout pass; also the test seam, because
+        // delayCall does not run while an Edit Mode UnityTest is executing.
+        internal static void RunPendingBuilds()
+        {
+            _buildsScheduled = false;
+            PendingBuffer.Clear();
+            PendingBuffer.AddRange(PendingGenerations.Keys);
+            bool built = false;
+
+            for (int index = 0; index < PendingBuffer.Count; index++)
+            {
+                int instanceId = PendingBuffer[index];
+                int generation = PendingGenerations[instanceId];
+                PendingCatalogs.TryGetValue(instanceId, out PrivacyConsentCatalog catalog);
                 PendingGenerations.Remove(instanceId);
+                PendingCatalogs.Remove(instanceId);
                 if (catalog == null || generation != _generation)
                 {
-                    return;
+                    continue;
                 }
 
                 Snapshots[instanceId] = BuildSnapshot(catalog);
+                built = true;
+            }
+
+            if (built)
+            {
                 InternalEditorUtility.RepaintAllViews();
-            };
+            }
         }
 
         private static OptionSnapshot BuildSnapshot(
@@ -643,6 +665,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             _generation++;
             Snapshots.Clear();
             PendingGenerations.Clear();
+            PendingCatalogs.Clear();
             InternalEditorUtility.RepaintAllViews();
         }
     }

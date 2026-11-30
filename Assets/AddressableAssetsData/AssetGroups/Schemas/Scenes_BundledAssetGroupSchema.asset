@@ -38,7 +38,7 @@ MonoBehaviour:
     m_Id: fa568cb1af1302a4f9f9ca60a034b7db
   m_LoadPath:
     m_Id: 2246565460b28c24ebe7788bef5246fa
-  m_BundleMode: 0
+  m_BundleMode: 1
   m_AssetBundleProviderType:
     m_AssemblyName: Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     m_ClassName: UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider

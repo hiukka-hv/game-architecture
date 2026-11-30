@@ -35,6 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                         path);
 
                 if (config == null ||
+                    (int)config.ReleaseMinimumLevel >= (int)LogLevel.Information ||
                     !config.HasEnabledLevelBelow(
                         LogLevel.Information))
                 {
@@ -43,9 +44,8 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
                 Debug.LogWarning(
                     $"[Unity Architect][Logging] Non-development build uses " +
-                    $"'{path}' with verbose logging below Information enabled. " +
-                    "Apply the Release " +
-                    "preset unless this output is intentionally required.",
+                    $"'{path}' with a release minimum level below Information and verbose levels enabled. " +
+                    "Raise Release Minimum Level unless this output is intentionally required.",
                     config);
             }
         }
