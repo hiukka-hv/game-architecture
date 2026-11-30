@@ -114,7 +114,7 @@ namespace Game.Tests.Persistent.Presentation
         }
 
         [Test]
-        public void PlayAsync_WhenAlreadyCancelled_DoesNotEmitFeedback()
+        public async Task PlayAsync_WhenAlreadyCancelled_DoesNotEmitFeedback()
         {
             RecordingAudioService audio = new RecordingAudioService();
             RecordingHapticsService haptics =
@@ -130,7 +130,7 @@ namespace Game.Tests.Persistent.Presentation
                     application.Services.GetRequiredService<
                         IUiSensoryFeedbackService>();
 
-                Assert.CatchAsync<OperationCanceledException>(
+                await AsyncAssert.CatchAsync<OperationCanceledException>(
                     async () => await feedback.PlayAsync(
                         UiSensoryFeedbackCue.Confirm,
                         cancellation.Token));

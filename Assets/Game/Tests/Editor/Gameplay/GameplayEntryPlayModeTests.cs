@@ -96,6 +96,10 @@ namespace Game.Tests.Gameplay
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            // UI feedback sounds stay resident for the Persistent lifetime (Audio SFX bank); routes must not
+            // add handles beyond them, and shutdown releases them all.
+            int residentAssetHandles = resources.ActiveAssetHandleCount;
+            Assert.That(residentAssetHandles, Is.GreaterThan(0));
 
             ClickThroughEventSystem(eventSystem, startButton);
             yield return WaitForFlowState(
@@ -118,7 +122,7 @@ namespace Game.Tests.Gameplay
                 Is.SameAs(eventSystem));
             Assert.That(input.GetMap("Menu").IsEnabled, Is.False);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.True);
-            Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
+            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles));
             Assert.That(
                 resources.ActiveInstanceCount,
                 Is.EqualTo(
@@ -278,7 +282,7 @@ namespace Game.Tests.Gameplay
                 Is.SameAs(eventSystem));
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
-            Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
+            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles));
             IUnityGameObjectPoolService pool =
                 services.GetRequiredService<IUnityGameObjectPoolService>();
             Assert.That(FindLoaded<EnergyOrbView>(true), Is.Empty);

@@ -60,12 +60,12 @@ namespace Game.Tests
         }
 
         [Test]
-        public void PrepareAsync_WhenCanceled_DoesNotInstallAndReleasesBusyState()
+        public async Task PrepareAsync_WhenCanceled_DoesNotInstallAndReleasesBusyState()
         {
             using (CancellationTokenSource cancellation = new CancellationTokenSource())
             {
                 cancellation.Cancel();
-                Assert.ThrowsAsync(Is.InstanceOf<OperationCanceledException>(), async () =>
+                await AsyncAssert.CatchAsync<OperationCanceledException>(async () =>
                     await new UnityCloudCodeToolSetup().PrepareAsync(null, null, true, _ => { }, cancellation.Token));
                 Assert.That(UnityCloudCodeToolSetup.IsBusy, Is.False);
             }
@@ -107,7 +107,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void RunAsync_WhenBuildFails_ReleasesOperationWithoutCallingDeployment()
+        public async Task RunAsync_WhenBuildFails_ReleasesOperationWithoutCallingDeployment()
         {
             int calls = 0;
             UnityCloudCodeModuleDeployment service = new UnityCloudCodeModuleDeployment(
@@ -120,7 +120,7 @@ namespace Game.Tests
                     }
                     return Task.FromResult("2.0.0");
                 });
-            InvalidOperationException error = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            InvalidOperationException error = await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
                 await service.RunAsync(_options, true, _root, CancellationToken.None));
             Assert.That(error.Message, Is.EqualTo("build failed"));
             Assert.That(calls, Is.EqualTo(3));
@@ -136,7 +136,7 @@ namespace Game.Tests
                     (executable, arguments, directory, timeout, token) => pending.Task);
                 Task<string> first = service.RunAsync(_options, false, _root, cancellation.Token);
                 Assert.That(UnityCloudCodeModuleDeployment.IsBusy, Is.True);
-                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
                     await service.RunAsync(_options, false, _root, CancellationToken.None));
                 cancellation.Cancel();
                 pending.SetCanceled();

@@ -13,6 +13,7 @@ using UnityArchitect.Systems.Threading;
 using UnityEngine.TestTools;
 using Reader = UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCandidateReader;
 using Transport = UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveHttpTransport;
+using Game.Tests;
 
 namespace Game.PlayerProgress.Tests
 {
@@ -549,9 +550,9 @@ namespace Game.PlayerProgress.Tests
         [TestCase("http://cloud-save.services.api.unity.com/data")]
         [TestCase("https://synthetic@cloud-save.services.api.unity.com/data")]
         [TestCase("https://cloud-save.services.api.unity.com:444/data")]
-        public void GetAsync_WhenOriginIsNotAllowed_RejectsBeforeDispatch(string address)
+        public async Task GetAsync_WhenOriginIsNotAllowed_RejectsBeforeDispatch(string address)
         {
-            ArgumentException failure = Assert.ThrowsAsync<ArgumentException>(async () =>
+            ArgumentException failure = await AsyncAssert.ThrowsAsync<ArgumentException>(async () =>
                 await new Transport(new TestDispatcher()).GetAsync(
                     new Uri(address), "synthetic-token", "environment", 1024,
                     TimeSpan.FromSeconds(1), CancellationToken.None));

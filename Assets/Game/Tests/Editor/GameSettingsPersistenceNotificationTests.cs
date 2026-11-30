@@ -128,7 +128,7 @@ namespace Game.Tests
             {
                 await persistence.InitializeAsync();
 
-                InvalidOperationException exception = Assert.ThrowsAsync<
+                InvalidOperationException exception = await AsyncAssert.ThrowsAsync<
                     InvalidOperationException>(
                     async () => await persistence.LoadAsync("settings"));
 
@@ -164,7 +164,7 @@ namespace Game.Tests
                 DebugDataSnapshot baseline = await editor.ReadAsync(CancellationToken.None);
                 DebugDataSnapshot invalid = baseline.WithValue("MasterVolume", "0.25")
                     .WithValue("LanguageCode", "invalid language!");
-                Assert.ThrowsAsync<ArgumentException>(async () =>
+                await AsyncAssert.ThrowsAsync<ArgumentException>(async () =>
                     await editor.WriteAsync(baseline, invalid, false, CancellationToken.None));
                 Assert.That(settings.MasterVolume, Is.EqualTo(1f));
                 Assert.That(save.SaveCount, Is.Zero);
@@ -175,14 +175,14 @@ namespace Game.Tests
                 Assert.That(result.Persisted, Is.Null);
                 Assert.That(settings.MasterVolume, Is.EqualTo(0.25f));
                 Assert.That(owner.IsDirty, Is.True);
-                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
                     await editor.WriteAsync(baseline, baseline, false, CancellationToken.None));
                 save.SaveException = null;
                 await owner.SaveNowAsync();
                 Assert.That(save.SaveCount, Is.EqualTo(1));
                 await owner.ShutdownAsync();
                 Assert.That(registry.Find("settings"), Is.Null);
-                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
                     await editor.ReadAsync(CancellationToken.None));
             }
             finally
@@ -208,7 +208,7 @@ namespace Game.Tests
                 DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
                 GameSettingsData candidate = settings.CreateData();
                 candidate.MasterVolume = 0.5f;
-                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
                     await owner.WriteDebugDataAsync(baseline, candidate, true, CancellationToken.None));
                 Assert.That(settings.MasterVolume, Is.EqualTo(1f));
                 DebugDataApplyResult result = await owner.WriteDebugDataAsync(

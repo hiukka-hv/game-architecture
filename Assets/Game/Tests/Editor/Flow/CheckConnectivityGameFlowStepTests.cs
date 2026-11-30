@@ -11,6 +11,7 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Systems.Network;
+using Game.Tests;
 
 namespace Game.Flow.Tests
 {
@@ -52,7 +53,7 @@ namespace Game.Flow.Tests
         }
 
         [Test]
-        public void Execute_WhenRequiredConnectivityUiIsMissing_DoesNotEvaluateGate()
+        public async Task Execute_WhenRequiredConnectivityUiIsMissing_DoesNotEvaluateGate()
         {
             CheckConnectivityGameFlowStep step = CreateStepForPolicy(
                 ConnectivityAccessPolicy.AccessMode.OnlineRequired,
@@ -64,7 +65,7 @@ namespace Game.Flow.Tests
             {
                 using (IApplication application = BuildApplicationWithoutRequirement(gate))
                 {
-                    InvalidOperationException failure = Assert.ThrowsAsync<
+                    InvalidOperationException failure = await AsyncAssert.ThrowsAsync<
                         InvalidOperationException>(async () =>
                             await step.ExecuteAsync(
                                     CreateContext(application))

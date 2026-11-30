@@ -171,7 +171,20 @@ record the change here.
   46/46. X11 `TMP Settings` default font LiberationSans, global fallbacks
   removed; Analyze Resources duplicates now only LiberationSans (Splash) and
   the TMP mobile shader; localization and text tests 39/39.
-- **First incomplete step:** commit X10/X11 after approval.
+- **X10/X11 committed** as `f3d06bc` (the new route-copy test fails without
+  the id match, verified by temporarily removing it).
+- **Async assert sweep (uncommitted, 2026-11-30):** `Game.Tests.AsyncAssert`
+  (`ThrowsAsync` exact type, `CatchAsync` derived) replaces every blocking
+  `Assert.ThrowsAsync`/`Assert.CatchAsync` in `UnityArchitect.Game.Tests`
+  (11 files); converted fixtures 73/73, 92/92, 55/55.
+  `GameplayEntryPlayModeTests` 4/4 after its handle checks were made relative
+  to the resident UI audio handle (Batch 6 keeps UI sounds resident; the test
+  predates that). Open: `UnityCloudSaveCandidateReaderTests.ReadAsync_When
+  CanceledDuringResponse_WaitsThenDiscardsPayload` spun the Editor (high CPU,
+  no completion) when run after the Identity, Debugging and Flow fixtures in
+  one request; it passes alone on both baseline and converted code. Cause not
+  established.
+- **First incomplete step:** commit the async assert sweep after approval.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).
