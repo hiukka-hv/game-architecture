@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-11-30T15:15:38.1305310Z",
-  "projectFingerprint": "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2",
+  "generatedAtUtc": "2026-11-30T15:31:35.8769130Z",
+  "projectFingerprint": "a540e37557cc688d1ad21f3eb5877c13f4833c5212f7a8746d87349e4642ebf0",
   "scopeFingerprint": "47c67a1345c331e9d46b18a54167f2a3477039e1d40e2905db4c87cf2ecfc5bb",
-  "sourceFingerprint": "a9a73f5ee5cac8147d8fe62818fd86677b9da17d7125718478af15856281fb5e",
+  "sourceFingerprint": "3a714e2e28dea3afa32371f4c135acf28c60aed43d1de0912765e51a536cc1db",
   "apiSurfaceFingerprint": "0fd987d1bb3bdc31e8abcb574f814697a54b11b6b1c076d0d0b9a9f9424a026a",
   "summary": {
     "primaryModules": 30,
@@ -391,7 +391,7 @@
       "campaign": 6,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Game.Gameplay.dll",
-      "sourceFingerprint": "5fe6f02d79d697a69bf3b00d9c405dc53898bd6390f111c6e745b375e5bf30da",
+      "sourceFingerprint": "630e2563d02e5a9cc4ba49246aa7d2409d49e13f88d1e38666810e015226cb98",
       "typeCount": 22,
       "apiEntryCount": 130
     },

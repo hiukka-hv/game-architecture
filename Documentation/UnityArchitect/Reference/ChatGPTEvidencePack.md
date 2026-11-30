@@ -5,8 +5,8 @@ document_type: "evidence-pack"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-30T15:15:38.1305310Z"
-project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
+last_verified_at: "2026-11-30T15:31:35.8769130Z"
+project_fingerprint: "a540e37557cc688d1ad21f3eb5877c13f4833c5212f7a8746d87349e4642ebf0"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -20,7 +20,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 ## Snapshot identity
 
 - Unity `6000.3.25f1`, build target `StandaloneOSX`.
-- Project fingerprint `a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2`.
+- Project fingerprint `a540e37557cc688d1ad21f3eb5877c13f4833c5212f7a8746d87349e4642ebf0`.
 - API surface fingerprint `0fd987d1bb3bdc31e8abcb574f814697a54b11b6b1c076d0d0b9a9f9424a026a`.
 - Candidate-map fingerprint `ea1a8a085e8c6f925a6493b88a851405625123b987f86cd749a1035e6c9213e4`.
 - Manifest: 140 assemblies, 68 composition modules, 1263 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.

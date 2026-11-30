@@ -5,8 +5,8 @@ document_type: "api-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-30T15:15:38.1305310Z"
-project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
+last_verified_at: "2026-11-30T15:31:35.8769130Z"
+project_fingerprint: "a540e37557cc688d1ad21f3eb5877c13f4833c5212f7a8746d87349e4642ebf0"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -15,7 +15,7 @@ source_scope:
 # Public API Index
 
 - API surface fingerprint: `0fd987d1bb3bdc31e8abcb574f814697a54b11b6b1c076d0d0b9a9f9424a026a`
-- Inventory source fingerprint: `a9a73f5ee5cac8147d8fe62818fd86677b9da17d7125718478af15856281fb5e`
+- Inventory source fingerprint: `3a714e2e28dea3afa32371f4c135acf28c60aed43d1de0912765e51a536cc1db`
 - Candidate-map fingerprint: `ea1a8a085e8c6f925a6493b88a851405625123b987f86cd749a1035e6c9213e4`
 - Total entries: **4913**
 
