@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Game.Debugging;
-using Game.Gameplay;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -31,7 +30,12 @@ namespace Game.Persistent
             {
                 GamePlayerProgressCatalog catalog = new GamePlayerProgressCatalog(
                     provider.GetRequiredService<ISaveSerializer>(), maximumPayloadBytes, maximumEnvelopeBytes);
-                MissionProgressDefinitions.Register(catalog);
+                IReadOnlyList<IPlayerProgressDefinitionContributor> contributors =
+                    provider.GetServices<IPlayerProgressDefinitionContributor>();
+                foreach (IPlayerProgressDefinitionContributor contributor in contributors)
+                {
+                    contributor.RegisterDefinitions(catalog);
+                }
                 catalog.Register(GameSettingsProgressDefinition.Definition, editable: false);
                 catalog.Register(LegacyProgressImportData.Definition, editable: false);
                 return catalog;
@@ -56,7 +60,8 @@ namespace Game.Persistent
                 new GamePlayerProgressQaLookupService());
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 provider.GetRequiredService<GamePlayerProgressQaLookupService>());
-            services.AddSingleton<MissionLegacyProgressImporter>(provider => new MissionLegacyProgressImporter(
+            services.AddSingleton<PlayerProgressLegacyImport>(provider => new PlayerProgressLegacyImport(
+                provider.GetServices<IPlayerProgressLegacyImporter>(),
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetRequiredService<ISaveService>(),
                 provider.GetRequiredService<IVersionedSaveService>()));

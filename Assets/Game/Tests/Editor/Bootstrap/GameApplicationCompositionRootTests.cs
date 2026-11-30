@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Configuration;
 using Game.Debugging;
+using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;

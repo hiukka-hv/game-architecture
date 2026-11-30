@@ -72,6 +72,13 @@ one owner per mutable state; installers stay thin; ordering is declared
 Bootstrap constructs the app and starts GameFlow; a visual owner covers every
 scene handoff.
 
+Within Game, `UnityArchitect.Game.Gameplay` depends on the
+`UnityArchitect.Game` shell. A replacement gameplay feature supplies a
+Bootstrap installer, an application route, a progress definition contributor,
+and its Addressables groups. The shell collects the feature's registrations,
+including an optional legacy progress importer. See the [Game README](../Assets/Game/README.md)
+for setup.
+
 ## 3. Module anatomy
 
 Each module is a vertical slice in ports-and-adapters style. Example: Save.

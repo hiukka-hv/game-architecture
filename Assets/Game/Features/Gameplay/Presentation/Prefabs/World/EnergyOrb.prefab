@@ -87,5 +87,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a280c56b254246a69c83467a1b060ceb, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.EnergyOrbView
+  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.EnergyOrbView
   body: {fileID: 224100}

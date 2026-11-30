@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 678fbfe6103d447da9e6ae6b37a6361e, type: 3}
   m_Name: MissionConfig
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.MissionConfig
+  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.MissionConfig
   targetEnergy: 8
   durationSeconds: 45
   lowTimeWarningSeconds: 10

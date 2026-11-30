@@ -9,7 +9,7 @@ using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent
 {
-    internal sealed class GamePlayerProgressService : ISceneServiceLifetime
+    public sealed class GamePlayerProgressService : ISceneServiceLifetime
     {
         private readonly GamePlayerProgressCatalog _catalog;
         private readonly IVersionedSaveService _save;
@@ -26,7 +26,7 @@ namespace Game.Persistent
         private TaskCompletionSource<bool> _operationsDrained;
         private Reload _reload;
 
-        public GamePlayerProgressService(GamePlayerProgressCatalog catalog, IVersionedSaveService save,
+        internal GamePlayerProgressService(GamePlayerProgressCatalog catalog, IVersionedSaveService save,
             DebugDataEditorRegistry editors = null, GamePlayerProgressSelectionStore selection = null)
         {
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -660,7 +660,7 @@ namespace Game.Persistent
             public string Payload;
         }
 
-        internal sealed class Operation : IDisposable
+        public sealed class Operation : IDisposable
         {
             private GamePlayerProgressService _owner;
 
@@ -672,7 +672,7 @@ namespace Game.Persistent
 
             internal PlayerProgressSession Session { get; }
 
-            internal void RequireActive(PlayerProgressSession session)
+            public void RequireActive(PlayerProgressSession session)
             {
                 if (_owner == null || !ReferenceEquals(Session, session))
                 {
@@ -680,7 +680,7 @@ namespace Game.Persistent
                 }
             }
 
-            internal Task<PlayerProgressCommitResult> CommitAsync(PlayerProgressDraft draft, bool persist,
+            public Task<PlayerProgressCommitResult> CommitAsync(PlayerProgressDraft draft, bool persist,
                 CancellationToken cancellationToken = default)
             {
                 RequireActive(Session);

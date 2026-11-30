@@ -84,12 +84,30 @@ Prefer adding a config asset, flow step, or feature installer here. Only change
 `Assets/UnityArchitect` when the improvement is generic enough to reuse in every
 project.
 
-Game runtime code belongs to `UnityArchitect.Game`; project editor tools belong
-to `UnityArchitect.Game.Editor`. Add framework references explicitly to the
-corresponding asmdef instead of relying on `Assembly-CSharp`.
-A feature outside the current assembly directory must use an Assembly Definition
-Reference to join its owning Game assembly unless a real dependency, packaging,
-platform, or test boundary justifies a separate assembly.
+The application shell lives in `UnityArchitect.Game` and project editor tools
+live in `UnityArchitect.Game.Editor`. `Features/Gameplay/Runtime` owns
+`UnityArchitect.Game.Gameplay`, which references the shell. Game Edit Mode
+tests reference both assemblies.
+
+A replacement gameplay feature provides these parts:
+
+- A `GameFeatureInstaller` component in Bootstrap's `GameFeatures` group.
+  Declare installer dependencies through `InstallAfter` and register feature
+  services through the application builder.
+- A configured application route, with an `IApplicationRouteContributor` for
+  feature-owned content preparation and release.
+- An `IPlayerProgressDefinitionContributor` registered with
+  `AddSingletonToCollection`. Persistent progress calls every contributor
+  when it builds the shared catalog.
+- Addressables groups for the feature's content and an Addressable route scene.
+  Configure the route and feature assets with the corresponding addresses and
+  include the groups in the game's content build.
+
+A feature with obsolete save keys also registers an
+`IPlayerProgressLegacyImporter` with `AddSingletonToCollection`. The Debug
+page stages data from every importer into one draft for an untouched guest.
+The shell commits the draft and import marker together and retains the original
+saves.
 
 ## Startup flow
 

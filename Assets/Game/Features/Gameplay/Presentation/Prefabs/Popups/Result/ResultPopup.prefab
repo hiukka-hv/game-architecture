@@ -107,7 +107,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c6c8b15b722f465a95679f26a8e1a043, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupNavigationTarget
+  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.ResultPopupNavigationTarget
   canvasGroup: {fileID: 225010}
   visualRoot: {fileID: 100010}
   transition: {fileID: 114002}
@@ -266,7 +266,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6deb019529c48149dc002deb18940ed, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupView
+  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.ResultPopupView
   titleText: {fileID: 114100}
   summaryText: {fileID: 114200}
   rewardStatusText: {fileID: 114400}
@@ -384,7 +384,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fc3d5d14f961484d87b55dbc868c71db, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupPresenterBinder
+  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.ResultPopupPresenterBinder
   view: {fileID: 114014}
   navigationTarget: {fileID: 114001}
 --- !u!1 &100020

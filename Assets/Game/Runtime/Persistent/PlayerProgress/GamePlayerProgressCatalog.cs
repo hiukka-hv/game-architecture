@@ -7,7 +7,7 @@ using UnityArchitect.Systems.Save;
 namespace Game.Persistent
 {
     // One typed declaration also supplies the Diagnostics editor. No per-section adapter classes.
-    internal sealed class GamePlayerProgressCatalog
+    public sealed class GamePlayerProgressCatalog
     {
         private readonly List<Func<PlayerProgressSnapshot, string>> _validators =
             new List<Func<PlayerProgressSnapshot, string>>();
@@ -29,7 +29,7 @@ namespace Game.Persistent
             Registry = new PlayerProgressRegistry(serializer, maximumPayloadBytes, Validate);
         }
 
-        internal PlayerProgressRegistry Registry { get; }
+        public PlayerProgressRegistry Registry { get; }
         internal int MaximumEnvelopeBytes { get; }
 
         public void Register<TData>(PlayerProgressDataDefinition<TData> definition, bool editable = true)

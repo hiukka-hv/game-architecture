@@ -1,9 +1,12 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
+using UnityArchitect.Systems.PlayerProgress;
+using UnityArchitect.Systems.Save;
 
 namespace Game.PlayerProgress.Tests
 {
@@ -89,9 +92,46 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(75));
         }
 
-        private MissionLegacyProgressImporter CreateImporter()
+        [Test]
+        public async Task ImportAsync_WhenLaterImporterFails_DiscardsPreviouslyStagedData()
         {
-            return new MissionLegacyProgressImporter(_context.Owner, _context.Legacy, _context.Save);
+            var import = new PlayerProgressLegacyImport(
+                new IPlayerProgressLegacyImporter[]
+                {
+                    new MissionLegacyProgressImporter(),
+                    new FailingImporter()
+                },
+                _context.Owner, _context.Legacy, _context.Save);
+
+            try
+            {
+                await import.ImportAsync(true);
+                Assert.Fail("A failing importer must reject the whole draft.");
+            }
+            catch (IOException exception)
+            {
+                Assert.That(exception.Message, Is.EqualTo("Legacy data could not be read."));
+            }
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+            Assert.That(_context.Owner.Session.Read(LegacyProgressImportData.Definition).Imported, Is.False);
+            Assert.That(_context.Save.WriteCount, Is.Zero);
+        }
+
+        private sealed class FailingImporter : IPlayerProgressLegacyImporter
+        {
+            public Task<bool> StageAsync(PlayerProgressDraft draft, ISaveService save,
+                IVersionedSaveService versionedSave, CancellationToken cancellationToken = default)
+            {
+                Assert.That(draft.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+                throw new IOException("Legacy data could not be read.");
+            }
+        }
+
+        private PlayerProgressLegacyImport CreateImporter()
+        {
+            return new PlayerProgressLegacyImport(
+                new IPlayerProgressLegacyImporter[] { new MissionLegacyProgressImporter() },
+                _context.Owner, _context.Legacy, _context.Save);
         }
 
         private async Task RequireRejectionAsync(bool confirmed)

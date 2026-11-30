@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Game.ApplicationRouting;
-using Game.Gameplay;
+using Game.Bootstrap;
+using Game.Persistent;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
@@ -15,7 +16,7 @@ using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
-namespace Game.Bootstrap
+namespace Game.Gameplay
 {
     [AddComponentMenu("Unity Architect/Features/Gameplay")]
     [DisallowMultipleComponent]
@@ -45,6 +46,10 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(gameplayConfig);
+            builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
+                new MissionPlayerProgressDefinitionContributor());
+            builder.Services.AddSingletonToCollection<IPlayerProgressLegacyImporter>(
+                new MissionLegacyProgressImporter());
             builder.Services.AddSingleton(gameplayConfig.MissionConfig);
             builder.Services.AddSingleton(gameplayConfig.MissionSnapshotChannel);
             builder.Services.AddSingleton<MissionSessionFactory>(

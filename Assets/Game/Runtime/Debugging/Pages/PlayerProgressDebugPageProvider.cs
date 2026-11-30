@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Configuration;
-using Game.Gameplay;
 using Game.Persistent;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.PlayerProgress;
@@ -48,7 +47,7 @@ namespace Game.Debugging
                 .Control(new DebugButton("Import old data", token => ExecuteAsync(ImportLegacyAsync, token), true))
                 .When(() => !_isBusy && CanImportLegacy())
                 .Value("Legacy import", () =>
-                    "Imports old mission saves into this untouched guest. Original files are retained.")
+                    "Imports legacy feature saves into this untouched guest. Original files are retained.")
                 .When(() => !_isBusy && CanImportLegacy())
                 .TextField("Player ID", () => Lookup?.PlayerId ?? string.Empty, SetLookupPlayerId,
                     "Source player to copy for QA")
@@ -323,7 +322,9 @@ namespace Game.Debugging
             GameRuntimeOptions options = _services.TryGetApplication<GameRuntimeOptions>();
             IApplicationRouteNavigator routes = _services.TryGetApplication<IApplicationRouteNavigator>();
             GamePlayerProgressService progress = _services.TryGetShared<GamePlayerProgressService>();
-            return options != null && options.IsDiagnosticsEnabled && routes != null && routes.CurrentRoute != null &&
+            PlayerProgressLegacyImport legacy = _services.TryGetShared<PlayerProgressLegacyImport>();
+            return options != null && options.IsDiagnosticsEnabled && legacy != null && legacy.HasImporters &&
+                routes != null && routes.CurrentRoute != null &&
                 routes.CurrentRoute.Id == "menu" && !routes.IsNavigating && progress != null && progress.CanEditData &&
                 progress.Session.Revision == 1 && progress.Session.DurableCheckpoint.Revision == 1;
         }
@@ -334,7 +335,7 @@ namespace Game.Debugging
             {
                 throw new InvalidOperationException("Import requires Diagnostics and an untouched guest at Menu.");
             }
-            await _services.TryGetShared<MissionLegacyProgressImporter>().ImportAsync(true, token);
+            await _services.TryGetShared<PlayerProgressLegacyImport>().ImportAsync(true, token);
             _message = "Legacy data imported into this guest profile; originals retained.";
         }
     }
