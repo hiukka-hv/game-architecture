@@ -267,8 +267,9 @@ and IAP after the initial route is entered:
 - `Start()` is idempotent and does not await the work. Phase 15 therefore
   completes immediately, and an optional service failure **never fails the
   step** despite its `Abort` policy.
-- The work waits one frame, then initializes the three services in parallel.
-  IAP also runs `RetryPendingAsync` to recover pending purchases.
+- The work waits one frame, resolves services from the published Persistent
+  scope, and initializes them in parallel. IAP also runs `RetryPendingAsync`
+  to recover pending purchases.
 - Each failure is logged as a warning and does not affect the others. A service
   that is not registered is skipped.
 - The work runs on the startup object's own lifetime token, not the GameFlow

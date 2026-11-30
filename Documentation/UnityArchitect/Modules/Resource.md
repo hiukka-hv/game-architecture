@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -22,8 +22,8 @@ Engine-independent resource ownership contracts, Addressables-backed Unity loadi
 
 - Curated ledger status: **Evidence Mapping**.
 - Inventory campaign: `2`.
-- Public types: **12**.
-- Public API entries: **44**.
+- Public types: **13**.
+- Public API entries: **46**.
 - API inventory proves surface identity only. Candidate references below are navigation evidence, not behavioral verification.
 - Canonical operational guide: [Assets/UnityArchitect/Modules/Resource/README.md](../../../Assets/UnityArchitect/Modules/Resource/README.md).
 - Coverage ledger: [module-public-api-coverage-ledger.md](../../../.agents/knowledge/module-public-api-coverage-ledger.md).
@@ -39,7 +39,7 @@ Engine-independent resource ownership contracts, Addressables-backed Unity loadi
 
 | Assembly | Owner kind | Source mode | Types | APIs |
 |---|---|---|---:|---:|
-| `UnityArchitect.Platforms.Unity.Resource` | module | compiled-metadata | 6 | 24 |
+| `UnityArchitect.Platforms.Unity.Resource` | module | compiled-metadata | 7 | 26 |
 | `UnityArchitect.Platforms.Unity.Resource.Editor` | module | compiled-metadata | 1 | 4 |
 | `UnityArchitect.Systems.Resource` | module | compiled-metadata | 5 | 16 |
 
@@ -68,14 +68,15 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 34 | Fresh reference candidate |
+| `fresh-reference-candidate` | 38 | Fresh reference candidate |
 | `missing` | 7 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 3 | Owning-contract review candidate |
+| `passive-owning-contract-review` | 1 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
+- `UnityArchitect.Platforms.Unity.Resource.IUnityAssetMemory`
 - `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle`
 - `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService`
 - `UnityArchitect.Platforms.Unity.Resource.UnityResourceServiceExtensions`
@@ -89,12 +90,14 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 
 | Stable API ID | Assembly | Declaring type | Kind | Visibility | Signature | Source | Readiness |
 |---|---|---|---|---|---|---|---|
+| `api:dd12ef6e11f36baac0276d474002ca919d94db1bc5bef53e9fad949e4fbbd486` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityAssetMemory` | method | public | `public abstract System.Threading.Tasks.Task UnloadUnusedAssetsAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityAssetMemory.cs` | `fresh-reference-candidate` |
+| `api:04cc3f69bfb22573d23387c58c5a3efa6fbb8a53b1c56e315da84423fe91b249` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityAssetMemory` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityAssetMemory` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityAssetMemory.cs` | `fresh-reference-candidate` |
 | `api:0474449c63523c7d73fb69cd9ce0a00c17cfa72582796a741ef4ad9c3bddf0d2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveAssetHandleCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
 | `api:90f9f6b428ba09dbbca49870049cd4f74b8726f8d72edc381778d06e63e9cb88` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveInstanceCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
 | `api:f506c5e53516b8c0fc7b183a910e38fcd1e45899a04bea896087058e41568518` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
 | `api:394a86bf3e85e143eef8f76b7dc6c9a35766562ab4a23dcf6b77f441c2d28ec3` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | method | public | `public abstract System.Void Release()` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
-| `api:54b0f5015c2454f4874e39d80d41b89a4c4de1d40338ace2679844f97d6ec354` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.Boolean IsReleased { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `passive-owning-contract-review` |
-| `api:f0c7158445f605f830d963cbb74e4d890d043c305eb14edf342912ec8cc3fee2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.String Key { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `passive-owning-contract-review` |
+| `api:54b0f5015c2454f4874e39d80d41b89a4c4de1d40338ace2679844f97d6ec354` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.Boolean IsReleased { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
+| `api:f0c7158445f605f830d963cbb74e4d890d043c305eb14edf342912ec8cc3fee2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.String Key { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
 | `api:8f261e8efeb64bcb2afa32f34cb339cf94f445cf7e1a077ea918a45ce11756c0` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractUnityEngine.GameObject Instance { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
 | `api:5b3cc3bea2651e522d9fccfbfb827234e1be20a6a9702fdb9287284fd439705e` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle : System.IDisposable` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
 | `api:12797e650791d342562fc95ce5ce31be183b765ccbb075ea49e34a2887b2ee9c` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | method | public | `public abstract System.Threading.Tasks.Task&lt;UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle&gt; InstantiateHandleAsync(System.String key, UnityEngine.Transform parent = null, System.Boolean instantiateInWorldSpace = false, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `fresh-reference-candidate` |

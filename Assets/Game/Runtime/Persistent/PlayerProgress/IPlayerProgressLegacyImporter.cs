@@ -8,7 +8,8 @@ namespace Game.Persistent
     /// <summary>Reads one feature's obsolete saves into the shared guest progress draft.</summary>
     public interface IPlayerProgressLegacyImporter
     {
-        /// <summary>Returns true when legacy data was staged, or false when no legacy data exists.</summary>
+        /// <summary>Stages feature data and returns false when there is no legacy data.</summary>
+        /// <remarks>The caller commits the draft. Leave the original saves intact.</remarks>
         Task<bool> StageAsync(PlayerProgressDraft draft, ISaveService save,
             IVersionedSaveService versionedSave, CancellationToken cancellationToken = default);
     }

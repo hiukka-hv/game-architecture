@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -68,8 +68,8 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 27 | Fresh reference candidate |
-| `missing` | 2 | No compiled-reference candidate |
+| `fresh-reference-candidate` | 28 | Fresh reference candidate |
+| `missing` | 1 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 4 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
@@ -101,7 +101,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:ce0e024b22bf5a635af63fbf86dab98974663a1796abccc56909234e1aa9d573` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolModule` | property | public | ` sealed overrideSystem.Collections.Generic.IReadOnlyList&lt;System.Type&gt; Dependencies { public get; }` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolModule.cs` | `passive-owning-contract-review` |
 | `api:ee61c2162724f7dc1e40cc88614f1b21b76d8193b91ffed3af34837fde0519c8` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolModule` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolModule : UnityArchitect.Core.Modules.IModule` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolModule.cs` | `fresh-reference-candidate` |
 | `api:d5bdc7b8e79bf052409aca40809566073d857f09737c6957b26a59e0c3ab2e70` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolServiceCollectionExtensions` | method | public | `public static UnityArchitect.Core.DependencyInjection.ServiceCollection AddSceneScopedUnityGameObjectPooling(UnityArchitect.Core.DependencyInjection.ServiceCollection services, UnityEngine.Transform root)` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolServiceCollectionExtensions.cs` | `fresh-reference-candidate` |
-| `api:91851267e126ded8bdf954c3de8ee3ccba37169701502b06475dd052bcb5e270` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolServiceCollectionExtensions` | method | public | `public static UnityArchitect.Core.DependencyInjection.ServiceCollection AddUnityGameObjectPooling(UnityArchitect.Core.DependencyInjection.ServiceCollection services, UnityEngine.Transform root)` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolServiceCollectionExtensions.cs` | `missing` |
+| `api:91851267e126ded8bdf954c3de8ee3ccba37169701502b06475dd052bcb5e270` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolServiceCollectionExtensions` | method | public | `public static UnityArchitect.Core.DependencyInjection.ServiceCollection AddUnityGameObjectPooling(UnityArchitect.Core.DependencyInjection.ServiceCollection services, UnityEngine.Transform root)` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolServiceCollectionExtensions.cs` | `fresh-reference-candidate` |
 | `api:8dd21dfe88d08347f744b2f1614d2e46bd1ff17de779d01e45f46eb12933d461` | `UnityArchitect.Platforms.Unity.Pooling` | `UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolServiceCollectionExtensions` | type | public | `public static class UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolServiceCollectionExtensions` | `Assets/UnityArchitect/Modules/Pooling/Runtime/Unity/UnityGameObjectPoolServiceCollectionExtensions.cs` | `fresh-reference-candidate` |
 | `api:b1ff040d679c03f939d37f9c9609dab6650b841592326053eb80f982d09c6582` | `UnityArchitect.Systems.Pooling` | `UnityArchitect.Systems.Pooling.IObjectPoolFactory` | field | public | `public static const System.Int32 DefaultMaximumSize = 100` | `` | `passive-owning-contract-review` |
 | `api:a5179fc02a1323d286dcb725676067c1aacea42279acf3471b099a900f51c5b6` | `UnityArchitect.Systems.Pooling` | `UnityArchitect.Systems.Pooling.IObjectPoolFactory` | method | public | `public abstract UnityArchitect.Systems.Pooling.IObjectPool&lt;!!0&gt; Create&lt;T&gt;(System.Func&lt;!!0&gt; create, System.Action&lt;!!0&gt; onRent = null, System.Action&lt;!!0&gt; onReturn = null, System.Action&lt;!!0&gt; onDestroy = null, System.Int32 initialCapacity = 0, System.Int32 maximumSize = 100) where T : class` | `` | `fresh-reference-candidate` |

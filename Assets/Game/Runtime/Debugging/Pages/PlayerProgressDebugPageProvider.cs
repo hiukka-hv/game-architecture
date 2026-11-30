@@ -321,19 +321,18 @@ namespace Game.Debugging
         {
             GameRuntimeOptions options = _services.TryGetApplication<GameRuntimeOptions>();
             IApplicationRouteNavigator routes = _services.TryGetApplication<IApplicationRouteNavigator>();
-            GamePlayerProgressService progress = _services.TryGetShared<GamePlayerProgressService>();
+            ApplicationRoute initialRoute = _services.TryGetApplication<ApplicationRoutingConfig>()?.InitialRoute;
             PlayerProgressLegacyImport legacy = _services.TryGetShared<PlayerProgressLegacyImport>();
-            return options != null && options.IsDiagnosticsEnabled && legacy != null && legacy.HasImporters &&
-                routes != null && routes.CurrentRoute != null &&
-                routes.CurrentRoute.Id == "menu" && !routes.IsNavigating && progress != null && progress.CanEditData &&
-                progress.Session.Revision == 1 && progress.Session.DurableCheckpoint.Revision == 1;
+            return options != null && options.IsDiagnosticsEnabled && legacy != null && legacy.CanImport &&
+                routes != null && !routes.IsNavigating && initialRoute != null &&
+                ReferenceEquals(routes.CurrentRoute, initialRoute);
         }
 
         private async Task ImportLegacyAsync(CancellationToken token)
         {
             if (!CanImportLegacy())
             {
-                throw new InvalidOperationException("Import requires Diagnostics and an untouched guest at Menu.");
+                throw new InvalidOperationException("Import requires Diagnostics and an untouched guest at the initial route.");
             }
             await _services.TryGetShared<PlayerProgressLegacyImport>().ImportAsync(true, token);
             _message = "Legacy data imported into this guest profile; originals retained.";

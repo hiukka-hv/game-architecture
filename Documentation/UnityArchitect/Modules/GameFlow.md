@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Integration Complete / Device Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -22,8 +22,8 @@ GameFlow is a configured application-startup system. It executes ordered or para
 
 - Curated ledger status: **Integration Complete / Device Pending**.
 - Inventory campaign: `0`.
-- Public types: **32**.
-- Public API entries: **164**.
+- Public types: **33**.
+- Public API entries: **171**.
 - API inventory proves surface identity only. Candidate references below are navigation evidence, not behavioral verification.
 - Canonical operational guide: [Assets/UnityArchitect/Foundation/GameFlow/README.md](../../../Assets/UnityArchitect/Foundation/GameFlow/README.md).
 - Coverage ledger: [module-public-api-coverage-ledger.md](../../../.agents/knowledge/module-public-api-coverage-ledger.md).
@@ -38,8 +38,8 @@ GameFlow is a configured application-startup system. It executes ordered or para
 
 | Assembly | Owner kind | Source mode | Types | APIs |
 |---|---|---|---:|---:|
-| `UnityArchitect.GameFlow` | foundation | compiled-metadata | 31 | 161 |
-| `UnityArchitect.GameFlow.Editor` | foundation | compiled-metadata | 1 | 3 |
+| `UnityArchitect.GameFlow` | foundation | compiled-metadata | 32 | 169 |
+| `UnityArchitect.GameFlow.Editor` | foundation | source-fallback | 1 | 2 |
 
 Internal assembly references outside this owner:
 
@@ -67,9 +67,9 @@ Package specifications that include this owner's source:
 | Candidate class | Count | Meaning |
 |---|---:|---|
 | `fresh-reference-candidate` | 119 | Fresh reference candidate |
-| `missing` | 20 | No compiled-reference candidate |
+| `missing` | 25 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 25 | Owning-contract review candidate |
-| `provider-pending` | 0 | Provider/device review pending |
+| `provider-pending` | 2 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
@@ -219,9 +219,17 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:0231698cb380f83bdeae80a6556b09fce061bbbb9922a14a358f82d9d9815078` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepState` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowStepState Succeeded = 1` | `` | `passive-owning-contract-review` |
 | `api:746f7e77ff566fdc77572d0bae8380af5b883deebd59ce15cd188cf69be83b0b` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepState` | type | public | `public sealed enum UnityArchitect.GameFlow.GameFlowStepState` | `` | `fresh-reference-candidate` |
 | `api:874ea8d68cccda834f70bb962011ae7255a37cbcd3296ff0b98ab50b661fa83e` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | constructor | public | `public ctor(System.String stepName, System.Single timeoutSeconds, System.Exception innerException)` | `` | `fresh-reference-candidate` |
+| `api:a114b5d7b67133819d9b3d18649944d8cb9879ebeb844fb5669f872cde099cf5` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | constructor | public | `public ctor(System.String stepName, System.Single timeoutSeconds, System.Exception innerException, System.Boolean attemptAbandoned)` | `` | `missing` |
+| `api:0f9e310451685fb1bfbe7fbcaf13abc02ca012be7b8ec2299b06f0a2b2d495f6` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | property | public | `System.Boolean AttemptAbandoned { public get; }` | `` | `fresh-reference-candidate` |
 | `api:f8d4136c47eb40ddc05096f5134a29155aef32794cddb0c6e578b5b4ffe9ca6b` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | property | public | `System.Single TimeoutSeconds { public get; }` | `` | `fresh-reference-candidate` |
 | `api:a2cc7bcc130ff8e26b4634b9f333066bad54c6b55347f1722b5ff7d7b8ade082` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | property | public | `System.String StepName { public get; }` | `` | `fresh-reference-candidate` |
 | `api:f428f4d0a1d683250c7980b0be61cd5730c89c57a35456c7370dd58551a03fd3` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepTimeoutException` | type | public | `public sealed class UnityArchitect.GameFlow.GameFlowStepTimeoutException : System.TimeoutException` | `` | `fresh-reference-candidate` |
+| `api:4864d9e6eb8a1a5ea2ca21ea2c84b55c7ea577fb2e39767d731d53605762e3bb` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowUntimedReason BoundedInternally = 4` | `` | `missing` |
+| `api:1ee9dc3b4ab10f559540beecdc3582fd331c0babf83a00025c131a709395b954` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowUntimedReason CompletesImmediately = 1` | `` | `missing` |
+| `api:1da6ec1fcff782b55033a1b8239e9d7e4e049311bbd4ab0e1abd53d6f5d2a369` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowUntimedReason LocalOperation = 2` | `` | `missing` |
+| `api:dc85f138f8a4646b092009927a0372c424442ad4868b2187b3754a92b3254184` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowUntimedReason None = 0` | `` | `missing` |
+| `api:2db07d38f72cd7defa248364d8992955b661f730cf35c18b37b113a8bcb929bd` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | enum-value | public | `public static const UnityArchitect.GameFlow.GameFlowUntimedReason WaitsForPlayer = 3` | `` | `missing` |
+| `api:f5d3796755ae0a48892be0b6abe7a18d6a4b3c6ebea15f8a21487497c0436b49` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowUntimedReason` | type | public | `public sealed enum UnityArchitect.GameFlow.GameFlowUntimedReason` | `` | `missing` |
 | `api:3f82fab22a68bcefa0de11cfb023f0367935f0c0ede9d88653eab4bf8a3fc735` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.IGameFlow` | method | public | `public abstract Cysharp.Threading.Tasks.UniTask RunAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/IGameFlow.cs` | `fresh-reference-candidate` |
 | `api:b6bb94088dbc076c477dcde0de60bef60912cb0e9174aa18593b862c1cb96701` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.IGameFlow` | property | public | ` abstractSystem.Boolean IsCompleted { public get; }` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/IGameFlow.cs` | `fresh-reference-candidate` |
 | `api:e84ecd8653b245274a62bd8195537e50c498364e8a177fdfc83bd409c5b39bf5` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.IGameFlow` | type | public | `public abstract interface UnityArchitect.GameFlow.IGameFlow` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/IGameFlow.cs` | `fresh-reference-candidate` |
@@ -256,9 +264,8 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:92a4d857acf2ce78d66fb3f99a84add87aa68333c3da883aacdd005bc02be970` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.UnloadSceneGameFlowStep` | method | public | `public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/UnloadSceneGameFlowStep.cs` | `missing` |
 | `api:825d2e5315c40c9e0e46fb14133809992883e823ab127a5aaab977474cacd5dc` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.UnloadSceneGameFlowStep` | method | public | `public override System.Void Validate()` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/UnloadSceneGameFlowStep.cs` | `missing` |
 | `api:46589cf40a47c93c22abb864b83f83dbcdfac60ec3935530cc48ad9faaeb916d` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.UnloadSceneGameFlowStep` | type | public | `public sealed class UnityArchitect.GameFlow.UnloadSceneGameFlowStep : UnityArchitect.GameFlow.GameFlowStep` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/UnloadSceneGameFlowStep.cs` | `fresh-reference-candidate` |
-| `api:ed9715944ea2aab10ea597ae5e336b9df6f00f3313f1fef9b09abeb6f16385e1` | `UnityArchitect.GameFlow.Editor` | `UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs` | `missing` |
-| `api:464e4ccc1bbc562743d821bcd4157c27404b1d8659aca27d247d9d950ee78388` | `UnityArchitect.GameFlow.Editor` | `UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor` | method | public | `public override System.Void OnInspectorGUI()` | `Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs` | `missing` |
-| `api:26e3cbed7aa02641ffa8e7b67a8f842902a3d175f16edf3f91defff6a0e86a55` | `UnityArchitect.GameFlow.Editor` | `UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor` | type | public | `public sealed class UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs` | `fresh-reference-candidate` |
+| `api:1c622fd44e00f01858e7318c3326444cc01561eb6cca4898d9d7963046af38be` | `UnityArchitect.GameFlow.Editor` | `UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor` | method | public | `public override void OnInspectorGUI()` | `Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs` | `provider-pending` |
+| `api:26e3cbed7aa02641ffa8e7b67a8f842902a3d175f16edf3f91defff6a0e86a55` | `UnityArchitect.GameFlow.Editor` | `UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor` | type | public | `public sealed class UnityArchitect.GameFlow.Editor.GameFlowPipelineConfigEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs` | `provider-pending` |
 
 ## Deferred work
 

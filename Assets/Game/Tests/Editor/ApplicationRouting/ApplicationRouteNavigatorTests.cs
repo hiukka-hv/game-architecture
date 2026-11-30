@@ -162,6 +162,34 @@ namespace Game.Tests.ApplicationRouting
                 Is.False);
         }
 
+        [Test]
+        public async Task Navigate_WhenSceneUnloadFailsAfterLeaseRelease_BlocksReentry()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute route = FindRoute(config, "gameplay");
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var contributor = new RecordingContributor(route);
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await EnterInitialRouteAsync(_navigator);
+            await _navigator.NavigateAsync(route);
+
+            scenes.UnloadFailureSceneId = route.Scene.Id;
+            await _navigator.NavigateAsync(config.InitialRoute);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(scenes.IsLoaded(route.Scene.Id), Is.True);
+            Assert.That(contributor.LastLease.ReleaseCount, Is.EqualTo(1));
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                async () => await _navigator.NavigateAsync(route));
+            Assert.That(contributor.PrepareCount, Is.EqualTo(1));
+            Assert.That(contributor.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(_navigator.HasPendingCleanup, Is.False,
+                "SceneService owns the remaining scene cleanup.");
+            await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.ShutdownAsync());
+            _navigator.Dispose();
+            _navigator = null;
+        }
+
         // In a player build a bundle (for example the Menu scene) holds its own copy of a route asset that
         // the built-in Bootstrap scene registers; navigation must resolve the copy to the registered route.
         [Test]
@@ -1338,11 +1366,18 @@ namespace Game.Tests.ApplicationRouting
                 return Task.CompletedTask;
             }
 
+            public string UnloadFailureSceneId { get; set; }
+
             public Task UnloadAsync(
                 string sceneId,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (sceneId == UnloadFailureSceneId)
+                {
+                    throw new InvalidOperationException("Scene still owns cleanup.");
+                }
+
                 _loaded.Remove(sceneId);
                 _initialized.Remove(sceneId);
                 if (ActiveSceneId == sceneId)

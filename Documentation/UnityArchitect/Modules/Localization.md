@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -66,10 +66,10 @@ Package specifications that include this owner's source:
 | Candidate class | Count | Meaning |
 |---|---:|---|
 | `fresh-reference-candidate` | 23 | Fresh reference candidate |
-| `missing` | 26 | No compiled-reference candidate |
+| `missing` | 23 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 0 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 0 | Stale reference candidate |
+| `stale-reference-candidate` | 2 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -120,10 +120,10 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:df5ac9efe4e15c16f9d8ce632b880821a0b463d393e6fd6e38ac3b2215e0fb6c` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.ILocalizationService` | property | public | ` abstractSystem.String CurrentLocale { public get; }` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/ILocalizationService.cs` | `fresh-reference-candidate` |
 | `api:d1dfc00927e845287a1650c145acf36d9bcbd4aa67455b9191ab642dd8922f8a` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.ILocalizationService` | property | public | ` abstractSystem.String FallbackLocale { public get; }` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/ILocalizationService.cs` | `fresh-reference-candidate` |
 | `api:a34108118d27251d971beb51b7d5b524363957ad303fd1dab2073f8f27b0d24f` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.ILocalizationService` | type | public | `public abstract interface UnityArchitect.Systems.Localization.ILocalizationService` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/ILocalizationService.cs` | `fresh-reference-candidate` |
-| `api:40af9ba92ffcff9ec780873905ddcf3cf40e20cc31568fa7640c3e77fe71328b` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | constructor | public | `public ctor(System.Collections.Generic.IReadOnlyList&lt;UnityArchitect.Systems.Localization.LocalizationTable&gt; tables, System.String defaultLocale, System.String fallbackLocale = null)` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `missing` |
+| `api:40af9ba92ffcff9ec780873905ddcf3cf40e20cc31568fa7640c3e77fe71328b` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | constructor | public | `public ctor(System.Collections.Generic.IReadOnlyList&lt;UnityArchitect.Systems.Localization.LocalizationTable&gt; tables, System.String defaultLocale, System.String fallbackLocale = null)` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `stale-reference-candidate` |
 | `api:eadc24f4fa5463f3bb657c3973be404e27ef52c70a2c9897bf4be9edb54a20a6` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | method | public | `public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `missing` |
-| `api:7672409e2677a405969c27baa67310646a648e812e7d6900de48f093fe891d14` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | property | public | ` sealed overrideSystem.Collections.Generic.IReadOnlyList&lt;System.Type&gt; Dependencies { public get; }` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `missing` |
-| `api:72a31c090cc5880a6cd04779b5796c5546c8d69fd387179b8acb47be43461109` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | type | public | `public sealed class UnityArchitect.Systems.Localization.LocalizationModule : UnityArchitect.Core.Modules.IModule` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `missing` |
+| `api:7672409e2677a405969c27baa67310646a648e812e7d6900de48f093fe891d14` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | property | public | ` sealed overrideSystem.Collections.Generic.IReadOnlyList&lt;System.Type&gt; Dependencies { public get; }` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `stale-passive-owning-contract-review` |
+| `api:72a31c090cc5880a6cd04779b5796c5546c8d69fd387179b8acb47be43461109` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationModule` | type | public | `public sealed class UnityArchitect.Systems.Localization.LocalizationModule : UnityArchitect.Core.Modules.IModule` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationModule.cs` | `stale-reference-candidate` |
 | `api:6a9df042c4fd5fb4df99a74e4b4be35c69780fdda3de68cefe184955e8b75d0d` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationServiceCollectionExtensions` | method | public | `public static UnityArchitect.Core.DependencyInjection.ServiceCollection AddLocalization(UnityArchitect.Core.DependencyInjection.ServiceCollection services, System.Collections.Generic.IReadOnlyList&lt;UnityArchitect.Systems.Localization.LocalizationTable&gt; tables, System.String defaultLocale, System.String fallbackLocale = null)` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationServiceCollectionExtensions.cs` | `fresh-reference-candidate` |
 | `api:e36d1713393cfcc3063d330b4eafe1156e391fb5042f8ff083e37ec7110f0762` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationServiceCollectionExtensions` | type | public | `public static class UnityArchitect.Systems.Localization.LocalizationServiceCollectionExtensions` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationServiceCollectionExtensions.cs` | `fresh-reference-candidate` |
 | `api:6444ebf29810ab0bb8587af19627f58ba2d6024987e7aac6dbd69e418ff1e7a4` | `UnityArchitect.Systems.Localization` | `UnityArchitect.Systems.Localization.LocalizationTable` | constructor | public | `public ctor(System.String locale, System.Collections.Generic.IReadOnlyDictionary&lt;System.String, System.String&gt; entries)` | `Assets/UnityArchitect/Modules/Localization/Runtime/Domain/LocalizationTable.cs` | `fresh-reference-candidate` |

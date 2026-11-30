@@ -5,8 +5,8 @@ document_type: "validation"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -17,44 +17,44 @@ source_scope:
 
 ## Snapshot health
 
-- Architecture manifest: schema `4`, fresh at export, `235` validation records, `0` issues.
-- Public API inventory: `4951` entries, fingerprint `edfe22349bf01eaff955d3142435be994acebfe34ede4ae4dc7a664502c0ffc2`.
-- Candidate map: `2324` fresh, `15` stale, `913` owning-contract review, `86` provider/device pending, `1613` missing.
+- Architecture manifest: schema `4`, fresh at export, `236` validation records, `0` issues.
+- Public API inventory: `4913` entries, fingerprint `0fd987d1bb3bdc31e8abcb574f814697a54b11b6b1c076d0d0b9a9f9424a026a`.
+- Candidate map: `2095` fresh, `105` stale, `737` owning-contract review, `530` provider/device pending, `1446` missing.
 - Semantic decisions assigned automatically: `0`. Expected: zero.
 
 ## Owner status
 
 | Owner | Curated ledger status | APIs | Source-fallback assemblies |
 |---|---|---:|---:|
-| Advertising | Inventory Pending | 736 | 2 |
+| Advertising | Inventory Pending | 692 | 3 |
 | Analytics | Evidence Mapping | 157 | 0 |
-| ApplicationShell | Evidence Mapping | 983 | 0 |
-| Audio | Inventory Pending | 102 | 0 |
+| ApplicationShell | Evidence Mapping | 1018 | 0 |
+| Audio | Inventory Pending | 108 | 0 |
 | Authentication | Not classified | 126 | 0 |
-| Bootstrap | Evidence Mapping | 27 | 0 |
-| Core | Evidence Mapping | 135 | 0 |
+| Bootstrap | Evidence Mapping | 19 | 1 |
+| Core | Evidence Mapping | 139 | 1 |
 | Diagnostics | Evidence Mapping | 38 | 0 |
-| Events | Inventory Pending | 129 | 0 |
-| GameFlow | Integration Complete / Device Pending | 164 | 0 |
+| Events | Inventory Pending | 103 | 1 |
+| GameFlow | Integration Complete / Device Pending | 171 | 1 |
 | Haptics | Inventory Pending | 49 | 0 |
 | IAP | Evidence Mapping | 218 | 0 |
 | Input | Evidence Mapping | 66 | 0 |
 | Lifecycle | Inventory Pending | 15 | 0 |
 | LocalNotifications | Inventory Pending | 208 | 0 |
 | Localization | Inventory Pending | 73 | 0 |
-| Logging | Runtime Verified | 39 | 0 |
+| Logging | Runtime Verified | 41 | 0 |
 | MVP | Runtime Verified | 48 | 0 |
 | Network | Evidence Mapping | 111 | 0 |
 | Optimization | Evidence Mapping | 139 | 0 |
-| PlayerProgress | Not classified | 269 | 0 |
+| PlayerProgress | Not classified | 269 | 1 |
 | Pooling | Inventory Pending | 33 | 0 |
 | Presentation | Evidence Mapping | 235 | 0 |
 | Privacy | Inventory Pending | 168 | 0 |
 | Quality | Inventory Pending | 48 | 0 |
 | RemoteConfig | Evidence Mapping | 125 | 0 |
-| Resource | Evidence Mapping | 44 | 0 |
+| Resource | Evidence Mapping | 46 | 0 |
 | Save | Evidence Mapping | 88 | 0 |
-| Scene | Evidence Mapping | 110 | 0 |
+| Scene | Evidence Mapping | 94 | 1 |
 | Scheduling | Inventory Pending | 24 | 0 |
 | Threading | Inventory Pending | 20 | 0 |
 | Time | Inventory Pending | 24 | 0 |

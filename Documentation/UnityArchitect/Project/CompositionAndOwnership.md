@@ -5,8 +5,8 @@ document_type: "architecture"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "AGENTS.md"
@@ -41,7 +41,6 @@ Composition order is declared through modules/installers and service dependencie
 | `Game.ApplicationRouting.ApplicationRoutingModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Bootstrap.DebugFeatureInstaller+DebugLifetimeModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Flow.OptionalServicesStartupModule` | `UnityArchitect.Game` | Project | Game.ApplicationRouting.ApplicationRoutingModule, UnityArchitect.Platforms.Unity.Logging.UnityLoggingModule | Captured |
-| `Game.Gameplay.GameplaySceneServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Loading.LoadingFlowModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Persistent.AdvertisingServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.AnalyticsServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
@@ -62,6 +61,7 @@ Composition order is declared through modules/installers and service dependencie
 | `Game.Persistent.SettingsServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.UiSensoryFeedbackServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Splash.SplashFlowModule` | `UnityArchitect.Game` | Project | — | Captured |
+| `Game.Gameplay.GameplaySceneServiceInstaller` | `UnityArchitect.Game.Gameplay` | Project | — | Requires scene instance |
 | `Game.Persistent.HapticsServiceInstaller` | `UnityArchitect.Game.Mobile` | Project | — | Requires scene instance |
 | `Game.Persistent.LocalNotificationsServiceInstaller` | `UnityArchitect.Game.Mobile` | Project | — | Requires scene instance |
 | `UnityArchitect.Platforms.Unity.Advertising.UnityAdvertisingModule` | `UnityArchitect.Platforms.Unity.Advertising` | Unity Adapter | — | Requires runtime composition |

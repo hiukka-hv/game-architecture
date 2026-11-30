@@ -870,11 +870,6 @@ namespace Game.ApplicationRouting
                 state.IsPrepared = false;
                 exceptions = await ReleaseLeasesAsync(state);
                 state.CleanupFailures = exceptions;
-                if (state.Leases.Count == 0)
-                {
-                    _states.Remove(route);
-                }
-
                 RefreshPendingCleanup();
 
                 for (int index = 0;
@@ -903,6 +898,12 @@ namespace Game.ApplicationRouting
             if (unloadScene)
             {
                 await UnloadSceneSafelyAsync(route.Scene.Id);
+            }
+
+            // SceneService may retain a failed unload for shutdown. Block route re-entry while it owns that scene.
+            if (!unloadScene || !_scenes.IsLoaded(route.Scene.Id))
+            {
+                _states.Remove(route);
             }
 
             return exceptions;

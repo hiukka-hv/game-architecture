@@ -23,7 +23,15 @@ namespace Game.Persistent
             _versionedSave = versionedSave;
         }
 
-        public bool HasImporters => _importers.Count > 0;
+        public bool CanImport => _importers.Count > 0 && _progress.CanEditData &&
+            IsUntouchedGuest(_progress.Session);
+
+        private static bool IsUntouchedGuest(PlayerProgressSession session)
+        {
+            return session.Profile.Kind == PlayerProgressProfileKind.Guest &&
+                session.Revision == 1 && session.DurableCheckpoint.Revision == 1 &&
+                !session.Read(LegacyProgressImportData.Definition).Imported;
+        }
 
         public async Task ImportAsync(bool confirmed, CancellationToken cancellationToken = default)
         {
@@ -36,9 +44,7 @@ namespace Game.Persistent
             using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
             {
                 PlayerProgressDraft draft = session.BeginEdit();
-                if (session.Profile.Kind != PlayerProgressProfileKind.Guest || session.Revision != 1 ||
-                    session.DurableCheckpoint.Revision != 1 ||
-                    draft.Read(LegacyProgressImportData.Definition).Imported)
+                if (!IsUntouchedGuest(session))
                 {
                     throw new InvalidOperationException("Legacy import requires an untouched local guest profile.");
                 }

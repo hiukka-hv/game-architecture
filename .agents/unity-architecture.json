@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "assemblyLayers": [
     "UnityArchitect.Core",
-    "UnityArchitect.Core.Tests",
     "UnityArchitect.Core.AgentInstructions.Editor",
+    "UnityArchitect.Core.Tests",
     "UnityArchitect.PackageManagement.Editor",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
@@ -141,6 +141,8 @@
     "UnityArchitect.Game",
     "UnityArchitect.Game.Mobile",
     "UnityArchitect.Game.Editor",
+    "UnityArchitect.Systems.Localization.Tests",
+    "UnityArchitect.Game.Gameplay",
     "UnityArchitect.Game.Tests"
   ],
   "manifestExporterSource": "Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs",

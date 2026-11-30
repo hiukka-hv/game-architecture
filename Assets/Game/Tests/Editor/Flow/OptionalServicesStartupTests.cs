@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,7 +8,10 @@ using Game.Flow;
 using NUnit.Framework;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.GameFlow;
 using UnityArchitect.Systems.Advertising;
+using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Logging;
@@ -38,9 +42,7 @@ namespace Game.Flow.Tests
             };
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 logging,
-                analytics,
-                advertising,
-                iap,
+                new SharedServices(analytics, advertising, iap),
                 token => firstFrame.Task.AsUniTask()
                     .AttachExternalCancellation(token));
 
@@ -84,9 +86,7 @@ namespace Game.Flow.Tests
             RecordingIapService iap = new RecordingIapService();
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 logging,
-                analytics,
-                advertising,
-                iap,
+                new SharedServices(analytics, advertising, iap),
                 token => firstFrame.Task.AsUniTask()
                     .AttachExternalCancellation(token));
 
@@ -115,9 +115,7 @@ namespace Game.Flow.Tests
             RecordingLogService logging = new RecordingLogService();
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 logging,
-                null,
-                null,
-                null,
+                new SharedServices(),
                 _ => UniTask.CompletedTask);
 
             startup.Start();
@@ -126,70 +124,72 @@ namespace Game.Flow.Tests
             Assert.That(logging.Failures, Is.Empty);
         }
 
-        [Test]
-        public async Task Module_WhenProvidersAreMissing_ValidatesComposition()
+        [UnityTest]
+        public IEnumerator Step_WhenProvidersAreInSharedScope_StartsThemAfterTheFirstFrame()
         {
-            ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<ILogService>(
-                new RecordingLogService());
-            new OptionalServicesStartupModule().ConfigureServices(
-                builder.Services);
+            yield return new EnterPlayMode();
+
+            var analytics = new RecordingAnalyticsService();
+            var advertising = new RecordingAdvertisingService();
+            var iap = new RecordingIapService();
+            var shared = new SharedServices();
+            var builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<ILogService>(new RecordingLogService());
+            builder.Services.AddSingleton<ISharedServiceProvider>(shared);
+            new OptionalServicesStartupModule().ConfigureServices(builder.Services);
             IApplication application = builder.Build();
+            var step = ScriptableObject.CreateInstance<StartOptionalServicesGameFlowStep>();
 
             try
             {
-                IReadOnlyList<IApplicationCompositionValidator> validators =
-                    application.Services.GetServices<
-                        IApplicationCompositionValidator>();
+                Assert.That(application.Services.GetService<IAnalyticsService>(), Is.Null);
+                shared.Analytics = analytics;
+                shared.Advertising = advertising;
+                shared.Iap = iap;
+                step.ExecuteAsync(new GameFlowContext(application.Services, shared)).GetAwaiter().GetResult();
 
-                Assert.That(validators.Count, Is.EqualTo(1));
-                Assert.DoesNotThrow(validators[0].Validate);
-                Assert.That(
-                    application.Services.GetRequiredService<
-                        OptionalServicesStartup>(),
-                    Is.Not.Null);
+                Assert.That(analytics.InitializeCount, Is.Zero);
+                yield return null;
+                yield return null;
+                Assert.That(analytics.InitializeCount, Is.EqualTo(1));
+                Assert.That(advertising.InitializeCount, Is.EqualTo(1));
+                Assert.That(iap.InitializeCount, Is.EqualTo(1));
+                Assert.That(iap.RetryCount, Is.EqualTo(1));
             }
             finally
             {
-                await application.ShutdownAsync();
-                application.Dispose();
+                UnityEngine.Object.DestroyImmediate(step);
+                Task shutdown = application.ShutdownAsync();
+                if (shutdown.IsCompleted)
+                {
+                    shutdown.GetAwaiter().GetResult();
+                    application.Dispose();
+                }
             }
+
+            yield return new ExitPlayMode();
         }
 
-        [Test]
-        public async Task Module_WhenAllProvidersExist_ValidatesWithoutStartingThem()
+        private sealed class SharedServices : ISharedServiceProvider
         {
-            RecordingAnalyticsService analytics =
-                new RecordingAnalyticsService();
-            RecordingAdvertisingService advertising =
-                new RecordingAdvertisingService();
-            RecordingIapService iap = new RecordingIapService();
-            ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<ILogService>(
-                new RecordingLogService());
-            builder.Services.AddSingleton<IAnalyticsService>(analytics);
-            builder.Services.AddSingleton<IAdvertisingService>(advertising);
-            builder.Services.AddSingleton<IIAPService>(iap);
-            new OptionalServicesStartupModule().ConfigureServices(
-                builder.Services);
-            IApplication application = builder.Build();
-
-            try
+            public SharedServices(IAnalyticsService analytics = null,
+                IAdvertisingService advertising = null, IIAPService iap = null)
             {
-                IReadOnlyList<IApplicationCompositionValidator> validators =
-                    application.Services.GetServices<
-                        IApplicationCompositionValidator>();
-
-                Assert.That(validators.Count, Is.EqualTo(1));
-                Assert.DoesNotThrow(validators[0].Validate);
-                Assert.That(analytics.InitializeCount, Is.Zero);
-                Assert.That(advertising.InitializeCount, Is.Zero);
-                Assert.That(iap.InitializeCount, Is.Zero);
+                Analytics = analytics;
+                Advertising = advertising;
+                Iap = iap;
             }
-            finally
+
+            public IAnalyticsService Analytics { get; set; }
+            public IAdvertisingService Advertising { get; set; }
+            public IIAPService Iap { get; set; }
+
+            public object GetService(Type type)
             {
-                await application.ShutdownAsync();
-                application.Dispose();
+                if (type == typeof(IAnalyticsService)) return Analytics;
+                if (type == typeof(IAdvertisingService)) return Advertising;
+                if (type == typeof(IIAPService)) return Iap;
+                return null;
             }
         }
 
@@ -198,9 +198,7 @@ namespace Game.Flow.Tests
         {
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 new RecordingLogService(),
-                null,
-                null,
-                null);
+                new SharedServices());
             await startup.ShutdownAsync();
 
             Assert.Throws<ObjectDisposedException>(() => startup.Start());

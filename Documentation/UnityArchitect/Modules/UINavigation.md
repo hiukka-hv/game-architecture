@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -71,9 +71,9 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 49 | Fresh reference candidate |
+| `fresh-reference-candidate` | 51 | Fresh reference candidate |
 | `missing` | 95 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 39 | Owning-contract review candidate |
+| `passive-owning-contract-review` | 37 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
 
@@ -215,8 +215,8 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:7ea1c03657d54efc2b695c7611e4d680b9a177de6c2346cc8d0d6716ea75177c` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | method | public | `public abstract System.Threading.Tasks.Task PresentAsync(UnityArchitect.Systems.UINavigation.UINavigationRequest request, UnityArchitect.Systems.UINavigation.UIPopupPresentationMode mode = 3, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `fresh-reference-candidate` |
 | `api:e60b52bff795fc8265d4b6ace336861a8ccbbb0de9ceaeeac013d184258e4239` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | method | public | `public abstract System.Threading.Tasks.Task&lt;System.Boolean&gt; DismissAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `fresh-reference-candidate` |
 | `api:f40d678a1d8e0562a45af2b2eeb6f6b2ecab0c0815b892e8111ca2a489a25d97` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | method | public | `public abstract UnityArchitect.Systems.UINavigation.UINavigationSnapshot GetSnapshot()` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `missing` |
-| `api:d7634f9163718401b528aa1f6b621e838771a6e64c97f6dadbf98ea17b7177ad` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.Boolean IsNavigating { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `passive-owning-contract-review` |
-| `api:be3cbbcab1f72efeffb3906bcffc280fab8bab8b6e1e80a46d97dfc54f410c16` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.Int32 Depth { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `passive-owning-contract-review` |
+| `api:d7634f9163718401b528aa1f6b621e838771a6e64c97f6dadbf98ea17b7177ad` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.Boolean IsNavigating { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `fresh-reference-candidate` |
+| `api:be3cbbcab1f72efeffb3906bcffc280fab8bab8b6e1e80a46d97dfc54f410c16` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.Int32 Depth { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `fresh-reference-candidate` |
 | `api:3c5919cd2f97e6d255ab5730f75d1094a33ddcd676c5846e0ff5dd82dee6eb89` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.Int32 QueuedCount { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `passive-owning-contract-review` |
 | `api:b499b8ff2221d3aa2e156d5a7fac4e0d7d4088d9b0632d36b204e0c3d770de13` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | property | public | ` abstractSystem.String CurrentRoute { public get; }` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `passive-owning-contract-review` |
 | `api:29c929e2bd82c44ac3e10d54807f728142bdc44fbceae450df13ee4f3a4bff3a` | `UnityArchitect.Systems.UINavigation` | `UnityArchitect.Systems.UINavigation.IUIPopupService` | type | public | `public abstract interface UnityArchitect.Systems.UINavigation.IUIPopupService` | `Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain/IUIPopupService.cs` | `fresh-reference-candidate` |

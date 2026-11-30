@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -22,8 +22,8 @@ Engine-independent audio contracts, lifecycle-safe Addressable music and SFX pla
 
 - Curated ledger status: **Inventory Pending**.
 - Inventory campaign: `1`.
-- Public types: **20**.
-- Public API entries: **102**.
+- Public types: **22**.
+- Public API entries: **108**.
 - API inventory proves surface identity only. Candidate references below are navigation evidence, not behavioral verification.
 - Canonical operational guide: [Assets/UnityArchitect/Modules/Audio/README.md](../../../Assets/UnityArchitect/Modules/Audio/README.md).
 - Coverage ledger: [module-public-api-coverage-ledger.md](../../../.agents/knowledge/module-public-api-coverage-ledger.md).
@@ -40,7 +40,7 @@ Engine-independent audio contracts, lifecycle-safe Addressable music and SFX pla
 |---|---|---|---:|---:|
 | `UnityArchitect.Platforms.Unity.Audio` | module | compiled-metadata | 3 | 13 |
 | `UnityArchitect.Platforms.Unity.Audio.Editor` | module | compiled-metadata | 10 | 55 |
-| `UnityArchitect.Systems.Audio` | module | compiled-metadata | 7 | 34 |
+| `UnityArchitect.Systems.Audio` | module | compiled-metadata | 9 | 40 |
 
 Internal assembly references outside this owner:
 
@@ -67,9 +67,9 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 26 | Fresh reference candidate |
+| `fresh-reference-candidate` | 31 | Fresh reference candidate |
 | `missing` | 64 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 12 | Owning-contract review candidate |
+| `passive-owning-contract-review` | 13 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
 
@@ -78,6 +78,7 @@ Lifecycle-related types found by name (review candidates, not proof):
 - `UnityArchitect.Platforms.Unity.Audio.UnityAudioHost`
 - `UnityArchitect.Systems.Audio.IAudioBackend`
 - `UnityArchitect.Systems.Audio.IAudioService`
+- `UnityArchitect.Systems.Audio.IAudioSfxBank`
 
 ## Public API inventory
 
@@ -179,6 +180,12 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:4c587a19c6867b5c61d00742f40ab65fd30bfa716723a1a17706515d8dee1708` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | method | public | `public abstract System.Void SetMuted(UnityArchitect.Systems.Audio.AudioChannel channel, System.Boolean muted)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `missing` |
 | `api:4d8c722eae74655a04edfc37af6b5bdab47136db5cff2e5ce4add01706bf419f` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | method | public | `public abstract System.Void SetVolume(UnityArchitect.Systems.Audio.AudioChannel channel, System.Single volume)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `fresh-reference-candidate` |
 | `api:0abfa264b521583d6735041e8aaf74c80593d517c3cb7c85b4d8cc414cb6be19` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | type | public | `public abstract interface UnityArchitect.Systems.Audio.IAudioService` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `fresh-reference-candidate` |
+| `api:6a97b4c93293e8feb563c4f182954e5ba0b8a538857c3dc7f242c008b51bba2b` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSfxBank` | method | public | `public abstract System.Threading.Tasks.Task PreloadSfxAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSfxBank.cs` | `fresh-reference-candidate` |
+| `api:40c4e27d76bab0d1ab38815bb17c5d4780674474222536f51c2d22625927d29f` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSfxBank` | method | public | `public abstract System.Void ReleasePreloadedSfx(System.String key)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSfxBank.cs` | `fresh-reference-candidate` |
+| `api:7f3fdbabea0fa9a55aa1e2c85e7c9907d5151f268129616333c7f5666f521b6c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSfxBank` | type | public | `public abstract interface UnityArchitect.Systems.Audio.IAudioSfxBank` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSfxBank.cs` | `fresh-reference-candidate` |
+| `api:f33b59d20dd91b450ffbd3330d292532385eb665d36fdea62793006ec44768a2` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSuspension` | method | public | `public abstract System.IDisposable AcquireSuspension()` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSuspension.cs` | `fresh-reference-candidate` |
+| `api:5331e20cefd33c9f7b3b9ba7d631807b3d16df0fe3d9748049bf450271d08d86` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSuspension` | property | public | ` abstractSystem.Boolean IsSuspended { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSuspension.cs` | `passive-owning-contract-review` |
+| `api:6fd02aaf36dc4382e4e29870bc1ac7a58e7d2b3afa311aa23d25f859141e2d94` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioSuspension` | type | public | `public abstract interface UnityArchitect.Systems.Audio.IAudioSuspension` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioSuspension.cs` | `fresh-reference-candidate` |
 | `api:a278338cc96c901784dac22adc062d544e65d7724d2cdbcf6ba0a5694c578325` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | constructor | public | `public ctor(System.Single volume = 1, System.Single fadeDuration = 0, System.Boolean loop = true)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `missing` |
 | `api:8b9a100b1c28ccced56025838eaaa8ba58a2828555f500f8766cb6455215aca5` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Boolean Loop { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `passive-owning-contract-review` |
 | `api:03721c6fde91b77f091b12f18e74df937361f3eff0d76537b6e47287134bc05e` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Single FadeDuration { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `passive-owning-contract-review` |

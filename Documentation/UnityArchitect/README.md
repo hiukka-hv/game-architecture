@@ -5,8 +5,8 @@ document_type: "index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "generated-from-current-evidence"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -15,7 +15,7 @@ source_scope:
 ---
 # Unity Architect Documentation
 
-This documentation workspace is generated deterministically from repository evidence. It covers the project architecture, 34 owner modules, 4951 public API entries, GameFlow, scene/UI/gameplay flows, tools and adoption.
+This documentation workspace is generated deterministically from repository evidence. It covers the project architecture, 34 owner modules, 4913 public API entries, GameFlow, scene/UI/gameplay flows, tools and adoption.
 
 ## Start here
 

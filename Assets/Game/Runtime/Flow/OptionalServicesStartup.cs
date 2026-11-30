@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
@@ -13,9 +14,7 @@ namespace Game.Flow
     internal sealed class OptionalServicesStartup : IApplicationShutdownHandler
     {
         private readonly ILogService _logging;
-        private readonly IAnalyticsService _analytics;
-        private readonly IAdvertisingService _advertising;
-        private readonly IIAPService _iap;
+        private readonly ISharedServiceProvider _persistentServices;
         private readonly Func<CancellationToken, UniTask> _waitForFirstFrame;
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
@@ -26,32 +25,13 @@ namespace Game.Flow
 
         internal OptionalServicesStartup(
             ILogService logging,
-            IAnalyticsService analytics,
-            IAdvertisingService advertising,
-            IIAPService iap)
-            : this(
-                logging,
-                analytics,
-                advertising,
-                iap,
-                token => UniTask.NextFrame(token))
-        {
-        }
-
-        internal OptionalServicesStartup(
-            ILogService logging,
-            IAnalyticsService analytics,
-            IAdvertisingService advertising,
-            IIAPService iap,
-            Func<CancellationToken, UniTask> waitForFirstFrame)
+            ISharedServiceProvider persistentServices,
+            Func<CancellationToken, UniTask> waitForFirstFrame = null)
         {
             _logging = (logging ?? throw new ArgumentNullException(nameof(logging)))
                 .For<OptionalServicesStartup>();
-            _analytics = analytics;
-            _advertising = advertising;
-            _iap = iap;
-            _waitForFirstFrame = waitForFirstFrame ??
-                throw new ArgumentNullException(nameof(waitForFirstFrame));
+            _persistentServices = persistentServices ?? throw new ArgumentNullException(nameof(persistentServices));
+            _waitForFirstFrame = waitForFirstFrame ?? (token => UniTask.NextFrame(token));
         }
 
         public void Start(CancellationToken cancellationToken = default)
@@ -111,15 +91,19 @@ namespace Game.Flow
                 return;
             }
 
-            Task analyticsTask = _analytics == null
+            IAnalyticsService analytics = _persistentServices.GetService<IAnalyticsService>();
+            IAdvertisingService advertising = _persistentServices.GetService<IAdvertisingService>();
+            IIAPService iap = _persistentServices.GetService<IIAPService>();
+
+            Task analyticsTask = analytics == null
                 ? Task.CompletedTask
-                : InitializeAnalyticsAsync(_analytics, cancellationToken);
-            Task advertisingTask = _advertising == null
+                : InitializeAnalyticsAsync(analytics, cancellationToken);
+            Task advertisingTask = advertising == null
                 ? Task.CompletedTask
-                : InitializeAdvertisingAsync(_advertising, cancellationToken);
-            Task iapTask = _iap == null
+                : InitializeAdvertisingAsync(advertising, cancellationToken);
+            Task iapTask = iap == null
                 ? Task.CompletedTask
-                : InitializeIapAsync(_iap, cancellationToken);
+                : InitializeIapAsync(iap, cancellationToken);
 
             await Task.WhenAll(
                 analyticsTask,

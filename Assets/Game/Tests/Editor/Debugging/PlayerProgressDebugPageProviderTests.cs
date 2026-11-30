@@ -37,6 +37,10 @@ namespace Game.Debugging.Tests
         {
             await _services.Lookup.ShutdownAsync();
             await _services.Qa.ShutdownAsync();
+            if (_services.RoutingConfig != null)
+            {
+                UnityEngine.Object.DestroyImmediate(_services.RoutingConfig);
+            }
             if (_services.Routes != null)
             {
                 UnityEngine.Object.DestroyImmediate(_services.Routes.CurrentRoute);
@@ -61,6 +65,22 @@ namespace Game.Debugging.Tests
             Assert.That(Find(_page, "Retry Load").VisibleWhen(), Is.False);
             StringAssert.Contains(_context.Owner.Session.Profile.SubjectId,
                 ((DebugValue)Find(_page, "Profile")).GetValue());
+        }
+
+        [TestCase("menu")]
+        [TestCase("home")]
+        public async Task ImportOldData_UsesConfiguredInitialRouteAndProgressEligibility(string routeId)
+        {
+            _services.EnableLegacyImport(routeId);
+            await _context.Legacy.SaveAsync(MissionLegacyProgressImporter.ResultKey,
+                new MissionResultData { LastSequence = 3 });
+
+            var import = (DebugButton)Find(_page, "Import old data");
+            Assert.That(import.VisibleWhen(), Is.True);
+            await import.ExecuteAsync();
+
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(import.VisibleWhen(), Is.False);
         }
 
         [Test]
@@ -197,6 +217,24 @@ namespace Game.Debugging.Tests
             internal readonly GamePlayerProgressLoadFlow Flow;
             internal readonly GamePlayerProgressQaSessionService Qa;
             internal Routes Routes;
+            internal ApplicationRoutingConfig RoutingConfig;
+            private PlayerProgressLegacyImport _legacyImport;
+
+            internal void EnableLegacyImport(string routeId)
+            {
+                Routes = new Routes();
+                var route = new UnityEditor.SerializedObject(Routes.CurrentRoute);
+                route.FindProperty("id").stringValue = routeId;
+                route.ApplyModifiedPropertiesWithoutUndo();
+                RoutingConfig = ScriptableObject.CreateInstance<ApplicationRoutingConfig>();
+                var routing = new UnityEditor.SerializedObject(RoutingConfig);
+                routing.FindProperty("initialRoute").objectReferenceValue = Routes.CurrentRoute;
+                routing.ApplyModifiedPropertiesWithoutUndo();
+
+                _legacyImport = new PlayerProgressLegacyImport(
+                    new IPlayerProgressLegacyImporter[] { new MissionLegacyProgressImporter() },
+                    _context.Owner, _context.Legacy, _context.Save);
+            }
 
             internal void EnableLookup(PlayerProgressSnapshot snapshot)
             {
@@ -213,6 +251,14 @@ namespace Game.Debugging.Tests
 
             public object GetService(Type serviceType)
             {
+                if (serviceType == typeof(ApplicationRoutingConfig))
+                {
+                    return RoutingConfig;
+                }
+                if (serviceType == typeof(PlayerProgressLegacyImport))
+                {
+                    return _legacyImport;
+                }
                 if (serviceType == typeof(GameRuntimeOptions))
                 {
                     return Options;

@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-29T02:25:21.9491340Z"
-project_fingerprint: "054e5aad01e6572ced2ddc0e7d358c49781ae3a55f7302d70f46c09ec0dd651b"
+last_verified_at: "2026-11-30T15:15:38.1305310Z"
+project_fingerprint: "a120ebdb10a23896f92b7d237fb67b19f8376f5b92f63f74a0709421502349f2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -67,8 +67,8 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 81 | Fresh reference candidate |
-| `missing` | 55 | No compiled-reference candidate |
+| `fresh-reference-candidate` | 80 | Fresh reference candidate |
+| `missing` | 56 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 32 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
@@ -177,7 +177,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:c68fa1100811d65a5b084f4debe4a94976e1f94f82429fa51b3a662bf85e031f` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyProviderEditor` | method | public | `public override System.Void OnInspectorGUI()` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyProviderEditor.cs` | `missing` |
 | `api:9f3b7aac8fef5618631ee6ab39a64937a7013844729346abd9cc56fe05278a3a` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyProviderEditor` | property | public | `UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration Configuration { public get; public set; }` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyProviderEditor.cs` | `fresh-reference-candidate` |
 | `api:81db0e4f6776a27dbd456b2624818a451d6933a09a922fa860bb824f51384d75` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyProviderEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyProviderEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyProviderEditor.cs` | `fresh-reference-candidate` |
-| `api:671ed54b1af2e9f6b7bdda1dc7f5ce09ce0f242fe60a7a3773597902884b6be0` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs` | `fresh-reference-candidate` |
+| `api:671ed54b1af2e9f6b7bdda1dc7f5ce09ce0f242fe60a7a3773597902884b6be0` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs` | `missing` |
 | `api:a096db08fd53643a32644738f9f31d15d0ff2742d30ab5002dc0e3746f3a8ca1` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer` | method | public | `public override System.Single GetPropertyHeight(UnityEditor.SerializedProperty property, UnityEngine.GUIContent label)` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs` | `missing` |
 | `api:0234c2ad939cf4499135d7ab021e5801674beb33b7ca75fe1bfed580ab179ca7` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer` | method | public | `public override System.Void OnGUI(UnityEngine.Rect position, UnityEditor.SerializedProperty property, UnityEngine.GUIContent label)` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs` | `missing` |
 | `api:ed72e235e99127489b48616cfc68b39d4ab5395665b1ffb2b3660a26cca812a1` | `UnityArchitect.Platforms.Unity.Privacy.Editor` | `UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer : UnityEditor.PropertyDrawer` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs` | `fresh-reference-candidate` |
