@@ -53,6 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             _lifecycle = new TestLifecycle();
             services.AddSingleton<IUnityLifecycle>(_lifecycle);
             services.AddAudioServices().AddUnityAudio(host);
+            host.Initialize();
             _source = host.MusicSource;
             _resources = new TestResources(_clip, _source);
             services.AddSingleton<IResourceService>(_resources);

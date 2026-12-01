@@ -29,6 +29,31 @@ during play. Diagnostics count only live sources without mutating ownership.
 These Unity object operations require the main thread. Host ownership tests
 have been added for R09 and have not been executed.
 
+## Composition and registration ownership
+
+AddAudioServices and AddUnityAudio register the domain service, scene-owned
+host and backend aliases without creating AudioSource objects. The first
+backend resolution initializes the host on the Unity main thread after
+dependency checks, then constructs the players and subscribes to lifecycle
+updates. Invalid host configuration is rejected at initialization; callers
+that require the music source before backend resolution must explicitly
+initialize the host. Registration failures do not initialize a fresh host.
+The Core collection does not provide transactional multi-service registration;
+discard a partially registered collection if registration fails.
+
+IAudioBackend, IAudioSfxBank and IAudioSuspension resolve the same singleton
+backend within one scope. The DI resolver tracks its disposable identity once;
+scope disposal cleans up backend-owned players and subscriptions, not the
+scene-owned host. Failed backend resolution does not publish a backend;
+an already initialized host keeps its scene-owned music source for a later
+resolution attempt. One active backend per host is the supported composition.
+
+The Game Persistent scene resolves the audio settings synchronizer and UI
+audio preloader while building scene lifetimes, before shared scope
+publication. This keeps initialization and SFX prewarming in the startup
+loading flow rather than deferring them to the first playback request.
+Composition regression tests have been added for R09 and have not run.
+
 ## Public playback API
 
 Music and SFX use separate options so every exposed field has runtime meaning:

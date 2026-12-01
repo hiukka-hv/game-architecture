@@ -643,6 +643,67 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public void PropertyMutation_DuplicateNormalizedNames_RejectsEntireBatch()
+        {
+            using var provider = new LifecycleAnalyticsProvider();
+            using var service = CreateService(provider);
+            var batch = new[]
+            {
+                AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(1)),
+                AnalyticsUserProperty.Set(" level ", AnalyticsValue.FromInteger(2))
+            };
+
+            Assert.Throws<ArgumentException>(() => service.SetUserProperties(batch));
+            Assert.That(service.Current.PendingUserPropertyCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task PropertyMutation_InputChangedDuringValidation_CommitsCapturedValues()
+        {
+            using var provider = new LifecycleAnalyticsProvider();
+            using var service = CreateService(provider);
+            var original = AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(1));
+            var batch = new[] { original };
+            provider.OnUserPropertyValidation = _ => batch[0] = AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(2));
+
+            service.SetUserProperties(batch);
+            await service.InitializeAsync();
+
+            CollectionAssert.AreEqual(new[] { original }, provider.AppliedUserProperties);
+        }
+
+        [Test]
+        public async Task PropertyMutation_InvalidBulkEntry_DoesNotPartiallyCommit()
+        {
+            using var provider = new LifecycleAnalyticsProvider();
+            using var service = CreateService(provider);
+            var original = AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(1));
+            service.SetUserProperties(new[] { original });
+
+            Assert.Throws<ArgumentException>(() => service.SetUserProperties(new[]
+            {
+                AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(2)),
+                default(AnalyticsUserProperty)
+            }));
+            await service.InitializeAsync();
+
+            CollectionAssert.AreEqual(new[] { original }, provider.AppliedUserProperties);
+        }
+
+        [Test]
+        public async Task PropertyMutation_SingleAndBulkUpdates_UseLatestValueAndClearMarker()
+        {
+            using var provider = new LifecycleAnalyticsProvider();
+            using var service = CreateService(provider);
+            service.SetUserProperty("level", AnalyticsValue.FromInteger(1));
+            service.SetUserProperties(new[] { AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(2)) });
+            service.ClearUserProperty("level");
+            await service.InitializeAsync();
+
+            CollectionAssert.AreEqual(new[] { AnalyticsUserProperty.Clear("level") }, provider.AppliedUserProperties);
+        }
+
+        [Test]
         public async Task SetUserProperties_WhenDuplicate_RejectsWholeBatch()
         {
             var provider = new LifecycleAnalyticsProvider();
@@ -1061,6 +1122,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             public bool ActualCollectionEnabled { get; private set; }
             public int InitializeCount { get; private set; }
             public int UserPropertyValidationCount { get; private set; }
+            public Action<AnalyticsUserProperty> OnUserPropertyValidation { get; set; }
 
             public List<bool> CollectionStates { get; } = new List<bool>();
             public List<AnalyticsUserProperty> AppliedUserProperties { get; } =
@@ -1077,6 +1139,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             public void ValidateUserProperty(AnalyticsUserProperty property)
             {
                 UserPropertyValidationCount++;
+                OnUserPropertyValidation?.Invoke(property);
                 if (string.IsNullOrWhiteSpace(property.Name))
                 {
                     throw new ArgumentException(

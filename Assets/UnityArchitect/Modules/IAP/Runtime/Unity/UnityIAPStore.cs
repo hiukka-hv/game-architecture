@@ -20,9 +20,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _definitionsById =
                 new Dictionary<string, IAPProductDefinition>(
                     StringComparer.Ordinal);
-        private readonly Dictionary<string, PendingOrder>
-            _pendingUnityOrders =
-                new Dictionary<string, PendingOrder>(StringComparer.Ordinal);
+        private readonly Dictionary<string, (PendingOrder Native, IAPStoreOrder Snapshot)> _pendingUnityOrders =
+            new Dictionary<string, (PendingOrder Native, IAPStoreOrder Snapshot)>(StringComparer.Ordinal);
         private readonly Dictionary<string, TaskCompletionSource<bool>>
             _confirmationWaiters =
                 new Dictionary<string, TaskCompletionSource<bool>>(
@@ -367,7 +366,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             {
                 ThrowIfDisposed();
 
-                if (_confirmedUnityOrders.Contains(orderToken))
+                if (_confirmedUnityOrders.Contains(orderToken) && !_pendingUnityOrders.ContainsKey(orderToken))
                 {
                     return;
                 }
@@ -380,14 +379,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 }
 #endif
 
-                if (!_pendingUnityOrders.TryGetValue(
-                        orderToken,
-                        out pending))
+                if (!_pendingUnityOrders.TryGetValue(orderToken, out var accepted))
                 {
-                    throw new InvalidOperationException(
-                        $"Unity IAP pending order '{orderToken}' is no longer available.");
+                    throw new InvalidOperationException($"Unity IAP pending order '{orderToken}' is no longer available.");
                 }
 
+                pending = accepted.Native;
                 if (!_confirmationWaiters.TryGetValue(
                         orderToken,
                         out completion))

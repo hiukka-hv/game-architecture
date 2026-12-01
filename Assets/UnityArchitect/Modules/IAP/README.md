@@ -172,6 +172,30 @@ observer notifications; registry removal and completion task settlement occur
 together under the state lock. External dependencies and observers execute
 outside that lock. Observers must not synchronously wait for their own worker.
 This is per-attempt coordination, not a durable transaction or replay ledger.
+
+An existing pending token is not proof of transaction identity. Compatible
+order snapshots share the same non-empty transaction ID, order ID, platform,
+and product set (independent of product order), or are the same immutable
+order instance. Proof changes do not alone imply different transactions;
+compatible proof can refresh a pending snapshot without changing an admitted
+worker's immutable payload. A restored callback must not downgrade an accepted
+pending confirmation obligation. A newly required confirmation cannot replace
+a processing payload, and a token cannot be readmitted during worker settlement.
+Conflicting or unproven identities preserve the accepted payload, do not claim
+interactive requests, and report a fixed reconciliation diagnostic without
+receipts or JWS. A conflicting callback is not a successful reconciliation.
+
+The Unity adapter retains the first native pending order and its immutable
+identity snapshot while that mapping is owned. Compatible repeated callbacks
+can update domain proof but do not replace the native confirmation target.
+Pending, fetched, confirmation and failure callbacks that conflict with the
+owned native identity are not allowed to replace it or release its confirmation
+waiter. A live pending mapping takes precedence over the adapter's historical
+confirmed-token cache. An unproven callback may therefore leave a waiter pending
+until its configured timeout. Store identity fallback, terminal replay,
+provider-specific callback correlation and recovery of ambiguous orders require
+additional reconciliation policy; this guard does not establish durable
+deduplication or prevent all collisions after ownership is released.
 A late fulfillment result cannot initiate confirmation if shutdown is detected
 at the confirmation boundary. A transaction already dispatched is not revoked.
 Non-cooperative operations can delay source release indefinitely. Application

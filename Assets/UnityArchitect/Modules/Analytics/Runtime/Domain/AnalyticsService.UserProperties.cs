@@ -27,96 +27,86 @@ namespace UnityArchitect.Systems.Analytics
             ApplyUserProperty(AnalyticsUserProperty.Clear(name));
         }
 
-        public void SetUserProperties(
-            IReadOnlyList<AnalyticsUserProperty> properties)
+        public void SetUserProperties(IReadOnlyList<AnalyticsUserProperty> properties)
         {
-            if (properties == null)
-            {
-                throw new ArgumentNullException(nameof(properties));
-            }
-
-            var names = new HashSet<string>(StringComparer.Ordinal);
-
-            for (int index = 0; index < properties.Count; index++)
-            {
-                AnalyticsUserProperty property = properties[index];
-                ValidateUserProperty(property);
-
-                if (!names.Add(property.Name))
-                {
-                    throw new ArgumentException(
-                        $"Analytics User Property '{property.Name}' is " +
-                        "duplicated.",
-                        nameof(properties));
-                }
-            }
-
-            AnalyticsServiceSnapshot snapshot = null;
-            bool requestSync;
+            AnalyticsUserProperty[] batch = CaptureValidatedUserProperties(properties);
+            AnalyticsServiceSnapshot snapshot;
+            bool requestSync = false;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
                 bool changed = false;
-
-                for (int index = 0; index < properties.Count; index++)
+                foreach (AnalyticsUserProperty property in batch)
                 {
-                    AnalyticsUserProperty property = properties[index];
-                    if (_userProperties.TryGetValue(
-                            property.Name,
-                            out AnalyticsUserProperty current) &&
-                        current.Equals(property))
-                    {
-                        continue;
-                    }
-
-                    _userProperties[property.Name] = property;
-                    _dirtyUserPropertyNames.Add(property.Name);
-                    changed = true;
+                    changed |= StoreUserPropertyLocked(property);
+                    requestSync |= _dirtyUserPropertyNames.Contains(property.Name);
                 }
 
                 snapshot = changed ? RefreshSnapshotLocked() : null;
-
-                requestSync = snapshot != null &&
-                              _providerInitialized &&
-                              _collectionEnabled;
+                requestSync = requestSync && _providerInitialized && _collectionEnabled;
             }
 
             NotifyChanged(snapshot);
-
             if (requestSync)
             {
                 RequestBackgroundUserPropertySync();
             }
         }
 
+        private AnalyticsUserProperty[] CaptureValidatedUserProperties(IReadOnlyList<AnalyticsUserProperty> properties)
+        {
+            if (properties == null)
+            {
+                throw new ArgumentNullException(nameof(properties));
+            }
+
+            var batch = new AnalyticsUserProperty[properties.Count];
+            for (int index = 0; index < batch.Length; index++)
+            {
+                batch[index] = properties[index];
+            }
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (AnalyticsUserProperty property in batch)
+            {
+                ValidateUserProperty(property);
+                if (!names.Add(property.Name))
+                {
+                    throw new ArgumentException($"Analytics User Property '{property.Name}' is duplicated.", nameof(properties));
+                }
+            }
+
+            return batch;
+        }
+
         private void LoadInitialUserProperties()
         {
-            IReadOnlyList<AnalyticsUserProperty> properties =
-                _userPropertySource?.Current;
+            IReadOnlyList<AnalyticsUserProperty> properties = _userPropertySource?.Current;
             if (properties == null)
             {
                 return;
             }
 
-            for (int index = 0; index < properties.Count; index++)
+            foreach (AnalyticsUserProperty property in CaptureValidatedUserProperties(properties))
             {
-                AnalyticsUserProperty property = properties[index];
-                ValidateUserProperty(property);
-                _userProperties[property.Name] = property;
-                _dirtyUserPropertyNames.Add(property.Name);
+                StoreUserPropertyLocked(property);
             }
+        }
+
+        private bool StoreUserPropertyLocked(AnalyticsUserProperty property)
+        {
+            if (_userProperties.TryGetValue(property.Name, out AnalyticsUserProperty current) && current.Equals(property))
+            {
+                return false;
+            }
+
+            _userProperties[property.Name] = property;
+            _dirtyUserPropertyNames.Add(property.Name);
+            return true;
         }
 
         private void ApplyUserProperty(AnalyticsUserProperty property, bool fromSource = false)
-        {
-            if (ApplyUserPropertyCore(property, fromSource))
-            {
-                RequestBackgroundUserPropertySync();
-            }
-        }
-
-        private bool ApplyUserPropertyCore(AnalyticsUserProperty property, bool fromSource)
         {
             ValidateUserProperty(property);
             AnalyticsServiceSnapshot snapshot;
@@ -125,23 +115,17 @@ namespace UnityArchitect.Systems.Analytics
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-
-                bool changed = !_userProperties.TryGetValue(property.Name, out AnalyticsUserProperty current) ||
-                               !current.Equals(property);
+                bool changed = StoreUserPropertyLocked(property);
                 bool recovered = fromSource && ClearHealthErrorLocked(HealthArea.UserPropertySource);
-
-                if (changed)
-                {
-                    _userProperties[property.Name] = property;
-                    _dirtyUserPropertyNames.Add(property.Name);
-                }
-
                 snapshot = changed || recovered ? RefreshSnapshotLocked() : null;
-                requestSync = changed && _providerInitialized && _collectionEnabled;
+                requestSync = _providerInitialized && _collectionEnabled && _dirtyUserPropertyNames.Contains(property.Name);
             }
 
             NotifyChanged(snapshot);
-            return requestSync;
+            if (requestSync)
+            {
+                RequestBackgroundUserPropertySync();
+            }
         }
 
         private void ValidateUserProperty(AnalyticsUserProperty property)
@@ -234,7 +218,7 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private void RequestBackgroundUserPropertySync()
+        private void RequestBackgroundUserPropertySync(bool requestedByMutation = true)
         {
             TaskCompletionSource<bool> completion;
             CancellationToken lifetimeToken;
@@ -251,6 +235,7 @@ namespace UnityArchitect.Systems.Analytics
                 collectionToken = _collectionLifetime.Token;
                 if (_userPropertySyncTask != null && _userPropertyCollectionToken == collectionToken)
                 {
+                    _userPropertySyncRequested |= requestedByMutation;
                     return;
                 }
 
@@ -258,6 +243,7 @@ namespace UnityArchitect.Systems.Analytics
                 completion = CreateCompletionSource();
                 _userPropertySyncTask = completion.Task;
                 _userPropertyCollectionToken = collectionToken;
+                _userPropertySyncRequested = false;
             }
 
             ObserveBackgroundOperation(completion.Task);
@@ -285,6 +271,7 @@ namespace UnityArchitect.Systems.Analytics
                     lock (_sync)
                     {
                         ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                        _userPropertySyncRequested = false;
                     }
 
                     await ApplyDirtyUserPropertiesUnderGateAsync(collectionToken).ConfigureAwait(false);
@@ -318,7 +305,9 @@ namespace UnityArchitect.Systems.Analytics
                     _userPropertySyncTask = null;
                     _userPropertyCollectionToken = default;
                     repeat = !_disposed && _providerInitialized && _collectionEnabled &&
-                             _dirtyUserPropertyNames.Count > 0 && (revoked || (completedNormally && failure == null));
+                             _dirtyUserPropertyNames.Count > 0 &&
+                             (revoked || _userPropertySyncRequested || (completedNormally && failure == null));
+                    _userPropertySyncRequested = false;
                 }
 
                 if (_disposed || lifetimeToken.IsCancellationRequested)
@@ -337,7 +326,7 @@ namespace UnityArchitect.Systems.Analytics
 
             if (repeat)
             {
-                RequestBackgroundUserPropertySync();
+                RequestBackgroundUserPropertySync(requestedByMutation: false);
             }
         }
 

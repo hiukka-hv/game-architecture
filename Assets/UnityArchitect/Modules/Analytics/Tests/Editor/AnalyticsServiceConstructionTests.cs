@@ -9,6 +9,27 @@ namespace UnityArchitect.Systems.Analytics.Tests
     public sealed class AnalyticsServiceConstructionTests
     {
         [Test]
+        public void Constructor_DuplicateInitialProperties_RejectsBeforeSubscription()
+        {
+            var provider = new FixtureProvider();
+            var sources = new FixtureSources
+            {
+                InitialProperties = new[]
+                {
+                    AnalyticsUserProperty.Set("language", AnalyticsValue.FromString("en")),
+                    AnalyticsUserProperty.Set(" language ", AnalyticsValue.FromString("vi"))
+                }
+            };
+
+            Assert.Throws<ArgumentException>(() => CreateService(provider, sources));
+            AssertReleased(provider, sources);
+            foreach (IEventProbe probe in sources.Probes)
+            {
+                Assert.That(probe.AddCount, Is.Zero);
+            }
+        }
+
+        [Test]
         public void Constructor_WhenInitialPropertiesFail_DoesNotSubscribe(
             [Values(false, true)] bool failProviderValidation)
         {
@@ -162,9 +183,10 @@ namespace UnityArchitect.Systems.Analytics.Tests
         {
             public Exception CurrentFailure { get; set; }
 
-            public IReadOnlyList<AnalyticsUserProperty> Current => CurrentFailure == null
-                ? new[] { AnalyticsUserProperty.Set("language", AnalyticsValue.FromString("en")) }
-                : throw CurrentFailure;
+            public IReadOnlyList<AnalyticsUserProperty> InitialProperties { get; set; } =
+                new[] { AnalyticsUserProperty.Set("language", AnalyticsValue.FromString("en")) };
+
+            public IReadOnlyList<AnalyticsUserProperty> Current => CurrentFailure == null ? InitialProperties : throw CurrentFailure;
 
             public readonly EventProbe<Action> FlushRequestedProbe =
                 new EventProbe<Action>();

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.IAP")]
 
 namespace UnityArchitect.Systems.IAP
 {
@@ -183,9 +186,9 @@ namespace UnityArchitect.Systems.IAP
             }
 
             IAPServiceSnapshot snapshot;
-            TaskCompletionSource<bool> owner;
-            CancellationToken lifetimeToken;
-            IAPStoreOrder pending;
+            TaskCompletionSource<bool> owner = null;
+            CancellationToken lifetimeToken = default;
+            IAPStoreOrder pending = null;
 
             lock (_sync)
             {
@@ -194,9 +197,24 @@ namespace UnityArchitect.Systems.IAP
                     return;
                 }
 
-                CaptureOrderRequestLocked(order);
-                _pendingOrders[order.Token] = order;
-                ReserveOrderProcessingLocked(order.Token, out pending, out owner, out lifetimeToken);
+                if (!TryAcceptDiscoveredOrderLocked(order))
+                {
+                    if (_lastError == IAPOrderIdentity.ConflictMessage)
+                    {
+                        return;
+                    }
+
+                    _lastError = IAPOrderIdentity.ConflictMessage;
+                }
+                else
+                {
+                    ReserveOrderProcessingLocked(order.Token, out pending, out owner, out lifetimeToken);
+                    if (owner == null)
+                    {
+                        return;
+                    }
+                }
+
                 snapshot = CreateSnapshotLocked();
             }
 
@@ -205,6 +223,44 @@ namespace UnityArchitect.Systems.IAP
             {
                 _ = ProcessOrderAsync(pending, lifetimeToken, owner);
             }
+        }
+
+        private bool TryAcceptDiscoveredOrderLocked(IAPStoreOrder incoming)
+        {
+            bool processing = _processingOrders.ContainsKey(incoming.Token);
+            if (!_pendingOrders.TryGetValue(incoming.Token, out IAPStoreOrder accepted))
+            {
+                // A completed payload must not be replaced while its processing owner is settling.
+                if (processing)
+                {
+                    return false;
+                }
+
+                CaptureOrderRequestLocked(incoming);
+                _pendingOrders.Add(incoming.Token, incoming);
+                return true;
+            }
+
+            if (!IAPOrderIdentity.Matches(accepted.Order, incoming.Order))
+            {
+                return false;
+            }
+
+            bool needsConfirmation = incoming.Order.RequiresConfirmation && !accepted.Order.RequiresConfirmation;
+            if (processing && needsConfirmation)
+            {
+                return false;
+            }
+
+            // Compatible proof can be refreshed without changing an active worker's immutable payload.
+            if (needsConfirmation ||
+                (accepted.Order.RequiresConfirmation == incoming.Order.RequiresConfirmation &&
+                 accepted.Order.IsRestored == incoming.Order.IsRestored))
+            {
+                _pendingOrders[incoming.Token] = incoming;
+            }
+
+            return true;
         }
 
         private void CaptureOrderRequestLocked(IAPStoreOrder storeOrder)
@@ -489,6 +545,31 @@ namespace UnityArchitect.Systems.IAP
             }
 
             return false;
+        }
+    }
+
+    internal static class IAPOrderIdentity
+    {
+        internal const string ConflictMessage = "IAP order identity conflicts or cannot be established; reconciliation is required.";
+
+        internal static bool Matches(IAPPurchaseOrder accepted, IAPPurchaseOrder incoming)
+        {
+            if (ReferenceEquals(accepted, incoming))
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(accepted.TransactionId) || string.IsNullOrWhiteSpace(incoming.TransactionId) ||
+                !string.Equals(accepted.TransactionId.Trim(), incoming.TransactionId.Trim(), StringComparison.Ordinal) ||
+                !string.Equals(accepted.OrderId, incoming.OrderId, StringComparison.Ordinal) ||
+                !string.Equals(accepted.Platform, incoming.Platform, StringComparison.Ordinal) ||
+                accepted.ProductIds.Count != incoming.ProductIds.Count)
+            {
+                return false;
+            }
+
+            var products = new HashSet<string>(accepted.ProductIds, StringComparer.Ordinal);
+            return products.SetEquals(incoming.ProductIds);
         }
     }
 }

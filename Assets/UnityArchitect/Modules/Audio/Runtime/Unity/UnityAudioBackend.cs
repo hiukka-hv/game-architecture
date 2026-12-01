@@ -175,6 +175,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             try
             {
+                host.Initialize();
                 AudioSource musicSource = host.MusicSource;
                 if (musicSource == null)
                 {

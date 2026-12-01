@@ -65,10 +65,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             services.AddSingleton<IUnityLifecycle>(_lifecycle);
             services.AddSingleton<IResourceService>(_resources);
             services.AddAudioServices().AddUnityAudio(_host);
-            _musicSource = _host.MusicSource;
             _scope = services.BuildScope(new EmptyProvider());
             _bank = (IAudioSfxBank)_scope.GetService(typeof(IAudioSfxBank));
             _backend = (IDisposable)_bank;
+            _musicSource = _host.MusicSource;
             _audio = (IAudioService)_scope.GetService(typeof(IAudioService));
             _suspension = (IAudioSuspension)_scope.GetService(typeof(IAudioSuspension));
         }
@@ -309,7 +309,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             ResetBackendForInitialization();
             UnityEngine.Object.DestroyImmediate(_musicSource);
 
-            Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            Assert.That(failure.InnerException, Is.InstanceOf<InvalidOperationException>());
             Assert.That(_lifecycle.AddCount, Is.Zero);
         }
 
@@ -324,7 +325,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => InitializeBackend());
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            Assert.That(failure.InnerException, Is.InstanceOf<ArgumentOutOfRangeException>());
             Assert.That(_musicSource.clip, Is.Null);
             Assert.That(_lifecycle.AddCount, Is.Zero);
         }
@@ -339,7 +341,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             _lifecycle.AddFailure = expected;
             _lifecycle.AddBeforeFailure = addBeforeFailure;
 
-            Assert.That(Assert.Throws<InvalidOperationException>(() => InitializeBackend()), Is.SameAs(expected));
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            Assert.That(failure.InnerException, Is.SameAs(expected));
             Assert.That(_musicSource.clip, Is.Null);
             Assert.That(_lifecycle.AddCount, Is.EqualTo(1));
             Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
@@ -357,9 +360,11 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             _lifecycle.AddBeforeFailure = true;
             _lifecycle.RemoveFailure = rollbackFailure;
 
-            AggregateException failure = Assert.Throws<AggregateException>(() => InitializeBackend());
-            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(initializationFailure));
-            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(rollbackFailure));
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            Assert.That(failure.InnerException, Is.InstanceOf<AggregateException>());
+            AggregateException rollback = (AggregateException)failure.InnerException;
+            Assert.That(rollback.Flatten().InnerExceptions, Does.Contain(initializationFailure));
+            Assert.That(rollback.Flatten().InnerExceptions, Does.Contain(rollbackFailure));
             Assert.That(_musicSource.clip, Is.Null);
             Assert.That(_lifecycle.SubscriberCount, Is.Zero);
         }
@@ -381,6 +386,188 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             Assert.That(_resources.Handles[0].ReleaseCount, Is.EqualTo(1));
             Assert.That(_resources.Handles[1].ReleaseCount, Is.EqualTo(1));
             await playback;
+        }
+
+        [Test]
+        public void RegisterAndBuildScope_DoNotInitializeHost()
+        {
+            ResetWithFreshHost();
+            ServiceCollection services = CreateAudioRegistrations();
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            _scope = services.BuildScope(new EmptyProvider());
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+
+            _scope.Dispose();
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            Assert.That(_lifecycle.RemoveCount, Is.Zero);
+        }
+
+        [TestCase(typeof(IAudioBackend))]
+        [TestCase(typeof(IAudioSfxBank))]
+        [TestCase(typeof(IAudioSuspension))]
+        [TestCase(typeof(IAudioService))]
+        public void Resolve_FirstContract_UsesOneBackendAndScopeOwnsCleanup(Type contract)
+        {
+            ResetWithFreshHost();
+            _scope = CreateAudioRegistrations().BuildScope(new EmptyProvider());
+
+            Assert.That(_scope.GetService(contract), Is.Not.Null);
+            IAudioBackend backend = _scope.GetRequiredService<IAudioBackend>();
+            Assert.That(_scope.GetRequiredService<IAudioSfxBank>(), Is.SameAs(backend));
+            Assert.That(_scope.GetRequiredService<IAudioSuspension>(), Is.SameAs(backend));
+            Assert.That(_scope.GetRequiredService<IAudioBackend>(), Is.SameAs(backend));
+            Assert.That(_scope.GetRequiredService<IAudioService>(), Is.SameAs(_scope.GetRequiredService<IAudioService>()));
+            Assert.That(_lifecycle.AddCount, Is.EqualTo(1));
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.EqualTo(1));
+            AudioSource source = _host.MusicSource;
+
+            _scope.Dispose();
+            _scope.Dispose();
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+            Assert.That(_lifecycle.SubscriberCount, Is.Zero);
+            Assert.That(_host != null, Is.True);
+            Assert.That(_host.MusicSource, Is.SameAs(source));
+        }
+
+        [Test]
+        public void Register_DuplicateHost_DoesNotInitializeEitherHost()
+        {
+            ResetWithFreshHost();
+            ServiceCollection services = CreateAudioRegistrations();
+            GameObject other = new GameObject("DuplicateAudioHost");
+            try
+            {
+                UnityAudioHost host = other.AddComponent<UnityAudioHost>();
+                Assert.Throws<InvalidOperationException>(() => services.AddUnityAudio(host));
+                Assert.That(other.GetComponents<AudioSource>().Length, Is.Zero);
+                Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(other);
+            }
+        }
+
+        [Test]
+        public void Register_BuiltCollection_DoesNotInitializeHost()
+        {
+            ResetWithFreshHost();
+            ServiceCollection services = new ServiceCollection();
+            _scope = services.BuildScope(new EmptyProvider());
+
+            Assert.Throws<InvalidOperationException>(() => services.AddUnityAudio(_host));
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+        }
+
+        [Test]
+        public void Resolve_MissingDependency_DoesNotInitializeHost()
+        {
+            ResetWithFreshHost();
+            ServiceCollection services = CreateAudioRegistrations(false);
+            _scope = services.BuildScope(new EmptyProvider());
+
+            Assert.Throws<InvalidOperationException>(() => _scope.GetRequiredService<IAudioBackend>());
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+        }
+
+        [Test]
+        public void Resolve_FromWorker_DoesNotInitializeHostAndMainThreadCanRetry()
+        {
+            ResetWithFreshHost();
+            _scope = CreateAudioRegistrations().BuildScope(new EmptyProvider());
+            Exception failure = null;
+            Thread worker = new Thread(() =>
+            {
+                try
+                {
+                    _scope.GetRequiredService<IAudioBackend>();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            });
+            worker.Start();
+            worker.Join();
+
+            Assert.That(failure, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+            Assert.That(_scope.GetRequiredService<IAudioBackend>(), Is.Not.Null);
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.EqualTo(1));
+            Assert.That(_lifecycle.AddCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Resolve_InvalidConfiguration_DoesNotCreateSource()
+        {
+            ResetWithFreshHost();
+            using (SerializedObject serialized = new SerializedObject(_host))
+            {
+                serialized.FindProperty("prewarmedSfxSources").intValue = 2;
+                serialized.FindProperty("retainedSfxSources").intValue = 1;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            _scope = CreateAudioRegistrations().BuildScope(new EmptyProvider());
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => _scope.GetRequiredService<IAudioBackend>());
+            Assert.That(failure.InnerException, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.Zero);
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+        }
+
+        [Test]
+        public void Resolve_SubscriptionFailure_DoesNotPublishBackendAndRetryReusesHost()
+        {
+            ResetWithFreshHost();
+            InvalidOperationException expected = new InvalidOperationException("Injected subscription failure.");
+            _lifecycle.AddFailure = expected;
+            _lifecycle.AddBeforeFailure = true;
+            _scope = CreateAudioRegistrations().BuildScope(new EmptyProvider());
+
+            InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => _scope.GetRequiredService<IAudioBackend>());
+            Assert.That(failure.InnerException, Is.SameAs(expected));
+            Assert.That(_lifecycle.SubscriberCount, Is.Zero);
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+            AudioSource source = _host.MusicSource;
+
+            _lifecycle.AddFailure = null;
+            IAudioBackend backend = _scope.GetRequiredService<IAudioBackend>();
+            Assert.That(_scope.GetRequiredService<IAudioSfxBank>(), Is.SameAs(backend));
+            Assert.That(_host.MusicSource, Is.SameAs(source));
+            Assert.That(_hostObject.GetComponents<AudioSource>().Length, Is.EqualTo(1));
+            Assert.That(_lifecycle.AddCount, Is.EqualTo(2));
+            Assert.That(_lifecycle.SubscriberCount, Is.EqualTo(1));
+        }
+
+        private ServiceCollection CreateAudioRegistrations(bool includeResources = true)
+        {
+            ServiceCollection services = new ServiceCollection();
+            services.AddSingleton<IMainThreadDispatcher>(_dispatcher);
+            services.AddSingleton<IUnityLifecycle>(_lifecycle);
+            if (includeResources)
+            {
+                services.AddSingleton<IResourceService>(_resources);
+            }
+
+            return services.AddAudioServices().AddUnityAudio(_host);
+        }
+
+        private void ResetWithFreshHost()
+        {
+            ResetBackendForInitialization();
+            UnityEngine.Object.DestroyImmediate(_hostObject);
+            _hostObject = new GameObject(nameof(AudioBackendLifecycleTests));
+            _host = _hostObject.AddComponent<UnityAudioHost>();
+            using (SerializedObject serialized = new SerializedObject(_host))
+            {
+                serialized.FindProperty("prewarmedSfxSources").intValue = 0;
+                serialized.FindProperty("retainedSfxSources").intValue = 0;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private void ResetBackendForInitialization()

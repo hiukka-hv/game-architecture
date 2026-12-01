@@ -109,23 +109,39 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             try
             {
-                string token = CreateOrderToken(order);
-                TaskCompletionSource<bool> completion;
+                IAPStoreOrder callback = CreateStoreOrder(order, false, false);
+                string token = callback.Token;
+                TaskCompletionSource<bool> completion = null;
+                bool conflict;
 
                 lock (_sync)
                 {
-                    _confirmationWaiters.TryGetValue(token, out completion);
-
-                    if (completion != null)
+                    if (_disposed)
                     {
-                        _confirmationWaiters.Remove(token);
+                        return;
                     }
 
-                    if (order is ConfirmedOrder)
+                    conflict = HasPendingIdentityConflictLocked(callback);
+                    if (!conflict)
                     {
-                        _pendingUnityOrders.Remove(token);
-                        _confirmedUnityOrders.Add(token);
+                        _confirmationWaiters.TryGetValue(token, out completion);
+                        if (completion != null)
+                        {
+                            _confirmationWaiters.Remove(token);
+                        }
+
+                        if (order is ConfirmedOrder)
+                        {
+                            _pendingUnityOrders.Remove(token);
+                            _confirmedUnityOrders.Add(token);
+                        }
                     }
+                }
+
+                if (conflict)
+                {
+                    MarkDegraded(IAPOrderIdentity.ConflictMessage);
+                    return;
                 }
 
                 if (completion == null)
@@ -171,19 +187,29 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             try
             {
-                string token = CreateOrderToken(failed);
-                TaskCompletionSource<bool> confirmation;
+                IAPStoreOrder callback = CreateStoreOrder(failed, false, false);
+                string token = callback.Token;
+                TaskCompletionSource<bool> confirmation = null;
+                bool conflict;
 
                 lock (_sync)
                 {
-                    _confirmationWaiters.TryGetValue(
-                        token,
-                        out confirmation);
+                    if (_disposed)
+                    {
+                        return;
+                    }
 
-                    if (confirmation != null)
+                    conflict = HasPendingIdentityConflictLocked(callback);
+                    if (!conflict && _confirmationWaiters.TryGetValue(token, out confirmation))
                     {
                         _confirmationWaiters.Remove(token);
                     }
+                }
+
+                if (conflict)
+                {
+                    MarkDegraded(IAPOrderIdentity.ConflictMessage);
+                    return;
                 }
 
                 if (confirmation != null)
@@ -243,6 +269,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 isRestored,
                 true);
 
+            bool conflict;
             lock (_sync)
             {
                 if (_disposed)
@@ -250,7 +277,17 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     return;
                 }
 
-                _pendingUnityOrders[storeOrder.Token] = pending;
+                conflict = HasPendingIdentityConflictLocked(storeOrder);
+                if (!conflict && !_pendingUnityOrders.ContainsKey(storeOrder.Token))
+                {
+                    _pendingUnityOrders.Add(storeOrder.Token, (pending, storeOrder));
+                }
+            }
+
+            if (conflict)
+            {
+                MarkDegraded(IAPOrderIdentity.ConflictMessage);
+                return;
             }
 
             InvokeSafely(OrderDiscovered, storeOrder);
@@ -266,12 +303,31 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 return;
             }
 
-            InvokeSafely(
-                OrderDiscovered,
-                CreateStoreOrder(
-                    order,
-                    isRestored,
-                    requiresConfirmation));
+            IAPStoreOrder storeOrder = CreateStoreOrder(order, isRestored, requiresConfirmation);
+            bool conflict;
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                conflict = HasPendingIdentityConflictLocked(storeOrder);
+            }
+
+            if (conflict)
+            {
+                MarkDegraded(IAPOrderIdentity.ConflictMessage);
+                return;
+            }
+
+            InvokeSafely(OrderDiscovered, storeOrder);
+        }
+
+        private bool HasPendingIdentityConflictLocked(IAPStoreOrder incoming)
+        {
+            return _pendingUnityOrders.TryGetValue(incoming.Token, out var accepted) &&
+                !IAPOrderIdentity.Matches(accepted.Snapshot.Order, incoming.Order);
         }
 
         private void PublishFailure(Order order, IAPPurchaseStatus status, string message, bool isHistorical = false)

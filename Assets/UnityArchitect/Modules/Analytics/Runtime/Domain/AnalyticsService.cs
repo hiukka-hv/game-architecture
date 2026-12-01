@@ -53,6 +53,7 @@ namespace UnityArchitect.Systems.Analytics
         private Task _collectionChangeTask;
         private Task _userPropertySyncTask;
         private CancellationToken _userPropertyCollectionToken;
+        private bool _userPropertySyncRequested;
         private IReadOnlyDictionary<string, AnalyticsValue>
             _defaultProperties;
         private long _nextSequence;

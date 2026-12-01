@@ -975,6 +975,116 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task PropertyMutation_SameDirtyValue_RequestsRetry()
+        {
+            using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 1 };
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            AnalyticsValue value = AnalyticsValue.FromInteger(5);
+            service.SetUserProperty("level", value);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.State == AnalyticsServiceState.Degraded);
+
+            service.SetUserProperty("level", value);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.PendingUserPropertyCount == 0);
+
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(2));
+            Assert.That(service.Current.State, Is.EqualTo(AnalyticsServiceState.Ready));
+        }
+
+        [Test]
+        public async Task PropertyMutation_BulkDirtyValue_RequestsRetry()
+        {
+            using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 1 };
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            var batch = new[] { AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(5)) };
+            service.SetUserProperties(batch);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.State == AnalyticsServiceState.Degraded);
+
+            service.SetUserProperties(batch);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.PendingUserPropertyCount == 0);
+
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task PropertyMutation_RetryFromFailureCallback_IsNotLost()
+        {
+            using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 1 };
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            AnalyticsValue value = AnalyticsValue.FromInteger(5);
+            bool retried = false;
+
+            service.Changed += snapshot =>
+            {
+                if (snapshot.State == AnalyticsServiceState.Degraded && !retried)
+                {
+                    retried = true;
+                    service.SetUserProperty("level", value);
+                }
+            };
+
+            service.SetUserProperty("level", value);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.PendingUserPropertyCount == 0);
+
+            Assert.That(retried, Is.True);
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task PropertyMutation_SameCleanValue_DoesNotScheduleWorker()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            AnalyticsValue value = AnalyticsValue.FromInteger(5);
+            service.SetUserProperty("level", value);
+            await WaitForSnapshotAsync(service, snapshot => snapshot.PendingUserPropertyCount == 0);
+            await service.FlushAsync();
+
+            var context = new DeferredOperationContext();
+            context.Defer(() => service.SetUserProperty("level", value));
+            Assert.That(context.HasPending, Is.False);
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task PropertyMutation_DisabledCollection_DoesNotScheduleWorker()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(provider, collectionEnabled: false);
+            await service.InitializeAsync();
+
+            var context = new DeferredOperationContext();
+            context.Defer(() => service.SetUserProperty("level", AnalyticsValue.FromInteger(5)));
+            Assert.That(context.HasPending, Is.False);
+            Assert.That(provider.UserPropertyAttemptCount, Is.Zero);
+            Assert.That(service.Current.PendingUserPropertyCount, Is.EqualTo(1));
+
+            await service.SetCollectionEnabledAsync(true);
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task PropertyMutation_FailedWorkerWithoutNewRequest_DoesNotRetry()
+        {
+            using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 2 };
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            var context = new DeferredOperationContext();
+            context.Defer(() => service.SetUserProperty("level", AnalyticsValue.FromInteger(5)));
+            context.Resume();
+
+            await WaitForSnapshotAsync(service, snapshot => snapshot.State == AnalyticsServiceState.Degraded);
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(1));
+            await AssertThrowsAsync<InvalidOperationException>(() => service.FlushAsync());
+
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(2));
+            Assert.That(service.Current.PendingUserPropertyCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task UserPropertySync_ExplicitFlushAfterFailure_RetriesDirtyProperty()
         {
             using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 1 };

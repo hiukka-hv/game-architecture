@@ -139,16 +139,23 @@ app, device, or session parameters on every event.
 
 This is separate from provider User Properties. Analytics Config binds a User
 Property name to a Scriptable Variable, reads its initial value, and observes
-real changes. Updates made before provider startup collapse to the latest value
-per key and synchronize before queued events. Runtime updates share one
+real changes. Initial and bulk inputs are captured before validation; duplicate
+normalized names or invalid entries reject the whole input before storage
+mutation. Single and bulk changes share the same per-key storage rule.
+Updates made before provider startup collapse to the latest value per key and
+synchronize before queued events. Runtime updates share one
 published background synchronization task per active collection epoch. Both
 background synchronization and flush property applies use that epoch's
 token; an acknowledgment requires the same valid epoch and matching
 property value. Revoked applies cannot clear dirty values even when a
 provider ignores cancellation. A new epoch can publish its own operation
 without a stale completion clearing its ownership. Later changes remain
-dirty and trigger follow-up synchronization. Failures retain dirty values for a
-later request without an automatic retry loop. A no-op synchronization does
+dirty and trigger follow-up synchronization. Repeating an acknowledged value
+does not send it again; repeating a dirty value requests synchronization.
+Requests received while an epoch worker is applying a batch are coalesced
+into one follow-up signal, including requests from failure callbacks.
+Failures retain dirty values without an automatic retry loop when no newer
+request has arrived. A no-op synchronization does
 not clear an existing error state. Rename and Remove retain the old key as a
 migration entry so providers can clear values persisted by previous app
 releases.

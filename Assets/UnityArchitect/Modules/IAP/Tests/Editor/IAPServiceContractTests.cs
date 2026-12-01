@@ -554,6 +554,197 @@ namespace UnityArchitect.IAP.Tests
             Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
         }
 
+        [TestCase("different-transaction", ProductId, "test", "order")]
+        [TestCase("transaction", "remove_ads", "test", "order")]
+        [TestCase("transaction", ProductId, "different-platform", "order")]
+        [TestCase("transaction", ProductId, "test", "different-order")]
+        [TestCase("", ProductId, "test", "order")]
+        public async Task OrderDiscovered_WhenPendingIdentityConflicts_RetainsAcceptedPayload(
+            string transactionId, string productId, string platform, string orderId)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            IAPPurchaseOrder accepted = new IAPPurchaseOrder("order", "transaction", new[] { ProductId }, "test", "receipt", "", false, true);
+            IAPPurchaseOrder conflicting = new IAPPurchaseOrder(orderId, transactionId, new[] { productId }, platform, "secret-receipt", "secret-jws", false, true);
+            store.PublishOrder("token", accepted);
+
+            store.PublishOrder("token", conflicting);
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+            Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+            IAPPurchaseOrder retried = null;
+            processor.Handler = (order, token) =>
+            {
+                retried = order;
+                return Task.FromResult(IAPPurchaseProcessingResult.Fulfilled());
+            };
+            await service.RetryPendingAsync();
+            Assert.That(retried, Is.SameAs(accepted));
+            Assert.That(store.ConfirmedTokens, Is.EqualTo(new[] { "token" }));
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenIdentityMatchesAndProofChanges_RetriesWithUpdatedProof()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            IAPPurchaseOrder accepted = new IAPPurchaseOrder("order", "transaction", new[] { ProductId, "other" }, "test", "", "", false, true);
+            IAPPurchaseOrder updated = new IAPPurchaseOrder("order", "transaction", new[] { "other", ProductId }, "test", "receipt", "jws", false, true);
+            store.PublishOrder("token", accepted);
+            IAPPurchaseOrder processed = null;
+            processor.Handler = (order, token) =>
+            {
+                processed = order;
+                return Task.FromResult(IAPPurchaseProcessingResult.Fulfilled());
+            };
+
+            store.PublishOrder("token", updated);
+
+            Assert.That(processed, Is.SameAs(updated));
+            Assert.That(processor.ProcessCount, Is.EqualTo(2));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            Assert.That(service.Current.LastError, Is.Empty);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenIdentityConflictsDuringProcessing_DoesNotReplaceOwnerOrCompleteRequest()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new BlockingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+            store.PublishOrder("token", CreateOrder("accepted"));
+            Task processing = service.RetryPendingAsync();
+            try
+            {
+                store.PublishOrder("token", CreateOrder("conflicting"));
+                Assert.That(processor.ProcessCount, Is.EqualTo(1));
+                Assert.That(purchase.IsCompleted, Is.False);
+                Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+                Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+            }
+            finally
+            {
+                processor.Complete(IAPPurchaseProcessingResult.Fulfilled());
+            }
+
+            await processing;
+            Assert.That((await purchase).OrderId, Is.EqualTo("accepted"));
+            Assert.That(store.ConfirmedTokens, Is.EqualTo(new[] { "token" }));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenConflictArrivesDuringSettlement_DoesNotCreateOrphanPendingOrder()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            service.PurchaseCompleted += result => store.PublishOrder("token", CreateOrder("conflicting"));
+
+            store.PublishOrder("token", CreateOrder("accepted"));
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+            await service.RetryPendingAsync();
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenMissingTransactionIdRepeats_DoesNotInferIdentityFromProof()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            IAPPurchaseOrder first = new IAPPurchaseOrder("order", "", new[] { ProductId }, "test", "receipt", "jws", false, true);
+            IAPPurchaseOrder second = new IAPPurchaseOrder("order", "", new[] { ProductId }, "test", "receipt", "jws", false, true);
+            store.PublishOrder("token", first);
+
+            store.PublishOrder("token", second);
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+            Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenRestoredCallbackMatchesPendingOrder_DoesNotDowngradeConfirmation()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            IAPPurchaseOrder pending = CreateOrder("accepted");
+            store.PublishOrder("token", pending);
+            IAPPurchaseOrder processed = null;
+            processor.Handler = (order, token) =>
+            {
+                processed = order;
+                return Task.FromResult(IAPPurchaseProcessingResult.Fulfilled());
+            };
+
+            store.PublishOrder("token", CreateOrder("accepted", isRestored: true));
+
+            Assert.That(processed, Is.SameAs(pending));
+            Assert.That(store.ConfirmedTokens, Is.EqualTo(new[] { "token" }));
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenConflictDiagnosticRepeats_DoesNotReenterChangedIndefinitely()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            int notifications = 0;
+            service.Changed += snapshot =>
+            {
+                if (snapshot.LastError == IAPOrderIdentity.ConflictMessage)
+                {
+                    notifications++;
+                    if (notifications < 3)
+                    {
+                        store.PublishOrder("token", CreateOrder("conflicting"));
+                    }
+                }
+            };
+
+            store.PublishOrder("token", CreateOrder("conflicting"));
+
+            Assert.That(notifications, Is.EqualTo(1));
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.LastError, Does.Not.Contain("receipt"));
+        }
+
+        [Test]
+        public async Task Dispose_WhenConflictingOrderWasRejected_ClearsPendingOwnershipAndDiagnostic()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ControlledProcessingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            store.PublishOrder("token", CreateOrder("conflicting"));
+
+            service.Dispose();
+            await service.LifetimeReleased;
+
+            Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            Assert.That(service.Current.LastError, Is.Empty);
+            Assert.That(store.ConfirmedTokens, Is.Empty);
+        }
+
         [Test]
         public async Task PurchaseAsync_WhenProcessorThrows_RemainsPending()
         {
