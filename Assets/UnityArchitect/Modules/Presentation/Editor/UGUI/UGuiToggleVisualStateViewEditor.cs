@@ -188,11 +188,13 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             AddUnique(targets, switchView);
             if (switchView != null)
             {
-                SerializedObject serializedSwitch =
-                    new SerializedObject(switchView);
-                SerializedProperty handle =
-                    serializedSwitch.FindProperty("handle");
-                AddUnique(targets, handle?.objectReferenceValue);
+                using (SerializedObject serializedSwitch =
+                       new SerializedObject(switchView))
+                {
+                    SerializedProperty handle =
+                        serializedSwitch.FindProperty("handle");
+                    AddUnique(targets, handle?.objectReferenceValue);
+                }
             }
 
             AddUnique(targets, view.GetComponent<UGuiToggleView>());

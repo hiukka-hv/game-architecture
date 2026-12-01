@@ -106,7 +106,11 @@ namespace Game.Editor
             {
                 UpdateChoices();
             }
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || _isRefreshing))
+            using (new EditorGUI.DisabledScope(
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating ||
+                _isRefreshing))
             {
                 int selected = EditorGUILayout.Popup("Environment", _choices.SelectedIndex, _choices.Labels);
                 if (selected != _choices.SelectedIndex)
@@ -131,6 +135,14 @@ namespace Game.Editor
 
         private async void RefreshEnvironments()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating ||
+                _isRefreshing)
+            {
+                return;
+            }
+
             int generation = ++_generation;
             string projectId = CloudProjectSettings.projectId;
             _isRefreshing = true;

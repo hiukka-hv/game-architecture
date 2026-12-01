@@ -8,7 +8,10 @@ namespace Game.Editor
     {
         public override void OnInspectorGUI()
         {
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating))
             {
                 DrawDefaultInspector();
             }

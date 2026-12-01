@@ -72,11 +72,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     continue;
                 }
 
-                SerializedObject serializedInstaller =
-                    new SerializedObject(installer);
-                SerializedProperty targets =
-                    serializedInstaller.FindProperty("targets");
-                AddInstallerScreenOptions(options, targets, installer);
+                using (SerializedObject serializedInstaller =
+                       new SerializedObject(installer))
+                {
+                    SerializedProperty targets =
+                        serializedInstaller.FindProperty("targets");
+                    AddInstallerScreenOptions(options, targets, installer);
+                }
             }
 
             return Sort(options);

@@ -140,9 +140,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             ValidateName(request.PopupName);
-            UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
-                new SerializedObject(request.Catalog),
-                request.Route);
+            using (SerializedObject catalogObject =
+                   new SerializedObject(request.Catalog))
+            {
+                UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
+                    catalogObject,
+                    request.Route);
+            }
             string prefabPath = NormalizePrefabPath(
                 request.PrefabPath,
                 request.PopupName);
@@ -333,17 +337,20 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     $"Could not add '{request.PopupType.FullName}'.");
             }
 
-            SerializedObject serializedPopup = new SerializedObject(popup);
-            serializedPopup.FindProperty("canvasGroup").objectReferenceValue =
-                canvasGroup;
-            serializedPopup.FindProperty("visualRoot").objectReferenceValue =
-                viewObject;
-            serializedPopup.FindProperty("transition").objectReferenceValue =
-                transition;
-            serializedPopup.FindProperty("hideWhenPaused").boolValue = true;
-            serializedPopup.FindProperty("popupCanvas").objectReferenceValue =
-                canvas;
-            serializedPopup.ApplyModifiedPropertiesWithoutUndo();
+            using (SerializedObject serializedPopup =
+                   new SerializedObject(popup))
+            {
+                serializedPopup.FindProperty("canvasGroup").objectReferenceValue =
+                    canvasGroup;
+                serializedPopup.FindProperty("visualRoot").objectReferenceValue =
+                    viewObject;
+                serializedPopup.FindProperty("transition").objectReferenceValue =
+                    transition;
+                serializedPopup.FindProperty("hideWhenPaused").boolValue = true;
+                serializedPopup.FindProperty("popupCanvas").objectReferenceValue =
+                    canvas;
+                serializedPopup.ApplyModifiedPropertiesWithoutUndo();
+            }
             root.AddComponent<UnityUIScope>();
             root.AddComponent<UnityUINavigationScopeLifecycleBridge>();
 
@@ -437,14 +444,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             string propertyName,
             UnityEngine.Object value)
         {
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty property =
-                serialized.FindProperty(propertyName)
-                ?? throw new InvalidOperationException(
-                    $"Generated component '{target.GetType().FullName}' " +
-                    $"has no serialized '{propertyName}' field.");
-            property.objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            using (SerializedObject serialized = new SerializedObject(target))
+            {
+                SerializedProperty property =
+                    serialized.FindProperty(propertyName)
+                    ?? throw new InvalidOperationException(
+                        $"Generated component '{target.GetType().FullName}' " +
+                        $"has no serialized '{propertyName}' field.");
+                property.objectReferenceValue = value;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static void SetArrayReference(
@@ -452,23 +461,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             string propertyName,
             UnityEngine.Object value)
         {
-            SerializedObject serialized = new SerializedObject(target);
-            SerializedProperty property =
-                serialized.FindProperty(propertyName)
-                ?? throw new InvalidOperationException(
-                    $"Generated component '{target.GetType().FullName}' " +
-                    $"has no serialized '{propertyName}' field.");
-
-            if (!property.isArray)
+            using (SerializedObject serialized = new SerializedObject(target))
             {
-                throw new InvalidOperationException(
-                    $"Generated component '{target.GetType().FullName}' " +
-                    $"field '{propertyName}' is not an array.");
-            }
+                SerializedProperty property =
+                    serialized.FindProperty(propertyName)
+                    ?? throw new InvalidOperationException(
+                        $"Generated component '{target.GetType().FullName}' " +
+                        $"has no serialized '{propertyName}' field.");
 
-            property.arraySize = 1;
-            property.GetArrayElementAtIndex(0).objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+                if (!property.isArray)
+                {
+                    throw new InvalidOperationException(
+                        $"Generated component '{target.GetType().FullName}' " +
+                        $"field '{propertyName}' is not an array.");
+                }
+
+                property.arraySize = 1;
+                property.GetArrayElementAtIndex(0).objectReferenceValue = value;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static Type RequireType(

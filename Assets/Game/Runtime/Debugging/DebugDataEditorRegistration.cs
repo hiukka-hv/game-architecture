@@ -12,6 +12,7 @@ namespace Game.Debugging
         private readonly DebugDataEditorRegistry _registry;
         private readonly Func<IDebugDataEditor[]> _create;
         private readonly List<IDebugDataEditor> _registered = new List<IDebugDataEditor>();
+        private readonly object _registrationGate = new object();
         private Task _initialization;
         private Task _shutdown;
         private bool _stopped;
@@ -60,7 +61,10 @@ namespace Game.Debugging
                     }
 
                     _registry.Register(editor);
-                    _registered.Add(editor);
+                    lock (_registrationGate)
+                    {
+                        _registered.Add(editor);
+                    }
                 }
 
                 token.ThrowIfCancellationRequested();
@@ -132,11 +136,16 @@ namespace Game.Debugging
         private async Task<List<Exception>> UnregisterOwnedAsync()
         {
             List<Exception> failures = new List<Exception>();
-            while (_registered.Count > 0)
+            IDebugDataEditor[] owned;
+            lock (_registrationGate)
             {
-                int index = _registered.Count - 1;
-                IDebugDataEditor editor = _registered[index];
-                _registered.RemoveAt(index);
+                owned = _registered.ToArray();
+                _registered.Clear();
+            }
+
+            for (int index = owned.Length - 1; index >= 0; index--)
+            {
+                IDebugDataEditor editor = owned[index];
                 try
                 {
                     await _registry.UnregisterAsync(editor);

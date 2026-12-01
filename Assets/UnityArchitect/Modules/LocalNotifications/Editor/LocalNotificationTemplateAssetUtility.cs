@@ -71,15 +71,17 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 ScriptableObject.CreateInstance<LocalNotificationTemplate>();
             template.name = assetName;
 
-            var serialized = new SerializedObject(template);
-            serialized.FindProperty("notificationId").stringValue =
-                SuggestNotificationId(assetName);
-            serialized.FindProperty("defaultTitle").stringValue = displayName;
-            serialized.FindProperty("defaultBody").stringValue = displayName;
-            InitializeSchedule(
-                serialized.FindProperty("defaultSchedule"),
-                scheduleKind);
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            using (SerializedObject serialized = new SerializedObject(template))
+            {
+                serialized.FindProperty("notificationId").stringValue =
+                    SuggestNotificationId(assetName);
+                serialized.FindProperty("defaultTitle").stringValue = displayName;
+                serialized.FindProperty("defaultBody").stringValue = displayName;
+                InitializeSchedule(
+                    serialized.FindProperty("defaultSchedule"),
+                    scheduleKind);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             try
             {

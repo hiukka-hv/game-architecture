@@ -131,28 +131,30 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     continue;
                 }
 
-                SerializedObject serializedObject =
-                    new SerializedObject(reference.Owner);
-                SerializedProperty property =
-                    serializedObject.FindProperty(reference.PropertyPath);
-
-                if (property == null ||
-                    property.propertyType !=
-                    SerializedPropertyType.String ||
-                    !string.Equals(
-                        property.stringValue,
-                        oldRoute,
-                        StringComparison.Ordinal))
+                using (SerializedObject serializedObject =
+                       new SerializedObject(reference.Owner))
                 {
-                    continue;
-                }
+                    SerializedProperty property =
+                        serializedObject.FindProperty(reference.PropertyPath);
 
-                Undo.RecordObject(
-                    reference.Owner,
-                    "Rename UI Navigation Route Reference");
-                property.stringValue = newRoute;
-                serializedObject.ApplyModifiedProperties();
-                EditorUtility.SetDirty(reference.Owner);
+                    if (property == null ||
+                        property.propertyType !=
+                        SerializedPropertyType.String ||
+                        !string.Equals(
+                            property.stringValue,
+                            oldRoute,
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    Undo.RecordObject(
+                        reference.Owner,
+                        "Rename UI Navigation Route Reference");
+                    property.stringValue = newRoute;
+                    serializedObject.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(reference.Owner);
+                }
 
                 if (reference.Owner is Component component &&
                     component.gameObject.scene.IsValid())
@@ -184,39 +186,39 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return;
             }
 
-            SerializedObject serializedObject;
-
             try
             {
-                serializedObject = new SerializedObject(owner);
+                using (SerializedObject serializedObject =
+                       new SerializedObject(owner))
+                {
+                    SerializedProperty property = serializedObject.GetIterator();
+                    bool enterChildren = true;
+
+                    while (property.NextVisible(enterChildren))
+                    {
+                        enterChildren = false;
+
+                        if (property.propertyType != SerializedPropertyType.String ||
+                            !string.Equals(
+                                property.stringValue,
+                                route,
+                                StringComparison.Ordinal) ||
+                            !IsRouteReference(owner, property, layer))
+                        {
+                            continue;
+                        }
+
+                        analysis.SerializedReferences.Add(
+                            new SerializedReference(
+                                owner,
+                                property.propertyPath,
+                                BuildOwnerLabel(owner, property.propertyPath)));
+                    }
+                }
             }
             catch (ArgumentException)
             {
                 return;
-            }
-
-            SerializedProperty property = serializedObject.GetIterator();
-            bool enterChildren = true;
-
-            while (property.NextVisible(enterChildren))
-            {
-                enterChildren = false;
-
-                if (property.propertyType != SerializedPropertyType.String ||
-                    !string.Equals(
-                        property.stringValue,
-                        route,
-                        StringComparison.Ordinal) ||
-                    !IsRouteReference(owner, property, layer))
-                {
-                    continue;
-                }
-
-                analysis.SerializedReferences.Add(
-                    new SerializedReference(
-                        owner,
-                        property.propertyPath,
-                        BuildOwnerLabel(owner, property.propertyPath)));
             }
         }
 

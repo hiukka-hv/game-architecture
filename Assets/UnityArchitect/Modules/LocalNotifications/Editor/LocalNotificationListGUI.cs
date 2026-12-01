@@ -53,6 +53,10 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         public void SetTemplates(LocalNotificationTemplate[] templates)
         {
+            foreach (SerializedObject serialized in _serializedById.Values)
+            {
+                serialized?.Dispose();
+            }
             _serializedById.Clear();
             _rowById.Clear();
             _templateVersion++;
@@ -91,6 +95,19 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 _expandedTemplateId = 0;
                 _editingNewGroup.Clear();
             }
+        }
+
+        public void Dispose()
+        {
+            foreach (SerializedObject serialized in _serializedById.Values)
+            {
+                serialized?.Dispose();
+            }
+            _serializedById.Clear();
+            _rowById.Clear();
+            _editingNewGroup.Clear();
+            SelectedTemplate = null;
+            _expandedTemplateId = 0;
         }
 
         public void Select(

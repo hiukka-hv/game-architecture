@@ -112,19 +112,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         true);
                 }
 
-                SerializedObject serializedCatalog =
-                    new SerializedObject(request.Catalog);
-                serializedCatalog.Update();
-                string route =
-                    UINavigationCatalogEditorUtility.AppendPopupEntry(
-                        serializedCatalog,
-                        validated.RequiredRoute,
-                        validated.PrefabGuid,
-                        ObjectNames.NicifyVariableName(
-                            validated.Prefab.name),
-                        request.LoadPolicy,
-                        request.PreloadMode);
-                serializedCatalog.ApplyModifiedProperties();
+                string route;
+                using (SerializedObject serializedCatalog =
+                       new SerializedObject(request.Catalog))
+                {
+                    serializedCatalog.Update();
+                    route =
+                        UINavigationCatalogEditorUtility.AppendPopupEntry(
+                            serializedCatalog,
+                            validated.RequiredRoute,
+                            validated.PrefabGuid,
+                            ObjectNames.NicifyVariableName(
+                                validated.Prefab.name),
+                            request.LoadPolicy,
+                            request.PreloadMode);
+                    serializedCatalog.ApplyModifiedProperties();
+                }
                 catalogEntryAdded = true;
 
                 EditorUtility.SetDirty(request.Catalog);
@@ -266,9 +269,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             string requiredRoute = (request.Route ?? string.Empty).Trim();
-            UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
-                new SerializedObject(request.Catalog),
-                requiredRoute);
+            using (SerializedObject serialized =
+                   new SerializedObject(request.Catalog))
+            {
+                UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
+                    serialized,
+                    requiredRoute);
+            }
 
             AddressableAssetEntry existingAddressable =
                 settings.FindAssetEntry(prefabGuid);

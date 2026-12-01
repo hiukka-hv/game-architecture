@@ -240,19 +240,24 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
             if (_showAdvanced)
             {
-                var serialized = new SerializedObject(_catalog);
-                serialized.Update();
-
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode))
+                using (SerializedObject serialized =
+                       new SerializedObject(_catalog))
                 {
-                    EditorGUILayout.PropertyField(
-                        serialized.FindProperty("purposes"),
-                        new GUIContent("Purposes"),
-                        true);
-                }
+                    serialized.Update();
 
-                serialized.ApplyModifiedProperties();
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication.isPlayingOrWillChangePlaymode ||
+                               EditorApplication.isCompiling ||
+                               EditorApplication.isUpdating))
+                    {
+                        EditorGUILayout.PropertyField(
+                            serialized.FindProperty("purposes"),
+                            new GUIContent("Purposes"),
+                            true);
+                    }
+
+                    serialized.ApplyModifiedProperties();
+                }
             }
         }
 

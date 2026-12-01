@@ -294,12 +294,13 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             Undo.RegisterCompleteObjectUndo(
                 catalog,
                 "Initialize Privacy Consent Catalog");
-            var serialized = new SerializedObject(catalog);
-            SerializedProperty purposes =
-                serialized.FindProperty("purposes")
-                ?? throw new InvalidOperationException(
-                    "PrivacyConsentCatalog purposes field was not found.");
-            purposes.arraySize = 1;
+            using (SerializedObject serialized = new SerializedObject(catalog))
+            {
+                SerializedProperty purposes =
+                    serialized.FindProperty("purposes")
+                    ?? throw new InvalidOperationException(
+                        "PrivacyConsentCatalog purposes field was not found.");
+                purposes.arraySize = 1;
             SerializedProperty id = purposes
                 .GetArrayElementAtIndex(0)
                 .FindPropertyRelative("id")

@@ -74,6 +74,25 @@ namespace Game.Debugging.Tests
             Assert.That(registry.Keys, Is.Empty);
         }
 
+        [Test]
+        public async Task Shutdown_WhenFactoryReenters_RollsBackPartialRegistrationBeforeCompleting()
+        {
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            RecordingEditor editor = new RecordingEditor("data");
+            DebugDataEditorRegistration registration = null;
+            Task shutdown = null;
+            registration =
+                new DebugDataEditorRegistration(registry, () =>
+                {
+                    shutdown = registration.ShutdownAsync().AsTask();
+                    return new IDebugDataEditor[] { editor };
+                });
+            await Game.Tests.AsyncAssert.ThrowsAsync<InvalidOperationException>(() => registration.InitializeAsync().AsTask());
+            Assert.That(shutdown, Is.Not.Null);
+            await shutdown;
+            Assert.That(registry.Find(editor.Key), Is.Null);
+        }
+
         private sealed class RecordingEditor : IDebugDataEditor
         {
             private readonly TaskCompletionSource<bool> _read = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

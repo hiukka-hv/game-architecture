@@ -55,7 +55,9 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
                 MessageType.Info);
 
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+                       EditorApplication.isPlayingOrWillChangePlaymode ||
+                       EditorApplication.isCompiling ||
+                       EditorApplication.isUpdating))
             {
                 EditorGUILayout.PropertyField(_mode);
                 DrawSelectedMode();

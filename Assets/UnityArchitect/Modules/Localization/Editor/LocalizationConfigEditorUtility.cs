@@ -515,58 +515,60 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 throw new ArgumentNullException(nameof(config));
             }
 
-            SerializedObject serialized = new SerializedObject(config);
-            SerializedProperty defaultLocale =
-                serialized.FindProperty("defaultLocale");
-            SerializedProperty fallbackLocale =
-                serialized.FindProperty("fallbackLocale");
-            SerializedProperty tables = serialized.FindProperty("tables");
-
-            LocalizationEditorDocument document =
-                new LocalizationEditorDocument
-                {
-                    DefaultLocale = defaultLocale.stringValue,
-                    FallbackLocale = fallbackLocale.stringValue
-                };
-
-            for (int tableIndex = 0;
-                 tableIndex < tables.arraySize;
-                 tableIndex++)
+            using (SerializedObject serialized = new SerializedObject(config))
             {
-                SerializedProperty table =
-                    tables.GetArrayElementAtIndex(tableIndex);
-                SerializedProperty entries =
-                    table.FindPropertyRelative("entries");
-                LocalizationEditorLocale locale =
-                    new LocalizationEditorLocale
+                SerializedProperty defaultLocale =
+                    serialized.FindProperty("defaultLocale");
+                SerializedProperty fallbackLocale =
+                    serialized.FindProperty("fallbackLocale");
+                SerializedProperty tables = serialized.FindProperty("tables");
+
+                LocalizationEditorDocument document =
+                    new LocalizationEditorDocument
                     {
-                        Locale = table
-                            .FindPropertyRelative("locale")
-                            .stringValue
+                        DefaultLocale = defaultLocale.stringValue,
+                        FallbackLocale = fallbackLocale.stringValue
                     };
 
-                for (int entryIndex = 0;
-                     entryIndex < entries.arraySize;
-                     entryIndex++)
+                for (int tableIndex = 0;
+                     tableIndex < tables.arraySize;
+                     tableIndex++)
                 {
-                    SerializedProperty entry =
-                        entries.GetArrayElementAtIndex(entryIndex);
-                    locale.Entries.Add(
-                        new LocalizationEditorEntry
+                    SerializedProperty table =
+                        tables.GetArrayElementAtIndex(tableIndex);
+                    SerializedProperty entries =
+                        table.FindPropertyRelative("entries");
+                    LocalizationEditorLocale locale =
+                        new LocalizationEditorLocale
                         {
-                            Key = entry
-                                .FindPropertyRelative("key")
-                                .stringValue,
-                            Value = entry
-                                .FindPropertyRelative("value")
+                            Locale = table
+                                .FindPropertyRelative("locale")
                                 .stringValue
-                        });
+                        };
+
+                    for (int entryIndex = 0;
+                         entryIndex < entries.arraySize;
+                         entryIndex++)
+                    {
+                        SerializedProperty entry =
+                            entries.GetArrayElementAtIndex(entryIndex);
+                        locale.Entries.Add(
+                            new LocalizationEditorEntry
+                            {
+                                Key = entry
+                                    .FindPropertyRelative("key")
+                                    .stringValue,
+                                Value = entry
+                                    .FindPropertyRelative("value")
+                                    .stringValue
+                            });
+                    }
+
+                    document.Locales.Add(locale);
                 }
 
-                document.Locales.Add(locale);
+                return document;
             }
-
-            return document;
         }
 
         public static void ApplyDocument(
@@ -588,46 +590,48 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             ValidateDocument(document);
             Undo.RecordObject(config, undoName);
 
-            SerializedObject serialized = new SerializedObject(config);
-            serialized.FindProperty("defaultLocale").stringValue =
-                document.DefaultLocale;
-            serialized.FindProperty("fallbackLocale").stringValue =
-                document.FallbackLocale;
-
-            SerializedProperty tables = serialized.FindProperty("tables");
-            tables.arraySize = document.Locales.Count;
-
-            for (int localeIndex = 0;
-                 localeIndex < document.Locales.Count;
-                 localeIndex++)
+            using (SerializedObject serialized = new SerializedObject(config))
             {
-                LocalizationEditorLocale locale =
-                    document.Locales[localeIndex];
-                SerializedProperty table =
-                    tables.GetArrayElementAtIndex(localeIndex);
-                table.FindPropertyRelative("locale").stringValue =
-                    locale.Locale;
+                serialized.FindProperty("defaultLocale").stringValue =
+                    document.DefaultLocale;
+                serialized.FindProperty("fallbackLocale").stringValue =
+                    document.FallbackLocale;
 
-                SerializedProperty entries =
-                    table.FindPropertyRelative("entries");
-                entries.arraySize = locale.Entries.Count;
+                SerializedProperty tables = serialized.FindProperty("tables");
+                tables.arraySize = document.Locales.Count;
 
-                for (int entryIndex = 0;
-                     entryIndex < locale.Entries.Count;
-                     entryIndex++)
+                for (int localeIndex = 0;
+                     localeIndex < document.Locales.Count;
+                     localeIndex++)
                 {
-                    LocalizationEditorEntry source =
-                        locale.Entries[entryIndex];
-                    SerializedProperty entry =
-                        entries.GetArrayElementAtIndex(entryIndex);
-                    entry.FindPropertyRelative("key").stringValue =
-                        source.Key;
-                    entry.FindPropertyRelative("value").stringValue =
-                        source.Value ?? string.Empty;
-                }
-            }
+                    LocalizationEditorLocale locale =
+                        document.Locales[localeIndex];
+                    SerializedProperty table =
+                        tables.GetArrayElementAtIndex(localeIndex);
+                    table.FindPropertyRelative("locale").stringValue =
+                        locale.Locale;
 
-            serialized.ApplyModifiedProperties();
+                    SerializedProperty entries =
+                        table.FindPropertyRelative("entries");
+                    entries.arraySize = locale.Entries.Count;
+
+                    for (int entryIndex = 0;
+                         entryIndex < locale.Entries.Count;
+                         entryIndex++)
+                    {
+                        LocalizationEditorEntry source =
+                            locale.Entries[entryIndex];
+                        SerializedProperty entry =
+                            entries.GetArrayElementAtIndex(entryIndex);
+                        entry.FindPropertyRelative("key").stringValue =
+                            source.Key;
+                        entry.FindPropertyRelative("value").stringValue =
+                            source.Value ?? string.Empty;
+                    }
+                }
+
+                serialized.ApplyModifiedProperties();
+            }
             EditorUtility.SetDirty(config);
             LocalizationKeyCatalogCache.Invalidate(config);
 

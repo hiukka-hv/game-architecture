@@ -207,6 +207,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             EditorApplication.projectChanged -= ScheduleRefresh;
             EditorApplication.delayCall -= RefreshAfterProjectChange;
+            _serializedConfig?.Dispose();
+            _serializedConfig = null;
+            _selected = null;
             _refreshScheduled = false;
         }
 
@@ -1510,10 +1513,17 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         private void Select(RemoteConfigConfig config)
         {
             bool selectionChanged = config != _selected;
+            if (_serializedConfig != null &&
+                _serializedConfig.targetObject != config)
+            {
+                _serializedConfig.Dispose();
+                _serializedConfig = null;
+            }
             _selected = config;
-            _serializedConfig = config == null
-                ? null
-                : new SerializedObject(config);
+            if (_serializedConfig == null && config != null)
+            {
+                _serializedConfig = new SerializedObject(config);
+            }
             CaptureSelectedDirtyCount();
             if (selectionChanged)
             {

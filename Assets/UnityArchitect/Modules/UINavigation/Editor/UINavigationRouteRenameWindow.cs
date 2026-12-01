@@ -294,11 +294,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 }
 
                 Undo.RecordObject(_screen, "Rename Screen Route");
-                SerializedObject serializedScreen =
-                    new SerializedObject(_screen);
-                serializedScreen.FindProperty("route").stringValue =
-                    _newRoute;
-                serializedScreen.ApplyModifiedProperties();
+                using (SerializedObject serializedScreen =
+                       new SerializedObject(_screen))
+                {
+                    serializedScreen.FindProperty("route").stringValue =
+                        _newRoute;
+                    serializedScreen.ApplyModifiedProperties();
+                }
                 EditorUtility.SetDirty(_screen);
 
                 if (_screen.gameObject.scene.IsValid())
@@ -317,38 +319,40 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             Undo.RecordObject(_catalog, "Rename Popup Route");
-            SerializedObject serializedCatalog =
-                new SerializedObject(_catalog);
-            SerializedProperty entries =
-                serializedCatalog.FindProperty("entries");
-
-            for (int index = 0; index < entries.arraySize; index++)
+            using (SerializedObject serializedCatalog =
+                   new SerializedObject(_catalog))
             {
-                SerializedProperty entry =
-                    entries.GetArrayElementAtIndex(index);
-                string resourceKey = entry
-                    .FindPropertyRelative("resourceKey")
-                    .stringValue;
-                string route = entry
-                    .FindPropertyRelative("route")
-                    .stringValue;
+                SerializedProperty entries =
+                    serializedCatalog.FindProperty("entries");
 
-                if (!string.Equals(
-                        resourceKey,
-                        _resourceKey,
-                        StringComparison.Ordinal) ||
-                    !string.Equals(
-                        route,
-                        _oldRoute,
-                        StringComparison.Ordinal))
+                for (int index = 0; index < entries.arraySize; index++)
                 {
-                    continue;
-                }
+                    SerializedProperty entry =
+                        entries.GetArrayElementAtIndex(index);
+                    string resourceKey = entry
+                        .FindPropertyRelative("resourceKey")
+                        .stringValue;
+                    string route = entry
+                        .FindPropertyRelative("route")
+                        .stringValue;
 
-                entry.FindPropertyRelative("route").stringValue = _newRoute;
-                serializedCatalog.ApplyModifiedProperties();
-                EditorUtility.SetDirty(_catalog);
-                return;
+                    if (!string.Equals(
+                            resourceKey,
+                            _resourceKey,
+                            StringComparison.Ordinal) ||
+                        !string.Equals(
+                            route,
+                            _oldRoute,
+                            StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    entry.FindPropertyRelative("route").stringValue = _newRoute;
+                    serializedCatalog.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(_catalog);
+                    return;
+                }
             }
 
             throw new InvalidOperationException(

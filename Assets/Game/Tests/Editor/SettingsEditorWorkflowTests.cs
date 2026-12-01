@@ -227,6 +227,31 @@ namespace Game.Tests
         }
 
         [Test]
+        public void ApplyData_WhenPresetVolumesAreOutOfRange_NormalizesBeforeMutation()
+        {
+            GameSettingsData data = new GameSettingsData
+            {
+                MasterVolume = 2f,
+                MusicVolume = -1f,
+                SoundVolume = 0.25f,
+                VibrationEnabled = true,
+                LanguageCode = "en",
+                QualityPresetId = "medium"
+            };
+
+            SettingsEditorUtility.ApplyData(
+                _defaults,
+                data,
+                "Test normalize settings preset");
+
+            Assert.That(_defaults.MasterVolume, Is.EqualTo(1f));
+            Assert.That(_defaults.MusicVolume, Is.EqualTo(0f));
+            Assert.That(_defaults.SoundVolume, Is.EqualTo(0.25f));
+            Assert.That(_defaults.LanguageCode, Is.EqualTo("en"));
+            Assert.That(_defaults.QualityPresetId, Is.EqualTo("medium"));
+        }
+
+        [Test]
         public void Snapshot_WhenDisposed_DoesNotRefreshOrNotify()
         {
             int notifications = 0;

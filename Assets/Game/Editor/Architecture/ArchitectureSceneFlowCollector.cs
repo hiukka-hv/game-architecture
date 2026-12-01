@@ -258,60 +258,61 @@ namespace Game.Editor
                 return null;
             }
 
-            SerializedObject serializedStep =
-                new SerializedObject(step);
-
-            SerializedProperty failureMode =
-                serializedStep.FindProperty("failureMode");
-            SerializedProperty maxRetryCount =
-                serializedStep.FindProperty("maxRetryCount");
-            SerializedProperty retryDelaySeconds =
-                serializedStep.FindProperty("retryDelaySeconds");
-            SerializedProperty timeoutSeconds =
-                serializedStep.FindProperty("timeoutSeconds");
-            SerializedProperty progressWeight =
-                serializedStep.FindProperty("progressWeight");
-
-            List<ArchitectureSerializedParameter> parameters =
-                new List<ArchitectureSerializedParameter>();
-            SortedSet<string> referencedSceneIds =
-                new SortedSet<string>(StringComparer.Ordinal);
-
-            SerializedProperty iterator =
-                serializedStep.GetIterator();
-            bool enterChildren = true;
-
-            while (iterator.NextVisible(enterChildren))
+            using (SerializedObject serializedStep =
+                   new SerializedObject(step))
             {
-                enterChildren = false;
+                SerializedProperty failureMode =
+                    serializedStep.FindProperty("failureMode");
+                SerializedProperty maxRetryCount =
+                    serializedStep.FindProperty("maxRetryCount");
+                SerializedProperty retryDelaySeconds =
+                    serializedStep.FindProperty("retryDelaySeconds");
+                SerializedProperty timeoutSeconds =
+                    serializedStep.FindProperty("timeoutSeconds");
+                SerializedProperty progressWeight =
+                    serializedStep.FindProperty("progressWeight");
 
-                if (BaseStepProperties.Contains(
-                        iterator.propertyPath))
+                List<ArchitectureSerializedParameter> parameters =
+                    new List<ArchitectureSerializedParameter>();
+                SortedSet<string> referencedSceneIds =
+                    new SortedSet<string>(StringComparer.Ordinal);
+
+                SerializedProperty iterator =
+                    serializedStep.GetIterator();
+                bool enterChildren = true;
+
+                while (iterator.NextVisible(enterChildren))
                 {
-                    continue;
+                    enterChildren = false;
+
+                    if (BaseStepProperties.Contains(
+                            iterator.propertyPath))
+                    {
+                        continue;
+                    }
+
+                    ArchitectureSerializedParameter parameter =
+                        CreateParameter(
+                            iterator,
+                            referencedSceneIds);
+
+                    if (parameter != null)
+                    {
+                        parameters.Add(parameter);
+                    }
                 }
 
-                ArchitectureSerializedParameter parameter =
-                    CreateParameter(
-                        iterator,
-                        referencedSceneIds);
-
-                if (parameter != null)
-                {
-                    parameters.Add(parameter);
-                }
+                return new ArchitectureGameFlowStepInfo(
+                    index,
+                    step,
+                    GetEnumName(failureMode),
+                    maxRetryCount?.intValue ?? 0,
+                    retryDelaySeconds?.floatValue ?? 0f,
+                    timeoutSeconds?.floatValue ?? 0f,
+                    progressWeight?.floatValue ?? 0f,
+                    ToArray(referencedSceneIds),
+                    parameters.ToArray());
             }
-
-            return new ArchitectureGameFlowStepInfo(
-                index,
-                step,
-                GetEnumName(failureMode),
-                maxRetryCount?.intValue ?? 0,
-                retryDelaySeconds?.floatValue ?? 0f,
-                timeoutSeconds?.floatValue ?? 0f,
-                progressWeight?.floatValue ?? 0f,
-                ToArray(referencedSceneIds),
-                parameters.ToArray());
         }
 
         private static ArchitectureSerializedParameter CreateParameter(

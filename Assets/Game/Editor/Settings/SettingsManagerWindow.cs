@@ -312,6 +312,12 @@ namespace Game.Editor
 
         private void ExportPreset()
         {
+            if (!SettingsEditorUtility.CanEdit)
+            {
+                _status = "Preset export is read-only during Play Mode, compilation or import.";
+                return;
+            }
+
             string path = EditorUtility.SaveFilePanel(
                 "Export Settings Preset",
                 string.Empty,
@@ -322,13 +328,28 @@ namespace Game.Editor
                 return;
             }
 
-            SettingsPreset preset = new SettingsPreset
+            if (!SettingsEditorUtility.CanEdit)
             {
-                FormatVersion = 1,
-                Settings = defaults.CreateData()
-            };
-            File.WriteAllText(path, JsonUtility.ToJson(preset, true));
-            _status = "Settings preset exported.";
+                _status = "Preset export was interrupted by Play Mode, compilation or import.";
+                return;
+            }
+
+            try
+            {
+                SettingsPreset preset = new SettingsPreset
+                {
+                    FormatVersion = 1,
+                    Settings = defaults.CreateData()
+                };
+                WriteAllTextAtomically(
+                    path,
+                    JsonUtility.ToJson(preset, true));
+                _status = "Settings preset exported.";
+            }
+            catch (Exception exception)
+            {
+                _status = "Preset export failed: " + exception.Message;
+            }
         }
 
         private void ImportPreset()
@@ -346,6 +367,12 @@ namespace Game.Editor
                 return;
             }
 
+            if (!SettingsEditorUtility.CanEdit)
+            {
+                _status = "Preset import was interrupted by Play Mode, compilation or import.";
+                return;
+            }
+
             try
             {
                 SettingsPreset preset =
@@ -359,15 +386,35 @@ namespace Game.Editor
                         "Settings preset format is invalid or unsupported.");
                 }
 
+                preset.Settings.MasterVolume =
+                    GameSettingsValueValidator.NormalizeVolume(
+                        preset.Settings.MasterVolume);
+                preset.Settings.MusicVolume =
+                    GameSettingsValueValidator.NormalizeVolume(
+                        preset.Settings.MusicVolume);
+                preset.Settings.SoundVolume =
+                    GameSettingsValueValidator.NormalizeVolume(
+                        preset.Settings.SoundVolume);
                 string language =
                     GameSettingsValueValidator.NormalizeLanguageCode(
                         preset.Settings.LanguageCode);
+                string qualityPreset =
+                    GameSettingsValueValidator.NormalizeQualityPresetId(
+                        preset.Settings.QualityPresetId);
+                preset.Settings.LanguageCode = language;
+                preset.Settings.QualityPresetId = qualityPreset;
                 SettingsEditorUtility.ValidateLanguage(
                     language,
                     localization);
                 SettingsEditorUtility.ValidateQuality(
-                    preset.Settings.QualityPresetId,
+                    qualityPreset,
                     quality);
+
+                if (!SettingsEditorUtility.CanEdit)
+                {
+                    throw new InvalidOperationException(
+                        "Preset import was interrupted by Play Mode, compilation or import.");
+                }
 
                 SettingsEditorUtility.ApplyData(
                     defaults,
@@ -435,6 +482,41 @@ namespace Game.Editor
                 ? null
                 : new SerializedObject(defaults);
             _snapshot?.Select(defaults, localization, quality);
+        }
+
+        private static void WriteAllTextAtomically(
+            string path,
+            string content)
+        {
+            string temporaryPath =
+                path + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temporaryPath, content);
+                if (File.Exists(path))
+                {
+                    File.Replace(
+                        temporaryPath,
+                        path,
+                        path + ".bak",
+                        true);
+                    if (File.Exists(path + ".bak"))
+                    {
+                        File.Delete(path + ".bak");
+                    }
+                }
+                else
+                {
+                    File.Move(temporaryPath, path);
+                }
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
         }
 
         [Serializable]

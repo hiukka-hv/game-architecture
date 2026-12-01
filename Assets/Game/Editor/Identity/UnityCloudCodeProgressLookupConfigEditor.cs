@@ -19,10 +19,13 @@ namespace Game.Editor
         private int _timeout;
         private UnityPlayerProgressCloudConfig _deployCloud;
         private CancellationTokenSource _operation;
+        private int _operationGeneration;
+        private bool _isEnabled;
         private string _deploymentStatus = "No deployment has been performed by this Inspector.";
 
         private void OnEnable()
         {
+            _isEnabled = true;
             _setup = new UnityCloudCodeLookupSetup((UnityCloudCodeProgressLookupConfig)target);
             _setup.Changed += Repaint;
             string tools = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal),
@@ -42,6 +45,8 @@ namespace Game.Editor
 
         private void OnDisable()
         {
+            _isEnabled = false;
+            _operationGeneration++;
             CancelOperation();
             AssemblyReloadEvents.beforeAssemblyReload -= CancelOperation;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
@@ -177,6 +182,15 @@ namespace Game.Editor
 
         private async void SetupTools(bool install)
         {
+            if (!PlayerProgressEditorUtility.CanEdit ||
+                UnityCloudCodeModuleDeployment.IsBusy ||
+                UnityCloudCodeToolSetup.IsBusy ||
+                _operation != null)
+            {
+                return;
+            }
+
+            int generation = ++_operationGeneration;
             CancellationTokenSource cancellation = new CancellationTokenSource();
             _operation = cancellation;
             try
@@ -184,12 +198,16 @@ namespace Game.Editor
                 string[] paths = await new UnityCloudCodeToolSetup().PrepareAsync(
                     _dotnetPath, _cliPath, install, message =>
                     {
-                        _deploymentStatus = message;
-                        if (this != null)
+                        if (IsCurrentOperation(generation, cancellation))
                         {
+                            _deploymentStatus = message;
                             Repaint();
                         }
                     }, cancellation.Token);
+                if (!IsCurrentOperation(generation, cancellation))
+                {
+                    return;
+                }
                 _dotnetPath = paths[0];
                 _cliPath = paths[1];
                 EditorPrefs.SetString(PreferencePrefix + "Dotnet", _dotnetPath);
@@ -198,17 +216,26 @@ namespace Game.Editor
             }
             catch (OperationCanceledException)
             {
-                _deploymentStatus = "Tool setup canceled. Completed installations are kept for the next attempt.";
+                if (IsCurrentOperation(generation, cancellation))
+                {
+                    _deploymentStatus = "Tool setup canceled. Completed installations are kept for the next attempt.";
+                }
             }
             catch (Exception error)
             {
-                _deploymentStatus = "Tool setup failed: " + error.Message;
+                if (IsCurrentOperation(generation, cancellation))
+                {
+                    _deploymentStatus = "Tool setup failed: " + error.Message;
+                }
             }
             finally
             {
-                _operation = null;
+                if (ReferenceEquals(_operation, cancellation))
+                {
+                    _operation = null;
+                }
                 cancellation.Dispose();
-                if (this != null)
+                if (IsCurrentOperation(generation, cancellation))
                 {
                     Repaint();
                 }
@@ -217,10 +244,23 @@ namespace Game.Editor
 
         private async void RunDeployment(bool deploy)
         {
+            if (!PlayerProgressEditorUtility.CanEdit ||
+                UnityCloudCodeModuleDeployment.IsBusy ||
+                UnityCloudCodeToolSetup.IsBusy ||
+                _operation != null)
+            {
+                return;
+            }
+
+            int generation = ++_operationGeneration;
             CancellationTokenSource cancellation = null;
             try
             {
                 UnityCloudCodeProgressLookupConfig config = (UnityCloudCodeProgressLookupConfig)target;
+                if (!IsCurrentGeneration(generation))
+                {
+                    return;
+                }
                 if (_deployCloud == null || _deployCloud.LookupProvider != config)
                 {
                     throw new InvalidOperationException("Choose a Unity cloud that references this lookup asset.");
@@ -241,6 +281,12 @@ namespace Game.Editor
                 {
                     return;
                 }
+                if (!PlayerProgressEditorUtility.CanEdit ||
+                    !IsCurrentGeneration(generation))
+                {
+                    _deploymentStatus = "Operation stopped because the Editor became busy.";
+                    return;
+                }
                 cancellation = new CancellationTokenSource();
                 _operation = cancellation;
                 _deploymentStatus = deploy ? "Building and deploying..." : "Checking tools and building...";
@@ -249,11 +295,17 @@ namespace Game.Editor
             }
             catch (OperationCanceledException)
             {
-                _deploymentStatus = "Operation canceled before deployment.";
+                if (IsCurrentGeneration(generation))
+                {
+                    _deploymentStatus = "Operation canceled before deployment.";
+                }
             }
             catch (Exception error)
             {
-                _deploymentStatus = error.Message;
+                if (IsCurrentGeneration(generation))
+                {
+                    _deploymentStatus = error.Message;
+                }
             }
             finally
             {
@@ -262,14 +314,29 @@ namespace Game.Editor
                     _operation = null;
                 }
                 cancellation?.Dispose();
-                if (this != null)
+                if (IsCurrentGeneration(generation))
                 {
                     Repaint();
                 }
             }
         }
 
-        private void CancelOperation() => _operation?.Cancel();
+        private void CancelOperation()
+        {
+            _operationGeneration++;
+            _operation?.Cancel();
+        }
+
+        private bool IsCurrentGeneration(int generation)
+        {
+            return _isEnabled && this != null && generation == _operationGeneration;
+        }
+
+        private bool IsCurrentOperation(int generation, CancellationTokenSource cancellation)
+        {
+            return IsCurrentGeneration(generation) &&
+                ReferenceEquals(_operation, cancellation);
+        }
 
         private void OnPlayModeChanged(PlayModeStateChange state)
         {

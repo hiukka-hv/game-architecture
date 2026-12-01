@@ -122,6 +122,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             Undo.undoRedoPerformed -= ScheduleRefresh;
             Undo.postprocessModifications -= OnPostprocessModifications;
             EditorApplication.update -= RefreshWhenDue;
+            _serializedConfiguration?.Dispose();
+            _serializedConfiguration = null;
+            _notificationListGUI.Dispose();
         }
 
         private void OnGUI()

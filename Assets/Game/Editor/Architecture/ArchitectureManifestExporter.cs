@@ -29,11 +29,46 @@ namespace Game.Editor
                 Directory.CreateDirectory(directory);
             }
 
-            File.WriteAllText(
+            WriteAllTextAtomically(
                 ManifestPath,
                 JsonUtility.ToJson(manifest, true));
 
             return manifest;
+        }
+
+        private static void WriteAllTextAtomically(
+            string path,
+            string content)
+        {
+            string temporaryPath = path + ".tmp-" +
+                                   System.Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temporaryPath, content);
+                if (File.Exists(path))
+                {
+                    File.Replace(
+                        temporaryPath,
+                        path,
+                        path + ".bak",
+                        true);
+                    if (File.Exists(path + ".bak"))
+                    {
+                        File.Delete(path + ".bak");
+                    }
+                }
+                else
+                {
+                    File.Move(temporaryPath, path);
+                }
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
         }
 
         [InitializeOnLoadMethod]

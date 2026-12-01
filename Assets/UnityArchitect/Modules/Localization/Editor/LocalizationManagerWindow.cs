@@ -382,6 +382,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             CancelDocumentRefresh();
             _translationGeneration++;
+            _fontProfileObject?.Dispose();
+            _fontProfileObject = null;
+            _fontProfile = null;
             SessionState.SetString(
                 ApiKeySessionKey,
                 _sessionApiKey ?? string.Empty);
@@ -1425,10 +1428,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     false);
             if (selected != _fontProfile)
             {
-                _fontProfile = selected;
-                _fontProfileObject = selected == null
-                    ? null
-                    : new SerializedObject(selected);
+                SetFontProfile(selected);
                 _fontReport = null;
                 _fontPopulationStatus = string.Empty;
             }
@@ -1455,10 +1455,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (_fontProfileObject == null ||
                 _fontProfileObject.targetObject != _fontProfile)
             {
+                _fontProfileObject?.Dispose();
                 _fontProfileObject = new SerializedObject(_fontProfile);
             }
-
             return _fontProfileObject;
+        }
+
+        private void SetFontProfile(LocalizationFontCoverageProfile profile)
+        {
+            _fontProfileObject?.Dispose();
+            _fontProfileObject = null;
+            _fontProfile = profile;
+            if (_fontProfile != null)
+            {
+                _fontProfileObject = new SerializedObject(_fontProfile);
+            }
         }
 
         private void DrawUseTmpDefaultAction(bool expand)
@@ -1476,12 +1487,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         96f);
                 if (clicked)
                 {
-                    SerializedObject profileObject =
-                        new SerializedObject(_fontProfile);
-                    profileObject.Update();
-                    profileObject.FindProperty("primaryFont")
-                        .objectReferenceValue = TMP_Settings.defaultFontAsset;
-                    profileObject.ApplyModifiedProperties();
+                    using (SerializedObject profileObject =
+                           new SerializedObject(_fontProfile))
+                    {
+                        profileObject.Update();
+                        profileObject.FindProperty("primaryFont")
+                            .objectReferenceValue = TMP_Settings.defaultFontAsset;
+                        profileObject.ApplyModifiedProperties();
+                    }
                     _fontReport = null;
                 }
             }
@@ -1571,20 +1584,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     LocalizationFontCoverageProfile profile =
                         CreateInstance<LocalizationFontCoverageProfile>();
                     AssetDatabase.CreateAsset(profile, path);
-                    SerializedObject profileObject =
-                        new SerializedObject(profile);
-                    profileObject.FindProperty("localizationConfig")
-                        .objectReferenceValue = _config;
-                    if (TMP_Settings.instance != null)
+                    using (SerializedObject profileObject =
+                           new SerializedObject(profile))
                     {
-                        profileObject.FindProperty("primaryFont")
-                            .objectReferenceValue =
-                            TMP_Settings.defaultFontAsset;
+                        profileObject.FindProperty("localizationConfig")
+                            .objectReferenceValue = _config;
+                        if (TMP_Settings.instance != null)
+                        {
+                            profileObject.FindProperty("primaryFont")
+                                .objectReferenceValue =
+                                TMP_Settings.defaultFontAsset;
+                        }
+                        profileObject.ApplyModifiedPropertiesWithoutUndo();
                     }
-                    profileObject.ApplyModifiedPropertiesWithoutUndo();
                     AssetDatabase.SaveAssets();
-                    _fontProfile = profile;
-                    _fontProfileObject = new SerializedObject(profile);
+                    SetFontProfile(profile);
                     _fontReport = null;
                     _fontPopulationStatus = string.Empty;
                     Selection.activeObject = profile;
@@ -1613,29 +1627,31 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     TMP_FontAsset created =
                         LocalizationFontCoverageUtility
                             .CreateDynamicFontAsset(_fontProfile, path);
-                    SerializedObject profileObject =
-                        new SerializedObject(_fontProfile);
-                    SerializedProperty fallbacks =
-                        profileObject.FindProperty("fallbackFonts");
-                    bool exists = false;
-                    for (int index = 0;
-                         index < fallbacks.arraySize;
-                         index++)
+                    using (SerializedObject profileObject =
+                           new SerializedObject(_fontProfile))
                     {
-                        if (fallbacks.GetArrayElementAtIndex(index)
-                                .objectReferenceValue == created)
+                        SerializedProperty fallbacks =
+                            profileObject.FindProperty("fallbackFonts");
+                        bool exists = false;
+                        for (int index = 0;
+                             index < fallbacks.arraySize;
+                             index++)
                         {
-                            exists = true;
-                            break;
+                            if (fallbacks.GetArrayElementAtIndex(index)
+                                    .objectReferenceValue == created)
+                            {
+                                exists = true;
+                                break;
+                            }
                         }
-                    }
-                    if (!exists)
-                    {
-                        int index = fallbacks.arraySize;
-                        fallbacks.InsertArrayElementAtIndex(index);
-                        fallbacks.GetArrayElementAtIndex(index)
-                            .objectReferenceValue = created;
-                        profileObject.ApplyModifiedProperties();
+                        if (!exists)
+                        {
+                            int index = fallbacks.arraySize;
+                            fallbacks.InsertArrayElementAtIndex(index);
+                            fallbacks.GetArrayElementAtIndex(index)
+                                .objectReferenceValue = created;
+                            profileObject.ApplyModifiedProperties();
+                        }
                     }
                     _fontReport = null;
                     _fontPopulationStatus = string.Empty;
@@ -2350,10 +2366,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             _csvPreview = null;
             ResetCsvSelectionCache();
             ClearTranslationPreview();
-            _fontProfile = LocalizationFontCoverageUtility.FindProfile(config);
-            _fontProfileObject = _fontProfile == null
-                ? null
-                : new SerializedObject(_fontProfile);
+            SetFontProfile(LocalizationFontCoverageUtility.FindProfile(config));
             _fontReport = null;
             hasUnsavedChanges = false;
             _status = config == null
