@@ -106,9 +106,9 @@ namespace UnityArchitect.Tools.PublicApi
             {
                 string projectRoot = Directory.GetCurrentDirectory();
                 string scopePath = "Tools/UnityArchitect.PublicApi/PublicApiInventoryScope.json";
-                string outputPath = ".agents/knowledge/foundation-public-api-inventory.json";
+                string outputPath = "Build/UnityArchitect/PublicApi/inventory.json";
                 string evidenceOutputPath =
-                    ".agents/knowledge/foundation-public-api-evidence-candidates.json";
+                    "Build/UnityArchitect/PublicApi/evidence-candidates.json";
                 bool evidenceOnly = false;
                 bool check = false;
                 bool query = false;

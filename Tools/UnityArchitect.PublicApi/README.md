@@ -1,5 +1,14 @@
 # Unity Architect Public API Inventory
 
+The tool targets .NET 9 and uses a pinned Roslyn package. Building requires a
+compatible .NET SDK and NuGet package restore; it does not require a repository-
+wide SDK selection. A .NET 9 runtime is needed to run the tool.
+
+The previous `.agents` inventory, evidence map and coverage ledger were removed.
+Building the tool or passing its tests does not restore that evidence. Default
+snapshots are generated under the ignored `Build/UnityArchitect/PublicApi/`
+directory. Choose explicit output paths when persistent snapshots are needed.
+
 This deterministic local tool inventories the project-authored public surface
 used by the Foundation verification campaigns. It records public members and
 intentional protected extension points by assembly, fully qualified declaring
@@ -9,23 +18,23 @@ fingerprint.
 The inventory is not behavioral evidence. The companion evidence-candidate map
 uses compiled metadata to identify exact test and Game-consumer references, but
 those references remain navigation candidates. Evidence classes, owning
-contracts, not-applicable decisions, and verified paths remain curated in the
-module public API coverage ledger.
+contracts, not-applicable decisions, and verified paths require separate review.
 
 ## Generate
 
 ```powershell
 dotnet run --project Tools/UnityArchitect.PublicApi -- `
   --project-root . `
-  --scope Tools/UnityArchitect.PublicApi/PublicApiInventoryScope.json `
-  --output .agents/knowledge/foundation-public-api-inventory.json `
-  --evidence-output .agents/knowledge/foundation-public-api-evidence-candidates.json
+  --scope Tools/UnityArchitect.PublicApi/PublicApiInventoryScope.json
 ```
 
 The tool reads imported assemblies from `Library/ScriptAssemblies`. An optional
 assembly disabled by an explicit asmdef define constraint uses a Roslyn source
 declaration fallback and remains visibly classified as `source-fallback`.
-Missing required assemblies fail closed.
+Missing required assemblies fail closed. Generation also requires a current
+Unity architecture manifest at `Library/UnityArchitect/Architecture/manifest.json`;
+the repository's current ability to generate that manifest is not verified.
+Override the default files using `--output` and `--evidence-output`.
 
 The evidence map discovers compiled Unity test assemblies and the Game-owned
 consumer assemblies in the same approved scope. It matches declaring assembly,
@@ -77,7 +86,7 @@ state without controlling the Unity Editor.
 dotnet run --project Tools/UnityArchitect.PublicApi -- --check
 ```
 
-Exit code `0` means both committed snapshots match their current inventory,
+Exit code `0` means both selected snapshots match their current inventory,
 source, evidence-source, and candidate-map fingerprints. Exit code `3` means
 either snapshot is missing or stale. Input, scope, manifest, ambiguous member
 identity, or required-assembly failures return exit code `2`.

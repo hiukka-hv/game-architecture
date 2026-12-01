@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UnityArchitect.PublicApi")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3c59d39524f1285690f102c767500d7eb7007f0c")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b725fd11ed25532f66fb7603830df64b1870ef03")]
 [assembly: System.Reflection.AssemblyProductAttribute("UnityArchitect.PublicApi")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UnityArchitect.PublicApi")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

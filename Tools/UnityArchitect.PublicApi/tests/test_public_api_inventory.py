@@ -123,6 +123,27 @@ class PublicApiInventoryTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_default_output_paths_support_generate_check_and_query(self):
+        command = [
+            "dotnet", str(TOOL_DLL), "--project-root", str(self.root),
+            "--scope", str(self.scope),
+        ]
+        generated = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(0, generated.returncode, generated.stderr)
+        output_dir = self.root / "Build" / "UnityArchitect" / "PublicApi"
+        inventory = output_dir / "inventory.json"
+        evidence = output_dir / "evidence-candidates.json"
+        self.assertTrue(inventory.is_file())
+        self.assertTrue(evidence.is_file())
+        self.assertFalse((self.root / ".agents").exists())
+
+        checked = subprocess.run(command + ["--check"], capture_output=True, text=True)
+        self.assertEqual(0, checked.returncode, checked.stderr)
+        queried = subprocess.run(command + ["--query", "--owner", "Fixture"],
+                                 capture_output=True, text=True)
+        self.assertEqual(0, queried.returncode, queried.stderr)
+        self.assertGreater(json.loads(queried.stdout)["summary"]["matched"], 0)
+
     def test_compiled_inventory_covers_public_and_protected_contract(self):
         result = self._run()
 
