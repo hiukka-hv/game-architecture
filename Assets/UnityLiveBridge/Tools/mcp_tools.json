@@ -1,0 +1,364 @@
+[
+  {
+    "name": "unity_project_info",
+    "description": "Read project version, active scene paths, compile/play state and allowed folders. Call first; never assume a connection or compile success.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_list_assets",
+    "description": "List assets in an allowed folder. Does not scan the whole computer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Allowed Assets folder.",
+          "maxLength": 1024
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_read_file",
+    "description": "Read UTF-8 source with SHA-256 for later conflict detection; up to 256 KiB.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Assets-relative path.",
+          "maxLength": 1024
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_get_hierarchy",
+    "description": "Read loaded, saved scene hierarchy inside allowed read folders; object and component IDs.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_get_selection",
+    "description": "Read currently selected, permitted Unity objects.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_inspect_object",
+    "description": "Read inspector properties, exact current string values and editable flags. Vector/color values use comma-separated numbers; Enum uses enum index.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "objectId": {
+          "type": "string",
+          "description": "ID from hierarchy/asset list, or asset path.",
+          "maxLength": 1024
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [
+        "objectId"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_get_console",
+    "description": "Read recent captured Unity logs/compiler messages. Capture starts when bridge is running; this is not the complete historical Console.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_stage_changes",
+    "description": "Validate and persist a change set without applying it. Read current source/properties first. write_file needs path/expectedHash/content; set_property needs objectId/propertyPath/expectedValue/value. Keep changes focused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Concrete change title.",
+          "maxLength": 240
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "write_file",
+                  "set_property"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "description": "Assets-relative source path; no .meta, .unity, .prefab or .asset raw writes.",
+                "maxLength": 1024
+              },
+              "expectedHash": {
+                "type": "string",
+                "description": "Exact SHA-256 returned by read_file, or MISSING for a new file.",
+                "maxLength": 64
+              },
+              "content": {
+                "type": "string",
+                "description": "Complete new UTF-8 text file content.",
+                "maxLength": 262144
+              },
+              "objectId": {
+                "type": "string",
+                "description": "Object ID from inspector/hierarchy, or an allowed Assets path.",
+                "maxLength": 1024
+              },
+              "propertyPath": {
+                "type": "string",
+                "description": "Exact SerializedProperty path from inspect_object.",
+                "maxLength": 1024
+              },
+              "expectedValue": {
+                "type": "string",
+                "description": "Exact current string value returned by inspect_object.",
+                "maxLength": 262144
+              },
+              "value": {
+                "type": "string",
+                "description": "New value as a string: numbers invariant, booleans true/false, vectors/colors comma-separated, object reference ID or empty for null.",
+                "maxLength": 262144
+              }
+            },
+            "required": [
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 25
+        }
+      },
+      "required": [
+        "title",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_get_proposal",
+    "description": "Read proposal status. After timeout/reload, inspect this ID before retrying any write.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Proposal ID.",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_apply_proposal",
+    "description": "Apply a staged change with backups and conflict recheck. Direct mode applies immediately; Review mode requires local Apply. Import/compile is requested, not verified; follow with project_info and Console.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Proposal ID.",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_rollback_proposal",
+    "description": "Restore an applied proposal only if its files/properties have not been edited afterwards. Scene edits become dirty; does not silently save scenes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Proposal ID.",
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_editor_control",
+    "description": "Queue play, stop or refresh when permitted locally. Read project state afterwards; edits require idle Edit Mode.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "play",
+            "stop",
+            "refresh"
+          ]
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "unity_run_menu",
+    "description": "Queue an exact menu already permitted in the local allowlist. No arbitrary reflection, code evaluation or shell execution. Native Unity dialogs may need attention.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "menu": {
+          "type": "string",
+          "description": "Exact allowed menu string.",
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "menu"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  }
+]
