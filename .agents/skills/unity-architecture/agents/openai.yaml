@@ -1,4 +1,0 @@
-interface:
-  display_name: "Unity Architecture Orchestrator"
-  short_description: "Route evidence-bound Unity repository work"
-  default_prompt: "Use $unity-architecture for this Unity repository request, loading only the evidence and conditional guidance its risk and permissions require."
