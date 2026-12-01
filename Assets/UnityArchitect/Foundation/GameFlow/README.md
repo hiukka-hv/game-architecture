@@ -30,7 +30,12 @@ composition. Do not export
 ## Lifecycle
 
 Bootstrap initializes `GameFlowRunner` as the single application startup owner
-and awaits the pipeline result. Resolve `IUnityApplicationLifetime` when a
+and awaits the pipeline result. The first runner call owns the execution token
+and waits for the actual run result, including cooperative cancellation cleanup.
+Later calls observe the same published task; cancelling an observer's wait does
+not cancel execution. Start and observe the runner from the Unity main thread.
+A startup callback must not await its own startup task.
+Resolve `IUnityApplicationLifetime` when a
 game-owned quit or restart flow must await startup readiness and deterministic
 application cleanup. Destroying the host remains an emergency best-effort
 fallback; it cannot guarantee that asynchronous cleanup finishes before Unity

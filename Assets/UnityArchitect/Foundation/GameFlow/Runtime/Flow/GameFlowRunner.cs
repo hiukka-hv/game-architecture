@@ -67,18 +67,40 @@ namespace UnityArchitect.GameFlow
 
             if (_startupTask == null)
             {
-                _startupTask = RunGameFlowAsync(
-                        cancellationToken)
-                    .AsTask();
+                TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _startupTask = completion.Task;
+
+                // Publish before invoking the flow; the owner waits for execution to settle.
+                CompleteStartupAsync(completion, cancellationToken).Forget(Debug.LogException);
+                return AwaitStartupAsync(_startupTask);
             }
 
-            return _startupTask
-                .AsUniTask()
-                .AttachExternalCancellation(
-                    cancellationToken);
+            return AwaitStartupAsync(_startupTask).AttachExternalCancellation(cancellationToken);
         }
 
-        private async UniTask RunGameFlowAsync(System.Threading.CancellationToken cancellationToken)
+        private async UniTask CompleteStartupAsync(TaskCompletionSource<bool> completion, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await RunGameFlowAsync(cancellationToken);
+                completion.TrySetResult(true);
+            }
+            catch (OperationCanceledException exception)
+            {
+                completion.TrySetCanceled(exception.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        }
+
+        private static async UniTask AwaitStartupAsync(Task startupTask)
+        {
+            await startupTask;
+        }
+
+        private async UniTask RunGameFlowAsync(CancellationToken cancellationToken)
         {
             BeginPerformanceSampling();
 

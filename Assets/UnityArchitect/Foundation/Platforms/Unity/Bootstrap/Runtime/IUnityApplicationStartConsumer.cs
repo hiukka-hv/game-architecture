@@ -3,10 +3,12 @@ using Cysharp.Threading.Tasks;
 
 namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
-    public interface IUnityApplicationStartConsumer :
-        IUnityApplicationConsumer
+    public interface IUnityApplicationStartConsumer : IUnityApplicationConsumer
     {
-        UniTask StartApplicationAsync(
-            CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Runs startup and completes only after execution and cooperative cancellation cleanup settle.
+        /// </summary>
+        /// <remarks>Do not await the application's own startup or shutdown from this operation.</remarks>
+        UniTask StartApplicationAsync(CancellationToken cancellationToken = default);
     }
 }

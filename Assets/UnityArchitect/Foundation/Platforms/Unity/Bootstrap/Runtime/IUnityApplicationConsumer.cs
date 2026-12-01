@@ -4,7 +4,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
     public interface IUnityApplicationConsumer
     {
-        void Initialize(
-            IServiceProvider serviceProvider);
+        void Initialize(IServiceProvider serviceProvider);
     }
 }

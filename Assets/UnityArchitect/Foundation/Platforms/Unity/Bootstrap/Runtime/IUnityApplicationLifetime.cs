@@ -5,10 +5,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
     public interface IUnityApplicationLifetime
     {
-        UniTask WaitForStartupAsync(
-            CancellationToken cancellationToken = default);
+        /// <summary>Observes startup from composition through execution; cancellation affects only the wait.</summary>
+        UniTask WaitForStartupAsync(CancellationToken cancellationToken = default);
 
-        UniTask ShutdownAsync(
-            CancellationToken cancellationToken = default);
+        /// <summary>Requests startup cancellation, awaits its completion, then shuts down owned services.</summary>
+        /// <remarks>
+        /// Cancellation affects only the caller's wait. Before startup this is a no-op.
+        /// Startup callbacks may request shutdown but must return before awaiting its completion.
+        /// </remarks>
+        UniTask ShutdownAsync(CancellationToken cancellationToken = default);
     }
 }

@@ -11,12 +11,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
     {
         bool IsReleased { get; }
 
-        UniTask ReleaseAsync(
-            CancellationToken cancellationToken = default);
+        UniTask ReleaseAsync(CancellationToken cancellationToken = default);
     }
 
-    internal sealed class UnityInitialSceneReleaseService :
-        IInitialSceneReleaseService
+    internal sealed class UnityInitialSceneReleaseService : IInitialSceneReleaseService
     {
         private readonly UnityScene _initialScene;
         private bool _releaseStarted;
@@ -30,9 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         {
             if (!initialScene.IsValid())
             {
-                throw new ArgumentException(
-                    "Initial scene must be valid.",
-                    nameof(initialScene));
+                throw new ArgumentException("Initial scene must be valid.", nameof(initialScene));
             }
 
             _initialScene = initialScene;
@@ -54,31 +50,23 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             if (SceneManager.GetActiveScene() == _initialScene)
             {
-                throw new InvalidOperationException(
-                    $"Initial scene '{_initialScene.name}' cannot be released " +
-                    "while it is still the active scene.");
+                throw new InvalidOperationException($"Initial scene '{_initialScene.name}' cannot be released " + "while it is still the active scene.");
             }
 
             if (SceneManager.sceneCount <= 1)
             {
-                throw new InvalidOperationException(
-                    $"Initial scene '{_initialScene.name}' cannot be released " +
-                    "before another scene is loaded.");
+                throw new InvalidOperationException($"Initial scene '{_initialScene.name}' cannot be released " + "before another scene is loaded.");
             }
 
-            AsyncOperation operation =
-                SceneManager.UnloadSceneAsync(_initialScene);
+            AsyncOperation operation = SceneManager.UnloadSceneAsync(_initialScene);
 
             if (operation == null)
             {
-                throw new InvalidOperationException(
-                    $"Unity did not create an unload operation for initial " +
-                    $"scene '{_initialScene.name}'.");
+                throw new InvalidOperationException($"Unity did not create an unload operation for initial " + $"scene '{_initialScene.name}'.");
             }
 
             _releaseStarted = true;
-            _releaseTask = AwaitCommittedReleaseAsync(operation)
-                .Preserve();
+            _releaseTask = AwaitCommittedReleaseAsync(operation).Preserve();
 
             return _releaseTask;
         }
@@ -86,8 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         private static async UniTask AwaitCommittedReleaseAsync(AsyncOperation operation)
         {
             // Complete committed unloads regardless of caller cancellation.
-            await operation.ToUniTask(
-                cancellationToken: CancellationToken.None);
+            await operation.ToUniTask(cancellationToken: CancellationToken.None);
         }
     }
 }

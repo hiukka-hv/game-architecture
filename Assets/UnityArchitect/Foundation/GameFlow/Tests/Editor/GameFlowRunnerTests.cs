@@ -316,6 +316,177 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.False);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task StartApplicationAsync_WhenOwnerCancels_WaitsForCleanupAndPreservesOutcome(bool cleanupFails)
+        {
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            InvalidOperationException failure = cleanupFails ? new InvalidOperationException("cleanup failed") : null;
+            TestGameFlow gameFlow = new TestGameFlow
+            {
+                RunOverride = token => FinishAfterCleanupAsync(release.Task, token, failure)
+            };
+            GameFlowRunner runner = CreateRunner(gameFlow);
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                Task owner = runner.StartApplicationAsync(cancellation.Token).AsTask();
+                Task observer = runner.StartApplicationAsync().AsTask();
+                try
+                {
+                    cancellation.Cancel();
+
+                    Assert.That(owner.IsCompleted, Is.False);
+                    Assert.That(observer.IsCompleted, Is.False);
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+
+                    release.TrySetResult(true);
+                    if (cleanupFails)
+                    {
+                        InvalidOperationException ownerFailure = Assert.ThrowsAsync<InvalidOperationException>(async () => await owner);
+                        InvalidOperationException observerFailure = Assert.ThrowsAsync<InvalidOperationException>(async () => await observer);
+                        Assert.That(ownerFailure, Is.SameAs(failure));
+                        Assert.That(observerFailure, Is.SameAs(failure));
+                    }
+                    else
+                    {
+                        Assert.CatchAsync<OperationCanceledException>(async () => await owner);
+                        Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                    }
+
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+                }
+                finally
+                {
+                    release.TrySetResult(true);
+                    try
+                    {
+                        await Task.WhenAll(owner, observer);
+                    }
+                    catch (Exception) when (owner.IsCanceled || owner.IsFaulted || observer.IsCanceled || observer.IsFaulted)
+                    {
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public async Task StartApplicationAsync_WhenOwnerCancellationIsHandledSuccessfully_PreservesSuccess()
+        {
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TestGameFlow gameFlow = new TestGameFlow
+            {
+                RunOverride = _ => release.Task.AsUniTask()
+            };
+            GameFlowRunner runner = CreateRunner(gameFlow);
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                Task owner = runner.StartApplicationAsync(cancellation.Token).AsTask();
+                try
+                {
+                    cancellation.Cancel();
+                    Assert.That(owner.IsCompleted, Is.False);
+
+                    release.TrySetResult(true);
+                    await owner;
+                    await runner.StartApplicationAsync().AsTask();
+
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+                }
+                finally
+                {
+                    release.TrySetResult(true);
+                }
+            }
+        }
+
+        [Test]
+        public async Task StartApplicationAsync_WhenObserverCancelsDuringOwnerCleanup_DoesNotCompleteOwnerEarly()
+        {
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TestGameFlow gameFlow = new TestGameFlow
+            {
+                RunOverride = token => FinishAfterCleanupAsync(release.Task, token)
+            };
+            GameFlowRunner runner = CreateRunner(gameFlow);
+            using (CancellationTokenSource ownerCancellation = new CancellationTokenSource())
+            using (CancellationTokenSource observerCancellation = new CancellationTokenSource())
+            {
+                Task owner = runner.StartApplicationAsync(ownerCancellation.Token).AsTask();
+                Task observer = runner.StartApplicationAsync(observerCancellation.Token).AsTask();
+                try
+                {
+                    ownerCancellation.Cancel();
+                    observerCancellation.Cancel();
+
+                    Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                    Assert.That(owner.IsCompleted, Is.False);
+
+                    release.TrySetResult(true);
+                    Assert.CatchAsync<OperationCanceledException>(async () => await owner);
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+                }
+                finally
+                {
+                    release.TrySetResult(true);
+                    try
+                    {
+                        await owner;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public async Task StartApplicationAsync_WhenFlowCallsRunnerReentrantly_SharesPublishedTask()
+        {
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            TestGameFlow gameFlow = new TestGameFlow();
+            GameFlowRunner runner = CreateRunner(gameFlow);
+            Task observer = null;
+            gameFlow.RunOverride = _ =>
+            {
+                if (gameFlow.RunCount != 1)
+                {
+                    throw new InvalidOperationException("Startup executed more than once.");
+                }
+
+                observer = runner.StartApplicationAsync().AsTask();
+                return release.Task.AsUniTask();
+            };
+
+            Task owner = runner.StartApplicationAsync().AsTask();
+            try
+            {
+                Assert.That(observer, Is.Not.Null);
+                Assert.That(observer.IsCompleted, Is.False);
+                Assert.That(owner.IsCompleted, Is.False);
+
+                release.TrySetResult(true);
+                await Task.WhenAll(owner, observer);
+
+                Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                release.TrySetResult(true);
+            }
+        }
+
+        private static async UniTask FinishAfterCleanupAsync(Task cleanup, CancellationToken cancellationToken, Exception failure = null)
+        {
+            await cleanup;
+            if (failure != null)
+            {
+                throw failure;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         private GameFlowRunner CreateRunner(
             TestGameFlow gameFlow)
         {
@@ -380,11 +551,16 @@ namespace UnityArchitect.GameFlow.Tests
                 TaskStatus.RanToCompletion;
 
             public int RunCount { get; private set; }
+            public Func<CancellationToken, UniTask> RunOverride { get; set; }
 
             public UniTask RunAsync(
                 CancellationToken cancellationToken = default)
             {
                 RunCount++;
+                if (RunOverride != null)
+                {
+                    return RunOverride(cancellationToken);
+                }
 
                 return _completion.Task
                     .AsUniTask()

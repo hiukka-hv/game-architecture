@@ -16,15 +16,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         {
             if (_bootstrapEditor != null)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _bootstrapEditor);
+                UnityEngine.Object.DestroyImmediate(_bootstrapEditor);
                 _bootstrapEditor = null;
             }
 
             if (_rootObject != null)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _rootObject);
+                UnityEngine.Object.DestroyImmediate(_rootObject);
                 _rootObject = null;
             }
         }
@@ -32,40 +30,24 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public void CustomInspector_WhenCreated_TargetsBootstrapAndOverridesInspector()
         {
-            _rootObject =
-                new GameObject(
-                    nameof(UnityApplicationBootstrapEditorTests));
-            UnityApplicationBootstrap bootstrap =
-                _rootObject.AddComponent<UnityApplicationBootstrap>();
+            _rootObject = new GameObject(nameof(UnityApplicationBootstrapEditorTests));
+            UnityApplicationBootstrap bootstrap = _rootObject.AddComponent<UnityApplicationBootstrap>();
 
-            _bootstrapEditor =
-                UnityEditor.Editor.CreateEditor(bootstrap);
+            _bootstrapEditor = UnityEditor.Editor.CreateEditor(bootstrap);
 
-            Assert.That(
-                _bootstrapEditor,
-                Is.TypeOf<UnityArchitect.Platforms.Unity.Bootstrap.Editor
-                    .UnityApplicationBootstrapEditor>());
+            Assert.That(_bootstrapEditor, Is.TypeOf<UnityArchitect.Platforms.Unity.Bootstrap.Editor.UnityApplicationBootstrapEditor>());
 
-            MethodInfo inspectorMethod =
-                _bootstrapEditor.GetType().GetMethod(
-                    nameof(UnityEditor.Editor.OnInspectorGUI),
-                    BindingFlags.Instance | BindingFlags.Public);
+            MethodInfo inspectorMethod = _bootstrapEditor.GetType().GetMethod(nameof(UnityEditor.Editor.OnInspectorGUI), BindingFlags.Instance | BindingFlags.Public);
 
             Assert.That(inspectorMethod, Is.Not.Null);
-            Assert.That(
-                inspectorMethod.DeclaringType,
-                Is.EqualTo(_bootstrapEditor.GetType()));
+            Assert.That(inspectorMethod.DeclaringType, Is.EqualTo(_bootstrapEditor.GetType()));
         }
 
         [Test]
         public void ValidationPolicy_WhenEditorIsBusy_FailsClosed()
         {
-            MethodInfo method =
-                typeof(UnityArchitect.Platforms.Unity.Bootstrap.Editor
-                        .UnityApplicationBootstrapEditor)
-                    .GetMethod(
-                        "IsCompositionValidationAllowed",
-                        BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo method = typeof(UnityArchitect.Platforms.Unity.Bootstrap.Editor.UnityApplicationBootstrapEditor)
+                    .GetMethod("IsCompositionValidationAllowed", BindingFlags.Static | BindingFlags.NonPublic);
 
             Assert.That(method, Is.Not.Null);
             Assert.That(

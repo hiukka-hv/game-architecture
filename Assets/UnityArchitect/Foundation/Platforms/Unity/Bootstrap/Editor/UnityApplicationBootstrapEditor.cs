@@ -25,11 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
                 "composition validator before entering Play Mode.",
                 MessageType.Info);
 
-            bool unavailable =
-                !IsCompositionValidationAllowed(
-                    EditorApplication.isPlayingOrWillChangePlaymode,
-                    EditorApplication.isCompiling,
-                    EditorApplication.isUpdating);
+            bool unavailable = !IsCompositionValidationAllowed(EditorApplication.isPlayingOrWillChangePlaymode, EditorApplication.isCompiling, EditorApplication.isUpdating);
 
             using (new EditorGUI.DisabledScope(unavailable))
             {
@@ -41,10 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
 
             if (unavailable)
             {
-                EditorGUILayout.HelpBox(
-                    "Composition validation is unavailable while Unity is " +
-                    "playing, compiling, or updating.",
-                    MessageType.Warning);
+                EditorGUILayout.HelpBox("Composition validation is unavailable while Unity is " + "playing, compiling, or updating.", MessageType.Warning);
             }
             else if (!string.IsNullOrEmpty(_resultMessage))
             {
@@ -68,10 +61,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
             }
         }
 
-        private static bool IsCompositionValidationAllowed(
-            bool isPlayingOrWillChangePlaymode,
-            bool isCompiling,
-            bool isUpdating)
+        private static bool IsCompositionValidationAllowed(bool isPlayingOrWillChangePlaymode, bool isCompiling, bool isUpdating)
         {
             return !isPlayingOrWillChangePlaymode &&
                    !isCompiling &&
