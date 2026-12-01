@@ -41,10 +41,12 @@ namespace Game.Gameplay
         private bool _completed;
         private bool _successful;
         private bool _runtimeStopped;
+        private bool _stopRequested;
+        private TaskCompletionSource<bool> _startupSettlement;
         private Task _stopTask;
         private List<Exception> _stopFailures;
 
-        internal bool IsStopped => _runtimeStopped;
+        internal bool IsStopped => _stopRequested || _runtimeStopped;
 
         internal MissionSnapshot CurrentSnapshot => CreateSnapshot();
 
@@ -97,12 +99,10 @@ namespace Game.Gameplay
                     "The mission session has already started.");
             }
 
-            if (_runtimeStopped)
-            {
-                throw new ObjectDisposedException(nameof(MissionSession));
-            }
-
+            ThrowIfStopped();
             _started = true;
+            _startupSettlement = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Exception startupFailure = null;
             try
             {
                 await _pool.PreloadAsync(
@@ -111,11 +111,9 @@ namespace Game.Gameplay
                     _config.MaximumRetainedOrbs,
                     cancellationToken);
 
-                for (int index = 0;
-                     index < _config.ActiveOrbCount;
-                     index++)
+                for (int index = 0; index < _config.ActiveOrbCount; index++)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
+                    CheckStartupAdmission(cancellationToken);
                     if (!TrySpawnOrb())
                     {
                         throw new InvalidOperationException(
@@ -124,14 +122,30 @@ namespace Game.Gameplay
                     }
                 }
 
+                CheckStartupAdmission(cancellationToken);
                 _input.SetMovementEnabled(true);
+                CheckStartupAdmission(cancellationToken);
                 _lifecycle.Updated += Tick;
+                CheckStartupAdmission(cancellationToken);
                 _lifecycle.FocusChanged += OnFocusChanged;
+                CheckStartupAdmission(cancellationToken);
                 _lifecycle.PauseChanged += OnPauseChanged;
+                CheckStartupAdmission(cancellationToken);
                 _lifecycle.Quitting += OnQuitting;
+                CheckStartupAdmission(cancellationToken);
                 PublishSnapshot(true);
+                CheckStartupAdmission(cancellationToken);
             }
-            catch (Exception startupException)
+            catch (Exception exception)
+            {
+                startupFailure = exception;
+            }
+            finally
+            {
+                _startupSettlement.TrySetResult(true);
+            }
+
+            if (startupFailure != null)
             {
                 try
                 {
@@ -139,13 +153,16 @@ namespace Game.Gameplay
                 }
                 catch (Exception cleanupException)
                 {
-                    throw new AggregateException(
-                        "Mission startup and cleanup failed.",
-                        startupException,
-                        cleanupException);
+                    throw new AggregateException("Mission startup and cleanup failed.", startupFailure, cleanupException);
                 }
-                throw;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(startupFailure).Throw();
             }
+        }
+
+        private void CheckStartupAdmission(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfStopped();
         }
 
         internal void SetPaused(bool isPaused)
@@ -156,7 +173,7 @@ namespace Game.Gameplay
 
         internal bool TrySetPaused(bool isPaused)
         {
-            if (_runtimeStopped)
+            if (IsStopped)
             {
                 return false;
             }
@@ -167,9 +184,38 @@ namespace Game.Gameplay
 
         internal Task StopAsync()
         {
+            TaskCompletionSource<bool> completion;
             lock (_stopLock)
             {
-                return _stopTask ??= StopCoreAsync();
+                if (_stopTask != null)
+                {
+                    return _stopTask;
+                }
+
+                _stopRequested = true;
+                completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _stopTask = completion.Task;
+            }
+
+            _ = CompleteStopAsync(completion);
+            return completion.Task;
+        }
+
+        private async Task CompleteStopAsync(TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                // Keep startup-owned resources alive until preload and admission have settled.
+                if (_startupSettlement != null)
+                {
+                    await _startupSettlement.Task;
+                }
+                await StopCoreAsync();
+                completion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
             }
         }
 
@@ -200,7 +246,7 @@ namespace Game.Gameplay
 
         private void Tick()
         {
-            if (_runtimeStopped || _completed || _gameClock.IsPaused)
+            if (IsStopped || _completed || _gameClock.IsPaused)
             {
                 return;
             }
@@ -278,7 +324,7 @@ namespace Game.Gameplay
                 () =>
                 {
                     _respawnTasks.Remove(task);
-                    if (!_runtimeStopped && !_completed && !TrySpawnOrb())
+                    if (!IsStopped && !_completed && !TrySpawnOrb())
                     {
                         Complete(false);
                     }
@@ -372,23 +418,34 @@ namespace Game.Gameplay
                 _collectedEnergy,
                 _config.TargetEnergy,
                 Mathf.Max(0f, _remainingSeconds),
-                _started && !_runtimeStopped && !_completed,
+                _started && !IsStopped && !_completed,
                 _completed,
                 _successful);
         }
 
         private void OnFocusChanged(bool hasFocus)
         {
-            SetPause(ref _focusPause, !hasFocus);
+            if (!IsStopped)
+            {
+                SetPause(ref _focusPause, !hasFocus);
+            }
         }
 
         private void OnPauseChanged(bool isPaused)
         {
-            SetPause(ref _lifecyclePause, isPaused);
+            if (!IsStopped)
+            {
+                SetPause(ref _lifecyclePause, isPaused);
+            }
         }
 
         private void OnQuitting()
         {
+            if (_startupSettlement != null && !_startupSettlement.Task.IsCompleted)
+            {
+                _stopRequested = true;
+                return;
+            }
             StopRuntime();
         }
 
@@ -497,7 +554,7 @@ namespace Game.Gameplay
 
         private void ThrowIfStopped()
         {
-            if (_runtimeStopped)
+            if (IsStopped)
             {
                 throw new ObjectDisposedException(nameof(MissionSession));
             }

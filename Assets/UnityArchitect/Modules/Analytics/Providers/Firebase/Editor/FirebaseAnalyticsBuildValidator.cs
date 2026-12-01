@@ -1,8 +1,12 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
+using System.Xml;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 {
@@ -59,45 +63,34 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             RequireFile(
                 AndroidManifest,
                 "Firebase Analytics fail-closed Android manifest");
-            string content = File.ReadAllText(AndroidManifest);
-
-            RequireFalseMetadata(
-                content,
-                "firebase_analytics_collection_enabled");
-            RequireFalseMetadata(
-                content,
-                "google_analytics_adid_collection_enabled");
-            RequireFalseMetadata(
-                content,
-                "google_analytics_default_allow_ad_personalization_signals");
+            ValidateFailClosedManifest(File.ReadAllText(AndroidManifest));
         }
 
-        private static void RequireFalseMetadata(
-            string manifest,
-            string key)
+        internal static void ValidateFailClosedManifest(string manifest)
         {
-            int keyIndex = manifest.IndexOf(
-                $"android:name=\"{key}\"",
-                StringComparison.Ordinal);
-
-            if (keyIndex < 0)
+            var document = new XmlDocument { XmlResolver = null };
+            try
             {
-                throw new BuildFailedException(
-                    $"Android manifest must declare '{key}' as false " +
-                    "before Firebase startup.");
+                document.LoadXml(manifest);
+            }
+            catch (XmlException exception)
+            {
+                throw new BuildFailedException($"Invalid Android manifest XML: {exception.Message}");
             }
 
-            int elementEnd = manifest.IndexOf('>', keyIndex);
-            string element = elementEnd < 0
-                ? manifest.Substring(keyIndex)
-                : manifest.Substring(keyIndex, elementEnd - keyIndex + 1);
+            var namespaces = new XmlNamespaceManager(document.NameTable);
+            namespaces.AddNamespace("android", "http://schemas.android.com/apk/res/android");
+            RequireFalseMetadata(document, namespaces, "firebase_analytics_collection_enabled");
+            RequireFalseMetadata(document, namespaces, "google_analytics_adid_collection_enabled");
+            RequireFalseMetadata(document, namespaces, "google_analytics_default_allow_ad_personalization_signals");
+        }
 
-            if (element.IndexOf(
-                    "android:value=\"false\"",
-                    StringComparison.OrdinalIgnoreCase) < 0)
+        private static void RequireFalseMetadata(XmlDocument manifest, XmlNamespaceManager namespaces, string key)
+        {
+            XmlNodeList nodes = manifest.SelectNodes($"/manifest/application/meta-data[@android:name='{key}']", namespaces);
+            if (nodes == null || nodes.Count != 1 || nodes[0].SelectSingleNode("@android:value", namespaces)?.Value != "false")
             {
-                throw new BuildFailedException(
-                    $"Android manifest metadata '{key}' must be false.");
+                throw new BuildFailedException($"Android manifest must declare exactly one application metadata '{key}' with value false.");
             }
         }
     }

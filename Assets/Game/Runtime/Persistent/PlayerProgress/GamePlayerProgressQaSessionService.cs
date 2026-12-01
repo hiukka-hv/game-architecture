@@ -21,6 +21,7 @@ namespace Game.Persistent
         private bool _isExiting;
         private bool _isStopping;
         private Task _pending = Task.CompletedTask;
+        private Task _shutdown;
 
         internal GamePlayerProgressQaSessionService(GamePlayerProgressService progress,
             GamePlayerProgressLoadFlow load)
@@ -59,8 +60,7 @@ namespace Game.Persistent
             SourceProfile = source;
             SourceSnapshotId = snapshot.Id;
             PlayerProgressSnapshot copied = new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"), snapshot.Sections);
-            _pending = EnterCoreAsync(routes, copied, cancellationToken);
-            return _pending;
+            return PublishTransition(() => EnterCoreAsync(routes, copied, cancellationToken));
         }
 
         private async Task EnterCoreAsync(IApplicationRouteRestart routes, PlayerProgressSnapshot snapshot,
@@ -82,14 +82,18 @@ namespace Game.Persistent
 
         internal Task ExitAsync(IApplicationRouteRestart routes, CancellationToken cancellationToken = default)
         {
+            if (routes == null)
+            {
+                throw new ArgumentNullException(nameof(routes));
+            }
+            cancellationToken.ThrowIfCancellationRequested();
             RequireReady();
             if (_copy == null)
             {
                 return Task.CompletedTask;
             }
             _isExiting = true;
-            _pending = ExitCoreAsync(routes, cancellationToken);
-            return _pending;
+            return PublishTransition(() => ExitCoreAsync(routes, cancellationToken));
         }
 
         private async Task ExitCoreAsync(IApplicationRouteRestart routes, CancellationToken token)
@@ -115,8 +119,7 @@ namespace Game.Persistent
             {
                 throw new InvalidOperationException("There is no recoverable QA transition.");
             }
-            _pending = RetryCoreAsync(cancellationToken);
-            return _pending;
+            return PublishTransition(() => RetryCoreAsync(cancellationToken));
         }
 
         private async Task RetryCoreAsync(CancellationToken token)
@@ -125,6 +128,31 @@ namespace Game.Persistent
             if (_isExiting)
             {
                 Clear();
+            }
+        }
+
+        private Task PublishTransition(Func<Task> operation)
+        {
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _pending = completion.Task;
+            _ = CompleteTransitionAsync(operation, completion);
+            return completion.Task;
+        }
+
+        private static async Task CompleteTransitionAsync(Func<Task> operation, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await operation();
+                completion.TrySetResult(true);
+            }
+            catch (OperationCanceledException exception)
+            {
+                completion.TrySetCanceled(exception.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
             }
         }
 
@@ -157,7 +185,16 @@ namespace Game.Persistent
         }
 
         public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
-            => ShutdownCoreAsync().AsUniTask();
+        {
+            if (_shutdown == null || _shutdown.IsFaulted)
+            {
+                _isStopping = true;
+                TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _shutdown = completion.Task;
+                _ = CompleteTransitionAsync(ShutdownCoreAsync, completion);
+            }
+            return _shutdown.AsUniTask();
+        }
 
         private async Task ShutdownCoreAsync()
         {

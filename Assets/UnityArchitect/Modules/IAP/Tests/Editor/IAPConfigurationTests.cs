@@ -128,6 +128,30 @@ namespace UnityArchitect.IAP.Tests
             }
         }
 
+        [TestCase("initializationTimeoutSeconds", 1f, true)]
+        [TestCase("initializationTimeoutSeconds", 300f, true)]
+        [TestCase("initializationTimeoutSeconds", 0f, false)]
+        [TestCase("initializationTimeoutSeconds", 301f, false)]
+        [TestCase("callbackTimeoutSeconds", 1f, true)]
+        [TestCase("callbackTimeoutSeconds", 300f, true)]
+        [TestCase("callbackTimeoutSeconds", 0f, false)]
+        [TestCase("callbackTimeoutSeconds", 301f, false)]
+        public void Validate_WhenStoreTimeoutChanges_EnforcesSupportedRange(string propertyName, float seconds, bool valid)
+        {
+            var serialized = new SerializedObject(_configuration);
+            serialized.FindProperty(propertyName).floatValue = seconds;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            if (valid)
+            {
+                Assert.DoesNotThrow(_configuration.Validate);
+            }
+            else
+            {
+                Assert.Throws<InvalidOperationException>(_configuration.Validate);
+            }
+        }
+
         [Test]
         public void PurchaseWaitTimeout_ByDefault_IsDisabled()
         {

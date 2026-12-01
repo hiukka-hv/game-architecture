@@ -99,10 +99,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 : 0f;
             bool canDrawInline =
                 width >= EditorUiMetrics.PropertyInlineMinimumWidth &&
-                (!hasAction ||
-                 width - resolvedLabelWidth - resolvedActionWidth -
-                 EditorUiMetrics.InlineSpacing * 2f >=
-                 Mathf.Max(0f, minimumControlWidth));
+                width - resolvedLabelWidth - resolvedActionWidth -
+                (hasLabel ? EditorUiMetrics.InlineSpacing : 0f) -
+                (hasAction ? EditorUiMetrics.InlineSpacing : 0f) >= Mathf.Max(0f, minimumControlWidth);
 
             Rect label = new Rect(position.x, position.y, 0f, 0f);
             Rect control = new Rect(position.x, position.y, width, resolvedLineHeight);
@@ -327,32 +326,28 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         {
             bool previousMixedValue = EditorGUI.showMixedValue;
             Color previousBackgroundColor = GUI.backgroundColor;
-            EditorGUI.showMixedValue =
-                state == SelectorState.Mixed;
-
-            if (state == SelectorState.Missing ||
-                state == SelectorState.Error)
+            try
             {
-                GUI.backgroundColor = new Color(1f, 0.62f, 0.62f, 1f);
-            }
-            else if (state == SelectorState.Ambiguous)
-            {
-                GUI.backgroundColor = new Color(1f, 0.78f, 0.38f, 1f);
-            }
+                EditorGUI.showMixedValue = state == SelectorState.Mixed;
+                if (state == SelectorState.Missing || state == SelectorState.Error)
+                {
+                    GUI.backgroundColor = new Color(1f, 0.62f, 0.62f, 1f);
+                }
+                else if (state == SelectorState.Ambiguous)
+                {
+                    GUI.backgroundColor = new Color(1f, 0.78f, 0.38f, 1f);
+                }
 
-            bool clicked;
-            using (new EditorGUI.DisabledScope(
-                       !isEnabled))
-            {
-                clicked = GUI.Button(
-                    position,
-                    content ?? GUIContent.none,
-                    EditorStyles.popup);
+                using (new EditorGUI.DisabledScope(!isEnabled))
+                {
+                    return GUI.Button(position, content ?? GUIContent.none, EditorStyles.popup);
+                }
             }
-
-            GUI.backgroundColor = previousBackgroundColor;
-            EditorGUI.showMixedValue = previousMixedValue;
-            return clicked;
+            finally
+            {
+                GUI.backgroundColor = previousBackgroundColor;
+                EditorGUI.showMixedValue = previousMixedValue;
+            }
         }
 
         public static EditorGUI.DisabledScope AuthoringBusyScope(
@@ -399,71 +394,66 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             string resolvedValue = value ?? string.Empty;
             var changedTargets = new List<UnityEngine.Object>(targets.Length);
+            // Own every temporary SerializedObject until validation and mutation have finished.
+            var ownedObjects = new List<SerializedObject>(targets.Length);
             var changedObjects = new List<SerializedObject>(targets.Length);
-
-            for (int index = 0; index < targets.Length; index++)
+            try
             {
-                UnityEngine.Object target = targets[index];
-                if (target == null)
+                for (int index = 0; index < targets.Length; index++)
                 {
-                    continue;
+                    UnityEngine.Object target = targets[index];
+                    if (target == null || changedTargets.Contains(target))
+                    {
+                        continue;
+                    }
+
+                    var serializedObject = new SerializedObject(target);
+                    ownedObjects.Add(serializedObject);
+                    serializedObject.UpdateIfRequiredOrScript();
+                    using SerializedProperty property = serializedObject.FindProperty(propertyPath);
+                    if (property == null)
+                    {
+                        throw new ArgumentException($"Property '{propertyPath}' was not found on '{target.name}'.", nameof(propertyPath));
+                    }
+
+                    if (property.propertyType != SerializedPropertyType.String)
+                    {
+                        throw new ArgumentException($"Property '{propertyPath}' on '{target.name}' is not a string.", nameof(propertyPath));
+                    }
+
+                    if (string.Equals(property.stringValue, resolvedValue, StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    changedTargets.Add(target);
+                    changedObjects.Add(serializedObject);
                 }
 
-                if (changedTargets.Contains(target))
+                if (changedTargets.Count == 0)
                 {
-                    continue;
+                    return 0;
                 }
 
-                var serializedObject = new SerializedObject(target);
-                serializedObject.UpdateIfRequiredOrScript();
-                SerializedProperty property =
-                    serializedObject.FindProperty(propertyPath);
-                if (property == null)
+                Undo.RecordObjects(changedTargets.ToArray(), undoName);
+                for (int index = 0; index < changedObjects.Count; index++)
                 {
-                    throw new ArgumentException(
-                        $"Property '{propertyPath}' was not found on " +
-                        $"'{target.name}'.",
-                        nameof(propertyPath));
+                    SerializedObject serializedObject = changedObjects[index];
+                    using SerializedProperty property = serializedObject.FindProperty(propertyPath);
+                    property.stringValue = resolvedValue;
+                    serializedObject.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(changedTargets[index]);
                 }
 
-                if (property.propertyType != SerializedPropertyType.String)
-                {
-                    throw new ArgumentException(
-                        $"Property '{propertyPath}' on '{target.name}' is " +
-                        "not a string.",
-                        nameof(propertyPath));
-                }
-
-                if (string.Equals(
-                        property.stringValue,
-                        resolvedValue,
-                        StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                changedTargets.Add(target);
-                changedObjects.Add(serializedObject);
+                return changedTargets.Count;
             }
-
-            if (changedTargets.Count == 0)
+            finally
             {
-                return 0;
+                foreach (SerializedObject ownedObject in ownedObjects)
+                {
+                    ownedObject.Dispose();
+                }
             }
-
-            UnityEngine.Object[] undoTargets = changedTargets.ToArray();
-            Undo.RecordObjects(undoTargets, undoName);
-            for (int index = 0; index < changedObjects.Count; index++)
-            {
-                SerializedObject serializedObject = changedObjects[index];
-                SerializedProperty property =
-                    serializedObject.FindProperty(propertyPath);
-                property.stringValue = resolvedValue;
-                serializedObject.ApplyModifiedProperties();
-                EditorUtility.SetDirty(changedTargets[index]);
-            }
-
-            return changedTargets.Count;
         }
     }
 }

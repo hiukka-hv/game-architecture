@@ -397,8 +397,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkBase.AdInfo adInfo)
         {
             PublishRewardEvent(adUnitId, reward, adInfo);
-            DispatchToMainThread(
-                () => MarkRewardEarnedMainThread(adUnitId));
+            MaxAdvertisingPendingShow owner = CaptureShowOwner(adUnitId, AdvertisingFormat.Rewarded);
+            DispatchToMainThread(() => MarkRewardEarnedMainThread(adUnitId, owner));
         }
 
         private void HandleInterstitialClicked(
@@ -541,8 +541,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             string adUnitId,
             AdvertisingFormat format)
         {
-            DispatchToMainThread(
-                () => HandleLoadedMainThread(adUnitId, format));
+            if (TryCaptureLoadOwner(adUnitId, format, out MaxAdvertisingPlacement owner, out int generation))
+            {
+                DispatchToMainThread(() => HandleLoadedMainThread(adUnitId, format, owner, generation));
+            }
         }
 
         private void DispatchLoadFailed(
@@ -552,12 +554,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             string message = error?.Message;
             string errorCode = error?.Code.ToString();
-            DispatchToMainThread(
-                () => HandleLoadFailedMainThread(
-                    adUnitId,
-                    format,
-                    errorCode,
-                    message));
+            if (TryCaptureLoadOwner(adUnitId, format, out MaxAdvertisingPlacement owner, out int generation))
+            {
+                DispatchToMainThread(() => HandleLoadFailedMainThread(adUnitId, format, errorCode, message, owner, generation));
+            }
         }
 
         private void DispatchDisplayed(
@@ -566,19 +566,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkBase.AdInfo adInfo)
         {
             string network = adInfo?.NetworkName;
-            DispatchToMainThread(
-                () => HandleDisplayedMainThread(
-                    adUnitId,
-                    format,
-                    network));
+            MaxAdvertisingPendingShow owner = CaptureShowOwner(adUnitId, format);
+            DispatchToMainThread(() => HandleDisplayedMainThread(adUnitId, format, network, owner));
         }
 
         private void DispatchHidden(
             string adUnitId,
             AdvertisingFormat format)
         {
-            DispatchToMainThread(
-                () => HandleHiddenMainThread(adUnitId, format));
+            MaxAdvertisingPendingShow owner = CaptureShowOwner(adUnitId, format);
+            DispatchToMainThread(() => HandleHiddenMainThread(adUnitId, format, owner));
         }
 
         private void DispatchDisplayFailed(
@@ -588,12 +585,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             string message = error?.Message;
             string errorCode = error?.Code.ToString();
-            DispatchToMainThread(
-                () => HandleDisplayFailedMainThread(
-                    adUnitId,
-                    format,
-                    errorCode,
-                    message));
+            MaxAdvertisingPendingShow owner = CaptureShowOwner(adUnitId, format);
+            DispatchToMainThread(() => HandleDisplayFailedMainThread(adUnitId, format, errorCode, message, owner));
         }
 
         private void DispatchClick(
@@ -623,15 +616,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     precision));
         }
 
-        private void HandleLoadedMainThread(
-            string adUnitId,
-            AdvertisingFormat format)
+        private void HandleLoadedMainThread(string adUnitId, AdvertisingFormat format, MaxAdvertisingPlacement owner, int generation)
         {
             MaxAdvertisingPlacement placement;
 
             lock (_sync)
             {
-                if (!TryGetPlacementLocked(adUnitId, format, out placement))
+                if (!TryGetPlacementLocked(adUnitId, format, out placement) || !ReferenceEquals(placement, owner) || !placement.AcceptsLoadCallback(generation))
                 {
                     return;
                 }
@@ -668,18 +659,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             NotifyChanged();
         }
 
-        private void HandleLoadFailedMainThread(
-            string adUnitId,
-            AdvertisingFormat format,
-            string errorCode,
-            string message)
+        private void HandleLoadFailedMainThread(string adUnitId, AdvertisingFormat format, string errorCode, string message, MaxAdvertisingPlacement owner, int generation)
         {
             MaxAdvertisingPlacement placement;
             bool shouldRetry;
 
             lock (_sync)
             {
-                if (!TryGetPlacementLocked(adUnitId, format, out placement))
+                if (!TryGetPlacementLocked(adUnitId, format, out placement) || !ReferenceEquals(placement, owner) || !placement.AcceptsLoadCallback(generation))
                 {
                     return;
                 }
@@ -716,7 +703,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private void HandleDisplayedMainThread(
             string adUnitId,
             AdvertisingFormat format,
-            string network)
+            string network, MaxAdvertisingPendingShow owner)
         {
             AdvertisingImpression impression;
 
@@ -724,7 +711,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (!TryGetActiveShowLocked(
                         adUnitId,
-                        format,
+                        format, owner,
                         out MaxAdvertisingPendingShow pendingShow))
                 {
                     return;
@@ -741,13 +728,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             InvokeSafely(ImpressionRecorded, impression);
         }
 
-        private void MarkRewardEarnedMainThread(string adUnitId)
+        private void MarkRewardEarnedMainThread(string adUnitId, MaxAdvertisingPendingShow owner)
         {
             lock (_sync)
             {
                 if (TryGetActiveShowLocked(
                         adUnitId,
-                        AdvertisingFormat.Rewarded,
+                        AdvertisingFormat.Rewarded, owner,
                         out MaxAdvertisingPendingShow pendingShow))
                 {
                     pendingShow.RewardEarned = true;
@@ -755,9 +742,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        private void HandleHiddenMainThread(
-            string adUnitId,
-            AdvertisingFormat format)
+        private void HandleHiddenMainThread(string adUnitId, AdvertisingFormat format, MaxAdvertisingPendingShow owner)
         {
             MaxAdvertisingPendingShow pendingShow;
 
@@ -765,7 +750,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (!TryGetActiveShowLocked(
                         adUnitId,
-                        format,
+                        format, owner,
                         out pendingShow))
                 {
                     return;
@@ -786,11 +771,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             TryBeginLoadMainThread(pendingShow.Placement, true);
         }
 
-        private void HandleDisplayFailedMainThread(
-            string adUnitId,
-            AdvertisingFormat format,
-            string errorCode,
-            string message)
+        private void HandleDisplayFailedMainThread(string adUnitId, AdvertisingFormat format, string errorCode, string message, MaxAdvertisingPendingShow owner)
         {
             MaxAdvertisingPendingShow pendingShow;
 
@@ -798,7 +779,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (!TryGetActiveShowLocked(
                         adUnitId,
-                        format,
+                        format, owner,
                         out pendingShow))
                 {
                     return;
@@ -816,7 +797,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             pendingShow.Completion.TrySetResult(
                 CreateShowResult(
                     pendingShow,
-                    AdvertisingShowStatus.Failed,
+                    pendingShow.RewardEarned ? AdvertisingShowStatus.RewardEarned : AdvertisingShowStatus.Failed,
                     _lastError));
             ReportFailure(
                 new AdvertisingFailure(
@@ -940,16 +921,35 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                    placement.Definition.Format == format;
         }
 
-        private bool TryGetActiveShowLocked(
-            string adUnitId,
-            AdvertisingFormat format,
+        private bool TryCaptureLoadOwner(string adUnitId, AdvertisingFormat format, out MaxAdvertisingPlacement placement, out int generation)
+        {
+            lock (_sync)
+            {
+                generation = 0;
+                if (!TryGetPlacementLocked(adUnitId, format, out placement))
+                {
+                    return false;
+                }
+
+                generation = placement.RetryGeneration;
+                return placement.AcceptsLoadCallback(generation);
+            }
+        }
+
+        private MaxAdvertisingPendingShow CaptureShowOwner(string adUnitId, AdvertisingFormat format)
+        {
+            lock (_sync)
+            {
+                return !_disposed && _pendingShow != null && _pendingShow.AcceptsCallback(_pendingShow, adUnitId, format)
+                    ? _pendingShow : null;
+            }
+        }
+
+        private bool TryGetActiveShowLocked(string adUnitId, AdvertisingFormat format, MaxAdvertisingPendingShow owner,
             out MaxAdvertisingPendingShow pendingShow)
         {
             pendingShow = _pendingShow;
-
-            return pendingShow != null &&
-                   pendingShow.Placement.AdUnitId == adUnitId &&
-                   pendingShow.Placement.Definition.Format == format;
+            return !_disposed && pendingShow != null && pendingShow.AcceptsCallback(owner, adUnitId, format);
         }
     }
 }

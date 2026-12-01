@@ -40,29 +40,54 @@ namespace Game.Gameplay
             RectTransform movementBounds,
             float speed)
         {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(GameplayPlayerMotor));
+            }
+
             if (_initialized)
             {
                 throw new InvalidOperationException(
                     $"Gameplay player '{name}' is already initialized.");
             }
 
-            _input = input ?? throw new ArgumentNullException(nameof(input));
-            _lifecycle = lifecycle
-                ?? throw new ArgumentNullException(nameof(lifecycle));
-            _gameClock = gameClock
-                ?? throw new ArgumentNullException(nameof(gameClock));
-            _movementBounds = movementBounds
-                ?? throw new ArgumentNullException(nameof(movementBounds));
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            if (lifecycle == null) throw new ArgumentNullException(nameof(lifecycle));
+            if (gameClock == null) throw new ArgumentNullException(nameof(gameClock));
+            if (movementBounds == null) throw new ArgumentNullException(nameof(movementBounds));
 
             if (float.IsNaN(speed) || float.IsInfinity(speed) || speed <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(speed));
             }
 
-            _speed = speed;
             _ = Body;
-            _lifecycle.Updated += Move;
-            _initialized = true;
+            _input = input;
+            _lifecycle = lifecycle;
+            _gameClock = gameClock;
+            _movementBounds = movementBounds;
+            _speed = speed;
+            try
+            {
+                _lifecycle.Updated += Move;
+                _initialized = true;
+            }
+            catch (Exception initializationException)
+            {
+                try
+                {
+                    _lifecycle.Updated -= Move;
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException("Player initialization and cleanup failed.", initializationException, cleanupException);
+                }
+                finally
+                {
+                    _lifecycle = null;
+                }
+                throw;
+            }
         }
 
         internal void ResetPosition()
@@ -78,13 +103,14 @@ namespace Game.Gameplay
                 return;
             }
 
-            if (_lifecycle != null)
-            {
-                _lifecycle.Updated -= Move;
-            }
-
             _disposed = true;
             _initialized = false;
+            IUnityLifecycle lifecycle = _lifecycle;
+            _lifecycle = null;
+            if (lifecycle != null)
+            {
+                lifecycle.Updated -= Move;
+            }
         }
 
         private void OnDestroy()

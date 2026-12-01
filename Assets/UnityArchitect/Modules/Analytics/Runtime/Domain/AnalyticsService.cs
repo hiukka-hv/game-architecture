@@ -138,16 +138,21 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        public AnalyticsTrackResult Track(
-            string eventName,
-            IReadOnlyDictionary<string, AnalyticsValue> properties = null)
+        public AnalyticsTrackResult Track(string eventName, IReadOnlyDictionary<string, AnalyticsValue> properties = null)
+        {
+            return TrackCore(eventName, properties, fromSource: false);
+        }
+
+        private AnalyticsTrackResult TrackCore(string eventName, IReadOnlyDictionary<string, AnalyticsValue> properties, bool fromSource)
         {
             IReadOnlyDictionary<string, AnalyticsValue> defaults;
+            CancellationTokenSource collectionEpoch;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
                 defaults = _defaultProperties;
+                collectionEpoch = _collectionEnabled ? _collectionLifetime : null;
             }
 
             long sequence = Interlocked.Increment(ref _nextSequence);
@@ -171,7 +176,7 @@ namespace UnityArchitect.Systems.Analytics
 
                 AnalyticsTrackStatus status;
 
-                if (!_collectionEnabled)
+                if (!_collectionEnabled || collectionEpoch == null || !ReferenceEquals(collectionEpoch, _collectionLifetime))
                 {
                     status =
                         AnalyticsTrackStatus.DroppedCollectionDisabled;
@@ -186,6 +191,11 @@ namespace UnityArchitect.Systems.Analytics
                 {
                     _pending.Enqueue(analyticsEvent);
                     status = AnalyticsTrackStatus.Accepted;
+                }
+
+                if (fromSource)
+                {
+                    ClearHealthErrorLocked(HealthArea.EventRequest);
                 }
 
                 requestFlush = status == AnalyticsTrackStatus.Accepted &&

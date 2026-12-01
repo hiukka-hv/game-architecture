@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Logging;
@@ -92,9 +93,64 @@ namespace Game.Tests.Persistent.RemoteConfig
             Assert.That(_lifecycle.PauseSubscribers, Is.Zero);
         }
 
+        [Test]
+        public async Task Shutdown_WhenProviderReenters_WaitsForPublishedRefresh()
+        {
+            Task shutdown = null;
+            TaskCompletionSource<RemoteConfigSnapshot> gate = new TaskCompletionSource<RemoteConfigSnapshot>();
+            _remoteConfig.OnRefresh = () =>
+            {
+                shutdown = _refresher.ShutdownAsync().AsTask();
+                return gate.Task;
+            };
+            _now = _now.AddDays(2);
+            _lifecycle.Resume();
+            try
+            {
+                Assert.That(shutdown, Is.Not.Null);
+                Assert.That(shutdown.IsCompleted, Is.False);
+                Assert.That(_lifecycle.PauseSubscribers, Is.Zero);
+                Assert.Throws<InvalidOperationException>(() => _refresher.InitializeAsync());
+            }
+            finally
+            {
+                gate.TrySetResult(null);
+                if (shutdown != null)
+                {
+                    await shutdown;
+                }
+            }
+
+            Assert.That(_remoteConfig.RefreshCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Shutdown_WhenRepeated_DrainsSameInFlightProvider()
+        {
+            TaskCompletionSource<RemoteConfigSnapshot> gate = new TaskCompletionSource<RemoteConfigSnapshot>();
+            _remoteConfig.OnRefresh = () => gate.Task;
+            _now = _now.AddDays(2);
+            _lifecycle.Resume();
+            Task first = _refresher.ShutdownAsync().AsTask();
+            Task second = _refresher.ShutdownAsync().AsTask();
+            try
+            {
+                Assert.That(first.IsCompleted, Is.False);
+                Assert.That(second.IsCompleted, Is.False);
+                _lifecycle.Resume();
+                Assert.That(_remoteConfig.RefreshCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                gate.TrySetResult(null);
+                await Task.WhenAll(first, second);
+            }
+        }
+
         private sealed class FakeRemoteConfig : IRemoteConfigService
         {
             public int RefreshCount { get; private set; }
+            public Func<Task<RemoteConfigSnapshot>> OnRefresh { get; set; }
             public RemoteConfigSnapshot Current => null;
             public bool HasRemoteSource => true;
             public string LastError => string.Empty;
@@ -109,7 +165,7 @@ namespace Game.Tests.Persistent.RemoteConfig
                 CancellationToken cancellationToken = default)
             {
                 RefreshCount++;
-                return Task.FromResult<RemoteConfigSnapshot>(null);
+                return OnRefresh?.Invoke() ?? Task.FromResult<RemoteConfigSnapshot>(null);
             }
         }
 

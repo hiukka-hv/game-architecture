@@ -4,15 +4,12 @@ using UnityEngine;
 
 namespace UnityArchitect.GameFlow
 {
-    public abstract class GameFlowCondition :
-        ScriptableObject
+    public abstract class GameFlowCondition : ScriptableObject
     {
         public virtual void Validate()
         {
         }
 
-        public abstract UniTask<bool> EvaluateAsync(
-            GameFlowContext context,
-            CancellationToken cancellationToken = default);
+        public abstract UniTask<bool> EvaluateAsync(GameFlowContext context, CancellationToken cancellationToken = default);
     }
 }

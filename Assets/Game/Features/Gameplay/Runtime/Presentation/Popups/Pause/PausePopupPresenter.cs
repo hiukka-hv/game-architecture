@@ -21,7 +21,9 @@ namespace Game.Gameplay
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
 
-        private bool _ownsPause;
+        private MissionSession _pausedSession;
+        private bool _observing;
+        private int _activationVersion;
 
         internal PausePopupPresenter(
             PausePopupView view,
@@ -57,13 +59,19 @@ namespace Game.Gameplay
             View.SetReturnToMenuBusy(false);
             View.SetControlsInteractable(true);
 
-            if (!_missionSessions.TrySetPaused(true))
+            if (!_missionSessions.TryGetActiveSession(out MissionSession session))
             {
-                throw new InvalidOperationException(
-                    "The pause popup requires an active mission session.");
+                throw new InvalidOperationException("The pause popup requires an active mission session.");
             }
 
-            _ownsPause = true;
+            _pausedSession = session;
+            if (!session.TrySetPaused(true))
+            {
+                throw new InvalidOperationException("The pause popup requires an active mission session.");
+            }
+
+            _observing = true;
+            _activationVersion++;
             View.ResumeRequested += OnResumeRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
         }
@@ -109,11 +117,13 @@ namespace Game.Gameplay
             Func<CancellationToken, Task<bool>> operation,
             string failureMessage)
         {
-            if (!_interactionGate.TryEnter(out IDisposable lease))
+            if (!_observing || !_interactionGate.TryEnter(out IDisposable lease))
             {
                 return;
             }
 
+            int version = _activationVersion;
+            CancellationToken token = _lifetimeSource.Token;
             using (lease)
             {
                 try
@@ -128,14 +138,14 @@ namespace Game.Gameplay
                         View.SetReturnToMenuBusy(true);
                     }
 
-                    if (!await operation(_lifetimeSource.Token))
+                    if (!await operation(token))
                     {
                         throw new InvalidOperationException(
                             "The pause popup is not active.");
                     }
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (token.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -144,7 +154,7 @@ namespace Game.Gameplay
                 }
                 finally
                 {
-                    if (!IsDisposed)
+                    if (_observing && version == _activationVersion && !IsDisposed)
                     {
                         View.SetResumeBusy(false);
                         View.SetReturnToMenuBusy(false);
@@ -159,17 +169,17 @@ namespace Game.Gameplay
 
         private void Unsubscribe()
         {
+            _observing = false;
+            _activationVersion++;
             View.ResumeRequested -= OnResumeRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
         }
 
         private void ReleasePause()
         {
-            if (_ownsPause)
-            {
-                _missionSessions.TrySetPaused(false);
-                _ownsPause = false;
-            }
+            MissionSession session = _pausedSession;
+            _pausedSession = null;
+            session?.TrySetPaused(false);
         }
     }
 }

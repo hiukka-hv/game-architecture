@@ -16,8 +16,7 @@ namespace UnityArchitect.GameFlow.Tests
     [Timeout(10000)]
     public sealed class GameFlowTelemetryTests
     {
-        private readonly List<UnityEngine.Object> _createdObjects =
-            new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
 
         [TearDown]
         public void TearDown()
@@ -26,8 +25,7 @@ namespace UnityArchitect.GameFlow.Tests
                  index >= 0;
                  index--)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _createdObjects[index]);
+                UnityEngine.Object.DestroyImmediate(_createdObjects[index]);
             }
 
             _createdObjects.Clear();
@@ -36,8 +34,7 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public void Snapshots_BeforeRun_AreDeterministicAndReadOnly()
         {
-            SnapshotProgressStep step =
-                CreateAsset<SnapshotProgressStep>();
+            SnapshotProgressStep step = CreateAsset<SnapshotProgressStep>();
             step.name = "Snapshot";
 
             using (IApplication application = BuildApplication(step))
@@ -47,14 +44,10 @@ namespace UnityArchitect.GameFlow.Tests
                     .GetSnapshot();
                 IGameFlowProgress progressService = application.Services
                     .GetRequiredService<IGameFlowProgress>();
-                GameFlowProgressSnapshot progress =
-                    progressService.GetSnapshot();
-                GameFlowDisplayProgressSnapshot displayProgress =
-                    progressService.GetDisplaySnapshot();
+                GameFlowProgressSnapshot progress = progressService.GetSnapshot();
+                GameFlowDisplayProgressSnapshot displayProgress = progressService.GetDisplaySnapshot();
 
-                Assert.That(
-                    diagnostics.State,
-                    Is.EqualTo(GameFlowRunState.NotStarted));
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.NotStarted));
                 Assert.That(diagnostics.StartedAtUtc, Is.Null);
                 Assert.That(diagnostics.Duration, Is.EqualTo(TimeSpan.Zero));
                 Assert.That(diagnostics.Error, Is.Empty);
@@ -72,72 +65,53 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(displayProgress.CurrentMessage, Is.Empty);
 
                 application.Services.GetRequiredService<IGameFlow>();
-                GameFlowProgressSnapshot initializedProgress =
-                    progressService.GetSnapshot();
+                GameFlowProgressSnapshot initializedProgress = progressService.GetSnapshot();
 
                 Assert.That(progress.Entries, Is.Empty);
-                Assert.That(
-                    initializedProgress.Entries,
-                    Has.Count.EqualTo(1));
-                Assert.That(
-                    initializedProgress.Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Pending));
+                Assert.That(initializedProgress.Entries, Has.Count.EqualTo(1));
+                Assert.That(initializedProgress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Pending));
                 Assert.That(initializedProgress.Entries[0].Progress, Is.Zero);
 
-                IList<GameFlowStepDiagnostic> diagnosticEntries =
-                    (IList<GameFlowStepDiagnostic>)diagnostics.Steps;
-                IList<GameFlowProgressEntry> progressEntries =
-                    (IList<GameFlowProgressEntry>)initializedProgress.Entries;
+                IList<GameFlowStepDiagnostic> diagnosticEntries = (IList<GameFlowStepDiagnostic>)diagnostics.Steps;
+                IList<GameFlowProgressEntry> progressEntries = (IList<GameFlowProgressEntry>)initializedProgress.Entries;
 
                 Assert.That(diagnosticEntries.IsReadOnly, Is.True);
                 Assert.That(progressEntries.IsReadOnly, Is.True);
-                Assert.Throws<NotSupportedException>(
-                    () => diagnosticEntries.Add(null));
-                Assert.Throws<NotSupportedException>(
-                    () => progressEntries.Add(null));
+                Assert.Throws<NotSupportedException>(() => diagnosticEntries.Add(null));
+                Assert.Throws<NotSupportedException>(() => progressEntries.Add(null));
             }
         }
 
         [Test]
         public async Task RunAsync_WhenProgressRegresses_PreservesDetachedMonotonicSnapshots()
         {
-            SnapshotProgressStep step =
-                CreateAsset<SnapshotProgressStep>();
+            SnapshotProgressStep step = CreateAsset<SnapshotProgressStep>();
             step.name = "Snapshot";
 
             using (IApplication application = BuildApplication(step))
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
 
                 await flow.RunAsync().AsTask();
 
                 Assert.That(step.FirstSnapshot, Is.Not.Null);
                 Assert.That(step.SecondSnapshot, Is.Not.Null);
-                Assert.That(
-                    step.FirstDisplaySnapshot.OverallProgress,
-                    Is.EqualTo(0.6f));
+                Assert.That(step.FirstDisplaySnapshot.OverallProgress, Is.EqualTo(0.6f));
                 Assert.That(
                     step.FirstDisplaySnapshot.CurrentOperation,
                     Is.EqualTo("Startup / Snapshot"));
                 Assert.That(
                     step.FirstDisplaySnapshot.CurrentMessage,
                     Is.EqualTo("Loading"));
-                Assert.That(
-                    step.FirstSnapshot.Entries[0].Progress,
-                    Is.EqualTo(0.6f));
+                Assert.That(step.FirstSnapshot.Entries[0].Progress, Is.EqualTo(0.6f));
                 Assert.That(
                     step.FirstSnapshot.Entries[0].Message,
                     Is.EqualTo("Loading"));
-                Assert.That(
-                    step.SecondSnapshot.Entries[0].Progress,
-                    Is.EqualTo(0.6f));
+                Assert.That(step.SecondSnapshot.Entries[0].Progress, Is.EqualTo(0.6f));
                 Assert.That(
                     step.SecondSnapshot.Entries[0].Message,
                     Is.EqualTo("Still loading"));
-                Assert.That(
-                    step.SecondDisplaySnapshot.OverallProgress,
-                    Is.EqualTo(0.6f));
+                Assert.That(step.SecondDisplaySnapshot.OverallProgress, Is.EqualTo(0.6f));
                 Assert.That(
                     step.SecondDisplaySnapshot.CurrentMessage,
                     Is.EqualTo("Still loading"));
@@ -148,24 +122,18 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(progress.OverallProgress, Is.EqualTo(1f));
                 Assert.That(progress.CurrentOperation, Is.Empty);
                 Assert.That(progress.CurrentMessage, Is.Empty);
-                Assert.That(
-                    progress.Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Completed));
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Completed));
                 Assert.That(progress.Entries[0].Progress, Is.EqualTo(1f));
 
                 GameFlowDiagnosticsSnapshot diagnostics = application.Services
                     .GetRequiredService<IGameFlowDiagnostics>()
                     .GetSnapshot();
-                Assert.That(
-                    diagnostics.State,
-                    Is.EqualTo(GameFlowRunState.Succeeded));
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Succeeded));
                 Assert.That(diagnostics.StartedAtUtc, Is.Not.Null);
                 Assert.That(diagnostics.Duration, Is.GreaterThanOrEqualTo(TimeSpan.Zero));
                 Assert.That(diagnostics.Error, Is.Empty);
                 Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
-                Assert.That(
-                    diagnostics.Steps[0].State,
-                    Is.EqualTo(GameFlowStepState.Succeeded));
+                Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Succeeded));
                 Assert.That(diagnostics.Steps[0].Action, Is.EqualTo("complete"));
                 Assert.That(diagnostics.Steps[0].Error, Is.Empty);
             }
@@ -178,8 +146,7 @@ namespace UnityArchitect.GameFlow.Tests
                 .Assembly
                 .GetType("UnityArchitect.GameFlow.GameFlowDiagnostics");
             Assert.That(diagnosticsType, Is.Not.Null);
-            object diagnostics =
-                Activator.CreateInstance(diagnosticsType, true);
+            object diagnostics = Activator.CreateInstance(diagnosticsType, true);
             Assert.That(diagnostics, Is.Not.Null);
 
             Invoke(diagnostics, "BeginRun");
@@ -212,25 +179,18 @@ namespace UnityArchitect.GameFlow.Tests
                 false,
                 -1L);
 
-            GameFlowPerformanceSnapshot performance =
-                ((IGameFlowDiagnostics)diagnostics)
+            GameFlowPerformanceSnapshot performance = ((IGameFlowDiagnostics)diagnostics)
                     .GetSnapshot()
                     .Performance;
 
             Assert.That(performance.SampledFrameCount, Is.EqualTo(4));
             Assert.That(performance.MainThreadSampleCount, Is.EqualTo(3));
-            Assert.That(
-                performance.MaximumMainThreadMilliseconds,
-                Is.EqualTo(33.333334d).Within(0.000001d));
+            Assert.That(performance.MaximumMainThreadMilliseconds, Is.EqualTo(33.333334d).Within(0.000001d));
             Assert.That(performance.FramesOverTargetBudget, Is.EqualTo(2));
             Assert.That(performance.FramesOverHitchBudget, Is.EqualTo(1));
             Assert.That(performance.GcSampleCount, Is.EqualTo(3));
-            Assert.That(
-                performance.TotalGcAllocatedBytes,
-                Is.EqualTo(long.MaxValue));
-            Assert.That(
-                performance.MaximumGcAllocatedBytes,
-                Is.EqualTo(long.MaxValue));
+            Assert.That(performance.TotalGcAllocatedBytes, Is.EqualTo(long.MaxValue));
+            Assert.That(performance.MaximumGcAllocatedBytes, Is.EqualTo(long.MaxValue));
             Assert.That(performance.HasMainThreadSamples, Is.True);
             Assert.That(performance.HasGcSamples, Is.True);
         }
@@ -238,8 +198,7 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task Changed_WhenReportIsDuplicate_NotifiesOnceAndIsolatesListenerFailure()
         {
-            DuplicateProgressStep step =
-                CreateAsset<DuplicateProgressStep>();
+            DuplicateProgressStep step = CreateAsset<DuplicateProgressStep>();
             step.name = "Duplicate";
 
             using (IApplication application = BuildApplication(step))
@@ -250,8 +209,7 @@ namespace UnityArchitect.GameFlow.Tests
                 Action failingListener =
                     () => throw new InvalidOperationException(
                         "telemetry listener failed");
-                Action healthyListener =
-                    () => healthyListenerCalls++;
+                Action healthyListener = () => healthyListenerCalls++;
 
                 for (int index = 0; index < 4; index++)
                 {
@@ -279,17 +237,14 @@ namespace UnityArchitect.GameFlow.Tests
                 }
 
                 Assert.That(healthyListenerCalls, Is.EqualTo(4));
-                Assert.That(
-                    progress.GetSnapshot().Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Completed));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Completed));
             }
         }
 
         [Test]
         public async Task ReportProgress_WhenValueIsInvalid_RejectsBeforeMutation()
         {
-            InvalidProgressStep step =
-                CreateAsset<InvalidProgressStep>();
+            InvalidProgressStep step = CreateAsset<InvalidProgressStep>();
             step.name = "InvalidProgress";
 
             using (IApplication application = BuildApplication(step))
@@ -300,24 +255,12 @@ namespace UnityArchitect.GameFlow.Tests
                     .AsTask();
 
                 Assert.That(step.Failures, Has.Count.EqualTo(5));
-                Assert.That(
-                    step.Failures,
-                    Has.All.TypeOf<ArgumentOutOfRangeException>());
-                Assert.That(
-                    step.BeforeInvalid.Entries[0].Progress,
-                    Is.Zero);
-                Assert.That(
-                    step.AfterInvalid.Entries[0].Progress,
-                    Is.Zero);
-                Assert.That(
-                    step.BeforeInvalid.Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Running));
-                Assert.That(
-                    step.AfterInvalid.Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Running));
-                Assert.That(
-                    step.AfterInvalid.Entries[0].Message,
-                    Is.Empty);
+                Assert.That(step.Failures, Has.All.TypeOf<ArgumentOutOfRangeException>());
+                Assert.That(step.BeforeInvalid.Entries[0].Progress, Is.Zero);
+                Assert.That(step.AfterInvalid.Entries[0].Progress, Is.Zero);
+                Assert.That(step.BeforeInvalid.Entries[0].State, Is.EqualTo(GameFlowProgressState.Running));
+                Assert.That(step.AfterInvalid.Entries[0].State, Is.EqualTo(GameFlowProgressState.Running));
+                Assert.That(step.AfterInvalid.Entries[0].Message, Is.Empty);
             }
         }
 
@@ -655,8 +598,7 @@ namespace UnityArchitect.GameFlow.Tests
             SetField(phase, "executionMode", mode);
             SetField(phase, "steps", steps);
 
-            GameFlowPipelineConfig pipeline =
-                CreateAsset<GameFlowPipelineConfig>();
+            GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();
             SetField(pipeline, "phases", new[] { phase });
 
             ApplicationBuilder builder = new ApplicationBuilder();
@@ -678,14 +620,9 @@ namespace UnityArchitect.GameFlow.Tests
             return asset;
         }
 
-        private static void SetField<TTarget, TValue>(
-            TTarget target,
-            string fieldName,
-            TValue value)
+        private static void SetField<TTarget, TValue>(TTarget target, string fieldName, TValue value)
         {
-            FieldInfo field = typeof(TTarget).GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = typeof(TTarget).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(
                 field,
@@ -694,14 +631,144 @@ namespace UnityArchitect.GameFlow.Tests
             field.SetValue(target, value);
         }
 
-        private static object Invoke(
-            object target,
-            string methodName,
-            params object[] arguments)
+        [TestCase(float.Epsilon, 0.5f)]
+        [TestCase(float.MaxValue, 0.5f)]
+        public void WeightedProgress_PreservesPrecisionAndSnapshotAgreement(float weight, float value)
         {
-            MethodInfo method = target.GetType().GetMethod(
-                methodName,
-                BindingFlags.Instance | BindingFlags.Public);
+            object progress = CreateTelemetry("GameFlowProgress");
+            int id = (int)Invoke(progress, "Register", "Phase", "Step", weight);
+            Invoke(progress, "BeginRun");
+            Invoke(progress, "Begin", id, 1);
+            Invoke(progress, "Report", id, 1, value, "report");
+
+            IGameFlowProgress service = (IGameFlowProgress)progress;
+            Assert.That(service.GetDisplaySnapshot().OverallProgress, Is.EqualTo(value));
+            Assert.That(service.GetSnapshot().OverallProgress, Is.EqualTo(value));
+        }
+
+        [Test]
+        public void WeightedProgress_ZeroWeightsRetainTerminalPolicy()
+        {
+            object progress = CreateTelemetry("GameFlowProgress");
+            int first = (int)Invoke(progress, "Register", "Phase", "First", 0f);
+            int second = (int)Invoke(progress, "Register", "Phase", "Second", 0f);
+            IGameFlowProgress service = (IGameFlowProgress)progress;
+            Invoke(progress, "BeginRun");
+            Invoke(progress, "Begin", first, 1);
+            Invoke(progress, "Skip", first);
+            Assert.That(service.GetDisplaySnapshot().OverallProgress, Is.Zero);
+            Invoke(progress, "Fail", second, "failed");
+            Assert.That(service.GetSnapshot().OverallProgress, Is.EqualTo(1f));
+            Assert.That(service.GetSnapshot().Entries[1].State, Is.EqualTo(GameFlowProgressState.Failed));
+        }
+
+        [Test]
+        public void Changed_MulticastIsolatesFailuresAndRemovesLastMatchingSequence()
+        {
+            object progress = CreateTelemetry("GameFlowProgress");
+            IGameFlowProgress service = (IGameFlowProgress)progress;
+            int calls = 0;
+            Action failing = () => throw new InvalidOperationException("multicast failure");
+            Action healthy = () => calls++;
+            Action combined = failing + healthy;
+
+            service.Changed += combined;
+            service.Changed += combined;
+            service.Changed -= combined;
+            LogAssert.Expect(LogType.Exception, new Regex("multicast failure", RegexOptions.Singleline));
+            Invoke(progress, "BeginRun");
+            Assert.That(calls, Is.EqualTo(1));
+
+            service.Changed -= failing;
+            Invoke(progress, "BeginRun");
+            Assert.That(calls, Is.EqualTo(2));
+
+            service.Changed -= healthy;
+            Invoke(progress, "BeginRun");
+            Assert.That(calls, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Changed_ReentrantSnapshotAndUnsubscribePreserveCurrentNotification()
+        {
+            object progress = CreateTelemetry("GameFlowProgress");
+            IGameFlowProgress service = (IGameFlowProgress)progress;
+            int calls = 0;
+            Action listener = null;
+            listener = () =>
+            {
+                service.GetSnapshot();
+                calls++;
+                service.Changed -= listener;
+            };
+            service.Changed += listener;
+            Invoke(progress, "BeginRun");
+            Invoke(progress, "BeginRun");
+            Assert.That(calls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Diagnostics_WhenExceptionFormattingThrows_RecordsTerminalFailure()
+        {
+            object diagnostics = CreateTelemetry("GameFlowDiagnostics");
+            IGameFlowDiagnostics service = (IGameFlowDiagnostics)diagnostics;
+            Invoke(diagnostics, "BeginRun");
+            long sequence = (long)Invoke(diagnostics, "BeginStep", "Phase", "Step", 1, 1);
+            Exception failure = new UnformattableException();
+            Invoke(diagnostics, "CompleteStep", sequence, GameFlowStepState.Failed, "abort", failure);
+            GameFlowStepDiagnostic first = service.GetSnapshot().Steps[0];
+            Invoke(diagnostics, "CompleteRun", GameFlowRunState.Failed, failure);
+            GameFlowDiagnosticsSnapshot snapshot = service.GetSnapshot();
+
+            Assert.That(snapshot.State, Is.EqualTo(GameFlowRunState.Failed));
+            Assert.That(snapshot.Error, Does.Contain(nameof(UnformattableException)));
+            Assert.That(snapshot.Steps[0], Is.SameAs(first));
+            Assert.That(first.State, Is.EqualTo(GameFlowStepState.Failed));
+            Assert.That(first.Error, Does.Contain(nameof(UnformattableException)));
+        }
+
+        [Test]
+        public void RunAsync_WhenExceptionFormattingThrows_RecordsOriginalFailureAndWarning()
+        {
+            Exception failure = new UnformattableException();
+            ContextStep step = CreateAsset<ContextStep>();
+            step.name = "Unformattable";
+            step.Execute = (_, __) => throw failure;
+            LogAssert.Expect(LogType.Warning, new Regex("Game flow phase 'Startup', step 'Unformattable'.*action: abort.*UnformattableException", RegexOptions.Singleline));
+
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                GameFlowStepException actual = Assert.ThrowsAsync<GameFlowStepException>(async () => await flow.RunAsync().AsTask());
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+
+                Assert.That(actual.InnerException, Is.SameAs(failure));
+                Assert.That(flow.IsCompleted, Is.False);
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
+                Assert.That(diagnostics.Steps[0].Error, Does.Contain(nameof(UnformattableException)));
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Failed));
+            }
+        }
+
+        private static object CreateTelemetry(string typeName)
+        {
+            Type type = typeof(IGameFlowDiagnostics).Assembly.GetType("UnityArchitect.GameFlow." + typeName);
+            Assert.That(type, Is.Not.Null);
+            return Activator.CreateInstance(type, true);
+        }
+
+        private sealed class UnformattableException : Exception
+        {
+            public override string Message => throw new InvalidOperationException("message unavailable");
+            public override string ToString() => throw new InvalidOperationException("format unavailable");
+        }
+
+        private static object Invoke(object target, string methodName, params object[] arguments)
+        {
+            MethodInfo method = target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public);
 
             Assert.That(
                 method,
@@ -753,13 +820,10 @@ namespace UnityArchitect.GameFlow.Tests
                 private set;
             }
 
-            public override UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                IGameFlowProgress progress =
-                    context.GetRequiredService<IGameFlowProgress>();
+                IGameFlowProgress progress = context.GetRequiredService<IGameFlowProgress>();
 
                 context.ReportProgress(0.6f, "Loading");
                 FirstSnapshot = progress.GetSnapshot();
@@ -774,9 +838,7 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class DuplicateProgressStep : GameFlowStep
         {
-            public override UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 context.ReportProgress(0.5f, "Loading");
@@ -794,13 +856,10 @@ namespace UnityArchitect.GameFlow.Tests
 
             public GameFlowProgressSnapshot AfterInvalid { get; private set; }
 
-            public override UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                IGameFlowProgress progress =
-                    context.GetRequiredService<IGameFlowProgress>();
+                IGameFlowProgress progress = context.GetRequiredService<IGameFlowProgress>();
                 BeforeInvalid = progress.GetSnapshot();
 
                 float[] invalidValues =

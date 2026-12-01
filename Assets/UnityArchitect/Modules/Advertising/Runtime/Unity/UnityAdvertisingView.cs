@@ -17,7 +17,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         private bool showOnEnable;
 
         private bool _wantsToShow;
-        private bool _operationRunning;
+        private bool _reconcileRunning;
+        private bool _reconcileRequested;
+        private bool _destroyRequested;
+        private bool _shutdownRequested;
 
         protected override string ConfiguredPlacementId => placementId;
 
@@ -27,31 +30,20 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         public void Show()
         {
             _wantsToShow = true;
-
-            if (IsInitialized && IsRuntimeActive)
-            {
-                Observe(ShowCoreAsync());
-            }
+            RequestReconcile();
         }
 
         public void Hide()
         {
             _wantsToShow = false;
-
-            if (IsInitialized)
-            {
-                Observe(HideCoreAsync());
-            }
+            RequestReconcile();
         }
 
         public void DestroyAd()
         {
             _wantsToShow = false;
-
-            if (IsInitialized)
-            {
-                Observe(DestroyCoreAsync());
-            }
+            _destroyRequested = true;
+            RequestReconcile();
         }
 
         protected override void OnRuntimeActivated()
@@ -61,81 +53,92 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 _wantsToShow = true;
             }
 
-            if (_wantsToShow)
-            {
-                Observe(ShowCoreAsync());
-            }
+            RequestReconcile();
         }
 
         protected override void OnRuntimeDeactivated()
         {
-            Observe(HideCoreAsync());
+            if (!IsRuntimeDisposing)
+            {
+                RequestReconcile();
+            }
         }
 
-        protected override void OnPlacementChanged(
-            AdvertisingPlacementSnapshot snapshot)
+        protected override void OnDisposing()
         {
-            if (snapshot.IsRemoved)
+            _shutdownRequested = true;
+            _wantsToShow = false;
+            _destroyRequested = true;
+            RequestReconcile();
+        }
+
+        protected override void OnPlacementChanged(AdvertisingPlacementSnapshot snapshot)
+        {
+            if (!_reconcileRunning && !snapshot.IsRemoved && _wantsToShow && IsRuntimeActive &&
+                !snapshot.IsVisible && snapshot.Availability == AdvertisingAvailability.Ready)
+            {
+                RequestReconcile();
+            }
+        }
+
+        private void RequestReconcile()
+        {
+            if (!IsInitialized)
             {
                 return;
             }
 
-            if (_wantsToShow &&
-                IsRuntimeActive &&
-                !snapshot.IsVisible &&
-                snapshot.Availability == AdvertisingAvailability.Ready)
+            _reconcileRequested = true;
+            if (!_reconcileRunning)
             {
-                Observe(ShowCoreAsync());
+                Observe(ReconcileAsync(Service, PlacementKey, LifetimeToken));
             }
         }
 
-        private async Task ShowCoreAsync()
+        private async Task ReconcileAsync(IAdvertisingService service, string key, CancellationToken lifetimeToken)
         {
-            if (_operationRunning ||
-                !_wantsToShow ||
-                !IsRuntimeActive ||
-                Service.IsRemoved(PlacementKey))
-            {
-                return;
-            }
-
-            _operationRunning = true;
-
+            _reconcileRunning = true;
             try
             {
-                await Service.ShowDisplayAsync(
-                    PlacementKey,
-                    LifetimeToken);
+                while (_reconcileRequested)
+                {
+                    _reconcileRequested = false;
+                    bool destroy = _destroyRequested;
+                    _destroyRequested = false;
+
+                    try
+                    {
+                        if (destroy)
+                        {
+                            await service.DestroyDisplayAsync(key, CancellationToken.None);
+                            if (!_shutdownRequested && _wantsToShow && IsRuntimeActive)
+                            {
+                                _reconcileRequested = true;
+                            }
+                        }
+                        else if (!_shutdownRequested && _wantsToShow && IsRuntimeActive && !service.IsRemoved(key))
+                        {
+                            await service.ShowDisplayAsync(key, lifetimeToken);
+                        }
+                        else
+                        {
+                            await service.SetDisplayVisibleAsync(key, false, CancellationToken.None);
+                        }
+                    }
+                    catch (System.OperationCanceledException) when (lifetimeToken.IsCancellationRequested)
+                    {
+                        // A queued shutdown destroy still owns the final display intent.
+                    }
+                    catch (System.Exception exception)
+                    {
+                        Debug.LogException(exception, this);
+                    }
+                }
             }
             finally
             {
-                _operationRunning = false;
+                _reconcileRunning = false;
             }
-        }
-
-        private async Task HideCoreAsync()
-        {
-            if (!IsInitialized)
-            {
-                return;
-            }
-
-            await Service.SetDisplayVisibleAsync(
-                PlacementKey,
-                false,
-                CancellationToken.None);
-        }
-
-        private async Task DestroyCoreAsync()
-        {
-            if (!IsInitialized)
-            {
-                return;
-            }
-
-            await Service.DestroyDisplayAsync(
-                PlacementKey,
-                CancellationToken.None);
         }
 
         private void OnValidate()

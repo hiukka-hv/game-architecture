@@ -75,12 +75,19 @@ namespace Game.Persistent
                 _progress.CompleteReload(_reload);
                 _reload = null;
             }
-            catch
+            catch (Exception failure)
             {
                 if (!routes.IsRestartPending && _reload != null)
                 {
-                    await _progress.CancelReloadAsync(_reload);
-                    _reload = null;
+                    try
+                    {
+                        await _progress.CancelReloadAsync(_reload);
+                        _reload = null;
+                    }
+                    catch (Exception cleanupFailure)
+                    {
+                        throw new AggregateException("Progress transition and rollback failed.", failure, cleanupFailure);
+                    }
                 }
                 throw;
             }
@@ -92,23 +99,38 @@ namespace Game.Persistent
 
         public async Task RetryAsync(CancellationToken cancellationToken = default)
         {
-            if (IsBusy || _reload == null || _routes == null || !_routes.IsRestartPending)
+            if (IsBusy || _reload == null || _routes == null)
             {
                 throw new InvalidOperationException("There is no interrupted progress load to retry.");
             }
             IsBusy = true;
             try
             {
-                await _routes.RetryRestartAsync(cancellationToken);
-                _progress.CompleteReload(_reload);
+                if (_routes.IsRestartPending)
+                {
+                    await _routes.RetryRestartAsync(cancellationToken);
+                    _progress.CompleteReload(_reload);
+                }
+                else
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    await _progress.CancelReloadAsync(_reload);
+                }
                 _reload = null;
             }
-            catch
+            catch (Exception failure)
             {
                 if (!_routes.IsRestartPending && _reload != null)
                 {
-                    await _progress.CancelReloadAsync(_reload);
-                    _reload = null;
+                    try
+                    {
+                        await _progress.CancelReloadAsync(_reload);
+                        _reload = null;
+                    }
+                    catch (Exception cleanupFailure)
+                    {
+                        throw new AggregateException("Progress transition and rollback failed.", failure, cleanupFailure);
+                    }
                 }
                 throw;
             }

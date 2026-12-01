@@ -24,6 +24,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
                 refreshExisting = _isInitialized;
 
                 if (!refreshExisting &&
@@ -66,9 +68,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 throw new ArgumentNullException(nameof(definitions));
             }
 
-            _placements.Clear();
-            _placementById.Clear();
-            _placementByAdUnitId.Clear();
+            var placements = new List<MaxAdvertisingPlacement>(definitions.Count);
+            var byId = new Dictionary<string, MaxAdvertisingPlacement>(StringComparer.Ordinal);
+            var byAdUnit = new Dictionary<string, MaxAdvertisingPlacement>(StringComparer.Ordinal);
 
             for (int index = 0; index < definitions.Count; index++)
             {
@@ -93,7 +95,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     adUnitId,
                     configuration.Options);
 
-                if (!_placementById.TryAdd(definition.Id, placement))
+                if (!byId.TryAdd(definition.Id, placement))
                 {
                     throw new ArgumentException(
                         $"Duplicate advertising placement id " +
@@ -110,7 +112,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
 
                 if (adUnitId.Length > 0 &&
-                    !_placementByAdUnitId.TryAdd(adUnitId, placement))
+                    !byAdUnit.TryAdd(adUnitId, placement))
                 {
                     throw new ArgumentException(
                         $"MAX ad unit ID for placement '{definition.Id}' is " +
@@ -119,7 +121,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         nameof(definitions));
                 }
 
-                _placements.Add(placement);
+                placements.Add(placement);
+            }
+
+            _placements.Clear();
+            _placements.AddRange(placements);
+            _placementById.Clear();
+            _placementByAdUnitId.Clear();
+            foreach (MaxAdvertisingPlacement placement in placements)
+            {
+                _placementById.Add(placement.Definition.Id, placement);
+                _placementByAdUnitId.Add(placement.AdUnitId, placement);
             }
         }
 
@@ -149,17 +161,18 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             try
             {
+                _lifetimeToken.ThrowIfCancellationRequested();
                 MaxSdkBase.SdkConfiguration configuration =
                     await AppLovinMaxRuntime.InitializeAsync(
                             adUnitIds,
-                            _lifetime.Token)
+                            _lifetimeToken)
                         .ConfigureAwait(false);
 
                 await UniTask.SwitchToMainThread();
                 CompleteInitialization(owner, configuration);
             }
             catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
+                when (_lifetimeToken.IsCancellationRequested)
             {
                 // Dispose completes the gateway-owned operation.
             }
@@ -200,9 +213,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     sdkReady,
                     _consentStatus);
                 completion = _sdkInitializationCompletion;
+                completion.TrySetResult(true);
             }
-
-            completion.TrySetResult(true);
             NotifyChanged();
         }
 
@@ -227,10 +239,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     "AppLovin MAX SDK initialization failed.";
                 completion = _sdkInitializationCompletion;
                 _sdkInitializationCompletion = null;
+                completion.TrySetException(exception ?? new InvalidOperationException(_lastError));
             }
-
-            completion.TrySetException(
-                exception ?? new InvalidOperationException(_lastError));
             ReportFailure(
                 new AdvertisingFailure(
                     string.Empty,

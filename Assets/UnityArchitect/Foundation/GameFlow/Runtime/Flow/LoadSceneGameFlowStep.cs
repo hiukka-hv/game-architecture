@@ -11,8 +11,7 @@ namespace UnityArchitect.GameFlow
     [CreateAssetMenu(
         fileName = "LoadSceneStep",
         menuName = "Unity Architect/Game Flow/Steps/Scene/Load Scene")]
-    public sealed class LoadSceneGameFlowStep :
-        GameFlowStep
+    public sealed class LoadSceneGameFlowStep : GameFlowStep
     {
         [SerializeField]
         private GameScene scene;
@@ -29,25 +28,15 @@ namespace UnityArchitect.GameFlow
                 .Validate();
         }
 
-        public override async UniTask ExecuteAsync(
-            GameFlowContext context,
-            CancellationToken cancellationToken = default)
+        public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
         {
-            ISceneService sceneService =
-                context.GetRequiredService<ISceneService>();
+            ISceneService sceneService = context.GetRequiredService<ISceneService>();
 
             string progressMessage =
                 $"Loading {scene.Id}";
 
             await sceneService
-                .LoadAsync(
-                    scene,
-                    activateOnLoad,
-                    setAsActiveScene,
-                    new SceneLoadProgress(
-                        context,
-                        progressMessage),
-                    cancellationToken)
+                .LoadAsync(scene, activateOnLoad, setAsActiveScene, new SceneLoadProgress(context, progressMessage), cancellationToken)
                 .AsUniTask();
         }
 
@@ -56,9 +45,7 @@ namespace UnityArchitect.GameFlow
             private readonly GameFlowContext _context;
             private readonly string _message;
 
-            public SceneLoadProgress(
-                GameFlowContext context,
-                string message)
+            public SceneLoadProgress(GameFlowContext context, string message)
             {
                 _context = context
                     ?? throw new ArgumentNullException(nameof(context));
@@ -68,9 +55,7 @@ namespace UnityArchitect.GameFlow
 
             public void Report(float value)
             {
-                _context.ReportProgress(
-                    value,
-                    _message);
+                _context.ReportProgress(value, _message);
             }
         }
     }

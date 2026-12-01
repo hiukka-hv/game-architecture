@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -7,6 +8,8 @@ using global::Firebase.Analytics;
 using UnityArchitect.Systems.Analytics;
 using FirebaseRuntimeHost =
     global::UnityArchitect.Platforms.Unity.Firebase.FirebaseRuntime;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 {
@@ -23,6 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
         private readonly HashSet<string> _activeUserPropertyNames =
             new HashSet<string>(StringComparer.Ordinal);
 
+        private readonly object _sync = new object();
         private bool _initialized;
         private bool _firebaseInitialized;
         private bool _disposed;
@@ -93,170 +97,184 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
             }
         }
 
-        public async Task InitializeAsync(
-            bool collectionEnabled,
-            CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-
-            if (_initialized)
+            bool alreadyInitialized;
+            lock (_sync)
             {
-                await SetCollectionEnabledAsync(
-                        collectionEnabled,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                return;
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                alreadyInitialized = _initialized;
+                _initialized = true;
             }
 
-            _initialized = true;
-
-            if (!collectionEnabled)
+            if (!collectionEnabled && !alreadyInitialized)
             {
                 return;
             }
 
             try
             {
-                await SetCollectionEnabledAsync(
-                        enabled: true,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                await SetCollectionEnabledAsync(collectionEnabled, cancellationToken).ConfigureAwait(false);
             }
             catch
             {
-                _initialized = false;
+                lock (_sync)
+                {
+                    if (!alreadyInitialized && !_disposed)
+                    {
+                        _initialized = false;
+                    }
+                }
+
                 throw;
             }
         }
 
-        public async Task SetCollectionEnabledAsync(
-            bool enabled,
-            CancellationToken cancellationToken = default)
+        public async Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-
-            if (!_initialized)
+            lock (_sync)
             {
-                throw new InvalidOperationException(
-                    "Firebase Analytics provider is not initialized.");
-            }
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_initialized)
+                {
+                    throw new InvalidOperationException("Firebase Analytics provider is not initialized.");
+                }
 
-            if (!enabled)
-            {
-                if (!_firebaseInitialized)
+                if (!enabled && !_firebaseInitialized)
                 {
                     return;
                 }
-
-                await UniTask.SwitchToMainThread(cancellationToken);
-                FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-                return;
             }
 
-            await EnsureFirebaseInitializedAsync(cancellationToken)
-                .ConfigureAwait(false);
+            if (enabled)
+            {
+                await EnsureFirebaseInitializedAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             await UniTask.SwitchToMainThread(cancellationToken);
-            FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
+            lock (_sync)
+            {
+                EnsureReady(cancellationToken);
+                FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
+            }
         }
 
-        public async Task SendBatchAsync(
-            IReadOnlyList<AnalyticsEvent> events,
-            CancellationToken cancellationToken = default)
+        public async Task SendBatchAsync(IReadOnlyList<AnalyticsEvent> events, CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-
-            if (!_initialized || !_firebaseInitialized)
+            lock (_sync)
             {
-                throw new InvalidOperationException(
-                    "Firebase Analytics collection is not initialized.");
+                EnsureReady(cancellationToken);
             }
 
+            AnalyticsEvent[] batch = CaptureValidatedEvents(events);
+            await UniTask.SwitchToMainThread(cancellationToken);
+            foreach (AnalyticsEvent analyticsEvent in batch)
+            {
+                lock (_sync)
+                {
+                    EnsureReady(cancellationToken);
+                    FirebaseAnalytics.LogEvent(analyticsEvent.Name, CreateParameters(analyticsEvent));
+                }
+            }
+        }
+
+        internal AnalyticsEvent[] CaptureValidatedEvents(IReadOnlyList<AnalyticsEvent> events)
+        {
             if (events == null)
             {
                 throw new ArgumentNullException(nameof(events));
             }
 
-            await UniTask.SwitchToMainThread(cancellationToken);
-
-            for (int index = 0; index < events.Count; index++)
+            var batch = new AnalyticsEvent[events.Count];
+            for (int index = 0; index < batch.Length; index++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                AnalyticsEvent analyticsEvent = events[index]
-                    ?? throw new ArgumentException(
-                        $"Analytics event at index {index} is missing.",
-                        nameof(events));
-                ValidateEvent(analyticsEvent);
-                FirebaseAnalytics.LogEvent(
-                    analyticsEvent.Name,
-                    CreateParameters(analyticsEvent));
+                batch[index] = events[index] ?? throw new ArgumentException($"Analytics event at index {index} is missing.", nameof(events));
+                ValidateEvent(batch[index]);
+            }
+
+            return batch;
+        }
+
+        public async Task ApplyUserPropertiesAsync(IReadOnlyList<AnalyticsUserProperty> properties, CancellationToken cancellationToken = default)
+        {
+            AnalyticsUserProperty[] batch;
+            lock (_sync)
+            {
+                EnsureReady(cancellationToken);
+                batch = PrepareUserPropertyBatch(properties, _activeUserPropertyNames);
+            }
+
+            await UniTask.SwitchToMainThread(cancellationToken);
+            foreach (AnalyticsUserProperty property in batch)
+            {
+                lock (_sync)
+                {
+                    EnsureReady(cancellationToken);
+                    FirebaseAnalytics.SetUserProperty(property.Name, property.HasValue ? property.Value.ToString() : null);
+                    if (property.HasValue)
+                    {
+                        _activeUserPropertyNames.Add(property.Name);
+                    }
+                    else
+                    {
+                        _activeUserPropertyNames.Remove(property.Name);
+                    }
+                }
             }
         }
 
-        public async Task ApplyUserPropertiesAsync(
-            IReadOnlyList<AnalyticsUserProperty> properties,
-            CancellationToken cancellationToken = default)
+        internal static AnalyticsUserProperty[] PrepareUserPropertyBatch(IReadOnlyList<AnalyticsUserProperty> properties,
+            IEnumerable<string> activeNames)
         {
-            ThrowIfDisposed();
-
-            if (!_initialized || !_firebaseInitialized)
-            {
-                throw new InvalidOperationException(
-                    "Firebase Analytics collection is not initialized.");
-            }
-
             if (properties == null)
             {
                 throw new ArgumentNullException(nameof(properties));
             }
 
-            var resultingNames = new HashSet<string>(
-                _activeUserPropertyNames,
-                StringComparer.Ordinal);
-
-            for (int index = 0; index < properties.Count; index++)
+            var resultingNames = new HashSet<string>(activeNames, StringComparer.Ordinal);
+            var inputNames = new HashSet<string>(StringComparer.Ordinal);
+            var clears = new List<AnalyticsUserProperty>();
+            var sets = new List<AnalyticsUserProperty>();
+            int count = properties.Count;
+            for (int index = 0; index < count; index++)
             {
                 AnalyticsUserProperty property = properties[index];
-                ValidateUserProperty(property);
+                ValidateUserPropertyDefinition(property);
+                if (!inputNames.Add(property.Name))
+                {
+                    throw new ArgumentException($"Firebase Analytics User Property '{property.Name}' is duplicated.", nameof(properties));
+                }
 
                 if (property.HasValue)
                 {
                     resultingNames.Add(property.Name);
+                    sets.Add(property);
                 }
                 else
                 {
                     resultingNames.Remove(property.Name);
+                    clears.Add(property);
                 }
             }
 
             if (resultingNames.Count > MaximumUserPropertyCount)
             {
-                throw new InvalidOperationException(
-                    $"Firebase Analytics supports at most " +
-                    $"{MaximumUserPropertyCount} active User Properties.");
+                throw new InvalidOperationException($"Firebase Analytics supports at most {MaximumUserPropertyCount} active User Properties.");
             }
 
-            await UniTask.SwitchToMainThread(cancellationToken);
-
-            for (int index = 0; index < properties.Count; index++)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                AnalyticsUserProperty property = properties[index];
-                FirebaseAnalytics.SetUserProperty(
-                    property.Name,
-                    property.HasValue
-                        ? property.Value.ToString()
-                        : null);
-            }
-
-            _activeUserPropertyNames.Clear();
-            _activeUserPropertyNames.UnionWith(resultingNames);
+            clears.AddRange(sets);
+            return clears.ToArray();
         }
 
-        public Task FlushAsync(
-            CancellationToken cancellationToken = default)
+        public Task FlushAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
 
             // Firebase owns disk buffering, upload scheduling, and retry.
             return Task.CompletedTask;
@@ -264,41 +282,74 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 
         public void Dispose()
         {
-            if (_disposed)
+            bool disable;
+            lock (_sync)
             {
-                return;
+                if (_disposed)
+                {
+                    return;
+                }
+
+                disable = _firebaseInitialized;
+                _disposed = true;
+                _initialized = false;
+                _firebaseInitialized = false;
+                _activeUserPropertyNames.Clear();
             }
 
-            if (_firebaseInitialized)
+            if (disable)
             {
-                try
-                {
-                    FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-                }
-                catch
-                {
-                    // Shutdown must remain idempotent if the native SDK is gone.
-                }
+                _ = DisableCollectionOnDisposeAsync();
             }
-
-            _initialized = false;
-            _firebaseInitialized = false;
-            _disposed = true;
         }
 
-        private async Task EnsureFirebaseInitializedAsync(
-            CancellationToken cancellationToken)
+        private static async Task DisableCollectionOnDisposeAsync()
         {
-            if (_firebaseInitialized)
+            try
             {
-                return;
+                await UniTask.SwitchToMainThread();
+                FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
+            }
+            catch
+            {
+                // Shutdown must remain idempotent if the native SDK is gone.
+            }
+        }
+
+        private async Task EnsureFirebaseInitializedAsync(CancellationToken cancellationToken)
+        {
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_firebaseInitialized)
+                {
+                    return;
+                }
             }
 
-            await FirebaseRuntimeHost.InitializeAsync(cancellationToken)
-                .ConfigureAwait(false);
+            await FirebaseRuntimeHost.InitializeAsync(cancellationToken).ConfigureAwait(false);
             await UniTask.SwitchToMainThread(cancellationToken);
-            FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-            _firebaseInitialized = true;
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_firebaseInitialized)
+                {
+                    FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
+                    _firebaseInitialized = true;
+                }
+            }
+        }
+
+        private void EnsureReady(CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!_initialized || !_firebaseInitialized)
+            {
+                throw new InvalidOperationException("Firebase Analytics collection is not initialized.");
+            }
         }
 
         private static Parameter[] CreateParameters(
@@ -367,7 +418,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 char character = value[index];
 
                 if (!IsAsciiLetter(character) &&
-                    !char.IsDigit(character) &&
+                    !(character >= '0' && character <= '9') &&
                     character != '_')
                 {
                     throw new ArgumentException(

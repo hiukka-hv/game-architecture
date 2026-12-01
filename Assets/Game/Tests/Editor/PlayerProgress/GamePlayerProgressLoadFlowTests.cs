@@ -156,6 +156,46 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_context.Owner.IsOpen, Is.False);
         }
 
+        [Test]
+        public async Task Load_WhenRollbackRegistrationFails_RetainsBothFailuresAndAllowsCleanupRetry()
+        {
+            PlayerProgressSession original = _context.Owner.Session;
+            IDebugDataEditor foreign = new ForeignEditor(MissionProgressDefinitions.Results.Id);
+            InvalidOperationException routeFailure = new InvalidOperationException("route prepare failed");
+            _routes.AfterPrepare = () =>
+            {
+                _context.Editors.Register(foreign);
+                throw routeFailure;
+            };
+
+            try
+            {
+                AggregateException failure = await Game.Tests.AsyncAssert.ThrowsAsync<AggregateException>(() => _flow.LoadSavedAsync(_routes));
+                Assert.That(failure.InnerExceptions, Does.Contain(routeFailure));
+                Assert.That(failure.InnerExceptions, Has.Count.EqualTo(2));
+                Assert.That(_flow.HasPendingReload, Is.True);
+            }
+            finally
+            {
+                await _context.Editors.UnregisterAsync(foreign);
+            }
+
+            await _flow.RetryAsync();
+            Assert.That(_flow.HasPendingReload, Is.False);
+            Assert.That(_context.Owner.Session, Is.SameAs(original));
+            Assert.That(_context.Owner.CanEditData, Is.True);
+        }
+
+        private sealed class ForeignEditor : IDebugDataEditor
+        {
+            public ForeignEditor(string key) => Key = key;
+            public string Key { get; }
+            public DebugDataCapabilities Capabilities => DebugDataCapabilities.ReadOnly;
+            public Task<DebugDataSnapshot> ReadAsync(CancellationToken token) => throw new NotSupportedException();
+            public Task<DebugDataApplyResult> WriteAsync(DebugDataSnapshot baseline, DebugDataSnapshot draft, bool persist, CancellationToken token)
+                => throw new NotSupportedException();
+        }
+
         private async Task ChangeRuntimeAsync(long sequence)
         {
             PlayerProgressSession session = _context.Owner.Session;

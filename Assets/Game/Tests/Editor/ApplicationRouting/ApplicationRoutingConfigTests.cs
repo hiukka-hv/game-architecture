@@ -14,9 +14,7 @@ namespace Game.Tests.ApplicationRouting
         [Test]
         public void ProjectConfig_WhenImported_IsValidAndUsesDirectRoutes()
         {
-            ApplicationRoutingConfig config =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    ConfigPath);
+            ApplicationRoutingConfig config = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath);
 
             Assert.That(config, Is.Not.Null);
             Assert.DoesNotThrow(config.Validate);
@@ -24,12 +22,8 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(config.StartupLoadingScene.Id, Is.EqualTo("loading"));
             Assert.That(config.GetRoutes(), Has.Count.EqualTo(2));
             Assert.That(config.Contains(config.InitialRoute), Is.True);
-            Assert.That(
-                config.ScaleNavigationSceneProgress(1f),
-                Is.EqualTo(0.65f).Within(0.0001f));
-            Assert.That(
-                config.NavigationPreparationCompleteProgress,
-                Is.EqualTo(0.85f).Within(0.0001f));
+            Assert.That(config.ScaleNavigationSceneProgress(1f), Is.EqualTo(0.65f).Within(0.0001f));
+            Assert.That(config.NavigationPreparationCompleteProgress, Is.EqualTo(0.85f).Within(0.0001f));
             Assert.That(
                 config.GetRoutes(),
                 Has.Exactly(1).Matches<ApplicationRoute>(
@@ -39,17 +33,13 @@ namespace Game.Tests.ApplicationRouting
         [Test]
         public void GetRoutes_ReturnsSnapshotInsteadOfSerializedArray()
         {
-            ApplicationRoutingConfig config =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    ConfigPath);
+            ApplicationRoutingConfig config = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath);
 
             ApplicationRoute first = config.GetRoutes()[0];
             ApplicationRoute secondRead = config.GetRoutes()[0];
 
             Assert.That(secondRead, Is.SameAs(first));
-            Assert.That(
-                config.GetRoutes(),
-                Is.Not.SameAs(config.GetRoutes()));
+            Assert.That(config.GetRoutes(), Is.Not.SameAs(config.GetRoutes()));
         }
 
         [TestCase("Menu")]
@@ -58,14 +48,10 @@ namespace Game.Tests.ApplicationRouting
         [TestCase("menu/")]
         [TestCase("menu//settings")]
         [TestCase("menu--settings")]
-        public void RouteValidate_WhenIdIsNotStablePath_Throws(
-            string invalidId)
+        public void RouteValidate_WhenIdIsNotStablePath_Throws(string invalidId)
         {
-            ApplicationRoutingConfig config =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    ConfigPath);
-            ApplicationRoute route =
-                UnityEngine.Object.Instantiate(config.InitialRoute);
+            ApplicationRoutingConfig config = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath);
+            ApplicationRoute route = UnityEngine.Object.Instantiate(config.InitialRoute);
 
             try
             {
@@ -82,11 +68,8 @@ namespace Game.Tests.ApplicationRouting
         [Test]
         public void RouteValidate_WhenIdIsHierarchicalStablePath_IsValid()
         {
-            ApplicationRoutingConfig config =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    ConfigPath);
-            ApplicationRoute route =
-                UnityEngine.Object.Instantiate(config.InitialRoute);
+            ApplicationRoutingConfig config = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath);
+            ApplicationRoute route = UnityEngine.Object.Instantiate(config.InitialRoute);
 
             try
             {
@@ -103,11 +86,8 @@ namespace Game.Tests.ApplicationRouting
         [Test]
         public void Validate_WhenProgressWeightIsNotPositive_Throws()
         {
-            ApplicationRoutingConfig projectConfig =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    ConfigPath);
-            ApplicationRoutingConfig config =
-                UnityEngine.Object.Instantiate(projectConfig);
+            ApplicationRoutingConfig projectConfig = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath);
+            ApplicationRoutingConfig config = UnityEngine.Object.Instantiate(projectConfig);
 
             try
             {
@@ -126,11 +106,9 @@ namespace Game.Tests.ApplicationRouting
 
         [TestCase(false)]
         [TestCase(true)]
-        public void ResolveNavigationLoadingScene_WhenPairIsOverridden_LeavesReverseDefault(
-            bool hasScene)
+        public void ResolveNavigationLoadingScene_WhenPairIsOverridden_LeavesReverseDefault(bool hasScene)
         {
-            ApplicationRoutingConfig config = CloneWithoutOverrides(
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            ApplicationRoutingConfig config = CloneWithoutOverrides(AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
             GameScene custom = UnityEngine.Object.Instantiate(config.NavigationLoadingScene);
             try
             {
@@ -163,8 +141,7 @@ namespace Game.Tests.ApplicationRouting
         [TestCase("startup-scene")]
         public void Validate_WhenOverrideIsInvalid_RejectsIt(string defect)
         {
-            ApplicationRoutingConfig config = CloneWithoutOverrides(
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            ApplicationRoutingConfig config = CloneWithoutOverrides(AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
             try
             {
                 ApplicationRoute from = config.GetRoutes()[0];
@@ -216,9 +193,7 @@ namespace Game.Tests.ApplicationRouting
             }
         }
 
-        private static void SetRouteId(
-            ApplicationRoute route,
-            string value)
+        private static void SetRouteId(ApplicationRoute route, string value)
         {
             SerializedObject serialized = new SerializedObject(route);
             serialized.FindProperty("id").stringValue = value;

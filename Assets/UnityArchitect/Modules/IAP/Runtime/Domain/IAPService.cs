@@ -31,6 +31,8 @@ namespace UnityArchitect.Systems.IAP
         private readonly Dictionary<string, Task> _processingOrders =
             new Dictionary<string, Task>(StringComparer.Ordinal);
         private readonly HashSet<string> _knownOrderTokens = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, IAPPurchaseOrder> _terminalOrders = new Dictionary<string, IAPPurchaseOrder>(StringComparer.Ordinal);
+        private readonly HashSet<string> _awaitingConfirmation = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, TaskCompletionSource<IAPPurchaseResult>> _orderRequestOwners =
             new Dictionary<string, TaskCompletionSource<IAPPurchaseResult>>(StringComparer.Ordinal);
 
@@ -128,6 +130,8 @@ namespace UnityArchitect.Systems.IAP
                 _purchaseRequests.Clear();
                 _pendingOrders.Clear();
                 _knownOrderTokens.Clear();
+                _terminalOrders.Clear();
+                _awaitingConfirmation.Clear();
                 _orderRequestOwners.Clear();
                 snapshot = CreateSnapshotLocked();
             }

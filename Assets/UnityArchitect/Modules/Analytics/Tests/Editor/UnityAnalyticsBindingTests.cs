@@ -100,6 +100,49 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public void EventBridge_Disposed_StopsForwarding()
+        {
+            var channel = ScriptableObject.CreateInstance<AnalyticsEventRequestChannel>();
+            try
+            {
+                using var bridge = new UnityAnalyticsEventBridge(channel);
+                int requests = 0;
+                bridge.Requested += _ => requests++;
+                bridge.Dispose();
+                bridge.Dispose();
+                channel.Raise(new TestEvent(3));
+                Assert.That(requests, Is.Zero);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
+        public void PropertySource_Disposed_ReleasesSubscription()
+        {
+            IntVariable variable = CreateIntVariable(2);
+            AnalyticsConfig config = CreateConfig("level", variable);
+            try
+            {
+                using var source = new UnityAnalyticsUserPropertySource(config);
+                int changes = 0;
+                source.Changed += _ => changes++;
+                source.Dispose();
+                source.Dispose();
+                variable.Value = 3;
+                Assert.That(changes, Is.Zero);
+                Assert.That(variable.SubscriberCount, Is.Zero);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+                UnityEngine.Object.DestroyImmediate(variable);
+            }
+        }
+
+        [Test]
         public void EditorConsoleLoggingIsOptInAndSerialized()
         {
             AnalyticsConfig config =

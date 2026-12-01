@@ -185,6 +185,19 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(_service.IsVisible(id), Is.False);
         }
 
+        [Test]
+        public void ToastTimeout_WhenOldCallbackWasAlreadyQueued_DoesNotExpireReissuedToast()
+        {
+            InAppNotificationId id = new InAppNotificationId("toast.reissued");
+            _service.Show(CreateToast(id));
+            Action stale = _scheduler.CaptureOldest();
+            _service.Show(CreateToast(id));
+            stale();
+            Assert.That(_service.IsVisible(id), Is.True);
+            _scheduler.TriggerOldest();
+            Assert.That(_service.IsVisible(id), Is.False);
+        }
+
         private static InAppNotificationRequest CreateBanner(
             InAppNotificationId id,
             InAppNotificationSeverity severity)
@@ -250,6 +263,8 @@ namespace Game.Tests.Persistent.ApplicationUi
                 throw new NotSupportedException();
             }
 
+            public Action CaptureOldest() => _tasks.Find(candidate => candidate.IsActive).Callback;
+
             public void TriggerOldest()
             {
                 ScheduledTask task =
@@ -264,6 +279,7 @@ namespace Game.Tests.Persistent.ApplicationUi
             private Action _action;
 
             public bool IsActive => _action != null;
+            public Action Callback => _action;
 
             public ScheduledTask(Action action)
             {

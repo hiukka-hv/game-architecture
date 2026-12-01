@@ -122,7 +122,7 @@ then reconciles existing purchases. A purchase-fetch failure produces a
 remain purchasable when the store still reports available products and can
 retry initialization or pending reconciliation later. All Unity Purchasing
 calls are marshalled through `IMainThreadDispatcher`; initialization, restore,
-and confirmation callbacks are bounded by the Configuration timeouts.
+and confirmation waits are bounded by the Configuration timeouts. Native fetch callbacks have no request identity; an unresolved fetch remains owned after a caller timeout, and a retry first drains that owner rather than replacing it. If the SDK never completes the callback, recovery requires a fresh store session. Confirmation dispatch is owned by its waiter, not the initiating caller; a timeout or caller cancellation does not redispatch an ambiguous native confirmation. A correlated late callback can settle the owner. Shutdown settles waiters before detaching handlers. The Manager exposes the optional purchase wait timeout separately from store timeouts. Editor verification owns disposal of its wrapped verifier.
 
 Concurrent initialization callers share one service-owned initialization. Caller
 cancellation stops only that caller's wait. Disposal closes initialization
@@ -171,7 +171,22 @@ observers. Ownership remains registered through result commitment and synchronou
 observer notifications; registry removal and completion task settlement occur
 together under the state lock. External dependencies and observers execute
 outside that lock. Observers must not synchronously wait for their own worker.
-This is per-attempt coordination, not a durable transaction or replay ledger.
+The service records successful terminal identities for the current lifetime, without
+retaining receipt or JWS. A conflicting terminal token is rejected. Equivalent
+redundant non-restored orders without confirmation are ignored; explicit restore
+and pending replays may reconcile through the idempotent processor. Equivalent
+callbacks arriving during terminal notification do not readmit the settling
+worker. The adapter checks both pending and confirmed identities before changing
+native ownership. Session state is released on disposal; it is not a durable
+transaction or replay ledger.
+
+When fulfillment returns Fulfilled but native confirmation fails, the service
+retains the pending order and records that confirmation alone remains outstanding.
+A retry of that pending attempt does not invoke the fulfillment processor again.
+Only successful confirmation commits a terminal pending purchase. Deferred and
+Rejected fulfillment decisions remain retryable. This optimization is scoped to
+the service lifetime and does not remove the application's persistent idempotency
+obligation. Verification observes cancellation again before entering fulfillment.
 
 An existing pending token is not proof of transaction identity. Compatible
 order snapshots share the same non-empty transaction ID, order ID, platform,
@@ -192,10 +207,18 @@ Pending, fetched, confirmation and failure callbacks that conflict with the
 owned native identity are not allowed to replace it or release its confirmation
 waiter. A live pending mapping takes precedence over the adapter's historical
 confirmed-token cache. An unproven callback may therefore leave a waiter pending
-until its configured timeout. Store identity fallback, terminal replay,
-provider-specific callback correlation and recovery of ambiguous orders require
-additional reconciliation policy; this guard does not establish durable
-deduplication or prevent all collisions after ownership is released.
+until its configured timeout. Native pending, restored, confirmation, failure
+and deferred callbacks resolve a canonical token only from a non-blank
+transaction ID, trimming surrounding whitespace and preserving ordinal identity.
+Apple original transaction IDs identify transaction relationships, not individual
+purchases. Receipt and JWS are verification evidence, not fallback order tokens.
+Missing identity in pending or restored callbacks is reported for reconciliation
+without publishing or confirming the order. Missing or malformed confirmation
+callbacks cannot settle unrelated waiters. A confirmation without an owned
+native pending mapping cannot seed the confirmed-token cache. Live failures
+without identity retain the unbound request compatibility policy below.
+Provider-specific recovery and durable entitlement deduplication
+remain separate responsibilities.
 A late fulfillment result cannot initiate confirmation if shutdown is detected
 at the confirmation boundary. A transaction already dispatched is not revoked.
 Non-cooperative operations can delay source release indefinitely. Application
@@ -317,11 +340,13 @@ matches the active product request. A new single-product token can complete an
 unbound candidate request. Known tokens are recorded even for non-interactive
 notifications so subsequent pending orders with the same token cannot claim a
 new request. These notifications still publish purchase results for presentation.
-Missing transaction identity retains legacy product matching for eligible
-callbacks; that fallback cannot distinguish every delayed or duplicate callback.
-Token changes between deferred and pending states also prevent reliable
-correlation. The adapter does not manufacture failure identity from a product-only
-hash or Apple original transaction ID. Receipt validation and entitlement
+Missing transaction identity retains legacy product matching only for an
+unbound eligible live request; it cannot complete a request already captured
+by an order. Historical or multi-product failures remain presentation-only.
+This fallback cannot distinguish every delayed or duplicate callback. A
+tokenless deferred callback cannot reserve a future transaction identity.
+The adapter does not manufacture transaction identity from product IDs, receipt,
+JWS or Apple original transaction ID. Receipt validation and entitlement
 idempotency remain separate responsibilities.
 
 Subscribe to `Changed` to update Shop availability and localized metadata.

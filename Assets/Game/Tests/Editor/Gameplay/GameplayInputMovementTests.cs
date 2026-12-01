@@ -110,6 +110,70 @@ namespace Game.Tests.Gameplay
                 Throws.TypeOf<ObjectDisposedException>());
         }
 
+        [TestCase(float.NaN, 0f)]
+        [TestCase(0f, float.PositiveInfinity)]
+        [TestCase(float.NegativeInfinity, 1f)]
+        public void InputReader_WhenValueIsNonFinite_ReturnsZero(float x, float y)
+        {
+            RecordingValueAction action = new RecordingValueAction("Move");
+            action.SetValue(new InputVector2(x, y));
+            _reader = new GameplayInputReader(new RecordingInputService(action), "Gameplay", "Move");
+            Assert.That(_reader.Movement, Is.EqualTo(Vector2.zero));
+            action.SetValue(new InputVector2(1f, 0f));
+            action.SetValue(new InputVector2(x, y));
+            Assert.That(_reader.Movement, Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void InputReader_WhenInitialValueThrows_RemovesSubscriptions()
+        {
+            RecordingValueAction action = new RecordingValueAction("Move") { ThrowOnRead = true };
+            Assert.Throws<InvalidOperationException>(() => new GameplayInputReader(new RecordingInputService(action), "Gameplay", "Move"));
+            Assert.That(action.SubscriberCount, Is.Zero);
+        }
+
+        [Test]
+        public void InputReader_WhenDisposedRepeatedly_RemovesSubscriptions()
+        {
+            RecordingValueAction action = new RecordingValueAction("Move");
+            _reader = new GameplayInputReader(new RecordingInputService(action), "Gameplay", "Move");
+            Assert.That(action.SubscriberCount, Is.EqualTo(2));
+            _reader.Dispose();
+            _reader.Dispose();
+            Assert.That(action.SubscriberCount, Is.Zero);
+        }
+
+        [Test]
+        public void Motor_WhenDisposedBeforeInitialization_RejectsInitialization()
+        {
+            _playerObject = new GameObject("Player", typeof(RectTransform), typeof(GameplayPlayerMotor));
+            _motor = _playerObject.GetComponent<GameplayPlayerMotor>();
+            _motor.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => _motor.Initialize(null, null, null, null, 1f));
+        }
+
+        [Test]
+        public void Motor_WhenValidationFails_DoesNotSubscribeAndCanInitialize()
+        {
+            RecordingValueAction action = new RecordingValueAction("Move");
+            _reader = new GameplayInputReader(new RecordingInputService(action), "Gameplay", "Move");
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            _boundsObject = new GameObject("Bounds", typeof(RectTransform));
+            _playerObject = new GameObject("Player", typeof(RectTransform), typeof(GameplayPlayerMotor));
+            RectTransform bounds = (RectTransform)_boundsObject.transform;
+            _motor = _playerObject.GetComponent<GameplayPlayerMotor>();
+            SetField(_motor, "body", _playerObject.transform);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _motor.Initialize(_reader, lifecycle, clock, bounds, 0f));
+            Assert.That(lifecycle.SubscriberCount, Is.Zero);
+            _motor.Initialize(_reader, lifecycle, clock, bounds, 1f);
+            Assert.That(lifecycle.SubscriberCount, Is.EqualTo(1));
+            _motor.Dispose();
+            _motor.Dispose();
+            Assert.That(lifecycle.SubscriberCount, Is.Zero);
+            Assert.Throws<ObjectDisposedException>(() => _motor.Initialize(_reader, lifecycle, clock, bounds, 1f));
+        }
+
         private static void SetField(
             object target,
             string fieldName,
@@ -232,7 +296,9 @@ namespace Game.Tests.Gameplay
             public string Id { get; }
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
-            public InputVector2 Value => _value;
+            public bool ThrowOnRead { get; set; }
+            public int SubscriberCount => (Canceled?.GetInvocationList().Length ?? 0) + (ValueChanged?.GetInvocationList().Length ?? 0);
+            public InputVector2 Value => ThrowOnRead ? throw new InvalidOperationException("value failed") : _value;
 
             public event Action Started
             {
@@ -273,6 +339,7 @@ namespace Game.Tests.Gameplay
             public bool IsQuitting => false;
 
             public event Action Updated;
+            public int SubscriberCount => Updated?.GetInvocationList().Length ?? 0;
             public event Action LateUpdated { add { } remove { } }
             public event Action FixedUpdated { add { } remove { } }
             public event Action<bool> FocusChanged { add { } remove { } }

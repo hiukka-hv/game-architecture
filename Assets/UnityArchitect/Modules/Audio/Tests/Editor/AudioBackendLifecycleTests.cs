@@ -543,6 +543,243 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             Assert.That(_lifecycle.SubscriberCount, Is.EqualTo(1));
         }
 
+        [TestCase(AudioChannel.Master)]
+        [TestCase(AudioChannel.Music)]
+        [TestCase(AudioChannel.Sfx)]
+        public void Settings_DefaultsAndBoundaryValues_ArePreserved(AudioChannel channel)
+        {
+            Assert.That(_audio.GetVolume(channel), Is.EqualTo(1f));
+            Assert.That(_audio.IsMuted(channel), Is.False);
+            _audio.SetVolume(channel, 0f);
+            Assert.That(_audio.GetVolume(channel), Is.Zero);
+            _audio.SetVolume(channel, 1f);
+            Assert.That(_audio.GetVolume(channel), Is.EqualTo(1f));
+            _audio.SetMuted(channel, true);
+            Assert.That(_audio.IsMuted(channel), Is.True);
+            _audio.SetMuted(channel, false);
+            Assert.That(_audio.IsMuted(channel), Is.False);
+        }
+
+        [TestCase(-0.1f)]
+        [TestCase(1.1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NegativeInfinity)]
+        public void Settings_InvalidBackendVolume_DoesNotChangeState(float volume)
+        {
+            IAudioBackend backend = _scope.GetRequiredService<IAudioBackend>();
+            ArgumentOutOfRangeException failure = Assert.Throws<ArgumentOutOfRangeException>(() => backend.SetVolume(AudioChannel.Master, volume));
+            Assert.That(failure.ParamName, Is.EqualTo("volume"));
+            Assert.That(backend.GetVolume(AudioChannel.Master), Is.EqualTo(1f));
+            Assert.That(_dispatcher.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void Settings_InvalidBackendChannel_PreservesValidationOrder()
+        {
+            IAudioBackend backend = _scope.GetRequiredService<IAudioBackend>();
+            AudioChannel invalid = (AudioChannel)(-1);
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => backend.SetVolume(invalid, float.NaN)).ParamName, Is.EqualTo("volume"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => backend.SetVolume(invalid, 1f)).ParamName, Is.EqualTo("channel"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => backend.GetVolume(invalid)).ParamName, Is.EqualTo("channel"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => backend.SetMuted(invalid, true)).ParamName, Is.EqualTo("channel"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => backend.IsMuted(invalid)).ParamName, Is.EqualTo("channel"));
+        }
+
+        [Test]
+        public async Task Settings_MainThread_AppliesMasterChannelAndMuteToActivePlayers()
+        {
+            await _audio.PlayMusicAsync(MusicKey, new MusicPlayOptions(0.8f));
+            Task playback = _audio.PlaySfxAsync(SfxKey, new SfxPlayOptions(0.6f));
+            AudioSource sfx = _hostObject.transform.GetChild(0).GetComponent<AudioSource>();
+            try
+            {
+                _audio.SetVolume(AudioChannel.Master, 0.5f);
+                _audio.SetVolume(AudioChannel.Music, 0.25f);
+                _audio.SetVolume(AudioChannel.Sfx, 0.5f);
+                Assert.That(_musicSource.volume, Is.EqualTo(0.1f).Within(0.0001f));
+                Assert.That(sfx.volume, Is.EqualTo(0.15f).Within(0.0001f));
+
+                _audio.SetMuted(AudioChannel.Music, true);
+                Assert.That(_musicSource.volume, Is.Zero);
+                Assert.That(sfx.volume, Is.EqualTo(0.15f).Within(0.0001f));
+                _audio.SetMuted(AudioChannel.Music, false);
+                _audio.SetMuted(AudioChannel.Sfx, true);
+                Assert.That(_musicSource.volume, Is.EqualTo(0.1f).Within(0.0001f));
+                Assert.That(sfx.volume, Is.Zero);
+                _audio.SetMuted(AudioChannel.Sfx, false);
+                _audio.SetMuted(AudioChannel.Master, true);
+                Assert.That(_musicSource.volume, Is.Zero);
+                Assert.That(sfx.volume, Is.Zero);
+                _audio.SetMuted(AudioChannel.Master, false);
+                Assert.That(_musicSource.volume, Is.EqualTo(0.1f).Within(0.0001f));
+                Assert.That(sfx.volume, Is.EqualTo(0.15f).Within(0.0001f));
+                Assert.That(_dispatcher.PendingCount, Is.Zero);
+            }
+            finally
+            {
+                sfx.Stop();
+                _lifecycle.RaiseUpdated();
+                await playback;
+            }
+        }
+
+        [Test]
+        public async Task Settings_WorkerUpdates_CommitStateBeforeMainThreadApplication()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            Assert.That(RunOnWorker(() =>
+            {
+                _audio.SetVolume(AudioChannel.Master, 0.5f);
+                _audio.SetVolume(AudioChannel.Music, 0.4f);
+                _audio.SetMuted(AudioChannel.Music, true);
+                Assert.That(_audio.GetVolume(AudioChannel.Master), Is.EqualTo(0.5f));
+                Assert.That(_audio.GetVolume(AudioChannel.Music), Is.EqualTo(0.4f));
+                Assert.That(_audio.IsMuted(AudioChannel.Music), Is.True);
+            }), Is.Null);
+
+            Assert.That(_musicSource.volume, Is.EqualTo(1f));
+            Assert.That(_dispatcher.PendingCount, Is.EqualTo(3));
+            _dispatcher.Drain();
+            Assert.That(_musicSource.volume, Is.Zero);
+            _audio.SetMuted(AudioChannel.Music, false);
+            Assert.That(_musicSource.volume, Is.EqualTo(0.2f).Within(0.0001f));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Settings_RejectedVolumeDispatch_CanRetrySameValue(bool retryOnWorker)
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            _dispatcher.RejectPosts = true;
+            Assert.That(RunOnWorker(() => _audio.SetVolume(AudioChannel.Master, 0.4f)), Is.InstanceOf<InvalidOperationException>());
+            Assert.That(_audio.GetVolume(AudioChannel.Master), Is.EqualTo(0.4f));
+            Assert.That(_musicSource.volume, Is.EqualTo(1f));
+            Assert.That(_dispatcher.PendingCount, Is.Zero);
+            _dispatcher.RejectPosts = false;
+            if (retryOnWorker)
+            {
+                Assert.That(RunOnWorker(() => _audio.SetVolume(AudioChannel.Master, 0.4f)), Is.Null);
+                Assert.That(_dispatcher.PendingCount, Is.EqualTo(1));
+                _dispatcher.Drain();
+            }
+            else
+            {
+                _audio.SetVolume(AudioChannel.Master, 0.4f);
+            }
+
+            Assert.That(_musicSource.volume, Is.EqualTo(0.4f).Within(0.0001f));
+            Assert.That(RunOnWorker(() => _audio.SetVolume(AudioChannel.Master, 0.4f)), Is.Null);
+            Assert.That(_dispatcher.PendingCount, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Settings_RejectedMuteDispatch_CanRetrySameValue(bool retryOnWorker)
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            _dispatcher.RejectPosts = true;
+            Assert.That(RunOnWorker(() => _audio.SetMuted(AudioChannel.Music, true)), Is.InstanceOf<InvalidOperationException>());
+            Assert.That(_audio.IsMuted(AudioChannel.Music), Is.True);
+            Assert.That(_musicSource.volume, Is.EqualTo(1f));
+            _dispatcher.RejectPosts = false;
+            if (retryOnWorker)
+            {
+                Assert.That(RunOnWorker(() => _audio.SetMuted(AudioChannel.Music, true)), Is.Null);
+                _dispatcher.Drain();
+            }
+            else
+            {
+                _audio.SetMuted(AudioChannel.Music, true);
+            }
+
+            Assert.That(_musicSource.volume, Is.Zero);
+            Assert.That(RunOnWorker(() => _audio.SetMuted(AudioChannel.Music, true)), Is.Null);
+            Assert.That(_dispatcher.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task Settings_QueuedCallbacks_DoNotOverwriteNewerMainThreadApplication()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            Assert.That(RunOnWorker(() =>
+            {
+                _audio.SetVolume(AudioChannel.Master, 0.2f);
+                _audio.SetVolume(AudioChannel.Master, 0.3f);
+            }), Is.Null);
+            _audio.SetVolume(AudioChannel.Master, 0.7f);
+            Assert.That(_musicSource.volume, Is.EqualTo(0.7f).Within(0.0001f));
+
+            // A sentinel verifies that redundant callbacks do not touch the source.
+            _musicSource.volume = 0.9f;
+            _dispatcher.Drain();
+            Assert.That(_musicSource.volume, Is.EqualTo(0.9f).Within(0.0001f));
+            _audio.SetVolume(AudioChannel.Master, 0.6f);
+            Assert.That(_musicSource.volume, Is.EqualTo(0.6f).Within(0.0001f));
+        }
+
+        [Test]
+        public async Task Settings_ConcurrentWorkers_RetainIndependentChannelChanges()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            Exception firstFailure = null;
+            Exception secondFailure = null;
+            Thread first = new Thread(() =>
+            {
+                try
+                {
+                    _audio.SetVolume(AudioChannel.Master, 0.5f);
+                    _audio.SetMuted(AudioChannel.Sfx, true);
+                }
+                catch (Exception exception)
+                {
+                    firstFailure = exception;
+                }
+            });
+            Thread second = new Thread(() =>
+            {
+                try
+                {
+                    _audio.SetVolume(AudioChannel.Music, 0.4f);
+                    _audio.SetVolume(AudioChannel.Sfx, 0.3f);
+                }
+                catch (Exception exception)
+                {
+                    secondFailure = exception;
+                }
+            });
+            first.Start();
+            second.Start();
+            first.Join();
+            second.Join();
+
+            Assert.That(firstFailure, Is.Null);
+            Assert.That(secondFailure, Is.Null);
+            Assert.That(_audio.GetVolume(AudioChannel.Master), Is.EqualTo(0.5f));
+            Assert.That(_audio.GetVolume(AudioChannel.Music), Is.EqualTo(0.4f));
+            Assert.That(_audio.GetVolume(AudioChannel.Sfx), Is.EqualTo(0.3f));
+            Assert.That(_audio.IsMuted(AudioChannel.Sfx), Is.True);
+            _dispatcher.Drain();
+            Assert.That(_musicSource.volume, Is.EqualTo(0.2f).Within(0.0001f));
+        }
+
+        [Test]
+        public async Task Settings_LateCallbackAfterShutdown_DoesNotApplyPendingVolume()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            Assert.That(RunOnWorker(() => _audio.SetVolume(AudioChannel.Master, 0.4f)), Is.Null);
+            Assert.That(DisposeFromWorker(), Is.Null);
+            Assert.That(_dispatcher.PendingCount, Is.EqualTo(2));
+            Assert.Throws<ObjectDisposedException>(() => _audio.GetVolume(AudioChannel.Master));
+            Assert.Throws<ObjectDisposedException>(() => _audio.IsMuted(AudioChannel.Master));
+            Assert.Throws<ObjectDisposedException>(() => _audio.SetVolume(AudioChannel.Master, 0.4f));
+            Assert.Throws<ObjectDisposedException>(() => _audio.SetMuted(AudioChannel.Master, true));
+            _dispatcher.Drain();
+            Assert.That(_musicSource.clip, Is.Null);
+            Assert.That(_musicSource.volume, Is.EqualTo(1f));
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+        }
+
         private ServiceCollection CreateAudioRegistrations(bool includeResources = true)
         {
             ServiceCollection services = new ServiceCollection();
@@ -593,14 +830,16 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             Assert.That(_resources.Handles[1].ReleaseCount, Is.EqualTo(1));
         }
 
-        private Exception DisposeFromWorker()
+        private Exception DisposeFromWorker() => RunOnWorker(_backend.Dispose);
+
+        private static Exception RunOnWorker(Action action)
         {
             Exception failure = null;
             Thread worker = new Thread(() =>
             {
                 try
                 {
-                    _backend.Dispose();
+                    action();
                 }
                 catch (Exception exception)
                 {

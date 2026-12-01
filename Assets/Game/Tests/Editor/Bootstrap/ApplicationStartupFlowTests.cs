@@ -218,14 +218,12 @@ namespace Game.Bootstrap.Tests
                 _ownedTestOperation = null;
             }
 
-            UnityApplicationBootstrap bootstrap =
-                FindLoadedBootstrap();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
 
             if (bootstrap != null &&
                 bootstrap.Application != null)
             {
-                Task shutdownTask =
-                    bootstrap.ShutdownAsync()
+                Task shutdownTask = bootstrap.ShutdownAsync()
                         .AsTask();
 
                 yield return WaitForTask(
@@ -244,18 +242,13 @@ namespace Game.Bootstrap.Tests
             yield return new EnterPlayMode();
             _useTestCloud = true;
             InstallStorageIsolation();
-            _maximumLoadedSplashSceneCount =
-                CountLoadedScenes(SplashSceneName);
+            _maximumLoadedSplashSceneCount = CountLoadedScenes(SplashSceneName);
 
-            UnityApplicationBootstrap bootstrap =
-                FindLoadedBootstrap();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
 
             if (bootstrap == null)
             {
-                AsyncOperation loadOperation =
-                    SceneManager.LoadSceneAsync(
-                        BootstrapSceneName,
-                        LoadSceneMode.Single);
+                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(BootstrapSceneName, LoadSceneMode.Single);
 
                 Assert.That(
                     loadOperation,
@@ -264,12 +257,10 @@ namespace Game.Bootstrap.Tests
 
                 yield return loadOperation;
 
-                bootstrap =
-                    FindRequiredLoadedBootstrap();
+                bootstrap = FindRequiredLoadedBootstrap();
             }
 
-            Task startupTask =
-                bootstrap.WaitForStartupAsync()
+            Task startupTask = bootstrap.WaitForStartupAsync()
                     .AsTask();
 
             yield return WaitForTask(
@@ -291,21 +282,13 @@ namespace Game.Bootstrap.Tests
                 Is.Not.Null,
                 "Bootstrap released the application before startup completed.");
 
-            ISceneService sceneService =
-                bootstrap.Application.Services
-                    .GetRequiredService<ISceneService>();
+            ISceneService sceneService = bootstrap.Application.Services.GetRequiredService<ISceneService>();
 
-            ITransitionService transitionService =
-                bootstrap.Application.Services
-                    .GetRequiredService<ITransitionService>();
+            ITransitionService transitionService = bootstrap.Application.Services.GetRequiredService<ITransitionService>();
 
-            IApplicationRouteNavigator routeNavigator =
-                bootstrap.Application.Services
-                    .GetRequiredService<IApplicationRouteNavigator>();
+            IApplicationRouteNavigator routeNavigator = bootstrap.Application.Services.GetRequiredService<IApplicationRouteNavigator>();
 
-            Assert.That(
-                SceneManager.GetActiveScene().name,
-                Is.EqualTo(MenuSceneName));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(MenuSceneName));
 
             Assert.That(routeNavigator.CurrentRoute, Is.Not.Null);
             Assert.That(routeNavigator.CurrentRoute.Id, Is.EqualTo("menu"));
@@ -325,8 +308,7 @@ namespace Game.Bootstrap.Tests
             Assert.That(edit.GetAwaiter().GetResult().Success, Is.True);
             GamePlayerProgressLoadFlow loadFlow = bootstrap.Application.Services
                 .GetRequiredService<ISharedServiceProvider>().GetRequiredService<GamePlayerProgressLoadFlow>();
-            Task reload = loadFlow.LoadSavedAsync(
-                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            Task reload = loadFlow.LoadSavedAsync(bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
             yield return WaitForTask(reload, "saved progress load and route rebuild");
             reload.GetAwaiter().GetResult();
             Assert.That(progress.Session, Is.Not.SameAs(oldProgress));
@@ -339,8 +321,7 @@ namespace Game.Bootstrap.Tests
             Assert.That(SceneManager.GetSceneByName(MenuSceneName).handle, Is.Not.EqualTo(oldMenuHandle));
             Assert.That(progress.CanEditData, Is.True);
 
-            ApplicationRoutingConfig routingConfig =
-                bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>();
+            ApplicationRoutingConfig routingConfig = bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>();
             ApplicationRoute gameplayRoute = null;
             foreach (ApplicationRoute route in routingConfig.GetRoutes())
             {
@@ -366,25 +347,13 @@ namespace Game.Bootstrap.Tests
             yield return VerifyCloudRestore(bootstrap, progress, routeNavigator, sceneService, gameplayRoute);
             yield return VerifyAccountCloudControls(bootstrap, progress);
 
-            Assert.That(
-                sceneService.IsLoaded(PersistentSceneId),
-                Is.True);
-            Assert.That(
-                sceneService.IsInitialized(PersistentSceneId),
-                Is.True);
-            Assert.That(
-                sceneService.IsLoaded(MenuSceneId),
-                Is.True);
-            Assert.That(
-                sceneService.IsInitialized(MenuSceneId),
-                Is.True);
+            Assert.That(sceneService.IsLoaded(PersistentSceneId), Is.True);
+            Assert.That(sceneService.IsInitialized(PersistentSceneId), Is.True);
+            Assert.That(sceneService.IsLoaded(MenuSceneId), Is.True);
+            Assert.That(sceneService.IsInitialized(MenuSceneId), Is.True);
 
-            Assert.That(
-                sceneService.IsLoaded(LoadingSceneId),
-                Is.False);
-            Assert.That(
-                sceneService.IsLoaded(SplashSceneId),
-                Is.False);
+            Assert.That(sceneService.IsLoaded(LoadingSceneId), Is.False);
+            Assert.That(sceneService.IsLoaded(SplashSceneId), Is.False);
             AssertSceneIsNotLoaded(BootstrapSceneName);
             AssertSceneIsNotLoaded(LoadingSceneName);
             AssertSceneIsNotLoaded(SplashSceneName);
@@ -399,8 +368,7 @@ namespace Game.Bootstrap.Tests
                 "The startup transition was still running after startup completed.");
 
             UnityRuntimeDebugHost diagnostics = bootstrap.GetComponent<UnityRuntimeDebugHost>();
-            Task shutdownTask =
-                bootstrap.ShutdownAsync()
+            Task shutdownTask = bootstrap.ShutdownAsync()
                     .AsTask();
 
             yield return WaitForTask(
@@ -410,9 +378,7 @@ namespace Game.Bootstrap.Tests
             shutdownTask.GetAwaiter()
                 .GetResult();
 
-            Assert.That(
-                bootstrap.Application,
-                Is.Null);
+            Assert.That(bootstrap.Application, Is.Null);
             if (diagnostics != null)
             {
                 Assert.That(diagnostics.enabled, Is.False,
@@ -449,9 +415,7 @@ namespace Game.Bootstrap.Tests
             UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
             if (bootstrap == null)
             {
-                AsyncOperation bootstrapLoad = SceneManager.LoadSceneAsync(
-                    BootstrapSceneName,
-                    LoadSceneMode.Single);
+                AsyncOperation bootstrapLoad = SceneManager.LoadSceneAsync(BootstrapSceneName, LoadSceneMode.Single);
                 Assert.That(bootstrapLoad, Is.Not.Null);
                 yield return bootstrapLoad;
                 bootstrap = FindRequiredLoadedBootstrap();
@@ -488,10 +452,7 @@ namespace Game.Bootstrap.Tests
                 }
                 else
                 {
-                    _pendingTestLoad = progressLoader.LoadAsync(
-                        definition,
-                        progress,
-                        cancellation.Token);
+                    _pendingTestLoad = progressLoader.LoadAsync(definition, progress, cancellation.Token);
                 }
 
                 yield return WaitForTask(_pendingTestLoad, "Addressables failure and cleanup");
@@ -622,8 +583,7 @@ namespace Game.Bootstrap.Tests
                         HasValue = true, Value = expectedSettings
                     });
                 }
-                sections.Add(payload == null ? section :
-                    new PlayerProgressSection(section.Id, section.SchemaVersion, payload));
+                sections.Add(payload == null ? section : new PlayerProgressSection(section.Id, section.SchemaVersion, payload));
             }
             PlayerProgressProfile profile = new PlayerProgressProfile(progress.Session.Profile.EnvironmentId,
                 "test/startup", "cloud-player", PlayerProgressProfileKind.Player);
@@ -658,8 +618,7 @@ namespace Game.Bootstrap.Tests
             Assert.That(settings.LanguageCode, Is.EqualTo(oldLanguage));
             Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
 
-            Task restore = cloud.ConfirmLoadAsync(
-                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            Task restore = cloud.ConfirmLoadAsync(bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
             yield return WaitForTask(restore, "cloud confirmation and real Init route rebuild");
             restore.GetAwaiter().GetResult();
             Assert.That(cloud.LastDiagnostic, Is.Null);
@@ -999,21 +958,16 @@ namespace Game.Bootstrap.Tests
             }
         }
 
-        private IEnumerator WaitForTask(
-            Task task,
-            string operationName)
+        private IEnumerator WaitForTask(Task task, string operationName)
         {
             Assert.That(task, Is.Not.Null);
 
-            float deadline =
-                Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            float deadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
 
             while (!task.IsCompleted &&
                    Time.realtimeSinceStartup < deadline)
             {
-                _maximumLoadedSplashSceneCount = Mathf.Max(
-                    _maximumLoadedSplashSceneCount,
-                    CountLoadedScenes(SplashSceneName));
+                _maximumLoadedSplashSceneCount = Mathf.Max(_maximumLoadedSplashSceneCount, CountLoadedScenes(SplashSceneName));
                 yield return null;
             }
 
@@ -1041,8 +995,7 @@ namespace Game.Bootstrap.Tests
         private static UnityApplicationBootstrap
             FindRequiredLoadedBootstrap()
         {
-            UnityApplicationBootstrap bootstrap =
-                FindLoadedBootstrap();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
 
             Assert.That(
                 bootstrap,
@@ -1054,9 +1007,7 @@ namespace Game.Bootstrap.Tests
 
         private static UnityApplicationBootstrap FindLoadedBootstrap()
         {
-            UnityApplicationBootstrap[] candidates =
-                Resources.FindObjectsOfTypeAll<
-                    UnityApplicationBootstrap>();
+            UnityApplicationBootstrap[] candidates = Resources.FindObjectsOfTypeAll< UnityApplicationBootstrap>();
 
             UnityApplicationBootstrap result = null;
 
@@ -1064,8 +1015,7 @@ namespace Game.Bootstrap.Tests
                  index < candidates.Length;
                  index++)
             {
-                UnityApplicationBootstrap candidate =
-                    candidates[index];
+                UnityApplicationBootstrap candidate = candidates[index];
 
                 if (candidate == null ||
                     !candidate.gameObject.scene.IsValid() ||
@@ -1085,11 +1035,9 @@ namespace Game.Bootstrap.Tests
             return result;
         }
 
-        private static void AssertSceneIsNotLoaded(
-            string sceneName)
+        private static void AssertSceneIsNotLoaded(string sceneName)
         {
-            Scene scene =
-                SceneManager.GetSceneByName(sceneName);
+            Scene scene = SceneManager.GetSceneByName(sceneName);
 
             Assert.That(
                 scene.IsValid() && scene.isLoaded,

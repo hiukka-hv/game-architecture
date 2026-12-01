@@ -228,9 +228,23 @@ namespace UnityArchitect.Systems.IAP
         private bool TryAcceptDiscoveredOrderLocked(IAPStoreOrder incoming)
         {
             bool processing = _processingOrders.ContainsKey(incoming.Token);
+            if (_terminalOrders.TryGetValue(incoming.Token, out IAPPurchaseOrder terminal))
+            {
+                if (!IAPOrderIdentity.Matches(terminal, incoming.Order))
+                {
+                    return false;
+                }
+
+                if (!_pendingOrders.ContainsKey(incoming.Token) &&
+                    (processing || (!incoming.Order.IsRestored && !incoming.Order.RequiresConfirmation)))
+                {
+                    // An equivalent terminal notification is not a new pending order.
+                    return true;
+                }
+            }
+
             if (!_pendingOrders.TryGetValue(incoming.Token, out IAPStoreOrder accepted))
             {
-                // A completed payload must not be replaced while its processing owner is settling.
                 if (processing)
                 {
                     return false;
@@ -327,8 +341,8 @@ namespace UnityArchitect.Systems.IAP
                 return null;
             }
 
-            // Product-only callbacks retain legacy behavior when the store provides no transaction identity.
-            return hasToken && _orderRequestOwners.ContainsValue(active) ? null : active;
+            // Only an unbound request can accept a failure without a captured transaction owner.
+            return _orderRequestOwners.ContainsValue(active) ? null : active;
         }
 
         private Task StartOrderProcessing(string token, CancellationToken cancellationToken)
@@ -390,43 +404,58 @@ namespace UnityArchitect.Systems.IAP
 
                 try
                 {
+                    bool awaitingConfirmation;
                     lock (_sync)
                     {
                         ThrowIfDisposedLocked();
+                        awaitingConfirmation = _awaitingConfirmation.Contains(storeOrder.Token);
                     }
 
                     lifetimeToken.ThrowIfCancellationRequested();
-                    IAPPurchaseProcessingResult result = await _processor.ProcessAsync(storeOrder.Order, lifetimeToken).ConfigureAwait(false);
-
-                    if (result == null)
+                    if (!awaitingConfirmation)
                     {
-                        throw new InvalidOperationException("IAP purchase processor returned no result.");
-                    }
+                        IAPPurchaseProcessingResult result = await _processor.ProcessAsync(storeOrder.Order, lifetimeToken).ConfigureAwait(false);
+                        if (result == null)
+                        {
+                            throw new InvalidOperationException("IAP purchase processor returned no result.");
+                        }
 
-                    message = result.Message;
-                    switch (result.Decision)
-                    {
-                        case IAPPurchaseProcessingDecision.Fulfilled:
-                            if (storeOrder.Order.RequiresConfirmation)
+                        message = result.Message;
+                        if (result.Decision == IAPPurchaseProcessingDecision.Fulfilled)
+                        {
+                            lock (_sync)
                             {
-                                lock (_sync)
+                                ThrowIfDisposedLocked();
+                                if (storeOrder.Order.RequiresConfirmation)
                                 {
-                                    ThrowIfDisposedLocked();
+                                    _awaitingConfirmation.Add(storeOrder.Token);
                                 }
-
-                                lifetimeToken.ThrowIfCancellationRequested();
-                                await _store.ConfirmAsync(storeOrder.Token, lifetimeToken).ConfigureAwait(false);
                             }
 
-                            status = IAPPurchaseStatus.Succeeded;
-                            fulfilled = true;
-                            break;
-                        case IAPPurchaseProcessingDecision.Rejected:
+                            awaitingConfirmation = storeOrder.Order.RequiresConfirmation;
+                            fulfilled = !awaitingConfirmation;
+                        }
+                        else if (result.Decision == IAPPurchaseProcessingDecision.Rejected)
+                        {
                             status = IAPPurchaseStatus.Failed;
-                            break;
-                        default:
-                            status = IAPPurchaseStatus.Deferred;
-                            break;
+                        }
+                    }
+
+                    if (awaitingConfirmation)
+                    {
+                        lock (_sync)
+                        {
+                            ThrowIfDisposedLocked();
+                        }
+
+                        lifetimeToken.ThrowIfCancellationRequested();
+                        await _store.ConfirmAsync(storeOrder.Token, lifetimeToken).ConfigureAwait(false);
+                        fulfilled = true;
+                    }
+
+                    if (fulfilled)
+                    {
+                        status = IAPPurchaseStatus.Succeeded;
                     }
                 }
                 catch (OperationCanceledException)
@@ -447,6 +476,8 @@ namespace UnityArchitect.Systems.IAP
 
                     if (fulfilled && !disposed)
                     {
+                        _terminalOrders[storeOrder.Token] = IAPOrderIdentity.Capture(storeOrder.Order);
+                        _awaitingConfirmation.Remove(storeOrder.Token);
                         _pendingOrders.Remove(storeOrder.Token);
                     }
                 }
@@ -551,6 +582,12 @@ namespace UnityArchitect.Systems.IAP
     internal static class IAPOrderIdentity
     {
         internal const string ConflictMessage = "IAP order identity conflicts or cannot be established; reconciliation is required.";
+
+        internal static IAPPurchaseOrder Capture(IAPPurchaseOrder order)
+        {
+            return new IAPPurchaseOrder(order.OrderId, order.TransactionId, order.ProductIds, order.Platform,
+                string.Empty, string.Empty, order.IsRestored, order.RequiresConfirmation);
+        }
 
         internal static bool Matches(IAPPurchaseOrder accepted, IAPPurchaseOrder incoming)
         {

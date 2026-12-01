@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -22,6 +23,7 @@ namespace Game.Persistent
         private int _registeredCount;
         private bool _isStopping;
         private bool _isStopped;
+        private Task _shutdownTask;
         private int _operationCount;
         private TaskCompletionSource<bool> _operationsDrained;
         private Reload _reload;
@@ -205,31 +207,88 @@ namespace Game.Persistent
             }
         }
 
-        public async UniTask ShutdownAsync(CancellationToken cancellationToken = default)
+        public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
+            if (_shutdownTask != null && !_shutdownTask.IsFaulted)
+            {
+                return _shutdownTask.AsUniTask();
+            }
+
             _isStopping = true;
-            await _lifecycleGate.WaitAsync();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _shutdownTask = completion.Task;
+            _ = CompleteShutdownAsync(completion);
+            return completion.Task.AsUniTask();
+        }
+
+        private async Task CompleteShutdownAsync(TaskCompletionSource<bool> completion)
+        {
             try
             {
-                await UnregisterAsync();
-                if (_operationCount != 0)
+                await _lifecycleGate.WaitAsync();
+                try
                 {
-                    await _operationsDrained.Task;
+                    List<Exception> failures = new List<Exception>();
+                    while (_registeredCount > 0)
+                    {
+                        IDebugDataEditor editor = _registered[--_registeredCount];
+                        try
+                        {
+                            await _editors.UnregisterAsync(editor);
+                        }
+                        catch (Exception exception)
+                        {
+                            failures.Add(exception);
+                        }
+                    }
+                    _registered = null;
+
+                    if (_operationCount != 0)
+                    {
+                        await _operationsDrained.Task;
+                    }
+
+                    if (_reload?.TargetSession != null && !ReferenceEquals(_reload.TargetSession, _session))
+                    {
+                        try
+                        {
+                            await _reload.TargetSession.CloseAsync();
+                        }
+                        catch (Exception exception)
+                        {
+                            failures.Add(exception);
+                        }
+                    }
+
+                    if (_session != null)
+                    {
+                        try
+                        {
+                            await _session.CloseAsync();
+                        }
+                        catch (Exception exception)
+                        {
+                            failures.Add(exception);
+                        }
+                    }
+
+                    if (failures.Count != 0)
+                    {
+                        throw new AggregateException("Player progress shutdown failed.", failures);
+                    }
+
+                    _isStopped = true;
+                    Changed = null;
                 }
-                if (_reload?.TargetSession != null && !ReferenceEquals(_reload.TargetSession, _session))
+                finally
                 {
-                    await _reload.TargetSession.CloseAsync();
+                    _lifecycleGate.Release();
                 }
-                if (_session != null)
-                {
-                    await _session.CloseAsync();
-                }
-                _isStopped = true;
-                Changed = null;
+                completion.TrySetResult(true);
             }
-            finally
+            catch (Exception exception)
             {
-                _lifecycleGate.Release();
+                completion.TrySetException(exception);
             }
         }
 
@@ -562,10 +621,13 @@ namespace Game.Persistent
                 {
                     await reload.TargetSession.CloseAsync();
                 }
-                _reload = null;
                 if (!_isStopping)
                 {
                     RegisterEditors(_session);
+                }
+                _reload = null;
+                if (!_isStopping)
+                {
                     NotifyChanged();
                 }
             }

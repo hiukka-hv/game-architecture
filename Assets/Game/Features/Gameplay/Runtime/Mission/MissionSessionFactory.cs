@@ -111,6 +111,11 @@ namespace Game.Gameplay
 
             lock (_activeGate)
             {
+                if (session.IsStopped)
+                {
+                    throw new InvalidOperationException("A stopped mission session cannot become active.");
+                }
+
                 if (_activeSession != null &&
                     !ReferenceEquals(_activeSession, session))
                 {
@@ -133,38 +138,37 @@ namespace Game.Gameplay
             }
         }
 
-        internal bool TrySetPaused(bool isPaused)
+        internal bool TryGetActiveSession(out MissionSession session)
         {
             lock (_activeGate)
             {
-                if (_activeSession == null)
-                {
-                    return false;
-                }
-
-                if (_activeSession.IsStopped)
+                if (_activeSession == null || _activeSession.IsStopped)
                 {
                     _activeSession = null;
+                    session = null;
                     return false;
                 }
 
-                return _activeSession.TrySetPaused(isPaused);
+                session = _activeSession;
+                return true;
             }
+        }
+
+        internal bool TrySetPaused(bool isPaused)
+        {
+            return TryGetActiveSession(out MissionSession session) && session.TrySetPaused(isPaused);
         }
 
         internal bool TryGetSnapshot(out MissionSnapshot snapshot)
         {
-            lock (_activeGate)
+            if (!TryGetActiveSession(out MissionSession session))
             {
-                if (_activeSession == null)
-                {
-                    snapshot = default;
-                    return false;
-                }
-
-                snapshot = _activeSession.CurrentSnapshot;
-                return true;
+                snapshot = default;
+                return false;
             }
+
+            snapshot = session.CurrentSnapshot;
+            return true;
         }
 
         private static Vector2[] BuildSpawnPositions(

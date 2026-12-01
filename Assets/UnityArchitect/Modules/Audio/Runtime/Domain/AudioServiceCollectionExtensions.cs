@@ -5,8 +5,7 @@ namespace UnityArchitect.Systems.Audio
 {
     public static class AudioServiceCollectionExtensions
     {
-        public static ServiceCollection AddAudioServices(
-            this ServiceCollection services)
+        public static ServiceCollection AddAudioServices(this ServiceCollection services)
         {
             if (services == null)
             {

@@ -175,6 +175,39 @@ namespace Game.Tests.Persistent.ApplicationUi
             await coordinator.ShutdownAsync().AsTask();
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task GraceCallback_WhenCanceled_DoesNotShowStaleToast(bool shutdown)
+        {
+            ConnectivityPresentationConfig config = CreateConfig(ConnectivityAccessPolicy.AccessMode.OnlinePreferred);
+            RecordingNotifications notifications = new RecordingNotifications();
+            RecordingScheduler scheduler = new RecordingScheduler();
+            MutableGate gate = new MutableGate(new ConnectivitySnapshot(ConnectivityState.Online, NetworkConnectionType.LocalAreaNetwork));
+            ConnectivityPresentationCoordinator coordinator = new ConnectivityPresentationCoordinator(notifications, gate, scheduler, config);
+            await coordinator.InitializeAsync().AsTask();
+            try
+            {
+                gate.Set(new ConnectivitySnapshot(ConnectivityState.ServiceUnavailable, NetworkConnectionType.LocalAreaNetwork, 503));
+                Action stale = scheduler.CaptureOldest();
+                if (shutdown)
+                {
+                    await coordinator.ShutdownAsync().AsTask();
+                }
+                else
+                {
+                    gate.Set(new ConnectivitySnapshot(ConnectivityState.Online, NetworkConnectionType.LocalAreaNetwork));
+                }
+
+                stale();
+                Assert.That(notifications.Shown, Is.Empty);
+                Assert.That(scheduler.ActiveCount, Is.Zero);
+            }
+            finally
+            {
+                await coordinator.ShutdownAsync().AsTask();
+            }
+        }
+
         private ConnectivityPresentationConfig CreateConfig(
             ConnectivityAccessPolicy.AccessMode accessMode)
         {
@@ -313,6 +346,8 @@ namespace Game.Tests.Persistent.ApplicationUi
                 throw new NotSupportedException();
             }
 
+            public Action CaptureOldest() => _tasks.Find(task => task.IsActive).Callback;
+
             public void TriggerOldest()
             {
                 _tasks.Find(task => task.IsActive)?.Trigger();
@@ -322,6 +357,7 @@ namespace Game.Tests.Persistent.ApplicationUi
             {
                 private Action _action;
                 public bool IsActive => _action != null;
+                public Action Callback => _action;
 
                 public ScheduledTask(Action action)
                 {

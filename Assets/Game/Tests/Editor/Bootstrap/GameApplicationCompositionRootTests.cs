@@ -56,9 +56,7 @@ namespace Game.Bootstrap.Tests
             _rootObject.AddComponent<MiddleFeatureInstaller>();
             _rootObject.AddComponent<FirstFeatureInstaller>();
 
-            root.Install(
-                new ApplicationBuilder(),
-                CreateContext());
+            root.Install(new ApplicationBuilder(), CreateContext());
 
             Assert.That(
                 RecordingFeatureInstaller.Calls,
@@ -74,20 +72,15 @@ namespace Game.Bootstrap.Tests
         [Test]
         public void BootstrapScene_WhenValidated_UsesOneRootAndStartupOwner()
         {
-            UnityScene scene =
-                EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
 
             try
             {
                 GameObject[] sceneRoots = scene.GetRootGameObjects();
-                List<UnityApplicationBootstrap> bootstraps =
-                    new List<UnityApplicationBootstrap>();
-                List<GameApplicationCompositionRoot> compositionRoots =
-                    new List<GameApplicationCompositionRoot>();
-                List<IUnityApplicationStartConsumer> startupOwners =
-                    new List<IUnityApplicationStartConsumer>();
-                List<LocalizationFeatureInstaller> localizationInstallers =
-                    new List<LocalizationFeatureInstaller>();
+                List<UnityApplicationBootstrap> bootstraps = new List<UnityApplicationBootstrap>();
+                List<GameApplicationCompositionRoot> compositionRoots = new List<GameApplicationCompositionRoot>();
+                List<IUnityApplicationStartConsumer> startupOwners = new List<IUnityApplicationStartConsumer>();
+                List<LocalizationFeatureInstaller> localizationInstallers = new List<LocalizationFeatureInstaller>();
 
                 Assert.That(sceneRoots, Has.Length.EqualTo(1));
                 Transform hierarchyRoot = sceneRoots[0].transform;
@@ -112,13 +105,8 @@ namespace Game.Bootstrap.Tests
                 Assert.That(gameFeatures, Is.Not.Null);
                 Assert.That(developmentFeatures, Is.Not.Null);
                 Assert.That(scenePresentation, Is.Not.Null);
-                Assert.That(
-                    gameFeatures.GetComponent<GameplayFeatureInstaller>(),
-                    Is.Not.Null);
-                Assert.That(
-                    applicationFeatures.GetComponent<
-                        ApplicationRoutingFeatureInstaller>(),
-                    Is.Not.Null);
+                Assert.That(gameFeatures.GetComponent<GameplayFeatureInstaller>(), Is.Not.Null);
+                Assert.That(applicationFeatures.GetComponent< ApplicationRoutingFeatureInstaller>(), Is.Not.Null);
                 Assert.That(
                     scenePresentation.Find("Main Camera"),
                     Is.Not.Null);
@@ -130,19 +118,11 @@ namespace Game.Bootstrap.Tests
                      index < sceneRoots.Length;
                      index++)
                 {
-                    bootstraps.AddRange(
-                        sceneRoots[index].GetComponentsInChildren<
-                            UnityApplicationBootstrap>(true));
-                    compositionRoots.AddRange(
-                        sceneRoots[index].GetComponentsInChildren<
-                            GameApplicationCompositionRoot>(true));
-                    localizationInstallers.AddRange(
-                        sceneRoots[index].GetComponentsInChildren<
-                            LocalizationFeatureInstaller>(true));
+                    bootstraps.AddRange(sceneRoots[index].GetComponentsInChildren< UnityApplicationBootstrap>(true));
+                    compositionRoots.AddRange(sceneRoots[index].GetComponentsInChildren< GameApplicationCompositionRoot>(true));
+                    localizationInstallers.AddRange(sceneRoots[index].GetComponentsInChildren< LocalizationFeatureInstaller>(true));
 
-                    MonoBehaviour[] behaviours =
-                        sceneRoots[index].GetComponentsInChildren<
-                            MonoBehaviour>(true);
+                    MonoBehaviour[] behaviours = sceneRoots[index].GetComponentsInChildren< MonoBehaviour>(true);
 
                     for (int behaviourIndex = 0;
                          behaviourIndex < behaviours.Length;
@@ -161,8 +141,7 @@ namespace Game.Bootstrap.Tests
                 Assert.That(startupOwners, Has.Count.EqualTo(1));
                 Assert.That(localizationInstallers, Has.Count.EqualTo(1));
                 Assert.That(startupOwners[0], Is.TypeOf<GameFlowRunner>());
-                SerializedObject localization =
-                    new SerializedObject(localizationInstallers[0]);
+                SerializedObject localization = new SerializedObject(localizationInstallers[0]);
                 Assert.That(
                     localization.FindProperty("localizationConfig")
                         .objectReferenceValue,
@@ -183,10 +162,7 @@ namespace Game.Bootstrap.Tests
             _rootObject.AddComponent<MiddleFeatureInstaller>();
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => root.Install(
-                        new ApplicationBuilder(),
-                        CreateContext()));
+                Assert.Throws<InvalidOperationException>(() => root.Install(new ApplicationBuilder(), CreateContext()));
 
             StringAssert.Contains("missing feature installer", exception.Message);
             Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
@@ -200,10 +176,7 @@ namespace Game.Bootstrap.Tests
             _rootObject.AddComponent<CycleSecondFeatureInstaller>();
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => root.Install(
-                        new ApplicationBuilder(),
-                        CreateContext()));
+                Assert.Throws<InvalidOperationException>(() => root.Install(new ApplicationBuilder(), CreateContext()));
 
             StringAssert.Contains("contains a cycle", exception.Message);
             Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
@@ -217,10 +190,7 @@ namespace Game.Bootstrap.Tests
             _rootObject.AddComponent<FirstFeatureInstaller>();
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => root.Install(
-                        new ApplicationBuilder(),
-                        CreateContext()));
+                Assert.Throws<InvalidOperationException>(() => root.Install(new ApplicationBuilder(), CreateContext()));
 
             StringAssert.Contains("more than one", exception.Message);
             Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
@@ -233,33 +203,26 @@ namespace Game.Bootstrap.Tests
             try
             {
                 GameObject sceneRoot = scene.GetRootGameObjects()[0];
-                GameApplicationCompositionRoot root =
-                    sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
-                UnityApplicationContext context =
-                    new UnityApplicationContext(sceneRoot, sceneRoot.transform, true);
+                GameApplicationCompositionRoot root = sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
+                UnityApplicationContext context = new UnityApplicationContext(sceneRoot, sceneRoot.transform, true);
                 ApplicationBuilder builder = new ApplicationBuilder();
                 builder.Services.AddSingleton(context);
                 root.Install(builder, context);
 
                 using (IApplication application = builder.Build())
                 {
-                    IReadOnlyList<IApplicationShutdownHandler> handlers =
-                        application.Services.GetServices<IApplicationShutdownHandler>();
-                    List<IApplicationShutdownHandler> shutdownOrder =
-                        new List<IApplicationShutdownHandler>();
+                    IReadOnlyList<IApplicationShutdownHandler> handlers = application.Services.GetServices<IApplicationShutdownHandler>();
+                    List<IApplicationShutdownHandler> shutdownOrder = new List<IApplicationShutdownHandler>();
                     for (int index = handlers.Count - 1; index >= 0; index--)
                     {
                         shutdownOrder.Add(handlers[index]);
                     }
 
-                    IApplicationShutdownHandler routing =
-                        application.Services.GetRequiredService<IApplicationRouteNavigator>()
+                    IApplicationShutdownHandler routing = application.Services.GetRequiredService<IApplicationRouteNavigator>()
                             as IApplicationShutdownHandler;
-                    IApplicationShutdownHandler scenes =
-                        application.Services.GetRequiredService<ISceneService>()
+                    IApplicationShutdownHandler scenes = application.Services.GetRequiredService<ISceneService>()
                             as IApplicationShutdownHandler;
-                    IApplicationShutdownHandler pool =
-                        application.Services.GetRequiredService<IUnityGameObjectPoolService>()
+                    IApplicationShutdownHandler pool = application.Services.GetRequiredService<IUnityGameObjectPoolService>()
                             as IApplicationShutdownHandler;
                     Assert.That(routing, Is.Not.Null);
                     Assert.That(scenes, Is.Not.Null);
@@ -272,9 +235,7 @@ namespace Game.Bootstrap.Tests
                     Assert.That(routeIndex, Is.GreaterThanOrEqualTo(0));
                     Assert.That(sceneIndex, Is.GreaterThan(routeIndex));
                     Assert.That(poolIndex, Is.GreaterThan(routeIndex));
-                    Assert.That(
-                        shutdownOrder.FindAll(handler => ReferenceEquals(handler, routing)),
-                        Has.Count.EqualTo(1));
+                    Assert.That(shutdownOrder.FindAll(handler => ReferenceEquals(handler, routing)), Has.Count.EqualTo(1));
                     await application.ShutdownAsync();
                     ((IDisposable)pool).Dispose();
                     Assert.That(poolRoot == null, Is.True,
@@ -307,28 +268,24 @@ namespace Game.Bootstrap.Tests
             try
             {
                 GameObject sceneRoot = scene.GetRootGameObjects()[0];
-                DebugFeatureInstaller installer =
-                    sceneRoot.GetComponentInChildren<DebugFeatureInstaller>(true);
+                DebugFeatureInstaller installer = sceneRoot.GetComponentInChildren<DebugFeatureInstaller>(true);
                 Assert.That(installer, Is.Not.Null);
                 using (SerializedObject serialized = new SerializedObject(installer))
                 {
                     SerializedProperty property = serialized.FindProperty("debugConfig");
                     Assert.That(property.objectReferenceValue, Is.Not.Null);
-                    config = UnityEngine.Object.Instantiate(
-                        (DiagnosticsUiConfig)property.objectReferenceValue);
+                    config = UnityEngine.Object.Instantiate((DiagnosticsUiConfig)property.objectReferenceValue);
                     property.objectReferenceValue = config;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
 
-                GameApplicationCompositionRoot root =
-                    sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
+                GameApplicationCompositionRoot root = sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
                 using (SerializedObject serialized = new SerializedObject(root))
                 {
                     SerializedProperty property = serialized.FindProperty("gameRuntimeConfig");
                     Assert.That(property.objectReferenceValue, Is.Not.Null,
                         "Bootstrap scene must reference a GameRuntimeConfig asset.");
-                    runtimeConfig = UnityEngine.Object.Instantiate(
-                        (GameRuntimeConfig)property.objectReferenceValue);
+                    runtimeConfig = UnityEngine.Object.Instantiate((GameRuntimeConfig)property.objectReferenceValue);
                     Assert.That(runtimeConfig.LogConfig,
                         Is.SameAs(((GameRuntimeConfig)property.objectReferenceValue).LogConfig),
                         "Cloning GameRuntimeConfig must preserve its LogConfig reference.");
@@ -339,8 +296,7 @@ namespace Game.Bootstrap.Tests
                     property.objectReferenceValue = runtimeConfig;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
-                UnityApplicationContext context =
-                    new UnityApplicationContext(sceneRoot, sceneRoot.transform, isValidation);
+                UnityApplicationContext context = new UnityApplicationContext(sceneRoot, sceneRoot.transform, isValidation);
                 ApplicationBuilder builder = new ApplicationBuilder();
                 builder.Services.AddSingleton(context);
                 root.Install(builder, context);
@@ -352,8 +308,7 @@ namespace Game.Bootstrap.Tests
 
                 using (IApplication application = builder.Build())
                 {
-                    GameRuntimeOptions options =
-                        application.Services.GetRequiredService<GameRuntimeOptions>();
+                    GameRuntimeOptions options = application.Services.GetRequiredService<GameRuntimeOptions>();
                     Assert.That(options.Mode, Is.EqualTo(mode));
                     Assert.That(options.IsDebugEnabled,
                         Is.EqualTo(mode == GameRuntimeMode.Sandbox && enableDebug));
@@ -372,8 +327,7 @@ namespace Game.Bootstrap.Tests
                         return;
                     }
 
-                    IReadOnlyList<IDebugPageProvider> providers =
-                        application.Services.GetServices<IDebugPageProvider>();
+                    IReadOnlyList<IDebugPageProvider> providers = application.Services.GetServices<IDebugPageProvider>();
                     HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
                     SaveDataDebugPageProvider dataPage = null;
                     LogsDebugPageProvider logsPage = null;
@@ -399,8 +353,7 @@ namespace Game.Bootstrap.Tests
                     Assert.That(ReadDebugField(host, "_logs"), Is.SameAs(logs));
                     Assert.That(ReadDebugField(host, "_logsPageId"), Is.EqualTo(logsPage.Id));
                     Assert.That(ReadDebugField(host, "_showErrors"), Is.Not.Null);
-                    IReadOnlyList<IApplicationShutdownHandler> handlers =
-                        application.Services.GetServices<IApplicationShutdownHandler>();
+                    IReadOnlyList<IApplicationShutdownHandler> handlers = application.Services.GetServices<IApplicationShutdownHandler>();
                     Assert.That(handlers[handlers.Count - 1], Is.SameAs(host),
                         "Diagnostics must stop before the services used by its pages.");
                     TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
@@ -461,14 +414,10 @@ namespace Game.Bootstrap.Tests
 
         [TestCase(false, 1024, 64)]
         [TestCase(true, 3, 1)]
-        public void CoreInfrastructure_WhenConfigured_AppliesApplicationBudgets(
-            bool configure,
-            int expectedCapacity,
-            int expectedCallbacks)
+        public void CoreInfrastructure_WhenConfigured_AppliesApplicationBudgets(bool configure, int expectedCapacity, int expectedCallbacks)
         {
             CreateRoot();
-            CoreInfrastructureFeatureInstaller installer =
-                _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
+            CoreInfrastructureFeatureInstaller installer = _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
             if (configure)
             {
                 using (SerializedObject serialized = new SerializedObject(installer))
@@ -485,8 +434,7 @@ namespace Game.Bootstrap.Tests
             installer.Install(builder, CreateContext());
             using (IApplication application = builder.Build())
             {
-                IMainThreadDispatcher dispatcher =
-                    application.Services.GetRequiredService<IMainThreadDispatcher>();
+                IMainThreadDispatcher dispatcher = application.Services.GetRequiredService<IMainThreadDispatcher>();
                 int dispatched = 0;
                 for (int index = 0; index < expectedCapacity; index++)
                 {
@@ -521,13 +469,10 @@ namespace Game.Bootstrap.Tests
         [TestCase("maximumMillisecondsPerUpdate", double.NaN)]
         [TestCase("maximumMillisecondsPerUpdate", double.PositiveInfinity)]
         [TestCase("maxCallbacksPerUpdate", 0d)]
-        public void CoreInfrastructure_WhenBudgetInvalid_RejectsBeforeRegistration(
-            string fieldName,
-            double value)
+        public void CoreInfrastructure_WhenBudgetInvalid_RejectsBeforeRegistration(string fieldName, double value)
         {
             CreateRoot();
-            CoreInfrastructureFeatureInstaller installer =
-                _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
+            CoreInfrastructureFeatureInstaller installer = _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
             using (SerializedObject serialized = new SerializedObject(installer))
             {
                 SerializedProperty property = serialized.FindProperty(fieldName);
@@ -544,8 +489,7 @@ namespace Game.Bootstrap.Tests
             }
 
             ApplicationBuilder builder = new ApplicationBuilder();
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => installer.Install(builder, CreateContext()));
+            Assert.Throws<ArgumentOutOfRangeException>(() => installer.Install(builder, CreateContext()));
 
             using (SerializedObject serialized = new SerializedObject(installer))
             {
@@ -567,8 +511,7 @@ namespace Game.Bootstrap.Tests
 
         private GameApplicationCompositionRoot CreateRoot()
         {
-            _rootObject = new GameObject(
-                nameof(GameApplicationCompositionRootTests));
+            _rootObject = new GameObject(nameof(GameApplicationCompositionRootTests));
 
             GameApplicationCompositionRoot root = _rootObject.AddComponent<
                 GameApplicationCompositionRoot>();
@@ -584,33 +527,24 @@ namespace Game.Bootstrap.Tests
 
         private UnityApplicationContext CreateContext()
         {
-            return new UnityApplicationContext(
-                _rootObject,
-                _rootObject.transform,
-                true);
+            return new UnityApplicationContext(_rootObject, _rootObject.transform, true);
         }
 
-        private abstract class RecordingFeatureInstaller :
-            GameFeatureInstaller
+        private abstract class RecordingFeatureInstaller : GameFeatureInstaller
         {
-            public static readonly List<string> Calls =
-                new List<string>();
+            public static readonly List<string> Calls = new List<string>();
 
-            protected override void InstallFeature(
-                ApplicationBuilder builder,
-                UnityApplicationContext context)
+            protected override void InstallFeature(ApplicationBuilder builder, UnityApplicationContext context)
             {
                 Calls.Add(GetType().Name);
             }
         }
 
-        private sealed class FirstFeatureInstaller :
-            RecordingFeatureInstaller
+        private sealed class FirstFeatureInstaller : RecordingFeatureInstaller
         {
         }
 
-        private sealed class MiddleFeatureInstaller :
-            RecordingFeatureInstaller
+        private sealed class MiddleFeatureInstaller : RecordingFeatureInstaller
         {
             private static readonly IReadOnlyList<Type>
                 InstallationDependencies =
@@ -619,12 +553,10 @@ namespace Game.Bootstrap.Tests
                         typeof(FirstFeatureInstaller)
                     };
 
-            public override IReadOnlyList<Type> InstallAfter =>
-                InstallationDependencies;
+            public override IReadOnlyList<Type> InstallAfter => InstallationDependencies;
         }
 
-        private sealed class FinalFeatureInstaller :
-            RecordingFeatureInstaller
+        private sealed class FinalFeatureInstaller : RecordingFeatureInstaller
         {
             private static readonly IReadOnlyList<Type>
                 InstallationDependencies =
@@ -633,12 +565,10 @@ namespace Game.Bootstrap.Tests
                         typeof(MiddleFeatureInstaller)
                     };
 
-            public override IReadOnlyList<Type> InstallAfter =>
-                InstallationDependencies;
+            public override IReadOnlyList<Type> InstallAfter => InstallationDependencies;
         }
 
-        private sealed class CycleFirstFeatureInstaller :
-            RecordingFeatureInstaller
+        private sealed class CycleFirstFeatureInstaller : RecordingFeatureInstaller
         {
             private static readonly IReadOnlyList<Type>
                 InstallationDependencies =
@@ -647,12 +577,10 @@ namespace Game.Bootstrap.Tests
                         typeof(CycleSecondFeatureInstaller)
                     };
 
-            public override IReadOnlyList<Type> InstallAfter =>
-                InstallationDependencies;
+            public override IReadOnlyList<Type> InstallAfter => InstallationDependencies;
         }
 
-        private sealed class CycleSecondFeatureInstaller :
-            RecordingFeatureInstaller
+        private sealed class CycleSecondFeatureInstaller : RecordingFeatureInstaller
         {
             private static readonly IReadOnlyList<Type>
                 InstallationDependencies =
@@ -661,8 +589,7 @@ namespace Game.Bootstrap.Tests
                         typeof(CycleFirstFeatureInstaller)
                     };
 
-            public override IReadOnlyList<Type> InstallAfter =>
-                InstallationDependencies;
+            public override IReadOnlyList<Type> InstallAfter => InstallationDependencies;
         }
     }
 }

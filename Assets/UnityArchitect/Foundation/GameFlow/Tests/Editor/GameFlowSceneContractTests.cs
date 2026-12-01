@@ -17,8 +17,7 @@ namespace UnityArchitect.GameFlow.Tests
     [Timeout(10000)]
     public sealed class GameFlowSceneContractTests
     {
-        private readonly List<UnityEngine.Object> _createdObjects =
-            new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
 
         [TearDown]
         public void TearDown()
@@ -27,8 +26,7 @@ namespace UnityArchitect.GameFlow.Tests
                  index >= 0;
                  index--)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _createdObjects[index]);
+                UnityEngine.Object.DestroyImmediate(_createdObjects[index]);
             }
 
             _createdObjects.Clear();
@@ -37,66 +35,25 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public void Extensions_WhenInputIsNull_RejectBeforeDelegation()
         {
-            RecordingSceneService sceneService =
-                new RecordingSceneService();
+            RecordingSceneService sceneService = new RecordingSceneService();
             GameScene scene = CreateScene("Menu");
 
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.IsLoaded(null, scene));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.IsLoaded(sceneService, null));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.IsInitialized(null, scene));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.IsInitialized(sceneService, null));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.LoadAsync(null, scene));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.LoadAsync(sceneService, null));
             Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.IsLoaded(null, scene));
+                () => GameSceneServiceExtensions.LoadAsync(null, scene, false, false, new ProgressProbe()));
             Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.IsLoaded(
-                    sceneService,
-                    null));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.IsInitialized(null, scene));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.IsInitialized(
-                    sceneService,
-                    null));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.LoadAsync(null, scene));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.LoadAsync(
-                    sceneService,
-                    null));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.LoadAsync(
-                    null,
-                    scene,
-                    false,
-                    false,
-                    new ProgressProbe()));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.LoadAsync(
-                    sceneService,
-                    null,
-                    false,
-                    false,
-                    new ProgressProbe()));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.PrepareAsync(
-                    null,
-                    scene,
-                    false));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.PrepareAsync(
-                    sceneService,
-                    null,
-                    false));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.UnloadAsync(null, scene));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.UnloadAsync(
-                    sceneService,
-                    null));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.SetAsActiveSceneAsync(
-                    null,
-                    scene));
-            Assert.Throws<ArgumentNullException>(
-                () => GameSceneServiceExtensions.SetAsActiveSceneAsync(
-                    sceneService,
-                    null));
+                () => GameSceneServiceExtensions.LoadAsync(sceneService, null, false, false, new ProgressProbe()));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.PrepareAsync(null, scene, false));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.PrepareAsync(sceneService, null, false));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.UnloadAsync(null, scene));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.UnloadAsync(sceneService, null));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.SetAsActiveSceneAsync(null, scene));
+            Assert.Throws<ArgumentNullException>(() => GameSceneServiceExtensions.SetAsActiveSceneAsync(sceneService, null));
 
             Assert.That(sceneService.Calls, Is.Empty);
         }
@@ -104,19 +61,12 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task LoadAsync_WhenOptionsAreProvided_BuildsExactRequest()
         {
-            RecordingSceneService sceneService =
-                new RecordingSceneService();
+            RecordingSceneService sceneService = new RecordingSceneService();
             GameScene scene = CreateScene("Gameplay");
             ProgressProbe progress = new ProgressProbe();
-            using (CancellationTokenSource source =
-                   new CancellationTokenSource())
+            using (CancellationTokenSource source = new CancellationTokenSource())
             {
-                await sceneService.LoadAsync(
-                    scene,
-                    false,
-                    true,
-                    progress,
-                    source.Token);
+                await sceneService.LoadAsync(scene, false, true, progress, source.Token);
 
                 Assert.That(
                     sceneService.Calls,
@@ -124,15 +74,9 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(
                     sceneService.LastLoadRequest.SceneId,
                     Is.EqualTo("Gameplay"));
-                Assert.That(
-                    sceneService.LastLoadRequest.ActivateOnLoad,
-                    Is.True);
-                Assert.That(
-                    sceneService.LastLoadRequest.SetActiveScene,
-                    Is.True);
-                Assert.That(
-                    sceneService.LastLoadRequest.Progress,
-                    Is.SameAs(progress));
+                Assert.That(sceneService.LastLoadRequest.ActivateOnLoad, Is.True);
+                Assert.That(sceneService.LastLoadRequest.SetActiveScene, Is.True);
+                Assert.That(sceneService.LastLoadRequest.Progress, Is.SameAs(progress));
                 Assert.That(sceneService.LastToken, Is.EqualTo(source.Token));
             }
         }
@@ -147,19 +91,13 @@ namespace UnityArchitect.GameFlow.Tests
                     Initialized = true
                 };
             GameScene scene = CreateScene("Menu");
-            using (CancellationTokenSource source =
-                   new CancellationTokenSource())
+            using (CancellationTokenSource source = new CancellationTokenSource())
             {
                 Assert.That(sceneService.IsLoaded(scene), Is.True);
                 Assert.That(sceneService.IsInitialized(scene), Is.True);
-                await sceneService.PrepareAsync(
-                    scene,
-                    true,
-                    source.Token);
+                await sceneService.PrepareAsync(scene, true, source.Token);
                 await sceneService.UnloadAsync(scene, source.Token);
-                await sceneService.SetAsActiveSceneAsync(
-                    scene,
-                    source.Token);
+                await sceneService.SetAsActiveSceneAsync(scene, source.Token);
 
                 Assert.That(
                     sceneService.Calls,
@@ -217,23 +155,20 @@ namespace UnityArchitect.GameFlow.Tests
                 {
                     LoadProgress = 0.4f
                 };
-            LoadSceneGameFlowStep step =
-                CreateAsset<LoadSceneGameFlowStep>();
+            LoadSceneGameFlowStep step = CreateAsset<LoadSceneGameFlowStep>();
             step.name = "LoadGameplay";
             SetField(step, "scene", CreateScene("Gameplay"));
             SetField(step, "activateOnLoad", false);
             SetField(step, "setAsActiveScene", true);
 
-            using (IApplication application =
-                   BuildApplication(sceneService, step))
+            using (IApplication application = BuildApplication(sceneService, step))
             {
                 IGameFlowProgress progress = application.Services
                     .GetRequiredService<IGameFlowProgress>();
                 GameFlowProgressSnapshot observed = null;
                 Action captureProgress = () =>
                 {
-                    GameFlowProgressSnapshot snapshot =
-                        progress.GetSnapshot();
+                    GameFlowProgressSnapshot snapshot = progress.GetSnapshot();
 
                     if (snapshot.CurrentMessage == "Loading Gameplay" &&
                         snapshot.Entries.Count == 1 &&
@@ -260,12 +195,8 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(
                     sceneService.Calls,
                     Is.EqualTo(new[] { "Load:Gameplay" }));
-                Assert.That(
-                    sceneService.LastLoadRequest.ActivateOnLoad,
-                    Is.True);
-                Assert.That(
-                    sceneService.LastLoadRequest.SetActiveScene,
-                    Is.True);
+                Assert.That(sceneService.LastLoadRequest.ActivateOnLoad, Is.True);
+                Assert.That(sceneService.LastLoadRequest.SetActiveScene, Is.True);
             }
         }
 
@@ -278,18 +209,15 @@ namespace UnityArchitect.GameFlow.Tests
                     Loaded = true
                 };
             GameScene scene = CreateScene("Gameplay");
-            PrepareSceneGameFlowStep prepare =
-                CreateAsset<PrepareSceneGameFlowStep>();
-            UnloadSceneGameFlowStep unload =
-                CreateAsset<UnloadSceneGameFlowStep>();
+            PrepareSceneGameFlowStep prepare = CreateAsset<PrepareSceneGameFlowStep>();
+            UnloadSceneGameFlowStep unload = CreateAsset<UnloadSceneGameFlowStep>();
             prepare.name = "PrepareGameplay";
             unload.name = "UnloadGameplay";
             SetField(prepare, "scene", scene);
             SetField(prepare, "setAsActiveScene", true);
             SetField(unload, "scene", scene);
 
-            using (IApplication application =
-                   BuildApplication(sceneService, prepare, unload))
+            using (IApplication application = BuildApplication(sceneService, prepare, unload))
             {
                 await application.Services
                     .GetRequiredService<IGameFlow>()
@@ -311,15 +239,12 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task UnloadStep_WhenSceneIsNotLoaded_SkipsUnload()
         {
-            RecordingSceneService sceneService =
-                new RecordingSceneService();
-            UnloadSceneGameFlowStep step =
-                CreateAsset<UnloadSceneGameFlowStep>();
+            RecordingSceneService sceneService = new RecordingSceneService();
+            UnloadSceneGameFlowStep step = CreateAsset<UnloadSceneGameFlowStep>();
             step.name = "UnloadMenu";
             SetField(step, "scene", CreateScene("Menu"));
 
-            using (IApplication application =
-                   BuildApplication(sceneService, step))
+            using (IApplication application = BuildApplication(sceneService, step))
             {
                 await application.Services
                     .GetRequiredService<IGameFlow>()
@@ -332,9 +257,7 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
-        private IApplication BuildApplication(
-            ISceneService sceneService,
-            params GameFlowStep[] steps)
+        private IApplication BuildApplication(ISceneService sceneService, params GameFlowStep[] steps)
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
@@ -344,8 +267,7 @@ namespace UnityArchitect.GameFlow.Tests
                 GameFlowExecutionMode.Sequential);
             SetField(phase, "steps", steps);
 
-            GameFlowPipelineConfig pipeline =
-                CreateAsset<GameFlowPipelineConfig>();
+            GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();
             SetField(pipeline, "phases", new[] { phase });
 
             ApplicationBuilder builder = new ApplicationBuilder();
@@ -355,8 +277,7 @@ namespace UnityArchitect.GameFlow.Tests
             return builder.Build();
         }
 
-        private GameScene CreateScene(
-            string id)
+        private GameScene CreateScene(string id)
         {
             GameScene scene = CreateAsset<GameScene>();
             SetField(scene, "id", id);
@@ -372,14 +293,9 @@ namespace UnityArchitect.GameFlow.Tests
             return asset;
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
-            FieldInfo field = target.GetType().GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(
                 field,
@@ -390,8 +306,7 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class ProgressProbe : IProgress<float>
         {
-            public void Report(
-                float value)
+            public void Report(float value)
             {
             }
         }
@@ -411,37 +326,31 @@ namespace UnityArchitect.GameFlow.Tests
 
             public CancellationToken LastToken { get; private set; }
 
-            public bool IsLoaded(
-                string sceneId)
+            public bool IsLoaded(string sceneId)
             {
                 Calls.Add($"IsLoaded:{sceneId}");
                 return Loaded;
             }
 
-            public bool IsContentActivated(
-                string sceneId)
+            public bool IsContentActivated(string sceneId)
             {
                 Calls.Add($"IsContentActivated:{sceneId}");
                 return false;
             }
 
-            public bool IsInitialized(
-                string sceneId)
+            public bool IsInitialized(string sceneId)
             {
                 Calls.Add($"IsInitialized:{sceneId}");
                 return Initialized;
             }
 
-            public bool IsEntered(
-                string sceneId)
+            public bool IsEntered(string sceneId)
             {
                 Calls.Add($"IsEntered:{sceneId}");
                 return false;
             }
 
-            public Task LoadAsync(
-                SceneRequest request,
-                CancellationToken cancellationToken = default)
+            public Task LoadAsync(SceneRequest request, CancellationToken cancellationToken = default)
             {
                 LastLoadRequest = request;
                 LastToken = cancellationToken;
@@ -455,37 +364,28 @@ namespace UnityArchitect.GameFlow.Tests
                 return Task.CompletedTask;
             }
 
-            public Task ActivateContentAsync(
-                string sceneId,
-                CancellationToken cancellationToken = default)
+            public Task ActivateContentAsync(string sceneId, CancellationToken cancellationToken = default)
             {
                 LastToken = cancellationToken;
                 Calls.Add($"Activate:{sceneId}");
                 return Task.CompletedTask;
             }
 
-            public Task SetAsActiveSceneAsync(
-                string sceneId,
-                CancellationToken cancellationToken = default)
+            public Task SetAsActiveSceneAsync(string sceneId, CancellationToken cancellationToken = default)
             {
                 LastToken = cancellationToken;
                 Calls.Add($"SetActive:{sceneId}");
                 return Task.CompletedTask;
             }
 
-            public Task PrepareAsync(
-                string sceneId,
-                bool setAsActiveScene,
-                CancellationToken cancellationToken = default)
+            public Task PrepareAsync(string sceneId, bool setAsActiveScene, CancellationToken cancellationToken = default)
             {
                 LastToken = cancellationToken;
                 Calls.Add($"Prepare:{sceneId}:{setAsActiveScene}");
                 return Task.CompletedTask;
             }
 
-            public Task UnloadAsync(
-                string sceneId,
-                CancellationToken cancellationToken = default)
+            public Task UnloadAsync(string sceneId, CancellationToken cancellationToken = default)
             {
                 LastToken = cancellationToken;
                 Calls.Add($"Unload:{sceneId}");

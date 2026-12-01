@@ -33,8 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _effectiveVolume = effectiveVolume
                 ?? throw new ArgumentNullException(nameof(effectiveVolume));
 
-            _sourcePool = new UnityAudioSourcePool(
-                host ?? throw new ArgumentNullException(nameof(host)));
+            _sourcePool = new UnityAudioSourcePool(host ?? throw new ArgumentNullException(nameof(host)));
             _playbacks = new List<SfxPlayback>();
         }
 
@@ -209,9 +208,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 });
         }
 
-        private Task<IResourceHandle<AudioClip>> TryBorrowResidentAsync(
-            string key,
-            CancellationToken cancellationToken)
+        private Task<IResourceHandle<AudioClip>> TryBorrowResidentAsync(string key, CancellationToken cancellationToken)
         {
             return _dispatcher.InvokeAsync<IResourceHandle<AudioClip>>(
                 () =>
@@ -343,14 +340,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             if (exceptions != null)
             {
-                throw new AggregateException(
-                    "Unity SFX cleanup failed.",
-                    exceptions);
+                throw new AggregateException("Unity SFX cleanup failed.", exceptions);
             }
         }
 
-        private void CleanupPlayback(
-            SfxPlayback playback)
+        private void CleanupPlayback(SfxPlayback playback)
         {
             int index = _playbacks.IndexOf(playback);
             if (index >= 0)
@@ -402,20 +396,15 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
 
             source.volume =
-                _effectiveVolume(
-                    AudioChannel.Sfx,
-                    playback.BaseVolume);
+                _effectiveVolume(AudioChannel.Sfx, playback.BaseVolume);
         }
 
-        private static void CancelPlayback(
-            object state)
+        private static void CancelPlayback(object state)
         {
             ((SfxPlayback)state).Cancel();
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {
@@ -425,14 +414,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
             exceptions.Add(exception);
         }
 
-        private static void ValidateKey(
-            string key)
+        private static void ValidateKey(string key)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
-                throw new ArgumentException(
-                    "Audio key cannot be null or whitespace.",
-                    nameof(key));
+                throw new ArgumentException("Audio key cannot be null or whitespace.", nameof(key));
             }
         }
 
@@ -440,8 +426,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnitySfxPlayer));
+                throw new ObjectDisposedException(nameof(UnitySfxPlayer));
             }
         }
 
@@ -457,16 +442,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             public float BaseVolume { get; }
 
-            public Task Completion =>
-                _completion.Task;
+            public Task Completion => _completion.Task;
 
             public bool IsCompleted => _completion.Task.IsCompleted;
             public bool IsCleanupCompleted => _cleanupCompleted;
 
-            public SfxPlayback(
-                AudioSource source,
-                IResourceHandle<AudioClip> handle,
-                float baseVolume)
+            public SfxPlayback(AudioSource source, IResourceHandle<AudioClip> handle, float baseVolume)
             {
                 Source = source
                     ?? throw new ArgumentNullException(nameof(source));
@@ -474,8 +455,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     ?? throw new ArgumentNullException(nameof(handle));
                 BaseVolume = baseVolume;
                 _completion =
-                    new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             }
 
             public void Complete()
@@ -490,17 +470,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             public void FailForDisposal()
             {
-                _completion.TrySetException(
-                    new ObjectDisposedException(
-                        nameof(UnitySfxPlayer)));
+                _completion.TrySetException(new ObjectDisposedException(nameof(UnitySfxPlayer)));
             }
 
-            public void Fail(
-                Exception exception)
+            public void Fail(Exception exception)
             {
-                _completion.TrySetException(
-                    exception ??
-                    throw new ArgumentNullException(nameof(exception)));
+                _completion.TrySetException(exception ?? throw new ArgumentNullException(nameof(exception)));
             }
 
             public void Release(UnityAudioSourcePool sourcePool)

@@ -41,6 +41,7 @@ namespace UnityArchitect.Systems.IAP
                     "IAP purchase verifier returned no result.");
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             switch (verification.Decision)
             {
                 case IAPPurchaseVerificationDecision.Verified:

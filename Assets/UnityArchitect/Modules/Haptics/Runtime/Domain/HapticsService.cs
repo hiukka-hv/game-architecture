@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace UnityArchitect.Systems.Haptics
 {
@@ -7,17 +8,13 @@ namespace UnityArchitect.Systems.Haptics
         private readonly IHapticsProvider _provider;
         private bool _enabled;
 
-        public bool IsEnabled => _enabled;
+        public bool IsEnabled => Volatile.Read(ref _enabled);
 
-        public HapticCapabilities Capabilities =>
-            _provider.Capabilities;
+        public HapticCapabilities Capabilities => _provider.Capabilities;
 
-        public HapticsService(
-            IHapticsProvider provider,
-            HapticsOptions options)
+        public HapticsService(IHapticsProvider provider, HapticsOptions options)
         {
-            _provider = provider
-                ?? throw new ArgumentNullException(nameof(provider));
+            _provider = provider ?? throw new ArgumentNullException(nameof(provider));
 
             if (options == null)
             {
@@ -29,14 +26,14 @@ namespace UnityArchitect.Systems.Haptics
 
         public void SetEnabled(bool enabled)
         {
-            _enabled = enabled;
+            Volatile.Write(ref _enabled, enabled);
         }
 
         public HapticPlayResult TryPlay(HapticPattern pattern)
         {
             ValidatePattern(pattern);
 
-            if (!_enabled)
+            if (!IsEnabled)
             {
                 return HapticPlayResult.Disabled;
             }
@@ -62,10 +59,7 @@ namespace UnityArchitect.Systems.Haptics
                 case HapticPattern.Error:
                     return;
                 default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(pattern),
-                        pattern,
-                        "Unsupported haptic pattern.");
+                    throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
             }
         }
     }

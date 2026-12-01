@@ -26,6 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         private AdvertisingGatewaySnapshot _current =
             AdvertisingGatewaySnapshot.Uninitialized();
         private bool _disposed;
+        private AdvertisingShowRequest _activeShow;
 
         public AdvertisingGatewaySnapshot Current
         {
@@ -65,8 +66,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                _definitions.Clear();
-                _placements.Clear();
+                if (_activeShow != null)
+                {
+                    throw new InvalidOperationException("Simulation cannot reinitialize while a fullscreen advertisement is active.");
+                }
 
                 if (placements == null || placements.Count == 0)
                 {
@@ -75,13 +78,18 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                         nameof(placements));
                 }
 
+                var validated = new Dictionary<string, AdvertisingPlacementDefinition>(StringComparer.Ordinal);
                 for (int index = 0; index < placements.Count; index++)
                 {
-                    AdvertisingPlacementDefinition placement =
-                        placements[index]
-                        ?? throw new ArgumentException(
-                            $"Simulation placement at index {index} is missing.",
-                            nameof(placements));
+                    AdvertisingPlacementDefinition placement = placements[index]
+                        ?? throw new ArgumentException($"Simulation placement at index {index} is missing.", nameof(placements));
+                    validated.Add(placement.Id, placement);
+                }
+
+                _definitions.Clear();
+                _placements.Clear();
+                foreach (AdvertisingPlacementDefinition placement in validated.Values)
+                {
                     _definitions.Add(placement.Id, placement);
                     _placements.Add(
                         placement.Id,
@@ -96,7 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
 
             _presentation?.Initialize(placements);
-            Changed?.Invoke(snapshot);
+            PublishSafely(Changed, snapshot);
             return Task.CompletedTask;
         }
 
@@ -111,6 +119,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             lock (_sync)
             {
                 placement = RequirePlacementLocked(placementId);
+                if (_activeShow != null && _activeShow.PlacementId == placement.Id)
+                {
+                    return Task.FromResult(new AdvertisingOperationResult(placement.Id, AdvertisingOperationStatus.Skipped));
+                }
+
                 bool visible = _placements[placement.Id].IsVisible;
                 _placements[placement.Id] = CreateSnapshot(
                     placement,
@@ -120,7 +133,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 snapshot = _current;
             }
 
-            Changed?.Invoke(snapshot);
+            PublishSafely(Changed, snapshot);
             return Task.FromResult(
                 new AdvertisingOperationResult(
                     placement.Id,
@@ -153,8 +166,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                         "Display placements cannot use fullscreen ShowAsync.");
                 }
 
-                if (_placements[placement.Id].Availability !=
-                    AdvertisingAvailability.Ready)
+                if (_activeShow != null || _placements[placement.Id].Availability != AdvertisingAvailability.Ready)
                 {
                     return new AdvertisingShowResult(
                         request.RequestId,
@@ -163,6 +175,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                         "Simulation placement is not ready.");
                 }
 
+                _activeShow = request;
                 _placements[placement.Id] = CreateSnapshot(
                     placement,
                     AdvertisingAvailability.Showing,
@@ -171,13 +184,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 snapshot = _current;
             }
 
-            Changed?.Invoke(snapshot);
+            PublishSafely(Changed, snapshot);
             NotifyImpression(placement);
 
             AdvertisingSimulationShowOutcome outcome;
 
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
+                lock (_sync)
+                {
+                    ThrowIfDisposedLocked();
+                }
+
                 outcome = _presentation == null
                     ? placement.GrantsReward
                         ? AdvertisingSimulationShowOutcome.RewardEarned
@@ -193,9 +212,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
                 lock (_sync)
                 {
-                    if (!_disposed &&
-                        _definitions.ContainsKey(placement.Id))
+                    if (!_disposed && ReferenceEquals(_activeShow, request))
                     {
+                        _activeShow = null;
                         _placements[placement.Id] = CreateSnapshot(
                             placement,
                             AdvertisingAvailability.Ready,
@@ -207,13 +226,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
                 if (snapshot != null)
                 {
-                    Changed?.Invoke(snapshot);
+                    PublishSafely(Changed, snapshot);
                 }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
             }
 
             if (outcome == AdvertisingSimulationShowOutcome.Failed)
             {
-                FailureReported?.Invoke(
+                PublishSafely(FailureReported, 
                     new AdvertisingFailure(
                         placement.Id,
                         ProviderKey,
@@ -302,7 +327,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 snapshot = _current;
             }
 
-            Changed?.Invoke(snapshot);
+            PublishSafely(Changed, snapshot);
 
             if (visible)
             {
@@ -355,7 +380,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 snapshot = _current;
             }
 
-            Changed?.Invoke(snapshot);
+            PublishSafely(Changed, snapshot);
             return new AdvertisingOperationResult(
                 placement.Id,
                 AdvertisingOperationStatus.Completed);
@@ -413,6 +438,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 }
 
                 _disposed = true;
+                _activeShow = null;
                 _definitions.Clear();
                 _placements.Clear();
                 _current = AdvertisingGatewaySnapshot.Uninitialized();
@@ -426,8 +452,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             if (_presentation != null)
             {
-                _presentation.Clicked -= HandleClicked;
-                _presentation.Dispose();
+                try
+                {
+                    _presentation.Clicked -= HandleClicked;
+                }
+                finally
+                {
+                    _presentation.Dispose();
+                }
             }
         }
 
@@ -485,14 +517,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         private void NotifyImpression(
             AdvertisingPlacementDefinition placement)
         {
-            ImpressionRecorded?.Invoke(
+            PublishSafely(ImpressionRecorded, 
                 new AdvertisingImpression(
                     placement.Id,
                     placement.FormatKey,
                     placement.Behavior,
                     ProviderKey,
                     "Simulation"));
-            RevenuePaid?.Invoke(
+            PublishSafely(RevenuePaid, 
                 new AdvertisingRevenue(
                     placement.Id,
                     placement.FormatKey,
@@ -517,13 +549,41 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 }
             }
 
-            ClickRecorded?.Invoke(
+            PublishSafely(ClickRecorded, 
                 new AdvertisingClick(
                     placement.Id,
                     placement.FormatKey,
                     placement.Behavior,
                     ProviderKey,
                     "Simulation"));
+        }
+
+        private void PublishSafely<T>(Action<T> handlers, T value)
+        {
+            if (handlers == null)
+            {
+                return;
+            }
+
+            foreach (Action<T> handler in handlers.GetInvocationList())
+            {
+                lock (_sync)
+                {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+                }
+
+                try
+                {
+                    handler(value);
+                }
+                catch
+                {
+                    // Simulation observers follow the same isolation contract as providers.
+                }
+            }
         }
 
         private void ThrowIfDisposedLocked()

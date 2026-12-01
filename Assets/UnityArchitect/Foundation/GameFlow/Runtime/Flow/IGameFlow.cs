@@ -85,10 +85,7 @@ namespace UnityArchitect.GameFlow
         public string PhaseName { get; }
         public string StepName { get; }
 
-        public GameFlowStepException(
-            string phaseName,
-            string stepName,
-            Exception innerException)
+        public GameFlowStepException(string phaseName, string stepName, Exception innerException)
             : base(BuildMessage(phaseName, stepName), RequireInnerException(innerException))
         {
             PhaseName = phaseName;
@@ -133,19 +130,12 @@ namespace UnityArchitect.GameFlow
         /// <summary>True when the attempt remained active at the grace boundary and required retained cleanup.</summary>
         public bool AttemptAbandoned { get; }
 
-        public GameFlowStepTimeoutException(
-            string stepName,
-            float timeoutSeconds,
-            Exception innerException)
+        public GameFlowStepTimeoutException(string stepName, float timeoutSeconds, Exception innerException)
             : this(stepName, timeoutSeconds, innerException, false)
         {
         }
 
-        public GameFlowStepTimeoutException(
-            string stepName,
-            float timeoutSeconds,
-            Exception innerException,
-            bool attemptAbandoned)
+        public GameFlowStepTimeoutException(string stepName, float timeoutSeconds, Exception innerException, bool attemptAbandoned)
             : base(BuildMessage(stepName, timeoutSeconds, attemptAbandoned), RequireInnerException(innerException))
         {
             StepName = stepName;

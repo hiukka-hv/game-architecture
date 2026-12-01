@@ -22,8 +22,9 @@ game's `HapticsServiceInstaller` uses the scene-service path and synchronizes
 settings policy without coupling the reusable package to Game settings.
 
 No scene is modified automatically. The default provider uses
-`Handheld.Vibrate`, reports only `Basic` capability on Android and iOS players,
-and reports `Unsupported` in the Editor and on other platforms. The assembly
+`Handheld.Vibrate`, reports `Basic` only on Android and iOS players whose
+`SystemInfo.supportsVibration` is true, and reports `Unsupported` in the
+Editor and on other platforms or devices without vibration. The assembly
 remains available on every platform so shared game code continues to compile.
 It deliberately does not pretend that `Light`, `Heavy`, or result patterns feel
 different on hardware. A native or SDK provider can implement
@@ -35,18 +36,72 @@ workflow. A custom Editor window would duplicate two clear fields. Runtime
 device testing belongs in a project test script or an existing Device debug
 page rather than a package-owned debug shell.
 
+## Configuration and domain ownership
+
+Registration validates and captures one immutable HapticsOptions snapshot.
+Later config edits do not change options in an existing scope. Concrete
+registrations and interface aliases resolve the same respective instances
+within one scope. Module dependencies cannot be modified by consumers.
+Duplicate registration follows the Core collection contract; discard a
+partially configured collection if registration fails.
+
+Enable reads and writes use volatile access. Pattern validation precedes
+the enable check; disabled requests do not query capabilities or call the
+provider. Enabled requests with no capability return Unsupported; otherwise
+the pattern and provider result are forwarded unchanged. A concurrent
+disable does not cancel a request that already passed the enable check.
+Device access and rate limiting remain provider-owned.
+
+Domain and composition regression tests are included for R09. They use
+a fake provider or resolve the Unity provider without playing vibration.
+The tests have not run.
+
+## Unity provider contract
+
+First provider resolution must occur on the Unity main thread. The device
+capability is probed once at construction and stored as a read-only snapshot;
+later capability reads do not access Unity device APIs. The provider validates
+patterns even when resolved directly. Unsupported requests precede the thread
+guard; supported off-thread requests return WrongThread without reading the
+clock or invoking the device. No request is queued.
+
+Cooldown is per provider instance and shared across all patterns. It uses
+realtimeSinceStartupAsDouble, accepts the exact interval boundary, and advances
+only after a successful vibration API call. A failed vibration call returns
+Failed without advancing cooldown. Played means the API call returned normally,
+not proof that the device physically vibrated. Native permission, operating
+system policy and hardware behavior still require mobile verification.
+Initialization failures propagate through DI rather than publishing a provider
+with an unverified capability.
+
+The internal constructor accepts capability, clock and vibration delegates
+for deterministic Editor tests. Production uses Unity APIs and introduces
+no per-request delegate allocation. Tests do not invoke native vibration.
+The provider tests have not run; Test Runner remains deferred to R09.
+
 ## Runtime behavior
 
 - `TryPlay` validates the pattern before observing or mutating state.
 - Disabled, unsupported, rate-limited, wrong-thread, and failed calls return an
   explicit result.
-- The configured minimum interval prevents stacked requests from producing
-  noisy continuous vibration.
-- The normal call path performs no managed allocation and has no `Update` or
-  polling work.
+- The configured minimum interval limits accepted vibration requests; the
+  operating system determines actual vibration duration.
+- The normal call path is designed to avoid per-request managed allocations
+  and has no `Update` or polling work. Allocation and frame-time behavior have
+  not been measured by profiling.
 - Unity device access is rejected off the main thread rather than queued, so a
   fire-and-forget request cannot allocate or outlive its caller unexpectedly.
 
 Compilation validates contracts and assembly direction only. Capability,
 platform permission behavior, vibration feel, and frame-time impact must be
 checked in a Development Build on representative Android and iOS devices.
+
+## Dependency and verification notes
+
+The Systems assembly references Core only and has no Unity engine dependency.
+The Unity adapter uses the Threading contracts and Unity threading composition.
+Keep the declared UniTask package requirement for compatible Threading installation.
+Validation at the service and provider entry points intentionally protects both
+contracts. No public API or serialized asset migration is needed. Editor regression
+cases are authored, not executed; compile, Test Runner, mobile device behavior and
+profiling remain separate verification gates.

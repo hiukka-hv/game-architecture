@@ -38,7 +38,10 @@ namespace UnityArchitect.Systems.Advertising
         private string _activeFullScreenPlacementId;
         private TaskCompletionSource<AdvertisingShowResult>
             _activeShowCompletion;
-        private Task _initializationTask;
+        private TaskCompletionSource<bool> _initializationOwner;
+        private readonly CancellationToken _lifetimeToken;
+        private int _activeWorkers;
+        private bool _cancellationFinished;
         private bool _displayRefreshRequested;
         private bool _displayRefreshRunning;
         private bool _disposed;
@@ -111,6 +114,7 @@ namespace UnityArchitect.Systems.Advertising
                 ?? throw new ArgumentNullException(nameof(presentationGuard));
             _clock = clock
                 ?? throw new ArgumentNullException(nameof(clock));
+            _lifetimeToken = _lifetime.Token;
             _placements = CopyPlacements(placements, out _placementById);
             _gatewaySnapshot = gateway.Current
                 ?? AdvertisingGatewaySnapshot.Uninitialized();
@@ -149,6 +153,8 @@ namespace UnityArchitect.Systems.Advertising
 
                 _disposed = true;
                 _state = AdvertisingServiceState.Disposed;
+                _initializationOwner?.TrySetCanceled();
+                _initializationOwner = null;
                 requestId = _activeFullScreenRequestId;
                 placementId = _activeFullScreenPlacementId;
                 showCompletion = _activeShowCompletion;
@@ -159,37 +165,87 @@ namespace UnityArchitect.Systems.Advertising
                 snapshot = CreateSnapshotLocked();
             }
 
-            _gateway.Changed -= HandleGatewayChanged;
-            _gateway.ImpressionRecorded -= HandleImpressionRecorded;
-            _gateway.ClickRecorded -= HandleClickRecorded;
-            _gateway.RevenuePaid -= HandleRevenuePaid;
-            _gateway.FailureReported -= HandleFailureReported;
-
+            var failures = new List<Exception>();
+            TryCleanup(() => _gateway.Changed -= HandleGatewayChanged, failures);
+            TryCleanup(() => _gateway.ImpressionRecorded -= HandleImpressionRecorded, failures);
+            TryCleanup(() => _gateway.ClickRecorded -= HandleClickRecorded, failures);
+            TryCleanup(() => _gateway.RevenuePaid -= HandleRevenuePaid, failures);
+            TryCleanup(() => _gateway.FailureReported -= HandleFailureReported, failures);
             if (_consent != null)
             {
-                _consent.Changed -= HandleConsentChanged;
+                TryCleanup(() => _consent.Changed -= HandleConsentChanged, failures);
             }
 
             if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
             {
-                source.Changed -= HandleAccessPolicyChanged;
+                TryCleanup(() => source.Changed -= HandleAccessPolicyChanged, failures);
             }
 
-            _lifetime.Cancel();
+            TryCleanup(_lifetime.Cancel, failures);
+            showCompletion?.TrySetResult(new AdvertisingShowResult(requestId, placementId,
+                AdvertisingShowStatus.Failed, "Advertising service was disposed."));
 
-            if (showCompletion != null)
+            bool release;
+            lock (_sync)
             {
-                showCompletion.TrySetResult(
-                    new AdvertisingShowResult(
-                        requestId,
-                        placementId,
-                        AdvertisingShowStatus.Failed,
-                        "Advertising service was disposed."));
+                _cancellationFinished = true;
+                release = _activeWorkers == 0;
             }
 
-            _lifetime.Dispose();
-            _accessPolicy.Dispose();
+            if (release)
+            {
+                TryCleanup(_lifetime.Dispose, failures);
+            }
+
+            TryCleanup(_accessPolicy.Dispose, failures);
             InvokeSafely(Changed, snapshot);
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Advertising service cleanup failed.", failures);
+            }
+        }
+
+        private static void TryCleanup(Action action, List<Exception> failures)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+        }
+
+        private void BeginWorkerLocked()
+        {
+            ThrowIfDisposed();
+            _activeWorkers++;
+        }
+
+        private void EndWorker()
+        {
+            bool release;
+            lock (_sync)
+            {
+                _activeWorkers--;
+                release = _activeWorkers == 0 && _cancellationFinished;
+            }
+
+            if (release)
+            {
+                _lifetime.Dispose();
+            }
+        }
+
+        private CancellationTokenSource LinkOperation(CancellationToken cancellationToken)
+        {
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetimeToken);
+            }
         }
 
         public bool TryGetProviderExtension<T>(
@@ -449,7 +505,7 @@ namespace UnityArchitect.Systems.Advertising
 
         private bool CanRequestAdsLocked()
         {
-            return ConsentAllowsAdvertisingLocked() &&
+            return !_disposed && ConsentAllowsAdvertisingLocked() &&
                    _gatewaySnapshot.CanRequestAds;
         }
 
@@ -525,7 +581,30 @@ namespace UnityArchitect.Systems.Advertising
                 }
             }
 
-            InvokeSafely(handlers, value);
+            if (handlers == null)
+            {
+                return;
+            }
+
+            foreach (Action<T> handler in handlers.GetInvocationList())
+            {
+                lock (_sync)
+                {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+                }
+
+                try
+                {
+                    handler(value);
+                }
+                catch
+                {
+                    // Observers cannot interrupt owned operations.
+                }
+            }
         }
 
         private static void InvokeSafely<T>(Action<T> handlers, T value)

@@ -314,6 +314,116 @@ namespace Game.Tests.Gameplay
             Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task StopAsync_WhenPreloadIsPending_WaitsAndPreventsSpawn(bool cancelCaller)
+        {
+            CreateConfig(3, 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects) { PreloadGate = new TaskCompletionSource<bool>() };
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(_config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input, new[] { new Vector2(500f, 500f) });
+            using (CancellationTokenSource caller = new CancellationTokenSource())
+            {
+                Task startup = _session.StartAsync(caller.Token);
+                Task stop = _session.StopAsync();
+                try
+                {
+                    Assert.That(stop.IsCompleted, Is.False);
+                    Assert.That(_session.IsStopped, Is.True);
+                    Assert.That(_session.TrySetPaused(true), Is.False);
+                    Assert.That(_session.StopAsync(), Is.SameAs(stop));
+                    if (cancelCaller)
+                    {
+                        caller.Cancel();
+                    }
+                }
+                finally
+                {
+                    pool.PreloadGate.TrySetResult(true);
+                    try { await startup; }
+                    catch (OperationCanceledException) when (cancelCaller) { }
+                    catch (ObjectDisposedException) when (!cancelCaller) { }
+                    await stop;
+                }
+                Assert.That(startup.IsCompletedSuccessfully, Is.False);
+                Assert.That(pool.ActiveCount, Is.Zero);
+                Assert.That(pool.ReturnAttempts, Is.Zero);
+            }
+        }
+
+        [Test]
+        public async Task StopAsync_WhenReturnReenters_SharesPublishedCompletion()
+        {
+            CreateConfig(3, 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects);
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(_config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input, new[] { new Vector2(500f, 500f) });
+            await _session.StartAsync();
+            Task nested = null;
+            pool.OnReturn = () => nested = _session.StopAsync();
+            Task stop = _session.StopAsync();
+            await stop;
+            Assert.That(nested, Is.SameAs(stop));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task StopAsync_WhenStartupSnapshotRequestsStop_DoesNotRetainOrbs()
+        {
+            CreateConfig(3, 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects);
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(_config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input, new[] { new Vector2(500f, 500f) });
+            Task stop = null;
+            using (_channel.Subscribe(_ => stop = _session.StopAsync()))
+            {
+                await AsyncAssert.ThrowsAsync<ObjectDisposedException>(() => _session.StartAsync());
+                Assert.That(stop, Is.Not.Null);
+                await stop;
+                Assert.That(pool.ActiveCount, Is.Zero);
+                Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public async Task Factory_WhenSessionStops_RejectsStaleSnapshotAndActivation()
+        {
+            CreateConfig(3, 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects);
+            RecordingScheduler scheduler = new RecordingScheduler();
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            MissionSessionFactory factory = new MissionSessionFactory(_config, _channel, pool, lifecycle, scheduler, clock, new RecordingDispatcher());
+            _session = await factory.CreateAsync(context, player, _input);
+            await _session.StartAsync();
+            factory.SetActive(_session);
+            Assert.That(factory.TryGetActiveSession(out MissionSession owner), Is.True);
+            Assert.That(owner, Is.SameAs(_session));
+            Assert.That(factory.TryGetSnapshot(out _), Is.True);
+            await _session.StopAsync();
+            Assert.That(factory.TryGetSnapshot(out _), Is.False);
+            Assert.That(factory.TrySetPaused(true), Is.False);
+            Assert.Throws<InvalidOperationException>(() => factory.SetActive(_session));
+        }
+
         private void CreateConfig(int targetEnergy, float durationSeconds)
         {
             _config = ScriptableObject.CreateInstance<MissionConfig>();
@@ -596,6 +706,8 @@ namespace Game.Tests.Gameplay
             public int FailReturnAttempt { get; set; }
             public int ReturnAttempts { get; private set; }
             public TaskCompletionSource<bool> ReturnGate { get; set; }
+            public TaskCompletionSource<bool> PreloadGate { get; set; }
+            public Action OnReturn { get; set; }
 
             public GameObject ActiveInstance
             {
@@ -615,13 +727,17 @@ namespace Game.Tests.Gameplay
                 _owners = owners;
             }
 
-            public Task PreloadAsync(
+            public async Task PreloadAsync(
                 string key,
                 int count,
                 int maximumRetained = 32,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (PreloadGate != null)
+                {
+                    await PreloadGate.Task;
+                }
                 while (InstanceCount < count)
                 {
                     GameObject orb = new GameObject(
@@ -644,7 +760,6 @@ namespace Game.Tests.Gameplay
                     _inactive.Enqueue(orb);
                 }
 
-                return Task.CompletedTask;
             }
 
             public Task<GameObject> RentAsync(
@@ -689,6 +804,7 @@ namespace Game.Tests.Gameplay
             private bool ReturnOwned(GameObject instance)
             {
                 ReturnAttempts++;
+                OnReturn?.Invoke();
                 if (!_active.Remove(instance))
                 {
                     return false;

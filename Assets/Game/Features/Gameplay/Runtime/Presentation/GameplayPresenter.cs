@@ -36,6 +36,8 @@ namespace Game.Gameplay
         private IDisposable _snapshotSubscription;
         private MissionSnapshot _latestSnapshot;
         private bool _hasSnapshot;
+        private bool _observing;
+        private int _activationVersion;
 
         internal GameplayPresenter(
             IGameplayView view,
@@ -105,6 +107,8 @@ namespace Game.Gameplay
 
         protected override void OnActivate()
         {
+            _observing = true;
+            _activationVersion++;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
             View.PauseRequested += OnPauseRequested;
             _returnAction.Performed += OnReturnToMenuRequested;
@@ -116,25 +120,39 @@ namespace Game.Gameplay
             if (_missionSessions.TryGetSnapshot(out MissionSnapshot snapshot))
             {
                 OnSnapshot(snapshot);
+                if (snapshot.IsCompleted)
+                {
+                    _notifications.ObserveSnapshot(snapshot);
+                }
             }
         }
 
         protected override void OnDeactivate()
         {
+            _observing = false;
+            _activationVersion++;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             View.PauseRequested -= OnPauseRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _snapshotSubscription?.Dispose();
             _snapshotSubscription = null;
-            _notifications.Deactivate();
-            ReleaseInputMap();
+            try
+            {
+                _notifications.Deactivate();
+            }
+            finally
+            {
+                ReleaseInputMap();
+            }
             View.SetReturnToMenuBusy(false);
             View.SetPauseBusy(false);
         }
 
         protected override void OnDispose()
         {
+            _observing = false;
+            _activationVersion++;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             View.PauseRequested -= OnPauseRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
@@ -153,11 +171,13 @@ namespace Game.Gameplay
 
         private async void OnPauseRequested()
         {
-            if (!_interactionGate.TryEnter(out IDisposable lease))
+            if (!_observing || !_interactionGate.TryEnter(out IDisposable lease))
             {
                 return;
             }
 
+            int version = _activationVersion;
+            CancellationToken token = _lifetimeSource.Token;
             using (lease)
             {
                 try
@@ -166,10 +186,10 @@ namespace Game.Gameplay
                     await _popupService.PresentAsync(
                         new UINavigationRequest(_pausePopupRoute),
                         UIPopupPresentationMode.Stack,
-                        _lifetimeSource.Token);
+                        token);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (token.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -180,7 +200,7 @@ namespace Game.Gameplay
                 }
                 finally
                 {
-                    if (!IsDisposed)
+                    if (_observing && version == _activationVersion && !IsDisposed)
                     {
                         View.SetPauseBusy(false);
                     }
@@ -190,6 +210,10 @@ namespace Game.Gameplay
 
         private void OnSnapshot(MissionSnapshot snapshot)
         {
+            if (!_observing)
+            {
+                return;
+            }
             _latestSnapshot = snapshot;
             _hasSnapshot = true;
             Render(snapshot);
@@ -197,7 +221,7 @@ namespace Game.Gameplay
 
         private void OnLocaleChanged(string locale)
         {
-            if (_hasSnapshot)
+            if (_observing && _hasSnapshot)
             {
                 Render(_latestSnapshot);
             }
@@ -218,11 +242,13 @@ namespace Game.Gameplay
 
         private async void OnReturnToMenuRequested()
         {
-            if (!_interactionGate.TryEnter(out IDisposable lease))
+            if (!_observing || !_interactionGate.TryEnter(out IDisposable lease))
             {
                 return;
             }
 
+            int version = _activationVersion;
+            CancellationToken token = _lifetimeSource.Token;
             using (lease)
             {
                 try
@@ -230,10 +256,10 @@ namespace Game.Gameplay
                     View.SetReturnToMenuBusy(true);
                     await _routeNavigator.NavigateAsync(
                         _returnRoute,
-                        _lifetimeSource.Token);
+                        token);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (token.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -245,7 +271,7 @@ namespace Game.Gameplay
                 }
                 finally
                 {
-                    if (!IsDisposed)
+                    if (_observing && version == _activationVersion && !IsDisposed)
                     {
                         View.SetReturnToMenuBusy(false);
                     }
@@ -255,8 +281,9 @@ namespace Game.Gameplay
 
         private void ReleaseInputMap()
         {
-            _inputMapHandle?.Dispose();
+            IInputMapHandle handle = _inputMapHandle;
             _inputMapHandle = null;
+            handle?.Dispose();
         }
     }
 }

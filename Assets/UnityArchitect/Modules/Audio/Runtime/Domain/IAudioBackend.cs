@@ -5,32 +5,18 @@ namespace UnityArchitect.Systems.Audio
 {
     public interface IAudioBackend
     {
-        Task PlayMusicAsync(
-            string key,
-            MusicPlayOptions options,
-            CancellationToken cancellationToken = default);
+        Task PlayMusicAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken = default);
 
-        Task StopMusicAsync(
-            float fadeDuration,
-            CancellationToken cancellationToken = default);
+        Task StopMusicAsync(float fadeDuration, CancellationToken cancellationToken = default);
 
-        Task PlaySfxAsync(
-            string key,
-            SfxPlayOptions options,
-            CancellationToken cancellationToken = default);
+        Task PlaySfxAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken = default);
 
-        float GetVolume(
-            AudioChannel channel);
+        float GetVolume(AudioChannel channel);
 
-        void SetVolume(
-            AudioChannel channel,
-            float volume);
+        void SetVolume(AudioChannel channel, float volume);
 
-        bool IsMuted(
-            AudioChannel channel);
+        bool IsMuted(AudioChannel channel);
 
-        void SetMuted(
-            AudioChannel channel,
-            bool muted);
+        void SetMuted(AudioChannel channel, bool muted);
     }
 }

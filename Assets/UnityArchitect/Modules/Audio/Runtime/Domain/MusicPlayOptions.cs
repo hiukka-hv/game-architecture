@@ -8,10 +8,7 @@ namespace UnityArchitect.Systems.Audio
         public float FadeDuration { get; }
         public bool Loop { get; }
 
-        public MusicPlayOptions(
-            float volume = 1f,
-            float fadeDuration = 0f,
-            bool loop = true)
+        public MusicPlayOptions(float volume = 1f, float fadeDuration = 0f, bool loop = true)
         {
             AudioOptionValidation.ValidateVolume(volume);
             AudioOptionValidation.ValidateFadeDuration(fadeDuration);
@@ -31,10 +28,7 @@ namespace UnityArchitect.Systems.Audio
                 volume < 0f ||
                 volume > 1f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(volume),
-                    volume,
-                    "Volume must be between 0 and 1.");
+                throw new ArgumentOutOfRangeException(nameof(volume), volume, "Volume must be between 0 and 1.");
             }
         }
 
@@ -44,10 +38,7 @@ namespace UnityArchitect.Systems.Audio
                 float.IsInfinity(fadeDuration) ||
                 fadeDuration < 0f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(fadeDuration),
-                    fadeDuration,
-                    "Fade duration cannot be negative.");
+                throw new ArgumentOutOfRangeException(nameof(fadeDuration), fadeDuration, "Fade duration cannot be negative.");
             }
         }
     }

@@ -192,6 +192,7 @@ namespace UnityArchitect.Systems.Advertising
 
             Exception[] failures = await Task.WhenAll(tasks)
                 .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             var refreshedSnapshots =
                 new AdvertisingGatewaySnapshot[_routes.Length];
 
@@ -207,6 +208,7 @@ namespace UnityArchitect.Systems.Advertising
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
 
                 for (int index = 0; index < _routes.Length; index++)
                 {
@@ -495,10 +497,18 @@ namespace UnityArchitect.Systems.Advertising
             AdvertisingFailure value)
         {
             if (value != null &&
-                (value.PlacementId.Length == 0 ||
+                ((value.PlacementId.Length == 0 && IsAlive()) ||
                  Owns(state, value.PlacementId)))
             {
                 InvokeSafely(FailureReported, value);
+            }
+        }
+
+        private bool IsAlive()
+        {
+            lock (_sync)
+            {
+                return !_disposed;
             }
         }
 
@@ -693,7 +703,10 @@ namespace UnityArchitect.Systems.Advertising
 
         private void NotifyChanged(AdvertisingGatewaySnapshot snapshot)
         {
-            InvokeSafely(Changed, snapshot);
+            if (IsAlive())
+            {
+                InvokeSafely(Changed, snapshot);
+            }
         }
 
         private static void InvokeSafely<T>(Action<T> handlers, T value)

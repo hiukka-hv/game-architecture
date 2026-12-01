@@ -30,20 +30,19 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private bool _masterMuted;
         private bool _musicMuted;
         private bool _sfxMuted;
+        private bool _volumeUpdatePending;
         private volatile bool _disposed;
         private bool _shutdownCancellationCompleted;
         private bool _cleanupQueued;
         private bool _cleanupStarted;
-        private readonly object _suspensionLock = new object();
+        private readonly object _stateLock = new object();
         private int _suspensionCount;
         private bool _ownsSuspensionPause;
         private bool _previousListenerPause;
 
         public bool IsSuspended => Volatile.Read(ref _suspensionCount) > 0;
 
-        public Task PreloadSfxAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task PreloadSfxAsync(string key, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             return PreloadSfxWithShutdownAsync(key, cancellationToken);
@@ -66,11 +65,10 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             if (!_dispatcher.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "Audio suspension must be acquired on the Unity main thread.");
+                throw new InvalidOperationException("Audio suspension must be acquired on the Unity main thread.");
             }
 
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 ThrowIfDisposed();
 
@@ -88,7 +86,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private void ReleaseSuspension()
         {
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 if (_disposed || _suspensionCount == 0)
                 {
@@ -113,7 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private void ResumeIfUnsuspended()
         {
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 if (!_disposed && _suspensionCount == 0)
                 {
@@ -217,136 +215,128 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        public Task PlayMusicAsync(
-            string key,
-            MusicPlayOptions options,
-            CancellationToken cancellationToken = default)
+        public Task PlayMusicAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken = default)
         {
-            return PlayMusicWithShutdownAsync(
-                key,
-                options,
-                cancellationToken);
+            return PlayMusicWithShutdownAsync(key, options, cancellationToken);
         }
 
-        public Task StopMusicAsync(
-            float fadeDuration,
-            CancellationToken cancellationToken = default)
+        public Task StopMusicAsync(float fadeDuration, CancellationToken cancellationToken = default)
         {
-            return StopMusicWithShutdownAsync(
-                fadeDuration,
-                cancellationToken);
+            return StopMusicWithShutdownAsync(fadeDuration, cancellationToken);
         }
 
-        public Task PlaySfxAsync(
-            string key,
-            SfxPlayOptions options,
-            CancellationToken cancellationToken = default)
+        public Task PlaySfxAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken = default)
         {
-            return PlaySfxWithShutdownAsync(
-                key,
-                options,
-                cancellationToken);
+            return PlaySfxWithShutdownAsync(key, options, cancellationToken);
         }
 
-        public float GetVolume(
-            AudioChannel channel)
+        public float GetVolume(AudioChannel channel)
         {
-            ThrowIfDisposed();
-
-            switch (channel)
+            lock (_stateLock)
             {
-                case AudioChannel.Master:
-                    return _masterVolume;
-                case AudioChannel.Music:
-                    return _musicVolume;
-                case AudioChannel.Sfx:
-                    return _sfxVolume;
-                default:
-                    throw CreateUnsupportedChannelException(channel);
+                ThrowIfDisposed();
+                switch (channel)
+                {
+                    case AudioChannel.Master:
+                        return _masterVolume;
+                    case AudioChannel.Music:
+                        return _musicVolume;
+                    case AudioChannel.Sfx:
+                        return _sfxVolume;
+                    default:
+                        throw CreateUnsupportedChannelException(channel);
+                }
             }
         }
 
-        public void SetVolume(
-            AudioChannel channel,
-            float volume)
+        public void SetVolume(AudioChannel channel, float volume)
         {
-            ThrowIfDisposed();
-            ValidateVolume(volume);
-
-            bool changed;
-
-            switch (channel)
+            lock (_stateLock)
             {
-                case AudioChannel.Master:
-                    changed = _masterVolume != volume;
-                    _masterVolume = volume;
-                    break;
-                case AudioChannel.Music:
-                    changed = _musicVolume != volume;
-                    _musicVolume = volume;
-                    break;
-                case AudioChannel.Sfx:
-                    changed = _sfxVolume != volume;
-                    _sfxVolume = volume;
-                    break;
-                default:
-                    throw CreateUnsupportedChannelException(channel);
+                ThrowIfDisposed();
+                ValidateVolume(volume);
+
+                bool changed;
+                switch (channel)
+                {
+                    case AudioChannel.Master:
+                        changed = _masterVolume != volume;
+                        _masterVolume = volume;
+                        break;
+                    case AudioChannel.Music:
+                        changed = _musicVolume != volume;
+                        _musicVolume = volume;
+                        break;
+                    case AudioChannel.Sfx:
+                        changed = _sfxVolume != volume;
+                        _sfxVolume = volume;
+                        break;
+                    default:
+                        throw CreateUnsupportedChannelException(channel);
+                }
+
+                _volumeUpdatePending |= changed;
+                if (!_volumeUpdatePending)
+                {
+                    return;
+                }
             }
 
-            if (changed)
+            ApplyPendingVolumesOnMainThread();
+        }
+
+        public bool IsMuted(AudioChannel channel)
+        {
+            lock (_stateLock)
             {
-                ApplyAllVolumesOnMainThread();
+                ThrowIfDisposed();
+                switch (channel)
+                {
+                    case AudioChannel.Master:
+                        return _masterMuted;
+                    case AudioChannel.Music:
+                        return _musicMuted;
+                    case AudioChannel.Sfx:
+                        return _sfxMuted;
+                    default:
+                        throw CreateUnsupportedChannelException(channel);
+                }
             }
         }
 
-        public bool IsMuted(
-            AudioChannel channel)
+        public void SetMuted(AudioChannel channel, bool muted)
         {
-            ThrowIfDisposed();
-
-            switch (channel)
+            lock (_stateLock)
             {
-                case AudioChannel.Master:
-                    return _masterMuted;
-                case AudioChannel.Music:
-                    return _musicMuted;
-                case AudioChannel.Sfx:
-                    return _sfxMuted;
-                default:
-                    throw CreateUnsupportedChannelException(channel);
-            }
-        }
+                ThrowIfDisposed();
 
-        public void SetMuted(
-            AudioChannel channel,
-            bool muted)
-        {
-            ThrowIfDisposed();
+                bool changed;
+                switch (channel)
+                {
+                    case AudioChannel.Master:
+                        changed = _masterMuted != muted;
+                        _masterMuted = muted;
+                        break;
+                    case AudioChannel.Music:
+                        changed = _musicMuted != muted;
+                        _musicMuted = muted;
+                        break;
+                    case AudioChannel.Sfx:
+                        changed = _sfxMuted != muted;
+                        _sfxMuted = muted;
+                        break;
+                    default:
+                        throw CreateUnsupportedChannelException(channel);
+                }
 
-            bool changed;
-
-            switch (channel)
-            {
-                case AudioChannel.Master:
-                    changed = _masterMuted != muted;
-                    _masterMuted = muted;
-                    break;
-                case AudioChannel.Music:
-                    changed = _musicMuted != muted;
-                    _musicMuted = muted;
-                    break;
-                case AudioChannel.Sfx:
-                    changed = _sfxMuted != muted;
-                    _sfxMuted = muted;
-                    break;
-                default:
-                    throw CreateUnsupportedChannelException(channel);
+                _volumeUpdatePending |= changed;
+                if (!_volumeUpdatePending)
+                {
+                    return;
+                }
             }
 
-            if (changed)
-            {
-                ApplyAllVolumesOnMainThread();
-            }
+            ApplyPendingVolumesOnMainThread();
         }
 
         private async Task PreloadSfxWithShutdownAsync(string key, CancellationToken cancellationToken)
@@ -383,7 +373,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private CancellationTokenSource CreateOperationSource(CancellationToken cancellationToken)
         {
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 ThrowIfDisposed();
                 return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownToken);
@@ -427,15 +417,46 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private void ApplyAllVolumesOnMainThread()
+        private void ApplyPendingVolumesOnMainThread()
         {
             if (_dispatcher.IsMainThread)
             {
-                ApplyAllVolumes();
+                ApplyPendingVolumes();
                 return;
             }
 
-            _dispatcher.Post(ApplyAllVolumes);
+            _dispatcher.Post(ApplyPendingVolumes);
+        }
+
+        private void ApplyPendingVolumes()
+        {
+            lock (_stateLock)
+            {
+                if (_disposed || !_volumeUpdatePending)
+                {
+                    return;
+                }
+
+                // Claim this update before applying; concurrent setters can leave another pending.
+                _volumeUpdatePending = false;
+            }
+
+            try
+            {
+                ApplyAllVolumes();
+            }
+            catch
+            {
+                lock (_stateLock)
+                {
+                    if (!_disposed)
+                    {
+                        _volumeUpdatePending = true;
+                    }
+                }
+
+                throw;
+            }
         }
 
         private void ApplyAllVolumes()
@@ -475,43 +496,37 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private float GetEffectiveVolume(
-            AudioChannel channel,
-            float baseVolume)
+        private float GetEffectiveVolume(AudioChannel channel, float baseVolume)
         {
-            if (_masterMuted)
+            lock (_stateLock)
             {
-                return 0f;
-            }
+                if (_masterMuted)
+                {
+                    return 0f;
+                }
 
-            switch (channel)
-            {
-                case AudioChannel.Music:
-                    return _musicMuted
-                        ? 0f
-                        : baseVolume *
-                          _masterVolume *
-                          _musicVolume;
-                case AudioChannel.Sfx:
-                    return _sfxMuted
-                        ? 0f
-                        : baseVolume *
-                          _masterVolume *
-                          _sfxVolume;
-                default:
-                    throw CreateUnsupportedChannelException(channel);
+                switch (channel)
+                {
+                    case AudioChannel.Music:
+                        return _musicMuted ? 0f : baseVolume * _masterVolume * _musicVolume;
+                    case AudioChannel.Sfx:
+                        return _sfxMuted ? 0f : baseVolume * _masterVolume * _sfxVolume;
+                    default:
+                        throw CreateUnsupportedChannelException(channel);
+                }
             }
         }
 
         public void Dispose()
         {
             bool requestShutdown;
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 requestShutdown = !_disposed;
                 if (requestShutdown)
                 {
                     _disposed = true;
+                    _volumeUpdatePending = false;
                     Volatile.Write(ref _suspensionCount, 0);
                 }
                 else if (!_shutdownCancellationCompleted || _cleanupStarted)
@@ -533,7 +548,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 }
                 finally
                 {
-                    lock (_suspensionLock)
+                    lock (_stateLock)
                     {
                         _shutdownCancellationCompleted = true;
                     }
@@ -552,7 +567,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 return;
             }
 
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 if (_cleanupStarted || _cleanupQueued)
                 {
@@ -568,7 +583,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
             catch
             {
-                lock (_suspensionLock)
+                lock (_stateLock)
                 {
                     _cleanupQueued = false;
                 }
@@ -579,7 +594,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private void CleanupAudioResources()
         {
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 if (_cleanupStarted)
                 {
@@ -602,7 +617,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private void RestoreListenerPauseAfterShutdown()
         {
-            lock (_suspensionLock)
+            lock (_stateLock)
             {
                 RestoreListenerPause();
             }
@@ -628,9 +643,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {
@@ -641,27 +654,19 @@ namespace UnityArchitect.Platforms.Unity.Audio
         }
 
         private static ArgumentOutOfRangeException
-            CreateUnsupportedChannelException(
-                AudioChannel channel)
+            CreateUnsupportedChannelException(AudioChannel channel)
         {
-            return new ArgumentOutOfRangeException(
-                nameof(channel),
-                channel,
-                "Unsupported audio channel.");
+            return new ArgumentOutOfRangeException(nameof(channel), channel, "Unsupported audio channel.");
         }
 
-        private static void ValidateVolume(
-            float volume)
+        private static void ValidateVolume(float volume)
         {
             if (float.IsNaN(volume) ||
                 float.IsInfinity(volume) ||
                 volume < 0f ||
                 volume > 1f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(volume),
-                    volume,
-                    "Volume must be between 0 and 1.");
+                throw new ArgumentOutOfRangeException(nameof(volume), volume, "Volume must be between 0 and 1.");
             }
         }
 
@@ -669,8 +674,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnityAudioBackend));
+                throw new ObjectDisposedException(nameof(UnityAudioBackend));
             }
         }
     }

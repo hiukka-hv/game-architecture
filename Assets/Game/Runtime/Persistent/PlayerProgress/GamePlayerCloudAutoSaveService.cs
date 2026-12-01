@@ -12,8 +12,9 @@ namespace Game.Persistent
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private readonly object _lifecycleGate = new object();
         private Task _loop;
+        private Task _tick;
         private Task _closeTask;
-        private bool _closed;
+        private volatile bool _closed;
         private int _recoveryFailures;
 
         internal GamePlayerCloudAutoSaveService(GamePlayerCloudProgressService cloud, PlayerCloudAutoSaveConfig config)
@@ -35,19 +36,61 @@ namespace Game.Persistent
             }
         }
 
-        internal async Task TickAsync(CancellationToken token = default)
+        internal Task TickAsync(CancellationToken token = default)
         {
-            if (!_isEnabled || _closed)
+            TaskCompletionSource<bool> completion;
+            CancellationTokenSource linked;
+            lock (_lifecycleGate)
             {
-                return;
+                if (!_isEnabled || _closed)
+                {
+                    return Task.CompletedTask;
+                }
+
+                token.ThrowIfCancellationRequested();
+                if (_tick != null && !_tick.IsCompleted)
+                {
+                    return _tick;
+                }
+
+                linked = CancellationTokenSource.CreateLinkedTokenSource(token, _lifetime.Token);
+                completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _tick = completion.Task;
             }
 
+            _ = CompleteTickAsync(linked, completion);
+            return completion.Task;
+        }
+
+        private async Task CompleteTickAsync(CancellationTokenSource linked, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                using (linked)
+                {
+                    await TickCoreAsync(linked.Token);
+                }
+                completion.TrySetResult(true);
+            }
+            catch (OperationCanceledException exception)
+            {
+                completion.TrySetCanceled(exception.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        }
+
+        private async Task TickCoreAsync(CancellationToken token)
+        {
             token.ThrowIfCancellationRequested();
             if (_cloud.CanAutoRetryCheck)
             {
                 await _cloud.CheckAsync(token);
             }
 
+            token.ThrowIfCancellationRequested();
             if (_cloud.Capture().CanSave)
             {
                 await _cloud.SaveAsync(token);
@@ -59,6 +102,9 @@ namespace Game.Persistent
 
         internal Task CloseAsync()
         {
+            TaskCompletionSource<bool> completion;
+            Task loop;
+            Task tick;
             lock (_lifecycleGate)
             {
                 if (_closeTask != null)
@@ -67,24 +113,66 @@ namespace Game.Persistent
                 }
 
                 _closed = true;
-                _lifetime.Cancel();
-                _closeTask = CloseCoreAsync();
-                return _closeTask;
+                completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _closeTask = completion.Task;
+                loop = _loop;
+                tick = _tick;
             }
+
+            _ = CloseCoreAsync(loop, tick, completion);
+            return completion.Task;
         }
 
-        private async Task CloseCoreAsync()
+        private async Task CloseCoreAsync(Task loop, Task tick, TaskCompletionSource<bool> completion)
         {
+            System.Collections.Generic.List<Exception> failures = new System.Collections.Generic.List<Exception>();
             try
             {
-                if (_loop != null)
+                _lifetime.Cancel();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                if (loop != null)
                 {
-                    await _loop;
+                    await loop;
                 }
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                if (tick != null)
+                {
+                    await tick;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
             }
             finally
             {
                 _lifetime.Dispose();
+            }
+
+            if (failures.Count == 0)
+            {
+                completion.TrySetResult(true);
+            }
+            else
+            {
+                completion.TrySetException(new AggregateException("Cloud autosave shutdown failed.", failures));
             }
         }
 

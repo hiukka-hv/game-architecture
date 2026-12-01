@@ -142,6 +142,83 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 () => service.CanShow("reward"));
         }
 
+        [Test]
+        public void InitializeAsync_WhenObserverDisposes_DoesNotInvokeGateway()
+        {
+            var gateway = new ControlledAdvertisingGateway();
+            using AdvertisingService service = AdvertisingTestFactory.CreateService(gateway, AdvertisingTestFactory.Rewarded());
+            service.Changed += snapshot =>
+            {
+                if (snapshot.State == AdvertisingServiceState.Initializing)
+                {
+                    service.Dispose();
+                }
+            };
+
+            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync());
+            Assert.That(gateway.InitializeCalls, Is.Zero);
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Disposed));
+        }
+
+        [Test]
+        public async Task InitializeAsync_WhenDisposedDuringInitialization_SettlesAllWaiters()
+        {
+            var gateway = new ControlledAdvertisingGateway { HoldInitialization = true };
+            using AdvertisingService service = AdvertisingTestFactory.CreateService(gateway, AdvertisingTestFactory.Rewarded());
+            Task first = service.InitializeAsync();
+            Task second = service.InitializeAsync();
+            await AdvertisingTestFactory.WaitUntilAsync(() => gateway.InitializeCalls == 1);
+
+            service.Dispose();
+
+            Assert.CatchAsync<OperationCanceledException>(async () => await first);
+            Assert.CatchAsync<OperationCanceledException>(async () => await second);
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Disposed));
+            Assert.That(service.Current.CanRequestAds, Is.False);
+        }
+
+        [Test]
+        public void Dispose_WhenPolicyThrows_StillNotifiesAndIsIdempotent()
+        {
+            var gateway = new ControlledAdvertisingGateway();
+            var policy = new MutableAdvertisingAccessPolicy { ThrowOnDispose = true };
+            using AdvertisingService service = AdvertisingTestFactory.CreateService(gateway, AdvertisingTestFactory.Rewarded(), policy);
+            int terminalNotifications = 0;
+            service.Changed += snapshot =>
+            {
+                if (snapshot.State == AdvertisingServiceState.Disposed)
+                {
+                    terminalNotifications++;
+                }
+            };
+
+            Assert.Throws<AggregateException>(service.Dispose);
+            Assert.DoesNotThrow(service.Dispose);
+            Assert.That(terminalNotifications, Is.EqualTo(1));
+            Assert.That(policy.DisposeCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CompositePolicy_WhenLaterPolicyIsInvalid_DoesNotSubscribe()
+        {
+            var policy = new MutableAdvertisingAccessPolicy();
+            Assert.Throws<ArgumentException>(() => new CompositeAdvertisingAccessPolicy(new IAdvertisingAccessPolicy[] { policy, null }));
+            Assert.That(policy.SubscriptionCount, Is.Zero);
+        }
+
+        [Test]
+        public void CompositePolicy_WhenCleanupThrows_DisposesAllPolicies()
+        {
+            var first = new MutableAdvertisingAccessPolicy();
+            var second = new MutableAdvertisingAccessPolicy { ThrowOnDispose = true };
+            using var composite = new CompositeAdvertisingAccessPolicy(new IAdvertisingAccessPolicy[] { first, second });
+            Assert.Throws<AggregateException>(composite.Dispose);
+            Assert.That(first.DisposeCount, Is.EqualTo(1));
+            Assert.That(second.DisposeCount, Is.EqualTo(1));
+            Assert.That(first.SubscriptionCount, Is.Zero);
+            Assert.That(second.SubscriptionCount, Is.Zero);
+        }
+
         private static class AdvertisingTestFactory
         {
             internal static AdvertisingService CreateService(
@@ -513,8 +590,16 @@ namespace UnityArchitect.Systems.Advertising.Tests
         IAdvertisingAccessPolicyChangeSource
         {
             public bool IsAllowed { get; set; } = true;
+            public bool ThrowOnDispose { get; set; }
+            public int DisposeCount { get; private set; }
+            public int SubscriptionCount => _changed?.GetInvocationList().Length ?? 0;
+            private Action _changed;
 
-            public event Action Changed;
+            public event Action Changed
+            {
+                add => _changed += value;
+                remove => _changed -= value;
+            }
 
             public AdvertisingAccessDecision Evaluate(
                 AdvertisingPlacementDefinition placement)
@@ -530,12 +615,17 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             public void NotifyChanged()
             {
-                Changed?.Invoke();
+                _changed?.Invoke();
             }
 
             public void Dispose()
             {
-                Changed = null;
+                DisposeCount++;
+                _changed = null;
+                if (ThrowOnDispose)
+                {
+                    throw new InvalidOperationException("policy cleanup failed");
+                }
             }
 
             private AdvertisingAccessDecision Decision()

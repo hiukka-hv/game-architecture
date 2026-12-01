@@ -65,7 +65,11 @@ namespace UnityArchitect.Systems.Analytics
             {
                 lock (_sync)
                 {
-                    if (cancellation != null)
+                    if (_disposed || lifetimeToken.IsCancellationRequested)
+                    {
+                        completion.TrySetCanceled(lifetimeToken);
+                    }
+                    else if (cancellation != null)
                     {
                         completion.TrySetCanceled(cancellation.CancellationToken);
                     }
@@ -138,8 +142,14 @@ namespace UnityArchitect.Systems.Analytics
 
             try
             {
-                CancelAndDispose(previousLifetime);
-                NotifyChanged(snapshot);
+                try
+                {
+                    CancelAndDispose(previousLifetime);
+                }
+                finally
+                {
+                    NotifyChanged(snapshot);
+                }
             }
             finally
             {
@@ -303,7 +313,11 @@ namespace UnityArchitect.Systems.Analytics
             {
                 _collectionChangeTask = null;
 
-                if (failure is OperationCanceledException cancellation)
+                if (_disposed || lifetimeToken.IsCancellationRequested)
+                {
+                    completion.TrySetCanceled(lifetimeToken);
+                }
+                else if (failure is OperationCanceledException cancellation)
                 {
                     completion.TrySetCanceled(cancellation.CancellationToken);
                 }
@@ -370,7 +384,7 @@ namespace UnityArchitect.Systems.Analytics
                     {
                         await ApplyDirtyUserPropertiesUnderGateAsync(collectionToken, allowWhileEnabling: true).ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException) when (IsCollectionEpochRevoked(lifetimeToken, collectionToken, allowWhileEnabling: true))
+                    catch (Exception) when (IsCollectionEpochRevoked(lifetimeToken, collectionToken, allowWhileEnabling: true))
                     {
                         continue;
                     }
@@ -436,8 +450,14 @@ namespace UnityArchitect.Systems.Analytics
                     }
                 }
 
-                CancelAndDispose(previousLifetime);
-                NotifyChanged(snapshot);
+                try
+                {
+                    CancelAndDispose(previousLifetime);
+                }
+                finally
+                {
+                    NotifyChanged(snapshot);
+                }
                 throw;
             }
 

@@ -103,7 +103,7 @@ namespace UnityArchitect.GameFlow
                 if (cancellationToken.IsCancellationRequested && exception.CancellationToken != cancellationToken)
                 {
                     OperationCanceledException callerCancellation =
-                        new OperationCanceledException(exception.Message, exception, cancellationToken);
+                        new OperationCanceledException(GameFlowDiagnosticError.Message(exception), exception, cancellationToken);
 
                     _diagnostics.CompleteRun(GameFlowRunState.Cancelled, callerCancellation);
                     throw callerCancellation;
@@ -566,7 +566,7 @@ namespace UnityArchitect.GameFlow
                         when (cancellationToken.IsCancellationRequested)
                     {
                         diagnostics.CompleteStep(diagnosticSequence, GameFlowStepState.Cancelled, "cancel", exception);
-                        progress.Cancel(progressId, exception.Message);
+                        progress.Cancel(progressId, GameFlowDiagnosticError.Message(exception));
                         throw;
                     }
                     catch (Exception exception)
@@ -600,7 +600,7 @@ namespace UnityArchitect.GameFlow
                             terminalFailure = new GameFlowStepException(_name, runtimeStep.Name, exception);
                             // Preserve the terminal failure if peer cancellation interrupts notification.
                             recordTerminalFailure?.Invoke(terminalFailure);
-                            progress.Fail(progressId, exception.Message);
+                            progress.Fail(progressId, GameFlowDiagnosticError.Message(exception));
                         }
 
                         try
@@ -641,7 +641,7 @@ namespace UnityArchitect.GameFlow
                         catch (OperationCanceledException cancellation)
                             when ((willRetry || willContinue) && cancellationToken.IsCancellationRequested)
                         {
-                            progress.Cancel(progressId, cancellation.Message);
+                            progress.Cancel(progressId, GameFlowDiagnosticError.Message(cancellation));
                             throw;
                         }
 
@@ -658,7 +658,7 @@ namespace UnityArchitect.GameFlow
                 }
                 catch (OperationCanceledException exception) when (occurrenceStarted)
                 {
-                    progress.Cancel(progressId, exception.Message);
+                    progress.Cancel(progressId, GameFlowDiagnosticError.Message(exception));
                     throw;
                 }
             }

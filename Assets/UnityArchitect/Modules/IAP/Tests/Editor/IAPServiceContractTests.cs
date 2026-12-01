@@ -745,6 +745,179 @@ namespace UnityArchitect.IAP.Tests
             Assert.That(store.ConfirmedTokens, Is.Empty);
         }
 
+        [TestCase("other-order", "transaction-accepted", ProductId, "test")]
+        [TestCase("accepted", "other-transaction", ProductId, "test")]
+        [TestCase("accepted", "transaction-accepted", "other-product", "test")]
+        [TestCase("accepted", "transaction-accepted", ProductId, "other-platform")]
+        [TestCase("accepted", "", ProductId, "test")]
+        public async Task OrderDiscovered_WhenTerminalIdentityConflicts_DoesNotReadmit(
+            string orderId, string transactionId, string productId, string platform)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            store.PublishOrder("token", new IAPPurchaseOrder(orderId, transactionId, new[] { productId }, platform,
+                "receipt", "jws", false, true));
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            Assert.That(store.ConfirmedTokens, Has.Count.EqualTo(1));
+            Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+        }
+
+        [TestCase(false, false, 1, 1)]
+        [TestCase(false, true, 2, 2)]
+        [TestCase(true, false, 2, 1)]
+        public async Task OrderDiscovered_WhenTerminalIdentityMatches_RespectsReconciliation(
+            bool restored, bool requiresConfirmation, int processCount, int confirmCount)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            var results = new List<IAPPurchaseResult>();
+            service.PurchaseCompleted += results.Add;
+            store.PublishOrder("token", CreateOrder("accepted"));
+            store.PublishOrder("token", new IAPPurchaseOrder("accepted", "transaction-accepted", new[] { ProductId },
+                "test", "updated proof", "updated jws", restored, requiresConfirmation));
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(processCount));
+            Assert.That(store.ConfirmedTokens, Has.Count.EqualTo(confirmCount));
+            Assert.That(results, Has.Count.EqualTo(processCount));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenTerminalReplayReentersCompletion_DoesNotReadmit()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            service.PurchaseCompleted += result => store.PublishOrder("token", CreateOrder("accepted"));
+
+            store.PublishOrder("token", CreateOrder("accepted"));
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            Assert.That(service.Current.LastError, Is.Empty);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenRestoredTerminalOrderRequiresConfirmation_Reconciles()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted", isRestored: true));
+
+            store.PublishOrder("token", CreateOrder("accepted"));
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(2));
+            Assert.That(store.ConfirmedTokens, Is.EqualTo(new[] { "token" }));
+        }
+
+        [TestCase(IAPPurchaseProcessingDecision.Deferred)]
+        [TestCase(IAPPurchaseProcessingDecision.Rejected)]
+        public async Task RetryPendingAsync_WhenNotFulfilled_RunsProcessorAgain(IAPPurchaseProcessingDecision decision)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor
+            {
+                ProcessHandler = () => new IAPPurchaseProcessingResult(decision)
+            };
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+            Assert.That(store.ConfirmedTokens, Is.Empty);
+
+            processor.ProcessHandler = () => IAPPurchaseProcessingResult.Fulfilled();
+            await service.RetryPendingAsync();
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(2));
+            Assert.That(store.ConfirmedTokens, Is.EqualTo(new[] { "token" }));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task RetryPendingAsync_WhenConfirmationFails_DoesNotRepeatFulfillment(bool cancelled)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            store.ConfirmHandler = (token, cancellation) => cancelled
+                ? Task.FromException(new OperationCanceledException())
+                : Task.FromException(new InvalidOperationException("confirmation failed"));
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+            store.PublishOrder("token", CreateOrder("accepted"));
+            Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Deferred));
+            Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+
+            store.ConfirmHandler = null;
+            await service.RetryPendingAsync();
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(store.ConfirmedTokens, Has.Count.EqualTo(2));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenConfirmationRetryIsPending_RejectsConflictingOrder()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            store.ConfirmHandler = (token, cancellation) => Task.FromException(new InvalidOperationException("confirmation failed"));
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            store.PublishOrder("token", CreateOrder("conflicting"));
+
+            Assert.That(service.Current.LastError, Is.EqualTo(IAPOrderIdentity.ConflictMessage));
+            store.ConfirmHandler = null;
+            await service.RetryPendingAsync();
+
+            Assert.That(processor.ProcessCount, Is.EqualTo(1));
+            Assert.That(store.ConfirmedTokens, Has.Count.EqualTo(2));
+            Assert.That(service.Current.PendingOrderCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task OrderDiscovered_WhenConfirmationRetryIsPending_PreservesNewRequestOwnership()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new ImmediateProcessor();
+            store.ConfirmHandler = (token, cancellation) => Task.FromException(new InvalidOperationException("confirmation failed"));
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            store.PublishOrder("token", CreateOrder("accepted"));
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+
+            store.ConfirmHandler = null;
+            await service.RetryPendingAsync();
+
+            Assert.That(purchase.IsCompleted, Is.False);
+            store.PublishOrder("fresh", CreateOrder("fresh"));
+            Assert.That((await purchase).OrderId, Is.EqualTo("fresh"));
+            Assert.That(processor.ProcessCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TerminalIdentity_WhenCaptured_DoesNotRetainStoreProof()
+        {
+            var order = new IAPPurchaseOrder("order", "transaction", new[] { ProductId }, "test", "receipt", "jws", false, true);
+            IAPPurchaseOrder identity = IAPOrderIdentity.Capture(order);
+
+            Assert.That(identity.Receipt, Is.Empty);
+            Assert.That(identity.AppleJwsRepresentation, Is.Empty);
+            Assert.That(IAPOrderIdentity.Matches(identity, order), Is.True);
+        }
+
         [Test]
         public async Task PurchaseAsync_WhenProcessorThrows_RemainsPending()
         {
@@ -1352,7 +1525,8 @@ namespace UnityArchitect.IAP.Tests
             Task<IAPPurchaseResult> first = service.PurchaseAsync(ProductId);
             store.PublishOrder("first-token", CreateOrder("first-order"));
             Task processing = service.RetryPendingAsync();
-            store.PublishFailure(new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Failed));
+            store.PublishFailure(new IAPStorePurchaseFailure(
+                ProductId, IAPPurchaseStatus.Failed, "correlated failure", "first-token", false, true));
             Assert.That((await first).Status, Is.EqualTo(IAPPurchaseStatus.Failed));
             Task<IAPPurchaseResult> second = service.PurchaseAsync(ProductId);
 
@@ -1786,6 +1960,80 @@ namespace UnityArchitect.IAP.Tests
             Assert.That((await purchase).OrderId, Is.EqualTo("new-order"));
         }
 
+        [TestCase(IAPPurchaseStatus.Failed)]
+        [TestCase(IAPPurchaseStatus.Cancelled)]
+        [TestCase(IAPPurchaseStatus.Deferred)]
+        public async Task StoreFailure_WhenIdentityMissingAndRequestIsBound_DoesNotCompleteOwner(IAPPurchaseStatus status)
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new BlockingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+            store.PublishOrder("bound-token", CreateOrder("bound-order"));
+            Task processing = service.RetryPendingAsync();
+            try
+            {
+                store.PublishFailure(new IAPStorePurchaseFailure(ProductId, status, "uncorrelated callback"));
+                Assert.That(purchase.IsCompleted, Is.False);
+                Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                processor.Complete(IAPPurchaseProcessingResult.Fulfilled());
+            }
+
+            await processing;
+            Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Succeeded));
+            Assert.That((await purchase).OrderId, Is.EqualTo("bound-order"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task StoreFailure_WhenTokenlessAndUnbound_RespectsHistoricalOrigin(bool isHistorical)
+        {
+            ControlledStore store = CreateStore(true);
+            using IAPService service = CreateService(store);
+            await service.InitializeAsync();
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+
+            store.PublishFailure(new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Deferred, "no identity", null, isHistorical, true));
+
+            if (isHistorical)
+            {
+                Assert.That(purchase.IsCompleted, Is.False);
+                store.PublishOrder("new-token", CreateOrder("new-order"));
+                Assert.That((await purchase).OrderId, Is.EqualTo("new-order"));
+            }
+            else
+            {
+                Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Deferred));
+            }
+        }
+
+        [Test]
+        public async Task StoreFailure_WhenNormalizedTokenMatchesCapturedOwner_CompletesThatRequest()
+        {
+            ControlledStore store = CreateStore(true);
+            var processor = new BlockingProcessor();
+            using IAPService service = CreateService(store, processor);
+            await service.InitializeAsync();
+            Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
+            store.PublishOrder("transaction", CreateOrder("bound-order"));
+            Task processing = service.RetryPendingAsync();
+            try
+            {
+                store.PublishFailure(new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Failed, "correlated", "  transaction  ", false, true));
+                Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Failed));
+            }
+            finally
+            {
+                processor.Complete(IAPPurchaseProcessingResult.Deferred("retry"));
+            }
+
+            await processing;
+        }
+
         [Test]
         public async Task StoreFailure_WhenIdentityMissing_RetainsLegacyProductMatching()
         {
@@ -2159,6 +2407,7 @@ namespace UnityArchitect.IAP.Tests
             public Func<CancellationToken, Task> InitializeHandler;
             public Func<CancellationToken, Task> PurchaseHandler;
             public Func<CancellationToken, Task<IAPRestoreResult>> RestoreHandler;
+            public Func<string, CancellationToken, Task> ConfirmHandler;
             public CancellationToken PurchaseToken;
             public CancellationToken RestoreToken;
             public int InitializeCount;
@@ -2256,7 +2505,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 ConfirmedTokens.Add(orderToken);
                 Confirmation.TrySetResult(true);
-                return Task.CompletedTask;
+                return ConfirmHandler?.Invoke(orderToken, cancellationToken) ?? Task.CompletedTask;
             }
 
             public void PublishOrder(

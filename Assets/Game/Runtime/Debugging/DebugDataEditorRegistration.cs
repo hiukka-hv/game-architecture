@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.Scene;
 
@@ -9,8 +11,9 @@ namespace Game.Debugging
     {
         private readonly DebugDataEditorRegistry _registry;
         private readonly Func<IDebugDataEditor[]> _create;
-        private IDebugDataEditor[] _editors;
-        private int _registered;
+        private readonly List<IDebugDataEditor> _registered = new List<IDebugDataEditor>();
+        private Task _initialization;
+        private Task _shutdown;
         private bool _stopped;
 
         public DebugDataEditorRegistration(DebugDataEditorRegistry registry, Func<IDebugDataEditor[]> create)
@@ -26,27 +29,125 @@ namespace Game.Debugging
             {
                 throw new InvalidOperationException("A stopped data registration cannot be restarted.");
             }
-            if (_registry == null || _editors != null)
+
+            if (_registry == null)
             {
                 return UniTask.CompletedTask;
             }
-            _editors = _create();
-            foreach (IDebugDataEditor editor in _editors)
+
+            if (_initialization == null)
             {
-                _registry.Register(editor);
-                _registered++;
+                TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _initialization = completion.Task;
+                _ = InitializeCoreAsync(completion, cancellationToken);
+                return completion.Task.AsUniTask();
             }
-            return UniTask.CompletedTask;
+
+            return _initialization.AsUniTask();
         }
 
-        public async UniTask ShutdownAsync(CancellationToken cancellationToken = default)
+        private async Task InitializeCoreAsync(TaskCompletionSource<bool> completion, CancellationToken token)
         {
-            _stopped = true;
-            while (_registered > 0)
+            try
             {
-                await _registry.UnregisterAsync(_editors[_registered - 1]);
-                _registered--;
+                IDebugDataEditor[] editors = _create() ?? throw new InvalidOperationException("Editor factory returned no registration list.");
+                foreach (IDebugDataEditor editor in editors)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (_stopped)
+                    {
+                        throw new InvalidOperationException("Registration stopped during initialization.");
+                    }
+
+                    _registry.Register(editor);
+                    _registered.Add(editor);
+                }
+
+                token.ThrowIfCancellationRequested();
+                if (_stopped)
+                {
+                    throw new InvalidOperationException("Registration stopped during initialization.");
+                }
+
+                completion.TrySetResult(true);
             }
+            catch (Exception exception)
+            {
+                List<Exception> failures = await UnregisterOwnedAsync();
+                if (failures.Count == 0)
+                {
+                    completion.TrySetException(exception);
+                }
+                else
+                {
+                    failures.Insert(0, exception);
+                    completion.TrySetException(new AggregateException("Debug registration and rollback failed.", failures));
+                }
+
+                if (!_stopped)
+                {
+                    _initialization = null;
+                }
+            }
+        }
+
+        public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
+        {
+            if (_shutdown == null)
+            {
+                _stopped = true;
+                TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _shutdown = completion.Task;
+                _ = ShutdownCoreAsync(completion);
+            }
+
+            return _shutdown.AsUniTask();
+        }
+
+        private async Task ShutdownCoreAsync(TaskCompletionSource<bool> completion)
+        {
+            if (_initialization != null)
+            {
+                try
+                {
+                    await _initialization;
+                }
+                catch (Exception)
+                {
+                    // Initialization reports its own failure and rollback.
+                }
+            }
+
+            List<Exception> failures = await UnregisterOwnedAsync();
+            if (failures.Count == 0)
+            {
+                completion.TrySetResult(true);
+            }
+            else
+            {
+                completion.TrySetException(new AggregateException("Debug registration shutdown failed.", failures));
+            }
+        }
+
+        private async Task<List<Exception>> UnregisterOwnedAsync()
+        {
+            List<Exception> failures = new List<Exception>();
+            while (_registered.Count > 0)
+            {
+                int index = _registered.Count - 1;
+                IDebugDataEditor editor = _registered[index];
+                _registered.RemoveAt(index);
+                try
+                {
+                    await _registry.UnregisterAsync(editor);
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+
+            return failures;
         }
     }
 }

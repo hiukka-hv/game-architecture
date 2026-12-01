@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.Tasks;
 using UnityEngine.Purchasing;
 using UnityArchitect.Systems.IAP;
@@ -58,7 +56,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
             finally
             {
-                completion?.TrySetResult(true);
+                CompleteFetch(false, completion);
             }
         }
 
@@ -82,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 completion = _purchaseFetch;
             }
 
-            completion?.TrySetResult(true);
+            CompleteFetch(false, completion);
             InvokeSafely(Disconnected, message);
         }
 
@@ -109,7 +107,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             try
             {
-                IAPStoreOrder callback = CreateStoreOrder(order, false, false);
+                if (!TryCreateStoreOrder(order, false, false, out IAPStoreOrder callback))
+                {
+                    MarkDegraded(UnityIAPTransactionIdentity.UnresolvedMessage);
+                    return;
+                }
+
                 string token = callback.Token;
                 TaskCompletionSource<bool> completion = null;
                 bool conflict;
@@ -121,7 +124,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         return;
                     }
 
-                    conflict = HasPendingIdentityConflictLocked(callback);
+                    if (!_pendingUnityOrders.ContainsKey(token))
+                    {
+                        return;
+                    }
+
+                    conflict = HasOwnedIdentityConflictLocked(callback);
                     if (!conflict)
                     {
                         _confirmationWaiters.TryGetValue(token, out completion);
@@ -133,7 +141,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         if (order is ConfirmedOrder)
                         {
                             _pendingUnityOrders.Remove(token);
-                            _confirmedUnityOrders.Add(token);
+                            _confirmedUnityOrders[token] = IAPOrderIdentity.Capture(callback.Order);
                         }
                     }
                 }
@@ -169,12 +177,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
                             $"type '{order.GetType().Name}'."));
                 }
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                FailConfirmationWaiters(exception);
-                HandleCallbackFailure(
-                    "Unity IAP returned an invalid confirmation",
-                    exception);
+                MarkDegraded("Unity IAP returned an invalid confirmation; reconciliation is required.");
             }
         }
 
@@ -187,7 +192,13 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             try
             {
-                IAPStoreOrder callback = CreateStoreOrder(failed, false, false);
+                if (!TryCreateStoreOrder(failed, false, false, out IAPStoreOrder callback))
+                {
+                    PublishFailure(failed, MapFailureStatus(failed.FailureReason),
+                        string.IsNullOrWhiteSpace(failed.Details) ? failed.FailureReason.ToString() : failed.Details);
+                    return;
+                }
+
                 string token = callback.Token;
                 TaskCompletionSource<bool> confirmation = null;
                 bool conflict;
@@ -199,7 +210,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         return;
                     }
 
-                    conflict = HasPendingIdentityConflictLocked(callback);
+                    conflict = HasOwnedIdentityConflictLocked(callback);
                     if (!conflict && _confirmationWaiters.TryGetValue(token, out confirmation))
                     {
                         _confirmationWaiters.Remove(token);
@@ -229,12 +240,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         ? failed.FailureReason.ToString()
                         : failed.Details);
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                FailConfirmationWaiters(exception);
-                HandleCallbackFailure(
-                    "Unity IAP returned an invalid failed order",
-                    exception);
+                MarkDegraded("Unity IAP returned an invalid failed order; reconciliation is required.");
             }
         }
 
@@ -264,10 +272,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 return;
             }
 
-            IAPStoreOrder storeOrder = CreateStoreOrder(
-                pending,
-                isRestored,
-                true);
+            if (!TryCreateStoreOrder(pending, isRestored, true, out IAPStoreOrder storeOrder))
+            {
+                MarkDegraded(UnityIAPTransactionIdentity.UnresolvedMessage);
+                return;
+            }
 
             bool conflict;
             lock (_sync)
@@ -277,7 +286,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     return;
                 }
 
-                conflict = HasPendingIdentityConflictLocked(storeOrder);
+                conflict = HasOwnedIdentityConflictLocked(storeOrder);
                 if (!conflict && !_pendingUnityOrders.ContainsKey(storeOrder.Token))
                 {
                     _pendingUnityOrders.Add(storeOrder.Token, (pending, storeOrder));
@@ -303,7 +312,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 return;
             }
 
-            IAPStoreOrder storeOrder = CreateStoreOrder(order, isRestored, requiresConfirmation);
+            if (!TryCreateStoreOrder(order, isRestored, requiresConfirmation, out IAPStoreOrder storeOrder))
+            {
+                MarkDegraded(UnityIAPTransactionIdentity.UnresolvedMessage);
+                return;
+            }
+
             bool conflict;
             lock (_sync)
             {
@@ -312,7 +326,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     return;
                 }
 
-                conflict = HasPendingIdentityConflictLocked(storeOrder);
+                conflict = HasOwnedIdentityConflictLocked(storeOrder);
             }
 
             if (conflict)
@@ -324,18 +338,41 @@ namespace UnityArchitect.Platforms.Unity.IAP
             InvokeSafely(OrderDiscovered, storeOrder);
         }
 
-        private bool HasPendingIdentityConflictLocked(IAPStoreOrder incoming)
+        private bool HasOwnedIdentityConflictLocked(IAPStoreOrder incoming)
         {
-            return _pendingUnityOrders.TryGetValue(incoming.Token, out var accepted) &&
-                !IAPOrderIdentity.Matches(accepted.Snapshot.Order, incoming.Order);
+            return (_pendingUnityOrders.TryGetValue(incoming.Token, out var accepted) &&
+                    !IAPOrderIdentity.Matches(accepted.Snapshot.Order, incoming.Order)) ||
+                (_confirmedUnityOrders.TryGetValue(incoming.Token, out IAPPurchaseOrder confirmed) &&
+                    !IAPOrderIdentity.Matches(confirmed, incoming.Order));
         }
 
         private void PublishFailure(Order order, IAPPurchaseStatus status, string message, bool isHistorical = false)
         {
             IReadOnlyList<string> productIds = GetProductIds(order);
-            string orderToken = order.Info?.TransactionID;
-            bool isSingleProductOrder = productIds.Count == 1;
+            bool resolved = UnityIAPTransactionIdentity.TryResolve(order.Info?.TransactionID, out string orderToken);
+            bool conflict = false;
+            IAPStoreOrder snapshot = resolved ? CreateStoreOrder(order, productIds, orderToken, false, false) : null;
 
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (resolved)
+                {
+                    conflict = HasOwnedIdentityConflictLocked(snapshot);
+                }
+            }
+
+            if (conflict)
+            {
+                MarkDegraded(IAPOrderIdentity.ConflictMessage);
+                return;
+            }
+
+            bool isSingleProductOrder = productIds.Count == 1;
             for (int index = 0; index < productIds.Count; index++)
             {
                 InvokeSafely(PurchaseFailed, new IAPStorePurchaseFailure(
@@ -343,72 +380,23 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
         }
 
-        private IAPStoreOrder CreateStoreOrder(
-            Order order,
-            bool isRestored,
-            bool requiresConfirmation)
+        private static bool TryCreateStoreOrder(Order order, bool isRestored, bool requiresConfirmation, out IAPStoreOrder storeOrder)
         {
-            IReadOnlyList<string> productIds = GetProductIds(order);
-            string token = CreateOrderToken(order, productIds);
-            string transactionId = order.Info?.TransactionID;
-            string receipt = order.Info?.Receipt;
-            string appleJws = order.Info?.Apple?.jwsRepresentation;
+            storeOrder = null;
+            if (!UnityIAPTransactionIdentity.TryResolve(order?.Info?.TransactionID, out string token))
+            {
+                return false;
+            }
 
-            return new IAPStoreOrder(
-                token,
-                new IAPPurchaseOrder(
-                    token,
-                    transactionId,
-                    productIds,
-                    UnityIAPServices.GetDefaultStore(),
-                    receipt,
-                    appleJws,
-                    isRestored,
-                    requiresConfirmation));
+            storeOrder = CreateStoreOrder(order, GetProductIds(order), token, isRestored, requiresConfirmation);
+            return true;
         }
 
-        private static string CreateOrderToken(Order order)
+        private static IAPStoreOrder CreateStoreOrder(Order order, IReadOnlyList<string> productIds, string token, bool isRestored, bool requiresConfirmation)
         {
-            return CreateOrderToken(order, GetProductIds(order));
-        }
-
-        private static string CreateOrderToken(
-            Order order,
-            IReadOnlyList<string> productIds)
-        {
-            string transactionId = order?.Info?.TransactionID;
-
-            if (!string.IsNullOrWhiteSpace(transactionId))
-            {
-                return transactionId.Trim();
-            }
-
-            string originalTransactionId =
-                order?.Info?.Apple?.OriginalTransactionID;
-
-            if (!string.IsNullOrWhiteSpace(originalTransactionId))
-            {
-                return originalTransactionId.Trim();
-            }
-
-            string seed =
-                UnityIAPServices.GetDefaultStore() + "|" +
-                string.Join("|", productIds) + "|" +
-                (order?.Info?.Receipt ?? string.Empty) + "|" +
-                (order?.Info?.Apple?.jwsRepresentation ?? string.Empty);
-
-            using (SHA256 sha = SHA256.Create())
-            {
-                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(seed));
-                StringBuilder text = new StringBuilder(hash.Length * 2);
-
-                for (int index = 0; index < hash.Length; index++)
-                {
-                    text.Append(hash[index].ToString("x2"));
-                }
-
-                return "iap-" + text;
-            }
+            return new IAPStoreOrder(token, new IAPPurchaseOrder(
+                token, order.Info?.TransactionID, productIds, UnityIAPServices.GetDefaultStore(),
+                order.Info?.Receipt, order.Info?.Apple?.jwsRepresentation, isRestored, requiresConfirmation));
         }
 
         private static IReadOnlyList<string> GetProductIds(Order order)
@@ -461,27 +449,6 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
                 default:
                     return IAPPurchaseStatus.Failed;
-            }
-        }
-
-        private void FailConfirmationWaiters(Exception exception)
-        {
-            TaskCompletionSource<bool>[] waiters;
-
-            lock (_sync)
-            {
-                waiters = new TaskCompletionSource<bool>[
-                    _confirmationWaiters.Count];
-                _confirmationWaiters.Values.CopyTo(waiters, 0);
-                _confirmationWaiters.Clear();
-            }
-
-            for (int index = 0; index < waiters.Length; index++)
-            {
-                waiters[index].TrySetException(
-                    new InvalidOperationException(
-                        "Unity IAP could not correlate a store confirmation.",
-                        exception));
             }
         }
     }

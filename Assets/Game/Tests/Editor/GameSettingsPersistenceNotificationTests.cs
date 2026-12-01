@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
+using Cysharp.Threading.Tasks;
 using Game.Debugging;
 using Game.Settings;
 using NUnit.Framework;
@@ -462,6 +463,101 @@ namespace Game.Tests
             }
         }
 
+        [Test]
+        public async Task Shutdown_WhenSaveIsAdmitted_ClosesAdmissionAndDrainsBeforeCompleting()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService { SaveGate = new TaskCompletionSource<bool>() };
+            GameSettingsPersistence owner = new GameSettingsPersistence(settings, save, new RecordingLogService(),
+                config: new GameSettingsPersistenceConfig(30));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                Task writing = owner.SaveNowAsync();
+                Task first = owner.ShutdownAsync().AsTask();
+                Task second = owner.ShutdownAsync().AsTask();
+                try
+                {
+                    Assert.That(first.IsCompleted, Is.False);
+                    Assert.That(second.IsCompleted, Is.False);
+                    Assert.Throws<InvalidOperationException>(() => owner.SaveNowAsync());
+                    await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => owner.FlushAsync());
+                }
+                finally
+                {
+                    save.SaveGate.TrySetResult(true);
+                    await writing;
+                    await Task.WhenAll(first, second);
+                }
+
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(owner.IsDirty, Is.False);
+                Assert.That(WorkerRunning(owner), Is.False);
+            }
+            finally
+            {
+                save.SaveGate.TrySetResult(true);
+                owner.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenFinalWriteFails_PreservesDirtyStateForShutdownRetry()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            GameSettingsPersistence owner = new GameSettingsPersistence(settings, save, new RecordingLogService(),
+                config: new GameSettingsPersistenceConfig(30));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.6f);
+                save.SaveException = new InvalidOperationException("write failed");
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => owner.ShutdownAsync().AsTask());
+                Assert.That(owner.IsDirty, Is.True);
+                Assert.That(save.SaveCount, Is.Zero);
+                save.SaveException = null;
+                await owner.ShutdownAsync();
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(owner.IsDirty, Is.False);
+            }
+            finally
+            {
+                owner.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task Dispose_WhenRegistered_RevokesEditorWithoutFlushingDirtySettings()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            GameSettingsPersistence owner = new GameSettingsPersistence(settings, save, new RecordingLogService(), registry,
+                config: new GameSettingsPersistenceConfig(30));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                IDebugDataEditor lease = registry.Find("settings");
+                Assert.That(lease, Is.Not.Null);
+                settings.SetMasterVolume(0.4f);
+                owner.Dispose();
+                await owner.ShutdownAsync();
+                Assert.That(registry.Find("settings"), Is.Null);
+                Assert.That(save.SaveCount, Is.Zero);
+                Assert.That(WorkerRunning(owner), Is.False);
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => lease.ReadAsync(CancellationToken.None));
+            }
+            finally
+            {
+                owner.Dispose();
+            }
+        }
+
         private static bool WorkerRunning(GameSettingsPersistence owner) => (bool)typeof(GameSettingsPersistence)
             .GetField("_debounceWorkerRunning", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
 
@@ -497,12 +593,13 @@ namespace Game.Tests
 
             public Exception LoadException { get; set; }
             public Exception SaveException { get; set; }
+            public TaskCompletionSource<bool> SaveGate { get; set; }
 
             public int SaveCount { get; private set; }
             public int SaveAttempts { get; private set; }
             public GameSettingsData LastData { get; private set; }
 
-            public Task SaveAsync<TValue>(
+            public async Task SaveAsync<TValue>(
                 string key,
                 TValue value,
                 int schemaVersion,
@@ -511,11 +608,14 @@ namespace Game.Tests
                 SaveAttempts++;
                 if (SaveException != null)
                 {
-                    return Task.FromException(SaveException);
+                    throw SaveException;
+                }
+                if (SaveGate != null)
+                {
+                    await SaveGate.Task;
                 }
                 SaveCount++;
                 LastData = value as GameSettingsData;
-                return Task.CompletedTask;
             }
 
             public Task<VersionedSaveLoadResult<TValue>> TryLoadAsync<TValue>(

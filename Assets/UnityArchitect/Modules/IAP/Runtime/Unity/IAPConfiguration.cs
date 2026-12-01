@@ -8,8 +8,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
         menuName = "Unity Architect/IAP/Configuration")]
     public sealed class IAPConfiguration : ScriptableObject
     {
-        private const float DefaultInitializationTimeoutSeconds = 60f;
-        private const float DefaultCallbackTimeoutSeconds = 30f;
+        internal const float DefaultInitializationTimeoutSeconds = 60f;
+        internal const float DefaultCallbackTimeoutSeconds = 30f;
         private const float DefaultPurchaseWaitTimeoutSeconds = 120f;
 
         [SerializeField]

@@ -259,7 +259,7 @@ namespace Game.Persistent
 
         internal void Reset()
         {
-            if (BlocksAccountChange)
+            if (_isStopping || BlocksAccountChange)
             {
                 throw new InvalidOperationException("Drain cloud work and recovery before changing accounts.");
             }
@@ -278,10 +278,10 @@ namespace Game.Persistent
             SetState(CloudState.Guest, "ui.cloud.guest");
         }
 
-        internal async Task CloseAsync()
+        internal Task CloseAsync()
         {
             _isStopping = true;
-            await _operation;
+            return _operation;
         }
 
         private async Task SaveCoreAsync(CancellationToken token, bool initial)
@@ -595,17 +595,9 @@ namespace Game.Persistent
 
         private void RequireCurrent()
         {
-            if (_isStopping || !IsCurrent())
+            if (!IsCurrent())
             {
-                if (_isStopping)
-                {
-                    Report(new GamePlayerCloudDiagnostic(_diagnosticOperation, GamePlayerCloudStage.ValidateState,
-                        GamePlayerCloudFailureKind.InvalidState));
-                }
-                else
-                {
-                    ReportIdentityFailure();
-                }
+                ReportIdentityFailure();
                 throw new InvalidOperationException("The authenticated cloud session changed.");
             }
         }
@@ -620,8 +612,23 @@ namespace Game.Persistent
             _diagnosticOperation = operation;
             _stage = GamePlayerCloudStage.ValidateState;
             _isBusy = true;
-            _operation = ExecuteAsync(command);
-            return _operation;
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _operation = completion.Task;
+            _ = CompleteOperationAsync(command, completion);
+            return completion.Task;
+        }
+
+        private async Task CompleteOperationAsync(Func<Task> command, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await ExecuteAsync(command);
+                completion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
         }
 
         private async Task ExecuteAsync(Func<Task> command)

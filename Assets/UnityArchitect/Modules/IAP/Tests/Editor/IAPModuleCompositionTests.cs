@@ -189,6 +189,35 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [Test]
+        public void Module_WhenVerificationEnabled_DisposesInnerVerifierAndFulfillmentOnce()
+        {
+            ProcessorFactory processorFactory = ScriptableObject.CreateInstance<ProcessorFactory>();
+            VerificationFactory verificationFactory = ScriptableObject.CreateInstance<VerificationFactory>();
+
+            try
+            {
+                Configure(processorFactory, verificationFactory, true);
+                var builder = new ApplicationBuilder();
+                builder.Services.AddSingleton(new TestDependency());
+                new UnityIAPModule(_configuration).ConfigureServices(builder.Services);
+
+                using (IApplication application = builder.Build())
+                {
+                    Assert.That(application.Services.GetRequiredService<IIAPPurchaseProcessor>(), Is.Not.Null);
+                    Assert.That(application.Services.GetRequiredService<IIAPPurchaseVerifier>(), Is.Not.Null);
+                }
+
+                Assert.That(verificationFactory.Verifier.DisposeCount, Is.EqualTo(1));
+                Assert.That(processorFactory.Processor.DisposeCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(verificationFactory);
+                UnityEngine.Object.DestroyImmediate(processorFactory);
+            }
+        }
+
+        [Test]
         public void Module_WhenFactoryReturnsNull_FailsOnFirstResolution()
         {
             NullProcessorFactory factory = ScriptableObject.CreateInstance<
@@ -349,9 +378,10 @@ namespace UnityArchitect.IAP.Tests
             }
         }
 
-        private sealed class RecordingVerifier : IIAPPurchaseVerifier
+        private sealed class RecordingVerifier : IIAPPurchaseVerifier, IDisposable
         {
             public int VerifyCount { get; private set; }
+            public int DisposeCount { get; private set; }
 
             public Task<IAPPurchaseVerificationResult> VerifyAsync(
                 IAPPurchaseOrder order,
@@ -360,6 +390,11 @@ namespace UnityArchitect.IAP.Tests
                 VerifyCount++;
                 return Task.FromResult(
                     IAPPurchaseVerificationResult.Verified());
+            }
+
+            public void Dispose()
+            {
+                DisposeCount++;
             }
         }
     }

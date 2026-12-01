@@ -275,6 +275,64 @@ namespace Game.Tests
             await service.ShutdownAsync();
         }
 
+        [Test]
+        public async Task Shutdown_WhenStartupReenters_DrainsStartupBeforeClosingAuthentication()
+        {
+            GamePlayerAccountService service = null;
+            Task close = null;
+            TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>();
+            service = Create(start: () =>
+            {
+                close = service.ShutdownAsync().AsTask();
+                return gate.Task;
+            });
+
+            service.Start();
+            try
+            {
+                Assert.That(close, Is.Not.Null);
+                Assert.That(close.IsCompleted, Is.False);
+                Assert.That(_authentication.Closes, Is.Zero);
+            }
+            finally
+            {
+                gate.TrySetResult(true);
+                await service.ShutdownAsync();
+            }
+
+            Assert.That(_authentication.Closes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Shutdown_WhenCheckpointReenters_WaitsForCommand()
+        {
+            GamePlayerAccountService service = null;
+            Task close = null;
+            TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>();
+            service = Create(checkpoint: token =>
+            {
+                close = service.ShutdownAsync().AsTask();
+                return gate.Task;
+            });
+            service.Start();
+            Task command = service.SignInAsync("test.provider", default);
+            try
+            {
+                Assert.That(close, Is.Not.Null);
+                Assert.That(close.IsCompleted, Is.False);
+                Assert.That(_authentication.Closes, Is.Zero);
+            }
+            finally
+            {
+                gate.TrySetResult(true);
+                await command;
+                await service.ShutdownAsync();
+            }
+
+            Assert.That(_authentication.SignIns, Is.Zero);
+            Assert.That(_authentication.Closes, Is.EqualTo(1));
+        }
+
         private GamePlayerAccountService Create(Func<CancellationToken, Task<bool>> checkpoint = null,
             Func<Task> start = null, Func<string> reason = null, PlayerAccountTimingConfig timing = null) =>
             new GamePlayerAccountService(_authentication, start ?? (() => Task.CompletedTask),

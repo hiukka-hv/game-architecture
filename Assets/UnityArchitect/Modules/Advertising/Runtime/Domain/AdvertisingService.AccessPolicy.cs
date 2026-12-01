@@ -28,6 +28,7 @@ namespace UnityArchitect.Systems.Advertising
                 if (shouldStart)
                 {
                     _displayRefreshRunning = true;
+                    BeginWorkerLocked();
                 }
             }
 
@@ -38,6 +39,18 @@ namespace UnityArchitect.Systems.Advertising
         }
 
         private async Task RefreshBlockedDisplaysAsync()
+        {
+            try
+            {
+                await RefreshBlockedDisplaysCoreAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                EndWorker();
+            }
+        }
+
+        private async Task RefreshBlockedDisplaysCoreAsync()
         {
             while (true)
             {
@@ -59,10 +72,15 @@ namespace UnityArchitect.Systems.Advertising
                 {
                     AdvertisingPlacementDefinition placement =
                         visibleDisplays[index];
-                    AdvertisingAccessDecision policyDecision =
-                        EvaluateAccessPolicy(
-                            placement,
-                            AdvertisingAccessOperation.Present);
+                    AdvertisingAccessDecision policyDecision;
+                    try
+                    {
+                        policyDecision = EvaluateAccessPolicy(placement, AdvertisingAccessOperation.Present);
+                    }
+                    catch
+                    {
+                        policyDecision = AdvertisingAccessDecision.Block("Advertising access policy evaluation failed.");
+                    }
                     AdvertisingAccessDecision decision;
 
                     lock (_sync)
@@ -88,12 +106,17 @@ namespace UnityArchitect.Systems.Advertising
                         await SetDisplayVisibleAsync(
                                 placement.Id,
                                 false,
-                                _lifetime.Token)
+                                _lifetimeToken)
                             .ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
-                        when (_lifetime.IsCancellationRequested)
+                        when (_lifetimeToken.IsCancellationRequested)
                     {
+                        lock (_sync)
+                        {
+                            _displayRefreshRunning = false;
+                        }
+
                         return;
                     }
                     catch

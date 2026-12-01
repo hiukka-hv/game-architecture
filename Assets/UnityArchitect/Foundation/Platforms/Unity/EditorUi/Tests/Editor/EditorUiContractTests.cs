@@ -140,6 +140,77 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
                 Is.Not.EqualTo(previousNumber));
         }
 
+        [Test]
+        public void PropertyLayout_WithoutAction_WhenMinimumControlCannotFit_Stacks()
+        {
+            EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
+                new Rect(12f, 8f, 320f, 0f), LineHeight, LabelWidth, false, 0f, minimumControlWidth: 250f);
+            Assert.That(layout.IsStacked, Is.True);
+            Assert.That(layout.Control.width, Is.EqualTo(320f));
+            AssertInside(layout.Bounds, layout.Control);
+        }
+
+        [TestCase(0f)]
+        [TestCase(0.5f)]
+        public void ListLayout_WhenWidthIsTiny_SelectionOriginStaysBounded(float width)
+        {
+            EditorUiList.RowLayout layout = EditorUiList.CalculateRowLayout(new Rect(4f, 7f, width, 0f), LineHeight, true);
+            Assert.That(layout.Selection.xMin, Is.InRange(layout.Bounds.xMin, layout.Bounds.xMax));
+            Assert.That(layout.Selection.xMax, Is.LessThanOrEqualTo(layout.Bounds.xMax));
+        }
+
+        private sealed class StringTarget : ScriptableObject
+        {
+            public string value = "old";
+        }
+
+        private sealed class NumericTarget : ScriptableObject
+        {
+            public int value;
+        }
+
+        [Test]
+        public void ApplyStringToTargets_WhenLaterTargetIsInvalid_DoesNotChangeEarlierTarget()
+        {
+            StringTarget first = ScriptableObject.CreateInstance<StringTarget>();
+            NumericTarget invalid = ScriptableObject.CreateInstance<NumericTarget>();
+            try
+            {
+                Assert.Throws<ArgumentException>(() => EditorUiProperty.ApplyStringToTargets(
+                    new UnityEngine.Object[] { first, invalid }, "value", "new", "Test selection"));
+                Assert.That(first.value, Is.EqualTo("old"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(invalid);
+            }
+        }
+
+        [Test]
+        public void ApplyStringToTargets_WhenDuplicateOrUnchanged_OnlyChangesUniqueTarget()
+        {
+            StringTarget first = ScriptableObject.CreateInstance<StringTarget>();
+            StringTarget unchanged = ScriptableObject.CreateInstance<StringTarget>();
+            unchanged.value = "new";
+            try
+            {
+                Assert.That(EditorUiProperty.ApplyStringToTargets(
+                    new UnityEngine.Object[] { first, null, first, unchanged }, "value", "new", "Test selection"), Is.EqualTo(1));
+                Assert.That(first.value, Is.EqualTo("new"));
+                Assert.That(unchanged.value, Is.EqualTo("new"));
+                Assert.That(EditorUiProperty.ApplyStringToTargets(
+                    new UnityEngine.Object[] { first, unchanged }, "value", "new", "Test selection"), Is.Zero);
+            }
+            finally
+            {
+                Undo.ClearUndo(first);
+                Undo.ClearUndo(unchanged);
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(unchanged);
+            }
+        }
+
         [TestCaseSource(nameof(Widths))]
         public void PropertyLayout_ForSupportedWidth_StaysBounded(
             float width)

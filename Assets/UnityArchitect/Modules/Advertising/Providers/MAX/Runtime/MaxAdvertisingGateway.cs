@@ -23,6 +23,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxAdvertisingPlacementConfiguration> _configurationByPlacementId;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
+        private readonly CancellationToken _lifetimeToken;
         private readonly List<MaxAdvertisingPlacement> _placements =
             new List<MaxAdvertisingPlacement>();
         private readonly Dictionary<string, MaxAdvertisingPlacement>
@@ -87,6 +88,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         nameof(configurationByPlacementId)));
             }
 
+            _lifetimeToken = _lifetime.Token;
             _configurationByPlacementId = configurations;
             SubscribeCallbacks();
         }
@@ -144,26 +146,43 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
             }
 
-            UnsubscribeCallbacks();
-            _lifetime.Cancel();
+            initialization?.TrySetException(new ObjectDisposedException(nameof(MaxAdvertisingGateway)));
+            pendingShow?.Completion.TrySetResult(CreateShowResult(pendingShow,
+                pendingShow.RewardEarned ? AdvertisingShowStatus.RewardEarned : AdvertisingShowStatus.Failed,
+                "MAX advertising gateway was disposed."));
 
-            initialization?.TrySetException(
-                new ObjectDisposedException(nameof(MaxAdvertisingGateway)));
-            pendingShow?.Completion.TrySetResult(
-                CreateShowResult(
-                    pendingShow,
-                    AdvertisingShowStatus.Failed,
-                    "MAX advertising gateway was disposed."));
-            if (PlayerLoopHelper.IsMainThread)
+            var failures = new List<Exception>();
+            AttemptCleanup(UnsubscribeCallbacks, failures);
+            AttemptCleanup(_lifetime.Cancel, failures);
+            AttemptCleanup(() =>
             {
-                DestroyAdViews(adViews);
-            }
-            else
-            {
-                UniTask.Post(() => DestroyAdViews(adViews));
-            }
+                if (PlayerLoopHelper.IsMainThread)
+                {
+                    DestroyAdViews(adViews);
+                }
+                else
+                {
+                    UniTask.Post(() => DestroyAdViews(adViews));
+                }
+            }, failures);
+            AttemptCleanup(_lifetime.Dispose, failures);
 
-            _lifetime.Dispose();
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("MAX advertising gateway cleanup failed.", failures);
+            }
+        }
+
+        private static void AttemptCleanup(Action action, List<Exception> failures)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
         private AdvertisingGatewaySnapshot CreateSnapshotLocked()
@@ -202,7 +221,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             InvokeSafely(Changed, snapshot);
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
+        private void InvokeSafely<T>(Action<T> handlers, T value)
         {
             if (handlers == null)
             {
@@ -213,6 +232,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             for (int index = 0; index < invocationList.Length; index++)
             {
+                lock (_sync)
+                {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+                }
+
                 try
                 {
                     ((Action<T>)invocationList[index]).Invoke(value);

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -240,6 +241,78 @@ namespace Game.Tests
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ProgressChanged_FromWorker_CoalescesAndRechecksLifetime(bool disposeBeforeDelivery)
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(StartupLoadingScenePath);
+            LoadingPresenter presenter = null;
+            try
+            {
+                LoadingView view = FindSingle<LoadingView>(scene);
+                Image fill = FindNamed<Image>(scene, "Fill");
+                RecordingProgress progress = new RecordingProgress(0.2f, "initial");
+                RecordingFlowHost host = new RecordingFlowHost();
+                presenter = new LoadingPresenter(view, host, progress);
+
+                QueuedProgressContext context = new QueuedProgressContext();
+                SynchronizationContext previous = SynchronizationContext.Current;
+                try
+                {
+                    SynchronizationContext.SetSynchronizationContext(context);
+                    presenter.Initialize();
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previous);
+                }
+
+                await Task.Run(() =>
+                {
+                    progress.Set(0.4f, "worker");
+                    progress.Set(0.8f, "latest");
+                });
+
+                Assert.That(context.Count, Is.EqualTo(1));
+                Assert.That(fill.fillAmount, Is.EqualTo(0.2f).Within(0.001f));
+
+                if (disposeBeforeDelivery)
+                {
+                    presenter.Dispose();
+                }
+
+                float beforeDelivery = fill.fillAmount;
+                context.Drain();
+                Assert.That(fill.fillAmount, Is.EqualTo(disposeBeforeDelivery ? beforeDelivery : 0.8f).Within(0.001f));
+                Assert.That(context.Count, Is.Zero);
+            }
+            finally
+            {
+                presenter?.Dispose();
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private sealed class QueuedProgressContext : SynchronizationContext
+        {
+            private readonly Queue<Action> _callbacks = new Queue<Action>();
+
+            public int Count => _callbacks.Count;
+
+            public override void Post(SendOrPostCallback callback, object state)
+            {
+                _callbacks.Enqueue(() => callback(state));
+            }
+
+            public void Drain()
+            {
+                while (_callbacks.Count > 0)
+                {
+                    _callbacks.Dequeue()();
+                }
             }
         }
 

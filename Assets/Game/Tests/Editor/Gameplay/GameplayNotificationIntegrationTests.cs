@@ -144,6 +144,141 @@ namespace Game.Tests.Gameplay
                     7f));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Completion_WhenFeedbackOrPopupFails_RecordsOnlyOnce(bool popupFailure)
+        {
+            MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            RecordingPopupService popups = new RecordingPopupService { Throw = popupFailure };
+            try
+            {
+                using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
+                    new RecordingNotifications(), new MissionSensoryFeedback(new RecordingSensoryService { Throw = !popupFailure }),
+                    new MissionResultRepository(_progress.Owner), popups, "gameplay.result", new RecordingLogService()))
+                {
+                    MissionSnapshot completed = Snapshot(8, 7f, false, true, true);
+                    if (popupFailure)
+                    {
+                        await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => coordinator.ProcessAsync(completed));
+                        popups.Throw = false;
+                    }
+                    await coordinator.ProcessAsync(completed);
+                    await coordinator.ProcessAsync(completed);
+                    Assert.That(_progress.Save.WriteCount, Is.EqualTo(1));
+                    Assert.That(popups.PresentCount, Is.EqualTo(popupFailure ? 2 : 1));
+                    Assert.That(popups.LastRequest.Payload, Is.TypeOf<MissionResult>());
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
+        public async Task Feedback_WhenDeactivatedDuringAwait_DoesNotShowStaleMilestone()
+        {
+            MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            RecordingNotifications notifications = new RecordingNotifications();
+            RecordingSensoryService sensory = new RecordingSensoryService { Gate = new TaskCompletionSource<bool>() };
+            try
+            {
+                using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
+                    notifications, new MissionSensoryFeedback(sensory), new MissionResultRepository(_progress.Owner),
+                    new RecordingPopupService(), "gameplay.result", new RecordingLogService()))
+                {
+                    Task feedback = coordinator.ProcessAsync(Snapshot(2, 30f, true, false, false));
+                    try
+                    {
+                        coordinator.Deactivate();
+                    }
+                    finally
+                    {
+                        sensory.Gate.TrySetResult(true);
+                        await feedback;
+                    }
+
+                    Assert.That(notifications.Shown, Is.Empty);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
+        public async Task Completion_WhenPersistenceFails_DoesNotRetryAmbiguousCommit()
+        {
+            MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            RecordingPopupService popups = new RecordingPopupService();
+            try
+            {
+                using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
+                    new RecordingNotifications(), new MissionSensoryFeedback(new RecordingSensoryService()),
+                    new MissionResultRepository(_progress.Owner), popups, "gameplay.result", new RecordingLogService()))
+                {
+                    MissionSnapshot completed = Snapshot(8, 7f, false, true, true);
+                    _progress.Save.FailWrites = true;
+                    await AsyncAssert.CatchAsync<System.IO.IOException>(() => coordinator.ProcessAsync(completed));
+                    _progress.Save.FailWrites = false;
+                    await AsyncAssert.CatchAsync<System.IO.IOException>(() => coordinator.ProcessAsync(completed));
+                    Assert.That(_progress.Save.WriteCount, Is.Zero);
+                    Assert.That(popups.PresentCount, Is.Zero);
+                }
+            }
+            finally
+            {
+                _progress.Save.FailWrites = false;
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
+        public async Task Completion_WhenReactivatedDuringFeedback_PresentsPersistedResultOnce()
+        {
+            MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            RecordingSensoryService sensory = new RecordingSensoryService { Gate = new TaskCompletionSource<bool>() };
+            RecordingPopupService popups = new RecordingPopupService();
+            try
+            {
+                using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
+                    new RecordingNotifications(), new MissionSensoryFeedback(sensory), new MissionResultRepository(_progress.Owner),
+                    popups, "gameplay.result", new RecordingLogService()))
+                {
+                    coordinator.Activate();
+                    MissionSnapshot completed = Snapshot(8, 7f, false, true, true);
+                    Task first = coordinator.ProcessAsync(completed);
+                    Task replay = Task.CompletedTask;
+                    try
+                    {
+                        await sensory.Started.Task;
+                        coordinator.Deactivate();
+                        coordinator.Activate();
+                        replay = coordinator.ProcessAsync(completed);
+                        Assert.That(replay.IsCompleted, Is.False);
+                    }
+                    finally
+                    {
+                        sensory.Gate.TrySetResult(true);
+                        await Task.WhenAll(first, replay);
+                    }
+
+                    Assert.That(_progress.Save.WriteCount, Is.EqualTo(1));
+                    Assert.That(popups.PresentCount, Is.EqualTo(1));
+                    Assert.That(popups.LastRequest.Payload, Is.TypeOf<MissionResult>());
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
         private static MissionSnapshot Snapshot(
             int energy,
             float seconds,
@@ -242,6 +377,9 @@ namespace Game.Tests.Gameplay
         private sealed class RecordingSensoryService :
             IUiSensoryFeedbackService
         {
+            public bool Throw { get; set; }
+            public TaskCompletionSource<bool> Gate { get; set; }
+            public TaskCompletionSource<bool> Started { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             public List<UiSensoryFeedbackCue> Cues { get; } =
                 new List<UiSensoryFeedbackCue>();
 
@@ -250,13 +388,16 @@ namespace Game.Tests.Gameplay
                 CancellationToken cancellationToken = default)
             {
                 Cues.Add(cue);
-                return Task.CompletedTask;
+                Started.TrySetResult(true);
+                return Throw ? Task.FromException(new InvalidOperationException("feedback failed")) : Gate?.Task ?? Task.CompletedTask;
             }
         }
 
 
         private sealed class RecordingPopupService : IUIPopupService
         {
+            public bool Throw { get; set; }
+            public int PresentCount { get; private set; }
             public UINavigationRequest LastRequest { get; private set; }
             public UIPopupPresentationMode LastMode { get; private set; }
             public string CurrentRoute => string.Empty;
@@ -274,9 +415,10 @@ namespace Game.Tests.Gameplay
                 UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
                 CancellationToken cancellationToken = default)
             {
+                PresentCount++;
                 LastRequest = request;
                 LastMode = mode;
-                return Task.CompletedTask;
+                return Throw ? Task.FromException(new InvalidOperationException("popup failed")) : Task.CompletedTask;
             }
 
             public Task<bool> DismissAsync(

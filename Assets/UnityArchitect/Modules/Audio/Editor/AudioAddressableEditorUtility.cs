@@ -21,6 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         static AudioAddressableEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateEntryCache;
+            Undo.undoRedoPerformed += InvalidateEntryCache;
             AddressableAssetSettings.OnModificationGlobal +=
                 HandleAddressablesModification;
             ScheduleEntryCacheRefresh();
@@ -41,8 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 AddressableAssetSettingsDefaultObject.GetSettings(true);
             if (settings == null)
             {
-                throw new InvalidOperationException(
-                    "Addressables did not create its default settings asset.");
+                throw new InvalidOperationException("Addressables did not create its default settings asset.");
             }
 
             AssetDatabase.SaveAssets();
@@ -52,102 +52,78 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return settings;
         }
 
-        public static AudioEntryInfo Register(
-            AudioClip clip,
-            AddressableAssetGroup group,
-            string address)
+        public static AudioEntryInfo Register(AudioClip clip, AddressableAssetGroup group, string address)
+        {
+            return Register(AddressableAssetSettingsDefaultObject.Settings, clip, group, address);
+        }
+
+        internal static AudioEntryInfo Register(AddressableAssetSettings settings, AudioClip clip, AddressableAssetGroup group, string address)
         {
             EnsureEditorCanMutate();
-
             if (clip == null)
             {
-                throw new InvalidOperationException(
-                    "Select an AudioClip asset before registering it.");
+                throw new InvalidOperationException("Select an AudioClip asset before registering it.");
             }
 
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
-                throw new InvalidOperationException(
-                    "AddressableAssetSettings is not configured.");
+                throw new InvalidOperationException("AddressableAssetSettings is not configured.");
             }
 
-            if (group == null ||
-                !settings.groups.Contains(group) ||
-                group.ReadOnly)
+            if (!IsWritableGroup(settings, group))
             {
-                throw new InvalidOperationException(
-                    "Select a writable Addressables group.");
+                throw new InvalidOperationException("Select a writable Addressables group.");
             }
 
             string assetPath = AssetDatabase.GetAssetPath(clip);
-            AudioClip asset =
-                AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
-            if (asset == null)
+            AudioClip asset = AssetDatabase.LoadMainAssetAtPath(assetPath) as AudioClip;
+            if (asset == null || asset != clip)
             {
-                throw new InvalidOperationException(
-                    "Select a saved AudioClip asset, not a scene object.");
+                throw new InvalidOperationException("Select a saved main AudioClip asset, not a scene object or subasset.");
             }
 
             string guid = AssetDatabase.AssetPathToGUID(assetPath);
             string validAddress = (address ?? string.Empty).Trim();
-            if (string.IsNullOrEmpty(validAddress))
+            if (string.IsNullOrEmpty(guid) || string.IsNullOrEmpty(validAddress))
             {
-                throw new InvalidOperationException(
-                    "Audio address cannot be empty.");
+                throw new InvalidOperationException("Audio asset GUID and address must not be empty.");
             }
 
-            ValidateUniqueAddress(settings, guid, validAddress);
-
+            ValidateUniqueAddress(BuildAddressIndex(settings), guid, validAddress);
             AddressableAssetEntry existing = settings.FindAssetEntry(guid);
-            bool unchanged = existing != null &&
-                             existing.parentGroup == group &&
-                             string.Equals(
-                                 existing.address,
-                                 validAddress,
-                                 StringComparison.Ordinal);
+            bool unchanged = existing != null && existing.parentGroup == group &&
+                string.Equals(existing.address, validAddress, StringComparison.Ordinal);
             if (!unchanged)
             {
-                Undo.IncrementCurrentGroup();
-                Undo.SetCurrentGroupName("Register Addressable Audio");
-                Undo.RecordObject(settings, "Register Addressable Audio");
-                Undo.RecordObject(group, "Register Addressable Audio");
-
-                AddressableAssetEntry entry = settings.CreateOrMoveEntry(
-                    guid,
-                    group,
-                    false,
-                    true);
-                if (entry == null)
+                ValidateWritableSource(settings, existing);
+                var groups = new HashSet<AddressableAssetGroup> { group };
+                if (existing?.parentGroup != null)
                 {
-                    throw new InvalidOperationException(
-                        $"Failed to make '{assetPath}' Addressable.");
+                    groups.Add(existing.parentGroup);
                 }
 
-                entry.SetAddress(validAddress, true);
-                EditorUtility.SetDirty(settings);
-                EditorUtility.SetDirty(group);
-                AssetDatabase.SaveAssets();
-                existing = entry;
-                InvalidateEntryCache();
+                ExecuteRegistration(settings, groups, "Register Addressable Audio", () =>
+                {
+                    existing = settings.CreateOrMoveEntry(guid, group, false, true);
+                    if (existing == null)
+                    {
+                        throw new InvalidOperationException($"Failed to make '{assetPath}' Addressable.");
+                    }
+
+                    existing.SetAddress(validAddress, true);
+                });
             }
 
-            return new AudioEntryInfo(
-                existing.address,
-                existing.parentGroup?.Name ?? string.Empty,
-                assetPath,
-                asset);
+            return new AudioEntryInfo(existing.address, existing.parentGroup?.Name ?? string.Empty, assetPath, asset);
         }
 
-        public static AudioFolderPreview PreviewFolder(
-            DefaultAsset folder,
-            AddressableAssetGroup group,
-            string addressPrefix,
-            ExistingAudioEntryPolicy existingPolicy)
+        public static AudioFolderPreview PreviewFolder(DefaultAsset folder, AddressableAssetGroup group, string addressPrefix, ExistingAudioEntryPolicy existingPolicy)
         {
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
+            return PreviewFolder(AddressableAssetSettingsDefaultObject.Settings, folder, group, addressPrefix, existingPolicy);
+        }
+
+        internal static AudioFolderPreview PreviewFolder(AddressableAssetSettings settings, DefaultAsset folder, AddressableAssetGroup group, string addressPrefix, ExistingAudioEntryPolicy existingPolicy)
+        {
             var issues = new List<string>();
             var entries = new List<AudioFolderEntryPreview>();
 
@@ -157,17 +133,21 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return new AudioFolderPreview(entries, issues);
             }
 
-            if (group == null ||
-                !settings.groups.Contains(group) ||
-                group.ReadOnly)
+            if (!IsWritableGroup(settings, group))
             {
                 issues.Add("Select a writable Addressables group.");
                 return new AudioFolderPreview(entries, issues);
             }
 
+            if (!Enum.IsDefined(typeof(ExistingAudioEntryPolicy), existingPolicy))
+            {
+                issues.Add("Unsupported existing audio entry policy.");
+                return new AudioFolderPreview(entries, issues);
+            }
+
             string folderPath = AssetDatabase.GetAssetPath(folder);
-            if (string.IsNullOrEmpty(folderPath) ||
-                !AssetDatabase.IsValidFolder(folderPath))
+            if (string.IsNullOrEmpty(folderPath) || !AssetDatabase.IsValidFolder(folderPath) ||
+                !(folderPath == "Assets" || folderPath.StartsWith("Assets/", StringComparison.Ordinal)))
             {
                 issues.Add("Select a folder inside the project's Assets folder.");
                 return new AudioFolderPreview(entries, issues);
@@ -194,15 +174,18 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 }
             }
 
-            assetPaths.Sort(StringComparer.OrdinalIgnoreCase);
-            var plannedAddresses = new Dictionary<string, string>(
-                StringComparer.Ordinal);
+            assetPaths.Sort((left, right) =>
+            {
+                int comparison = StringComparer.OrdinalIgnoreCase.Compare(left, right);
+                return comparison != 0 ? comparison : StringComparer.Ordinal.Compare(left, right);
+            });
+            var plannedAddresses = new Dictionary<string, string>(StringComparer.Ordinal);
+            Dictionary<string, List<AddressableAssetEntry>> addressIndex = BuildAddressIndex(settings);
 
             for (int index = 0; index < assetPaths.Count; index++)
             {
                 string assetPath = assetPaths[index];
-                AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(
-                    assetPath);
+                AudioClip clip = AssetDatabase.LoadMainAssetAtPath(assetPath) as AudioClip;
                 if (clip == null)
                 {
                     continue;
@@ -216,11 +199,19 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 string address = existing != null && !rebuildAddress
                     ? existing.address
                     : BuildFolderAddress(folderPath, assetPath, prefix);
-                AudioFolderEntryAction action = ResolveFolderAction(
-                    existing,
-                    group,
-                    address,
-                    existingPolicy);
+                AudioFolderEntryAction action = ResolveFolderAction(existing, group, address, existingPolicy);
+
+                if (action != AudioFolderEntryAction.Keep)
+                {
+                    try
+                    {
+                        ValidateWritableSource(settings, existing);
+                    }
+                    catch (InvalidOperationException exception)
+                    {
+                        issues.Add(exception.Message);
+                    }
+                }
 
                 if (string.IsNullOrWhiteSpace(address))
                 {
@@ -230,20 +221,15 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 {
                     try
                     {
-                        ValidateUniqueAddress(settings, guid, address);
+                        ValidateUniqueAddress(addressIndex, guid, address);
                     }
                     catch (InvalidOperationException exception)
                     {
                         issues.Add(exception.Message);
                     }
 
-                    if (plannedAddresses.TryGetValue(
-                            address,
-                            out string previousPath) &&
-                        !string.Equals(
-                            previousPath,
-                            assetPath,
-                            StringComparison.Ordinal))
+                    if (plannedAddresses.TryGetValue(address, out string previousPath) &&
+                        !string.Equals(previousPath, assetPath, StringComparison.Ordinal))
                     {
                         issues.Add(
                             $"Generated address '{address}' is shared by " +
@@ -255,14 +241,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     }
                 }
 
-                entries.Add(
-                    new AudioFolderEntryPreview(
-                        guid,
-                        assetPath,
-                        address,
-                        existing?.parentGroup?.Name ?? string.Empty,
-                        action,
-                        clip));
+                entries.Add(new AudioFolderEntryPreview(guid, assetPath, address, existing?.parentGroup?.Name ?? string.Empty, action, clip));
             }
 
             if (entries.Count == 0)
@@ -273,104 +252,121 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return new AudioFolderPreview(entries, issues);
         }
 
-        public static AudioFolderRegistrationResult RegisterFolder(
-            DefaultAsset folder,
-            AddressableAssetGroup group,
-            string addressPrefix,
-            ExistingAudioEntryPolicy existingPolicy)
+        public static AudioFolderRegistrationResult RegisterFolder(DefaultAsset folder, AddressableAssetGroup group, string addressPrefix, ExistingAudioEntryPolicy existingPolicy)
+        {
+            return RegisterFolder(AddressableAssetSettingsDefaultObject.Settings, folder, group, addressPrefix, existingPolicy);
+        }
+
+        internal static AudioFolderRegistrationResult RegisterFolder(AddressableAssetSettings settings, DefaultAsset folder, AddressableAssetGroup group, string addressPrefix, ExistingAudioEntryPolicy existingPolicy)
         {
             EnsureEditorCanMutate();
-
-            AudioFolderPreview preview = PreviewFolder(
-                folder,
-                group,
-                addressPrefix,
-                existingPolicy);
+            AudioFolderPreview preview = PreviewFolder(settings, folder, group, addressPrefix, existingPolicy);
             if (preview.Issues.Count > 0)
             {
-                throw new InvalidOperationException(
-                    string.Join(Environment.NewLine, preview.Issues));
+                throw new InvalidOperationException(string.Join(Environment.NewLine, preview.Issues));
             }
 
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
-            Undo.IncrementCurrentGroup();
-            Undo.SetCurrentGroupName("Register Addressable Audio Folder");
-            Undo.RecordObject(settings, "Register Addressable Audio Folder");
-            Undo.RecordObject(group, "Register Addressable Audio Folder");
-
-            int registered = 0;
-            int moved = 0;
-            int rebuilt = 0;
-            int skipped = 0;
-
-            for (int index = 0; index < preview.Entries.Count; index++)
+            if (preview.RegisterCount + preview.MoveCount + preview.RebuildCount == 0)
             {
-                AudioFolderEntryPreview plan = preview.Entries[index];
+                return new AudioFolderRegistrationResult(0, 0, 0, preview.KeepCount);
+            }
+
+            var groups = new HashSet<AddressableAssetGroup> { group };
+            foreach (AudioFolderEntryPreview plan in preview.Entries)
+            {
                 if (plan.Action == AudioFolderEntryAction.Keep)
                 {
-                    skipped++;
                     continue;
                 }
 
-                AddressableAssetEntry existing =
-                    settings.FindAssetEntry(plan.Guid);
-                if (existing?.parentGroup != null &&
-                    existing.parentGroup != group)
+                AddressableAssetEntry existing = settings.FindAssetEntry(plan.Guid);
+                ValidateWritableSource(settings, existing);
+                if (existing?.parentGroup != null)
                 {
-                    Undo.RecordObject(
-                        existing.parentGroup,
-                        "Register Addressable Audio Folder");
-                }
-
-                AddressableAssetEntry entry = settings.CreateOrMoveEntry(
-                    plan.Guid,
-                    group,
-                    false,
-                    true);
-                if (entry == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to make '{plan.AssetPath}' Addressable.");
-                }
-
-                if (!string.Equals(
-                        entry.address,
-                        plan.Address,
-                        StringComparison.Ordinal))
-                {
-                    entry.SetAddress(plan.Address, true);
-                }
-
-                switch (plan.Action)
-                {
-                    case AudioFolderEntryAction.Register:
-                        registered++;
-                        break;
-                    case AudioFolderEntryAction.Move:
-                        moved++;
-                        break;
-                    case AudioFolderEntryAction.RebuildAndMove:
-                        rebuilt++;
-                        break;
+                    groups.Add(existing.parentGroup);
                 }
             }
 
-            EditorUtility.SetDirty(settings);
-            EditorUtility.SetDirty(group);
-            AssetDatabase.SaveAssets();
-            InvalidateEntryCache();
+            ExecuteRegistration(settings, groups, "Register Addressable Audio Folder", () =>
+            {
+                foreach (AudioFolderEntryPreview plan in preview.Entries)
+                {
+                    if (plan.Action == AudioFolderEntryAction.Keep)
+                    {
+                        continue;
+                    }
 
-            return new AudioFolderRegistrationResult(
-                registered,
-                moved,
-                rebuilt,
-                skipped);
+                    AddressableAssetEntry entry = settings.CreateOrMoveEntry(plan.Guid, group, false, true);
+                    if (entry == null)
+                    {
+                        throw new InvalidOperationException($"Failed to make '{plan.AssetPath}' Addressable.");
+                    }
+
+                    if (!string.Equals(entry.address, plan.Address, StringComparison.Ordinal))
+                    {
+                        entry.SetAddress(plan.Address, true);
+                    }
+                }
+            });
+
+            return new AudioFolderRegistrationResult(preview.RegisterCount, preview.MoveCount, preview.RebuildCount, preview.KeepCount);
         }
 
-        public static void CollectEntries(
-            List<AudioEntryInfo> entries,
-            List<string> issues)
+        internal static void ExecuteRegistration(AddressableAssetSettings settings, IEnumerable<AddressableAssetGroup> groups, string undoName, Action mutation)
+        {
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName(undoName);
+            Undo.RegisterCompleteObjectUndo(settings, undoName);
+            foreach (AddressableAssetGroup group in groups)
+            {
+                Undo.RegisterCompleteObjectUndo(group, undoName);
+            }
+
+            try
+            {
+                mutation();
+                SaveRegistrationAssets(settings, groups);
+                Undo.CollapseUndoOperations(undoGroup);
+            }
+            catch (Exception mutationFailure)
+            {
+                try
+                {
+                    Undo.RevertAllDownToGroup(undoGroup);
+                    SaveRegistrationAssets(settings, groups);
+                }
+                catch (Exception rollbackFailure)
+                {
+                    throw new AggregateException("Audio registration and Undo recovery both failed.", mutationFailure, rollbackFailure);
+                }
+
+                throw;
+            }
+            finally
+            {
+                InvalidateEntryCache();
+            }
+        }
+
+        private static void SaveRegistrationAssets(AddressableAssetSettings settings, IEnumerable<AddressableAssetGroup> groups)
+        {
+            EditorUtility.SetDirty(settings);
+            foreach (AddressableAssetGroup group in groups)
+            {
+                EditorUtility.SetDirty(group);
+                AssetDatabase.SaveAssetIfDirty(group);
+            }
+
+            AssetDatabase.SaveAssetIfDirty(settings);
+        }
+
+        public static void CollectEntries(List<AudioEntryInfo> entries, List<string> issues)
+        {
+            CollectEntries(AddressableAssetSettingsDefaultObject.Settings, entries, issues);
+        }
+
+        internal static void CollectEntries(AddressableAssetSettings settings, List<AudioEntryInfo> entries, List<string> issues)
         {
             if (entries == null)
             {
@@ -384,18 +380,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             entries.Clear();
             issues.Clear();
-
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
                 issues.Add("AddressableAssetSettings is not configured.");
                 return;
             }
 
-            var addresses = new Dictionary<string, string>(
-                StringComparer.Ordinal);
-
+            Dictionary<string, List<AddressableAssetEntry>> addressIndex = BuildAddressIndex(settings);
             foreach (AddressableAssetGroup group in settings.groups)
             {
                 if (group == null)
@@ -411,46 +402,38 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     }
 
                     string assetPath = AssetDatabase.GUIDToAssetPath(entry.guid);
-                    AudioClip clip =
-                        AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+                    AudioClip clip = AssetDatabase.LoadMainAssetAtPath(assetPath) as AudioClip;
                     if (clip == null)
                     {
                         continue;
                     }
 
-                    string address = entry.address?.Trim();
-                    if (string.IsNullOrEmpty(address))
+                    string address = entry.address;
+                    if (string.IsNullOrWhiteSpace(address))
                     {
-                        issues.Add(
-                            $"AudioClip '{assetPath}' has an empty address.");
+                        issues.Add($"AudioClip '{assetPath}' has an empty address.");
                         continue;
                     }
 
-                    if (addresses.TryGetValue(address, out string previousPath))
+                    if (addressIndex[address].Count > 1)
                     {
-                        issues.Add(
-                            $"Audio address '{address}' is duplicated by " +
-                            $"'{previousPath}' and '{assetPath}'.");
-                    }
-                    else
-                    {
-                        addresses.Add(address, assetPath);
+                        issues.Add($"Audio address '{address}' has multiple direct Addressables owners, including '{assetPath}'.");
                     }
 
-                    entries.Add(
-                        new AudioEntryInfo(
-                            address,
-                            group.Name,
-                            assetPath,
-                            clip));
+                    entries.Add(new AudioEntryInfo(address, group.Name, assetPath, clip));
                 }
             }
 
-            entries.Sort(
-                (left, right) => string.Compare(
-                    left.Address,
-                    right.Address,
-                    StringComparison.OrdinalIgnoreCase));
+            entries.Sort((left, right) =>
+            {
+                int comparison = StringComparer.OrdinalIgnoreCase.Compare(left.Address, right.Address);
+                if (comparison == 0)
+                {
+                    comparison = StringComparer.Ordinal.Compare(left.Address, right.Address);
+                }
+
+                return comparison != 0 ? comparison : StringComparer.Ordinal.Compare(left.AssetPath, right.AssetPath);
+            });
         }
 
         public static AudioEntryInfo[] GetEntries()
@@ -460,11 +443,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 RefreshEntryCache();
             }
 
-            return _cachedEntries;
+            return (AudioEntryInfo[])_cachedEntries.Clone();
         }
 
-        internal static bool TryGetCachedEntries(
-            out AudioEntryInfo[] entries)
+        internal static bool TryGetCachedEntries(out AudioEntryInfo[] entries)
         {
             bool isReady = _cachedEntries != null;
             entries = _cachedEntries ?? Array.Empty<AudioEntryInfo>();
@@ -479,9 +461,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return 0;
             }
 
-            return _cachedEntryMatchCounts.TryGetValue(
-                address,
-                out int count)
+            return _cachedEntryMatchCounts.TryGetValue(address, out int count)
                     ? count
                     : 0;
         }
@@ -521,20 +501,21 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             var issues = new List<string>();
             CollectEntries(entries, issues);
             _cachedEntries = entries.ToArray();
-            _cachedEntryMatchCounts = BuildMatchCounts(_cachedEntries);
+            _cachedEntryMatchCounts = BuildMatchCounts(AddressableAssetSettingsDefaultObject.Settings, _cachedEntries);
             EntryDiscoveryCount++;
             InternalEditorUtility.RepaintAllViews();
         }
 
-        private static Dictionary<string, int> BuildMatchCounts(
-            AudioEntryInfo[] entries)
+        internal static Dictionary<string, int> BuildMatchCounts(AddressableAssetSettings settings, IReadOnlyList<AudioEntryInfo> entries)
         {
             var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (int index = 0; index < entries.Length; index++)
+            Dictionary<string, List<AddressableAssetEntry>> index = BuildAddressIndex(settings);
+            foreach (AudioEntryInfo entry in entries)
             {
-                string address = entries[index].Address;
-                counts.TryGetValue(address, out int count);
-                counts[address] = count + 1;
+                if (entry.Clip != null && index.TryGetValue(entry.Address, out List<AddressableAssetEntry> owners))
+                {
+                    counts[entry.Address] = owners.Count;
+                }
             }
 
             return counts;
@@ -550,16 +531,11 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return clip == null ? string.Empty : $"Audio/{clip.name}";
         }
 
-        private static string BuildFolderAddress(
-            string folderPath,
-            string assetPath,
-            string prefix)
+        private static string BuildFolderAddress(string folderPath, string assetPath, string prefix)
         {
             string relativePath = assetPath.Substring(folderPath.Length)
                 .TrimStart('/');
-            string withoutExtension = Path.ChangeExtension(
-                    relativePath,
-                    null)
+            string withoutExtension = Path.ChangeExtension(relativePath, null)
                 .Replace('\\', '/');
             return $"{prefix}/{withoutExtension}";
         }
@@ -593,25 +569,35 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                         : AudioFolderEntryAction.Move;
                 case ExistingAudioEntryPolicy.RebuildAddressAndMove:
                     return existing.parentGroup == targetGroup &&
-                           string.Equals(
-                               existing.address,
-                               targetAddress,
-                               StringComparison.Ordinal)
+                           string.Equals(existing.address, targetAddress, StringComparison.Ordinal)
                         ? AudioFolderEntryAction.Keep
                         : AudioFolderEntryAction.RebuildAndMove;
                 default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(policy),
-                        policy,
-                        "Unsupported existing audio entry policy.");
+                    throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unsupported existing audio entry policy.");
             }
         }
 
-        private static void ValidateUniqueAddress(
-            AddressableAssetSettings settings,
-            string ownerGuid,
-            string address)
+        private static bool IsWritableGroup(AddressableAssetSettings settings, AddressableAssetGroup group)
         {
+            return group != null && settings.groups.Contains(group) && !group.ReadOnly;
+        }
+
+        private static void ValidateWritableSource(AddressableAssetSettings settings, AddressableAssetEntry entry)
+        {
+            if (entry != null && (entry.ReadOnly || !IsWritableGroup(settings, entry.parentGroup)))
+            {
+                throw new InvalidOperationException($"Audio entry '{entry.address}' belongs to a read-only or invalid source.");
+            }
+        }
+
+        private static Dictionary<string, List<AddressableAssetEntry>> BuildAddressIndex(AddressableAssetSettings settings)
+        {
+            var index = new Dictionary<string, List<AddressableAssetEntry>>(StringComparer.Ordinal);
+            if (settings == null)
+            {
+                return index;
+            }
+
             foreach (AddressableAssetGroup group in settings.groups)
             {
                 if (group == null)
@@ -621,20 +607,36 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
                 foreach (AddressableAssetEntry entry in group.entries)
                 {
-                    if (entry != null &&
-                        !string.Equals(
-                            entry.guid,
-                            ownerGuid,
-                            StringComparison.Ordinal) &&
-                        string.Equals(
-                            entry.address,
-                            address,
-                            StringComparison.Ordinal))
+                    if (entry == null || string.IsNullOrWhiteSpace(entry.address))
                     {
-                        throw new InvalidOperationException(
-                            $"Address '{address}' is already owned by " +
-                            $"'{AssetDatabase.GUIDToAssetPath(entry.guid)}'.");
+                        continue;
                     }
+
+                    if (!index.TryGetValue(entry.address, out List<AddressableAssetEntry> owners))
+                    {
+                        owners = new List<AddressableAssetEntry>();
+                        index.Add(entry.address, owners);
+                    }
+
+                    owners.Add(entry);
+                }
+            }
+
+            return index;
+        }
+
+        private static void ValidateUniqueAddress(Dictionary<string, List<AddressableAssetEntry>> index, string ownerGuid, string address)
+        {
+            if (!index.TryGetValue(address, out List<AddressableAssetEntry> owners))
+            {
+                return;
+            }
+
+            foreach (AddressableAssetEntry entry in owners)
+            {
+                if (!string.Equals(entry.guid, ownerGuid, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException($"Address '{address}' is already owned by '{AssetDatabase.GUIDToAssetPath(entry.guid)}'.");
                 }
             }
         }
@@ -645,9 +647,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 EditorApplication.isCompiling ||
                 EditorApplication.isUpdating)
             {
-                throw new InvalidOperationException(
-                    "Wait for the Editor to be idle and exit Play Mode " +
-                    "before changing Addressables audio entries.");
+                throw new InvalidOperationException("Wait for the Editor to be idle and exit Play Mode " + "before changing Addressables audio entries.");
             }
         }
     }
@@ -659,11 +659,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public string AssetPath { get; }
         public AudioClip Clip { get; }
 
-        public AudioEntryInfo(
-            string address,
-            string groupName,
-            string assetPath,
-            AudioClip clip)
+        public AudioEntryInfo(string address, string groupName, string assetPath, AudioClip clip)
         {
             Address = address;
             GroupName = groupName;
@@ -696,13 +692,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public AudioFolderEntryAction Action { get; }
         public AudioClip Clip { get; }
 
-        public AudioFolderEntryPreview(
-            string guid,
-            string assetPath,
-            string address,
-            string currentGroupName,
-            AudioFolderEntryAction action,
-            AudioClip clip)
+        public AudioFolderEntryPreview(string guid, string assetPath, string address, string currentGroupName, AudioFolderEntryAction action, AudioClip clip)
         {
             Guid = guid;
             AssetPath = assetPath;
@@ -722,9 +712,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public int RebuildCount { get; }
         public int KeepCount { get; }
 
-        public AudioFolderPreview(
-            IReadOnlyList<AudioFolderEntryPreview> entries,
-            IReadOnlyList<string> issues)
+        public AudioFolderPreview(IReadOnlyList<AudioFolderEntryPreview> entries, IReadOnlyList<string> issues)
         {
             Entries = entries ??
                 throw new ArgumentNullException(nameof(entries));
@@ -759,11 +747,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public int Rebuilt { get; }
         public int Skipped { get; }
 
-        public AudioFolderRegistrationResult(
-            int registered,
-            int moved,
-            int rebuilt,
-            int skipped)
+        public AudioFolderRegistrationResult(int registered, int moved, int rebuilt, int skipped)
         {
             Registered = registered;
             Moved = moved;

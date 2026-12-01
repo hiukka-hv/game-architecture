@@ -122,6 +122,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                             "Move this user property up."))
                     {
                         _userProperties.MoveArrayElement(index, index - 1);
+                        EditorGUILayout.EndHorizontal();
+                        EditorGUILayout.EndVertical();
+                        serializedObject.ApplyModifiedProperties();
+                        RefreshValidation();
+                        GUIUtility.ExitGUI();
                     }
                 }
 
@@ -134,6 +139,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                             "Move this user property down."))
                     {
                         _userProperties.MoveArrayElement(index, index + 1);
+                        EditorGUILayout.EndHorizontal();
+                        EditorGUILayout.EndVertical();
+                        serializedObject.ApplyModifiedProperties();
+                        RefreshValidation();
+                        GUIUtility.ExitGUI();
                     }
                 }
 
@@ -142,8 +152,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                         26f,
                         "Remove this user property."))
                 {
-                    Retire(previousName);
                     _userProperties.DeleteArrayElementAtIndex(index);
+                    Retire(previousName);
                     EditorGUILayout.EndHorizontal();
                     EditorGUILayout.EndVertical();
                     serializedObject.ApplyModifiedProperties();
@@ -158,9 +168,9 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                         nextName,
                         StringComparison.Ordinal))
                 {
+                    name.stringValue = nextName;
                     Retire(previousName);
                     Unretire(nextName);
-                    name.stringValue = nextName;
                 }
 
                 EditorGUILayout.PropertyField(
@@ -236,10 +246,19 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
             }
 
             string normalized = value.Trim();
+            for (int index = 0; index < _userProperties.arraySize; index++)
+            {
+                string activeName = _userProperties.GetArrayElementAtIndex(index).FindPropertyRelative("propertyName").stringValue;
+                if (string.Equals(activeName?.Trim(), normalized, StringComparison.Ordinal))
+                {
+                    return;
+                }
+            }
+
             for (int index = 0; index < _retiredNames.arraySize; index++)
             {
                 if (string.Equals(
-                        _retiredNames.GetArrayElementAtIndex(index).stringValue,
+                        _retiredNames.GetArrayElementAtIndex(index).stringValue?.Trim(),
                         normalized,
                         StringComparison.Ordinal))
                 {
@@ -266,7 +285,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                  index--)
             {
                 if (string.Equals(
-                        _retiredNames.GetArrayElementAtIndex(index).stringValue,
+                        _retiredNames.GetArrayElementAtIndex(index).stringValue?.Trim(),
                         normalized,
                         StringComparison.Ordinal))
                 {

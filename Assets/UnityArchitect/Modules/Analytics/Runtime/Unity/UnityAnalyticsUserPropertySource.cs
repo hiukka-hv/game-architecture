@@ -49,9 +49,16 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                                 $"'{binding.PropertyName}'");
                 }
             }
-            catch
+            catch (Exception constructionFailure)
             {
-                DisposeSubscriptions();
+                _disposed = true;
+                List<Exception> failures = DisposeSubscriptions();
+                if (failures.Count > 0)
+                {
+                    failures.Insert(0, constructionFailure);
+                    throw new AggregateException("Analytics User Property subscription rollback failed.", failures);
+                }
+
                 throw;
             }
 
@@ -71,20 +78,34 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 return;
             }
 
-            DisposeSubscriptions();
-
+            _disposed = true;
             Changed = null;
             Failed = null;
-            _disposed = true;
+            List<Exception> failures = DisposeSubscriptions();
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Analytics User Property cleanup failed.", failures);
+            }
         }
 
-        private void DisposeSubscriptions()
+        private List<Exception> DisposeSubscriptions()
         {
-            for (int index = 0; index < _subscriptions.Length; index++)
+            var failures = new List<Exception>();
+            for (int index = _subscriptions.Length - 1; index >= 0; index--)
             {
-                _subscriptions[index]?.Dispose();
+                IScriptableSubscription subscription = _subscriptions[index];
                 _subscriptions[index] = null;
+                try
+                {
+                    subscription?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
             }
+
+            return failures;
         }
 
         private void HandleChanged(
@@ -93,7 +114,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         {
             try
             {
-                Changed?.Invoke(binding.ConvertChangedValue(value));
+                if (!_disposed)
+                {
+                    Changed?.Invoke(binding.ConvertChangedValue(value));
+                }
             }
             catch (Exception exception)
             {

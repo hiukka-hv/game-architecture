@@ -182,6 +182,61 @@ namespace UnityArchitect.Systems.Advertising.Tests
             }
         }
 
+        [Test]
+        public async System.Threading.Tasks.Task ShowAsync_WhenObserverThrows_PreservesRewardAndReadiness()
+        {
+            SimulationRewardedAdAsset placement = CreatePlacement<SimulationRewardedAdAsset>("reward");
+            SimulationAdvertisingProviderFactoryAsset provider = null;
+            IAdvertisingGateway gateway = null;
+            try
+            {
+                gateway = CreateGateway(placement, out provider);
+                await gateway.InitializeAsync(new[] { placement.CreateDefinition() });
+                await gateway.PreloadAsync(placement.PlacementKey);
+                int notifications = 0;
+                gateway.Changed += _ => throw new InvalidOperationException("observer");
+                gateway.Changed += _ => notifications++;
+                gateway.ImpressionRecorded += _ => throw new InvalidOperationException("telemetry observer");
+
+                AdvertisingShowResult result = await gateway.ShowAsync(new AdvertisingShowRequest("request", placement.PlacementKey));
+
+                Assert.That(result.RewardEarned, Is.True);
+                Assert.That(notifications, Is.EqualTo(2));
+                Assert.That(gateway.Current.Placements[0].Availability, Is.EqualTo(AdvertisingAvailability.Ready));
+            }
+            finally
+            {
+                gateway?.Dispose();
+                Destroy(provider);
+                Destroy(placement);
+            }
+        }
+
+        [Test]
+        public async System.Threading.Tasks.Task InitializeAsync_WhenReplacementIsInvalid_PreservesPreviousCatalog()
+        {
+            SimulationRewardedAdAsset placement = CreatePlacement<SimulationRewardedAdAsset>("reward");
+            SimulationAdvertisingProviderFactoryAsset provider = null;
+            IAdvertisingGateway gateway = null;
+            try
+            {
+                gateway = CreateGateway(placement, out provider);
+                AdvertisingPlacementDefinition definition = placement.CreateDefinition();
+                await gateway.InitializeAsync(new[] { definition });
+                await gateway.PreloadAsync(placement.PlacementKey);
+
+                Assert.Throws<ArgumentException>(() => gateway.InitializeAsync(new[] { definition, definition }));
+                Assert.That(gateway.Current.Placements[0].Availability, Is.EqualTo(AdvertisingAvailability.Ready));
+                Assert.That((await gateway.ShowAsync(new AdvertisingShowRequest("request", placement.PlacementKey))).RewardEarned, Is.True);
+            }
+            finally
+            {
+                gateway?.Dispose();
+                Destroy(provider);
+                Destroy(placement);
+            }
+        }
+
         private static IAdvertisingGateway CreateGateway(
             AdvertisingPlacementAsset placement,
             out SimulationAdvertisingProviderFactoryAsset provider)

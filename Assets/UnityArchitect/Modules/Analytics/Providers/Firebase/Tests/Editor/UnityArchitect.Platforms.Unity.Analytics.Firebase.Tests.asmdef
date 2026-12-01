@@ -4,7 +4,8 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Analytics",
     "UnityArchitect.Platforms.Unity.Analytics",
-    "UnityArchitect.Platforms.Unity.Analytics.Firebase"
+    "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+    "UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

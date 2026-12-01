@@ -14,8 +14,7 @@ namespace UnityArchitect.GameFlow.Tests
     [Timeout(10000)]
     public sealed class GameFlowCompositionTests
     {
-        private readonly List<UnityEngine.Object> _createdObjects =
-            new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
 
         [TearDown]
         public void TearDown()
@@ -24,8 +23,7 @@ namespace UnityArchitect.GameFlow.Tests
                  index >= 0;
                  index--)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _createdObjects[index]);
+                UnityEngine.Object.DestroyImmediate(_createdObjects[index]);
             }
 
             _createdObjects.Clear();
@@ -34,8 +32,7 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public void Context_WhenProviderIsNull_RejectsConstruction()
         {
-            Assert.Throws<ArgumentNullException>(
-                () => new GameFlowContext(null));
+            Assert.Throws<ArgumentNullException>(() => new GameFlowContext(null));
         }
 
         [Test]
@@ -45,23 +42,15 @@ namespace UnityArchitect.GameFlow.Tests
                 new TestService("shared");
             TestService localService =
                 new TestService("local");
-            TestSharedServiceProvider sharedProvider =
-                new TestSharedServiceProvider(sharedService);
-            TestServiceProvider provider =
-                new TestServiceProvider(
-                    sharedProvider,
-                    localService);
-            GameFlowContext context =
-                new GameFlowContext(provider);
+            TestSharedServiceProvider sharedProvider = new TestSharedServiceProvider(sharedService);
+            TestServiceProvider provider = new TestServiceProvider(sharedProvider, localService);
+            GameFlowContext context = new GameFlowContext(provider);
 
-            Assert.That(
-                context.GetRequiredService<TestService>(),
-                Is.SameAs(localService));
+            Assert.That(context.GetRequiredService<TestService>(), Is.SameAs(localService));
 
             provider.LocalService = null;
 
-            Assert.Throws<InvalidOperationException>(
-                () => context.GetRequiredService<TestService>());
+            Assert.Throws<InvalidOperationException>(() => context.GetRequiredService<TestService>());
         }
 
         [Test]
@@ -71,25 +60,15 @@ namespace UnityArchitect.GameFlow.Tests
                 new TestService("shared");
             TestService localService =
                 new TestService("local");
-            TestSharedServiceProvider sharedProvider =
-                new TestSharedServiceProvider(sharedService);
-            TestServiceProvider provider =
-                new TestServiceProvider(
-                    sharedProvider,
-                    localService);
-            GameFlowContext context =
-                new GameFlowContext(
-                    provider,
-                    sharedProvider);
+            TestSharedServiceProvider sharedProvider = new TestSharedServiceProvider(sharedService);
+            TestServiceProvider provider = new TestServiceProvider(sharedProvider, localService);
+            GameFlowContext context = new GameFlowContext(provider, sharedProvider);
 
-            Assert.That(
-                context.GetRequiredSharedService<TestService>(),
-                Is.SameAs(sharedService));
+            Assert.That(context.GetRequiredSharedService<TestService>(), Is.SameAs(sharedService));
 
             sharedProvider.Service = null;
 
-            Assert.Throws<InvalidOperationException>(
-                () => context.GetRequiredSharedService<TestService>());
+            Assert.Throws<InvalidOperationException>(() => context.GetRequiredSharedService<TestService>());
         }
 
         [Test]
@@ -102,12 +81,10 @@ namespace UnityArchitect.GameFlow.Tests
                 new TestServiceProvider(
                     sharedProvider,
                     new TestService("local"));
-            GameFlowContext context =
-                new GameFlowContext(provider);
+            GameFlowContext context = new GameFlowContext(provider);
 
             InvalidOperationException failure =
-                Assert.Throws<InvalidOperationException>(
-                    () => context.GetRequiredSharedService<TestService>());
+                Assert.Throws<InvalidOperationException>(() => context.GetRequiredSharedService<TestService>());
 
             Assert.That(failure.Message, Does.Contain("shared service scope"));
         }
@@ -118,11 +95,9 @@ namespace UnityArchitect.GameFlow.Tests
             GameFlowModule module = new GameFlowModule();
 
             Assert.That(module.Dependencies, Is.Empty);
-            Assert.Throws<ArgumentNullException>(
-                () => module.ConfigureServices(null));
+            Assert.Throws<ArgumentNullException>(() => module.ConfigureServices(null));
 
-            GameFlowPipelineConfig pipeline =
-                CreatePipeline();
+            GameFlowPipelineConfig pipeline = CreatePipeline();
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton(pipeline);
             module.ConfigureServices(builder.Services);
@@ -145,9 +120,7 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(secondFlow, Is.SameAs(firstFlow));
                 Assert.That(secondProgress, Is.SameAs(firstProgress));
                 Assert.That(secondDiagnostics, Is.SameAs(firstDiagnostics));
-                IReadOnlyList<IGameFlowFailureHandler> failureHandlers =
-                    application.Services
-                        .GetServices<IGameFlowFailureHandler>();
+                IReadOnlyList<IGameFlowFailureHandler> failureHandlers = application.Services.GetServices<IGameFlowFailureHandler>();
                 IReadOnlyList<IApplicationCompositionValidator> validators =
                     application.Services
                         .GetServices<IApplicationCompositionValidator>();
@@ -162,41 +135,24 @@ namespace UnityArchitect.GameFlow.Tests
         {
             GameObject host = new GameObject("GameFlowInstallerHost");
             _createdObjects.Add(host);
-            UnityGameFlowInstaller installer =
-                host.AddComponent<UnityGameFlowInstaller>();
-            UnityApplicationContext context =
-                new UnityApplicationContext(
-                    host,
-                    host.transform,
-                    true);
+            UnityGameFlowInstaller installer = host.AddComponent<UnityGameFlowInstaller>();
+            UnityApplicationContext context = new UnityApplicationContext(host, host.transform, true);
             ApplicationBuilder builder = new ApplicationBuilder();
 
-            Assert.That(
-                host.GetComponents<GameFlowRunner>(),
-                Has.Length.EqualTo(1));
-            Assert.Throws<InvalidOperationException>(
-                () => installer.Install(builder, context));
+            Assert.That(host.GetComponents<GameFlowRunner>(), Has.Length.EqualTo(1));
+            Assert.Throws<InvalidOperationException>(() => installer.Install(builder, context));
 
-            GameFlowPipelineConfig pipeline =
-                CreatePipeline();
+            GameFlowPipelineConfig pipeline = CreatePipeline();
             SetField(installer, "pipelineConfig", pipeline);
 
-            Assert.Throws<ArgumentNullException>(
-                () => installer.Install(null, context));
-            Assert.Throws<ArgumentNullException>(
-                () => installer.Install(builder, null));
-            Assert.DoesNotThrow(
-                () => installer.Install(builder, context));
+            Assert.Throws<ArgumentNullException>(() => installer.Install(null, context));
+            Assert.Throws<ArgumentNullException>(() => installer.Install(builder, null));
+            Assert.DoesNotThrow(() => installer.Install(builder, context));
 
             using (IApplication application = builder.Build())
             {
-                Assert.That(
-                    application.Services
-                        .GetRequiredService<GameFlowPipelineConfig>(),
-                    Is.SameAs(pipeline));
-                Assert.That(
-                    application.Services.GetRequiredService<IGameFlow>(),
-                    Is.Not.Null);
+                Assert.That(application.Services.GetRequiredService<GameFlowPipelineConfig>(), Is.SameAs(pipeline));
+                Assert.That(application.Services.GetRequiredService<IGameFlow>(), Is.Not.Null);
             }
         }
 
@@ -212,8 +168,7 @@ namespace UnityArchitect.GameFlow.Tests
                 GameFlowExecutionMode.Sequential);
             SetField(phase, "steps", new GameFlowStep[] { step });
 
-            GameFlowPipelineConfig pipeline =
-                CreateAsset<GameFlowPipelineConfig>();
+            GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();
             SetField(pipeline, "phases", new[] { phase });
             return pipeline;
         }
@@ -226,14 +181,9 @@ namespace UnityArchitect.GameFlow.Tests
             return asset;
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
-            FieldInfo field = target.GetType().GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(
                 field,
@@ -244,9 +194,7 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class NoOpStep : GameFlowStep
         {
-            public override UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return UniTask.CompletedTask;
@@ -257,8 +205,7 @@ namespace UnityArchitect.GameFlow.Tests
         {
             public string Name { get; }
 
-            public TestService(
-                string name)
+            public TestService(string name)
             {
                 Name = name;
             }
@@ -268,14 +215,12 @@ namespace UnityArchitect.GameFlow.Tests
         {
             public TestService Service { get; set; }
 
-            public TestSharedServiceProvider(
-                TestService service)
+            public TestSharedServiceProvider(TestService service)
             {
                 Service = service;
             }
 
-            public object GetService(
-                Type serviceType)
+            public object GetService(Type serviceType)
             {
                 return serviceType == typeof(TestService)
                     ? Service
@@ -289,16 +234,13 @@ namespace UnityArchitect.GameFlow.Tests
 
             public TestService LocalService { get; set; }
 
-            public TestServiceProvider(
-                ISharedServiceProvider sharedProvider,
-                TestService localService)
+            public TestServiceProvider(ISharedServiceProvider sharedProvider, TestService localService)
             {
                 _sharedProvider = sharedProvider;
                 LocalService = localService;
             }
 
-            public object GetService(
-                Type serviceType)
+            public object GetService(Type serviceType)
             {
                 if (serviceType == typeof(ISharedServiceProvider))
                 {

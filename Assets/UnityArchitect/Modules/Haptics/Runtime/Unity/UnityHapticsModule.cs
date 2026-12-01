@@ -10,11 +10,11 @@ namespace UnityArchitect.Platforms.Unity.Haptics
     public sealed class UnityHapticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[]
+            Array.AsReadOnly(new[]
             {
                 typeof(HapticsModule),
                 typeof(UnityMainThreadModule)
-            };
+            });
 
         private readonly HapticsConfig _config;
 
@@ -22,8 +22,12 @@ namespace UnityArchitect.Platforms.Unity.Haptics
 
         public UnityHapticsModule(HapticsConfig config)
         {
-            _config = config
-                ?? throw new ArgumentNullException(nameof(config));
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            _config = config;
         }
 
         public void ConfigureServices(ServiceCollection services)

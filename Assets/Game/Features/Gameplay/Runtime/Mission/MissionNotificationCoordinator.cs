@@ -30,7 +30,11 @@ namespace Game.Gameplay
         private IInAppNotificationHandle _milestoneNotification;
         private int _lastCollectedEnergy;
         private bool _warningShown;
-        private bool _completionHandled;
+        private Task<MissionResult> _recordTask;
+        private Task _presentationTask;
+        private bool _presentationHandled;
+        private int _activationVersion;
+        private bool _disposed;
 
         public MissionNotificationCoordinator(
             MissionConfig config,
@@ -64,25 +68,60 @@ namespace Game.Gameplay
 
         internal void Activate()
         {
-            _subscription ??= _snapshots.Subscribe(OnSnapshot);
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(MissionNotificationCoordinator));
+            }
+            if (_subscription != null)
+            {
+                return;
+            }
+
+            int version = ++_activationVersion;
+            _subscription = _snapshots.Subscribe(snapshot =>
+            {
+                if (version == _activationVersion)
+                {
+                    ObserveSnapshot(snapshot);
+                }
+            });
         }
 
         internal void Deactivate()
         {
-            _subscription?.Dispose();
+            _activationVersion++;
+            IDisposable subscription = _subscription;
             _subscription = null;
-            Release(ref _lowTimeNotification);
-            Release(ref _milestoneNotification);
-        }
-
-        private async void OnSnapshot(MissionSnapshot snapshot)
-        {
             try
             {
-                await ProcessAsync(snapshot, _lifetimeSource.Token);
+                subscription?.Dispose();
+            }
+            finally
+            {
+                try
+                {
+                    Release(ref _lowTimeNotification);
+                }
+                finally
+                {
+                    Release(ref _milestoneNotification);
+                }
+            }
+        }
+
+        internal async void ObserveSnapshot(MissionSnapshot snapshot)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+            CancellationToken token = _lifetimeSource.Token;
+            try
+            {
+                await ProcessAsync(snapshot, token);
             }
             catch (OperationCanceledException)
-                when (_lifetimeSource.IsCancellationRequested)
+                when (token.IsCancellationRequested)
             {
             }
             catch (Exception exception)
@@ -93,90 +132,221 @@ namespace Game.Gameplay
             }
         }
 
-        internal async Task ProcessAsync(
-            MissionSnapshot snapshot,
-            CancellationToken cancellationToken = default)
+        internal async Task ProcessAsync(MissionSnapshot snapshot, CancellationToken cancellationToken = default)
         {
-            bool shouldHandleCompletion =
-                snapshot.IsCompleted && !_completionHandled;
-            if (shouldHandleCompletion)
+            if (_disposed)
             {
-                _completionHandled = true;
+                throw new ObjectDisposedException(nameof(MissionNotificationCoordinator));
             }
 
-            if (snapshot.CollectedEnergy > _lastCollectedEnergy)
+            cancellationToken.ThrowIfCancellationRequested();
+            int version = _activationVersion;
+            if (!snapshot.IsCompleted)
             {
-                _lastCollectedEnergy = snapshot.CollectedEnergy;
-                await _sensory.PlayCollectedAsync(cancellationToken);
-
-                if (snapshot.CollectedEnergy > 0 &&
-                    snapshot.CollectedEnergy %
-                        _config.MilestoneEnergyInterval == 0)
+                if (_recordTask == null)
                 {
-                    Replace(
-                        ref _milestoneNotification,
-                        _notifications.Show(
-                            new InAppNotificationRequest(
-                                MilestoneId,
-                                "ui.gameplay.notification.milestone",
-                                InAppNotificationSeverity.Success,
-                                InAppNotificationLifetime.Transient,
-                                snapshot.CollectedEnergy,
-                                snapshot.TargetEnergy)));
+                    await PresentFeedbackAsync(snapshot, version, cancellationToken);
                 }
+                return;
             }
 
-            if (!_warningShown &&
-                snapshot.IsRunning &&
-                snapshot.RemainingSeconds <= _config.LowTimeWarningSeconds)
-            {
-                _warningShown = true;
-                _lowTimeNotification = _notifications.Show(
-                    new InAppNotificationRequest(
-                        LowTimeId,
-                        "ui.gameplay.notification.low_time",
-                        InAppNotificationSeverity.Warning,
-                        InAppNotificationLifetime.UntilDismissed));
-                await _sensory.PlayWarningAsync(cancellationToken);
-            }
-
-            if (!shouldHandleCompletion)
+            if (_presentationHandled)
             {
                 return;
             }
 
-            Release(ref _lowTimeNotification);
-            MissionResult result =
-                await _results.RecordAsync(snapshot, cancellationToken);
-            await _sensory.PlayResultAsync(
-                snapshot.IsSuccessful,
-                cancellationToken);
-            await _popups.PresentAsync(
-                new UINavigationRequest(_resultPopupRoute, result),
-                UIPopupPresentationMode.ReplaceCurrent,
-                cancellationToken);
+            MissionResult result = await RecordOnceAsync(snapshot);
+            while (IsCurrent(version, cancellationToken) && !_presentationHandled)
+            {
+                Task pending = _presentationTask;
+                if (pending != null)
+                {
+                    await pending;
+                    continue;
+                }
+
+                TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _presentationTask = completion.Task;
+                _ = CompletePresentationAsync(result, version, cancellationToken, completion);
+                await completion.Task;
+            }
+        }
+
+        private async Task CompletePresentationAsync(MissionResult result, int version, CancellationToken cancellationToken,
+            TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await PresentResultAsync(result, version, cancellationToken);
+                _presentationTask = null;
+                completion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                _presentationTask = null;
+                completion.TrySetException(exception);
+            }
+        }
+
+        private async Task PresentResultAsync(MissionResult result, int version, CancellationToken cancellationToken)
+        {
+            MissionSnapshot snapshot = result.Snapshot;
+            await PresentFeedbackAsync(snapshot, version, cancellationToken);
+            if (!IsCurrent(version, cancellationToken))
+            {
+                return;
+            }
+
+            await TryFeedbackAsync(() =>
+            {
+                Release(ref _lowTimeNotification);
+                return Task.CompletedTask;
+            });
+            await TryFeedbackAsync(() => _sensory.PlayResultAsync(snapshot.IsSuccessful, cancellationToken));
+            if (!IsCurrent(version, cancellationToken))
+            {
+                return;
+            }
+
+            await _popups.PresentAsync(new UINavigationRequest(_resultPopupRoute, result),
+                UIPopupPresentationMode.ReplaceCurrent, cancellationToken);
+            _presentationHandled = true;
+        }
+
+        private Task<MissionResult> RecordOnceAsync(MissionSnapshot snapshot)
+        {
+            if (_recordTask != null)
+            {
+                return _recordTask;
+            }
+
+            // An admitted completion owns its durable commit independently of presentation.
+            TaskCompletionSource<MissionResult> completion = new TaskCompletionSource<MissionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _recordTask = completion.Task;
+            _ = CompleteRecordAsync(snapshot, completion);
+            return _recordTask;
+        }
+
+        private async Task CompleteRecordAsync(MissionSnapshot snapshot, TaskCompletionSource<MissionResult> completion)
+        {
+            try
+            {
+                MissionResult result = await _results.RecordAsync(snapshot, CancellationToken.None);
+                completion.TrySetResult(result);
+            }
+            catch (Exception exception)
+            {
+                // Retain the outcome; an ambiguous persistence failure must not duplicate the result.
+                completion.TrySetException(exception);
+            }
+        }
+
+        private async Task PresentFeedbackAsync(MissionSnapshot snapshot, int version, CancellationToken cancellationToken)
+        {
+            if (snapshot.CollectedEnergy > _lastCollectedEnergy)
+            {
+                _lastCollectedEnergy = snapshot.CollectedEnergy;
+                await TryFeedbackAsync(() => _sensory.PlayCollectedAsync(cancellationToken));
+                if (IsCurrent(version, cancellationToken) && (snapshot.IsCompleted || _recordTask == null) &&
+                    snapshot.CollectedEnergy == _lastCollectedEnergy &&
+                    snapshot.CollectedEnergy % _config.MilestoneEnergyInterval == 0)
+                {
+                    await TryFeedbackAsync(() =>
+                    {
+                        IInAppNotificationHandle next = _notifications.Show(new InAppNotificationRequest(
+                            MilestoneId, "ui.gameplay.notification.milestone", InAppNotificationSeverity.Success,
+                            InAppNotificationLifetime.Transient, snapshot.CollectedEnergy, snapshot.TargetEnergy));
+                        if (IsCurrent(version, cancellationToken))
+                        {
+                            Replace(ref _milestoneNotification, next);
+                        }
+                        else
+                        {
+                            next?.Dispose();
+                        }
+                        return Task.CompletedTask;
+                    });
+                }
+            }
+
+            if (IsCurrent(version, cancellationToken) && _recordTask == null && !_warningShown &&
+                snapshot.IsRunning && snapshot.RemainingSeconds <= _config.LowTimeWarningSeconds)
+            {
+                _warningShown = true;
+                await TryFeedbackAsync(() =>
+                {
+                    IInAppNotificationHandle next = _notifications.Show(new InAppNotificationRequest(
+                        LowTimeId, "ui.gameplay.notification.low_time", InAppNotificationSeverity.Warning,
+                        InAppNotificationLifetime.UntilDismissed));
+                    if (!IsCurrent(version, cancellationToken))
+                    {
+                        next?.Dispose();
+                        return Task.CompletedTask;
+                    }
+
+                    Replace(ref _lowTimeNotification, next);
+                    return _sensory.PlayWarningAsync(cancellationToken);
+                });
+            }
+        }
+
+        private async Task TryFeedbackAsync(Func<Task> operation)
+        {
+            try
+            {
+                await operation();
+            }
+            catch (Exception exception)
+            {
+                _logging.Error("Playing mission presentation feedback failed.", exception);
+            }
+        }
+
+        private bool IsCurrent(int version, CancellationToken cancellationToken)
+        {
+            return !_disposed && version == _activationVersion && !cancellationToken.IsCancellationRequested;
         }
 
         public void Dispose()
         {
-            Deactivate();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            try
+            {
+                Deactivate();
+            }
+            finally
+            {
+                try
+                {
+                    _lifetimeSource.Cancel();
+                }
+                finally
+                {
+                    _lifetimeSource.Dispose();
+                }
+            }
         }
 
         private static void Replace(
             ref IInAppNotificationHandle current,
             IInAppNotificationHandle next)
         {
-            current?.Dispose();
+            IInAppNotificationHandle previous = current;
             current = next;
+            previous?.Dispose();
         }
 
         private static void Release(
             ref IInAppNotificationHandle notification)
         {
-            notification?.Dispose();
+            IInAppNotificationHandle previous = notification;
             notification = null;
+            previous?.Dispose();
         }
     }
 }

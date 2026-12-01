@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Audio.Editor",
+    "Unity.Addressables.Editor",
     "UnityArchitect.Platforms.Unity.EditorUi",
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Audio",

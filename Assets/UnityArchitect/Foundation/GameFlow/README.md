@@ -210,3 +210,51 @@ Centralized integration verification must exercise project-specific scope
 ownership and retained cleanup. Compilation verifies API and dependency compatibility, but startup timing,
 visible transitions, allocations, and target-device frame budgets still
 require Play Mode and Development Build validation.
+
+### Progress and diagnostic observation
+
+Progress aggregation uses double-precision multiplication and accumulation for
+both display and full snapshots. The display snapshot does not allocate entry
+records. Progress is monotonic within an attempt; retry resets the occurrence,
+and all-zero weights retain the existing terminal fallback. Progress alone
+does not prove run success. Current operation remains the last running entry
+in configured order.
+
+Changed notifications are synchronous on the reporting thread, outside the
+progress lock, with standard multicast subscription/removal semantics and
+individual listener failure isolation. Consumers of Unity presentation must
+marshal worker-thread notifications to the main thread and recheck lifetime.
+
+Diagnostic exception formatting is best effort and cannot replace the primary
+execution failure through a throwing Message or ToString override. Terminal
+step records are immutable and reused; running durations use a common snapshot
+timestamp. Attempt timing excludes later retained cleanup, while run timing
+includes settlement. Profiler recorders are independently owned and optional;
+unavailable counters and profiling failures do not prevent startup or change
+its result. Samples are frame observations, not exclusive step CPU cost.
+Runtime profiler behavior, compilation and regression execution remain
+deferred to R09.
+
+### Editor authoring safety and navigation
+
+The timeline provides phase search, expand/collapse controls, execution mode
+and step counts. Search retains original serialized indices and disables list
+reordering while filtered. Creation and insertion select the new occurrence
+without switching the Inspector away from the pipeline. Step references must
+point to saved assets; batch insertion preflights all references and parallel
+duplicates before changing the array. Removing a reference removes exactly
+one occurrence, not the referenced asset.
+
+Delayed menu and picker actions capture the serialized pipeline selection and
+reject stale input or unavailable Editor states. Undo/redo and external asset
+changes invalidate the cached timeline selection; ambiguous occurrences are
+cleared rather than silently reassigned. Disposal cancels pending validation
+and rejects delayed mutations. Validation remains deferred outside repaint,
+reports phase-local failures across the pipeline, and marks invalid weights as
+unavailable instead of a misleading percentage. Row policy indicators are
+authoring feedback; runtime validation remains authoritative. GUI interaction,
+Undo asset persistence and visual layout require verification at R09.
+
+## Regression verification
+
+Failure logging uses the same safe exception formatting as diagnostic snapshots; an exception with a failing formatter cannot replace its original failure or prevent the expected warning. Test-controlled gates must be released and admitted work observed before disposing fixture-owned dependencies. Static review does not substitute for Unity compilation, Edit Mode or Play Mode verification.

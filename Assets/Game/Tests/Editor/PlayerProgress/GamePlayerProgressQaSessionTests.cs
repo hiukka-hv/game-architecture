@@ -196,6 +196,27 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_routes.Replacements, Is.Zero);
         }
 
+        [Test]
+        public async Task Shutdown_WhenRouteReenters_DrainsTransitionAndRestoresStartupIntent()
+        {
+            string original = _context.Owner.Session.Profile.StorageKey;
+            Task close = null;
+            bool completedInCallback = true;
+            _routes.AfterPrepare = () =>
+            {
+                close = _qa.ShutdownAsync().AsTask();
+                completedInCallback = close.IsCompleted;
+            };
+
+            await _qa.EnterAsync(_routes, _source, _snapshot);
+            Assert.That(close, Is.Not.Null);
+            await close;
+            Assert.That(completedInCallback, Is.False);
+            Assert.That(_qa.SourceProfile, Is.Null);
+            await _context.RestartAsync();
+            Assert.That(_context.Owner.Session.Profile.StorageKey, Is.EqualTo(original));
+        }
+
         private static async Task<Exception> FailureAsync(Task task)
         {
             try

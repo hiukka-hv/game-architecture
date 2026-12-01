@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Debugging;
+using Cysharp.Threading.Tasks;
 using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
@@ -32,6 +33,30 @@ namespace Game.PlayerProgress.Tests
         public async Task TearDown()
         {
             await _context.DisposeAsync();
+        }
+
+        [Test]
+        public async Task Shutdown_WhenOperationAdmitted_DrainsBeforeClosingAndRejectsNewOperations()
+        {
+            PlayerProgressSession session = _context.Owner.Session;
+            GamePlayerProgressService.Operation operation = _context.Owner.AcquireOperation(session);
+            Task first = _context.Owner.ShutdownAsync().AsTask();
+            Task second = _context.Owner.ShutdownAsync().AsTask();
+            try
+            {
+                Assert.That(first.IsCompleted, Is.False);
+                Assert.That(second.IsCompleted, Is.False);
+                Assert.Throws<InvalidOperationException>(() => _context.Owner.AcquireOperation(session));
+                PlayerProgressDraft draft = session.BeginEdit();
+                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 6 });
+                Assert.That((await operation.CommitAsync(draft, true)).Success, Is.True);
+            }
+            finally
+            {
+                operation.Dispose();
+                await Task.WhenAll(first, second);
+            }
+            Assert.That(_context.Owner.IsOpen, Is.False);
         }
 
         private static async Task ExpectFailureAsync<TException>(Task operation)

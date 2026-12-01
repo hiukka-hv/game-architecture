@@ -10,8 +10,7 @@ namespace UnityArchitect.GameFlow
     [CreateAssetMenu(
         fileName = "UnloadSceneStep",
         menuName = "Unity Architect/Game Flow/Steps/Scene/Unload Scene")]
-    public sealed class UnloadSceneGameFlowStep :
-        GameFlowStep
+    public sealed class UnloadSceneGameFlowStep : GameFlowStep
     {
         [SerializeField]
         private GameScene scene;
@@ -22,12 +21,9 @@ namespace UnityArchitect.GameFlow
                 .Validate();
         }
 
-        public override async UniTask ExecuteAsync(
-            GameFlowContext context,
-            CancellationToken cancellationToken = default)
+        public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
         {
-            ISceneService sceneService =
-                context.GetRequiredService<ISceneService>();
+            ISceneService sceneService = context.GetRequiredService<ISceneService>();
 
             if (!sceneService.IsLoaded(scene))
             {
@@ -35,9 +31,7 @@ namespace UnityArchitect.GameFlow
             }
 
             await sceneService
-                .UnloadAsync(
-                    scene,
-                    cancellationToken)
+                .UnloadAsync(scene, cancellationToken)
                 .AsUniTask();
         }
     }

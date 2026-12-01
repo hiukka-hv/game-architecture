@@ -21,9 +21,7 @@ namespace UnityArchitect.Systems.Audio
         /// Successful commit transfers ownership to the bank; subsequent caller
         /// cancellation does not revoke that ownership.
         /// </remarks>
-        Task PreloadSfxAsync(
-            string key,
-            CancellationToken cancellationToken = default);
+        Task PreloadSfxAsync(string key, CancellationToken cancellationToken = default);
 
         void ReleasePreloadedSfx(string key);
     }

@@ -24,11 +24,13 @@ namespace UnityArchitect.GameFlow.Editor
 
         public override void OnInspectorGUI()
         {
+            if (_view == null || target == null)
+            {
+                return;
+            }
+
             serializedObject.Update();
-
-            _view.Draw(
-                (GameFlowPipelineConfig)target);
-
+            _view.Draw((GameFlowPipelineConfig)target);
             serializedObject.ApplyModifiedProperties();
         }
     }

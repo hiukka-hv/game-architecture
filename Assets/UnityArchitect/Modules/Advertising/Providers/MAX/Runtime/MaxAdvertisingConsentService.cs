@@ -11,6 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         IAdvertisingConsentService
     {
         private readonly object _sync = new object();
+        private readonly SemaphoreSlim _operationGate = new SemaphoreSlim(1, 1);
 
         private AdvertisingConsentSnapshot _current =
             new AdvertisingConsentSnapshot(
@@ -32,8 +33,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
         public event Action<AdvertisingConsentSnapshot> Changed;
 
-        public async Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public Task InitializeAsync(CancellationToken cancellationToken = default)
+        {
+            return RunExclusiveAsync(InitializeCoreAsync, cancellationToken);
+        }
+
+        private async Task InitializeCoreAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
 
@@ -51,26 +56,40 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     .ConfigureAwait(false);
 
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
             Publish(CreateSnapshot(configuration));
         }
 
-        public async Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
+        {
+            return RunExclusiveAsync(RefreshCoreAsync, cancellationToken);
+        }
+
+        private async Task RefreshCoreAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             RequireInitialized();
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
             Publish(CreateSnapshot(MaxSdk.GetSdkConfiguration()));
         }
 
-        public async Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
+        {
+            return RunExclusiveAsync(ShowPrivacyOptionsCoreAsync, cancellationToken);
+        }
+
+        private async Task ShowPrivacyOptionsCoreAsync(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             RequireInitialized();
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
 
             MaxSdkBase.SdkConfiguration configuration =
                 MaxSdk.GetSdkConfiguration();
@@ -106,7 +125,25 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
 
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
             Publish(CreateSnapshot(MaxSdk.GetSdkConfiguration()));
+        }
+
+        private async Task RunExclusiveAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+            await _operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
+                await operation(cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
         }
 
         public void Dispose()
@@ -195,6 +232,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             for (int index = 0; index < invocationList.Length; index++)
             {
+                lock (_sync)
+                {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+                }
+
                 try
                 {
                     ((Action<AdvertisingConsentSnapshot>)

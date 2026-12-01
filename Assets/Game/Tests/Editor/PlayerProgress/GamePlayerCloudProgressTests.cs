@@ -27,6 +27,26 @@ namespace Game.PlayerProgress.Tests
         [TearDown]
         public async Task TearDown() => await _fixture.DisposeAsync();
 
+        [Test]
+        public async Task Close_WhenReadCallbackReenters_DrainsOwnedOperation()
+        {
+            Task close = null;
+            bool closedDuringCallback = true;
+            _fixture.Remote.BeforeReadCompletion = () =>
+            {
+                close = _fixture.Service.CloseAsync();
+                closedDuringCallback = close.IsCompleted;
+            };
+
+            await _fixture.Service.CheckAsync();
+            Assert.That(close, Is.Not.Null);
+            await close;
+            Assert.That(closedDuringCallback, Is.False);
+            int reads = _fixture.Remote.Reads;
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Remote.Reads, Is.EqualTo(reads));
+        }
+
         [TestCase(false, false)]
         [TestCase(true, false)]
         [TestCase(false, true)]

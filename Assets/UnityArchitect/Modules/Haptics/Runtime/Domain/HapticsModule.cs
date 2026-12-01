@@ -7,8 +7,7 @@ namespace UnityArchitect.Systems.Haptics
 {
     public sealed class HapticsModule : IModule
     {
-        private static readonly IReadOnlyList<Type> ModuleDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies = Array.Empty<Type>();
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -19,13 +18,9 @@ namespace UnityArchitect.Systems.Haptics
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<HapticsService>(
-                provider => new HapticsService(
-                    provider.GetRequiredService<IHapticsProvider>(),
-                    provider.GetRequiredService<HapticsOptions>()));
+            services.AddSingleton<HapticsService>(provider => new HapticsService(provider.GetRequiredService<IHapticsProvider>(), provider.GetRequiredService<HapticsOptions>()));
 
-            services.AddSingleton<IHapticsService>(
-                provider => provider.GetRequiredService<HapticsService>());
+            services.AddSingleton<IHapticsService>(provider => provider.GetRequiredService<HapticsService>());
         }
     }
 }

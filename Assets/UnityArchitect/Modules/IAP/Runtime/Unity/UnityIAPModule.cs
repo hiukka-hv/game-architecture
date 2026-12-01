@@ -20,9 +20,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
             };
 
         private static readonly TimeSpan DefaultInitializationTimeout =
-            TimeSpan.FromSeconds(60d);
+            TimeSpan.FromSeconds(IAPConfiguration.DefaultInitializationTimeoutSeconds);
         private static readonly TimeSpan DefaultCallbackTimeout =
-            TimeSpan.FromSeconds(30d);
+            TimeSpan.FromSeconds(IAPConfiguration.DefaultCallbackTimeoutSeconds);
 
         private readonly IAPCatalog _catalog;
         private readonly UnityIAPPurchaseProcessorFactoryAsset
@@ -176,9 +176,10 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
 #if UNITY_EDITOR
         private sealed class EditorSimulationPurchaseVerifier :
-            IIAPPurchaseVerifier
+            IIAPPurchaseVerifier, IDisposable
         {
             private readonly IIAPPurchaseVerifier _inner;
+            private int _disposed;
 
             public EditorSimulationPurchaseVerifier(
                 IIAPPurchaseVerifier inner)
@@ -196,6 +197,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     throw new ArgumentNullException(nameof(order));
                 }
 
+                if (Volatile.Read(ref _disposed) != 0)
+                {
+                    throw new ObjectDisposedException(nameof(EditorSimulationPurchaseVerifier));
+                }
+
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (string.Equals(
@@ -209,6 +215,14 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 }
 
                 return _inner.VerifyAsync(order, cancellationToken);
+            }
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) == 0 && _inner is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
             }
         }
 #endif

@@ -9,15 +9,12 @@ namespace UnityArchitect.GameFlow
     [AddComponentMenu("Unity Architect/Game Flow/Game Flow Installer")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(GameFlowRunner))]
-    public sealed class UnityGameFlowInstaller :
-        UnityApplicationInstaller
+    public sealed class UnityGameFlowInstaller : UnityApplicationInstaller
     {
         [SerializeField]
         private GameFlowPipelineConfig pipelineConfig;
 
-        public override void Install(
-            ApplicationBuilder builder,
-            UnityApplicationContext context)
+        public override void Install(ApplicationBuilder builder, UnityApplicationContext context)
         {
             if (builder == null)
             {

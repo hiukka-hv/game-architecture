@@ -517,6 +517,196 @@ namespace UnityArchitect.GameFlow.Tests
             Assert.That(_pipeline.Phases[0].Steps[0], Is.SameAs(step));
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        public void RemoveStep_WhenAdjacentReferencesAreNull_RemovesExactlyOne(int index)
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            AddStepForValidation(step, 0);
+            _pipelineObject.Update();
+            SerializedProperty steps = _pipelineObject.FindProperty("phases").GetArrayElementAtIndex(0).FindPropertyRelative("steps");
+            steps.arraySize = 3;
+            steps.GetArrayElementAtIndex(0).objectReferenceValue = null;
+            steps.GetArrayElementAtIndex(1).objectReferenceValue = null;
+            steps.GetArrayElementAtIndex(2).objectReferenceValue = step;
+            _pipelineObject.ApplyModifiedPropertiesWithoutUndo();
+
+            InvokeStatic(AuthoringUtilityTypeName, "RemoveStep", _pipelineObject, 0, index);
+            Assert.That(_pipeline.Phases[0].Steps.Count, Is.EqualTo(2));
+            Assert.That(_pipeline.Phases[0].Steps[0], Is.Null);
+            Assert.That(_pipeline.Phases[0].Steps[1], Is.SameAs(step));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void InsertSteps_WhenParallelPlacementIsInvalid_LeavesPipelineUnchanged(bool duplicateIncoming)
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            GameFlowStep clone = (GameFlowStep)InvokeStatic(AuthoringUtilityTypeName, "CloneStepAsset", step, GetTestFolder());
+            AddStepForValidation(step, 0);
+            SetExecutionMode(GameFlowExecutionMode.Parallel);
+            GameFlowStep[] incoming = duplicateIncoming ? new[] { clone, clone } : new[] { clone, step };
+
+            Assert.Throws<InvalidOperationException>(() =>
+                InvokeStatic(AuthoringUtilityTypeName, "InsertSteps", _pipelineObject, 0, 1, incoming));
+            Assert.That(_pipeline.Phases[0].Steps.Count, Is.EqualTo(1));
+            Assert.That(_pipeline.Phases[0].Steps[0], Is.SameAs(step));
+        }
+
+        [Test]
+        public void InsertSteps_WhenSequentialReuseIsAllowed_PreservesOrder()
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            GameFlowStep clone = (GameFlowStep)InvokeStatic(AuthoringUtilityTypeName, "CloneStepAsset", step, GetTestFolder());
+            AddStepForValidation(step, 0);
+            InvokeStatic(AuthoringUtilityTypeName, "InsertSteps", _pipelineObject, 0, 0, new[] { clone, step });
+            Assert.That(_pipeline.Phases[0].Steps, Is.EqualTo(new[] { clone, step, step }));
+        }
+
+        [TestCase(-1)]
+        [TestCase(2)]
+        public void InsertStep_WhenPositionIsInvalid_RejectsWithoutMutation(int index)
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            AddStepForValidation(step, 0);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                InvokeStatic(AuthoringUtilityTypeName, "InsertStep", _pipelineObject, 0, index, step));
+            Assert.That(_pipeline.Phases[0].Steps.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void InsertStep_WhenAssetIsUnsaved_RejectsWithoutMutation()
+        {
+            GameFlowStep step = ScriptableObject.CreateInstance<LoadSceneGameFlowStep>();
+            try
+            {
+                InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+                Assert.Throws<InvalidOperationException>(() =>
+                    InvokeStatic(AuthoringUtilityTypeName, "InsertStep", _pipelineObject, 0, 0, step));
+                Assert.That(_pipeline.Phases[0].Steps, Is.Empty);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(step);
+            }
+        }
+
+        [Test]
+        public void ValidationReport_WhenMultiplePhasesAreInvalid_ReportsBothLocations()
+        {
+            InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+            InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+            List<string> messages = GetValidationTexts();
+            Assert.That(messages, Has.Some.Contains("Phase [0]"));
+            Assert.That(messages, Has.Some.Contains("Phase [1]"));
+        }
+
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        public void ValidationReport_WhenWeightIsInvalid_DoesNotDisplayPercentage(float weight)
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            AddStepForValidation(step, 0);
+            using (SerializedObject serialized = new SerializedObject(step))
+            {
+                serialized.FindProperty("progressWeight").floatValue = weight;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            object report = InvokeStatic(ValidationUtilityTypeName, "Analyze", _pipeline);
+            object[] arguments = { step, null };
+            Assert.That(report.GetType().GetMethod("TryGetStepSnapshot").Invoke(report, arguments), Is.True);
+            Assert.That(arguments[1].GetType().GetProperty("ProgressLabel").GetValue(arguments[1]), Is.EqualTo("Unavailable"));
+        }
+
+        [TestCase("Load Scene", "load", true)]
+        [TestCase("Load Scene", "LOAD", true)]
+        [TestCase("Load Scene", "other", false)]
+        [TestCase(null, "load", false)]
+        public void TimelineSearch_UsesOrdinalCaseInsensitiveMatching(string value, string search, bool expected)
+        {
+            Assert.That(InvokeStatic(AuthoringViewTypeName, "MatchesSearch", value, search), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void AuthoringView_WhenDisposedRepeatedly_ReleasesInspectorOwnership()
+        {
+            _pipelineEditor = UnityEditor.Editor.CreateEditor(_pipeline);
+            FieldInfo field = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic);
+            object view = field.GetValue(_pipelineEditor);
+            MethodInfo dispose = view.GetType().GetMethod("Dispose");
+            Assert.DoesNotThrow(() => dispose.Invoke(view, null));
+            Assert.DoesNotThrow(() => dispose.Invoke(view, null));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AuthoringView_WhenDeferredSelectionChanges_RejectsStaleSnapshot(bool change)
+        {
+            InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+            _pipelineEditor = UnityEditor.Editor.CreateEditor(_pipeline);
+            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_pipelineEditor);
+            MethodInfo capture = view.GetType().GetMethod("CaptureSelection", BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo current = view.GetType().GetMethod("IsSelectionCurrent", BindingFlags.Instance | BindingFlags.NonPublic);
+            object snapshot = capture.Invoke(view, null);
+            if (change)
+            {
+                InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+            }
+            Assert.That(current.Invoke(view, new[] { snapshot }), Is.EqualTo(!change));
+        }
+
+        [Test]
+        public void ValidationReport_WhenParallelReferenceRepeats_IdentifiesSecondOccurrence()
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            AddStepForValidation(step, 0);
+            InvokeStatic(AuthoringUtilityTypeName, "InsertStep", _pipelineObject, 0, 1, step);
+            SetExecutionMode(GameFlowExecutionMode.Parallel);
+            object report = InvokeStatic(ValidationUtilityTypeName, "Analyze", _pipeline);
+            MethodInfo hasError = report.GetType().GetMethod("HasErrorAt");
+            Assert.That(hasError.Invoke(report, new object[] { 0, 1 }), Is.True);
+        }
+
+        [TestCase(-1)]
+        [TestCase(int.MaxValue)]
+        public void ValidationReport_WhenRetryCountIsInvalid_MarksOccurrence(int retryCount)
+        {
+            GameFlowStep step = CreateStep("RequiredWithRetry", 1f);
+            AddStepForValidation(step, 0);
+            using (SerializedObject serialized = new SerializedObject(step))
+            {
+                serialized.FindProperty("maxRetryCount").intValue = retryCount;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            object report = InvokeStatic(ValidationUtilityTypeName, "Analyze", _pipeline);
+            Assert.That(report.GetType().GetMethod("HasErrorAt").Invoke(report, new object[] { 0, 0 }), Is.True);
+        }
+
+        [TestCase(null, true)]
+        [TestCase("", true)]
+        [TestCase("  ", true)]
+        [TestCase("Load", false)]
+        public void TimelineReorder_WhenSearchIsActive_RejectsReorder(string search, bool expected)
+        {
+            Assert.That(InvokeStatic(AuthoringViewTypeName, "CanReorder", search), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void AuthoringView_WhenPipelineIsModifiedExternally_InvalidatesStructure()
+        {
+            InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
+            _pipelineEditor = UnityEditor.Editor.CreateEditor(_pipeline);
+            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_pipelineEditor);
+            MethodInfo callback = view.GetType().GetMethod("OnPostprocessModifications", BindingFlags.Instance | BindingFlags.NonPublic);
+            UndoPropertyModification modification = new UndoPropertyModification
+            {
+                currentValue = new PropertyModification { target = _pipeline, propertyPath = "phases.Array.size" }
+            };
+            callback.Invoke(view, new object[] { new[] { modification } });
+            Assert.That(view.GetType().GetField("_structureInvalidated", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view), Is.True);
+        }
+
         private string AssignReferenceForDeletion(string fieldName, int phaseIndex)
         {
             ScriptableObject reference;

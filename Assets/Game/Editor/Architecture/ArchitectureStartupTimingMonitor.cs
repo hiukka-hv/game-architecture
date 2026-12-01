@@ -70,7 +70,11 @@ namespace Game.Editor
 
         internal static string BuildReport()
         {
-            ArchitectureStartupTimingReport report = GetReport();
+            return BuildReport(GetReport());
+        }
+
+        internal static string BuildReport(ArchitectureStartupTimingReport report)
+        {
             StringBuilder builder = new StringBuilder();
             builder.AppendLine("Unity Architect Startup Timing (Editor Play Mode)");
             builder.AppendLine("Run: " + report.startedAtUtc);
@@ -78,18 +82,30 @@ namespace Game.Editor
             builder.AppendLine("Category,Name,Milliseconds,ProviderMilliseconds");
             foreach (ArchitectureStartupTimingSample sample in report.samples)
             {
-                builder.Append(sample.category).Append(',');
-                builder.Append(sample.name).Append(',');
+                builder.Append(EscapeCsv(sample.category)).Append(',');
+                builder.Append(EscapeCsv(sample.name)).Append(',');
                 builder.Append(sample.milliseconds.ToString(CultureInfo.InvariantCulture)).Append(',');
                 builder.AppendLine(sample.providerMilliseconds.ToString(CultureInfo.InvariantCulture));
             }
             return builder.ToString();
         }
 
+        internal static string EscapeCsv(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            return value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0
+                ? "\"" + value.Replace("\"", "\"\"") + "\""
+                : value;
+        }
+
         internal static bool TryParse(string message, out ArchitectureStartupTimingSample sample)
         {
             sample = null;
-            if (string.IsNullOrEmpty(message) || !message.Contains("completed=True"))
+            if (string.IsNullOrEmpty(message) || !string.Equals(FindValue(message, "completed"), "True", StringComparison.Ordinal))
             {
                 return false;
             }
@@ -112,7 +128,14 @@ namespace Game.Editor
             else if (message.StartsWith("[SceneTiming] sceneOperation ", StringComparison.Ordinal))
             {
                 category = "Scene Operation";
-                name = FindValue(message, "id") + "/" + FindValue(message, "action");
+                string id = FindValue(message, "id");
+                string action = FindValue(message, "action");
+                if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(action))
+                {
+                    return false;
+                }
+
+                name = id + "/" + action;
                 metric = "totalMs";
             }
             else if (message.StartsWith("[SplashTiming] ", StringComparison.Ordinal))
@@ -133,8 +156,13 @@ namespace Game.Editor
                 return false;
             }
 
-            int.TryParse(FindValue(message, "providerMs"), NumberStyles.None,
-                CultureInfo.InvariantCulture, out int provider);
+            string rawProvider = FindValue(message, "providerMs");
+            int provider = 0;
+            if (rawProvider.Length != 0 &&
+                !int.TryParse(rawProvider, NumberStyles.None, CultureInfo.InvariantCulture, out provider))
+            {
+                return false;
+            }
             sample = new ArchitectureStartupTimingSample
             {
                 category = category,

@@ -42,6 +42,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 await VerifyWithServerAsync(order, cancellationToken)
                     .ConfigureAwait(false);
 
+            cancellationToken.ThrowIfCancellationRequested();
             return result
                 ?? throw new InvalidOperationException(
                     "IAP server verifier returned no result.");

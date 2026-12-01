@@ -31,6 +31,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 : AdvertisingAvailability.Unavailable;
         }
 
+        internal bool AcceptsLoadCallback(int generation)
+        {
+            return RetryGeneration == generation && (Definition.IsDisplay
+                ? IsCreated && (Availability == AdvertisingAvailability.Loading || Availability == AdvertisingAvailability.Ready)
+                : Availability == AdvertisingAvailability.Loading);
+        }
+
         public AdvertisingPlacementSnapshot CreateSnapshot()
         {
             return new AdvertisingPlacementSnapshot(
@@ -94,6 +101,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         public System.Threading.Tasks.TaskCompletionSource<
             AdvertisingShowResult> Completion { get; }
         public bool RewardEarned { get; set; }
+        public bool DispatchStarted { get; set; }
+
+        internal bool AcceptsCallback(MaxAdvertisingPendingShow receivedOwner, string adUnitId, AdvertisingFormat format)
+        {
+            return DispatchStarted && ReferenceEquals(this, receivedOwner) &&
+                string.Equals(Placement.AdUnitId, adUnitId, StringComparison.Ordinal) && Placement.Definition.Format == format;
+        }
 
         public MaxAdvertisingPendingShow(
             AdvertisingShowRequest request,

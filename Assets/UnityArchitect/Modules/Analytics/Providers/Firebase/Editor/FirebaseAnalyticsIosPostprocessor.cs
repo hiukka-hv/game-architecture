@@ -29,24 +29,32 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 "Info.plist");
             var document = new XmlDocument
             {
-                PreserveWhitespace = true
+                PreserveWhitespace = true,
+                XmlResolver = null
             };
             document.Load(plistPath);
+            SetCollectionDisabled(document);
+            document.Save(plistPath);
+        }
+
+        internal static void SetCollectionDisabled(XmlDocument document)
+        {
             XmlNode dictionary = document.SelectSingleNode("/plist/dict")
                 ?? throw new InvalidOperationException(
                     "Generated iOS Info.plist has no root dictionary.");
             XmlNode existingKey = FindKey(dictionary, CollectionKey);
 
-            if (existingKey != null)
+            while (existingKey != null)
             {
                 XmlNode existingValue = NextElement(existingKey);
-
-                if (existingValue != null)
+                if (existingValue == null || existingValue.Name == "key")
                 {
-                    dictionary.RemoveChild(existingValue);
+                    throw new InvalidOperationException("Generated iOS Info.plist has a collection key without a value.");
                 }
 
+                dictionary.RemoveChild(existingValue);
                 dictionary.RemoveChild(existingKey);
+                existingKey = FindKey(dictionary, CollectionKey);
             }
 
             XmlElement key = document.CreateElement("key");
@@ -54,7 +62,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             XmlElement disabled = document.CreateElement("false");
             dictionary.AppendChild(key);
             dictionary.AppendChild(disabled);
-            document.Save(plistPath);
         }
 
         private static XmlNode FindKey(XmlNode dictionary, string key)

@@ -41,9 +41,7 @@ namespace UnityArchitect.GameFlow
         {
         }
 
-        public GameFlowContext(
-            IServiceProvider serviceProvider,
-            ISharedServiceProvider sharedServices)
+        public GameFlowContext(IServiceProvider serviceProvider, ISharedServiceProvider sharedServices)
             : this(serviceProvider, sharedServices, null)
         {
         }

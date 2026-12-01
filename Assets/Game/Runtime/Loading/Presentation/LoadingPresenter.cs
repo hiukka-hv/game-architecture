@@ -13,7 +13,10 @@ namespace Game.Loading
         private readonly IGameFlowProgress _progress;
         private readonly CancellationTokenSource _lifetimeSource = new CancellationTokenSource();
         private int _pendingAnimations;
-        private bool _tearingDown;
+        private SynchronizationContext _progressContext;
+        private int _presentationThreadId;
+        private int _progressDispatchPending;
+        private volatile bool _tearingDown;
         private bool _teardownFinished;
 
         public LoadingPresenter(LoadingView view, ILoadingFlowHost flowHost, IGameFlowProgress progress) : base(view)
@@ -24,6 +27,8 @@ namespace Game.Loading
 
         protected override void OnInitialize()
         {
+            _presentationThreadId = Thread.CurrentThread.ManagedThreadId;
+            _progressContext = SynchronizationContext.Current;
             View.Hide();
             _progress.Changed += OnProgressChanged;
             OnProgressChanged();
@@ -89,6 +94,87 @@ namespace Game.Loading
         }
 
         private void OnProgressChanged()
+        {
+            if (_tearingDown)
+            {
+                return;
+            }
+
+            if (Thread.CurrentThread.ManagedThreadId == _presentationThreadId)
+            {
+                ApplyGameFlowProgress();
+                return;
+            }
+
+            if (Interlocked.Exchange(ref _progressDispatchPending, 1) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                if (_progressContext != null)
+                {
+                    _progressContext.Post(DeliverQueuedProgress, null);
+                }
+                else
+                {
+                    DeliverOnMainThreadAsync().Forget();
+                }
+            }
+            catch (Exception)
+            {
+                Interlocked.Exchange(ref _progressDispatchPending, 0);
+                throw;
+            }
+        }
+
+        private void DeliverQueuedProgress(object state)
+        {
+            if (!_tearingDown && Thread.CurrentThread.ManagedThreadId != _presentationThreadId)
+            {
+                DeliverOnMainThreadAsync().Forget();
+                return;
+            }
+
+            CompleteProgressDispatch();
+        }
+
+        private async UniTask DeliverOnMainThreadAsync()
+        {
+            try
+            {
+                await UniTask.SwitchToMainThread();
+            }
+            catch (Exception exception)
+            {
+                Interlocked.Exchange(ref _progressDispatchPending, 0);
+                UnityEngine.Debug.LogException(exception);
+                return;
+            }
+
+            CompleteProgressDispatch();
+        }
+
+        private void CompleteProgressDispatch()
+        {
+            Interlocked.Exchange(ref _progressDispatchPending, 0);
+            if (_tearingDown || Thread.CurrentThread.ManagedThreadId != _presentationThreadId)
+            {
+                return;
+            }
+
+            try
+            {
+                ApplyGameFlowProgress();
+            }
+            catch (Exception exception)
+            {
+                UnityEngine.Debug.LogException(exception);
+            }
+        }
+
+        private void ApplyGameFlowProgress()
         {
             if (_tearingDown || View == null)
             {

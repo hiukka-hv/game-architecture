@@ -59,6 +59,24 @@ namespace UnityArchitect.IAP.Tests
             Assert.That(result.Message, Is.EqualTo("granted"));
         }
 
+        [TestCase(IAPPurchaseVerificationDecision.Verified)]
+        [TestCase(IAPPurchaseVerificationDecision.Deferred)]
+        [TestCase(IAPPurchaseVerificationDecision.Rejected)]
+        public void ProcessAsync_WhenVerifierCancelsBeforeReturning_DoesNotFulfill(IAPPurchaseVerificationDecision decision)
+        {
+            using var cancellation = new CancellationTokenSource();
+            var verifier = new RecordingVerifier
+            {
+                Result = new IAPPurchaseVerificationResult(decision),
+                OnVerify = cancellation.Cancel
+            };
+            var fulfillment = new RecordingProcessor();
+            var processor = new IAPVerifyingPurchaseProcessor(verifier, fulfillment);
+
+            Assert.CatchAsync<OperationCanceledException>(async () => await processor.ProcessAsync(CreateOrder(true), cancellation.Token));
+            Assert.That(fulfillment.ProcessCount, Is.Zero);
+        }
+
         [Test]
         public void ProcessAsync_WhenVerifierReturnsNull_FailsClosed()
         {
@@ -152,11 +170,13 @@ namespace UnityArchitect.IAP.Tests
         private sealed class RecordingVerifier : IIAPPurchaseVerifier
         {
             public IAPPurchaseVerificationResult Result { get; set; }
+            public Action OnVerify { get; set; }
 
             public Task<IAPPurchaseVerificationResult> VerifyAsync(
                 IAPPurchaseOrder order,
                 CancellationToken cancellationToken = default)
             {
+                OnVerify?.Invoke();
                 return Task.FromResult(Result);
             }
         }

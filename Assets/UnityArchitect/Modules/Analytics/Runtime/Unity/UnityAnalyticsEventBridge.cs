@@ -33,15 +33,19 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 return;
             }
 
-            _subscription?.Dispose();
+            _disposed = true;
+            IScriptableSubscription subscription = _subscription;
             _subscription = null;
             Requested = null;
-            _disposed = true;
+            subscription?.Dispose();
         }
 
         private void HandleRequest(AnalyticsEventRequest request)
         {
-            Requested?.Invoke(request);
+            if (!_disposed)
+            {
+                Requested?.Invoke(request);
+            }
         }
     }
 }

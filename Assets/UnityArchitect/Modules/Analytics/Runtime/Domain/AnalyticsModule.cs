@@ -14,6 +14,8 @@ namespace UnityArchitect.Systems.Analytics
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             Array.Empty<Type>();
 
+        private static readonly ConditionalWeakTable<ServiceCollection, object> Registrations = new ConditionalWeakTable<ServiceCollection, object>();
+
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
         public void ConfigureServices(ServiceCollection services)
@@ -23,6 +25,20 @@ namespace UnityArchitect.Systems.Analytics
                 throw new ArgumentNullException(nameof(services));
             }
 
+            lock (Registrations)
+            {
+                if (Registrations.TryGetValue(services, out _))
+                {
+                    return;
+                }
+
+                RegisterServices(services);
+                Registrations.Add(services, new object());
+            }
+        }
+
+        private static void RegisterServices(ServiceCollection services)
+        {
             services.AddSingleton<AnalyticsService>(
                 provider =>
                     new AnalyticsService(

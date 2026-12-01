@@ -11,8 +11,7 @@ namespace UnityArchitect.GameFlow
     /// Await settlement and propagate failure or cancellation; never detach or retry it.
     /// Keep scope dependencies available through retained attempt cleanup.
     /// </remarks>
-    public abstract class GameFlowPhaseScope :
-        ScriptableObject
+    public abstract class GameFlowPhaseScope : ScriptableObject
     {
         public virtual void Validate()
         {
@@ -23,9 +22,7 @@ namespace UnityArchitect.GameFlow
             GameFlowContext context,
             CancellationToken cancellationToken = default);
 
-        protected TReference Require<TReference>(
-            TReference reference,
-            string fieldName)
+        protected TReference Require<TReference>(TReference reference, string fieldName)
             where TReference : UnityEngine.Object
         {
             if (reference == null)

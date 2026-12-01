@@ -259,6 +259,53 @@ namespace UnityArchitect.Systems.Advertising.Tests
             Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
         }
 
+        [Test]
+        public async Task ShowAsync_WhenRewardEarnedAndLeaseReleaseFails_PreservesReward()
+        {
+            var gateway = new OperationGateway { ShowStatus = AdvertisingShowStatus.RewardEarned };
+            var guard = new OperationPresentationGuard { ThrowOnRelease = true };
+            using AdvertisingService service = CreateService(gateway, Rewarded(), presentationGuard: guard);
+            await service.InitializeAsync();
+
+            AdvertisingShowResult result = await service.ShowAsync("reward");
+
+            Assert.That(result.RewardEarned, Is.True);
+            StringAssert.Contains("cleanup failed", result.Message);
+            Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task ShowAsync_WhenPolicyChangesDuringLeaseAcquisition_DoesNotPresent()
+        {
+            var gateway = new OperationGateway();
+            var policy = new OperationAccessPolicy();
+            var guard = new OperationPresentationGuard { OnAcquire = () => policy.IsAllowed = false };
+            using AdvertisingService service = CreateService(gateway, Rewarded(), policy, guard);
+            await service.InitializeAsync();
+
+            AdvertisingShowResult result = await service.ShowAsync("reward");
+
+            Assert.That(result.Status, Is.EqualTo(AdvertisingShowStatus.Skipped));
+            Assert.That(gateway.ShowCalls, Is.Zero);
+            Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task ShowAsync_WhenRemovedDuringLeaseAcquisition_DoesNotPresent()
+        {
+            var gateway = new OperationGateway();
+            var guard = new OperationPresentationGuard();
+            using AdvertisingService service = CreateService(gateway, Rewarded(), presentationGuard: guard);
+            guard.OnAcquire = () => service.SetRemoved("reward", true);
+            await service.InitializeAsync();
+
+            AdvertisingShowResult result = await service.ShowAsync("reward");
+
+            Assert.That(result.Status, Is.EqualTo(AdvertisingShowStatus.Skipped));
+            Assert.That(gateway.ShowCalls, Is.Zero);
+            Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
+        }
+
         private static AdvertisingService CreateService(
             OperationGateway gateway,
             AdvertisingPlacementDefinition placement,
@@ -498,6 +545,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             public int AcquireCalls { get; private set; }
             public int ReleaseCalls { get; private set; }
             public bool ThrowOnRelease { get; set; }
+            public Action OnAcquire { get; set; }
 
             public Task<IAdvertisingPresentationLease> AcquireAsync(
                 string placementId,
@@ -506,6 +554,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 AcquireCalls++;
+                OnAcquire?.Invoke();
                 return Task.FromResult<IAdvertisingPresentationLease>(this);
             }
 

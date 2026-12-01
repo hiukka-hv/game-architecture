@@ -539,6 +539,80 @@ namespace UnityArchitect.Systems.Advertising.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator DisplayView_WhenHideFollowsPendingShow_ReconcilesLastIntent()
+        {
+            GameObject root = new GameObject("DisplayViewIntentTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            UnityAdvertisingView view = root.AddComponent<UnityAdvertisingView>();
+            var field = typeof(UnityAdvertisingView).GetField("placementId",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            field.SetValue(view, "banner");
+            var service = new StubAdvertisingService("banner");
+            var show = new TaskCompletionSource<AdvertisingOperationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.ShowDisplayResult = show.Task;
+            try
+            {
+                scope.Initialize(new StubServiceProvider(service));
+                scope.Enter();
+                service.DisplayCalls.Clear();
+
+                view.Show();
+                view.Hide();
+                Assert.That(service.DisplayCalls, Is.EqualTo(new[] { "show" }));
+
+                show.TrySetResult(new AdvertisingOperationResult("banner", AdvertisingOperationStatus.Completed));
+                while (service.DisplayCalls.Count < 2)
+                {
+                    yield return null;
+                }
+                Assert.That(service.DisplayCalls, Is.EqualTo(new[] { "show", "hide" }));
+            }
+            finally
+            {
+                show.TrySetResult(new AdvertisingOperationResult("banner", AdvertisingOperationStatus.Completed));
+                scope.Dispose();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DisplayView_WhenDisposedDuringShow_DestroysAfterPendingShow()
+        {
+            GameObject root = new GameObject("DisplayViewDisposalTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            UnityAdvertisingView view = root.AddComponent<UnityAdvertisingView>();
+            var field = typeof(UnityAdvertisingView).GetField("placementId",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            field.SetValue(view, "banner");
+            var service = new StubAdvertisingService("banner");
+            var show = new TaskCompletionSource<AdvertisingOperationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.ShowDisplayResult = show.Task;
+            try
+            {
+                scope.Initialize(new StubServiceProvider(service));
+                scope.Enter();
+                service.DisplayCalls.Clear();
+
+                view.Show();
+                scope.Dispose();
+                Assert.That(service.DisplayCalls, Is.EqualTo(new[] { "show" }));
+
+                show.TrySetResult(new AdvertisingOperationResult("banner", AdvertisingOperationStatus.Completed));
+                while (service.DisplayCalls.Count < 2)
+                {
+                    yield return null;
+                }
+                Assert.That(service.DisplayCalls, Is.EqualTo(new[] { "show", "destroy" }));
+            }
+            finally
+            {
+                show.TrySetResult(new AdvertisingOperationResult("banner", AdvertisingOperationStatus.Completed));
+                scope.Dispose();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private sealed class StubAdvertisingService : IAdvertisingService
         {
             private Action<AdvertisingServiceSnapshot> _changed;
@@ -547,6 +621,8 @@ namespace UnityArchitect.Systems.Advertising.Tests
             public AdvertisingServiceSnapshot Current { get; private set; }
             public int SubscriberCount => _changed?.GetInvocationList().Length ?? 0;
             public Task<AdvertisingOperationResult> PreloadResult { get; set; }
+            public Task<AdvertisingOperationResult> ShowDisplayResult { get; set; }
+            public List<string> DisplayCalls { get; } = new List<string>();
 
             public event Action<AdvertisingServiceSnapshot> Changed
             {
@@ -652,7 +728,8 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 string placementId,
                 CancellationToken cancellationToken = default)
             {
-                return Operation(placementId);
+                DisplayCalls.Add("show");
+                return ShowDisplayResult ?? Operation(placementId);
             }
 
             public Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
@@ -660,6 +737,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 bool visible,
                 CancellationToken cancellationToken = default)
             {
+                DisplayCalls.Add(visible ? "show" : "hide");
                 return Operation(placementId);
             }
 
@@ -674,6 +752,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 string placementId,
                 CancellationToken cancellationToken = default)
             {
+                DisplayCalls.Add("destroy");
                 return Operation(placementId);
             }
 

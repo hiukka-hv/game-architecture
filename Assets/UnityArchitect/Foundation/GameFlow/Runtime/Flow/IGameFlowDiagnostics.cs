@@ -241,12 +241,10 @@ namespace UnityArchitect.GameFlow
             }
         }
 
-        public void CompleteStep(
-            long sequence,
-            GameFlowStepState state,
-            string action = null,
-            Exception exception = null)
+        public void CompleteStep(long sequence, GameFlowStepState state, string action = null, Exception exception = null)
         {
+            long finishedTimestamp = Stopwatch.GetTimestamp();
+            string error = GameFlowDiagnosticError.Step(exception);
             lock (_gate)
             {
                 for (int index = _steps.Count - 1; index >= 0; index--)
@@ -256,21 +254,21 @@ namespace UnityArchitect.GameFlow
                         continue;
                     }
 
-                    _steps[index].Complete(state, action, exception);
+                    _steps[index].Complete(state, action, error, finishedTimestamp);
                     return;
                 }
             }
         }
 
-        public void CompleteRun(
-            GameFlowRunState state,
-            Exception exception = null)
+        public void CompleteRun(GameFlowRunState state, Exception exception = null)
         {
+            long finishedTimestamp = Stopwatch.GetTimestamp();
+            string error = GameFlowDiagnosticError.Run(exception);
             lock (_gate)
             {
                 _state = state;
-                _finishedTimestamp = Stopwatch.GetTimestamp();
-                _error = exception?.ToString() ?? string.Empty;
+                _finishedTimestamp = finishedTimestamp;
+                _error = error;
             }
         }
 
@@ -278,16 +276,16 @@ namespace UnityArchitect.GameFlow
         {
             lock (_gate)
             {
-                GameFlowStepDiagnostic[] steps =
-                    new GameFlowStepDiagnostic[_steps.Count];
+                long now = Stopwatch.GetTimestamp();
+                GameFlowStepDiagnostic[] steps = new GameFlowStepDiagnostic[_steps.Count];
 
                 for (int index = 0; index < _steps.Count; index++)
                 {
-                    steps[index] = _steps[index].Snapshot();
+                    steps[index] = _steps[index].Snapshot(now);
                 }
 
                 long endTimestamp = _state == GameFlowRunState.Running
-                    ? Stopwatch.GetTimestamp()
+                    ? now
                     : _finishedTimestamp;
 
                 TimeSpan duration = _startedTimestamp == 0 || endTimestamp == 0
@@ -329,10 +327,10 @@ namespace UnityArchitect.GameFlow
         private sealed class MutableStep
         {
             private readonly long _startedTimestamp;
-            private long _finishedTimestamp;
             private GameFlowStepState _state;
             private string _action = string.Empty;
             private string _error = string.Empty;
+            private GameFlowStepDiagnostic _terminalSnapshot;
 
             public long Sequence { get; }
             public string PhaseName { get; }
@@ -357,25 +355,21 @@ namespace UnityArchitect.GameFlow
                 _state = GameFlowStepState.Running;
             }
 
-            public void Complete(
-                GameFlowStepState state,
-                string action,
-                Exception exception)
+            public void Complete(GameFlowStepState state, string action, string error, long finishedTimestamp)
             {
                 _state = state;
                 _action = action ?? string.Empty;
-                _error = exception == null
-                    ? string.Empty
-                    : exception.GetType().Name + ": " + exception.Message;
-                _finishedTimestamp = Stopwatch.GetTimestamp();
+                _error = error;
+                _terminalSnapshot = CreateSnapshot(finishedTimestamp);
             }
 
-            public GameFlowStepDiagnostic Snapshot()
+            public GameFlowStepDiagnostic Snapshot(long now)
             {
-                long endTimestamp = _finishedTimestamp == 0
-                    ? Stopwatch.GetTimestamp()
-                    : _finishedTimestamp;
+                return _terminalSnapshot ?? CreateSnapshot(now);
+            }
 
+            private GameFlowStepDiagnostic CreateSnapshot(long endTimestamp)
+            {
                 TimeSpan duration = TimeSpan.FromSeconds(
                     (endTimestamp - _startedTimestamp) /
                     (double)Stopwatch.Frequency);
@@ -390,6 +384,48 @@ namespace UnityArchitect.GameFlow
                     duration,
                     _action,
                     _error);
+            }
+        }
+    }
+
+    internal static class GameFlowDiagnosticError
+    {
+        public static string Message(Exception exception)
+        {
+            if (exception == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return exception.Message ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                return exception.GetType().Name;
+            }
+        }
+
+        public static string Step(Exception exception)
+        {
+            return exception == null ? string.Empty : exception.GetType().Name + ": " + Message(exception);
+        }
+
+        public static string Run(Exception exception)
+        {
+            if (exception == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return exception.ToString() ?? Step(exception);
+            }
+            catch (Exception)
+            {
+                return Step(exception);
             }
         }
     }

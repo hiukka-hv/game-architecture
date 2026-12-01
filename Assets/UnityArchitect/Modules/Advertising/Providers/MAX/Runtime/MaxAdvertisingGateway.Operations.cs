@@ -19,11 +19,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
 
             MaxAdvertisingPlacement placement;
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
                 if (!_placementById.TryGetValue(normalizedId, out placement))
                 {
                     return Operation(
@@ -90,11 +93,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
 
             MaxAdvertisingPlacement placement;
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
                 if (!_placementById.TryGetValue(
                         request.PlacementId,
                         out placement))
@@ -160,6 +166,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_pendingShow != null || !_canRequestAds)
+                {
+                    return ShowResult(request, AdvertisingShowStatus.NotReady, "MAX presentation is no longer available.");
+                }
+
                 pendingShow = new MaxAdvertisingPendingShow(
                     request,
                     placement);
@@ -171,37 +184,58 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             try
             {
-                ShowMainThread(placement);
+                bool dispatch;
+                lock (_sync)
+                {
+                    dispatch = !_disposed && ReferenceEquals(_pendingShow, pendingShow);
+                    if (dispatch && !_canRequestAds)
+                    {
+                        _pendingShow = null;
+                        placement.Availability = AdvertisingAvailability.Ready;
+                        pendingShow.Completion.TrySetResult(CreateShowResult(pendingShow, AdvertisingShowStatus.NotReady,
+                            "MAX consent no longer allows presentation."));
+                        dispatch = false;
+                    }
+
+                    if (dispatch)
+                    {
+                        pendingShow.DispatchStarted = true;
+                    }
+                }
+
+                if (dispatch)
+                {
+                    ShowMainThread(placement);
+                }
+                else
+                {
+                    NotifyChanged();
+                }
             }
             catch (Exception exception)
             {
+                bool failed;
                 lock (_sync)
                 {
-                    if (ReferenceEquals(_pendingShow, pendingShow))
+                    failed = !_disposed && ReferenceEquals(_pendingShow, pendingShow);
+                    if (failed)
                     {
                         _pendingShow = null;
+                        placement.Availability = AdvertisingAvailability.Unavailable;
+                        _lastError = exception.Message;
+                        pendingShow.Completion.TrySetResult(CreateShowResult(pendingShow,
+                            pendingShow.RewardEarned ? AdvertisingShowStatus.RewardEarned : AdvertisingShowStatus.Failed,
+                            exception.Message));
                     }
-
-                    placement.Availability =
-                        AdvertisingAvailability.Unavailable;
-                    _lastError = exception.Message;
                 }
 
-                pendingShow.Completion.TrySetResult(
-                    CreateShowResult(
-                        pendingShow,
-                        AdvertisingShowStatus.Failed,
-                        exception.Message));
-                ReportFailure(
-                    new AdvertisingFailure(
-                        placement.Definition.Id,
-                        ProviderKey,
-                        AdvertisingFailureStage.Show,
-                        exception.GetType().Name,
-                        exception.Message,
-                        true));
-                NotifyChanged();
-                TryBeginLoadMainThread(placement, true);
+                if (failed)
+                {
+                    ReportFailure(new AdvertisingFailure(placement.Definition.Id, ProviderKey,
+                        AdvertisingFailureStage.Show, exception.GetType().Name, exception.Message, true));
+                    NotifyChanged();
+                    TryBeginLoadMainThread(placement, true);
+                }
             }
 
             return await WaitForCallerAsync(
@@ -221,12 +255,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
 
             MaxAdvertisingPlacement placement;
             bool requiresLoad = false;
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
                 if (!_placementById.TryGetValue(normalizedId, out placement))
                 {
                     return Operation(
@@ -359,11 +396,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
 
             MaxAdvertisingPlacement placement;
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
                 if (!_placementById.TryGetValue(normalizedId, out placement))
                 {
                     return Operation(
@@ -422,7 +462,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             lock (_sync)
             {
-                if (_disposed)
+                if (!CanLoadLocked(placement))
                 {
                     return;
                 }
@@ -437,7 +477,20 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _lastError = string.Empty;
             }
 
+            int generation = placement.RetryGeneration;
             NotifyChanged();
+            lock (_sync)
+            {
+                if (!CanLoadLocked(placement) || placement.RetryGeneration != generation ||
+                    placement.Availability != AdvertisingAvailability.Loading)
+                {
+                    if (!_disposed && placement.RetryGeneration == generation && placement.Availability == AdvertisingAvailability.Loading)
+                    {
+                        placement.Availability = AdvertisingAvailability.Unavailable;
+                    }
+                    return;
+                }
+            }
 
             switch (placement.Definition.Format)
             {
@@ -461,13 +514,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
+        private bool CanLoadLocked(MaxAdvertisingPlacement placement)
+        {
+            return !_disposed && _isInitialized && _canRequestAds && placement.Definition.Enabled &&
+                _placementById.TryGetValue(placement.Definition.Id, out MaxAdvertisingPlacement current) && ReferenceEquals(current, placement);
+        }
+
         private void TryBeginLoadMainThread(
             MaxAdvertisingPlacement placement,
             bool resetRetry)
         {
             lock (_sync)
             {
-                if (_disposed ||
+                if (!CanLoadLocked(placement) ||
                     placement.Availability == AdvertisingAvailability.Loading ||
                     placement.Availability == AdvertisingAvailability.Showing)
                 {
@@ -491,6 +550,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             lock (_sync)
             {
+                if (_disposed || !_placementById.TryGetValue(placement.Definition.Id, out MaxAdvertisingPlacement current) || !ReferenceEquals(current, placement))
+                {
+                    return;
+                }
+
                 placement.Availability = AdvertisingAvailability.Unavailable;
                 _lastError = exception?.Message ??
                     "MAX failed to start loading an ad.";
@@ -722,6 +786,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             lock (_sync)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
                 _lastError = message ?? string.Empty;
             }
 

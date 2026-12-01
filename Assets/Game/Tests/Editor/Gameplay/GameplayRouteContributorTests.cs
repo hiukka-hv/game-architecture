@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
+using Cysharp.Threading.Tasks;
 using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
@@ -297,6 +298,59 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
 
+        [Test]
+        public async Task ReleaseAsync_WhenInstanceReleaseReenters_UsesOneCleanup()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService();
+            GameplayRouteContributor contributor = CreateContributor(config, new RecordingResourceService(), resources);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            Task nested = null;
+            resources.OnRelease = key =>
+            {
+                if (key == config.PlayerAddress)
+                {
+                    nested = lease.ReleaseAsync().AsTask();
+                }
+            };
+            await lease.ReleaseAsync();
+            Assert.That(nested, Is.Not.Null);
+            await nested;
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task PrepareAsync_WhenLoadCancelsCaller_ReleasesPreloadWithoutInstantiating()
+        {
+            GameplayConfig config = LoadConfig();
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                RecordingResourceService preload = new RecordingResourceService { OnLoad = source.Cancel };
+                RecordingUnityResourceService resources = new RecordingUnityResourceService();
+                GameplayRouteContributor contributor = CreateContributor(config, preload, resources);
+                Attach(contributor);
+                await AsyncAssert.CatchAsync<OperationCanceledException>(async () => await contributor.PrepareAsync(config.Route, source.Token));
+                Assert.That(preload.ReleaseCount, Is.EqualTo(1));
+                Assert.That(resources.ParentByKey, Is.Empty);
+            }
+        }
+
+        [Test]
+        public async Task PrepareAsync_WhenBindingIsDestroyedDuringLoad_RejectsAndReleases()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingResourceService preload = new RecordingResourceService();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService();
+            GameplayRouteContributor contributor = CreateContributor(config, preload, resources);
+            Attach(contributor);
+            preload.OnLoad = () => UnityEngine.Object.DestroyImmediate(_contentRoot);
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await contributor.PrepareAsync(config.Route));
+            Assert.That(preload.ReleaseCount, Is.EqualTo(1));
+            Assert.That(resources.ParentByKey, Is.Empty);
+        }
+
         private static GameplayConfig LoadConfig()
         {
             GameplayConfig config =
@@ -430,6 +484,7 @@ namespace Game.Tests.Gameplay
             public string LoadedKey { get; private set; }
             public int ReleaseCount { get; private set; }
             public Exception ReleaseException { get; set; }
+            public Action OnLoad { get; set; }
 
             public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
                 string key,
@@ -437,6 +492,7 @@ namespace Game.Tests.Gameplay
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 LoadedKey = key;
+                OnLoad?.Invoke();
                 return Task.FromResult<IResourceHandle<TResource>>(
                     new RecordingResourceHandle<TResource>(
                         key,
@@ -488,6 +544,7 @@ namespace Game.Tests.Gameplay
             IUnityResourceService
         {
             public Exception InstantiateException { get; set; }
+            public Action<string> OnRelease { get; set; }
             public string ReleaseFailureKey { get; set; }
             public string PendingReleaseKey { get; set; }
             public int PendingReleaseFailures { get; set; }
@@ -579,6 +636,7 @@ namespace Game.Tests.Gameplay
                 {
                     _owner.ReleaseAttempts.TryGetValue(Key, out int attempts);
                     _owner.ReleaseAttempts[Key] = attempts + 1;
+                    _owner.OnRelease?.Invoke(Key);
                     if (IsReleased)
                     {
                         return;

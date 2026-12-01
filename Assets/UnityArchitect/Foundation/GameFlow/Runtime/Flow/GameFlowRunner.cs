@@ -22,6 +22,8 @@ namespace UnityArchitect.GameFlow
         private GameFlowDiagnostics _diagnostics;
         private ProfilerRecorder _mainThreadRecorder;
         private ProfilerRecorder _gcAllocatedRecorder;
+        private bool _ownsMainThreadRecorder;
+        private bool _ownsGcAllocatedRecorder;
         private bool _isSamplingPerformance;
         private bool _performanceStopRequested;
 #endif
@@ -159,15 +161,13 @@ namespace UnityArchitect.GameFlow
                 return;
             }
 
-            _mainThreadRecorder = ProfilerRecorder.StartNew(
-                ProfilerCategory.Internal,
-                "Main Thread",
-                1);
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
 
-            _gcAllocatedRecorder = ProfilerRecorder.StartNew(
-                ProfilerCategory.Memory,
-                "GC Allocated In Frame",
-                1);
+            _mainThreadRecorder = TryStartRecorder(ProfilerCategory.Internal, "Main Thread", out _ownsMainThreadRecorder);
+            _gcAllocatedRecorder = TryStartRecorder(ProfilerCategory.Memory, "GC Allocated In Frame", out _ownsGcAllocatedRecorder);
 
             _performanceStopRequested = false;
             _isSamplingPerformance = true;
@@ -200,23 +200,20 @@ namespace UnityArchitect.GameFlow
                 return;
             }
 
-            bool hasMainThreadSample =
-                _mainThreadRecorder.Valid &&
-                _mainThreadRecorder.Count > 0;
-
-            bool hasGcSample =
-                _gcAllocatedRecorder.Valid &&
-                _gcAllocatedRecorder.Count > 0;
-
-            diagnostics.RecordPerformanceFrame(
-                hasMainThreadSample,
-                hasMainThreadSample
-                    ? _mainThreadRecorder.LastValue
-                    : 0L,
-                hasGcSample,
-                hasGcSample
-                    ? _gcAllocatedRecorder.LastValue
-                    : 0L);
+            try
+            {
+                bool hasMainThreadSample = _ownsMainThreadRecorder && _mainThreadRecorder.Valid && _mainThreadRecorder.Count > 0;
+                bool hasGcSample = _ownsGcAllocatedRecorder && _gcAllocatedRecorder.Valid && _gcAllocatedRecorder.Count > 0;
+                diagnostics.RecordPerformanceFrame(
+                    hasMainThreadSample,
+                    hasMainThreadSample ? _mainThreadRecorder.LastValue : 0L,
+                    hasGcSample,
+                    hasGcSample ? _gcAllocatedRecorder.LastValue : 0L);
+            }
+            catch (Exception)
+            {
+                EndPerformanceSampling();
+            }
 #endif
         }
 
@@ -227,18 +224,48 @@ namespace UnityArchitect.GameFlow
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             _performanceStopRequested = false;
 
-            if (!_isSamplingPerformance)
+            _isSamplingPerformance = false;
+            DisposeRecorder(ref _mainThreadRecorder, ref _ownsMainThreadRecorder);
+            DisposeRecorder(ref _gcAllocatedRecorder, ref _ownsGcAllocatedRecorder);
+#endif
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private static ProfilerRecorder TryStartRecorder(ProfilerCategory category, string counterName, out bool owned)
+        {
+            owned = false;
+            try
+            {
+                ProfilerRecorder recorder = ProfilerRecorder.StartNew(category, counterName, 1);
+                owned = true;
+                return recorder;
+            }
+            catch (Exception)
+            {
+                // Profiling is optional; an unavailable counter cannot prevent startup.
+                return default;
+            }
+        }
+
+        private static void DisposeRecorder(ref ProfilerRecorder recorder, ref bool owned)
+        {
+            if (!owned)
             {
                 return;
             }
 
-            _isSamplingPerformance = false;
-
-            _mainThreadRecorder.Dispose();
-            _gcAllocatedRecorder.Dispose();
-            _mainThreadRecorder = default;
-            _gcAllocatedRecorder = default;
-#endif
+            ProfilerRecorder released = recorder;
+            recorder = default;
+            owned = false;
+            try
+            {
+                released.Dispose();
+            }
+            catch (Exception)
+            {
+                // Release the other recorder even when this native handle fails.
+            }
         }
+#endif
     }
 }

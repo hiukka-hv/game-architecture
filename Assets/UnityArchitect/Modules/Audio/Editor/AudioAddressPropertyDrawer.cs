@@ -8,8 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
     [CustomPropertyDrawer(typeof(AudioAddressAttribute))]
     public sealed class AudioAddressPropertyDrawer : PropertyDrawer
     {
-        private static readonly GUIContent SchemaErrorContent = new GUIContent(
-            "AudioAddress can only be used on a string field.");
+        private static readonly GUIContent SchemaErrorContent = new GUIContent("AudioAddress can only be used on a string field.");
 
         private readonly GUIContent _selectorContent = new GUIContent();
         private readonly GUIContent _warningContent = new GUIContent();
@@ -21,10 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         private string _tooltipAddress = string.Empty;
         private string _tooltip = string.Empty;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             var contentScope = new EditorUiProperty.ContentScope(position);
@@ -33,16 +29,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 Rect contentPosition = contentScope.Position;
                 if (property.propertyType != SerializedPropertyType.String)
                 {
-                    EditorGUI.HelpBox(
-                        contentPosition,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                     return;
                 }
 
                 bool cacheReady =
-                    AudioAddressableEditorUtility.TryGetCachedEntries(
-                        out AudioEntryInfo[] entries);
+                    AudioAddressableEditorUtility.TryGetCachedEntries(out AudioEntryInfo[] entries);
                 bool hasMixedValues = property.hasMultipleDifferentValues;
                 string currentAddress = hasMixedValues
                     ? string.Empty
@@ -58,14 +50,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 bool ambiguous = cacheReady &&
                                  !hasMixedValues &&
                                  matchCount > 1;
-                string warningMessage = GetWarningMessage(
-                    currentAddress,
-                    missing,
-                    ambiguous,
-                    matchCount);
-                float messageHeight = GetMessageHeight(
-                    warningMessage,
-                    contentPosition.width);
+                string warningMessage = GetWarningMessage(currentAddress, missing, ambiguous, matchCount);
+                float messageHeight = GetMessageHeight(warningMessage, contentPosition.width);
                 EditorUiProperty.Layout layout =
                     EditorUiProperty.CalculateLayout(
                         contentPosition,
@@ -79,29 +65,17 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     EditorGUI.LabelField(layout.Label, label);
                 }
 
-                EditorUiProperty.SelectorState state = ResolveState(
-                    hasMixedValues,
-                    cacheReady,
-                    currentAddress,
-                    matchCount);
+                EditorUiProperty.SelectorState state = ResolveState(hasMixedValues, cacheReady, currentAddress, matchCount);
                 EditorUiProperty.UpdateSelectorContent(
                     _selectorContent,
                     currentAddress,
                     "Select Audio…",
                     state,
-                    GetTooltip(
-                        currentAddress,
-                        entries,
-                        cacheReady,
-                        warningMessage));
+                    GetTooltip(currentAddress, entries, cacheReady, warningMessage));
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    if (EditorUiProperty.DrawSelector(
-                            layout.Control,
-                            _selectorContent,
-                            state,
-                            cacheReady))
+                    if (EditorUiProperty.DrawSelector(layout.Control, _selectorContent, state, cacheReady))
                     {
                         UnityEngine.Object[] targets =
                             property.serializedObject.targetObjects;
@@ -110,22 +84,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                         EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
                         PopupWindow.Show(
                             layout.Control,
-                            new AudioAddressPicker(
-                                entries,
-                                currentAddress,
-                                selected => TryApplySelection(
-                                    targets,
-                                    propertyPath,
-                                    selected, snapshot, entries)));
+                            new AudioAddressPicker(entries, currentAddress, selected => TryApplySelection(targets, propertyPath, selected, snapshot, entries)));
                     }
                 }
 
                 if (!string.IsNullOrEmpty(warningMessage))
                 {
-                    EditorGUI.HelpBox(
-                        layout.Message,
-                        warningMessage,
-                        MessageType.Warning);
+                    EditorGUI.HelpBox(layout.Message, warningMessage, MessageType.Warning);
                 }
             }
             finally
@@ -135,17 +100,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float availableWidth =
                 EditorUiProperty.GetCurrentContentWidth();
             if (property.propertyType != SerializedPropertyType.String)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    availableWidth);
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, availableWidth);
             }
 
             bool cacheReady =
@@ -155,8 +116,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 ? string.Empty
                 : property.stringValue;
             int matchCount = cacheReady && !hasMixedValues
-                ? AudioAddressableEditorUtility.GetCachedEntryMatchCount(
-                    currentAddress)
+                ? AudioAddressableEditorUtility.GetCachedEntryMatchCount(currentAddress)
                 : 0;
             bool missing = cacheReady &&
                            !hasMixedValues &&
@@ -165,11 +125,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             bool ambiguous = cacheReady &&
                              !hasMixedValues &&
                              matchCount > 1;
-            string warningMessage = GetWarningMessage(
-                currentAddress,
-                missing,
-                ambiguous,
-                matchCount);
+            string warningMessage = GetWarningMessage(currentAddress, missing, ambiguous, matchCount);
 
             return EditorUiProperty.GetHeight(
                 availableWidth,
@@ -189,8 +145,18 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return false;
             }
 
-            AudioAddressableEditorUtility.InvalidateEntryCache();
-            if (!IsSelectionCurrent(original, AudioAddressableEditorUtility.GetEntries(), address))
+            if (!string.IsNullOrEmpty(address))
+            {
+                AudioAddressableEditorUtility.InvalidateEntryCache();
+                AudioEntryInfo[] current = AudioAddressableEditorUtility.GetEntries();
+                if (AudioAddressableEditorUtility.GetCachedEntryMatchCount(address) != 1 ||
+                    !IsSelectionCurrent(original, current, address))
+                {
+                    return false;
+                }
+            }
+
+            if (!snapshot.IsCurrent())
             {
                 return false;
             }
@@ -199,8 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return true;
         }
 
-        internal static bool IsSelectionCurrent(
-            AudioEntryInfo[] original, AudioEntryInfo[] current, string address)
+        internal static bool IsSelectionCurrent(AudioEntryInfo[] original, AudioEntryInfo[] current, string address)
         {
             if (string.IsNullOrEmpty(address))
             {
@@ -211,17 +176,17 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             AudioClip currentClip = null;
             int originalCount = 0;
             int currentCount = 0;
-            foreach (AudioEntryInfo entry in original)
+            foreach (AudioEntryInfo entry in original ?? Array.Empty<AudioEntryInfo>())
             {
-                if (entry.Address == address)
+                if (entry != null && string.Equals(entry.Address, address, StringComparison.Ordinal))
                 {
                     originalClip = entry.Clip;
                     originalCount++;
                 }
             }
-            foreach (AudioEntryInfo entry in current)
+            foreach (AudioEntryInfo entry in current ?? Array.Empty<AudioEntryInfo>())
             {
-                if (entry.Address == address)
+                if (entry != null && string.Equals(entry.Address, address, StringComparison.Ordinal))
                 {
                     currentClip = entry.Clip;
                     currentCount++;
@@ -232,10 +197,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 originalClip != null && originalClip == currentClip;
         }
 
-        internal static void ApplySelection(
-            UnityEngine.Object[] targets,
-            string propertyPath,
-            string selectedAddress)
+        internal static void ApplySelection(UnityEngine.Object[] targets, string propertyPath, string selectedAddress)
         {
             if (targets == null)
             {
@@ -244,23 +206,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             if (string.IsNullOrEmpty(propertyPath))
             {
-                throw new ArgumentException(
-                    "Serialized property path cannot be empty.",
-                    nameof(propertyPath));
+                throw new ArgumentException("Serialized property path cannot be empty.", nameof(propertyPath));
             }
 
-            EditorUiProperty.ApplyStringToTargets(
-                targets,
-                propertyPath,
-                selectedAddress,
-                "Select Audio Address");
+            EditorUiProperty.ApplyStringToTargets(targets, propertyPath, selectedAddress, "Select Audio Address");
         }
 
-        internal static string BuildDisplayText(
-            string currentAddress,
-            bool hasMixedValues,
-            bool cacheReady,
-            AudioEntryInfo[] entries)
+        internal static string BuildDisplayText(string currentAddress, bool hasMixedValues, bool cacheReady, AudioEntryInfo[] entries)
         {
             if (hasMixedValues)
             {
@@ -288,11 +240,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 : currentAddress;
         }
 
-        internal static EditorUiProperty.SelectorState ResolveState(
-            bool hasMixedValues,
-            bool cacheReady,
-            string currentAddress,
-            int matchCount)
+        internal static EditorUiProperty.SelectorState ResolveState(bool hasMixedValues, bool cacheReady, string currentAddress, int matchCount)
         {
             if (hasMixedValues)
             {
@@ -319,9 +267,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 : EditorUiProperty.SelectorState.Normal;
         }
 
-        private static int CountMatches(
-            AudioEntryInfo[] entries,
-            string address)
+        private static int CountMatches(AudioEntryInfo[] entries, string address)
         {
             if (entries == null || string.IsNullOrEmpty(address))
             {
@@ -331,10 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             int count = 0;
             for (int index = 0; index < entries.Length; index++)
             {
-                if (string.Equals(
-                        entries[index].Address,
-                        address,
-                        StringComparison.Ordinal))
+                if (string.Equals(entries[index].Address, address, StringComparison.Ordinal))
                 {
                     count++;
                 }
@@ -343,11 +286,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return count;
         }
 
-        private string GetTooltip(
-            string currentAddress,
-            AudioEntryInfo[] entries,
-            bool cacheReady,
-            string warningMessage)
+        private string GetTooltip(string currentAddress, AudioEntryInfo[] entries, bool cacheReady, string warningMessage)
         {
             if (!cacheReady)
             {
@@ -361,10 +300,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             string resolved = currentAddress ?? string.Empty;
             if (ReferenceEquals(_tooltipEntries, entries) &&
-                string.Equals(
-                    _tooltipAddress,
-                    resolved,
-                    StringComparison.Ordinal))
+                string.Equals(_tooltipAddress, resolved, StringComparison.Ordinal))
             {
                 return _tooltip;
             }
@@ -385,11 +321,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return _tooltip;
         }
 
-        private string GetWarningMessage(
-            string address,
-            bool missing,
-            bool ambiguous,
-            int matchCount)
+        private string GetWarningMessage(string address, bool missing, bool ambiguous, int matchCount)
         {
             int kind = missing ? 1 : ambiguous ? 2 : 0;
             if (kind == 0)
@@ -400,10 +332,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             string resolved = address ?? string.Empty;
             if (_warningKind == kind &&
                 _warningMatchCount == matchCount &&
-                string.Equals(
-                    _warningAddress,
-                    resolved,
-                    StringComparison.Ordinal))
+                string.Equals(_warningAddress, resolved, StringComparison.Ordinal))
             {
                 return _warningMessage;
             }
@@ -416,7 +345,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                   "Addressable AudioClip. Register it in Audio Manager, " +
                   "or choose another address."
                 : $"Audio address '{resolved}' is assigned to " +
-                  $"{matchCount} AudioClips. Keep one Addressables owner " +
+                  $"{matchCount} direct Addressables entries. Keep one owner " +
                   "before using this address.";
             return _warningMessage;
         }
@@ -429,14 +358,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
 
             _warningContent.text = message;
-            return EditorUiProperty.GetHelpBoxHeight(
-                _warningContent,
-                width);
+            return EditorUiProperty.GetHelpBoxHeight(_warningContent, width);
         }
 
-        private static int FindCurrentIndex(
-            AudioEntryInfo[] entries,
-            string address)
+        private static int FindCurrentIndex(AudioEntryInfo[] entries, string address)
         {
             if (entries == null)
             {
@@ -445,10 +370,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             for (int index = 0; index < entries.Length; index++)
             {
-                if (string.Equals(
-                        entries[index].Address,
-                        address,
-                        StringComparison.Ordinal))
+                if (string.Equals(entries[index].Address, address, StringComparison.Ordinal))
                 {
                     return index;
                 }

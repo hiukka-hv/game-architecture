@@ -96,6 +96,47 @@ namespace Game.PlayerProgress.Tests
             }
         }
         [Test]
+        public async Task Close_WhenExplicitTickReenters_DrainsTickBeforeDisposal()
+        {
+            GamePlayerCloudProgressTests.Fixture fixture = await GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            GamePlayerCloudAutoSaveService scheduler = Create(fixture.Service);
+            try
+            {
+                await fixture.LoadAsync();
+                await fixture.Context.SeedAsync(12);
+                Task close = null;
+                bool completedInCallback = true;
+                fixture.Remote.BeforeSend = () =>
+                {
+                    close = scheduler.CloseAsync();
+                    completedInCallback = close.IsCompleted;
+                };
+
+                try
+                {
+                    await scheduler.TickAsync();
+                }
+                catch (OperationCanceledException)
+                {
+                }
+
+                Assert.That(close, Is.Not.Null);
+                await close;
+                Assert.That(completedInCallback, Is.False);
+                int reads = fixture.Remote.Reads;
+                int writes = fixture.Remote.Writes;
+                await scheduler.TickAsync();
+                Assert.That(fixture.Remote.Reads, Is.EqualTo(reads));
+                Assert.That(fixture.Remote.Writes, Is.EqualTo(writes));
+            }
+            finally
+            {
+                await scheduler.CloseAsync();
+                await fixture.DisposeAsync();
+            }
+        }
+
+        [Test]
         public async Task Tick_WhenSameRevisionExceedsCapacity_DoesNotRepeatUntilDataChanges()
         {
             GamePlayerCloudProgressTests.Fixture fixture = await GamePlayerCloudProgressTests.Fixture.CreateAsync();

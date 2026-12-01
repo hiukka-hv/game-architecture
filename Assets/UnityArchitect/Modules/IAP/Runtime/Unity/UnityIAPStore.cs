@@ -26,11 +26,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _confirmationWaiters =
                 new Dictionary<string, TaskCompletionSource<bool>>(
                     StringComparer.Ordinal);
-        private readonly HashSet<string> _confirmedUnityOrders =
-            new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, IAPPurchaseOrder> _confirmedUnityOrders =
+            new Dictionary<string, IAPPurchaseOrder>(StringComparer.Ordinal);
 #if UNITY_EDITOR
-        private readonly HashSet<string> _pendingEditorOrders =
-            new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, IAPPurchaseOrder> _pendingEditorOrders =
+            new Dictionary<string, IAPPurchaseOrder>(StringComparer.Ordinal);
 #endif
 
         private StoreController _controller;
@@ -131,6 +131,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
                 try
                 {
+                    await DrainOutstandingFetchesAsync(operationToken).ConfigureAwait(false);
                     await _dispatcher.InvokeAsync(
                             () =>
                             {
@@ -144,6 +145,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
                     lock (_sync)
                     {
+                        ThrowIfDisposed();
                         _degraded = false;
                         _canPurchase = false;
                         _lastError = string.Empty;
@@ -181,49 +183,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         }
                     }
 
-                    TaskCompletionSource<bool> productFetch =
-                        new TaskCompletionSource<bool>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
-
-                    lock (_sync)
-                    {
-                        _productFetch = productFetch;
-                    }
-
-                    await _dispatcher.InvokeAsync(
-                            () =>
-                                _controller.FetchProductsWithNoRetries(
-                                    CreateStoreDefinitions(products)),
-                            operationToken)
-                        .ConfigureAwait(false);
-
-                    await WaitForCallerAsync(
-                            productFetch.Task,
-                            operationToken)
-                        .ConfigureAwait(false);
-
-                    TaskCompletionSource<bool> purchaseFetch =
-                        new TaskCompletionSource<bool>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
-
-                    lock (_sync)
-                    {
-                        _purchaseFetch = purchaseFetch;
-                    }
-
-                    await _dispatcher.InvokeAsync(
-                            _controller.FetchPurchases,
-                            operationToken)
-                        .ConfigureAwait(false);
-
-                    await WaitForCallerAsync(
-                            purchaseFetch.Task,
-                            operationToken)
-                        .ConfigureAwait(false);
+                    await FetchOwnedAsync(true, products, operationToken).ConfigureAwait(false);
+                    await FetchOwnedAsync(false, products, operationToken).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
-                    if (!cancellationToken.IsCancellationRequested)
+                    if (!cancellationToken.IsCancellationRequested && !IsDisposed())
                     {
                         throw new TimeoutException(
                             $"Unity IAP initialization exceeded " +
@@ -235,13 +200,96 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 }
                 finally
                 {
-                    lock (_sync)
-                    {
-                        _productFetch = null;
-                        _purchaseFetch = null;
-                    }
-
                     _initializationGate.Release();
+                }
+            }
+        }
+
+        private async Task DrainOutstandingFetchesAsync(CancellationToken cancellationToken)
+        {
+            Task productFetch;
+            Task purchaseFetch;
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                productFetch = _productFetch?.Task ?? Task.CompletedTask;
+                purchaseFetch = _purchaseFetch?.Task ?? Task.CompletedTask;
+            }
+
+            // SDK fetch callbacks have no request ID. Do not replace an unresolved owner.
+            await WaitForCallerAsync(Task.WhenAll(productFetch, purchaseFetch), cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task FetchOwnedAsync(bool fetchProducts, IReadOnlyList<IAPProductDefinition> products, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                if (fetchProducts)
+                {
+                    _productFetch = completion;
+                }
+                else
+                {
+                    _purchaseFetch = completion;
+                }
+            }
+
+            _ = DispatchFetchAsync(fetchProducts, products, completion);
+            await WaitForCallerAsync(completion.Task, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task DispatchFetchAsync(bool fetchProducts, IReadOnlyList<IAPProductDefinition> products, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    ThrowIfDisposed();
+                    if (fetchProducts)
+                    {
+                        _controller.FetchProductsWithNoRetries(CreateStoreDefinitions(products));
+                    }
+                    else
+                    {
+                        _controller.FetchPurchases();
+                    }
+                }, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                CompleteFetch(fetchProducts, completion, exception);
+            }
+        }
+
+        private void CompleteFetch(bool fetchProducts, TaskCompletionSource<bool> completion, Exception failure = null)
+        {
+            if (completion == null)
+            {
+                return;
+            }
+
+            lock (_sync)
+            {
+                if (fetchProducts && ReferenceEquals(_productFetch, completion))
+                {
+                    _productFetch = null;
+                }
+                else if (!fetchProducts && ReferenceEquals(_purchaseFetch, completion))
+                {
+                    _purchaseFetch = null;
+                }
+
+                if (failure == null)
+                {
+                    completion.TrySetResult(true);
+                }
+                else
+                {
+                    completion.TrySetException(failure);
+                    _ = completion.Task.Exception;
                 }
             }
         }
@@ -358,6 +406,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     nameof(orderToken));
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             PendingOrder pending;
             TaskCompletionSource<bool> completion;
             bool startConfirmation = false;
@@ -366,15 +415,16 @@ namespace UnityArchitect.Platforms.Unity.IAP
             {
                 ThrowIfDisposed();
 
-                if (_confirmedUnityOrders.Contains(orderToken) && !_pendingUnityOrders.ContainsKey(orderToken))
+                if (_confirmedUnityOrders.ContainsKey(orderToken) && !_pendingUnityOrders.ContainsKey(orderToken))
                 {
                     return;
                 }
 
 #if UNITY_EDITOR
-                if (_pendingEditorOrders.Remove(orderToken))
+                if (_pendingEditorOrders.TryGetValue(orderToken, out IAPPurchaseOrder editorOrder))
                 {
-                    _confirmedUnityOrders.Add(orderToken);
+                    _pendingEditorOrders.Remove(orderToken);
+                    _confirmedUnityOrders[orderToken] = IAPOrderIdentity.Capture(editorOrder);
                     return;
                 }
 #endif
@@ -398,39 +448,35 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             if (startConfirmation)
             {
-                try
-                {
-                    await _dispatcher.InvokeAsync(
-                            () =>
-                            {
-                                ThrowIfDisposed();
-                                _controller.ConfirmPurchase(pending);
-                            },
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-                catch
-                {
-                    lock (_sync)
-                    {
-                        if (_confirmationWaiters.TryGetValue(
-                                orderToken,
-                                out TaskCompletionSource<bool> active) &&
-                            ReferenceEquals(active, completion))
-                        {
-                            _confirmationWaiters.Remove(orderToken);
-                        }
-                    }
-
-                    throw;
-                }
+                _ = DispatchConfirmationAsync(orderToken, pending, completion);
             }
 
-            await WaitForCallbackAsync(
-                    completion.Task,
-                    cancellationToken,
-                    $"confirm order '{orderToken}'")
-                .ConfigureAwait(false);
+            await WaitForCallbackAsync(completion.Task, cancellationToken, $"confirm order '{orderToken}'").ConfigureAwait(false);
+        }
+
+        private async Task DispatchConfirmationAsync(string orderToken, PendingOrder pending, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await _dispatcher.InvokeAsync(() =>
+                {
+                    ThrowIfDisposed();
+                    _controller.ConfirmPurchase(pending);
+                }, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                lock (_sync)
+                {
+                    if (_confirmationWaiters.TryGetValue(orderToken, out TaskCompletionSource<bool> active) &&
+                        ReferenceEquals(active, completion))
+                    {
+                        _confirmationWaiters.Remove(orderToken);
+                        completion.TrySetException(exception);
+                        _ = completion.Task.Exception;
+                    }
+                }
+            }
         }
 
         public void Dispose()
@@ -457,6 +503,13 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 _canPurchase = false;
                 _productFetch?.TrySetCanceled();
                 _purchaseFetch?.TrySetCanceled();
+                _productFetch = null;
+                _purchaseFetch = null;
+            }
+
+            for (int index = 0; index < confirmations.Length; index++)
+            {
+                confirmations[index].TrySetCanceled();
             }
 
             if (_dispatcher.IsMainThread)
@@ -465,14 +518,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
             else if (!_dispatcher.TryPost(DetachHandlers))
             {
-                // Shutdown must not retain StoreController callbacks when the
-                // dispatcher has already stopped accepting work.
+                // Preserve callback detachment when the dispatcher no longer accepts work.
                 DetachHandlers();
-            }
-
-            for (int index = 0; index < confirmations.Length; index++)
-            {
-                confirmations[index].TrySetCanceled();
             }
 
             // An initialization waiter can still be unwinding after service
@@ -563,7 +610,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     return;
                 }
 
-                _pendingEditorOrders.Add(order.Token);
+                _pendingEditorOrders.Add(order.Token, order.Order);
             }
 
             InvokeSafely(OrderDiscovered, order);
@@ -625,7 +672,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 }
                 catch (OperationCanceledException)
                 {
-                    if (!cancellationToken.IsCancellationRequested)
+                    if (!cancellationToken.IsCancellationRequested && !task.IsCanceled)
                     {
                         throw new TimeoutException(
                             $"Unity IAP {operation} exceeded " +
@@ -690,6 +737,14 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 string.IsNullOrWhiteSpace(detail)
                     ? context
                     : context + ": " + detail);
+        }
+
+        private bool IsDisposed()
+        {
+            lock (_sync)
+            {
+                return _disposed;
+            }
         }
 
         private void ThrowIfDisposed()

@@ -718,3 +718,30 @@ No build scene, runtime route or startup configuration is selected automatically
 The focused Editor tests exercise selection, serialization, rename/move, deletion and
 Undo using temporary copied scene assets; they do not run Apply on production scenes
 or prove native picker/visual-handoff interaction.
+
+### GameFlow observation and navigation telemetry
+
+LoadingPresenter preserves synchronous GameFlow progress delivery on its
+presentation thread. Worker-thread notifications are coalesced into a queued
+delivery that reads the latest snapshot on that thread and rechecks teardown
+before accessing the Unity view. Explicit navigation messages remain separate
+from internal GameFlow telemetry. Direct presentation operations remain
+main-thread operations.
+
+Navigation timing is optional. A failing logging-level check disables timing
+for that navigation rather than preventing the route operation. Summary
+logging remains best effort, with existing elapsed-time fields and coverage
+boundaries preserved. Disabled Info logging does not allocate a timing object.
+This observation path does not change route commit, cleanup, or visual
+handoff ownership.
+
+### Editor Startup Timing
+
+The Architecture Dashboard Startup Timing tab reports recognized successful
+SceneTiming and SplashTiming operations from the latest Editor Play session
+(up to 150 samples). Required completion and identifier tokens must be valid.
+Malformed samples are excluded; absent measurements are not evidence of zero
+duration. The summary reports the slowest operation by category rather than
+summing potentially overlapping operations. Copy Report escapes CSV sample
+fields. This is an Editor-only view of existing logs, not a runtime profiler
+or total startup-duration measurement. Verify capture and presentation during R09.

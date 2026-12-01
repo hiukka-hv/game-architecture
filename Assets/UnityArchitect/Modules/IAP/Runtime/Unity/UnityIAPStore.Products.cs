@@ -33,6 +33,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             lock (_sync)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
                 completion = _productFetch;
             }
 
@@ -53,7 +58,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 }
 
                 InvokeSafely(ProductsChanged, snapshots);
-                completion?.TrySetResult(true);
+                CompleteFetch(true, completion);
             }
             catch (Exception exception)
             {
@@ -61,8 +66,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     "Unity IAP returned invalid product metadata: " +
                     exception.Message;
                 MarkDegraded(message);
-                completion?.TrySetException(
-                    new InvalidOperationException(message, exception));
+                CompleteFetch(true, completion, new InvalidOperationException(message, exception));
             }
         }
 
@@ -92,12 +96,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             if (failedCount >= definitionCount)
             {
-                completion?.TrySetException(
-                    new InvalidOperationException(message));
+                CompleteFetch(true, completion, new InvalidOperationException(message));
             }
             else
             {
-                completion?.TrySetResult(true);
+                CompleteFetch(true, completion);
             }
         }
 
@@ -106,6 +109,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
         {
             lock (_sync)
             {
+                ThrowIfDisposed();
                 _definitionsById.Clear();
                 IAPProductDefinition[] ordered =
                     new IAPProductDefinition[products.Count];
@@ -139,6 +143,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             lock (_sync)
             {
+                ThrowIfDisposed();
                 _products = readOnly;
                 _canPurchase = false;
             }

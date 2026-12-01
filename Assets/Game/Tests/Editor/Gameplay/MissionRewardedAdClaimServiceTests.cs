@@ -152,6 +152,19 @@ namespace Game.Tests.Gameplay
             }
         }
 
+        [TestCase(4L)]
+        [TestCase(long.MaxValue)]
+        public async Task Claim_WhenSequenceIsNotRecorded_DoesNotShowOrCommit(long sequence)
+        {
+            RecordingAdvertisingService advertising = new RecordingAdvertisingService();
+            MissionRewardedAdClaimService claims = CreateService(advertising);
+            MissionResult result = new MissionResult(sequence, GamePlayerProgressIntegrationTests.CompletedMission(), 7f);
+            Assert.That((await claims.GetStateAsync(result)).Outcome, Is.EqualTo(MissionRewardClaimResult.OutcomeKind.Unavailable));
+            Assert.That((await claims.ClaimAsync(result)).Outcome, Is.EqualTo(MissionRewardClaimResult.OutcomeKind.Unavailable));
+            Assert.That(advertising.ShowCalls, Is.Zero);
+            Assert.That(_context.Save.WriteCount, Is.Zero);
+        }
+
         private MissionRewardedAdClaimService CreateService(RecordingAdvertisingService advertising)
         {
             return new MissionRewardedAdClaimService(advertising,

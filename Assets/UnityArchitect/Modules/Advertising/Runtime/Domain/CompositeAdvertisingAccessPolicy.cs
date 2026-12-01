@@ -9,7 +9,7 @@ namespace UnityArchitect.Systems.Advertising
         IAdvertisingAccessPolicyChangeSource
     {
         private readonly IAdvertisingAccessPolicy[] _policies;
-        private bool _disposed;
+        private int _disposed;
 
         public event Action Changed;
 
@@ -41,11 +41,36 @@ namespace UnityArchitect.Systems.Advertising
                 }
 
                 _policies[index] = policy;
+            }
 
-                if (policy is IAdvertisingAccessPolicyChangeSource source)
+            var attempted = new List<IAdvertisingAccessPolicyChangeSource>();
+            try
+            {
+                foreach (IAdvertisingAccessPolicy policy in _policies)
                 {
-                    source.Changed += HandlePolicyChanged;
+                    if (policy is IAdvertisingAccessPolicyChangeSource source)
+                    {
+                        attempted.Add(source);
+                        source.Changed += HandlePolicyChanged;
+                    }
                 }
+            }
+            catch (Exception exception)
+            {
+                System.Threading.Interlocked.Exchange(ref _disposed, 1);
+                var failures = new List<Exception> { exception };
+                for (int index = attempted.Count - 1; index >= 0; index--)
+                {
+                    IAdvertisingAccessPolicyChangeSource source = attempted[index];
+                    TryCleanup(() => source.Changed -= HandlePolicyChanged, failures);
+                }
+
+                if (failures.Count > 1)
+                {
+                    throw new AggregateException("Advertising policy subscription failed.", failures);
+                }
+
+                throw;
             }
         }
 
@@ -82,12 +107,12 @@ namespace UnityArchitect.Systems.Advertising
 
         public void Dispose()
         {
-            if (_disposed)
+            if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
-            _disposed = true;
+            var failures = new List<Exception>();
 
             for (int index = _policies.Length - 1; index >= 0; index--)
             {
@@ -95,18 +120,34 @@ namespace UnityArchitect.Systems.Advertising
 
                 if (policy is IAdvertisingAccessPolicyChangeSource source)
                 {
-                    source.Changed -= HandlePolicyChanged;
+                    TryCleanup(() => source.Changed -= HandlePolicyChanged, failures);
                 }
 
-                policy.Dispose();
+                TryCleanup(policy.Dispose, failures);
             }
 
             Changed = null;
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Advertising policy cleanup failed.", failures);
+            }
+        }
+
+        private static void TryCleanup(Action action, List<Exception> failures)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
         private void HandlePolicyChanged()
         {
-            if (!_disposed)
+            if (System.Threading.Volatile.Read(ref _disposed) == 0)
             {
                 Changed?.Invoke();
             }
@@ -114,7 +155,7 @@ namespace UnityArchitect.Systems.Advertising
 
         private void ThrowIfDisposed()
         {
-            if (_disposed)
+            if (System.Threading.Volatile.Read(ref _disposed) != 0)
             {
                 throw new ObjectDisposedException(
                     nameof(CompositeAdvertisingAccessPolicy));

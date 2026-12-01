@@ -31,6 +31,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         private bool _wantsToShow;
         private bool _reconcileRequested;
         private bool _reconcileRunning;
+        private bool _destroyRequested;
+        private bool _shutdownRequested;
         private int _lastScreenWidth = -1;
         private int _lastScreenHeight = -1;
 
@@ -54,13 +56,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         public void DestroyAd()
         {
             _wantsToShow = false;
-
-            if (IsInitialized)
-            {
-                Observe(Service.DestroyDisplayAsync(
-                    PlacementKey,
-                    CancellationToken.None));
-            }
+            _destroyRequested = true;
+            RequestReconcile();
         }
 
         internal void SetOwnerAvailable(bool available)
@@ -109,7 +106,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         protected override void OnPlacementChanged(
             AdvertisingPlacementSnapshot snapshot)
         {
-            if (!snapshot.IsRemoved &&
+            if (!_reconcileRunning && !snapshot.IsRemoved &&
                 !snapshot.IsVisible &&
                 IsRuntimeActive &&
                 _ownerAvailable &&
@@ -122,15 +119,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         protected override void OnDisposing()
         {
+            _shutdownRequested = true;
             _wantsToShow = false;
-            _reconcileRequested = false;
-
-            if (IsInitialized)
-            {
-                Observe(Service.DestroyDisplayAsync(
-                    PlacementKey,
-                    CancellationToken.None));
-            }
+            _destroyRequested = true;
+            RequestReconcile();
         }
 
         protected override void OnDisposed()
@@ -178,92 +170,86 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             if (!_reconcileRunning)
             {
-                Observe(ReconcileAsync());
+                Observe(ReconcileAsync(Service, PlacementKey, LifetimeToken));
             }
         }
 
-        private async Task ReconcileAsync()
+        private bool ShouldShow(IAdvertisingService service, string key)
         {
-            if (_reconcileRunning)
-            {
-                return;
-            }
+            return !_shutdownRequested && IsRuntimeActive && _ownerAvailable &&
+                _wantsToShow && !service.IsRemoved(key);
+        }
 
+        private async Task ReconcileAsync(IAdvertisingService service, string key, CancellationToken lifetimeToken)
+        {
             _reconcileRunning = true;
 
             try
             {
-                do
+                while (_reconcileRequested)
                 {
                     _reconcileRequested = false;
-                    bool shouldShow =
-                        IsRuntimeActive &&
-                        _ownerAvailable &&
-                        _wantsToShow &&
-                        !Service.IsRemoved(PlacementKey);
+                    bool destroy = _destroyRequested;
+                    _destroyRequested = false;
 
-                    if (!shouldShow)
+                    try
                     {
-                        await Service.SetDisplayVisibleAsync(
-                            PlacementKey,
-                            false,
-                            CancellationToken.None);
-                        continue;
+                        if (destroy)
+                        {
+                            await service.DestroyDisplayAsync(key, CancellationToken.None);
+                            _hasLastAttemptedLayout = false;
+                            if (ShouldShow(service, key))
+                            {
+                                _reconcileRequested = true;
+                            }
+                            continue;
+                        }
+
+                        if (!ShouldShow(service, key))
+                        {
+                            await service.SetDisplayVisibleAsync(key, false, CancellationToken.None);
+                            continue;
+                        }
+
+                        AdvertisingOperationResult preload = await service.PreloadAsync(key, lifetimeToken);
+                        lifetimeToken.ThrowIfCancellationRequested();
+                        if ((!preload.Succeeded && preload.Status != AdvertisingOperationStatus.Skipped) || !ShouldShow(service, key) || _destroyRequested)
+                        {
+                            continue;
+                        }
+
+                        if (!TryGetViewportRect(out AdvertisingNativeOverlayRect layout))
+                        {
+                            throw new InvalidOperationException($"Native Ad '{name}' has no valid screen-space RectTransform layout.");
+                        }
+
+                        var request = new AdvertisingNativeOverlayRequest(key, layout);
+                        _lastAttemptedLayout = layout;
+                        _hasLastAttemptedLayout = true;
+                        AdvertisingOperationResult layoutResult = await service.UpdateNativeOverlayAsync(request, lifetimeToken);
+                        lifetimeToken.ThrowIfCancellationRequested();
+
+                        if (!layoutResult.Succeeded)
+                        {
+                            throw new InvalidOperationException(string.IsNullOrWhiteSpace(layoutResult.Message)
+                                ? $"Native Ad '{name}' provider rejected its layout." : layoutResult.Message);
+                        }
+
+                        if (ShouldShow(service, key) && !_destroyRequested)
+                        {
+                            await service.SetDisplayVisibleAsync(key, true, lifetimeToken);
+                        }
                     }
-
-                    AdvertisingOperationResult preload =
-                        await Service.PreloadAsync(
-                            PlacementKey,
-                            LifetimeToken);
-
-                    if (preload.Status ==
-                            AdvertisingOperationStatus.Failed ||
-                        preload.Status ==
-                            AdvertisingOperationStatus.NotReady ||
-                        !IsRuntimeActive ||
-                        !_ownerAvailable ||
-                        !_wantsToShow)
+                    catch (OperationCanceledException) when (lifetimeToken.IsCancellationRequested)
                     {
-                        continue;
+                        // The captured owner can still release the display after disposal.
                     }
-
-                    if (!TryGetViewportRect(
-                            out AdvertisingNativeOverlayRect layout))
+                    catch (Exception exception)
                     {
-                        throw new InvalidOperationException(
-                            $"Native Ad '{name}' has no valid screen-space RectTransform layout.");
-                    }
-
-                    var request = new AdvertisingNativeOverlayRequest(
-                        PlacementKey,
-                        layout);
-                    _lastAttemptedLayout = layout;
-                    _hasLastAttemptedLayout = true;
-                    AdvertisingOperationResult layoutResult =
-                        await Service.UpdateNativeOverlayAsync(
-                            request,
-                            LifetimeToken);
-
-                    if (layoutResult.Status !=
-                        AdvertisingOperationStatus.Completed)
-                    {
-                        throw new InvalidOperationException(
-                            string.IsNullOrWhiteSpace(layoutResult.Message)
-                                ? $"Native Ad '{name}' provider rejected its layout."
-                                : layoutResult.Message);
-                    }
-
-                    if (IsRuntimeActive &&
-                        _ownerAvailable &&
-                        _wantsToShow)
-                    {
-                        await Service.SetDisplayVisibleAsync(
-                            PlacementKey,
-                            true,
-                            LifetimeToken);
+                        _hasLastAttemptedLayout = false;
+                        Debug.LogException(exception, this);
                     }
                 }
-                while (_reconcileRequested);
             }
             finally
             {

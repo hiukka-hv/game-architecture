@@ -55,7 +55,7 @@ namespace UnityArchitect.GameFlow.Editor
                  index++)
             {
                 Type type = discovered[index];
-                if (type == null || type.IsAbstract || type.IsGenericTypeDefinition || !typeof(ScriptableObject).IsAssignableFrom(type))
+                if (type == null || type.IsAbstract || type.ContainsGenericParameters || !typeof(ScriptableObject).IsAssignableFrom(type))
                 {
                     continue;
                 }
@@ -124,6 +124,11 @@ namespace UnityArchitect.GameFlow.Editor
                 throw new InvalidOperationException(validationError);
             }
 
+            if (!Enum.IsDefined(typeof(GameFlowFailurePreset), preset))
+            {
+                throw new ArgumentOutOfRangeException(nameof(preset));
+            }
+
             string folderPath = GetFolderPath(folder);
             string assetPath = AssetDatabase.GenerateUniqueAssetPath($"{folderPath}/{assetName}.asset");
 
@@ -134,7 +139,7 @@ namespace UnityArchitect.GameFlow.Editor
 
             AssetDatabase.CreateAsset(step, assetPath);
             Undo.RegisterCreatedObjectUndo(step, "Create Game Flow Step");
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(step);
 
             return step;
         }
@@ -150,7 +155,8 @@ namespace UnityArchitect.GameFlow.Editor
             string folderPath =
                 string.IsNullOrEmpty(sourcePath) ? GetFolderPath(fallbackFolder) : Path.GetDirectoryName(sourcePath) ?.Replace('\\', '/');
 
-            if (string.IsNullOrEmpty(folderPath) || !AssetDatabase.IsValidFolder(folderPath))
+            if (string.IsNullOrEmpty(folderPath) || !AssetDatabase.IsValidFolder(folderPath) ||
+                (folderPath != "Assets" && !folderPath.StartsWith("Assets/", StringComparison.Ordinal)))
             {
                 folderPath = GetFolderPath(fallbackFolder);
             }
@@ -163,51 +169,80 @@ namespace UnityArchitect.GameFlow.Editor
 
             AssetDatabase.CreateAsset(clone, assetPath);
             Undo.RegisterCreatedObjectUndo(clone, "Clone Game Flow Step");
-            AssetDatabase.SaveAssets();
+            AssetDatabase.SaveAssetIfDirty(clone);
 
             return clone;
         }
 
         public static void InsertStep(SerializedObject pipelineObject, int phaseIndex, int insertIndex, GameFlowStep step)
         {
-            if (pipelineObject == null)
+            InsertSteps(pipelineObject, phaseIndex, insertIndex, new[] { step });
+        }
+
+        public static void InsertSteps(SerializedObject pipelineObject, int phaseIndex, int insertIndex, IReadOnlyList<GameFlowStep> incoming)
+        {
+            if (incoming == null || incoming.Count == 0)
             {
-                throw new ArgumentNullException(nameof(pipelineObject));
+                throw new ArgumentException("Select at least one step asset.", nameof(incoming));
             }
 
-            if (step == null)
-            {
-                throw new ArgumentNullException(nameof(step));
-            }
-
-            SerializedProperty phases = GetPhases(pipelineObject);
-            SerializedProperty phase = GetArrayElement(phases, phaseIndex, "phase");
+            SerializedProperty phase = GetArrayElement(GetPhases(pipelineObject), phaseIndex, "phase");
             SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
+            ValidateInsertionIndex(steps, insertIndex);
+            bool parallel = phase.FindPropertyRelative(GameFlowSerializedFields.ExecutionMode).intValue == (int)GameFlowExecutionMode.Parallel;
+            HashSet<GameFlowStep> added = parallel ? new HashSet<GameFlowStep>() : null;
 
-            ValidateParallelPlacement(phase, steps, step, -1);
-
-            int clampedIndex = Mathf.Clamp(insertIndex, 0, steps.arraySize);
-
-            Undo.RecordObject(pipelineObject.targetObject, "Insert Game Flow Step");
-
-            int lastIndex = steps.arraySize;
-            steps.arraySize++;
-            steps.GetArrayElementAtIndex(lastIndex).objectReferenceValue = step;
-            if (clampedIndex != lastIndex)
+            for (int index = 0; index < incoming.Count; index++)
             {
-                steps.MoveArrayElement(lastIndex, clampedIndex);
+                GameFlowStep step = incoming[index];
+                ValidateSavedStep(step);
+                ValidateParallelPlacement(phase, steps, step, -1);
+                if (parallel && !added.Add(step))
+                {
+                    throw new InvalidOperationException($"Parallel phase already contains step asset '{step.name}' in the insertion.");
+                }
+            }
+
+            Undo.RecordObject(pipelineObject.targetObject, "Insert Game Flow Steps");
+            for (int index = 0; index < incoming.Count; index++)
+            {
+                int lastIndex = steps.arraySize;
+                steps.arraySize++;
+                steps.GetArrayElementAtIndex(lastIndex).objectReferenceValue = incoming[index];
+                if (insertIndex + index != lastIndex)
+                {
+                    steps.MoveArrayElement(lastIndex, insertIndex + index);
+                }
             }
 
             pipelineObject.ApplyModifiedProperties();
             EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
+        public static void ValidateInsertTarget(SerializedObject pipelineObject, int phaseIndex, int insertIndex)
+        {
+            ValidateInsertionIndex(GetSteps(pipelineObject, phaseIndex), insertIndex);
+        }
+
+        private static void ValidateInsertionIndex(SerializedProperty steps, int insertIndex)
+        {
+            if (steps == null || !steps.isArray || insertIndex < 0 || insertIndex > steps.arraySize)
+            {
+                throw new ArgumentOutOfRangeException(nameof(insertIndex), "The selected insertion position is invalid.");
+            }
+        }
+
+        private static void ValidateSavedStep(GameFlowStep step)
+        {
+            if (step == null || !AssetDatabase.Contains(step))
+            {
+                throw new InvalidOperationException("Select a saved GameFlowStep asset.");
+            }
+        }
+
         public static void ReplaceStep(SerializedObject pipelineObject, int phaseIndex, int stepIndex, GameFlowStep step)
         {
-            if (step == null)
-            {
-                throw new ArgumentNullException(nameof(step));
-            }
+            ValidateSavedStep(step);
 
             SerializedProperty phases = GetPhases(pipelineObject);
             SerializedProperty phase = GetArrayElement(phases, phaseIndex, "phase");
@@ -229,8 +264,9 @@ namespace UnityArchitect.GameFlow.Editor
 
             Undo.RecordObject(pipelineObject.targetObject, "Remove Game Flow Step");
 
+            int previousCount = steps.arraySize;
             steps.DeleteArrayElementAtIndex(stepIndex);
-            if (stepIndex < steps.arraySize && steps.GetArrayElementAtIndex(stepIndex).objectReferenceValue == null)
+            if (steps.arraySize == previousCount)
             {
                 steps.DeleteArrayElementAtIndex(stepIndex);
             }
@@ -471,7 +507,8 @@ namespace UnityArchitect.GameFlow.Editor
         private static string GetFolderPath(DefaultAsset folder)
         {
             string path = AssetDatabase.GetAssetPath(folder);
-            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsValidFolder(path))
+            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsValidFolder(path) ||
+                (path != "Assets" && !path.StartsWith("Assets/", StringComparison.Ordinal)))
             {
                 throw new InvalidOperationException("Select a valid project folder for step assets.");
             }
@@ -481,7 +518,7 @@ namespace UnityArchitect.GameFlow.Editor
 
         private static void ValidateStepType(Type type)
         {
-            if (type == null || type.IsAbstract || type.IsGenericTypeDefinition || !typeof(GameFlowStep).IsAssignableFrom(type))
+            if (type == null || type.IsAbstract || type.ContainsGenericParameters || !typeof(GameFlowStep).IsAssignableFrom(type))
             {
                 throw new InvalidOperationException("Select a concrete GameFlowStep type.");
             }

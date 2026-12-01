@@ -597,6 +597,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 EditorGUILayout.PropertyField(
                     _serializedConfiguration.FindProperty(
                         "callbackTimeoutSeconds"));
+                SerializedProperty enablePurchaseWait = _serializedConfiguration.FindProperty("enablePurchaseWaitTimeout");
+                EditorGUILayout.PropertyField(enablePurchaseWait);
+                using (new EditorGUI.DisabledScope(!enablePurchaseWait.boolValue))
+                {
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("purchaseWaitTimeoutSeconds"));
+                }
             }
         }
 

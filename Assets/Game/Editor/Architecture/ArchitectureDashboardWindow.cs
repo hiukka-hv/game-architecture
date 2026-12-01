@@ -393,8 +393,9 @@ namespace Game.Editor
             DrawSection("Editor Startup Timing");
             EditorGUILayout.HelpBox(
                 "Captures existing SceneTiming and SplashTiming logs during Editor Play Mode. " +
-                "Times are individual operation durations and must not be summed as total startup time. " +
-                "Run Play Mode again to refresh the latest session.",
+                "Only recognized successful operation logs are included; missing logs are not zero-duration measurements. " +
+                "Operation durations may overlap and must not be summed as total startup time. " +
+                "The latest Editor Play session retains up to 150 samples.",
                 MessageType.None);
 
             ArchitectureStartupTimingReport report = ArchitectureStartupTimingMonitor.GetReport();
@@ -417,7 +418,7 @@ namespace Game.Editor
             if (report.samples.Count == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "No timing samples captured yet. Start Play Mode and let the application reach the menu.",
+                    "No recognized successful timing samples have been captured. Run the application in Play Mode with timing logging enabled.",
                     MessageType.Info);
                 return;
             }
@@ -438,10 +439,11 @@ namespace Game.Editor
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawSection("Timing Summary");
-            foreach (KeyValuePair<string, int> count in counts)
+            List<string> categories = new List<string>(counts.Keys);
+            categories.Sort(StringComparer.Ordinal);
+            foreach (string category in categories)
             {
-                DrawMetric(count.Key,
-                    $"{count.Value} operation(s); slowest {slowest[count.Key]} ms");
+                DrawMetric(category, $"{counts[category]} operation(s); slowest {slowest[category]} ms");
             }
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);

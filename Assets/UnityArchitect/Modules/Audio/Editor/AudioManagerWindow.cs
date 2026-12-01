@@ -10,22 +10,18 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 {
     public sealed class AudioManagerWindow : EditorWindow
     {
-        private readonly List<AudioEntryInfo> _entries =
-            new List<AudioEntryInfo>();
-        private readonly List<string> _issues =
-            new List<string>();
+        private readonly List<AudioEntryInfo> _entries = new List<AudioEntryInfo>();
+        private readonly List<string> _issues = new List<string>();
 
         private AudioClip _clip;
-        private AddressableAssetGroup[] _groups =
-            Array.Empty<AddressableAssetGroup>();
+        private AddressableAssetGroup[] _groups = Array.Empty<AddressableAssetGroup>();
         private string[] _groupNames = Array.Empty<string>();
         private int _groupIndex;
         private string _selectedGroupGuid = string.Empty;
         private string _address = string.Empty;
         private DefaultAsset _folder;
         private string _folderPrefix = "Audio";
-        private ExistingAudioEntryPolicy _existingPolicy =
-            ExistingAudioEntryPolicy.Keep;
+        private ExistingAudioEntryPolicy _existingPolicy = ExistingAudioEntryPolicy.Keep;
         private AudioFolderPreview _folderPreview;
         private string _search = string.Empty;
         private Vector2 _scroll;
@@ -45,14 +41,23 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             titleContent = new GUIContent("Audio Manager");
             minSize = EditorUiMetrics.DefaultManagerMinSize;
             EditorApplication.projectChanged += ScheduleRefresh;
+            Undo.undoRedoPerformed += ScheduleRefresh;
+            AddressableAssetSettings.OnModificationGlobal += OnAddressablesModified;
             Refresh();
         }
 
         private void OnDisable()
         {
             EditorApplication.projectChanged -= ScheduleRefresh;
+            Undo.undoRedoPerformed -= ScheduleRefresh;
+            AddressableAssetSettings.OnModificationGlobal -= OnAddressablesModified;
             EditorApplication.delayCall -= RunScheduledRefresh;
             _refreshScheduled = false;
+        }
+
+        private void OnAddressablesModified(AddressableAssetSettings settings, AddressableAssetSettings.ModificationEvent modificationEvent, object eventData)
+        {
+            ScheduleRefresh();
         }
 
         private void ScheduleRefresh()
@@ -106,19 +111,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
-                EditorGUILayout.HelpBox(
-                    "AddressableAssetSettings is not configured.",
-                    MessageType.Error);
+                EditorGUILayout.HelpBox("AddressableAssetSettings is not configured.", MessageType.Error);
 
                 using (new EditorGUI.DisabledScope(IsEditorBusy()))
                 {
-                    if (EditorUiLayout.PrimaryButton(
-                            "Create Addressables Settings"))
+                    if (EditorUiLayout.PrimaryButton("Create Addressables Settings"))
                     {
-                        Execute(
-                            () =>
-                                AudioAddressableEditorUtility
-                                    .CreateDefaultSettings());
+                        Execute(() => AudioAddressableEditorUtility .CreateDefaultSettings());
                     }
                 }
 
@@ -132,13 +131,9 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 {
                     EditorUiLayout.DrawSectionHeader("Destination");
 
-                    if (EditorUiLayout.CompactButton(
-                            "Groups",
-                            70f,
-                            "Open Addressables Groups."))
+                    if (EditorUiLayout.CompactButton("Groups", 70f, "Open Addressables Groups."))
                     {
-                        EditorApplication.ExecuteMenuItem(
-                            "Window/Asset Management/Addressables/Groups");
+                        EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups");
                     }
                 }
                 EditorGUILayout.HelpBox(
@@ -149,17 +144,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
                 if (_groups.Length == 0)
                 {
-                    EditorGUILayout.HelpBox(
-                        "No writable Addressables groups are available.",
-                        MessageType.Error);
+                    EditorGUILayout.HelpBox("No writable Addressables groups are available.", MessageType.Error);
                 }
                 else
                 {
                     EditorGUI.BeginChangeCheck();
-                    int nextGroupIndex = EditorGUILayout.Popup(
-                        "Destination Group",
-                        Mathf.Clamp(_groupIndex, 0, _groups.Length - 1),
-                        _groupNames);
+                    int nextGroupIndex = EditorGUILayout.Popup("Destination Group", Mathf.Clamp(_groupIndex, 0, _groups.Length - 1), _groupNames);
                     if (EditorGUI.EndChangeCheck())
                     {
                         SelectDestinationGroup(nextGroupIndex);
@@ -179,39 +169,26 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 EditorUiLayout.DrawSectionHeader("Register Audio Clip");
 
                 EditorGUI.BeginChangeCheck();
-                AudioClip nextClip = (AudioClip)EditorGUILayout.ObjectField(
-                    "Audio Clip",
-                    _clip,
-                    typeof(AudioClip),
-                    false);
+                AudioClip nextClip = (AudioClip)EditorGUILayout.ObjectField("Audio Clip", _clip, typeof(AudioClip), false);
                 if (EditorGUI.EndChangeCheck())
                 {
                     SelectClip(nextClip);
                 }
 
-                _address = EditorGUILayout.TextField(
-                    "Address",
-                    _address ?? string.Empty);
+                _address = EditorGUILayout.TextField("Address", _address ?? string.Empty);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Apply Name",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Apply the default Addressables name."))
+                    if (EditorUiLayout.CompactButton("Apply Name", EditorUiMetrics.StandardActionWidth, "Apply the default Addressables name."))
                     {
                         _address =
                             AudioAddressableEditorUtility
                                 .BuildDefaultAddress(_clip);
                     }
 
-                    using (new EditorGUI.DisabledScope(
-                               _clip == null || _groups.Length == 0))
+                    using (new EditorGUI.DisabledScope(_clip == null || _groups.Length == 0))
                     {
-                        if (EditorUiLayout.CompactButton(
-                                "Register",
-                                EditorUiMetrics.StandardActionWidth,
-                                "Register the clip or update its existing entry."))
+                        if (EditorUiLayout.CompactButton("Register", EditorUiMetrics.StandardActionWidth, "Register the clip or update its existing entry."))
                         {
                             RegisterSelectedClip();
                         }
@@ -243,18 +220,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
                 EditorGUI.BeginChangeCheck();
                 DefaultAsset nextFolder =
-                    (DefaultAsset)EditorGUILayout.ObjectField(
-                        "Audio Folder",
-                        _folder,
-                        typeof(DefaultAsset),
-                        false);
-                string nextPrefix = EditorGUILayout.TextField(
-                    "Address Prefix",
-                    _folderPrefix ?? string.Empty);
+                    (DefaultAsset)EditorGUILayout.ObjectField("Audio Folder", _folder, typeof(DefaultAsset), false);
+                string nextPrefix = EditorGUILayout.TextField("Address Prefix", _folderPrefix ?? string.Empty);
                 ExistingAudioEntryPolicy nextPolicy =
-                    (ExistingAudioEntryPolicy)EditorGUILayout.EnumPopup(
-                        "Existing Entries",
-                        _existingPolicy);
+                    (ExistingAudioEntryPolicy)EditorGUILayout.EnumPopup("Existing Entries", _existingPolicy);
                 if (EditorGUI.EndChangeCheck())
                 {
                     _folder = nextFolder;
@@ -263,9 +232,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     RefreshFolderPreview();
                 }
 
-                EditorGUILayout.HelpBox(
-                    GetExistingPolicyDescription(),
-                    MessageType.None);
+                EditorGUILayout.HelpBox(GetExistingPolicyDescription(), MessageType.None);
 
                 DrawFolderPreview();
 
@@ -276,10 +243,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 bool hasIssues = _folderPreview == null ||
                                  _folderPreview.Issues.Count > 0;
 
-                using (new EditorGUI.DisabledScope(
-                           _groups.Length == 0 ||
-                           !hasChanges ||
-                           hasIssues))
+                using (new EditorGUI.DisabledScope(_groups.Length == 0 || !hasChanges || hasIssues))
                 {
                     if (EditorUiLayout.PrimaryButton("Register Folder"))
                     {
@@ -293,9 +257,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         {
             if (_folder == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Select a project folder to preview its AudioClips.",
-                    MessageType.None);
+                EditorGUILayout.HelpBox("Select a project folder to preview its AudioClips.", MessageType.None);
                 return;
             }
 
@@ -319,9 +281,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                  index < _folderPreview.Issues.Count;
                  index++)
             {
-                EditorGUILayout.HelpBox(
-                    _folderPreview.Issues[index],
-                    MessageType.Error);
+                EditorGUILayout.HelpBox(_folderPreview.Issues[index], MessageType.Error);
             }
         }
 
@@ -329,24 +289,15 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                _search = EditorGUILayout.TextField(
-                    _search ?? string.Empty,
-                    EditorStyles.toolbarSearchField,
-                    GUILayout.Height(EditorUiMetrics.ToolbarHeight));
+                _search = EditorGUILayout.TextField(_search ?? string.Empty, EditorStyles.toolbarSearchField, GUILayout.Height(EditorUiMetrics.ToolbarHeight));
 
-                if (EditorUiLayout.ToolbarButton(
-                        "Clear",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Clear the audio search."))
+                if (EditorUiLayout.ToolbarButton("Clear", EditorUiMetrics.CompactActionWidth, "Clear the audio search."))
                 {
                     _search = string.Empty;
                     GUI.FocusControl(null);
                 }
 
-                if (EditorUiLayout.ToolbarButton(
-                        "Refresh",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Refresh registered audio entries."))
+                if (EditorUiLayout.ToolbarButton("Refresh", EditorUiMetrics.CompactActionWidth, "Refresh registered audio entries."))
                 {
                     Refresh();
                 }
@@ -366,9 +317,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             for (int index = 0; index < _issues.Count; index++)
             {
-                EditorGUILayout.HelpBox(
-                    _issues[index],
-                    MessageType.Error);
+                EditorGUILayout.HelpBox(_issues[index], MessageType.Error);
             }
         }
 
@@ -380,7 +329,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             for (int index = 0; index < _entries.Count; index++)
             {
                 AudioEntryInfo entry = _entries[index];
-                if (!MatchesSearch(entry))
+                if (entry.Clip == null)
+                {
+                    ScheduleRefresh();
+                    continue;
+                }
+
+                if (!AudioAddressPicker.MatchesSearch(entry, _search))
                 {
                     continue;
                 }
@@ -405,9 +360,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
-                    entry.Address,
-                    EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(entry.Address, EditorStyles.boldLabel);
                 EditorGUILayout.LabelField("Group", entry.GroupName);
                 EditorGUILayout.LabelField("Asset", entry.AssetPath);
                 EditorGUILayout.LabelField(
@@ -418,27 +371,18 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Edit",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Load this clip into the registration form."))
+                    if (EditorUiLayout.CompactButton("Edit", EditorUiMetrics.CompactActionWidth, "Load this clip into the registration form."))
                     {
                         SelectClip(entry.Clip);
                     }
 
-                    if (EditorUiLayout.CompactButton(
-                            "Select",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Select and ping this AudioClip."))
+                    if (EditorUiLayout.CompactButton("Select", EditorUiMetrics.CompactActionWidth, "Select and ping this AudioClip."))
                     {
                         Selection.activeObject = entry.Clip;
                         EditorGUIUtility.PingObject(entry.Clip);
                     }
 
-                    if (EditorUiLayout.CompactButton(
-                            "Copy",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Copy this Addressables address."))
+                    if (EditorUiLayout.CompactButton("Copy", EditorUiMetrics.CompactActionWidth, "Copy this Addressables address."))
                     {
                         EditorGUIUtility.systemCopyBuffer = entry.Address;
                     }
@@ -451,11 +395,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             Execute(
                 () =>
                 {
-                        AudioEntryInfo result =
-                            AudioAddressableEditorUtility.Register(
-                                _clip,
-                                GetSelectedGroup(),
-                                _address);
+                    AudioEntryInfo result = AudioAddressableEditorUtility.Register(_clip, GetSelectedGroup(), _address);
                     SelectClip(result.Clip);
                 });
         }
@@ -466,11 +406,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 () =>
                 {
                     AudioFolderRegistrationResult result =
-                        AudioAddressableEditorUtility.RegisterFolder(
-                            _folder,
-                            GetSelectedGroup(),
-                            _folderPrefix,
-                            _existingPolicy);
+                        AudioAddressableEditorUtility.RegisterFolder(_folder, GetSelectedGroup(), _folderPrefix, _existingPolicy);
 
                     Debug.Log(
                         "Audio folder registration completed: " +
@@ -492,8 +428,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             AddressableAssetSettings settings =
                 AddressableAssetSettingsDefaultObject.Settings;
-            string guid = AssetDatabase.AssetPathToGUID(
-                AssetDatabase.GetAssetPath(_clip));
+            string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(_clip));
             AddressableAssetEntry entry = settings?.FindAssetEntry(guid);
 
             if (entry == null)
@@ -514,33 +449,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
         }
 
-        private bool MatchesSearch(AudioEntryInfo entry)
-        {
-            if (string.IsNullOrWhiteSpace(_search))
-            {
-                return true;
-            }
-
-            string value = _search.Trim();
-            return entry.Address.IndexOf(
-                       value,
-                       StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   entry.GroupName.IndexOf(
-                       value,
-                       StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   entry.AssetPath.IndexOf(
-                       value,
-                       StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
         private void Refresh()
         {
             EditorApplication.delayCall -= RunScheduledRefresh;
             _refreshScheduled = false;
             RefreshGroups();
-            AudioAddressableEditorUtility.CollectEntries(
-                _entries,
-                _issues);
+            AudioAddressableEditorUtility.CollectEntries(_entries, _issues);
             RefreshFolderPreview();
             Repaint();
         }
@@ -554,11 +468,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
 
             _folderPreview =
-                AudioAddressableEditorUtility.PreviewFolder(
-                    _folder,
-                    GetSelectedGroup(),
-                    _folderPrefix,
-                    _existingPolicy);
+                AudioAddressableEditorUtility.PreviewFolder(_folder, GetSelectedGroup(), _folderPrefix, _existingPolicy);
         }
 
         private void RefreshGroups()
@@ -605,10 +515,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         {
             return _groups.Length == 0
                 ? null
-                : _groups[Mathf.Clamp(
-                    _groupIndex,
-                    0,
-                    _groups.Length - 1)];
+                : _groups[Mathf.Clamp(_groupIndex, 0, _groups.Length - 1)];
         }
 
         private string GetSelectedGroupName()
@@ -625,10 +532,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             for (int index = 0; index < _groups.Length; index++)
             {
-                if (string.Equals(
-                        _groups[index].Guid,
-                        guid,
-                        StringComparison.Ordinal))
+                if (string.Equals(_groups[index].Guid, guid, StringComparison.Ordinal))
                 {
                     return index;
                 }
@@ -682,11 +586,9 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
             catch (Exception exception)
             {
+                ScheduleRefresh();
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Audio Manager",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Audio Manager", exception.Message, "OK");
             }
         }
 

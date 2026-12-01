@@ -170,7 +170,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 string[] parts = line.Split(
                     (char[])null,
                     StringSplitOptions.RemoveEmptyEntries);
-                if (parts.Length >= 2)
+                if (parts.Length >= 2 && IsDeviceState(parts[1]))
                 {
                     devices.Add(new Device(parts[0], parts[1]));
                 }
@@ -179,10 +179,31 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             return devices;
         }
 
+        private static bool IsDeviceState(string state)
+        {
+            switch (state)
+            {
+                case "device":
+                case "offline":
+                case "unauthorized":
+                case "recovery":
+                case "sideload":
+                case "bootloader":
+                case "authorizing":
+                case "connecting":
+                case "rescue":
+                case "no":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private static Result Execute(
             Command command,
             CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(command.Executable))
             {
                 return Result.Failure("ADB executable is empty.");
@@ -218,7 +239,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                         process.StandardError.ReadToEndAsync();
                     var stopwatch = Stopwatch.StartNew();
 
-                    while (!process.WaitForExit(100))
+                    while (!process.WaitForExit(100) || !output.IsCompleted || !error.IsCompleted)
                     {
                         if (cancellationToken.IsCancellationRequested)
                         {
@@ -230,10 +251,16 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                         {
                             TryKill(process);
                             return Result.Failure(
-                                "ADB command timed out after 10 seconds.");
+                                $"ADB command timed out after {CommandTimeout.TotalSeconds} seconds.");
+                        }
+
+                        if (process.HasExited)
+                        {
+                            Thread.Sleep(100);
                         }
                     }
 
+                    cancellationToken.ThrowIfCancellationRequested();
                     string standardOutput =
                         output.GetAwaiter().GetResult().Trim();
                     string standardError =

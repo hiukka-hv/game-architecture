@@ -1085,6 +1085,31 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task InitializeAsync_DirtyProperties_WaitsForSynchronization()
+        {
+            using var provider = new RecordingAnalyticsProvider { BlockUserProperties = true };
+            using var service = CreateService(provider);
+            await service.InitializeAsync();
+            service.SetUserProperty("level", AnalyticsValue.FromInteger(5));
+            Task initialization;
+
+            try
+            {
+                await provider.WaitForUserPropertyApplyStartedAsync();
+                initialization = service.InitializeAsync();
+                Assert.That(initialization.IsCompleted, Is.False);
+            }
+            finally
+            {
+                provider.ReleaseUserProperties();
+            }
+
+            await initialization;
+            Assert.That(service.Current.PendingUserPropertyCount, Is.Zero);
+            Assert.That(provider.UserPropertyAttemptCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task UserPropertySync_ExplicitFlushAfterFailure_RetriesDirtyProperty()
         {
             using var provider = new RecordingAnalyticsProvider { UserPropertyFailuresRemaining = 1 };
@@ -1620,6 +1645,75 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task Track_ValidationCrossesCollectionEpoch_RejectsOldEvent()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(provider);
+            provider.OnEventValidation = _ =>
+            {
+                service.SetCollectionEnabledAsync(false).GetAwaiter().GetResult();
+                service.SetCollectionEnabledAsync(true).GetAwaiter().GetResult();
+            };
+
+            AnalyticsTrackResult result = service.Track("old_event");
+            provider.OnEventValidation = null;
+
+            Assert.That(result.Status, Is.EqualTo(AnalyticsTrackStatus.DroppedCollectionDisabled));
+            Assert.That(service.Current.PendingEventCount, Is.Zero);
+            service.Track("new_event");
+            await service.InitializeAsync();
+            await service.FlushAsync();
+            Assert.That(provider.SentEvents.Count, Is.EqualTo(1));
+            Assert.That(provider.SentEvents[0].Name, Is.EqualTo("new_event"));
+        }
+
+        [Test]
+        public void TypedEventSource_ReentrantInvalidRequest_PreservesNewDiagnostic()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            var source = new ManualAnalyticsEventSource();
+            using var service = CreateService(provider, eventSource: source);
+            bool raised = false;
+            service.Changed += snapshot =>
+            {
+                if (snapshot.PendingEventCount == 1 && !raised)
+                {
+                    raised = true;
+                    source.Raise(null);
+                }
+            };
+
+            source.Raise(new LevelCompletedEvent(1, 1d, 1));
+
+            Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
+            Assert.That(service.Current.DroppedEventCount, Is.EqualTo(1));
+            Assert.That(service.Current.LastError, Is.Not.Empty);
+        }
+
+        [Test]
+        public async Task Track_ValidationCompletionOrder_DefinesDeliveryOrder()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(provider);
+            provider.OnEventValidation = analyticsEvent =>
+            {
+                if (analyticsEvent.Name == "first")
+                {
+                    service.Track("second");
+                }
+            };
+
+            service.Track("first");
+            provider.OnEventValidation = null;
+            await service.InitializeAsync();
+            await service.FlushAsync();
+
+            Assert.That(provider.SentEvents.Count, Is.EqualTo(2));
+            Assert.That(provider.SentEvents[0].Name, Is.EqualTo("second"));
+            Assert.That(provider.SentEvents[1].Name, Is.EqualTo("first"));
+        }
+
+        [Test]
         public async Task TypedEventSourceQueuesImmutableRequest()
         {
             var provider = new RecordingAnalyticsProvider();
@@ -1856,6 +1950,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
         private int _sendAttemptCount;
         private bool _disposed;
 
+        public Action<AnalyticsEvent> OnEventValidation { get; set; }
         public int InitializeFailuresRemaining { get; set; }
         public int SendFailuresRemaining { get; set; }
         public int FailOnSendAttempt { get; set; }
@@ -1885,6 +1980,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
 
         public void ValidateEvent(AnalyticsEvent analyticsEvent)
         {
+            OnEventValidation?.Invoke(analyticsEvent);
             if (analyticsEvent == null)
             {
                 throw new ArgumentNullException(nameof(analyticsEvent));

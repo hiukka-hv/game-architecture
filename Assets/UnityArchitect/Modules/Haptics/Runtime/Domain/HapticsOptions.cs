@@ -10,10 +10,7 @@ namespace UnityArchitect.Systems.Haptics
         public bool EnabledByDefault { get; }
         public float MinimumIntervalSeconds { get; }
 
-        public HapticsOptions(
-            bool enabledByDefault = true,
-            float minimumIntervalSeconds =
-                DefaultMinimumIntervalSeconds)
+        public HapticsOptions(bool enabledByDefault = true, float minimumIntervalSeconds = DefaultMinimumIntervalSeconds)
         {
             if (float.IsNaN(minimumIntervalSeconds) ||
                 float.IsInfinity(minimumIntervalSeconds) ||

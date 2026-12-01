@@ -100,6 +100,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                         $"Analytics User Property binding at index {index} " +
                         "is missing.");
                 binding.Validate();
+                ValidatePropertyNameLength(binding.PropertyName);
 
                 if (!names.Add(binding.PropertyName))
                 {
@@ -116,12 +117,21 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 string name = AnalyticsUserProperty.Clear(
                     retiredUserPropertyNames[index]).Name;
 
+                ValidatePropertyNameLength(name);
                 if (!names.Add(name))
                 {
                     throw new InvalidOperationException(
                         $"Retired Analytics User Property '{name}' is " +
                         "duplicated or still active.");
                 }
+            }
+        }
+
+        private void ValidatePropertyNameLength(string name)
+        {
+            if (name.Length > maximumStringLength)
+            {
+                throw new InvalidOperationException($"Analytics User Property '{name}' exceeds the configured length of {maximumStringLength}.");
             }
         }
 

@@ -121,9 +121,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        public async Task StopAsync(
-            float fadeDuration,
-            CancellationToken cancellationToken)
+        public async Task StopAsync(float fadeDuration, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             ValidateFadeDuration(fadeDuration);
@@ -133,9 +131,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             try
             {
                 ThrowIfDisposed();
-                await StopCurrentAsync(
-                    fadeDuration,
-                    cancellationToken);
+                await StopCurrentAsync(fadeDuration, cancellationToken);
             }
             finally
             {
@@ -287,15 +283,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
             return (AudioListener.pause && !_source.ignoreListenerPause) || _source.isPlaying;
         }
 
-        private Task CleanupCommittedMusicAsync(
-            IResourceHandle<AudioClip> committedHandle)
+        private Task CleanupCommittedMusicAsync(IResourceHandle<AudioClip> committedHandle)
         {
             return _dispatcher.InvokeAsync(
                 () =>
                 {
-                    if (!ReferenceEquals(
-                            _musicHandle,
-                            committedHandle))
+                    if (!ReferenceEquals(_musicHandle, committedHandle))
                     {
                         return;
                     }
@@ -423,28 +416,21 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private static void ValidateKey(
-            string key)
+        private static void ValidateKey(string key)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
-                throw new ArgumentException(
-                    "Audio key cannot be null or whitespace.",
-                    nameof(key));
+                throw new ArgumentException("Audio key cannot be null or whitespace.", nameof(key));
             }
         }
 
-        private static void ValidateFadeDuration(
-            float fadeDuration)
+        private static void ValidateFadeDuration(float fadeDuration)
         {
             if (float.IsNaN(fadeDuration) ||
                 float.IsInfinity(fadeDuration) ||
                 fadeDuration < 0f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(fadeDuration),
-                    fadeDuration,
-                    "Fade duration cannot be negative.");
+                throw new ArgumentOutOfRangeException(nameof(fadeDuration), fadeDuration, "Fade duration cannot be negative.");
             }
         }
 
@@ -452,8 +438,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnityMusicPlayer));
+                throw new ObjectDisposedException(nameof(UnityMusicPlayer));
             }
         }
 
@@ -473,17 +458,13 @@ namespace UnityArchitect.Platforms.Unity.Audio
             public Task Task => _completion.Task;
             public bool IsDetached => _detached;
 
-            public FadeOperation(
-                float from,
-                float to,
-                float duration)
+            public FadeOperation(float from, float to, float duration)
             {
                 From = from;
                 To = to;
                 Duration = duration;
                 _completion =
-                    new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             }
 
             public void Complete()

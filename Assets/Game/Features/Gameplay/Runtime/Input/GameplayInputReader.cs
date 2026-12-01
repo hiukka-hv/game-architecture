@@ -17,10 +17,7 @@ namespace Game.Gameplay
                 ? _movement
                 : Vector2.zero;
 
-        public GameplayInputReader(
-            IInputService input,
-            string mapId,
-            string moveActionId)
+        public GameplayInputReader(IInputService input, string mapId, string moveActionId)
         {
             if (input == null)
             {
@@ -31,9 +28,24 @@ namespace Game.Gameplay
                 .GetMap(mapId)
                 .GetValueAction<InputVector2>(moveActionId);
 
-            _moveAction.ValueChanged += OnMovementChanged;
-            _moveAction.Canceled += OnMovementCanceled;
-            _movement = Clamp(_moveAction.Value);
+            try
+            {
+                _moveAction.ValueChanged += OnMovementChanged;
+                _moveAction.Canceled += OnMovementCanceled;
+                _movement = Clamp(_moveAction.Value);
+            }
+            catch (Exception initializationException)
+            {
+                try
+                {
+                    Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException("Input reader initialization and cleanup failed.", initializationException, cleanupException);
+                }
+                throw;
+            }
         }
 
         public void SetMovementEnabled(bool isEnabled)
@@ -58,15 +70,21 @@ namespace Game.Gameplay
                 return;
             }
 
-            _moveAction.ValueChanged -= OnMovementChanged;
-            _moveAction.Canceled -= OnMovementCanceled;
-            _movement = Vector2.zero;
             _disposed = true;
+            _movement = Vector2.zero;
+            try
+            {
+                _moveAction.ValueChanged -= OnMovementChanged;
+            }
+            finally
+            {
+                _moveAction.Canceled -= OnMovementCanceled;
+            }
         }
 
         private void OnMovementChanged(InputVector2 value)
         {
-            if (_movementEnabled)
+            if (_movementEnabled && !_disposed)
             {
                 _movement = Clamp(value);
             }
@@ -74,13 +92,21 @@ namespace Game.Gameplay
 
         private void OnMovementCanceled()
         {
-            _movement = Vector2.zero;
+            if (!_disposed)
+            {
+                _movement = Vector2.zero;
+            }
         }
 
-        private static Vector2 Clamp(InputVector2 value) =>
-            Vector2.ClampMagnitude(
-                new Vector2(value.X, value.Y),
-                1f);
+        private static Vector2 Clamp(InputVector2 value)
+        {
+            if (float.IsNaN(value.X) || float.IsInfinity(value.X) || float.IsNaN(value.Y) || float.IsInfinity(value.Y))
+            {
+                return Vector2.zero;
+            }
+
+            return Vector2.ClampMagnitude(new Vector2(value.X, value.Y), 1f);
+        }
 
         private void ThrowIfDisposed()
         {

@@ -121,6 +121,26 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task InitializeAsync_DisposeFromReadyObserver_CancelsCompletion()
+        {
+            using var provider = new LifecycleAnalyticsProvider();
+            using var service = CreateService(provider);
+            service.Changed += snapshot =>
+            {
+                if (snapshot.State == AnalyticsServiceState.Ready)
+                {
+                    service.Dispose();
+                }
+            };
+
+            Task initialization = service.InitializeAsync();
+
+            Assert.That(await CaptureFailureAsync(initialization), Is.InstanceOf<OperationCanceledException>());
+            Assert.That(initialization.IsCanceled, Is.True);
+            Assert.That(service.Current.State, Is.EqualTo(AnalyticsServiceState.Disposed));
+        }
+
+        [Test]
         public async Task InitializeAsync_DisposedBeforeWorkerResumes_PreservesDisposedState()
         {
             using var provider = new LifecycleAnalyticsProvider();

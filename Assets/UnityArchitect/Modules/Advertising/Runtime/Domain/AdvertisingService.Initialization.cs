@@ -18,22 +18,25 @@ namespace UnityArchitect.Systems.Advertising
 
             lock (_sync)
             {
+                ThrowIfDisposed();
+                cancellationToken.ThrowIfCancellationRequested();
                 if (_state == AdvertisingServiceState.Ready)
                 {
                     return;
                 }
 
-                if (_initializationTask == null)
+                if (_initializationOwner == null)
                 {
                     owner = new TaskCompletionSource<bool>(
                         TaskCreationOptions.RunContinuationsAsynchronously);
-                    _initializationTask = owner.Task;
+                    BeginWorkerLocked();
+                    _initializationOwner = owner;
                     _state = AdvertisingServiceState.Initializing;
                     _lastError = string.Empty;
                     snapshot = CreateSnapshotLocked();
                 }
 
-                initialization = _initializationTask;
+                initialization = _initializationOwner.Task;
             }
 
             if (owner != null)
@@ -52,6 +55,7 @@ namespace UnityArchitect.Systems.Advertising
         {
             try
             {
+                _lifetimeToken.ThrowIfCancellationRequested();
                 if (_consent != null)
                 {
                     // Consent providers return early once initialized, even
@@ -63,19 +67,21 @@ namespace UnityArchitect.Systems.Advertising
                         previous.IsInitialized &&
                         !previous.CanInitializeAdvertising)
                     {
-                        await _consent.RefreshAsync(_lifetime.Token)
+                        await _consent.RefreshAsync(_lifetimeToken)
                             .ConfigureAwait(false);
                     }
                     else
                     {
-                        await _consent.InitializeAsync(_lifetime.Token)
+                        await _consent.InitializeAsync(_lifetimeToken)
                             .ConfigureAwait(false);
                     }
+                    _lifetimeToken.ThrowIfCancellationRequested();
                     AdvertisingConsentSnapshot consentSnapshot =
                         _consent.Current;
 
                     lock (_sync)
                     {
+                        ThrowIfDisposed();
                         _consentSnapshot = consentSnapshot;
                     }
 
@@ -90,9 +96,10 @@ namespace UnityArchitect.Systems.Advertising
                     }
                 }
 
+                _lifetimeToken.ThrowIfCancellationRequested();
                 await _gateway.InitializeAsync(
                         _placements,
-                        _lifetime.Token)
+                        _lifetimeToken)
                     .ConfigureAwait(false);
 
                 AdvertisingServiceSnapshot snapshot;
@@ -108,11 +115,13 @@ namespace UnityArchitect.Systems.Advertising
                     _gatewaySnapshot = _gateway.Current
                         ?? AdvertisingGatewaySnapshot.Uninitialized();
                     UpdateOperationalStateLocked();
-                    _initializationTask = null;
+                    if (ReferenceEquals(_initializationOwner, owner))
+                    {
+                        _initializationOwner = null;
+                    }
                     snapshot = CreateSnapshotLocked();
+                    owner.TrySetResult(true);
                 }
-
-                owner.TrySetResult(true);
                 NotifyChanged(snapshot);
                 _ = ObserveFailureAsync(RunAutoPreloadAsync());
             }
@@ -122,7 +131,10 @@ namespace UnityArchitect.Systems.Advertising
 
                 lock (_sync)
                 {
-                    _initializationTask = null;
+                    if (ReferenceEquals(_initializationOwner, owner))
+                    {
+                        _initializationOwner = null;
+                    }
 
                     if (!_disposed)
                     {
@@ -143,7 +155,10 @@ namespace UnityArchitect.Systems.Advertising
 
                 lock (_sync)
                 {
-                    _initializationTask = null;
+                    if (ReferenceEquals(_initializationOwner, owner))
+                    {
+                        _initializationOwner = null;
+                    }
 
                     if (!_disposed)
                     {
@@ -157,12 +172,21 @@ namespace UnityArchitect.Systems.Advertising
                 owner.TrySetException(exception);
                 NotifyChanged(snapshot);
             }
+            finally
+            {
+                EndWorker();
+            }
         }
 
         private async Task RunAutoPreloadAsync()
         {
             for (int index = 0; index < _placements.Count; index++)
             {
+                if (_lifetimeToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 AdvertisingPlacementDefinition placement =
                     _placements[index];
 
@@ -173,7 +197,7 @@ namespace UnityArchitect.Systems.Advertising
 
                 try
                 {
-                    await PreloadAsync(placement.Id, _lifetime.Token)
+                    await PreloadAsync(placement.Id, _lifetimeToken)
                         .ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)

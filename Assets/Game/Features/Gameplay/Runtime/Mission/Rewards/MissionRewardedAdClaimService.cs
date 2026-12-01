@@ -60,6 +60,10 @@ namespace Game.Gameplay
                 using (GamePlayerProgressService.Operation operation = _rewards.AcquireOperation())
                 {
                     MissionRewardData data = _rewards.Read(operation);
+                    if (!_rewards.IsRecorded(operation, missionResult.Sequence))
+                    {
+                        return new MissionRewardClaimResult(MissionRewardClaimResult.OutcomeKind.Unavailable, data.CoinBalance);
+                    }
                     return new MissionRewardClaimResult(
                         missionResult.Sequence <= data.LastClaimedSequence
                             ? MissionRewardClaimResult.OutcomeKind.AlreadyClaimed
@@ -85,6 +89,10 @@ namespace Game.Gameplay
                 using (GamePlayerProgressService.Operation operation = _rewards.AcquireOperation())
                 {
                     MissionRewardData initial = _rewards.Read(operation);
+                    if (!_rewards.IsRecorded(operation, missionResult.Sequence))
+                    {
+                        return new MissionRewardClaimResult(MissionRewardClaimResult.OutcomeKind.Unavailable, initial.CoinBalance);
+                    }
                     if (missionResult.Sequence <= initial.LastClaimedSequence)
                     {
                         return new MissionRewardClaimResult(
@@ -102,6 +110,7 @@ namespace Game.Gameplay
                             access.Reason);
                     }
 
+                    cancellationToken.ThrowIfCancellationRequested();
                     // Ownership transfers here. A caller may leave the popup, but
                     // an earned provider reward must still reach its durable commit.
                     AdvertisingShowResult showResult =

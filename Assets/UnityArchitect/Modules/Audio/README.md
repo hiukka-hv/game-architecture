@@ -54,6 +54,31 @@ publication. This keeps initialization and SFX prewarming in the startup
 loading flow rather than deferring them to the first playback request.
 Composition regression tests have been added for R09 and have not run.
 
+## Audio authoring safety
+
+The Audio Manager validates the destination, direct asset identity, exact
+address ownership and writable source before mutation. Newly entered addresses
+retain the existing trim rule; catalog discovery never trims existing keys.
+The catalog includes direct AudioClip entries and reports collisions with
+other direct Addressables entries, including non-audio assets. An address
+owned only by non-audio assets remains missing in the audio selector. Implicit
+folder-derived keys and labels are not an exhaustive runtime catalog check.
+
+Folder preview validates policies and indexes direct address ownership once
+per preview. Keep does not mutate existing entries; move and rebuild require
+a writable source. Registration records settings and all affected groups in
+one Undo group, saves affected assets, and attempts Undo recovery on failure.
+This is not an atomic AssetDatabase transaction; rollback failures are
+reported alongside the original failure.
+
+Public catalog reads return defensive array copies. Inspector snapshots
+remain cached and refresh on project changes, Addressables modifications and
+Undo/Redo. Picker selection revalidates the unique live owner and serialized
+target snapshot before writing; clearing a value does not require discovery.
+Manager and picker share search semantics and skip destroyed clip references.
+Temporary settings and assets are used by authoring regression tests at R09;
+the tests have not run.
+
 ## Public playback API
 
 Music and SFX use separate options so every exposed field has runtime meaning:
@@ -79,7 +104,25 @@ music. Unsupported channels are rejected before volume validation. Valid
 requests forward the caller's cancellation token and return the original
 backend task without wrapping errors. Platform adapters retain their own
 boundary checks and own playback state, resource lifetime and cancellation.
-This does not imply that every backend operation is thread-safe.
+The Unity backend synchronizes volume and mute state with shutdown admission.
+Getters return committed logical settings, not native AudioSource values.
+Each effective-volume calculation reads master and channel settings under
+one lock and preserves playback base volume and music fade factor.
+Main-thread setters apply pending changes synchronously; worker-thread
+setters post application to the main thread without holding the state lock.
+A rejected post throws while leaving the logical setting and any unapplied
+update pending. Repeating even an unchanged setting can retry a pending
+update. An application failure also retains pending state while the backend
+is live; independent music and SFX application attempts are preserved.
+A callback claims the pending update before applying it, so a concurrent
+setter can leave another update pending. Redundant callbacks do nothing
+when no update remains. Source updates are not atomic across all players.
+Shutdown clears pending volume updates and rejects new settings operations;
+queued callbacks arriving after shutdown do nothing.
+This contract requires a live dispatcher for worker-thread updates and does
+not imply that every backend operation is thread-safe. No automatic retry
+loop is introduced. Volume and mute regression tests have been added for
+R09 and have not run.
 
 Domain regression tests exercise the public contract through a fake backend
 and the existing DI scope. They have been added for R09 and have not run.
@@ -129,9 +172,10 @@ Reset and reuse regression tests have been added for R09 and have not run.
 ## Frame and allocation behavior
 
 Music fades and active SFX are advanced by one shared Unity lifecycle callback.
-There is no task or dispatcher polling loop per playback and unchanged frames
-do not allocate managed memory in the Audio update path. Source creation and
-destruction stay out of normal playback when the pool is sized correctly.
+There is no task or dispatcher polling loop per playback. The unchanged-frame
+update path is designed to avoid managed allocations; allocation and frame-time
+behavior have not been measured by profiling. Source creation and destruction
+are avoided during normal playback when the pool is sized correctly.
 
 `PlayMusicAsync`, `StopMusicAsync`, and `PlaySfxAsync` still allocate operation
 state because they load resources and expose `Task` completion. Do not describe
@@ -329,3 +373,14 @@ a different clip rejects the stale selection. Changed or destroyed serialized
 targets also reject the entire write, including a clear operation. Reopen the
 picker after rejection; accepted selections preserve multi-object Undo. This
 check does not change persisted address strings or runtime resource ownership.
+
+## Dependency and verification notes
+
+The Systems assembly references Core only and has no Unity engine dependency.
+Unity playback uses Resource, Threading and Lifecycle contracts; Editor authoring
+uses Addressables Editor and shared EditorUi. Keep the declared Addressables
+and UniTask package requirements for compatible Resource/Threading installation.
+Validation at both the domain and adapter entry points is intentional: backend
+contracts can also be resolved directly. No public API or serialized asset
+migration is needed. Regression tests are authored, not executed; compile,
+Test Runner, device behavior and profiling remain separate verification gates.

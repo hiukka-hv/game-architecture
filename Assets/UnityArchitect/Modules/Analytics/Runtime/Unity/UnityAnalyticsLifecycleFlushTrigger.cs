@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Analytics;
 
@@ -9,6 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         IDisposable
     {
         private readonly IUnityLifecycle _lifecycle;
+        private readonly List<Action> _unsubscribeActions = new List<Action>();
         private bool _isBackgrounded;
         private bool _disposed;
 
@@ -21,10 +23,29 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 ?? throw new ArgumentNullException(nameof(lifecycle));
             _isBackgrounded = lifecycle.IsPaused || !lifecycle.HasFocus;
 
-            _lifecycle.PauseChanged += HandlePauseChanged;
-            _lifecycle.FocusChanged += HandleFocusChanged;
-            _lifecycle.LowMemory += HandleLowMemory;
-            _lifecycle.Quitting += HandleQuitting;
+            try
+            {
+                _unsubscribeActions.Add(() => _lifecycle.PauseChanged -= HandlePauseChanged);
+                _lifecycle.PauseChanged += HandlePauseChanged;
+                _unsubscribeActions.Add(() => _lifecycle.FocusChanged -= HandleFocusChanged);
+                _lifecycle.FocusChanged += HandleFocusChanged;
+                _unsubscribeActions.Add(() => _lifecycle.LowMemory -= HandleLowMemory);
+                _lifecycle.LowMemory += HandleLowMemory;
+                _unsubscribeActions.Add(() => _lifecycle.Quitting -= HandleQuitting);
+                _lifecycle.Quitting += HandleQuitting;
+            }
+            catch (Exception constructionFailure)
+            {
+                _disposed = true;
+                List<Exception> failures = Unsubscribe();
+                if (failures.Count > 0)
+                {
+                    failures.Insert(0, constructionFailure);
+                    throw new AggregateException("Analytics lifecycle subscription rollback failed.", failures);
+                }
+
+                throw;
+            }
         }
 
         public void Dispose()
@@ -35,11 +56,31 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             }
 
             _disposed = true;
-            _lifecycle.PauseChanged -= HandlePauseChanged;
-            _lifecycle.FocusChanged -= HandleFocusChanged;
-            _lifecycle.LowMemory -= HandleLowMemory;
-            _lifecycle.Quitting -= HandleQuitting;
             FlushRequested = null;
+            List<Exception> failures = Unsubscribe();
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Analytics lifecycle cleanup failed.", failures);
+            }
+        }
+
+        private List<Exception> Unsubscribe()
+        {
+            var failures = new List<Exception>();
+            for (int index = _unsubscribeActions.Count - 1; index >= 0; index--)
+            {
+                try
+                {
+                    _unsubscribeActions[index]();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+
+            _unsubscribeActions.Clear();
+            return failures;
         }
 
         private void HandlePauseChanged(bool paused)
@@ -86,12 +127,13 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
         private void InvokeSafely()
         {
-            if (_disposed || FlushRequested == null)
+            Action handlersSnapshot = FlushRequested;
+            if (_disposed || handlersSnapshot == null)
             {
                 return;
             }
 
-            Delegate[] handlers = FlushRequested.GetInvocationList();
+            Delegate[] handlers = handlersSnapshot.GetInvocationList();
 
             for (int index = 0; index < handlers.Length; index++)
             {

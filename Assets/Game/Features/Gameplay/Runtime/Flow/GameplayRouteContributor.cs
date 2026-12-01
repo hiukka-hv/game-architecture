@@ -92,11 +92,13 @@ namespace Game.Gameplay
 
             try
             {
+                CheckPreparation(binding, cancellationToken);
                 preloadHandle =
                     await _resources.LoadAsync<GameObject>(
                         _config.LevelAddress,
                         cancellationToken);
 
+                CheckPreparation(binding, cancellationToken);
                 levelHandle =
                     await _unityResources.InstantiateHandleAsync(
                         _config.LevelAddress,
@@ -104,6 +106,7 @@ namespace Game.Gameplay
                         false,
                         cancellationToken);
 
+                CheckPreparation(binding, cancellationToken);
                 playerHandle =
                     await _unityResources.InstantiateHandleAsync(
                         _config.PlayerAddress,
@@ -111,6 +114,7 @@ namespace Game.Gameplay
                         false,
                         cancellationToken);
 
+                CheckPreparation(binding, cancellationToken);
                 playerMotor = playerHandle.Instance
                     .GetComponent<GameplayPlayerMotor>();
 
@@ -138,12 +142,15 @@ namespace Game.Gameplay
                     playerMotor,
                     inputReader,
                     cancellationToken);
+                CheckPreparation(binding, cancellationToken);
                 await missionSession.StartAsync(cancellationToken);
+                CheckPreparation(binding, cancellationToken);
                 _missionSessions.SetActive(missionSession);
 
                 IResourceHandle<GameObject> completedPreload = preloadHandle;
                 preloadHandle = null;
                 completedPreload.Release();
+                CheckPreparation(binding, cancellationToken);
 
                 GameplayRouteLease lease =
                     new GameplayRouteLease(
@@ -179,6 +186,24 @@ namespace Game.Gameplay
                 }
                 throw;
             }
+        }
+
+        private void CheckPreparation(GameplayRouteBinding binding, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (_viewLock)
+            {
+                if (!ReferenceEquals(_binding, binding))
+                {
+                    throw new InvalidOperationException("The gameplay scene binding changed during preparation.");
+                }
+            }
+
+            if (binding.SceneContext == null)
+            {
+                throw new InvalidOperationException("The gameplay scene context was destroyed during preparation.");
+            }
+            binding.SceneContext.ValidateConfiguration();
         }
 
         private static async UniTask<List<Exception>> ReleaseOwnedContentAsync(
@@ -243,11 +268,13 @@ namespace Game.Gameplay
 
             lock (_viewLock)
             {
-                if (_binding != null &&
-                    (!_binding.Matches(view, sceneContext)))
+                if (_binding != null)
                 {
-                    throw new InvalidOperationException(
-                        "A gameplay route binding is already attached.");
+                    if (!_binding.Matches(view, sceneContext))
+                    {
+                        throw new InvalidOperationException("A gameplay route binding is already attached.");
+                    }
+                    return;
                 }
 
                 _binding = binding;
@@ -367,15 +394,32 @@ namespace Game.Gameplay
             {
                 // Cleanup owns completion; a caller cannot cancel resource release.
                 // A completed attempt is restarted only for retained retry-safe handles.
+                TaskCompletionSource<bool> completion;
                 lock (_releaseLock)
                 {
-                    if (_releaseTask == null ||
-                        (_releaseTask.IsCompleted && HasPendingCleanup))
+                    if (_releaseTask != null && (!_releaseTask.IsCompleted || !HasPendingCleanup))
                     {
-                        _releaseTask = ReleaseCoreAsync();
+                        return _releaseTask.AsUniTask();
                     }
 
-                    return _releaseTask.AsUniTask();
+                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _releaseTask = completion.Task;
+                }
+
+                _ = CompleteReleaseAsync(completion);
+                return completion.Task.AsUniTask();
+            }
+
+            private async Task CompleteReleaseAsync(TaskCompletionSource<bool> completion)
+            {
+                try
+                {
+                    await ReleaseCoreAsync();
+                    completion.TrySetResult(true);
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
                 }
             }
 

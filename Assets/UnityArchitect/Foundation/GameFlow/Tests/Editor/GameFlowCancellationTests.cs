@@ -16,8 +16,7 @@ namespace UnityArchitect.GameFlow.Tests
     [Timeout(10000)]
     public sealed class GameFlowCancellationTests
     {
-        private readonly List<UnityEngine.Object> _createdObjects =
-            new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
 
         [TearDown]
         public void TearDown()
@@ -26,8 +25,7 @@ namespace UnityArchitect.GameFlow.Tests
                  index >= 0;
                  index--)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _createdObjects[index]);
+                UnityEngine.Object.DestroyImmediate(_createdObjects[index]);
             }
 
             _createdObjects.Clear();
@@ -38,17 +36,13 @@ namespace UnityArchitect.GameFlow.Tests
         {
             BlockingStep step = CreateAsset<BlockingStep>();
             step.name = "Blocking";
-            IApplication application = BuildApplication(
-                GameFlowExecutionMode.Sequential,
-                step);
+            IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, step);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
 
-                using (CancellationTokenSource cancellation =
-                       new CancellationTokenSource())
+                using (CancellationTokenSource cancellation = new CancellationTokenSource())
                 {
                     Task run = flow.RunAsync(cancellation.Token).AsTask();
                     await step.Started;
@@ -66,9 +60,7 @@ namespace UnityArchitect.GameFlow.Tests
                     }
 
                     Assert.That(actual, Is.Not.Null);
-                    Assert.That(
-                        actual.CancellationToken,
-                        Is.EqualTo(cancellation.Token));
+                    Assert.That(actual.CancellationToken, Is.EqualTo(cancellation.Token));
                 }
 
                 Assert.That(step.CleanupCompleted, Is.True);
@@ -85,14 +77,11 @@ namespace UnityArchitect.GameFlow.Tests
         {
             BlockingStep step = CreateAsset<BlockingStep>();
             step.name = "Blocking";
-            IApplication application = BuildApplication(
-                GameFlowExecutionMode.Sequential,
-                step);
+            IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, step);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 IDisposable disposable = (IDisposable)flow;
                 Task run = flow.RunAsync().AsTask();
                 await step.Started;
@@ -100,8 +89,7 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.DoesNotThrow(disposable.Dispose);
                 Assert.DoesNotThrow(disposable.Dispose);
 
-                Assert.CatchAsync<OperationCanceledException>(
-                    async () => await run);
+                Assert.CatchAsync<OperationCanceledException>(async () => await run);
                 Assert.That(step.CleanupCompleted, Is.True);
                 AssertCancellationEvidence(application);
             }
@@ -118,26 +106,19 @@ namespace UnityArchitect.GameFlow.Tests
                 new InvalidOperationException("dispose callback failed");
             BlockingStep step = CreateAsset<BlockingStep>();
             step.name = "Blocking";
-            IApplication application = BuildApplication(
-                GameFlowExecutionMode.Sequential,
-                step);
+            IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, step);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 IDisposable disposable = (IDisposable)flow;
                 Task run = flow.RunAsync().AsTask();
                 await step.Started;
 
                 using (CancellationTokenRegistration registration =
-                       step.ReceivedToken.Register(
-                           state => throw (Exception)state,
-                           callbackFailure))
+                       step.ReceivedToken.Register(state => throw (Exception)state, callbackFailure))
                 {
-                    InvalidOperationException actual =
-                        Assert.Throws<InvalidOperationException>(
-                            disposable.Dispose);
+                    InvalidOperationException actual = Assert.Throws<InvalidOperationException>(disposable.Dispose);
 
                     Assert.That(actual.InnerException, Is.Not.Null);
                     Assert.That(
@@ -146,8 +127,7 @@ namespace UnityArchitect.GameFlow.Tests
                 }
 
                 Assert.DoesNotThrow(disposable.Dispose);
-                Assert.CatchAsync<OperationCanceledException>(
-                    async () => await run);
+                Assert.CatchAsync<OperationCanceledException>(async () => await run);
                 Assert.That(step.CleanupCompleted, Is.True);
                 AssertCancellationEvidence(application);
             }
@@ -160,52 +140,62 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task ParallelFailure_CancelsAndAwaitsPeerCleanup()
         {
-            TaskCompletionSource<bool> failureRelease =
-                CreateCompletionSource();
+            TaskCompletionSource<bool> failureRelease = CreateCompletionSource();
             InvalidOperationException failure =
                 new InvalidOperationException("parallel failed");
-            CoordinatedFailureStep failing =
-                CreateAsset<CoordinatedFailureStep>();
+            CoordinatedFailureStep failing = CreateAsset<CoordinatedFailureStep>();
             failing.name = "Fail";
             failing.FailureRelease = failureRelease.Task;
             failing.Failure = failure;
             ParallelPeerStep peer = CreateAsset<ParallelPeerStep>();
             peer.name = "Peer";
             ExpectFailureWarning();
-            IApplication application = BuildApplication(
-                GameFlowExecutionMode.Parallel,
-                failing,
-                peer);
+            IApplication application = BuildApplication(GameFlowExecutionMode.Parallel, failing, peer);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 GameFlowStepException actual = null;
                 Task run = flow.RunAsync().AsTask();
-                await peer.Started;
-                failureRelease.TrySetResult(true);
 
                 try
                 {
-                    await run;
+                    await peer.Started;
+                    failureRelease.TrySetResult(true);
+
+                    try
+                    {
+                        await run;
+                    }
+                    catch (GameFlowStepException exception)
+                    {
+                        actual = exception;
+                    }
+
+                    Assert.That(actual, Is.Not.Null);
+                    Assert.That(actual.InnerException, Is.SameAs(failure));
+                    Assert.That(peer.CleanupCompleted, Is.True);
+
+                    GameFlowDiagnosticsSnapshot diagnostics = application.Services
+                        .GetRequiredService<IGameFlowDiagnostics>()
+                        .GetSnapshot();
+                    Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                    Assert.That(diagnostics.Steps, Has.Count.EqualTo(2));
+                    Assert.That(diagnostics.Steps[0].Action, Is.EqualTo("abort"));
+                    Assert.That(diagnostics.Steps[1].State, Is.EqualTo(GameFlowStepState.Cancelled));
                 }
-                catch (GameFlowStepException exception)
+                finally
                 {
-                    actual = exception;
+                    failureRelease.TrySetResult(true);
+                    try
+                    {
+                        await run;
+                    }
+                    catch (GameFlowStepException exception) when (ReferenceEquals(exception.InnerException, failure))
+                    {
+                        // The test body verifies the expected terminal outcome.
+                    }
                 }
-
-                Assert.That(actual, Is.Not.Null);
-                Assert.That(actual.InnerException, Is.SameAs(failure));
-                Assert.That(peer.CleanupCompleted, Is.True);
-
-                GameFlowDiagnosticsSnapshot diagnostics = application.Services
-                    .GetRequiredService<IGameFlowDiagnostics>()
-                    .GetSnapshot();
-                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
-                Assert.That(diagnostics.Steps, Has.Count.EqualTo(2));
-                Assert.That(diagnostics.Steps[0].Action, Is.EqualTo("abort"));
-                Assert.That(diagnostics.Steps[1].State, Is.EqualTo(GameFlowStepState.Cancelled));
             }
             finally
             {
@@ -216,12 +206,10 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task ParallelFailure_WhenPeerCallbackFails_PreservesOriginalFailure()
         {
-            TaskCompletionSource<bool> failureRelease =
-                CreateCompletionSource();
+            TaskCompletionSource<bool> failureRelease = CreateCompletionSource();
             InvalidOperationException failure =
                 new InvalidOperationException("parallel failed");
-            CoordinatedFailureStep failing =
-                CreateAsset<CoordinatedFailureStep>();
+            CoordinatedFailureStep failing = CreateAsset<CoordinatedFailureStep>();
             failing.name = "Fail";
             failing.FailureRelease = failureRelease.Task;
             failing.Failure = failure;
@@ -235,39 +223,49 @@ namespace UnityArchitect.GameFlow.Tests
                 new Regex(
                     "peer callback failed",
                     RegexOptions.Singleline));
-            IApplication application = BuildApplication(
-                GameFlowExecutionMode.Parallel,
-                failing,
-                peer);
+            IApplication application = BuildApplication(GameFlowExecutionMode.Parallel, failing, peer);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 GameFlowStepException actual = null;
                 Task run = flow.RunAsync().AsTask();
-                await peer.Started;
 
-                using (CancellationTokenRegistration registration =
-                       peer.ReceivedToken.Register(
-                           state => throw (Exception)state,
-                           callbackFailure))
+                try
+                {
+                    await peer.Started;
+
+                    using (CancellationTokenRegistration registration =
+                           peer.ReceivedToken.Register(state => throw (Exception)state, callbackFailure))
+                    {
+                        failureRelease.TrySetResult(true);
+
+                        try
+                        {
+                            await run;
+                        }
+                        catch (GameFlowStepException exception)
+                        {
+                            actual = exception;
+                        }
+                    }
+
+                    Assert.That(actual, Is.Not.Null);
+                    Assert.That(actual.InnerException, Is.SameAs(failure));
+                    Assert.That(peer.CleanupCompleted, Is.True);
+                }
+                finally
                 {
                     failureRelease.TrySetResult(true);
-
                     try
                     {
                         await run;
                     }
-                    catch (GameFlowStepException exception)
+                    catch (GameFlowStepException exception) when (ReferenceEquals(exception.InnerException, failure))
                     {
-                        actual = exception;
+                        // The test body verifies the expected terminal outcome.
                     }
                 }
-
-                Assert.That(actual, Is.Not.Null);
-                Assert.That(actual.InnerException, Is.SameAs(failure));
-                Assert.That(peer.CleanupCompleted, Is.True);
             }
             finally
             {
@@ -571,8 +569,7 @@ namespace UnityArchitect.GameFlow.Tests
             return builder.Build();
         }
 
-        private static void AssertCancellationEvidence(
-            IApplication application)
+        private static void AssertCancellationEvidence(IApplication application)
         {
             GameFlowDiagnosticsSnapshot diagnostics = application.Services
                 .GetRequiredService<IGameFlowDiagnostics>()
@@ -581,22 +578,15 @@ namespace UnityArchitect.GameFlow.Tests
                 .GetRequiredService<IGameFlowProgress>()
                 .GetSnapshot();
 
-            Assert.That(
-                diagnostics.State,
-                Is.EqualTo(GameFlowRunState.Cancelled));
+            Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Cancelled));
             Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
-            Assert.That(
-                diagnostics.Steps[0].State,
-                Is.EqualTo(GameFlowStepState.Cancelled));
-            Assert.That(
-                progress.Entries[0].State,
-                Is.EqualTo(GameFlowProgressState.Cancelled));
+            Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Cancelled));
+            Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Cancelled));
         }
 
         private static TaskCompletionSource<bool> CreateCompletionSource()
         {
-            return new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
         private static void ExpectFailureWarning(string stepName = "Fail")
@@ -612,14 +602,9 @@ namespace UnityArchitect.GameFlow.Tests
             return asset;
         }
 
-        private static void SetField<TTarget, TValue>(
-            TTarget target,
-            string fieldName,
-            TValue value)
+        private static void SetField<TTarget, TValue>(TTarget target, string fieldName, TValue value)
         {
-            FieldInfo field = typeof(TTarget).GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = typeof(TTarget).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(
                 field,
@@ -668,10 +653,8 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class BlockingStep : GameFlowStep
         {
-            private readonly TaskCompletionSource<bool> _started =
-                CreateCompletionSource();
-            private readonly TaskCompletionSource<bool> _completion =
-                CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _started = CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _completion = CreateCompletionSource();
 
             public Task Started => _started.Task;
 
@@ -679,9 +662,7 @@ namespace UnityArchitect.GameFlow.Tests
 
             public bool CleanupCompleted { get; private set; }
 
-            public override async UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 ReceivedToken = cancellationToken;
                 _started.TrySetResult(true);
@@ -690,8 +671,7 @@ namespace UnityArchitect.GameFlow.Tests
                 {
                     await _completion.Task
                         .AsUniTask()
-                        .AttachExternalCancellation(
-                            cancellationToken);
+                        .AttachExternalCancellation(cancellationToken);
                 }
                 finally
                 {
@@ -706,14 +686,11 @@ namespace UnityArchitect.GameFlow.Tests
 
             public Exception Failure { get; set; }
 
-            public override async UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 await FailureRelease
                     .AsUniTask()
-                    .AttachExternalCancellation(
-                        cancellationToken);
+                    .AttachExternalCancellation(cancellationToken);
                 throw Failure;
             }
         }
@@ -757,10 +734,8 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class ParallelPeerStep : GameFlowStep
         {
-            private readonly TaskCompletionSource<bool> _completion =
-                CreateCompletionSource();
-            private readonly TaskCompletionSource<bool> _started =
-                CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _completion = CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _started = CreateCompletionSource();
 
             public Task Started => _started.Task;
 
@@ -768,9 +743,7 @@ namespace UnityArchitect.GameFlow.Tests
 
             public bool CleanupCompleted { get; private set; }
 
-            public override async UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 ReceivedToken = cancellationToken;
                 _started.TrySetResult(true);
@@ -779,8 +752,7 @@ namespace UnityArchitect.GameFlow.Tests
                 {
                     await _completion.Task
                         .AsUniTask()
-                        .AttachExternalCancellation(
-                            cancellationToken);
+                        .AttachExternalCancellation(cancellationToken);
                 }
                 finally
                 {

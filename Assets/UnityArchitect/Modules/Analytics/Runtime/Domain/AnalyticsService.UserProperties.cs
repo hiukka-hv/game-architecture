@@ -163,14 +163,12 @@ namespace UnityArchitect.Systems.Analytics
         {
             try
             {
-                Track(request);
-                AnalyticsServiceSnapshot snapshot;
-                lock (_sync)
+                if (request == null)
                 {
-                    snapshot = !_disposed && ClearHealthErrorLocked(HealthArea.EventRequest) ? RefreshSnapshotLocked() : null;
+                    throw new ArgumentNullException(nameof(request));
                 }
 
-                NotifyChanged(snapshot);
+                TrackCore(request.Name, request.Properties, fromSource: true);
             }
             catch (Exception exception)
             {

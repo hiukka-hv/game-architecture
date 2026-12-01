@@ -8,17 +8,13 @@ namespace UnityArchitect.GameFlow.Scene
 {
     public static class GameSceneServiceExtensions
     {
-        public static bool IsLoaded(
-            this ISceneService sceneService,
-            GameScene scene)
+        public static bool IsLoaded(this ISceneService sceneService, GameScene scene)
         {
             return RequireService(sceneService)
                 .IsLoaded(RequireScene(scene).Id);
         }
 
-        public static bool IsInitialized(
-            this ISceneService sceneService,
-            GameScene scene)
+        public static bool IsInitialized(this ISceneService sceneService, GameScene scene)
         {
             return RequireService(sceneService)
                 .IsInitialized(RequireScene(scene).Id);
@@ -31,13 +27,7 @@ namespace UnityArchitect.GameFlow.Scene
             bool setAsActiveScene = false,
             CancellationToken cancellationToken = default)
         {
-            return LoadAsync(
-                sceneService,
-                scene,
-                activateOnLoad,
-                setAsActiveScene,
-                null,
-                cancellationToken);
+            return LoadAsync(sceneService, scene, activateOnLoad, setAsActiveScene, null, cancellationToken);
         }
 
         public static Task LoadAsync(
@@ -51,8 +41,7 @@ namespace UnityArchitect.GameFlow.Scene
             RequireService(sceneService);
             RequireScene(scene);
 
-            SceneRequestBuilder builder =
-                new SceneRequestBuilder(scene.Id);
+            SceneRequestBuilder builder = new SceneRequestBuilder(scene.Id);
 
             if (activateOnLoad)
             {
@@ -69,9 +58,7 @@ namespace UnityArchitect.GameFlow.Scene
                 builder.WithProgress(progress);
             }
 
-            return sceneService.LoadAsync(
-                builder.Build(),
-                cancellationToken);
+            return sceneService.LoadAsync(builder.Build(), cancellationToken);
         }
 
         public static Task PrepareAsync(
@@ -81,16 +68,10 @@ namespace UnityArchitect.GameFlow.Scene
             CancellationToken cancellationToken = default)
         {
             return RequireService(sceneService)
-                .PrepareAsync(
-                    RequireScene(scene).Id,
-                    setAsActiveScene,
-                    cancellationToken);
+                .PrepareAsync(RequireScene(scene).Id, setAsActiveScene, cancellationToken);
         }
 
-        public static Task UnloadAsync(
-            this ISceneService sceneService,
-            GameScene scene,
-            CancellationToken cancellationToken = default)
+        public static Task UnloadAsync(this ISceneService sceneService, GameScene scene, CancellationToken cancellationToken = default)
         {
             return RequireService(sceneService)
                 .UnloadAsync(
@@ -104,20 +85,16 @@ namespace UnityArchitect.GameFlow.Scene
             CancellationToken cancellationToken = default)
         {
             return RequireService(sceneService)
-                .SetAsActiveSceneAsync(
-                    RequireScene(scene).Id,
-                    cancellationToken);
+                .SetAsActiveSceneAsync(RequireScene(scene).Id, cancellationToken);
         }
 
-        private static ISceneService RequireService(
-            ISceneService sceneService)
+        private static ISceneService RequireService(ISceneService sceneService)
         {
             return sceneService
                 ?? throw new ArgumentNullException(nameof(sceneService));
         }
 
-        private static GameScene RequireScene(
-            GameScene scene)
+        private static GameScene RequireScene(GameScene scene)
         {
             if (scene == null)
             {

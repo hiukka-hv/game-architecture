@@ -10,8 +10,7 @@ namespace UnityArchitect.GameFlow
     [CreateAssetMenu(
         fileName = "PrepareSceneStep",
         menuName = "Unity Architect/Game Flow/Steps/Scene/Prepare Scene")]
-    public sealed class PrepareSceneGameFlowStep :
-        GameFlowStep
+    public sealed class PrepareSceneGameFlowStep : GameFlowStep
     {
         [SerializeField]
         private GameScene scene;
@@ -25,9 +24,7 @@ namespace UnityArchitect.GameFlow
                 .Validate();
         }
 
-        public override async UniTask ExecuteAsync(
-            GameFlowContext context,
-            CancellationToken cancellationToken = default)
+        public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
         {
             context.ReportProgress(
                 0f,
@@ -35,10 +32,7 @@ namespace UnityArchitect.GameFlow
 
             await context
                 .GetRequiredService<ISceneService>()
-                .PrepareAsync(
-                    scene,
-                    setAsActiveScene,
-                    cancellationToken)
+                .PrepareAsync(scene, setAsActiveScene, cancellationToken)
                 .AsUniTask();
         }
     }

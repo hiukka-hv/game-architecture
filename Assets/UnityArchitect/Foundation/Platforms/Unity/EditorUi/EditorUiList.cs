@@ -57,7 +57,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             float height = GetRowHeight(hasSecondary);
             Rect bounds = new Rect(position.x, position.y, width, height);
             Rect selection = new Rect(
-                bounds.x + 1f,
+                bounds.x + Mathf.Min(1f, width),
                 bounds.y + 1f,
                 Mathf.Min(
                     EditorUiMetrics.ListSelectionBarWidth,

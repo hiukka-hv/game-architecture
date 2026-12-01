@@ -26,6 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         private string _devicesArguments;
         private bool _showAdvanced;
         private bool _busy;
+        private long _operationVersion;
         private bool _lastSucceeded;
         private string _resultMessage;
         private IReadOnlyList<
@@ -86,14 +87,17 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void OnDisable()
         {
+            _operationVersion++;
             if (_operationLifetime == null)
             {
                 return;
             }
 
-            _operationLifetime.Cancel();
-            _operationLifetime.Dispose();
+            CancellationTokenSource lifetime = _operationLifetime;
             _operationLifetime = null;
+            _busy = false;
+            lifetime.Cancel();
+            lifetime.Dispose();
         }
 
         private void OnGUI()
@@ -392,12 +396,13 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private async void RunDevicesCommand()
         {
+            long version = _operationVersion + 1;
             FirebaseAnalyticsDebugModeController.Result result =
                 await ExecuteAsync(
                     "Refresh devices",
                     _devicesArguments,
                     string.Empty);
-            if (!result.Succeeded)
+            if (!result.Succeeded || this == null || version != _operationVersion)
             {
                 return;
             }
@@ -412,12 +417,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private async void RunStatusCommand()
         {
+            long version = _operationVersion + 1;
+            string packageId = ActivePackageId;
             FirebaseAnalyticsDebugModeController.Result result =
                 await ExecuteAsync(
                     "Check DebugView status",
                     _statusArguments,
-                    ActivePackageId);
-            if (!result.Succeeded)
+                    packageId);
+            if (!result.Succeeded || this == null || version != _operationVersion)
             {
                 return;
             }
@@ -425,11 +432,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             string value = result.Output.Trim();
             if (string.Equals(
                     value,
-                    ActivePackageId,
+                    packageId,
                     StringComparison.Ordinal))
             {
                 _resultMessage =
-                    "DebugView is enabled for " + ActivePackageId + ".";
+                    "DebugView is enabled for " + packageId + ".";
             }
             else if (string.IsNullOrEmpty(value) || value == ".none.")
             {
@@ -458,9 +465,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             string arguments,
             string packageId)
         {
+            _operationVersion++;
             _operationLifetime?.Cancel();
             _operationLifetime?.Dispose();
-            _operationLifetime = new CancellationTokenSource();
+            var lifetime = new CancellationTokenSource();
+            _operationLifetime = lifetime;
             _busy = true;
             _resultMessage = string.Empty;
             Repaint();
@@ -473,23 +482,36 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 result = await FirebaseAnalyticsDebugModeController
                     .ExecuteAsync(
                         command,
-                        _operationLifetime.Token);
+                        lifetime.Token);
+                if (this == null || !ReferenceEquals(_operationLifetime, lifetime))
+                {
+                    return FirebaseAnalyticsDebugModeController.Result.Failure("ADB command superseded.");
+                }
+
                 _lastSucceeded = result.Succeeded;
                 _resultMessage = action + ": " + result.Message;
             }
-            catch (OperationCanceledException)
+            catch (Exception exception)
             {
                 result = FirebaseAnalyticsDebugModeController.Result.Failure(
-                    "ADB command cancelled.");
-                _lastSucceeded = false;
-                _resultMessage = action + ": " + result.Message;
+                    exception is OperationCanceledException ? "ADB command cancelled." : exception.Message);
+                if (this != null && ReferenceEquals(_operationLifetime, lifetime))
+                {
+                    _lastSucceeded = false;
+                    _resultMessage = action + ": " + result.Message;
+                }
             }
             finally
             {
-                _busy = false;
-                if (this != null)
+                if (ReferenceEquals(_operationLifetime, lifetime))
                 {
-                    Repaint();
+                    _operationLifetime = null;
+                    lifetime.Dispose();
+                    _busy = false;
+                    if (this != null)
+                    {
+                        Repaint();
+                    }
                 }
             }
 

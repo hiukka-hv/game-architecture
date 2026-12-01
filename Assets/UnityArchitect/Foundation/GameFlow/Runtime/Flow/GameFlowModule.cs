@@ -53,7 +53,7 @@ namespace UnityArchitect.GameFlow
                 $"Game flow phase '{failure.PhaseName}', step " +
                 $"'{failure.StepName}' failed on attempt " +
                 $"{failure.Attempt}/{failure.MaximumAttempts}; " +
-                $"action: {action}.\n{failure.Exception}");
+                $"action: {action}.\n{GameFlowDiagnosticError.Run(failure.Exception)}");
 
             return UniTask.CompletedTask;
         }

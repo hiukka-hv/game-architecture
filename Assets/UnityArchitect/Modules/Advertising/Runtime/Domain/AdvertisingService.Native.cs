@@ -64,11 +64,13 @@ namespace UnityArchitect.Systems.Advertising
                     : OperationSkipped(placement.Id, decision.Reason);
             }
 
+            using CancellationTokenSource operation = LinkOperation(cancellationToken);
             AdvertisingOperationResult result =
                 await nativeGateway.UpdateNativeOverlayAsync(
                         request,
-                        cancellationToken)
+                        operation.Token)
                     .ConfigureAwait(false);
+            operation.Token.ThrowIfCancellationRequested();
             return ValidateOperationResult(placement.Id, result);
         }
     }

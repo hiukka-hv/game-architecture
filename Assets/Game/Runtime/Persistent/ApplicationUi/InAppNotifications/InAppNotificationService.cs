@@ -155,7 +155,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 entry.Update(
                     request,
                     issuance,
-                    ScheduleToastExpiration(entry));
+                    ScheduleToastExpiration(entry, issuance));
                 RebuildVisibleRequests();
                 Changed?.Invoke();
                 return;
@@ -195,24 +195,24 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             long issuance)
         {
             ToastEntry entry = new ToastEntry(request, issuance);
-            _visibleToasts.Add(entry);
             entry.Update(
                 request,
                 issuance,
-                ScheduleToastExpiration(entry));
+                ScheduleToastExpiration(entry, issuance));
+            _visibleToasts.Add(entry);
         }
 
-        private IScheduledTask ScheduleToastExpiration(ToastEntry entry)
+        private IScheduledTask ScheduleToastExpiration(ToastEntry entry, long issuance)
         {
             return _scheduler.Schedule(
                 TimeSpan.FromSeconds(_config.ToastDurationSeconds),
-                () => ExpireToast(entry),
+                () => ExpireToast(entry, issuance),
                 ScheduleTimeMode.Unscaled);
         }
 
-        private void ExpireToast(ToastEntry entry)
+        private void ExpireToast(ToastEntry entry, long issuance)
         {
-            if (_disposed || !_visibleToasts.Remove(entry))
+            if (_disposed || entry.Issuance != issuance || !_visibleToasts.Remove(entry))
             {
                 return;
             }
@@ -295,8 +295,8 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                    _toastQueue.Count > 0)
             {
                 NotificationEntry entry = _toastQueue[0];
-                _toastQueue.RemoveAt(0);
                 AddVisibleToast(entry.Request, entry.Issuance);
+                _toastQueue.RemoveAt(0);
             }
         }
 
@@ -479,16 +479,18 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 long issuance,
                 IScheduledTask expiration)
             {
-                _expiration?.Dispose();
+                IScheduledTask previous = _expiration;
                 Request = request;
                 Issuance = issuance;
                 _expiration = expiration;
+                previous?.Dispose();
             }
 
             public void Dispose()
             {
-                _expiration?.Dispose();
+                IScheduledTask previous = _expiration;
                 _expiration = null;
+                previous?.Dispose();
             }
         }
     }

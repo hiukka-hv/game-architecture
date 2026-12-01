@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Events;
@@ -43,11 +44,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         private async Task ShowCoreAsync()
         {
             _showRunning = true;
+            IAdvertisingService service = Service;
+            string key = PlacementKey;
+            CancellationToken lifetimeToken = LifetimeToken;
 
             try
             {
                 AdvertisingOperationResult preload =
                     await PreparePlacementAsync();
+                lifetimeToken.ThrowIfCancellationRequested();
+                if (!IsRuntimeActive || IsRuntimeDisposing)
+                {
+                    return;
+                }
 
                 if (!preload.Succeeded &&
                     preload.Status != AdvertisingOperationStatus.Skipped)
@@ -56,9 +65,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                     return;
                 }
 
-                AdvertisingShowResult result = await Service.ShowAsync(
-                    PlacementKey,
-                    LifetimeToken);
+                AdvertisingShowResult result = await service.ShowAsync(key, lifetimeToken);
+                lifetimeToken.ThrowIfCancellationRequested();
+                if (!IsInitialized || IsRuntimeDisposing)
+                {
+                    return;
+                }
 
                 if (result.Succeeded)
                 {

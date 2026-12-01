@@ -37,6 +37,12 @@ namespace Game.Gameplay
             return _session.Read(MissionProgressDefinitions.Rewards);
         }
 
+        internal bool IsRecorded(GamePlayerProgressService.Operation operation, long sequence)
+        {
+            operation.RequireActive(_session);
+            return sequence > 0 && sequence <= _session.Read(MissionProgressDefinitions.Results).LastSequence;
+        }
+
         internal async Task<int> CommitAsync(GamePlayerProgressService.Operation operation,
             long sequence, int coinAmount, CancellationToken cancellationToken = default)
         {
@@ -50,6 +56,11 @@ namespace Game.Gameplay
                 cancellationToken.ThrowIfCancellationRequested();
                 PlayerProgressDraft draft = _session.BeginEdit();
                 MissionRewardData data = draft.Read(MissionProgressDefinitions.Rewards);
+                if (sequence > draft.Read(MissionProgressDefinitions.Results).LastSequence)
+                {
+                    throw new InvalidOperationException("A reward requires a recorded mission.");
+                }
+
                 if (sequence <= data.LastClaimedSequence)
                 {
                     return data.CoinBalance;

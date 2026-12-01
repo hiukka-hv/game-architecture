@@ -126,6 +126,50 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public void Module_WhenDomainConfiguredFirst_RegistersOneSharedService()
+        {
+            var config = ScriptableObject.CreateInstance<AnalyticsConfig>();
+            var factory = ScriptableObject.CreateInstance<TestProviderFactoryAsset>();
+            factory.Provider = new RecordingAnalyticsProvider();
+
+            try
+            {
+                var builder = new ApplicationBuilder();
+                builder.Services.AddSingleton<IUnityLifecycle>(new TestUnityLifecycle());
+                new AnalyticsModule().ConfigureServices(builder.Services);
+                new UnityAnalyticsModule(config, factory).ConfigureServices(builder.Services);
+                using IApplication application = builder.Build();
+                Assert.That(application.Services.GetRequiredService<IAnalyticsService>(), Is.Not.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(factory);
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void Config_RetiredNameExceedsLimit_RejectsBeforeComposition()
+        {
+            var config = ScriptableObject.CreateInstance<AnalyticsConfig>();
+            try
+            {
+                var serialized = new SerializedObject(config);
+                serialized.FindProperty("maximumStringLength").intValue = 4;
+                SerializedProperty retired = serialized.FindProperty("retiredUserPropertyNames");
+                retired.arraySize = 1;
+                retired.GetArrayElementAtIndex(0).stringValue = "level";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.Throws<InvalidOperationException>(config.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
         public void Module_WhenRequiredInputMissing_RejectsComposition()
         {
             AnalyticsConfig config =

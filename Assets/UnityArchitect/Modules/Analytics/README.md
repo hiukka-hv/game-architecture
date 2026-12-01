@@ -252,6 +252,25 @@ and User Property rules, and repeated initialization while collection remains
 disabled. That path intentionally avoids Firebase SDK startup and external
 state; it proves the local adapter boundary only.
 
+## Concurrency and composition
+
+Event creation sequence identifies a validation attempt; delivery remains FIFO
+in accepted queue order. Validation captures the active collection epoch, and
+a request spanning a disabled or replaced epoch is dropped rather than admitted
+to a later epoch. Typed-event diagnostic recovery commits with the tracking
+result before observer callbacks. Disposed operations complete as cancelled;
+service disposal never blocks on asynchronous provider work. The managed
+provider semaphore remains available to outstanding workers until they finish.
+The composition owns the provider. Unity adapters detach all attempted
+subscriptions on construction rollback or disposal. The domain module
+registers its services once per service collection so direct Unity composition
+and module dependency composition share the same registrations.
+
+Firebase provider and Editor validation are covered by SDK-free regression
+fixtures. Native SDK calls, device DebugView, platform build output, merged
+Android manifests and external consent ownership are deferred integration
+checks; batch logging is not exactly-once delivery.
+
 ## Validation boundary
 
 The domain validates normalized, non-empty event, parameter, and User Property

@@ -7,14 +7,11 @@ namespace UnityArchitect.Systems.Audio
 {
     public sealed class AudioModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> EmptyDependencies = Array.Empty<Type>();
 
-        public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+        public IReadOnlyList<Type> Dependencies => EmptyDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {

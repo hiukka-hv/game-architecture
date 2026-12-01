@@ -127,6 +127,24 @@ not advertised as Native-capable until its adapter implements
 Only one fullscreen request can own presentation at a time. Caller cancellation
 stops waiting; service lifetime owns provider completion and shutdown cleanup.
 
+## Unity display intent and simulation ownership
+
+Display and native components serialize show, hide, and destroy through one
+reconciliation worker per component. A later intent is processed after an
+outstanding provider operation settles. Disposal queues final destruction
+against the captured service and placement, even if component fields have
+been cleared. This is asynchronous best-effort cleanup; a service already
+disposed or a provider that never settles still requires provider-level shutdown.
+Fullscreen and rewarded components recheck activation before dispatch and
+suppress callbacks after component disposal, but retain outcomes of a dispatched
+show when merely disabled. The simulation gateway validates a replacement catalog
+before clearing its current state, owns one fullscreen request, and isolates
+observer failures from the simulated outcome.
+
+## Service lifetime and operation ownership
+
+Initialization and fullscreen admission are atomic with disposal. Service shutdown settles initialization and show waiters, attempts all subscription and policy cleanup, and aggregates cleanup errors. Owned workers retain the lifetime cancellation source until they exit. Direct display, preload and native operations link caller and service cancellation. Fullscreen revalidates access, removal, consent and availability after acquiring the presentation lease. A correlated earned reward is preserved when lease release fails; cleanup failure remains visible in the result message. Disposed workers cannot mutate show counters or emit completion notifications. A composite access policy validates all inputs before subscribing and rolls back partial subscriptions, and attempts every owned cleanup on disposal. Router cancellation is checked before committing refreshed provider state.
+
 ## Fullscreen presentation ownership
 
 `IAdvertisingPresentationGuard` is an optional project-composition hook around
@@ -175,6 +193,23 @@ Advanced analytics or diagnostics that need exact vendor semantics can cast
 own event names and immutable DTOs; provider-specific callbacks are never
 collapsed into a shared enum. Reward ownership still comes only from the
 provider's actual reward callback and the final show result.
+
+## MAX callback and lifetime ownership
+
+MAX operation admission is rechecked after switching to the main thread.
+Fullscreen callbacks capture the current dispatched show owner before being
+queued and recheck it before changing state. Load callbacks similarly capture
+the existing placement and retry generation. This protects queued callbacks
+from changing a replacement owner, but MAX callbacks only identify the ad unit
+and format; a callback first received during a later show or load cannot always
+be distinguished from that later operation. No synthetic native request ID is
+assumed. A known earned reward survives a correlated display failure or disposal.
+Retry admission requires an operational, consent-allowed, currently registered
+placement. Shutdown settles waiters and attempts cleanup even when another
+cleanup fails. Consent entry points are serialized per service instance; the
+existing SDK runtime and CMP coordinator retain their global ownership. Queued
+consent callers recheck disposal before entering and no disposed service
+publishes a new consent snapshot.
 
 ## MAX Display refresh
 

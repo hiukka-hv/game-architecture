@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Haptics.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Haptics.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Haptics",
+    "UnityArchitect.Platforms.Unity.Haptics",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

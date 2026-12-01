@@ -128,8 +128,11 @@ namespace Game.Persistent
         {
             if (!_isStopping && _startup == null)
             {
-                _startup = StartCoreAsync();
-                _autoSave?.Start();
+                StartOwned(ref _startup, StartCoreAsync);
+                if (!_isStopping)
+                {
+                    _autoSave?.Start();
+                }
             }
         }
 
@@ -150,8 +153,7 @@ namespace Game.Persistent
                 return Task.CompletedTask;
             }
             _cancelRequested = false;
-            _operation = ExecuteAsync("SignIn", ct => _authentication.SignInAsync(providerId, ct), token);
-            return _operation;
+            return StartOwned(ref _operation, () => ExecuteAsync("SignIn", ct => _authentication.SignInAsync(providerId, ct), token));
         }
 
         internal Task SignOutAsync(CancellationToken token)
@@ -160,8 +162,7 @@ namespace Game.Persistent
             {
                 return Task.CompletedTask;
             }
-            _operation = ExecuteAsync("SignOut", ct => _authentication.SignOutAsync(ct), token);
-            return _operation;
+            return StartOwned(ref _operation, () => ExecuteAsync("SignOut", ct => _authentication.SignOutAsync(ct), token));
         }
 
         public UniTask InitializeAsync(CancellationToken cancellationToken = default)
@@ -175,10 +176,34 @@ namespace Game.Persistent
             if (_shutdown == null)
             {
                 _isStopping = true;
-                _lifetime.Cancel();
-                _shutdown = ShutdownCoreAsync();
+                StartOwned(ref _shutdown, ShutdownCoreAsync);
             }
             return _shutdown.AsUniTask();
+        }
+
+        private static Task StartOwned(ref Task owner, Func<Task> operation)
+        {
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            owner = completion.Task;
+            _ = CompleteOwnedAsync(operation, completion);
+            return completion.Task;
+        }
+
+        private static async Task CompleteOwnedAsync(Func<Task> operation, TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await operation();
+                completion.TrySetResult(true);
+            }
+            catch (OperationCanceledException exception)
+            {
+                completion.TrySetCanceled(exception.CancellationToken);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
         }
 
         private async Task StartCoreAsync()
@@ -207,8 +232,7 @@ namespace Game.Persistent
             {
                 return Task.CompletedTask;
             }
-            _operation = RestoreCoreAsync(token);
-            return _operation;
+            return StartOwned(ref _operation, () => RestoreCoreAsync(token));
         }
 
         private async Task RestoreCoreAsync(CancellationToken token)
@@ -382,24 +406,43 @@ namespace Game.Persistent
 
         private async Task ShutdownCoreAsync()
         {
-            if (_startup != null)
+            List<Exception> failures = new List<Exception>();
+            try
             {
-                await _startup;
+                _lifetime.Cancel();
             }
-            if (_operation != null)
+            catch (Exception exception)
             {
-                await _operation;
+                failures.Add(exception);
             }
-            if (_autoSave != null)
-            {
-                await _autoSave.CloseAsync();
-            }
-            if (_cloudProgress != null)
-            {
-                await _cloudProgress.CloseAsync();
-            }
-            await _authentication.CloseAsync();
+
+            await DrainAsync(() => _startup, failures);
+            await DrainAsync(() => _operation, failures);
+            await DrainAsync(() => _autoSave?.CloseAsync(), failures);
+            await DrainAsync(() => _cloudProgress?.CloseAsync(), failures);
+            await DrainAsync(() => _authentication.CloseAsync(), failures);
             _lifetime.Dispose();
+
+            if (failures.Count != 0)
+            {
+                throw new AggregateException("Player account shutdown failed.", failures);
+            }
+        }
+
+        private static async Task DrainAsync(Func<Task> close, List<Exception> failures)
+        {
+            try
+            {
+                Task pending = close();
+                if (pending != null)
+                {
+                    await pending;
+                }
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
     }
 }

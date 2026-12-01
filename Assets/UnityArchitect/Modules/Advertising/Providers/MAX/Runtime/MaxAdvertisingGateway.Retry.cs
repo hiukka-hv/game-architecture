@@ -37,7 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             lock (_sync)
             {
-                if (_disposed ||
+                if (!CanLoadLocked(placement) ||
                     placement.Options.MaximumRetryAttempts == 0 ||
                     placement.RetryAttempt >=
                     placement.Options.MaximumRetryAttempts ||
@@ -52,7 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 delaySeconds = Math.Min(
                     Math.Pow(2d, attempt - 1),
                     placement.Options.MaximumRetryDelaySeconds);
-                lifetimeToken = _lifetime.Token;
+                lifetimeToken = _lifetimeToken;
             }
 
             RetryAfterDelayAsync(
@@ -85,7 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
                 lock (_sync)
                 {
-                    if (_disposed ||
+                    if (!CanLoadLocked(placement) ||
                         placement.RetryGeneration != generation ||
                         placement.Availability !=
                         AdvertisingAvailability.Unavailable)

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
+using Cysharp.Threading.Tasks;
 using Game.Settings;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Lifecycle;
@@ -89,6 +90,42 @@ namespace Game.Tests.Persistent.Settings
             Assert.That(lifecycle.PauseSubscribers, Is.Zero);
         }
 
+        [Test]
+        public async Task Shutdown_WhenBackgroundFlushIsPending_WaitsAndDoesNotScheduleAnotherSave()
+        {
+            GameSettings settings = CreateSettings();
+            CountingSave save = new CountingSave { Gate = new TaskCompletionSource<bool>() };
+            FakeLifecycle lifecycle = new FakeLifecycle();
+            GameSettingsPersistence owner = Create(settings, save, lifecycle);
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.3f);
+                lifecycle.SetPaused(true);
+                Task shutdown = owner.ShutdownAsync().AsTask();
+                try
+                {
+                    Assert.That(shutdown.IsCompleted, Is.False);
+                    Assert.That(lifecycle.PauseSubscribers, Is.Zero);
+                    lifecycle.SetPaused(true);
+                }
+                finally
+                {
+                    save.Gate.TrySetResult(true);
+                    await shutdown;
+                }
+
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(owner.IsDirty, Is.False);
+            }
+            finally
+            {
+                save.Gate.TrySetResult(true);
+                owner.Dispose();
+            }
+        }
+
         private static GameSettingsPersistence Create(
             GameSettings settings, IVersionedSaveService save, IUnityLifecycle lifecycle)
         {
@@ -113,12 +150,16 @@ namespace Game.Tests.Persistent.Settings
         private sealed class CountingSave : IVersionedSaveService
         {
             public int SaveCount { get; private set; }
+            public TaskCompletionSource<bool> Gate { get; set; }
 
-            public Task SaveAsync<TValue>(
+            public async Task SaveAsync<TValue>(
                 string key, TValue value, int schemaVersion, CancellationToken cancellationToken = default)
             {
+                if (Gate != null)
+                {
+                    await Gate.Task;
+                }
                 SaveCount++;
-                return Task.CompletedTask;
             }
 
             public Task<VersionedSaveLoadResult<TValue>> TryLoadAsync<TValue>(

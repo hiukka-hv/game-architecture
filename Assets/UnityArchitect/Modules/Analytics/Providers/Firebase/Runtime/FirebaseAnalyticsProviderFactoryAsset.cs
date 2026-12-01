@@ -68,7 +68,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                  index++)
             {
                 FirebaseAnalyticsProvider.ValidateUserPropertyName(
-                    config.RetiredUserPropertyNames[index]);
+                    config.RetiredUserPropertyNames[index].Trim());
             }
         }
     }

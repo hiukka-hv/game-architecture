@@ -92,7 +92,8 @@ namespace UnityArchitect.GameFlow
         private readonly object _gate = new object();
         private readonly List<MutableEntry> _entries =
             new List<MutableEntry>();
-        private Action[] _changedHandlers = Array.Empty<Action>();
+        private Action _changed;
+        private Delegate[] _changedHandlers = Array.Empty<Delegate>();
 
         public event Action Changed
         {
@@ -105,11 +106,8 @@ namespace UnityArchitect.GameFlow
 
                 lock (_gate)
                 {
-                    int count = _changedHandlers.Length;
-                    Action[] handlers = new Action[count + 1];
-                    Array.Copy(_changedHandlers, handlers, count);
-                    handlers[count] = value;
-                    _changedHandlers = handlers;
+                    _changed += value;
+                    _changedHandlers = _changed.GetInvocationList();
                 }
             }
             remove
@@ -121,47 +119,8 @@ namespace UnityArchitect.GameFlow
 
                 lock (_gate)
                 {
-                    for (int index = _changedHandlers.Length - 1;
-                         index >= 0;
-                         index--)
-                    {
-                        if (!_changedHandlers[index].Equals(value))
-                        {
-                            continue;
-                        }
-
-                        if (_changedHandlers.Length == 1)
-                        {
-                            _changedHandlers = Array.Empty<Action>();
-                            return;
-                        }
-
-                        Action[] handlers =
-                            new Action[_changedHandlers.Length - 1];
-
-                        if (index > 0)
-                        {
-                            Array.Copy(
-                                _changedHandlers,
-                                0,
-                                handlers,
-                                0,
-                                index);
-                        }
-
-                        if (index < handlers.Length)
-                        {
-                            Array.Copy(
-                                _changedHandlers,
-                                index + 1,
-                                handlers,
-                                index,
-                                handlers.Length - index);
-                        }
-
-                        _changedHandlers = handlers;
-                        return;
-                    }
+                    _changed -= value;
+                    _changedHandlers = _changed?.GetInvocationList() ?? Array.Empty<Delegate>();
                 }
             }
         }
@@ -312,38 +271,7 @@ namespace UnityArchitect.GameFlow
         {
             lock (_gate)
             {
-                double weightedProgress = 0d;
-                double totalWeight = 0d;
-                MutableEntry current = null;
-                bool allTerminal = _entries.Count > 0;
-
-                for (int index = 0; index < _entries.Count; index++)
-                {
-                    MutableEntry entry = _entries[index];
-                    weightedProgress += entry.Progress * entry.Weight;
-                    totalWeight += entry.Weight;
-
-                    if (entry.State == GameFlowProgressState.Running)
-                    {
-                        current = entry;
-                    }
-
-                    if (entry.State == GameFlowProgressState.Pending ||
-                        entry.State == GameFlowProgressState.Running)
-                    {
-                        allTerminal = false;
-                    }
-                }
-
-                float overall = CalculateOverallProgress(
-                    weightedProgress,
-                    totalWeight,
-                    allTerminal);
-
-                return new GameFlowDisplayProgressSnapshot(
-                    overall,
-                    current?.OperationName,
-                    current?.Message);
+                return GetDisplaySnapshotLocked();
             }
         }
 
@@ -351,43 +279,41 @@ namespace UnityArchitect.GameFlow
         {
             lock (_gate)
             {
-                GameFlowProgressEntry[] entries =
-                    new GameFlowProgressEntry[_entries.Count];
-                double weightedProgress = 0d;
-                double totalWeight = 0d;
-                MutableEntry current = null;
-                bool allTerminal = _entries.Count > 0;
+                GameFlowProgressEntry[] entries = new GameFlowProgressEntry[_entries.Count];
+                GameFlowDisplayProgressSnapshot display = GetDisplaySnapshotLocked(entries);
+                return new GameFlowProgressSnapshot(display.OverallProgress, display.CurrentOperation, display.CurrentMessage, Array.AsReadOnly(entries));
+            }
+        }
 
-                for (int index = 0; index < _entries.Count; index++)
+        private GameFlowDisplayProgressSnapshot GetDisplaySnapshotLocked(GameFlowProgressEntry[] entries = null)
+        {
+            double weightedProgress = 0d;
+            double totalWeight = 0d;
+            MutableEntry current = null;
+            bool allTerminal = _entries.Count > 0;
+
+            for (int index = 0; index < _entries.Count; index++)
+            {
+                MutableEntry entry = _entries[index];
+                if (entries != null)
                 {
-                    MutableEntry entry = _entries[index];
                     entries[index] = entry.Snapshot();
-                    weightedProgress += entry.Progress * entry.Weight;
-                    totalWeight += entry.Weight;
-
-                    if (entry.State == GameFlowProgressState.Running)
-                    {
-                        current = entry;
-                    }
-
-                    if (entry.State == GameFlowProgressState.Pending ||
-                        entry.State == GameFlowProgressState.Running)
-                    {
-                        allTerminal = false;
-                    }
                 }
 
-                float overall = CalculateOverallProgress(
-                    weightedProgress,
-                    totalWeight,
-                    allTerminal);
-
-                return new GameFlowProgressSnapshot(
-                    overall,
-                    current?.OperationName,
-                    current?.Message,
-                    Array.AsReadOnly(entries));
+                weightedProgress += (double)entry.Progress * entry.Weight;
+                totalWeight += entry.Weight;
+                if (entry.State == GameFlowProgressState.Running)
+                {
+                    current = entry;
+                }
+                if (entry.State == GameFlowProgressState.Pending || entry.State == GameFlowProgressState.Running)
+                {
+                    allTerminal = false;
+                }
             }
+
+            float overall = CalculateOverallProgress(weightedProgress, totalWeight, allTerminal);
+            return new GameFlowDisplayProgressSnapshot(overall, current?.OperationName, current?.Message);
         }
 
         private static float CalculateOverallProgress(
@@ -436,7 +362,7 @@ namespace UnityArchitect.GameFlow
 
         private void NotifyChanged()
         {
-            Action[] handlers;
+            Delegate[] handlers;
 
             lock (_gate)
             {
@@ -447,11 +373,18 @@ namespace UnityArchitect.GameFlow
             {
                 try
                 {
-                    handlers[index]();
+                    ((Action)handlers[index])();
                 }
                 catch (Exception exception)
                 {
-                    Debug.LogException(exception);
+                    try
+                    {
+                        Debug.LogException(exception);
+                    }
+                    catch (Exception)
+                    {
+                        // Observers and their logging cannot change execution.
+                    }
                 }
             }
         }

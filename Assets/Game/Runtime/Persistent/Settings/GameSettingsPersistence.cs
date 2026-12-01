@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -23,6 +24,7 @@ namespace Game.Persistent
             new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _shutdownSource =
             new CancellationTokenSource();
+        private readonly CancellationTokenSource _debounceStopSource = new CancellationTokenSource();
         private readonly GameSettings _settings;
         private readonly IVersionedSaveService _saveService;
         private readonly ILogService _logging;
@@ -35,6 +37,12 @@ namespace Game.Persistent
 
         private bool _debounceRequested;
         private bool _debounceWorkerRunning;
+        private Task _debounceWorker = Task.CompletedTask;
+        private Task _shutdownTask;
+        private bool _disposeRequested;
+        private TaskCompletionSource<bool> _operationsDrained;
+        private int _operationCount;
+        private bool _stopping;
         private GameSettingsPersistenceState _state;
         private VersionedSaveLoadStatus? _lastLoadStatus;
         private DateTimeOffset? _lastSavedAtUtc;
@@ -106,7 +114,7 @@ namespace Game.Persistent
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ThrowIfDisposed();
+            ThrowIfStopping();
 
             if (_initialized)
             {
@@ -129,8 +137,7 @@ namespace Game.Persistent
             key = RequireKey(key);
             ThrowIfDisposed();
 
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+            using (Operation operationSource = AcquireOperation(cancellationToken))
             {
                 await _operationGate.WaitAsync(operationSource.Token);
 
@@ -238,43 +245,48 @@ namespace Game.Persistent
             }
         }
 
-        public Task SaveNowAsync(
-            CancellationToken cancellationToken = default)
+        public Task SaveNowAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-
-            lock (_stateGate)
+            Operation operation = AcquireOperation(cancellationToken);
+            try
             {
-                if (_state != GameSettingsPersistenceState.Ready)
+                lock (_stateGate)
                 {
-                    throw new InvalidOperationException(
-                        "Settings cannot be saved before a writable load " +
-                        "state has been established.");
+                    if (_state != GameSettingsPersistenceState.Ready)
+                    {
+                        throw new InvalidOperationException("Settings cannot be saved before a writable load state has been established.");
+                    }
+
+                    _dirty = true;
+                    _revision++;
                 }
 
-                _dirty = true;
-                _revision++;
+                NotifyChanged();
+                CancelDebounce();
+                return FlushOwnedAsync(operation);
             }
-
-            NotifyChanged();
-            CancelDebounce();
-            return FlushAsync(cancellationToken);
+            catch
+            {
+                operation.Dispose();
+                throw;
+            }
         }
 
-        public async Task FlushAsync(
-            CancellationToken cancellationToken = default)
+        public async Task FlushAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
+            Operation operation = AcquireOperation(cancellationToken);
             CancelDebounce();
+            await FlushOwnedAsync(operation);
+        }
 
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+        private async Task FlushOwnedAsync(Operation operation)
+        {
+            using (operation)
             {
-                await _operationGate.WaitAsync(operationSource.Token);
-
+                await _operationGate.WaitAsync(operation.Token);
                 try
                 {
-                    await FlushCoreAsync(operationSource.Token);
+                    await FlushCoreAsync(operation.Token);
                 }
                 finally
                 {
@@ -283,42 +295,124 @@ namespace Game.Persistent
             }
         }
 
-        public async UniTask ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
-            if (_disposed)
+            TaskCompletionSource<bool> completion;
+            Task worker;
+            Task drain;
+            lock (_stateGate)
+            {
+                if (_shutdownTask != null && (!_shutdownTask.IsFaulted || _disposeRequested))
+                {
+                    return _shutdownTask.AsUniTask();
+                }
+                if (_disposed)
+                {
+                    return UniTask.CompletedTask;
+                }
+
+                _stopping = true;
+                _debugStopped = true;
+                _debounceRequested = false;
+                completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _shutdownTask = completion.Task;
+                worker = _debounceWorker;
+                drain = _operationCount == 0 ? Task.CompletedTask : _operationsDrained.Task;
+            }
+
+            _ = CompleteShutdownAsync(worker, drain, completion);
+            return completion.Task.AsUniTask();
+        }
+
+        private async Task CompleteShutdownAsync(Task worker, Task drain, TaskCompletionSource<bool> completion)
+        {
+            List<Exception> failures = new List<Exception>();
+            try
+            {
+                StopObserving();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                _debounceStopSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            IDebugDataEditor editor = _debugEditor;
+            _debugEditor = null;
+            if (editor != null)
+            {
+                try
+                {
+                    await _debugRegistry.UnregisterAsync(editor);
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+
+            try
+            {
+                await worker;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            await drain;
+            try
+            {
+                // The final flush belongs to shutdown, not the caller waiting for it.
+                await _operationGate.WaitAsync();
+                try
+                {
+                    await FlushCoreAsync(CancellationToken.None);
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            if (failures.Count == 0)
+            {
+                completion.TrySetResult(true);
+            }
+            else if (failures.Count == 1)
+            {
+                completion.TrySetException(failures[0]);
+            }
+            else
+            {
+                completion.TrySetException(new AggregateException("Settings shutdown failed.", failures));
+            }
+        }
+
+        private void StopObserving()
+        {
+            if (!_initialized)
             {
                 return;
             }
 
-            _debugStopped = true;
-            if (_debugEditor != null)
+            _initialized = false;
+            _settings.Changed -= OnSettingsChanged;
+            if (_lifecycle != null)
             {
-                await _debugRegistry.UnregisterAsync(_debugEditor);
-                _debugEditor = null;
-            }
-
-            if (_initialized)
-            {
-                _settings.Changed -= OnSettingsChanged;
-                if (_lifecycle != null)
-                {
-                    _lifecycle.PauseChanged -= OnPauseChanged;
-                }
-                _initialized = false;
-            }
-
-            CancelDebounce();
-
-            await _operationGate.WaitAsync(cancellationToken);
-
-            try
-            {
-                await FlushCoreAsync(cancellationToken);
-            }
-            finally
-            {
-                _operationGate.Release();
+                _lifecycle.PauseChanged -= OnPauseChanged;
             }
         }
 
@@ -448,6 +542,10 @@ namespace Game.Persistent
         private void OnSettingsChanged()
         {
             _debugRevision++;
+            if (_stopping || _disposed)
+            {
+                return;
+            }
             if (_profile?.IsApplying == true)
             {
                 CancelDebounce();
@@ -479,7 +577,7 @@ namespace Game.Persistent
         // before the OS suspends the process; continuations that need the main thread finish on resume.
         private void OnPauseChanged(bool paused)
         {
-            if (!paused || _disposed)
+            if (!paused || _disposed || _stopping)
             {
                 return;
             }
@@ -507,6 +605,9 @@ namespace Game.Persistent
             catch (ObjectDisposedException)
             {
             }
+            catch (InvalidOperationException) when (_stopping)
+            {
+            }
             catch (Exception exception)
             {
                 _logging.Warning("Settings save on background failed.", exception);
@@ -520,7 +621,7 @@ namespace Game.Persistent
 
         private void RegisterDebugData()
         {
-            if (_debugRegistry == null || _debugEditor != null || _debugStopped)
+            if (_debugRegistry == null || _debugEditor != null || _debugStopped || _stopping)
             {
                 return;
             }
@@ -532,23 +633,26 @@ namespace Game.Persistent
 
         internal async Task<DebugDataSnapshot> ReadDebugDataAsync(CancellationToken cancellationToken)
         {
-            await _operationGate.WaitAsync(cancellationToken);
-            try
+            using (Operation operation = AcquireOperation(cancellationToken))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                ThrowIfDisposed();
-                return CreateDebugSnapshot();
-            }
-            finally
-            {
-                _operationGate.Release();
+                await _operationGate.WaitAsync(operation.Token);
+                try
+                {
+                    operation.Token.ThrowIfCancellationRequested();
+                    ThrowIfDisposed();
+                    return CreateDebugSnapshot();
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
             }
         }
 
         internal async Task<DebugDataApplyResult> WriteDebugDataAsync(
             DebugDataSnapshot baseline, GameSettingsData data, bool persist, CancellationToken cancellationToken)
         {
-            using (CancellationTokenSource operation = CreateOperationSource(cancellationToken))
+            using (Operation operation = AcquireOperation(cancellationToken))
             {
                 await _operationGate.WaitAsync(operation.Token);
                 try
@@ -643,36 +747,38 @@ namespace Game.Persistent
 
         private void ScheduleSave()
         {
-            bool startWorker = false;
-
+            TaskCompletionSource<bool> completion;
             lock (_stateGate)
             {
-                _debounceRequested = true;
-
-                if (!_debounceWorkerRunning)
+                if (_stopping || _disposed)
                 {
-                    _debounceWorkerRunning = true;
-                    startWorker = true;
+                    return;
                 }
+
+                _debounceRequested = true;
+                if (_debounceWorkerRunning)
+                {
+                    return;
+                }
+
+                _debounceWorkerRunning = true;
+                completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _debounceWorker = completion.Task;
             }
 
-            if (startWorker)
-            {
-                SaveAfterDelayAsync().Forget();
-            }
+            _ = SaveAfterDelayAsync(completion);
         }
 
-        private async UniTaskVoid SaveAfterDelayAsync()
+        private async Task SaveAfterDelayAsync(TaskCompletionSource<bool> completion)
         {
             try
             {
                 while (true)
                 {
                     int revision;
-
                     lock (_stateGate)
                     {
-                        if (!_debounceRequested)
+                        if (!_debounceRequested || _stopping || _disposed)
                         {
                             return;
                         }
@@ -681,31 +787,32 @@ namespace Game.Persistent
                         revision = _revision;
                     }
 
-                    await UniTask.Delay(
-                        _saveDebounce,
-                        DelayType.UnscaledDeltaTime,
-                        PlayerLoopTiming.Update,
-                        _shutdownSource.Token);
+                    await Task.Yield();
+                    await Task.Delay(_saveDebounce, _debounceStopSource.Token);
 
+                    Operation operation;
                     lock (_stateGate)
                     {
-                        if (_debounceRequested ||
-                            _revision != revision)
-                        {
-                            _debounceRequested = true;
-                            continue;
-                        }
-                    }
-
-                    await FlushScheduledAsync(_shutdownSource.Token);
-
-                    lock (_stateGate)
-                    {
-                        if (!_debounceRequested)
+                        if (_stopping || _disposed)
                         {
                             return;
                         }
+                        if (_debounceRequested || _revision != revision)
+                        {
+                            if (_dirty)
+                            {
+                                _debounceRequested = true;
+                            }
+                            continue;
+                        }
+                        if (!_dirty)
+                        {
+                            continue;
+                        }
+                        operation = AcquireOperation(CancellationToken.None);
                     }
+
+                    await FlushOwnedAsync(operation);
                 }
             }
             catch (OperationCanceledException)
@@ -713,46 +820,22 @@ namespace Game.Persistent
             }
             catch (Exception exception)
             {
-                _logging.Error(
-                    "Scheduled settings save failed.",
-                    exception);
+                _logging.Error("Scheduled settings save failed.", exception);
             }
             finally
             {
-                bool restartWorker;
-
+                bool restart;
                 lock (_stateGate)
                 {
                     _debounceWorkerRunning = false;
-                    restartWorker =
-                        _debounceRequested &&
-                        !_disposed;
-
-                    if (restartWorker)
-                    {
-                        _debounceWorkerRunning = true;
-                    }
+                    restart = _debounceRequested && !_stopping && !_disposed;
+                    completion.TrySetResult(true);
                 }
 
-                if (restartWorker)
+                if (restart)
                 {
-                    SaveAfterDelayAsync().Forget();
+                    ScheduleSave();
                 }
-            }
-        }
-
-        private async Task FlushScheduledAsync(
-            CancellationToken cancellationToken)
-        {
-            await _operationGate.WaitAsync(cancellationToken);
-
-            try
-            {
-                await FlushCoreAsync(cancellationToken);
-            }
-            finally
-            {
-                _operationGate.Release();
             }
         }
 
@@ -784,12 +867,58 @@ namespace Game.Persistent
             }
         }
 
-        private CancellationTokenSource CreateOperationSource(
-            CancellationToken cancellationToken)
+        private Operation AcquireOperation(CancellationToken cancellationToken)
         {
-            return CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+            lock (_stateGate)
+            {
+                ThrowIfStopping();
+                cancellationToken.ThrowIfCancellationRequested();
+                CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
+                if (_operationCount++ == 0)
+                {
+                    _operationsDrained = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+
+                return new Operation(this, linked);
+            }
+        }
+
+        private sealed class Operation : IDisposable
+        {
+            private GameSettingsPersistence _owner;
+            private readonly CancellationTokenSource _source;
+
+            public Operation(GameSettingsPersistence owner, CancellationTokenSource source)
+            {
+                _owner = owner;
+                _source = source;
+            }
+
+            public CancellationToken Token => _source.Token;
+
+            public void Dispose()
+            {
+                GameSettingsPersistence owner = Interlocked.Exchange(ref _owner, null);
+                if (owner == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    _source.Dispose();
+                }
+                finally
+                {
+                    lock (owner._stateGate)
+                    {
+                        if (--owner._operationCount == 0)
+                        {
+                            owner._operationsDrained.TrySetResult(true);
+                        }
+                    }
+                }
+            }
         }
 
         private void CancelDebounce()
@@ -811,6 +940,15 @@ namespace Game.Persistent
             return key;
         }
 
+        private void ThrowIfStopping()
+        {
+            ThrowIfDisposed();
+            if (_stopping)
+            {
+                throw new InvalidOperationException("Settings persistence is shutting down.");
+            }
+        }
+
         private void ThrowIfDisposed()
         {
             if (_disposed)
@@ -822,23 +960,110 @@ namespace Game.Persistent
 
         public void Dispose()
         {
-            if (_disposed)
+            Task shutdown;
+            Task worker;
+            Task drain;
+            TaskCompletionSource<bool> completion = null;
+            lock (_stateGate)
             {
-                return;
+                if (_disposeRequested)
+                {
+                    return;
+                }
+
+                _disposeRequested = true;
+                _stopping = true;
+                _debugStopped = true;
+                _debounceRequested = false;
+                shutdown = _shutdownTask;
+                worker = _debounceWorker;
+                drain = _operationCount == 0 ? Task.CompletedTask : _operationsDrained.Task;
+
+                if (shutdown == null)
+                {
+                    _disposed = true;
+                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _shutdownTask = completion.Task;
+                }
+            }
+
+            _ = DisposeCoreAsync(shutdown, worker, drain, completion);
+        }
+
+        private async Task DisposeCoreAsync(Task shutdown, Task worker, Task drain, TaskCompletionSource<bool> completion)
+        {
+            List<Exception> failures = new List<Exception>();
+            if (shutdown != null)
+            {
+                try
+                {
+                    await shutdown;
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+            else
+            {
+                TryCleanup(StopObserving, failures);
+                TryCleanup(_debounceStopSource.Cancel, failures);
+                TryCleanup(_shutdownSource.Cancel, failures);
+
+                IDebugDataEditor editor = _debugEditor;
+                _debugEditor = null;
+                if (editor != null)
+                {
+                    try
+                    {
+                        await _debugRegistry.UnregisterAsync(editor);
+                    }
+                    catch (Exception exception)
+                    {
+                        failures.Add(exception);
+                    }
+                }
+
+                try
+                {
+                    await worker;
+                    await drain;
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                    await drain;
+                }
             }
 
             _disposed = true;
-            _settings.Changed -= OnSettingsChanged;
-            if (_lifecycle != null)
-            {
-                _lifecycle.PauseChanged -= OnPauseChanged;
-            }
-            CancelDebounce();
-            _shutdownSource.Cancel();
+            TryCleanup(_debounceStopSource.Dispose, failures);
+            TryCleanup(_shutdownSource.Dispose, failures);
+            TryCleanup(_operationGate.Dispose, failures);
+            Changed = null;
 
-            // Pending operations may still execute finally blocks and release
-            // the gate. Let scope teardown and GC reclaim these coordination
-            // primitives instead of disposing them underneath in-flight work.
+            if (failures.Count != 0)
+            {
+                AggregateException failure = new AggregateException("Settings disposal failed.", failures);
+                _logging.Warning("Settings disposal failed.", failure);
+                completion?.TrySetException(failure);
+            }
+            else
+            {
+                completion?.TrySetResult(true);
+            }
+        }
+
+        private static void TryCleanup(Action action, List<Exception> failures)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
     }
 }

@@ -36,6 +36,7 @@ namespace Game.Tests.ApplicationRouting
         private RecordingTransitionService _transitionService;
         private RecordingGameClock _gameClock;
         private RecordingAssetMemory _assetMemory;
+        private RecordingLogService _logService;
 
         [TearDown]
         public async Task TearDown()
@@ -450,6 +451,38 @@ namespace Game.Tests.ApplicationRouting
             catch (Exception)
             {
                 // Assertions own the expected outcome; cleanup only awaits settlement.
+            }
+        }
+
+        [TestCase(false, false, false, 0)]
+        [TestCase(true, true, false, 0)]
+        [TestCase(true, false, true, 1)]
+        [TestCase(true, false, false, 1)]
+        public async Task NavigationTiming_OptionalLoggingDoesNotChangeOutcome(bool enabled, bool throwOnGate, bool throwOnLog, int expectedLogs)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute target = FindRoute(config, "gameplay");
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+
+            _logService.Enabled = enabled;
+            _logService.ThrowOnGate = throwOnGate;
+            _logService.ThrowOnLog = throwOnLog;
+            int gateBaseline = _logService.GateCalls;
+            int logBaseline = _logService.LogCalls;
+
+            await _navigator.NavigateAsync(target);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(target));
+            Assert.That(scenes.ActiveSceneId, Is.EqualTo(target.Scene.Id));
+            Assert.That(_logService.GateCalls - gateBaseline, Is.EqualTo(1));
+            Assert.That(_logService.LogCalls - logBaseline, Is.EqualTo(expectedLogs));
+            if (expectedLogs > 0)
+            {
+                Assert.That(_logService.LastMessage, Does.Contain("[NavigationTiming]"));
+                Assert.That(_logService.LastMessage, Does.Contain("outcome=completed"));
+                Assert.That(_logService.LastMessage, Does.Contain("totalMs="));
             }
         }
 
@@ -1592,6 +1625,7 @@ namespace Game.Tests.ApplicationRouting
             _transitionService = new RecordingTransitionService();
             _gameClock = new RecordingGameClock();
             _assetMemory = new RecordingAssetMemory(_transitionService);
+            _logService = new RecordingLogService();
 
             if (scenes is RecordingSceneService recordingScenes)
             {
@@ -1606,7 +1640,7 @@ namespace Game.Tests.ApplicationRouting
                 new RecordingInputService(),
                 _loadingFlow,
                 contributors,
-                new NoopLogService(),
+                _logService,
                 _gameClock,
                 _assetMemory);
         }
@@ -2194,13 +2228,36 @@ namespace Game.Tests.ApplicationRouting
             }
         }
 
-        private sealed class NoopLogService : ILogService
+        private sealed class RecordingLogService : ILogService
         {
+            public bool Enabled { get; set; }
+            public bool ThrowOnGate { get; set; }
+            public bool ThrowOnLog { get; set; }
+            public int GateCalls { get; private set; }
+            public int LogCalls { get; private set; }
+            public string LastMessage { get; private set; }
+
             public ILogService ForSource(string source) => this;
-            public bool IsEnabled(LogLevel level) => false;
+
+            public bool IsEnabled(LogLevel level)
+            {
+                GateCalls++;
+                if (ThrowOnGate)
+                {
+                    throw new InvalidOperationException("logging gate failed");
+                }
+
+                return Enabled;
+            }
 
             public void Log(LogLevel level, string message)
             {
+                LogCalls++;
+                LastMessage = message;
+                if (ThrowOnLog)
+                {
+                    throw new InvalidOperationException("logging failed");
+                }
             }
 
             public void Log(
