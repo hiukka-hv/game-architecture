@@ -14,9 +14,7 @@ namespace UnityArchitect.GameFlow.Editor
 
     internal sealed class GameFlowValidationMessage
     {
-        public GameFlowValidationMessage(
-            GameFlowValidationSeverity severity,
-            string message)
+        public GameFlowValidationMessage(GameFlowValidationSeverity severity, string message)
         {
             Severity = severity;
             Message = message;
@@ -30,12 +28,10 @@ namespace UnityArchitect.GameFlow.Editor
     {
         public GameFlowPipelineValidationReport(
             IReadOnlyList<GameFlowValidationMessage> messages,
-            float totalProgressWeight,
+            double totalProgressWeight,
             int phaseCount,
             int stepCount,
-            IReadOnlyDictionary<
-                GameFlowStep,
-                GameFlowStepValidationSnapshot> stepSnapshots)
+            IReadOnlyDictionary<GameFlowStep, GameFlowStepValidationSnapshot> stepSnapshots)
         {
             Messages = messages;
             TotalProgressWeight = totalProgressWeight;
@@ -49,20 +45,16 @@ namespace UnityArchitect.GameFlow.Editor
             get;
         }
 
-        public float TotalProgressWeight { get; }
+        public double TotalProgressWeight { get; }
         public int PhaseCount { get; }
         public int StepCount { get; }
 
-        public IReadOnlyDictionary<
-            GameFlowStep,
-            GameFlowStepValidationSnapshot> StepSnapshots
+        public IReadOnlyDictionary<GameFlowStep, GameFlowStepValidationSnapshot> StepSnapshots
         {
             get;
         }
 
-        public bool TryGetStepSnapshot(
-            GameFlowStep step,
-            out GameFlowStepValidationSnapshot snapshot)
+        public bool TryGetStepSnapshot(GameFlowStep step, out GameFlowStepValidationSnapshot snapshot)
         {
             if (step == null || StepSnapshots == null)
             {
@@ -81,8 +73,7 @@ namespace UnityArchitect.GameFlow.Editor
                      index < Messages.Count;
                      index++)
                 {
-                    if (Messages[index].Severity ==
-                        GameFlowValidationSeverity.Error)
+                    if (Messages[index].Severity == GameFlowValidationSeverity.Error)
                     {
                         return true;
                     }
@@ -95,10 +86,7 @@ namespace UnityArchitect.GameFlow.Editor
 
     internal sealed class GameFlowStepValidationSnapshot
     {
-        public GameFlowStepValidationSnapshot(
-            float progressWeight,
-            string failureLabel,
-            bool isSavedAsset)
+        public GameFlowStepValidationSnapshot(float progressWeight, string failureLabel, bool isSavedAsset)
         {
             ProgressWeight = progressWeight;
             FailureLabel = failureLabel;
@@ -125,16 +113,14 @@ namespace UnityArchitect.GameFlow.Editor
 
     internal static class GameFlowPipelineValidationUtility
     {
-        public static GameFlowPipelineValidationReport Analyze(
-            GameFlowPipelineConfig pipeline)
+        public static GameFlowPipelineValidationReport Analyze(GameFlowPipelineConfig pipeline)
         {
             if (pipeline == null)
             {
                 throw new ArgumentNullException(nameof(pipeline));
             }
 
-            List<GameFlowValidationMessage> messages =
-                new List<GameFlowValidationMessage>();
+            List<GameFlowValidationMessage> messages = new List<GameFlowValidationMessage>();
 
             try
             {
@@ -142,57 +128,39 @@ namespace UnityArchitect.GameFlow.Editor
             }
             catch (Exception exception)
             {
-                messages.Add(
-                    new GameFlowValidationMessage(
-                        GameFlowValidationSeverity.Error,
-                        exception.Message));
+                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, exception.Message));
             }
 
-            Dictionary<GameFlowStep, List<string>> usages =
-                new Dictionary<GameFlowStep, List<string>>();
-            Dictionary<GameFlowStep, GameFlowStepValidationSnapshot>
-                stepSnapshots =
-                    new Dictionary<
-                        GameFlowStep,
-                        GameFlowStepValidationSnapshot>();
-            HashSet<string> phaseNames =
-                new HashSet<string>(
-                    StringComparer.Ordinal);
+            ValidateSerializedReferences(pipeline, messages);
 
-            float totalWeight = 0f;
+            Dictionary<GameFlowStep, List<string>> usages = new Dictionary<GameFlowStep, List<string>>();
+            Dictionary<GameFlowStep, GameFlowStepValidationSnapshot>
+                stepSnapshots = new Dictionary<GameFlowStep, GameFlowStepValidationSnapshot>();
+            HashSet<string> phaseNames = new HashSet<string>(StringComparer.Ordinal);
+
+            double totalWeight = 0d;
+            bool hasInvalidWeight = false;
             int stepCount = 0;
 
-            IReadOnlyList<GameFlowPhase> phases =
-                pipeline.Phases;
+            IReadOnlyList<GameFlowPhase> phases = pipeline.Phases;
             if (phases == null)
             {
-                messages.Add(
-                    new GameFlowValidationMessage(
-                        GameFlowValidationSeverity.Error,
-                        "Pipeline phases collection is null."));
+                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, "Pipeline phases collection is null."));
 
-                return new GameFlowPipelineValidationReport(
-                    messages,
-                    0f,
-                    0,
-                    0,
-                    stepSnapshots);
+                return new GameFlowPipelineValidationReport(messages, 0d, 0, 0, stepSnapshots);
             }
 
             for (int phaseIndex = 0;
                  phaseIndex < phases.Count;
                  phaseIndex++)
             {
-                GameFlowPhase phase =
-                    phases[phaseIndex];
+                GameFlowPhase phase = phases[phaseIndex];
                 if (phase == null)
                 {
                     continue;
                 }
 
-                if (!string.IsNullOrWhiteSpace(
-                        phase.Name) &&
-                    !phaseNames.Add(phase.Name))
+                if (!string.IsNullOrWhiteSpace(phase.Name) && !phaseNames.Add(phase.Name))
                 {
                     messages.Add(
                         new GameFlowValidationMessage(
@@ -201,17 +169,10 @@ namespace UnityArchitect.GameFlow.Editor
                             "make progress and failure diagnostics unambiguous."));
                 }
 
-                ValidateSavedAsset(
-                    phase.Condition,
-                    $"Condition in phase '{phase.Name}'",
-                    messages);
-                ValidateSavedAsset(
-                    phase.Scope,
-                    $"Scope in phase '{phase.Name}'",
-                    messages);
+                ValidateSavedAsset(phase.Condition, $"Condition in phase '{phase.Name}'", messages);
+                ValidateSavedAsset(phase.Scope, $"Scope in phase '{phase.Name}'", messages);
 
-                IReadOnlyList<GameFlowStep> steps =
-                    phase.Steps;
+                IReadOnlyList<GameFlowStep> steps = phase.Steps;
                 if (steps == null)
                 {
                     continue;
@@ -221,8 +182,7 @@ namespace UnityArchitect.GameFlow.Editor
                      stepIndex < steps.Count;
                      stepIndex++)
                 {
-                    GameFlowStep step =
-                        steps[stepIndex];
+                    GameFlowStep step = steps[stepIndex];
                     if (step == null)
                     {
                         continue;
@@ -230,20 +190,21 @@ namespace UnityArchitect.GameFlow.Editor
 
                     stepCount++;
 
-                    if (!stepSnapshots.TryGetValue(
-                            step,
-                            out GameFlowStepValidationSnapshot snapshot))
+                    if (!stepSnapshots.TryGetValue(step, out GameFlowStepValidationSnapshot snapshot))
                     {
-                        snapshot = ReadStepSnapshot(step);
+                        using (SerializedObject stepObject = new SerializedObject(step))
+                        {
+                            snapshot = ReadStepSnapshot(step, stepObject);
+                            AddUntimedWaitWarning(step, stepObject, messages);
+                        }
+
                         stepSnapshots.Add(step, snapshot);
-                        AddUntimedWaitWarning(step, messages);
                     }
 
                     float weight = snapshot.ProgressWeight;
-                    if (float.IsNaN(weight) ||
-                        float.IsInfinity(weight) ||
-                        weight < 0f)
+                    if (float.IsNaN(weight) || float.IsInfinity(weight) || weight < 0f)
                     {
+                        hasInvalidWeight = true;
                         messages.Add(
                             new GameFlowValidationMessage(
                                 GameFlowValidationSeverity.Error,
@@ -263,25 +224,19 @@ namespace UnityArchitect.GameFlow.Editor
                                 "is not a saved project asset."));
                     }
 
-                    if (!usages.TryGetValue(
-                            step,
-                            out List<string> locations))
+                    if (!usages.TryGetValue(step, out List<string> locations))
                     {
                         locations = new List<string>();
                         usages.Add(step, locations);
                     }
 
-                    locations.Add(
-                        $"{phase.Name}[{stepIndex}]");
+                    locations.Add($"{phase.Name}[{stepIndex}]");
                 }
             }
 
-            foreach (KeyValuePair<
-                         GameFlowStep,
-                         List<string>> usage in usages)
+            foreach (KeyValuePair<GameFlowStep, List<string>> usage in usages)
             {
-                GameFlowStepValidationSnapshot snapshot =
-                    stepSnapshots[usage.Key];
+                GameFlowStepValidationSnapshot snapshot = stepSnapshots[usage.Key];
                 snapshot.UsageCount = usage.Value.Count;
 
                 if (usage.Value.Count <= 1)
@@ -298,8 +253,7 @@ namespace UnityArchitect.GameFlow.Editor
                         "must differ."));
             }
 
-            if (stepCount > 0 &&
-                totalWeight <= 0f)
+            if (stepCount > 0 && !hasInvalidWeight && totalWeight == 0d)
             {
                 messages.Add(
                     new GameFlowValidationMessage(
@@ -307,61 +261,89 @@ namespace UnityArchitect.GameFlow.Editor
                         "Every step has zero progress weight. Runtime progress " +
                         "will complete without a weighted loading operation."));
             }
-            else if (float.IsInfinity(totalWeight))
-            {
-                messages.Add(
-                    new GameFlowValidationMessage(
-                        GameFlowValidationSeverity.Error,
-                        "Total progress weight overflowed. Reduce individual " +
-                        "step weights."));
-            }
 
             if (messages.Count == 0)
             {
                 messages.Add(
-                    new GameFlowValidationMessage(
-                        GameFlowValidationSeverity.Info,
-                        "Pipeline structure and step assets are valid."));
+                    new GameFlowValidationMessage(GameFlowValidationSeverity.Info, "Pipeline structure and step assets are valid."));
             }
 
             foreach (GameFlowStepValidationSnapshot snapshot
                      in stepSnapshots.Values)
             {
-                float percentage = totalWeight > 0f
-                    ? snapshot.ProgressWeight / totalWeight * 100f
-                    : 0f;
+                double percentage = totalWeight > 0d ? snapshot.ProgressWeight / totalWeight * 100d : 0d;
                 snapshot.ProgressLabel = $"{percentage:0.#}%";
-                snapshot.SummaryLabel = snapshot.ProgressLabel + " · " +
-                                        snapshot.FailureLabel;
-                snapshot.UsageTooltip = snapshot.UsageCount > 1
-                    ? $"Step asset is reused {snapshot.UsageCount} times."
-                    : string.Empty;
+                snapshot.SummaryLabel = snapshot.ProgressLabel + " · " + snapshot.FailureLabel;
+                snapshot.UsageTooltip = snapshot.UsageCount > 1 ? $"Step asset is reused {snapshot.UsageCount} times." : string.Empty;
             }
 
-            return new GameFlowPipelineValidationReport(
-                messages,
-                totalWeight,
-                phases.Count,
-                stepCount,
-                stepSnapshots);
+            return new GameFlowPipelineValidationReport(messages, totalWeight, phases.Count, stepCount, stepSnapshots);
+        }
+
+        private static void ValidateSerializedReferences(GameFlowPipelineConfig pipeline, ICollection<GameFlowValidationMessage> messages)
+        {
+            using (SerializedObject pipelineObject = new SerializedObject(pipeline))
+            {
+                SerializedProperty phases = pipelineObject.FindProperty(GameFlowSerializedFields.Phases);
+                if (phases == null || !phases.isArray)
+                {
+                    messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, "Pipeline serialized phases array is unavailable."));
+                    return;
+                }
+
+                for (int phaseIndex = 0; phaseIndex < phases.arraySize; phaseIndex++)
+                {
+                    SerializedProperty phase = phases.GetArrayElementAtIndex(phaseIndex);
+                    SerializedProperty name = phase.FindPropertyRelative(GameFlowSerializedFields.PhaseName);
+                    string phaseLabel = $"Phase '{name?.stringValue}' [{phaseIndex}]";
+                    ValidateSerializedReference(phase.FindPropertyRelative(GameFlowSerializedFields.Condition), phaseLabel, "condition", false, messages);
+                    ValidateSerializedReference(phase.FindPropertyRelative(GameFlowSerializedFields.Scope), phaseLabel, "scope", false, messages);
+
+                    SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
+                    if (steps == null || !steps.isArray)
+                    {
+                        continue;
+                    }
+
+                    for (int stepIndex = 0; stepIndex < steps.arraySize; stepIndex++)
+                    {
+                        SerializedProperty step = steps.GetArrayElementAtIndex(stepIndex);
+                        ValidateSerializedReference(step, $"{phaseLabel}, step [{stepIndex}]", "step", true, messages);
+                    }
+                }
+            }
+        }
+
+        private static void ValidateSerializedReference(SerializedProperty property, string location, string fieldName, bool required, ICollection<GameFlowValidationMessage> messages)
+        {
+            if (property == null || property.propertyType != SerializedPropertyType.ObjectReference)
+            {
+                return;
+            }
+
+            if (property.objectReferenceValue != null)
+            {
+                return;
+            }
+
+            if (property.objectReferenceInstanceIDValue != 0)
+            {
+                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"{location}: missing serialized {fieldName} reference."));
+            }
+            else if (required)
+            {
+                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"{location}: unassigned {fieldName} reference."));
+            }
         }
 
         // Application Flow standard: every wait on IO, a provider or the network
         // is bounded by a timeout or records why it is not.
-        private static void AddUntimedWaitWarning(
-            GameFlowStep step,
-            List<GameFlowValidationMessage> messages)
+        private static void AddUntimedWaitWarning(GameFlowStep step, SerializedObject stepObject, List<GameFlowValidationMessage> messages)
         {
-            SerializedObject stepObject = new SerializedObject(step);
-            SerializedProperty timeout =
-                stepObject.FindProperty("timeoutSeconds");
-            SerializedProperty reason =
-                stepObject.FindProperty("untimedReason");
+            SerializedProperty timeout = stepObject.FindProperty(GameFlowSerializedFields.TimeoutSeconds);
+            SerializedProperty reason = stepObject.FindProperty(GameFlowSerializedFields.UntimedReason);
 
-            if (timeout == null ||
-                reason == null ||
-                timeout.floatValue > 0f ||
-                reason.enumValueIndex != (int)GameFlowUntimedReason.None)
+            if (timeout == null || reason == null || timeout.floatValue != 0f || reason.intValue != (int)GameFlowUntimedReason.None)
             {
                 return;
             }
@@ -373,31 +355,18 @@ namespace UnityArchitect.GameFlow.Editor
                     "Set a timeout, or choose why it may run without one."));
         }
 
-        private static GameFlowStepValidationSnapshot ReadStepSnapshot(
-            GameFlowStep step)
+        private static GameFlowStepValidationSnapshot ReadStepSnapshot(GameFlowStep step, SerializedObject stepObject)
         {
-            SerializedObject stepObject = new SerializedObject(step);
-            SerializedProperty weight =
-                stepObject.FindProperty("progressWeight");
-            SerializedProperty mode =
-                stepObject.FindProperty("failureMode");
+            SerializedProperty weight = stepObject.FindProperty(GameFlowSerializedFields.ProgressWeight);
+            SerializedProperty mode = stepObject.FindProperty(GameFlowSerializedFields.FailureMode);
 
-            float progressWeight = weight == null
-                ? 0f
-                : weight.floatValue;
-            string failureLabel = mode == null
-                ? "Custom"
-                : GetFailureLabel(
-                    (GameFlowFailureMode)mode.enumValueIndex);
+            float progressWeight = weight == null ? 0f : weight.floatValue;
+            string failureLabel = mode == null ? "Custom" : GetFailureLabel((GameFlowFailureMode)mode.intValue);
 
-            return new GameFlowStepValidationSnapshot(
-                progressWeight,
-                failureLabel,
-                AssetDatabase.Contains(step));
+            return new GameFlowStepValidationSnapshot(progressWeight, failureLabel, AssetDatabase.Contains(step));
         }
 
-        private static string GetFailureLabel(
-            GameFlowFailureMode failureMode)
+        private static string GetFailureLabel(GameFlowFailureMode failureMode)
         {
             switch (failureMode)
             {
@@ -418,105 +387,87 @@ namespace UnityArchitect.GameFlow.Editor
             }
         }
 
-        private static void ValidateSavedAsset(
-            UnityEngine.Object asset,
-            string label,
-            ICollection<GameFlowValidationMessage> messages)
+        private static void ValidateSavedAsset(UnityEngine.Object asset, string label, ICollection<GameFlowValidationMessage> messages)
         {
-            if (asset == null ||
-                AssetDatabase.Contains(asset))
+            if (asset == null || AssetDatabase.Contains(asset))
             {
                 return;
             }
 
-            messages.Add(
-                new GameFlowValidationMessage(
-                    GameFlowValidationSeverity.Error,
-                    $"{label} is not a saved project asset."));
+            messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"{label} is not a saved project asset."));
         }
 
-        public static float GetProgressWeight(
-            GameFlowStep step)
+        public static float GetProgressWeight(GameFlowStep step)
         {
             if (step == null)
             {
                 return 0f;
             }
 
-            SerializedObject stepObject =
-                new SerializedObject(step);
-            SerializedProperty weight =
-                stepObject.FindProperty("progressWeight");
+            using SerializedObject stepObject = new SerializedObject(step);
+            SerializedProperty weight = stepObject.FindProperty(GameFlowSerializedFields.ProgressWeight);
 
-            return weight == null
-                ? 0f
-                : weight.floatValue;
+            return weight == null ? 0f : weight.floatValue;
         }
 
-        public static string GetFailureSummary(
-            GameFlowStep step)
+        public static string GetFailureSummary(GameFlowStep step)
         {
             if (step == null)
             {
                 return "Missing";
             }
 
-            SerializedObject stepObject =
-                new SerializedObject(step);
-            SerializedProperty mode =
-                stepObject.FindProperty("failureMode");
-            SerializedProperty retries =
-                stepObject.FindProperty("maxRetryCount");
-            SerializedProperty timeout =
-                stepObject.FindProperty("timeoutSeconds");
+            using SerializedObject stepObject = new SerializedObject(step);
+            SerializedProperty mode = stepObject.FindProperty(GameFlowSerializedFields.FailureMode);
+            SerializedProperty retries = stepObject.FindProperty(GameFlowSerializedFields.MaxRetryCount);
+            SerializedProperty timeout = stepObject.FindProperty(GameFlowSerializedFields.TimeoutSeconds);
 
-            if (mode == null ||
-                retries == null ||
-                timeout == null)
+            if (mode == null || retries == null || timeout == null)
             {
                 return step.GetType().Name;
             }
 
-            GameFlowFailureMode failureMode =
-                (GameFlowFailureMode)mode.enumValueIndex;
+            GameFlowFailureMode failureMode = (GameFlowFailureMode)mode.intValue;
 
-            string summary =
-                ObjectNames.NicifyVariableName(
-                    failureMode.ToString());
+            string summary = Enum.IsDefined(typeof(GameFlowFailureMode), failureMode)
+                ? ObjectNames.NicifyVariableName(failureMode.ToString())
+                : "Unknown";
 
-            if (retries.intValue > 0)
+            bool usesRetries = failureMode == GameFlowFailureMode.RetryThenAbort || failureMode == GameFlowFailureMode.RetryThenContinue;
+            if (usesRetries && retries.intValue > 0)
             {
-                summary +=
-                    $" · {retries.intValue} retry";
-                if (retries.intValue > 1)
-                {
-                    summary += "s";
-                }
+                string retryLabel = retries.intValue == 1 ? "retry" : "retries";
+                summary += $" · {retries.intValue} {retryLabel}";
             }
 
-            if (timeout.floatValue > 0f)
+            if (float.IsNaN(timeout.floatValue) || float.IsInfinity(timeout.floatValue) || timeout.floatValue < 0f)
             {
-                summary +=
-                    $" · {timeout.floatValue:0.##}s";
+                summary += " · invalid timeout";
+            }
+            else if (timeout.floatValue > 0f)
+            {
+                summary += $" · {timeout.floatValue:0.##}s";
             }
             else
             {
-                SerializedProperty reason =
-                    stepObject.FindProperty("untimedReason");
-                GameFlowUntimedReason untimedReason = reason == null
-                    ? GameFlowUntimedReason.None
-                    : (GameFlowUntimedReason)reason.enumValueIndex;
-                summary += untimedReason == GameFlowUntimedReason.None
-                    ? " · no timeout"
-                    : " · untimed: " + ObjectNames.NicifyVariableName(
-                        untimedReason.ToString());
+                SerializedProperty reason = stepObject.FindProperty(GameFlowSerializedFields.UntimedReason);
+                GameFlowUntimedReason untimedReason = reason == null ? GameFlowUntimedReason.None : (GameFlowUntimedReason)reason.intValue;
+                if (!Enum.IsDefined(typeof(GameFlowUntimedReason), untimedReason))
+                {
+                    summary += " · invalid untimed reason";
+                }
+                else
+                {
+                    summary += untimedReason == GameFlowUntimedReason.None
+                        ? " · no timeout"
+                        : " · untimed: " + ObjectNames.NicifyVariableName(untimedReason.ToString());
+                }
             }
 
             return summary;
         }
 
-        public static MessageType ToMessageType(
-            GameFlowValidationSeverity severity)
+        public static MessageType ToMessageType(GameFlowValidationSeverity severity)
         {
             switch (severity)
             {

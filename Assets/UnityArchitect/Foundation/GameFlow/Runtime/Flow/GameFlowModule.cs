@@ -8,17 +8,13 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.GameFlow
 {
-    public sealed class GameFlowModule :
-        IModule
+    public sealed class GameFlowModule : IModule
     {
-        private static readonly IReadOnlyList<Type> ModuleDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies = Array.Empty<Type>();
 
-        public IReadOnlyList<Type> Dependencies =>
-            ModuleDependencies;
+        public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -26,14 +22,10 @@ namespace UnityArchitect.GameFlow
             }
 
             services.AddSingleton<GameFlowDiagnostics>();
-            services.AddSingleton<IGameFlowDiagnostics>(
-                provider => provider.GetRequiredService<
-                    GameFlowDiagnostics>());
+            services.AddSingleton<IGameFlowDiagnostics>(provider => provider.GetRequiredService<GameFlowDiagnostics>());
 
             services.AddSingleton<GameFlowProgress>();
-            services.AddSingleton<IGameFlowProgress>(
-                provider => provider.GetRequiredService<
-                    GameFlowProgress>());
+            services.AddSingleton<IGameFlowProgress>(provider => provider.GetRequiredService<GameFlowProgress>());
 
             services.AddSingleton<IGameFlow>(
                 provider => new GameFlow(
@@ -43,34 +35,23 @@ namespace UnityArchitect.GameFlow
                     provider.GetRequiredService<GameFlowDiagnostics>(),
                     provider.GetRequiredService<GameFlowProgress>()));
 
-            services.AddSingletonToCollection<
-                IGameFlowFailureHandler,
-                GameFlowFailureLogger>();
+            services.AddSingletonToCollection<IGameFlowFailureHandler, GameFlowFailureLogger>();
 
-            services.AddSingletonToCollection<
-                IApplicationCompositionValidator,
-                GameFlowCompositionValidator>();
+            services.AddSingletonToCollection<IApplicationCompositionValidator, GameFlowCompositionValidator>();
         }
     }
 
-    internal sealed class GameFlowFailureLogger :
-        IGameFlowFailureHandler
+    internal sealed class GameFlowFailureLogger : IGameFlowFailureHandler
     {
-        public UniTask HandleAsync(
-            GameFlowFailure failure,
-            System.Threading.CancellationToken cancellationToken = default)
+        public UniTask HandleAsync(GameFlowFailure failure, System.Threading.CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            string action = failure.WillRetry
-                ? "retry"
-                : failure.WillContinue
-                    ? "continue"
-                    : "abort";
+            string action = failure.WillRetry ? "retry" : failure.WillContinue ? "continue" : "abort";
 
             Debug.LogWarning(
                 $"Game flow phase '{failure.PhaseName}', step " +
-                $"'{failure.Step.name}' failed on attempt " +
+                $"'{failure.StepName}' failed on attempt " +
                 $"{failure.Attempt}/{failure.MaximumAttempts}; " +
                 $"action: {action}.\n{failure.Exception}");
 
@@ -78,16 +59,13 @@ namespace UnityArchitect.GameFlow
         }
     }
 
-    internal sealed class GameFlowCompositionValidator :
-        IApplicationCompositionValidator
+    internal sealed class GameFlowCompositionValidator : IApplicationCompositionValidator
     {
         private readonly GameFlowPipelineConfig _pipelineConfig;
 
-        public GameFlowCompositionValidator(
-            GameFlowPipelineConfig pipelineConfig)
+        public GameFlowCompositionValidator(GameFlowPipelineConfig pipelineConfig)
         {
-            _pipelineConfig = pipelineConfig
-                ?? throw new ArgumentNullException(nameof(pipelineConfig));
+            _pipelineConfig = pipelineConfig ?? throw new ArgumentNullException(nameof(pipelineConfig));
         }
 
         public void Validate()

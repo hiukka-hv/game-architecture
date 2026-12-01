@@ -14,8 +14,7 @@ namespace UnityArchitect.GameFlow.Tests
     [Timeout(10000)]
     public sealed class GameFlowContractTests
     {
-        private readonly List<UnityEngine.Object> _createdObjects =
-            new List<UnityEngine.Object>();
+        private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
 
         [TearDown]
         public void TearDown()
@@ -24,8 +23,11 @@ namespace UnityArchitect.GameFlow.Tests
                  index >= 0;
                  index--)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _createdObjects[index]);
+                UnityEngine.Object asset = _createdObjects[index];
+                if (asset != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(asset);
+                }
             }
 
             _createdObjects.Clear();
@@ -34,22 +36,17 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task RunAsync_WhenConditionSkipsPhase_SkipsScopeAndStep()
         {
-            RecordingCondition condition =
-                CreateAsset<RecordingCondition>();
-            RecordingScope scope =
-                CreateAsset<RecordingScope>();
-            RecordingStep step =
-                CreateAsset<RecordingStep>();
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            RecordingScope scope = CreateAsset<RecordingScope>();
+            RecordingStep step = CreateAsset<RecordingStep>();
             condition.Result = false;
             condition.name = "SkipStartup";
             scope.name = "StartupScope";
             step.name = "SkippedStep";
 
-            using (IApplication application =
-                   BuildApplication(condition, scope, step))
+            using (IApplication application = BuildApplication(condition, scope, step))
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
 
                 await flow.RunAsync().AsTask();
 
@@ -58,20 +55,12 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(scope.ExecutionCount, Is.Zero);
                 Assert.That(step.ExecutionCount, Is.Zero);
 
-                GameFlowProgressSnapshot progress = application.Services
-                    .GetRequiredService<IGameFlowProgress>()
-                    .GetSnapshot();
+                GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
                 Assert.That(progress.OverallProgress, Is.EqualTo(1f));
-                Assert.That(
-                    progress.Entries[0].State,
-                    Is.EqualTo(GameFlowProgressState.Skipped));
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Skipped));
 
-                GameFlowDiagnosticsSnapshot diagnostics = application.Services
-                    .GetRequiredService<IGameFlowDiagnostics>()
-                    .GetSnapshot();
-                Assert.That(
-                    diagnostics.State,
-                    Is.EqualTo(GameFlowRunState.Succeeded));
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Succeeded));
                 Assert.That(diagnostics.Steps, Is.Empty);
             }
         }
@@ -79,30 +68,22 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task RunAsync_WhenConditionFails_WrapsFailureWithPhaseContext()
         {
-            InvalidOperationException failure =
-                new InvalidOperationException("condition failed");
-            RecordingCondition condition =
-                CreateAsset<RecordingCondition>();
-            RecordingScope scope =
-                CreateAsset<RecordingScope>();
-            RecordingStep step =
-                CreateAsset<RecordingStep>();
+            InvalidOperationException failure = new InvalidOperationException("condition failed");
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            RecordingScope scope = CreateAsset<RecordingScope>();
+            RecordingStep step = CreateAsset<RecordingStep>();
             condition.Failure = failure;
             condition.name = "StartupCondition";
             scope.name = "StartupScope";
             step.name = "BlockedStep";
 
-            using (IApplication application =
-                   BuildApplication(condition, scope, step))
+            using (IApplication application = BuildApplication(condition, scope, step))
             {
                 InvalidOperationException actual = null;
 
                 try
                 {
-                    await application.Services
-                        .GetRequiredService<IGameFlow>()
-                        .RunAsync()
-                        .AsTask();
+                    await application.Services.GetRequiredService<IGameFlow>().RunAsync().AsTask();
                 }
                 catch (InvalidOperationException exception)
                 {
@@ -124,31 +105,90 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
+        [TestCase(true, "destroyed condition")]
+        [TestCase(false, "destroyed scope")]
+        public async Task RunAsync_WhenRequiredPhaseReferenceIsDestroyed_RejectsExecution(bool destroyCondition, string expectedMessage)
+        {
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            RecordingScope scope = CreateAsset<RecordingScope>();
+            RecordingStep step = CreateAsset<RecordingStep>();
+
+            using (IApplication application = BuildApplication(condition, scope, step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                UnityEngine.Object reference = destroyCondition ? (UnityEngine.Object)condition : scope;
+                UnityEngine.Object.DestroyImmediate(reference);
+
+                Assert.That(ReferenceEquals(reference, null), Is.False);
+                Assert.That(reference == null, Is.True);
+
+                InvalidOperationException actual = null;
+
+                try
+                {
+                    await flow.RunAsync().AsTask();
+                }
+                catch (InvalidOperationException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.Message, Does.Contain("Startup").And.Contain(expectedMessage));
+                Assert.That(condition.EvaluationCount, Is.EqualTo(destroyCondition ? 0 : 1));
+                Assert.That(scope.ExecutionCount, Is.Zero);
+                Assert.That(step.ExecutionCount, Is.Zero);
+                Assert.That(flow.IsCompleted, Is.False);
+                Assert.That(application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot().State,
+                    Is.EqualTo(GameFlowRunState.Failed));
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenConditionSkipsPhaseAndScopeIsDestroyed_SkipsExecution()
+        {
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            RecordingScope scope = CreateAsset<RecordingScope>();
+            RecordingStep step = CreateAsset<RecordingStep>();
+            condition.Result = false;
+
+            using (IApplication application = BuildApplication(condition, scope, step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                UnityEngine.Object.DestroyImmediate(scope);
+
+                Assert.That(ReferenceEquals(scope, null), Is.False);
+                Assert.That(scope == null, Is.True);
+                await flow.RunAsync().AsTask();
+
+                Assert.That(flow.IsCompleted, Is.True);
+                Assert.That(condition.EvaluationCount, Is.EqualTo(1));
+                Assert.That(scope.ExecutionCount, Is.Zero);
+                Assert.That(step.ExecutionCount, Is.Zero);
+
+                GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Skipped));
+                Assert.That(application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot().State,
+                    Is.EqualTo(GameFlowRunState.Succeeded));
+            }
+        }
+
         [Test]
         public async Task RunAsync_WhenScopeWrapsPhase_PreservesExecutionOrder()
         {
             List<string> calls = new List<string>();
-            RecordingScope scope =
-                CreateAsset<RecordingScope>();
-            RecordingStep step =
-                CreateAsset<RecordingStep>();
+            RecordingScope scope = CreateAsset<RecordingScope>();
+            RecordingStep step = CreateAsset<RecordingStep>();
             scope.Calls = calls;
             scope.name = "StartupScope";
             step.Calls = calls;
             step.name = "Initialize";
 
-            using (IApplication application =
-                   BuildApplication(null, scope, step))
+            using (IApplication application = BuildApplication(null, scope, step))
             {
-                await application.Services
-                    .GetRequiredService<IGameFlow>()
-                    .RunAsync()
-                    .AsTask();
+                await application.Services.GetRequiredService<IGameFlow>().RunAsync().AsTask();
 
-                Assert.That(
-                    calls,
-                    Is.EqualTo(
-                        new[]
+                Assert.That(calls, Is.EqualTo(new[]
                         {
                             "scope-before",
                             "step",
@@ -164,12 +204,10 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public void ScopeValidate_WhenReferenceIsMissing_ReportsOwnedField()
         {
-            RequiredReferenceScope scope =
-                CreateAsset<RequiredReferenceScope>();
+            RequiredReferenceScope scope = CreateAsset<RequiredReferenceScope>();
             scope.name = "OwnedScope";
 
-            InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(scope.Validate);
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(scope.Validate);
 
             Assert.That(exception.Message, Does.Contain("OwnedScope"));
             Assert.That(exception.Message, Does.Contain("reference"));
@@ -182,15 +220,12 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task RunAsync_WhenCalledAfterCompletion_RejectsSecondRun()
         {
-            RecordingStep step =
-                CreateAsset<RecordingStep>();
+            RecordingStep step = CreateAsset<RecordingStep>();
             step.name = "Once";
 
-            using (IApplication application =
-                   BuildApplication(null, null, step))
+            using (IApplication application = BuildApplication(null, null, step))
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
 
                 await flow.RunAsync().AsTask();
 
@@ -215,16 +250,13 @@ namespace UnityArchitect.GameFlow.Tests
         [Test]
         public async Task Dispose_WhenCalledBeforeRun_PreventsExecutionAndRepeatsSafely()
         {
-            RecordingStep step =
-                CreateAsset<RecordingStep>();
+            RecordingStep step = CreateAsset<RecordingStep>();
             step.name = "NeverRuns";
-            IApplication application =
-                BuildApplication(null, null, step);
+            IApplication application = BuildApplication(null, null, step);
 
             try
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 IDisposable disposable = (IDisposable)flow;
 
                 Assert.DoesNotThrow(disposable.Dispose);
@@ -251,23 +283,87 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
-        private IApplication BuildApplication(
-            GameFlowCondition condition,
-            GameFlowPhaseScope scope,
-            params GameFlowStep[] steps)
+        [TestCase(GameFlowExecutionMode.Sequential)]
+        [TestCase(GameFlowExecutionMode.Parallel)]
+        public async Task RunAsync_WhenStepIsDestroyedBeforeExecution_RejectsWithoutAttempt(GameFlowExecutionMode executionMode)
+        {
+            RecordingStep step = CreateAsset<RecordingStep>();
+            step.name = "DestroyedStep";
+
+            using (IApplication application = BuildApplication(executionMode, null, null, step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                UnityEngine.Object.DestroyImmediate(step);
+                InvalidOperationException actual = null;
+
+                try
+                {
+                    await flow.RunAsync().AsTask();
+                }
+                catch (InvalidOperationException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.Message, Does.Contain("Startup").And.Contain("DestroyedStep"));
+                Assert.That(step.ExecutionCount, Is.Zero);
+                Assert.That(flow.IsCompleted, Is.False);
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                Assert.That(diagnostics.Steps, Is.Empty);
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Failed));
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenConditionDestroysItselfAndFails_PreservesFailure()
+        {
+            InvalidOperationException failure = new InvalidOperationException("condition destroyed");
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            RecordingStep step = CreateAsset<RecordingStep>();
+            condition.name = "OriginalCondition";
+            condition.Failure = failure;
+            condition.BeforeFailure = () => UnityEngine.Object.DestroyImmediate(condition);
+
+            using (IApplication application = BuildApplication(condition, null, step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                InvalidOperationException actual = null;
+
+                try
+                {
+                    await flow.RunAsync().AsTask();
+                }
+                catch (InvalidOperationException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.Message, Does.Contain("OriginalCondition").And.Contain("Startup"));
+                Assert.That(actual.InnerException, Is.SameAs(failure));
+                Assert.That(step.ExecutionCount, Is.Zero);
+                Assert.That(flow.IsCompleted, Is.False);
+            }
+        }
+
+        private IApplication BuildApplication(GameFlowCondition condition, GameFlowPhaseScope scope, params GameFlowStep[] steps)
+        {
+            return BuildApplication(GameFlowExecutionMode.Sequential, condition, scope, steps);
+        }
+
+        private IApplication BuildApplication(GameFlowExecutionMode executionMode, GameFlowCondition condition, GameFlowPhaseScope scope, params GameFlowStep[] steps)
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
-            SetField(
-                phase,
-                "executionMode",
-                GameFlowExecutionMode.Sequential);
+            SetField(phase, "executionMode", executionMode);
             SetField(phase, "condition", condition);
             SetField(phase, "scope", scope);
             SetField(phase, "steps", steps);
 
-            GameFlowPipelineConfig pipeline =
-                CreateAsset<GameFlowPipelineConfig>();
+            GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();
             SetField(pipeline, "phases", new[] { phase });
 
             ApplicationBuilder builder = new ApplicationBuilder();
@@ -284,19 +380,11 @@ namespace UnityArchitect.GameFlow.Tests
             return asset;
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
-            FieldInfo field = target.GetType().GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
-            Assert.That(
-                field,
-                Is.Not.Null,
-                $"Expected serialized field '{fieldName}'.");
+            Assert.That(field, Is.Not.Null, $"Expected serialized field '{fieldName}'.");
             field.SetValue(target, value);
         }
 
@@ -306,17 +394,18 @@ namespace UnityArchitect.GameFlow.Tests
 
             public Exception Failure { get; set; }
 
+            public Action BeforeFailure { get; set; }
+
             public int EvaluationCount { get; private set; }
 
-            public override UniTask<bool> EvaluateAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask<bool> EvaluateAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 EvaluationCount++;
 
                 if (Failure != null)
                 {
+                    BeforeFailure?.Invoke();
                     throw Failure;
                 }
 
@@ -372,9 +461,7 @@ namespace UnityArchitect.GameFlow.Tests
 
             public int ExecutionCount { get; private set; }
 
-            public override UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ExecutionCount++;

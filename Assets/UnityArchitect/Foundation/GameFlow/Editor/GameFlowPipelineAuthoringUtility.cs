@@ -29,12 +29,9 @@ namespace UnityArchitect.GameFlow.Editor
                 ValidateAssetName(assetName);
                 GetFolderPath(folder);
 
-                if (float.IsNaN(progressWeight) ||
-                    float.IsInfinity(progressWeight) ||
-                    progressWeight < 0f)
+                if (float.IsNaN(progressWeight) || float.IsInfinity(progressWeight) || progressWeight < 0f)
                 {
-                    throw new InvalidOperationException(
-                        "Progress weight must be finite and non-negative.");
+                    throw new InvalidOperationException("Progress weight must be finite and non-negative.");
                 }
 
                 error = null;
@@ -49,22 +46,16 @@ namespace UnityArchitect.GameFlow.Editor
 
         public static IReadOnlyList<Type> FindStepTypes()
         {
-            List<Type> types =
-                new List<Type>();
+            List<Type> types = new List<Type>();
 
-            TypeCache.TypeCollection discovered =
-                TypeCache.GetTypesDerivedFrom<GameFlowStep>();
+            TypeCache.TypeCollection discovered = TypeCache.GetTypesDerivedFrom<GameFlowStep>();
 
             for (int index = 0;
                  index < discovered.Count;
                  index++)
             {
                 Type type = discovered[index];
-                if (type == null ||
-                    type.IsAbstract ||
-                    type.IsGenericTypeDefinition ||
-                    !typeof(ScriptableObject)
-                        .IsAssignableFrom(type))
+                if (type == null || type.IsAbstract || type.IsGenericTypeDefinition || !typeof(ScriptableObject).IsAssignableFrom(type))
                 {
                     continue;
                 }
@@ -73,48 +64,31 @@ namespace UnityArchitect.GameFlow.Editor
             }
 
             types.Sort(
-                (left, right) =>
-                    string.Compare(
-                        GetStepTypeDisplayName(left),
-                        GetStepTypeDisplayName(right),
-                        StringComparison.Ordinal));
+                (left, right) => string.Compare(GetStepTypeDisplayName(left), GetStepTypeDisplayName(right), StringComparison.Ordinal));
 
             return types;
         }
 
-        public static string GetStepTypeDisplayName(
-            Type type)
+        public static string GetStepTypeDisplayName(Type type)
         {
             if (type == null)
             {
                 return "Missing Type";
             }
 
-            CreateAssetMenuAttribute menu =
-                (CreateAssetMenuAttribute)
-                Attribute.GetCustomAttribute(
-                    type,
-                    typeof(CreateAssetMenuAttribute));
+            CreateAssetMenuAttribute menu = (CreateAssetMenuAttribute) Attribute.GetCustomAttribute(type, typeof(CreateAssetMenuAttribute));
 
-            if (menu != null &&
-                !string.IsNullOrWhiteSpace(menu.menuName))
+            if (menu != null && !string.IsNullOrWhiteSpace(menu.menuName))
             {
-                const string prefix =
-                    "Unity Architect/Game Flow/Steps/";
+                const string prefix = "Unity Architect/Game Flow/Steps/";
 
-                return menu.menuName.StartsWith(
-                        prefix,
-                        StringComparison.Ordinal)
-                    ? menu.menuName.Substring(prefix.Length)
-                    : menu.menuName;
+                return menu.menuName.StartsWith(prefix, StringComparison.Ordinal) ? menu.menuName.Substring(prefix.Length) : menu.menuName;
             }
 
-            return ObjectNames.NicifyVariableName(
-                type.Name);
+            return ObjectNames.NicifyVariableName(type.Name);
         }
 
-        public static string GetDefaultStepName(
-            Type type)
+        public static string GetDefaultStepName(Type type)
         {
             if (type == null)
             {
@@ -122,25 +96,15 @@ namespace UnityArchitect.GameFlow.Editor
             }
 
             string name = type.Name;
-            const string gameFlowSuffix =
-                "GameFlowStep";
-            const string stepSuffix =
-                "Step";
+            const string gameFlowSuffix = "GameFlowStep";
+            const string stepSuffix = "Step";
 
-            if (name.EndsWith(
-                    gameFlowSuffix,
-                    StringComparison.Ordinal))
+            if (name.EndsWith(gameFlowSuffix, StringComparison.Ordinal))
             {
-                name =
-                    name.Substring(
-                        0,
-                        name.Length -
-                        gameFlowSuffix.Length);
+                name = name.Substring(0, name.Length - gameFlowSuffix.Length);
             }
 
-            if (!name.EndsWith(
-                    stepSuffix,
-                    StringComparison.Ordinal))
+            if (!name.EndsWith(stepSuffix, StringComparison.Ordinal))
             {
                 name += stepSuffix;
             }
@@ -155,107 +119,60 @@ namespace UnityArchitect.GameFlow.Editor
             GameFlowFailurePreset preset,
             float progressWeight)
         {
-            if (!TryValidateStepAssetInput(
-                    stepType,
-                    assetName,
-                    folder,
-                    progressWeight,
-                    out string validationError))
+            if (!TryValidateStepAssetInput(stepType, assetName, folder, progressWeight, out string validationError))
             {
-                throw new InvalidOperationException(
-                    validationError);
+                throw new InvalidOperationException(validationError);
             }
 
-            string folderPath =
-                GetFolderPath(folder);
-            string assetPath =
-                AssetDatabase.GenerateUniqueAssetPath(
-                    $"{folderPath}/{assetName}.asset");
+            string folderPath = GetFolderPath(folder);
+            string assetPath = AssetDatabase.GenerateUniqueAssetPath($"{folderPath}/{assetName}.asset");
 
-            GameFlowStep step =
-                (GameFlowStep)
-                ScriptableObject.CreateInstance(
-                    stepType);
-            step.name =
-                Path.GetFileNameWithoutExtension(
-                    assetPath);
+            GameFlowStep step = (GameFlowStep) ScriptableObject.CreateInstance(stepType);
+            step.name = Path.GetFileNameWithoutExtension(assetPath);
 
-            ApplyPreset(
-                step,
-                preset,
-                progressWeight);
+            ApplyPreset(step, preset, progressWeight);
 
-            AssetDatabase.CreateAsset(
-                step,
-                assetPath);
-            Undo.RegisterCreatedObjectUndo(
-                step,
-                "Create Game Flow Step");
+            AssetDatabase.CreateAsset(step, assetPath);
+            Undo.RegisterCreatedObjectUndo(step, "Create Game Flow Step");
             AssetDatabase.SaveAssets();
 
             return step;
         }
 
-        public static GameFlowStep CloneStepAsset(
-            GameFlowStep source,
-            DefaultAsset fallbackFolder)
+        public static GameFlowStep CloneStepAsset(GameFlowStep source, DefaultAsset fallbackFolder)
         {
             if (source == null)
             {
                 throw new ArgumentNullException(nameof(source));
             }
 
-            string sourcePath =
-                AssetDatabase.GetAssetPath(source);
+            string sourcePath = AssetDatabase.GetAssetPath(source);
             string folderPath =
-                string.IsNullOrEmpty(sourcePath)
-                    ? GetFolderPath(fallbackFolder)
-                    : Path.GetDirectoryName(sourcePath)
-                        ?.Replace('\\', '/');
+                string.IsNullOrEmpty(sourcePath) ? GetFolderPath(fallbackFolder) : Path.GetDirectoryName(sourcePath) ?.Replace('\\', '/');
 
-            if (string.IsNullOrEmpty(folderPath) ||
-                !AssetDatabase.IsValidFolder(folderPath))
+            if (string.IsNullOrEmpty(folderPath) || !AssetDatabase.IsValidFolder(folderPath))
             {
-                folderPath =
-                    GetFolderPath(fallbackFolder);
+                folderPath = GetFolderPath(fallbackFolder);
             }
 
-            string assetPath =
-                AssetDatabase.GenerateUniqueAssetPath(
-                    $"{folderPath}/{source.name}Copy.asset");
+            string assetPath = AssetDatabase.GenerateUniqueAssetPath($"{folderPath}/{source.name}Copy.asset");
 
-            GameFlowStep clone =
-                (GameFlowStep)
-                ScriptableObject.CreateInstance(
-                    source.GetType());
-            EditorUtility.CopySerialized(
-                source,
-                clone);
-            clone.name =
-                Path.GetFileNameWithoutExtension(
-                    assetPath);
+            GameFlowStep clone = (GameFlowStep) ScriptableObject.CreateInstance(source.GetType());
+            EditorUtility.CopySerialized(source, clone);
+            clone.name = Path.GetFileNameWithoutExtension(assetPath);
 
-            AssetDatabase.CreateAsset(
-                clone,
-                assetPath);
-            Undo.RegisterCreatedObjectUndo(
-                clone,
-                "Clone Game Flow Step");
+            AssetDatabase.CreateAsset(clone, assetPath);
+            Undo.RegisterCreatedObjectUndo(clone, "Clone Game Flow Step");
             AssetDatabase.SaveAssets();
 
             return clone;
         }
 
-        public static void InsertStep(
-            SerializedObject pipelineObject,
-            int phaseIndex,
-            int insertIndex,
-            GameFlowStep step)
+        public static void InsertStep(SerializedObject pipelineObject, int phaseIndex, int insertIndex, GameFlowStep step)
         {
             if (pipelineObject == null)
             {
-                throw new ArgumentNullException(
-                    nameof(pipelineObject));
+                throw new ArgumentNullException(nameof(pipelineObject));
             }
 
             if (step == null)
@@ -263,341 +180,197 @@ namespace UnityArchitect.GameFlow.Editor
                 throw new ArgumentNullException(nameof(step));
             }
 
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
-            SerializedProperty phase =
-                GetArrayElement(
-                    phases,
-                    phaseIndex,
-                    "phase");
-            SerializedProperty steps =
-                phase.FindPropertyRelative("steps");
+            SerializedProperty phases = GetPhases(pipelineObject);
+            SerializedProperty phase = GetArrayElement(phases, phaseIndex, "phase");
+            SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
 
-            ValidateParallelPlacement(
-                phase,
-                steps,
-                step,
-                -1);
+            ValidateParallelPlacement(phase, steps, step, -1);
 
-            int clampedIndex =
-                Mathf.Clamp(
-                    insertIndex,
-                    0,
-                    steps.arraySize);
+            int clampedIndex = Mathf.Clamp(insertIndex, 0, steps.arraySize);
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Insert Game Flow Step");
+            Undo.RecordObject(pipelineObject.targetObject, "Insert Game Flow Step");
 
             int lastIndex = steps.arraySize;
             steps.arraySize++;
-            steps.GetArrayElementAtIndex(lastIndex)
-                .objectReferenceValue = step;
+            steps.GetArrayElementAtIndex(lastIndex).objectReferenceValue = step;
             if (clampedIndex != lastIndex)
             {
-                steps.MoveArrayElement(
-                    lastIndex,
-                    clampedIndex);
+                steps.MoveArrayElement(lastIndex, clampedIndex);
             }
 
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void ReplaceStep(
-            SerializedObject pipelineObject,
-            int phaseIndex,
-            int stepIndex,
-            GameFlowStep step)
+        public static void ReplaceStep(SerializedObject pipelineObject, int phaseIndex, int stepIndex, GameFlowStep step)
         {
             if (step == null)
             {
                 throw new ArgumentNullException(nameof(step));
             }
 
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
-            SerializedProperty phase =
-                GetArrayElement(
-                    phases,
-                    phaseIndex,
-                    "phase");
-            SerializedProperty steps =
-                phase.FindPropertyRelative("steps");
-            SerializedProperty current =
-                GetArrayElement(
-                    steps,
-                    stepIndex,
-                    "step");
+            SerializedProperty phases = GetPhases(pipelineObject);
+            SerializedProperty phase = GetArrayElement(phases, phaseIndex, "phase");
+            SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
+            SerializedProperty current = GetArrayElement(steps, stepIndex, "step");
 
-            ValidateParallelPlacement(
-                phase,
-                steps,
-                step,
-                stepIndex);
+            ValidateParallelPlacement(phase, steps, step, stepIndex);
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Replace Game Flow Step");
-            current.objectReferenceValue =
-                step;
+            Undo.RecordObject(pipelineObject.targetObject, "Replace Game Flow Step");
+            current.objectReferenceValue = step;
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void RemoveStep(
-            SerializedObject pipelineObject,
-            int phaseIndex,
-            int stepIndex)
+        public static void RemoveStep(SerializedObject pipelineObject, int phaseIndex, int stepIndex)
         {
-            SerializedProperty steps =
-                GetSteps(
-                    pipelineObject,
-                    phaseIndex);
-            GetArrayElement(
-                steps,
-                stepIndex,
-                "step");
+            SerializedProperty steps = GetSteps(pipelineObject, phaseIndex);
+            GetArrayElement(steps, stepIndex, "step");
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Remove Game Flow Step");
+            Undo.RecordObject(pipelineObject.targetObject, "Remove Game Flow Step");
 
-            steps.DeleteArrayElementAtIndex(
-                stepIndex);
-            if (stepIndex < steps.arraySize &&
-                steps.GetArrayElementAtIndex(stepIndex)
-                    .objectReferenceValue == null)
+            steps.DeleteArrayElementAtIndex(stepIndex);
+            if (stepIndex < steps.arraySize && steps.GetArrayElementAtIndex(stepIndex).objectReferenceValue == null)
             {
-                steps.DeleteArrayElementAtIndex(
-                    stepIndex);
+                steps.DeleteArrayElementAtIndex(stepIndex);
             }
 
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void MoveStep(
-            SerializedObject pipelineObject,
-            int phaseIndex,
-            int fromIndex,
-            int toIndex)
+        public static void MoveStep(SerializedObject pipelineObject, int phaseIndex, int fromIndex, int toIndex)
         {
-            SerializedProperty steps =
-                GetSteps(
-                    pipelineObject,
-                    phaseIndex);
-            GetArrayElement(
-                steps,
-                fromIndex,
-                "step");
-            GetArrayElement(
-                steps,
-                toIndex,
-                "step");
+            SerializedProperty steps = GetSteps(pipelineObject, phaseIndex);
+            GetArrayElement(steps, fromIndex, "step");
+            GetArrayElement(steps, toIndex, "step");
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Move Game Flow Step");
-            steps.MoveArrayElement(
-                fromIndex,
-                toIndex);
+            Undo.RecordObject(pipelineObject.targetObject, "Move Game Flow Step");
+            steps.MoveArrayElement(fromIndex, toIndex);
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void AddPhase(
-            SerializedObject pipelineObject)
+        public static void AddPhase(SerializedObject pipelineObject)
         {
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
+            SerializedProperty phases = GetPhases(pipelineObject);
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Add Game Flow Phase");
+            Undo.RecordObject(pipelineObject.targetObject, "Add Game Flow Phase");
 
             int index = phases.arraySize;
             phases.arraySize++;
 
-            SerializedProperty phase =
-                phases.GetArrayElementAtIndex(index);
-            phase.FindPropertyRelative("name").stringValue =
-                GetUniquePhaseName(
-                    phases,
-                    index);
-            phase.FindPropertyRelative("executionMode")
-                .enumValueIndex =
-                (int)GameFlowExecutionMode.Sequential;
-            phase.FindPropertyRelative("condition")
-                .objectReferenceValue = null;
-            phase.FindPropertyRelative("scope")
-                .objectReferenceValue = null;
-            phase.FindPropertyRelative("steps")
-                .arraySize = 0;
+            SerializedProperty phase = phases.GetArrayElementAtIndex(index);
+            phase.FindPropertyRelative(GameFlowSerializedFields.PhaseName).stringValue = GetUniquePhaseName(phases, index);
+            phase.FindPropertyRelative(GameFlowSerializedFields.ExecutionMode).intValue = (int)GameFlowExecutionMode.Sequential;
+            phase.FindPropertyRelative(GameFlowSerializedFields.Condition).objectReferenceValue = null;
+            phase.FindPropertyRelative(GameFlowSerializedFields.Scope).objectReferenceValue = null;
+            phase.FindPropertyRelative(GameFlowSerializedFields.Steps).arraySize = 0;
             phase.isExpanded = true;
 
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void RemovePhase(
-            SerializedObject pipelineObject,
-            int phaseIndex)
+        public static void RemovePhase(SerializedObject pipelineObject, int phaseIndex)
         {
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
-            GetArrayElement(
-                phases,
-                phaseIndex,
-                "phase");
+            SerializedProperty phases = GetPhases(pipelineObject);
+            GetArrayElement(phases, phaseIndex, "phase");
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Remove Game Flow Phase");
-            phases.DeleteArrayElementAtIndex(
-                phaseIndex);
+            Undo.RecordObject(pipelineObject.targetObject, "Remove Game Flow Phase");
+            phases.DeleteArrayElementAtIndex(phaseIndex);
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static void MovePhase(
-            SerializedObject pipelineObject,
-            int fromIndex,
-            int toIndex)
+        public static void MovePhase(SerializedObject pipelineObject, int fromIndex, int toIndex)
         {
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
-            GetArrayElement(
-                phases,
-                fromIndex,
-                "phase");
-            GetArrayElement(
-                phases,
-                toIndex,
-                "phase");
+            SerializedProperty phases = GetPhases(pipelineObject);
+            GetArrayElement(phases, fromIndex, "phase");
+            GetArrayElement(phases, toIndex, "phase");
 
-            Undo.RecordObject(
-                pipelineObject.targetObject,
-                "Move Game Flow Phase");
-            phases.MoveArrayElement(
-                fromIndex,
-                toIndex);
+            Undo.RecordObject(pipelineObject.targetObject, "Move Game Flow Phase");
+            phases.MoveArrayElement(fromIndex, toIndex);
             pipelineObject.ApplyModifiedProperties();
-            EditorUtility.SetDirty(
-                pipelineObject.targetObject);
+            EditorUtility.SetDirty(pipelineObject.targetObject);
         }
 
-        public static DefaultAsset FindDefaultStepFolder(
-            GameFlowPipelineConfig pipeline)
+        public static DefaultAsset FindDefaultStepFolder(GameFlowPipelineConfig pipeline)
         {
-            string pipelinePath =
-                AssetDatabase.GetAssetPath(pipeline);
+            string pipelinePath = AssetDatabase.GetAssetPath(pipeline);
             if (string.IsNullOrEmpty(pipelinePath))
             {
                 return null;
             }
 
-            string pipelineFolder =
-                Path.GetDirectoryName(pipelinePath)
-                    ?.Replace('\\', '/');
+            string pipelineFolder = Path.GetDirectoryName(pipelinePath) ?.Replace('\\', '/');
 
             if (string.IsNullOrEmpty(pipelineFolder))
             {
                 return null;
             }
 
-            string stepsFolder =
-                pipelineFolder + "/Steps";
-            string selectedFolder =
-                AssetDatabase.IsValidFolder(stepsFolder)
-                    ? stepsFolder
-                    : pipelineFolder;
+            string stepsFolder = pipelineFolder + "/Steps";
+            string selectedFolder = AssetDatabase.IsValidFolder(stepsFolder) ? stepsFolder : pipelineFolder;
 
-            return AssetDatabase.LoadAssetAtPath<
-                DefaultAsset>(selectedFolder);
+            return AssetDatabase.LoadAssetAtPath<DefaultAsset>(selectedFolder);
         }
 
-        private static void ApplyPreset(
-            GameFlowStep step,
-            GameFlowFailurePreset preset,
-            float progressWeight)
+        private static void ApplyPreset(GameFlowStep step, GameFlowFailurePreset preset, float progressWeight)
         {
-            SerializedObject stepObject =
-                new SerializedObject(step);
+            using SerializedObject stepObject = new SerializedObject(step);
 
-            SerializedProperty failureMode =
-                stepObject.FindProperty("failureMode");
-            SerializedProperty maxRetryCount =
-                stepObject.FindProperty("maxRetryCount");
-            SerializedProperty retryDelaySeconds =
-                stepObject.FindProperty("retryDelaySeconds");
-            SerializedProperty weight =
-                stepObject.FindProperty("progressWeight");
+            SerializedProperty failureMode = stepObject.FindProperty(GameFlowSerializedFields.FailureMode);
+            SerializedProperty maxRetryCount = stepObject.FindProperty(GameFlowSerializedFields.MaxRetryCount);
+            SerializedProperty retryDelaySeconds = stepObject.FindProperty(GameFlowSerializedFields.RetryDelaySeconds);
+            SerializedProperty weight = stepObject.FindProperty(GameFlowSerializedFields.ProgressWeight);
 
             switch (preset)
             {
                 case GameFlowFailurePreset.Required:
-                    failureMode.enumValueIndex =
-                        (int)GameFlowFailureMode.Abort;
+                    failureMode.intValue = (int)GameFlowFailureMode.Abort;
                     maxRetryCount.intValue = 0;
                     retryDelaySeconds.floatValue = 0f;
                     break;
 
                 case GameFlowFailurePreset.RequiredWithRetry:
-                    failureMode.enumValueIndex =
-                        (int)GameFlowFailureMode.RetryThenAbort;
+                    failureMode.intValue = (int)GameFlowFailureMode.RetryThenAbort;
                     maxRetryCount.intValue = 2;
                     retryDelaySeconds.floatValue = 1f;
                     break;
 
                 case GameFlowFailurePreset.Optional:
-                    failureMode.enumValueIndex =
-                        (int)GameFlowFailureMode.Continue;
+                    failureMode.intValue = (int)GameFlowFailureMode.Continue;
                     maxRetryCount.intValue = 0;
                     retryDelaySeconds.floatValue = 0f;
                     break;
 
                 case GameFlowFailurePreset.OptionalWithRetry:
-                    failureMode.enumValueIndex =
-                        (int)GameFlowFailureMode.RetryThenContinue;
+                    failureMode.intValue = (int)GameFlowFailureMode.RetryThenContinue;
                     maxRetryCount.intValue = 1;
                     retryDelaySeconds.floatValue = 0.5f;
                     break;
 
                 default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(preset),
-                        preset,
-                        null);
+                    throw new ArgumentOutOfRangeException(nameof(preset), preset, null);
             }
 
-            weight.floatValue =
-                progressWeight;
+            weight.floatValue = progressWeight;
             stepObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static SerializedProperty GetPhases(
-            SerializedObject pipelineObject)
+        private static SerializedProperty GetPhases(SerializedObject pipelineObject)
         {
             if (pipelineObject == null)
             {
-                throw new ArgumentNullException(
-                    nameof(pipelineObject));
+                throw new ArgumentNullException(nameof(pipelineObject));
             }
 
             pipelineObject.Update();
-            SerializedProperty phases =
-                pipelineObject.FindProperty("phases");
+            SerializedProperty phases = pipelineObject.FindProperty(GameFlowSerializedFields.Phases);
             if (phases == null)
             {
-                throw new InvalidOperationException(
-                    "GameFlowPipelineConfig does not expose a serialized phases array.");
+                throw new InvalidOperationException("GameFlowPipelineConfig does not expose a serialized phases array.");
             }
 
             return phases;
@@ -611,11 +384,8 @@ namespace UnityArchitect.GameFlow.Editor
         {
             GameFlowExecutionMode executionMode =
                 (GameFlowExecutionMode)
-                phase.FindPropertyRelative(
-                        "executionMode")
-                    .enumValueIndex;
-            if (executionMode !=
-                GameFlowExecutionMode.Parallel)
+                phase.FindPropertyRelative(GameFlowSerializedFields.ExecutionMode).intValue;
+            if (executionMode != GameFlowExecutionMode.Parallel)
             {
                 return;
             }
@@ -629,8 +399,7 @@ namespace UnityArchitect.GameFlow.Editor
                     continue;
                 }
 
-                if (steps.GetArrayElementAtIndex(index)
-                        .objectReferenceValue == step)
+                if (steps.GetArrayElementAtIndex(index).objectReferenceValue == step)
                 {
                     throw new InvalidOperationException(
                         $"Parallel phase already contains step asset " +
@@ -639,72 +408,46 @@ namespace UnityArchitect.GameFlow.Editor
             }
         }
 
-        private static SerializedProperty GetSteps(
-            SerializedObject pipelineObject,
-            int phaseIndex)
+        private static SerializedProperty GetSteps(SerializedObject pipelineObject, int phaseIndex)
         {
-            SerializedProperty phases =
-                GetPhases(pipelineObject);
-            SerializedProperty phase =
-                GetArrayElement(
-                    phases,
-                    phaseIndex,
-                    "phase");
-            SerializedProperty steps =
-                phase.FindPropertyRelative("steps");
+            SerializedProperty phases = GetPhases(pipelineObject);
+            SerializedProperty phase = GetArrayElement(phases, phaseIndex, "phase");
+            SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
 
             if (steps == null)
             {
-                throw new InvalidOperationException(
-                    $"Phase at index {phaseIndex} has no serialized steps array.");
+                throw new InvalidOperationException($"Phase at index {phaseIndex} has no serialized steps array.");
             }
 
             return steps;
         }
 
-        private static SerializedProperty GetArrayElement(
-            SerializedProperty array,
-            int index,
-            string label)
+        private static SerializedProperty GetArrayElement(SerializedProperty array, int index, string label)
         {
-            if (array == null ||
-                !array.isArray ||
-                index < 0 ||
-                index >= array.arraySize)
+            if (array == null || !array.isArray || index < 0 || index >= array.arraySize)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(index),
-                    $"The selected {label} index is invalid.");
+                throw new ArgumentOutOfRangeException(nameof(index), $"The selected {label} index is invalid.");
             }
 
             return array.GetArrayElementAtIndex(index);
         }
 
-        private static string GetUniquePhaseName(
-            SerializedProperty phases,
-            int newIndex)
+        private static string GetUniquePhaseName(SerializedProperty phases, int newIndex)
         {
             const string baseName = "New Phase";
             string candidate = baseName;
             int suffix = 2;
 
-            while (ContainsPhaseName(
-                       phases,
-                       newIndex,
-                       candidate))
+            while (ContainsPhaseName(phases, newIndex, candidate))
             {
-                candidate =
-                    $"{baseName} {suffix}";
+                candidate = $"{baseName} {suffix}";
                 suffix++;
             }
 
             return candidate;
         }
 
-        private static bool ContainsPhaseName(
-            SerializedProperty phases,
-            int excludedIndex,
-            string candidate)
+        private static bool ContainsPhaseName(SerializedProperty phases, int excludedIndex, string candidate)
         {
             for (int index = 0;
                  index < phases.arraySize;
@@ -715,14 +458,8 @@ namespace UnityArchitect.GameFlow.Editor
                     continue;
                 }
 
-                string name =
-                    phases.GetArrayElementAtIndex(index)
-                        .FindPropertyRelative("name")
-                        .stringValue;
-                if (string.Equals(
-                        name,
-                        candidate,
-                        StringComparison.Ordinal))
+                string name = phases.GetArrayElementAtIndex(index).FindPropertyRelative(GameFlowSerializedFields.PhaseName).stringValue;
+                if (string.Equals(name, candidate, StringComparison.Ordinal))
                 {
                     return true;
                 }
@@ -731,62 +468,41 @@ namespace UnityArchitect.GameFlow.Editor
             return false;
         }
 
-        private static string GetFolderPath(
-            DefaultAsset folder)
+        private static string GetFolderPath(DefaultAsset folder)
         {
-            string path =
-                AssetDatabase.GetAssetPath(folder);
-            if (string.IsNullOrEmpty(path) ||
-                !AssetDatabase.IsValidFolder(path))
+            string path = AssetDatabase.GetAssetPath(folder);
+            if (string.IsNullOrEmpty(path) || !AssetDatabase.IsValidFolder(path))
             {
-                throw new InvalidOperationException(
-                    "Select a valid project folder for step assets.");
+                throw new InvalidOperationException("Select a valid project folder for step assets.");
             }
 
             return path;
         }
 
-        private static void ValidateStepType(
-            Type type)
+        private static void ValidateStepType(Type type)
         {
-            if (type == null ||
-                type.IsAbstract ||
-                type.IsGenericTypeDefinition ||
-                !typeof(GameFlowStep)
-                    .IsAssignableFrom(type))
+            if (type == null || type.IsAbstract || type.IsGenericTypeDefinition || !typeof(GameFlowStep).IsAssignableFrom(type))
             {
-                throw new InvalidOperationException(
-                    "Select a concrete GameFlowStep type.");
+                throw new InvalidOperationException("Select a concrete GameFlowStep type.");
             }
         }
 
-        private static void ValidateAssetName(
-            string assetName)
+        private static void ValidateAssetName(string assetName)
         {
             if (string.IsNullOrWhiteSpace(assetName))
             {
-                throw new InvalidOperationException(
-                    "Step asset name is required.");
+                throw new InvalidOperationException("Step asset name is required.");
             }
 
-            string trimmed =
-                assetName.Trim();
-            if (!string.Equals(
-                    assetName,
-                    trimmed,
-                    StringComparison.Ordinal))
+            string trimmed = assetName.Trim();
+            if (!string.Equals(assetName, trimmed, StringComparison.Ordinal))
             {
-                throw new InvalidOperationException(
-                    "Step asset name cannot contain leading or trailing whitespace.");
+                throw new InvalidOperationException("Step asset name cannot contain leading or trailing whitespace.");
             }
 
-            if (trimmed.IndexOfAny(
-                    Path.GetInvalidFileNameChars()) >= 0 ||
-                trimmed.IndexOf('/') >= 0 ||
-                trimmed.IndexOf('\\') >= 0)
+            if (trimmed.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || trimmed.IndexOf('/') >= 0 || trimmed.IndexOf('\\') >= 0)
             {
-                throw new InvalidOperationException(
-                    "Step asset name contains invalid filename characters.");
+                throw new InvalidOperationException("Step asset name contains invalid filename characters.");
             }
         }
     }

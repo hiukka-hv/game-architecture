@@ -8,6 +8,7 @@ namespace UnityArchitect.GameFlow
     {
         public string PhaseName { get; }
         public GameFlowStep Step { get; }
+        internal string StepName { get; }
         public Exception Exception { get; }
         public int Attempt { get; }
         public int MaximumAttempts { get; }
@@ -22,55 +23,51 @@ namespace UnityArchitect.GameFlow
             int maximumAttempts,
             bool willRetry,
             bool willContinue)
+            : this(phaseName, step, null, exception, attempt, maximumAttempts, willRetry, willContinue)
+        {
+        }
+
+        internal GameFlowFailure(string phaseName, GameFlowStep step, string stepName, Exception exception, int attempt, int maximumAttempts, bool willRetry, bool willContinue)
         {
             if (string.IsNullOrWhiteSpace(phaseName))
             {
-                throw new ArgumentException(
-                    "Phase name cannot be empty.",
-                    nameof(phaseName));
+                throw new ArgumentException("Phase name cannot be empty.", nameof(phaseName));
             }
 
             if (attempt <= 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(attempt),
-                    "Attempt must be positive.");
+                throw new ArgumentOutOfRangeException(nameof(attempt), "Attempt must be positive.");
             }
 
             if (maximumAttempts <= 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(maximumAttempts),
-                    "Maximum attempts must be positive.");
+                throw new ArgumentOutOfRangeException(nameof(maximumAttempts), "Maximum attempts must be positive.");
             }
 
             if (attempt > maximumAttempts)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(attempt),
-                    "Attempt cannot exceed maximum attempts.");
+                throw new ArgumentOutOfRangeException(nameof(attempt), "Attempt cannot exceed maximum attempts.");
             }
 
             if (willRetry && willContinue)
             {
-                throw new ArgumentException(
-                    "A failure cannot retry and continue at the same time.",
-                    nameof(willContinue));
+                throw new ArgumentException("A failure cannot retry and continue at the same time.", nameof(willContinue));
             }
 
             if (willRetry && attempt == maximumAttempts)
             {
-                throw new ArgumentException(
-                    "The final attempt cannot be retried.",
-                    nameof(willRetry));
+                throw new ArgumentException("The final attempt cannot be retried.", nameof(willRetry));
             }
 
             PhaseName = phaseName;
-            Step = step != null
-                ? step
-                : throw new ArgumentNullException(nameof(step));
-            Exception = exception
-                ?? throw new ArgumentNullException(nameof(exception));
+            if (ReferenceEquals(step, null) || (stepName == null && step == null))
+            {
+                throw new ArgumentNullException(nameof(step));
+            }
+
+            Step = step;
+            StepName = stepName ?? step.name;
+            Exception = exception ?? throw new ArgumentNullException(nameof(exception));
             Attempt = attempt;
             MaximumAttempts = maximumAttempts;
             WillRetry = willRetry;
@@ -80,9 +77,7 @@ namespace UnityArchitect.GameFlow
 
     public interface IGameFlowFailureHandler
     {
-        UniTask HandleAsync(
-            GameFlowFailure failure,
-            CancellationToken cancellationToken = default);
+        UniTask HandleAsync(GameFlowFailure failure, CancellationToken cancellationToken = default);
     }
 
     public sealed class GameFlowStepException : Exception
@@ -94,42 +89,30 @@ namespace UnityArchitect.GameFlow
             string phaseName,
             string stepName,
             Exception innerException)
-            : base(
-                BuildMessage(phaseName, stepName),
-                RequireInnerException(innerException))
+            : base(BuildMessage(phaseName, stepName), RequireInnerException(innerException))
         {
             PhaseName = phaseName;
             StepName = stepName;
         }
 
-        private static string BuildMessage(
-            string phaseName,
-            string stepName)
+        private static string BuildMessage(string phaseName, string stepName)
         {
             if (string.IsNullOrWhiteSpace(phaseName))
             {
-                throw new ArgumentException(
-                    "Phase name cannot be empty.",
-                    nameof(phaseName));
+                throw new ArgumentException("Phase name cannot be empty.", nameof(phaseName));
             }
 
             if (string.IsNullOrWhiteSpace(stepName))
             {
-                throw new ArgumentException(
-                    "Step name cannot be empty.",
-                    nameof(stepName));
+                throw new ArgumentException("Step name cannot be empty.", nameof(stepName));
             }
 
-            return $"Game flow step '{stepName}' failed in phase " +
-                   $"'{phaseName}'.";
+            return $"Game flow step '{stepName}' failed in phase " + $"'{phaseName}'.";
         }
 
-        private static Exception RequireInnerException(
-            Exception innerException)
+        private static Exception RequireInnerException(Exception innerException)
         {
-            return innerException
-                ?? throw new ArgumentNullException(
-                    nameof(innerException));
+            return innerException ?? throw new ArgumentNullException(nameof(innerException));
         }
     }
 
@@ -154,11 +137,7 @@ namespace UnityArchitect.GameFlow
             string stepName,
             float timeoutSeconds,
             Exception innerException)
-            : this(
-                stepName,
-                timeoutSeconds,
-                innerException,
-                false)
+            : this(stepName, timeoutSeconds, innerException, false)
         {
         }
 
@@ -167,51 +146,33 @@ namespace UnityArchitect.GameFlow
             float timeoutSeconds,
             Exception innerException,
             bool attemptAbandoned)
-            : base(
-                BuildMessage(stepName, timeoutSeconds, attemptAbandoned),
-                RequireInnerException(innerException))
+            : base(BuildMessage(stepName, timeoutSeconds, attemptAbandoned), RequireInnerException(innerException))
         {
             StepName = stepName;
             TimeoutSeconds = timeoutSeconds;
             AttemptAbandoned = attemptAbandoned;
         }
 
-        private static string BuildMessage(
-            string stepName,
-            float timeoutSeconds,
-            bool attemptAbandoned)
+        private static string BuildMessage(string stepName, float timeoutSeconds, bool attemptAbandoned)
         {
             if (string.IsNullOrWhiteSpace(stepName))
             {
-                throw new ArgumentException(
-                    "Step name cannot be empty.",
-                    nameof(stepName));
+                throw new ArgumentException("Step name cannot be empty.", nameof(stepName));
             }
 
-            if (float.IsNaN(timeoutSeconds) ||
-                float.IsInfinity(timeoutSeconds) ||
-                timeoutSeconds <= 0f)
+            if (float.IsNaN(timeoutSeconds) || float.IsInfinity(timeoutSeconds) || timeoutSeconds <= 0f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(timeoutSeconds),
-                    "Timeout must be finite and positive.");
+                throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), "Timeout must be finite and positive.");
             }
 
-            string message = $"Game flow step '{stepName}' exceeded its " +
-                             $"{timeoutSeconds:0.###}-second timeout.";
+            string message = $"Game flow step '{stepName}' exceeded its " + $"{timeoutSeconds:0.###}-second timeout.";
 
-            return attemptAbandoned
-                ? message + " It did not stop after cancellation and was " +
-                  "abandoned without retry."
-                : message;
+            return attemptAbandoned ? message + " It did not stop after cancellation and was " + "abandoned without retry." : message;
         }
 
-        private static Exception RequireInnerException(
-            Exception innerException)
+        private static Exception RequireInnerException(Exception innerException)
         {
-            return innerException
-                ?? throw new ArgumentNullException(
-                    nameof(innerException));
+            return innerException ?? throw new ArgumentNullException(nameof(innerException));
         }
     }
 
@@ -219,7 +180,6 @@ namespace UnityArchitect.GameFlow
     {
         bool IsCompleted { get; }
 
-        UniTask RunAsync(
-            CancellationToken cancellationToken = default);
+        UniTask RunAsync(CancellationToken cancellationToken = default);
     }
 }

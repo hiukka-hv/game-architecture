@@ -17,22 +17,17 @@ namespace UnityArchitect.GameFlow.Editor
         }
 
         private const int StepPickerControlId = 184739;
-        private static readonly GUIContent StepMenuContent =
-            new GUIContent(
-                "\u22ee",
-                "Open actions for this pipeline step.");
+        private static readonly GUIContent StepMenuContent = new GUIContent("\u22ee", "Open actions for this pipeline step.");
 
         private readonly SerializedObject _pipelineObject;
         private readonly SerializedProperty _phases;
         private readonly IReadOnlyList<Type> _stepTypes;
         private readonly string[] _stepTypeNames;
         private readonly Dictionary<int, ReorderableList>
-            _stepLists =
-                new Dictionary<int, ReorderableList>();
+            _stepLists = new Dictionary<int, ReorderableList>();
         private readonly GUIContent _stepPrimaryContent = new GUIContent();
         private readonly GUIContent _stepSecondaryContent = new GUIContent();
-        private readonly GUIContent _validationHeaderContent =
-            new GUIContent();
+        private readonly GUIContent _validationHeaderContent = new GUIContent();
         private string[] _phaseNames = Array.Empty<string>();
         private string _selectedStepAssetPath = string.Empty;
         private string _selectedStepFailureSummary = string.Empty;
@@ -41,8 +36,7 @@ namespace UnityArchitect.GameFlow.Editor
         private GameFlowStep _existingStep;
         private UnityEditor.Editor _selectedStepEditor;
         private GameFlowStep _selectedStepEditorTarget;
-        private GameFlowFailurePreset _failurePreset =
-            GameFlowFailurePreset.Required;
+        private GameFlowFailurePreset _failurePreset = GameFlowFailurePreset.Required;
 
         private int _selectedPhaseIndex;
         private int _insertIndex;
@@ -61,39 +55,25 @@ namespace UnityArchitect.GameFlow.Editor
         private bool _showCreate;
         private bool _showExisting;
 
-        public GameFlowPipelineAuthoringView(
-            SerializedObject pipelineObject)
+        public GameFlowPipelineAuthoringView(SerializedObject pipelineObject)
         {
-            _pipelineObject = pipelineObject
-                ?? throw new ArgumentNullException(
-                    nameof(pipelineObject));
+            _pipelineObject = pipelineObject ?? throw new ArgumentNullException(nameof(pipelineObject));
             _phases =
-                pipelineObject.FindProperty("phases")
-                ?? throw new InvalidOperationException(
-                    "GameFlowPipelineConfig does not expose a phases array.");
+                pipelineObject.FindProperty(GameFlowSerializedFields.Phases)
+                ?? throw new InvalidOperationException("GameFlowPipelineConfig does not expose a phases array.");
 
-            _stepTypes =
-                GameFlowPipelineAuthoringUtility
-                    .FindStepTypes();
-            _stepTypeNames =
-                new string[_stepTypes.Count];
+            _stepTypes = GameFlowPipelineAuthoringUtility.FindStepTypes();
+            _stepTypeNames = new string[_stepTypes.Count];
 
             for (int index = 0;
                  index < _stepTypes.Count;
                  index++)
             {
-                _stepTypeNames[index] =
-                    GameFlowPipelineAuthoringUtility
-                        .GetStepTypeDisplayName(
-                            _stepTypes[index]);
+                _stepTypeNames[index] = GameFlowPipelineAuthoringUtility.GetStepTypeDisplayName(_stepTypes[index]);
             }
 
-            GameFlowPipelineConfig pipeline =
-                pipelineObject.targetObject
-                    as GameFlowPipelineConfig;
-            _stepFolder =
-                GameFlowPipelineAuthoringUtility
-                    .FindDefaultStepFolder(pipeline);
+            GameFlowPipelineConfig pipeline = pipelineObject.targetObject as GameFlowPipelineConfig;
+            _stepFolder = GameFlowPipelineAuthoringUtility.FindDefaultStepFolder(pipeline);
             UpdateDefaultStepName();
             RebuildValidationReport();
             Undo.undoRedoPerformed += ScheduleValidationRefresh;
@@ -101,8 +81,7 @@ namespace UnityArchitect.GameFlow.Editor
             EditorApplication.projectChanged += ScheduleValidationRefresh;
         }
 
-        public void Draw(
-            GameFlowPipelineConfig pipeline)
+        public void Draw(GameFlowPipelineConfig pipeline)
         {
             if (pipeline == null)
             {
@@ -117,8 +96,7 @@ namespace UnityArchitect.GameFlow.Editor
                 "can be reviewed before startup composition changes.",
                 MessageType.Info);
 
-            GameFlowPipelineValidationReport report =
-                _validationReport;
+            GameFlowPipelineValidationReport report = _validationReport;
             EditorGUI.BeginChangeCheck();
             DrawValidation(report);
             DrawTimeline(report);
@@ -139,14 +117,9 @@ namespace UnityArchitect.GameFlow.Editor
             DestroySelectedStepEditor();
         }
 
-        private void DrawValidation(
-            GameFlowPipelineValidationReport report)
+        private void DrawValidation(GameFlowPipelineValidationReport report)
         {
-            _showValidation =
-                EditorGUILayout.Foldout(
-                    _showValidation,
-                    _validationHeaderContent,
-                    true);
+            _showValidation = EditorGUILayout.Foldout(_showValidation, _validationHeaderContent, true);
 
             if (!_showValidation)
             {
@@ -159,20 +132,15 @@ namespace UnityArchitect.GameFlow.Editor
                  index < report.Messages.Count;
                  index++)
             {
-                GameFlowValidationMessage message =
-                    report.Messages[index];
-                EditorGUILayout.HelpBox(
-                    message.Message,
-                    GameFlowPipelineValidationUtility
-                        .ToMessageType(message.Severity));
+                GameFlowValidationMessage message = report.Messages[index];
+                EditorGUILayout.HelpBox(message.Message, GameFlowPipelineValidationUtility.ToMessageType(message.Severity));
             }
 
             EditorGUI.indentLevel--;
             EditorGUILayout.Space(4f);
         }
 
-        private void DrawTimeline(
-            GameFlowPipelineValidationReport report)
+        private void DrawTimeline(GameFlowPipelineValidationReport report)
         {
             EditorUiLayout.DrawSectionHeader("Startup Timeline");
 
@@ -191,42 +159,27 @@ namespace UnityArchitect.GameFlow.Editor
                 DrawPhase(phaseIndex);
             }
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication
-                           .isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (EditorUiLayout.PrimaryButton("Add Phase"))
                 {
-                    RunMutation(
-                        () =>
-                            GameFlowPipelineAuthoringUtility
-                                .AddPhase(_pipelineObject));
+                    RunMutation(() => GameFlowPipelineAuthoringUtility.AddPhase(_pipelineObject));
                 }
             }
 
             EditorGUILayout.Space(8f);
         }
 
-        private void DrawPhase(
-            int phaseIndex)
+        private void DrawPhase(int phaseIndex)
         {
-            SerializedProperty phase =
-                _phases.GetArrayElementAtIndex(
-                    phaseIndex);
-            SerializedProperty name =
-                phase.FindPropertyRelative("name");
-            SerializedProperty executionMode =
-                phase.FindPropertyRelative(
-                    "executionMode");
-            SerializedProperty condition =
-                phase.FindPropertyRelative("condition");
-            SerializedProperty scope =
-                phase.FindPropertyRelative("scope");
-            SerializedProperty steps =
-                phase.FindPropertyRelative("steps");
+            SerializedProperty phase = _phases.GetArrayElementAtIndex(phaseIndex);
+            SerializedProperty name = phase.FindPropertyRelative(GameFlowSerializedFields.PhaseName);
+            SerializedProperty executionMode = phase.FindPropertyRelative(GameFlowSerializedFields.ExecutionMode);
+            SerializedProperty condition = phase.FindPropertyRelative(GameFlowSerializedFields.Condition);
+            SerializedProperty scope = phase.FindPropertyRelative(GameFlowSerializedFields.Scope);
+            SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
 
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -240,9 +193,7 @@ namespace UnityArchitect.GameFlow.Editor
                                 : name.stringValue),
                             true);
 
-                    DrawPhaseButtons(
-                        phaseIndex,
-                        steps.arraySize);
+                    DrawPhaseButtons(phaseIndex, steps.arraySize);
                 }
 
                 if (!phase.isExpanded)
@@ -251,243 +202,124 @@ namespace UnityArchitect.GameFlow.Editor
                 }
 
                 EditorGUI.indentLevel++;
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication
-                               .isPlayingOrWillChangePlaymode))
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    EditorGUILayout.PropertyField(
-                        name,
-                        new GUIContent("Name"));
-                    EditorGUILayout.PropertyField(
-                        executionMode,
-                        new GUIContent("Execution"));
-                    EditorGUILayout.PropertyField(
-                        condition);
-                    EditorGUILayout.PropertyField(
-                        scope);
+                    EditorGUILayout.PropertyField(name, new GUIContent("Name"));
+                    EditorGUILayout.PropertyField(executionMode, new GUIContent("Execution"));
+                    EditorGUILayout.PropertyField(condition);
+                    EditorGUILayout.PropertyField(scope);
                 }
 
                 EditorGUILayout.Space(3f);
-                EditorUiLayout.DrawSectionHeader(
-                    $"Steps · {steps.arraySize}");
+                EditorUiLayout.DrawSectionHeader($"Steps · {steps.arraySize}");
 
-                DrawStepList(
-                    phaseIndex,
-                    steps);
+                DrawStepList(phaseIndex, steps);
 
                 if (steps.arraySize == 0)
                 {
-                    EditorGUILayout.HelpBox(
-                        "This phase requires at least one step.",
-                        MessageType.Warning);
+                    EditorGUILayout.HelpBox("This phase requires at least one step.", MessageType.Warning);
                 }
 
                 EditorGUI.indentLevel--;
             }
         }
 
-        private void DrawPhaseButtons(
-            int phaseIndex,
-            int stepCount)
+        private void DrawPhaseButtons(int phaseIndex, int stepCount)
         {
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication
-                           .isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
-                if (EditorUiLayout.CompactButton(
-                        "+",
-                        28f,
-                        "Add a step to this phase."))
+                if (EditorUiLayout.CompactButton("+", 28f, "Add a step to this phase."))
                 {
-                    StartInsertPicker(
-                        phaseIndex,
-                        stepCount);
+                    StartInsertPicker(phaseIndex, stepCount);
                 }
 
-                using (new EditorGUI.DisabledScope(
-                           phaseIndex <= 0))
+                using (new EditorGUI.DisabledScope(phaseIndex <= 0))
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "↑",
-                            28f,
-                            "Move this phase up."))
+                    if (EditorUiLayout.CompactButton("↑", 28f, "Move this phase up."))
                     {
-                        RunMutation(
-                            () =>
-                                GameFlowPipelineAuthoringUtility
-                                    .MovePhase(
-                                        _pipelineObject,
-                                        phaseIndex,
-                                        phaseIndex - 1));
+                        RunMutation(() => GameFlowPipelineAuthoringUtility.MovePhase(_pipelineObject, phaseIndex, phaseIndex - 1));
                     }
                 }
 
-                using (new EditorGUI.DisabledScope(
-                           phaseIndex >=
-                           _phases.arraySize - 1))
+                using (new EditorGUI.DisabledScope(phaseIndex >= _phases.arraySize - 1))
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "↓",
-                            28f,
-                            "Move this phase down."))
+                    if (EditorUiLayout.CompactButton("↓", 28f, "Move this phase down."))
                     {
-                        RunMutation(
-                            () =>
-                                GameFlowPipelineAuthoringUtility
-                                    .MovePhase(
-                                        _pipelineObject,
-                                        phaseIndex,
-                                        phaseIndex + 1));
+                        RunMutation(() => GameFlowPipelineAuthoringUtility.MovePhase(_pipelineObject, phaseIndex, phaseIndex + 1));
                     }
                 }
 
-                if (EditorUiLayout.CompactButton(
-                        "×",
-                        28f,
-                        "Remove this phase."))
+                if (EditorUiLayout.CompactButton("×", 28f, "Remove this phase."))
                 {
-                    RunMutation(
-                        () =>
-                            GameFlowPipelineAuthoringUtility
-                                .RemovePhase(
-                                    _pipelineObject,
-                                    phaseIndex));
+                    RunMutation(() => GameFlowPipelineAuthoringUtility.RemovePhase(_pipelineObject, phaseIndex));
                 }
             }
         }
 
-        private void DrawStepList(
-            int phaseIndex,
-            SerializedProperty steps)
+        private void DrawStepList(int phaseIndex, SerializedProperty steps)
         {
-            if (!_stepLists.TryGetValue(
-                    phaseIndex,
-                    out ReorderableList list) ||
-                list.serializedProperty.propertyPath !=
-                steps.propertyPath)
+            if (!_stepLists.TryGetValue(phaseIndex, out ReorderableList list) || list.serializedProperty.propertyPath != steps.propertyPath)
             {
-                list =
-                    CreateStepList(
-                        phaseIndex,
-                        steps);
-                _stepLists[phaseIndex] =
-                    list;
+                list = CreateStepList(phaseIndex, steps);
+                _stepLists[phaseIndex] = list;
             }
 
-            list.draggable =
-                !EditorApplication
-                    .isPlayingOrWillChangePlaymode;
+            list.draggable = !EditorApplication.isPlayingOrWillChangePlaymode;
             list.DoLayoutList();
 
-            Rect listRect =
-                GUILayoutUtility.GetLastRect();
-            HandleStepDrop(
-                listRect,
-                phaseIndex,
-                steps.arraySize,
-                true);
+            Rect listRect = GUILayoutUtility.GetLastRect();
+            HandleStepDrop(listRect, phaseIndex, steps.arraySize, true);
 
-            Rect dropRect =
-                GUILayoutUtility.GetRect(
-                    0f,
-                    26f,
-                    GUILayout.ExpandWidth(true));
-            GUI.Box(
-                dropRect,
-                GUIContent.none,
-                EditorStyles.helpBox);
-            GUI.Label(
-                dropRect,
-                "Drop GameFlowStep Asset Here",
-                EditorStyles.centeredGreyMiniLabel);
-            HandleStepDrop(
-                dropRect,
-                phaseIndex,
-                steps.arraySize,
-                true);
+            Rect dropRect = GUILayoutUtility.GetRect(0f, 26f, GUILayout.ExpandWidth(true));
+            GUI.Box(dropRect, GUIContent.none, EditorStyles.helpBox);
+            GUI.Label(dropRect, "Drop GameFlowStep Asset Here", EditorStyles.centeredGreyMiniLabel);
+            HandleStepDrop(dropRect, phaseIndex, steps.arraySize, true);
         }
 
-        private ReorderableList CreateStepList(
-            int phaseIndex,
-            SerializedProperty steps)
+        private ReorderableList CreateStepList(int phaseIndex, SerializedProperty steps)
         {
-            ReorderableList list =
-                new ReorderableList(
-                    _pipelineObject,
-                    steps,
-                    true,
-                    false,
-                    false,
-                    false)
+            ReorderableList list = new ReorderableList(_pipelineObject, steps, true, false, false, false)
                 {
                     elementHeight =
                         EditorUiList.GetRowHeight(true) + 2f,
                     footerHeight = 0f
                 };
 
-            list.drawElementCallback =
-                (rect, stepIndex, active, focused) =>
-                    DrawCompactStepRow(
-                        rect,
-                        phaseIndex,
-                        stepIndex,
-                        steps);
+            list.drawElementCallback = (rect, stepIndex, active, focused) => DrawCompactStepRow(rect, phaseIndex, stepIndex, steps);
 
-            list.onSelectCallback =
-                selected =>
+            list.onSelectCallback = selected =>
                 {
-                    _selectedTimelinePhaseIndex =
-                        phaseIndex;
-                    _selectedTimelineStepIndex =
-                        selected.index;
+                    _selectedTimelinePhaseIndex = phaseIndex;
+                    _selectedTimelineStepIndex = selected.index;
                     SyncSelectedStepEditor();
                 };
 
-            list.onReorderCallback =
-                reordered =>
+            list.onReorderCallback = reordered =>
                 {
-                    _selectedTimelinePhaseIndex =
-                        phaseIndex;
-                    _selectedTimelineStepIndex =
-                        reordered.index;
-                    _pipelineObject
-                        .ApplyModifiedProperties();
-                    EditorUtility.SetDirty(
-                        _pipelineObject.targetObject);
+                    _selectedTimelinePhaseIndex = phaseIndex;
+                    _selectedTimelineStepIndex = reordered.index;
+                    _pipelineObject.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(_pipelineObject.targetObject);
                     SyncSelectedStepEditor();
                 };
 
-            if (_selectedTimelinePhaseIndex ==
-                phaseIndex)
+            if (_selectedTimelinePhaseIndex == phaseIndex)
             {
-                list.index =
-                    Mathf.Clamp(
-                        _selectedTimelineStepIndex,
-                        -1,
-                        steps.arraySize - 1);
+                list.index = Mathf.Clamp(_selectedTimelineStepIndex, -1, steps.arraySize - 1);
             }
 
             return list;
         }
 
-        private void DrawCompactStepRow(
-            Rect rect,
-            int phaseIndex,
-            int stepIndex,
-            SerializedProperty steps)
+        private void DrawCompactStepRow(Rect rect, int phaseIndex, int stepIndex, SerializedProperty steps)
         {
-            if (stepIndex < 0 ||
-                stepIndex >= steps.arraySize)
+            if (stepIndex < 0 || stepIndex >= steps.arraySize)
             {
                 return;
             }
 
-            SerializedProperty stepProperty =
-                steps.GetArrayElementAtIndex(
-                    stepIndex);
-            GameFlowStep step =
-                stepProperty.objectReferenceValue
-                    as GameFlowStep;
+            SerializedProperty stepProperty = steps.GetArrayElementAtIndex(stepIndex);
+            GameFlowStep step = stepProperty.objectReferenceValue as GameFlowStep;
 
             rect.y += 3f;
             rect.height = EditorUiList.GetRowHeight(true);
@@ -501,184 +333,91 @@ namespace UnityArchitect.GameFlow.Editor
                     (rect.height - EditorGUIUtility.singleLineHeight) * 0.5f,
                     menuWidth,
                     EditorGUIUtility.singleLineHeight);
-            Rect contentRect = new Rect(
-                rect.x,
-                rect.y,
-                Mathf.Max(0f, menuRect.x - rect.x - spacing),
-                rect.height);
+            Rect contentRect = new Rect(rect.x, rect.y, Mathf.Max(0f, menuRect.x - rect.x - spacing), rect.height);
             GameFlowStepValidationSnapshot snapshot = null;
-            bool hasSnapshot =
-                _validationReport.TryGetStepSnapshot(step, out snapshot);
-            bool hasError = step == null ||
-                            !hasSnapshot ||
-                            !snapshot.IsSavedAsset;
+            bool hasSnapshot = _validationReport.TryGetStepSnapshot(step, out snapshot);
+            bool hasError = step == null || !hasSnapshot || !snapshot.IsSavedAsset;
             bool hasWarning = !hasError && snapshot.UsageCount > 1;
             float badgeWidth = hasError || hasWarning ? 18f : 0f;
             EditorUiList.RowLayout rowLayout =
-                EditorUiList.CalculateRowLayout(
-                    contentRect,
-                    EditorGUIUtility.singleLineHeight,
-                    true,
-                    badgeWidth);
+                EditorUiList.CalculateRowLayout(contentRect, EditorGUIUtility.singleLineHeight, true, badgeWidth);
 
             if (step == null)
             {
-                EditorUiProperty.UpdateContent(
-                    _stepPrimaryContent,
-                    "Missing Step",
-                    "The pipeline contains a missing step reference.");
-                EditorUiProperty.UpdateContent(
-                    _stepSecondaryContent,
-                    "Reference required");
+                EditorUiProperty.UpdateContent(_stepPrimaryContent, "Missing Step", "The pipeline contains a missing step reference.");
+                EditorUiProperty.UpdateContent(_stepSecondaryContent, "Reference required");
             }
             else
             {
-                EditorUiProperty.UpdateContent(
-                    _stepPrimaryContent,
-                    step.name,
-                    step.GetType().FullName);
-                EditorUiProperty.UpdateContent(
-                    _stepSecondaryContent,
-                    hasSnapshot
-                        ? snapshot.SummaryLabel
-                        : "Validation pending");
+                EditorUiProperty.UpdateContent(_stepPrimaryContent, step.name, step.GetType().FullName);
+                EditorUiProperty.UpdateContent(_stepSecondaryContent, hasSnapshot ? snapshot.SummaryLabel : "Validation pending");
             }
 
-            GUI.Label(
-                rowLayout.Primary,
-                _stepPrimaryContent,
-                EditorUiStyles.ListPrimary);
-            GUI.Label(
-                rowLayout.Secondary,
-                _stepSecondaryContent,
-                EditorUiStyles.ListSecondary);
+            GUI.Label(rowLayout.Primary, _stepPrimaryContent, EditorUiStyles.ListPrimary);
+            GUI.Label(rowLayout.Secondary, _stepSecondaryContent, EditorUiStyles.ListSecondary);
 
             if (hasError)
             {
                 DrawStatusIcon(
                     rowLayout.Badge,
                     "console.erroricon.sml",
-                    step == null
-                        ? "Missing step reference."
-                        : "Step is not a saved project asset.");
+                    step == null ? "Missing step reference." : "Step is not a saved project asset.");
             }
             else if (hasWarning)
             {
-                DrawStatusIcon(
-                    rowLayout.Badge,
-                    "console.warnicon.sml",
-                    snapshot.UsageTooltip);
+                DrawStatusIcon(rowLayout.Badge, "console.warnicon.sml", snapshot.UsageTooltip);
             }
 
-            if (GUI.Button(
-                    menuRect,
-                    StepMenuContent,
-                    EditorStyles.miniButton))
+            if (GUI.Button(menuRect, StepMenuContent, EditorStyles.miniButton))
             {
-                ShowStepMenu(
-                    phaseIndex,
-                    stepIndex,
-                    step);
+                ShowStepMenu(phaseIndex, stepIndex, step);
             }
         }
 
-        private void ShowStepMenu(
-            int phaseIndex,
-            int stepIndex,
-            GameFlowStep step)
+        private void ShowStepMenu(int phaseIndex, int stepIndex, GameFlowStep step)
         {
-            GenericMenu menu =
-                new GenericMenu();
+            GenericMenu menu = new GenericMenu();
 
             if (step == null)
             {
-                menu.AddDisabledItem(
-                    new GUIContent("Edit Details"));
-                menu.AddDisabledItem(
-                    new GUIContent("Ping Asset"));
-                menu.AddDisabledItem(
-                    new GUIContent("Clone"));
+                menu.AddDisabledItem(new GUIContent("Edit Details"));
+                menu.AddDisabledItem(new GUIContent("Ping Asset"));
+                menu.AddDisabledItem(new GUIContent("Clone"));
             }
             else
             {
-                menu.AddItem(
-                    new GUIContent("Edit Details"),
-                    false,
-                    () =>
-                        SelectTimelineStep(
-                            phaseIndex,
-                            stepIndex));
-                menu.AddItem(
-                    new GUIContent("Ping Asset"),
-                    false,
-                    () =>
-                        EditorGUIUtility.PingObject(
-                            step));
+                menu.AddItem(new GUIContent("Edit Details"), false, () => SelectTimelineStep(phaseIndex, stepIndex));
+                menu.AddItem(new GUIContent("Ping Asset"), false, () => EditorGUIUtility.PingObject(step));
 
-                if (EditorApplication
-                    .isPlayingOrWillChangePlaymode)
+                if (EditorApplication.isPlayingOrWillChangePlaymode)
                 {
-                    menu.AddDisabledItem(
-                        new GUIContent("Clone"));
+                    menu.AddDisabledItem(new GUIContent("Clone"));
                 }
                 else
                 {
-                    menu.AddItem(
-                        new GUIContent("Clone"),
-                        false,
-                        () =>
-                            RunMutation(
-                                () =>
+                    menu.AddItem(new GUIContent("Clone"), false, () => RunMutation(() =>
                                 {
-                                    GameFlowStep clone =
-                                        GameFlowPipelineAuthoringUtility
-                                            .CloneStepAsset(
-                                                step,
-                                                _stepFolder);
-                                    GameFlowPipelineAuthoringUtility
-                                        .InsertStep(
-                                            _pipelineObject,
-                                            phaseIndex,
-                                            stepIndex + 1,
-                                            clone);
-                                    SelectTimelineStep(
-                                        phaseIndex,
-                                        stepIndex + 1);
+                                    GameFlowStep clone = GameFlowPipelineAuthoringUtility.CloneStepAsset(step, _stepFolder);
+                                    GameFlowPipelineAuthoringUtility.InsertStep(_pipelineObject, phaseIndex, stepIndex + 1, clone);
+                                    SelectTimelineStep(phaseIndex, stepIndex + 1);
                                 }));
                 }
             }
 
             menu.AddSeparator(string.Empty);
 
-            if (EditorApplication
-                .isPlayingOrWillChangePlaymode)
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                menu.AddDisabledItem(
-                    new GUIContent("Replace..."));
-                menu.AddDisabledItem(
-                    new GUIContent("Remove"));
+                menu.AddDisabledItem(new GUIContent("Replace..."));
+                menu.AddDisabledItem(new GUIContent("Remove"));
             }
             else
             {
-                menu.AddItem(
-                    new GUIContent("Replace..."),
-                    false,
-                    () =>
-                        StartStepPicker(
-                            phaseIndex,
-                            stepIndex,
-                            step));
+                menu.AddItem(new GUIContent("Replace..."), false, () => StartStepPicker(phaseIndex, stepIndex, step));
                 menu.AddItem(
                     new GUIContent("Remove"),
                     false,
-                    () =>
-                        RunMutation(
-                            () =>
-                                GameFlowPipelineAuthoringUtility
-                                    .RemoveStep(
-                                        _pipelineObject,
-                                        phaseIndex,
-                                        stepIndex)));
+                    () => RunMutation(() => GameFlowPipelineAuthoringUtility.RemoveStep(_pipelineObject, phaseIndex, stepIndex)));
             }
 
             menu.ShowAsContext();
@@ -686,44 +425,33 @@ namespace UnityArchitect.GameFlow.Editor
 
         private void DrawSelectedStepDetails()
         {
-            GameFlowStep step =
-                GetSelectedTimelineStep();
+            GameFlowStep step = GetSelectedTimelineStep();
             if (step == null)
             {
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorUiLayout.DrawSectionHeader(
-                        "Selected Step Details");
+                    EditorUiLayout.DrawSectionHeader("Selected Step Details");
                     if (EditorUiLayout.CompactButton("Ping", 48f))
                     {
                         EditorGUIUtility.PingObject(step);
                     }
                 }
 
-                EditorGUILayout.LabelField(
-                    "Asset",
-                    _selectedStepAssetPath,
-                    EditorStyles.miniLabel);
-                EditorGUILayout.LabelField(
-                    "Policy",
-                    _selectedStepFailureSummary);
+                EditorGUILayout.LabelField("Asset", _selectedStepAssetPath, EditorStyles.miniLabel);
+                EditorGUILayout.LabelField("Policy", _selectedStepFailureSummary);
 
                 SyncSelectedStepEditor();
                 if (_selectedStepEditor != null)
                 {
                     EditorGUILayout.Space(3f);
-                    using (new EditorGUI.DisabledScope(
-                               EditorApplication
-                                   .isPlayingOrWillChangePlaymode))
+                    using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
                     {
-                        _selectedStepEditor
-                            .OnInspectorGUI();
+                        _selectedStepEditor.OnInspectorGUI();
                     }
                 }
             }
@@ -733,55 +461,28 @@ namespace UnityArchitect.GameFlow.Editor
 
         private void DrawAuthoring()
         {
-            _showAuthoring =
-                EditorGUILayout.Foldout(
-                    _showAuthoring,
-                    "Step Authoring",
-                    true);
+            _showAuthoring = EditorGUILayout.Foldout(_showAuthoring, "Step Authoring", true);
             if (!_showAuthoring)
             {
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 if (_phases.arraySize == 0)
                 {
-                    EditorGUILayout.HelpBox(
-                        "Add a phase before inserting step assets.",
-                        MessageType.Warning);
+                    EditorGUILayout.HelpBox("Add a phase before inserting step assets.", MessageType.Warning);
                     return;
                 }
 
                 ClampAuthoringSelection();
 
-                _selectedPhaseIndex =
-                    EditorGUILayout.Popup(
-                        "Target Phase",
-                        _selectedPhaseIndex,
-                        _phaseNames);
+                _selectedPhaseIndex = EditorGUILayout.Popup("Target Phase", _selectedPhaseIndex, _phaseNames);
 
-                int stepCount =
-                    GetStepCount(
-                        _selectedPhaseIndex);
-                _insertIndex =
-                    EditorGUILayout.IntSlider(
-                        "Insert Position",
-                        Mathf.Clamp(
-                            _insertIndex,
-                            0,
-                            stepCount),
-                        0,
-                        stepCount);
+                int stepCount = GetStepCount(_selectedPhaseIndex);
+                _insertIndex = EditorGUILayout.IntSlider("Insert Position", Mathf.Clamp(_insertIndex, 0, stepCount), 0, stepCount);
 
-                _stepFolder =
-                    (DefaultAsset)
-                    EditorGUILayout.ObjectField(
-                        "Step Folder",
-                        _stepFolder,
-                        typeof(DefaultAsset),
-                        false);
+                _stepFolder = (DefaultAsset) EditorGUILayout.ObjectField("Step Folder", _stepFolder, typeof(DefaultAsset), false);
 
                 DrawCreateStep();
                 DrawExistingStep();
@@ -791,11 +492,7 @@ namespace UnityArchitect.GameFlow.Editor
         private void DrawCreateStep()
         {
             EditorGUILayout.Space(4f);
-            _showCreate =
-                EditorGUILayout.Foldout(
-                    _showCreate,
-                    "Create & Insert Step",
-                    true);
+            _showCreate = EditorGUILayout.Foldout(_showCreate, "Create & Insert Step", true);
             if (!_showCreate)
             {
                 return;
@@ -805,59 +502,33 @@ namespace UnityArchitect.GameFlow.Editor
 
             if (_stepTypes.Count == 0)
             {
-                EditorGUILayout.HelpBox(
-                    "No concrete GameFlowStep type was discovered.",
-                    MessageType.Error);
+                EditorGUILayout.HelpBox("No concrete GameFlowStep type was discovered.", MessageType.Error);
                 EditorGUI.indentLevel--;
                 return;
             }
 
-            int previousTypeIndex =
-                _selectedStepTypeIndex;
-            _selectedStepTypeIndex =
-                EditorGUILayout.Popup(
-                    "Step Type",
-                    _selectedStepTypeIndex,
-                    _stepTypeNames);
-            if (previousTypeIndex !=
-                _selectedStepTypeIndex)
+            int previousTypeIndex = _selectedStepTypeIndex;
+            _selectedStepTypeIndex = EditorGUILayout.Popup("Step Type", _selectedStepTypeIndex, _stepTypeNames);
+            if (previousTypeIndex != _selectedStepTypeIndex)
             {
                 UpdateDefaultStepName();
             }
 
-            _newStepName =
-                EditorGUILayout.TextField(
-                    "Asset Name",
-                    _newStepName);
-            _failurePreset =
-                (GameFlowFailurePreset)
-                EditorGUILayout.EnumPopup(
-                    "Failure Preset",
-                    _failurePreset);
-            _newStepWeight =
-                EditorGUILayout.FloatField(
-                    "Progress Weight",
-                    _newStepWeight);
+            _newStepName = EditorGUILayout.TextField("Asset Name", _newStepName);
+            _failurePreset = (GameFlowFailurePreset) EditorGUILayout.EnumPopup("Failure Preset", _failurePreset);
+            _newStepWeight = EditorGUILayout.FloatField("Progress Weight", _newStepWeight);
 
-            bool canCreate =
-                CanCreateStep(
-                    out string createError);
+            bool canCreate = CanCreateStep(out string createError);
             if (!canCreate)
             {
-                EditorGUILayout.HelpBox(
-                    createError,
-                    MessageType.Warning);
+                EditorGUILayout.HelpBox(createError, MessageType.Warning);
             }
 
-            using (new EditorGUI.DisabledScope(
-                       !canCreate ||
-                       EditorApplication
-                           .isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(!canCreate || EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (EditorUiLayout.PrimaryButton("Create & Insert"))
                 {
-                    RunMutation(
-                        () =>
+                    RunMutation(() =>
                         {
                             GameFlowStep step =
                                 GameFlowPipelineAuthoringUtility
@@ -868,12 +539,7 @@ namespace UnityArchitect.GameFlow.Editor
                                         _stepFolder,
                                         _failurePreset,
                                         _newStepWeight);
-                            GameFlowPipelineAuthoringUtility
-                                .InsertStep(
-                                    _pipelineObject,
-                                    _selectedPhaseIndex,
-                                    _insertIndex,
-                                    step);
+                            GameFlowPipelineAuthoringUtility.InsertStep(_pipelineObject, _selectedPhaseIndex, _insertIndex, step);
                             Selection.activeObject = step;
                         });
                 }
@@ -885,66 +551,36 @@ namespace UnityArchitect.GameFlow.Editor
         private void DrawExistingStep()
         {
             EditorGUILayout.Space(4f);
-            _showExisting =
-                EditorGUILayout.Foldout(
-                    _showExisting,
-                    "Insert Existing Step",
-                    true);
+            _showExisting = EditorGUILayout.Foldout(_showExisting, "Insert Existing Step", true);
             if (!_showExisting)
             {
                 return;
             }
 
             EditorGUI.indentLevel++;
-            _existingStep =
-                (GameFlowStep)
-                EditorGUILayout.ObjectField(
-                    "Step Asset",
-                    _existingStep,
-                    typeof(GameFlowStep),
-                    false);
+            _existingStep = (GameFlowStep) EditorGUILayout.ObjectField("Step Asset", _existingStep, typeof(GameFlowStep), false);
 
-            using (new EditorGUI.DisabledScope(
-                       _existingStep == null ||
-                       EditorApplication
-                           .isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(_existingStep == null || EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (EditorUiLayout.PrimaryButton("Insert Existing"))
                 {
-                    GameFlowStep step =
-                        _existingStep;
+                    GameFlowStep step = _existingStep;
                     RunMutation(
-                        () =>
-                            GameFlowPipelineAuthoringUtility
-                                .InsertStep(
-                                    _pipelineObject,
-                                    _selectedPhaseIndex,
-                                    _insertIndex,
-                                    step));
+                        () => GameFlowPipelineAuthoringUtility.InsertStep(_pipelineObject, _selectedPhaseIndex, _insertIndex, step));
                 }
             }
 
             EditorGUI.indentLevel--;
         }
 
-        private void SelectTimelineStep(
-            int phaseIndex,
-            int stepIndex)
+        private void SelectTimelineStep(int phaseIndex, int stepIndex)
         {
-            _selectedTimelinePhaseIndex =
-                phaseIndex;
-            _selectedTimelineStepIndex =
-                stepIndex;
+            _selectedTimelinePhaseIndex = phaseIndex;
+            _selectedTimelineStepIndex = stepIndex;
 
-            foreach (KeyValuePair<
-                         int,
-                         ReorderableList> entry
-                     in _stepLists)
+            foreach (KeyValuePair<int, ReorderableList> entry in _stepLists)
             {
-                entry.Value.index =
-                    entry.Key == phaseIndex
-                        ? stepIndex
-                        : -1;
+                entry.Value.index = entry.Key == phaseIndex ? stepIndex : -1;
             }
 
             SyncSelectedStepEditor();
@@ -952,39 +588,26 @@ namespace UnityArchitect.GameFlow.Editor
 
         private GameFlowStep GetSelectedTimelineStep()
         {
-            if (_selectedTimelinePhaseIndex < 0 ||
-                _selectedTimelinePhaseIndex >=
-                _phases.arraySize)
+            if (_selectedTimelinePhaseIndex < 0 || _selectedTimelinePhaseIndex >= _phases.arraySize)
             {
                 return null;
             }
 
             SerializedProperty steps =
-                _phases
-                    .GetArrayElementAtIndex(
-                        _selectedTimelinePhaseIndex)
-                    .FindPropertyRelative("steps");
+                _phases.GetArrayElementAtIndex(_selectedTimelinePhaseIndex).FindPropertyRelative(GameFlowSerializedFields.Steps);
 
-            if (_selectedTimelineStepIndex < 0 ||
-                _selectedTimelineStepIndex >=
-                steps.arraySize)
+            if (_selectedTimelineStepIndex < 0 || _selectedTimelineStepIndex >= steps.arraySize)
             {
                 return null;
             }
 
-            return steps
-                .GetArrayElementAtIndex(
-                    _selectedTimelineStepIndex)
-                .objectReferenceValue
-                as GameFlowStep;
+            return steps.GetArrayElementAtIndex(_selectedTimelineStepIndex).objectReferenceValue as GameFlowStep;
         }
 
         private void SyncSelectedStepEditor()
         {
-            GameFlowStep step =
-                GetSelectedTimelineStep();
-            if (_selectedStepEditor != null &&
-                _selectedStepEditorTarget == step)
+            GameFlowStep step = GetSelectedTimelineStep();
+            if (_selectedStepEditor != null && _selectedStepEditorTarget == step)
             {
                 return;
             }
@@ -995,9 +618,7 @@ namespace UnityArchitect.GameFlow.Editor
             if (step != null)
             {
                 RefreshSelectedStepSummary(step);
-                _selectedStepEditor =
-                    UnityEditor.Editor.CreateEditor(
-                        step);
+                _selectedStepEditor = UnityEditor.Editor.CreateEditor(step);
             }
             else
             {
@@ -1010,57 +631,34 @@ namespace UnityArchitect.GameFlow.Editor
         {
             if (_selectedStepEditor != null)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _selectedStepEditor);
+                UnityEngine.Object.DestroyImmediate(_selectedStepEditor);
             }
 
             _selectedStepEditor = null;
             _selectedStepEditorTarget = null;
         }
 
-        private void StartStepPicker(
-            int phaseIndex,
-            int stepIndex,
-            GameFlowStep current)
+        private void StartStepPicker(int phaseIndex, int stepIndex, GameFlowStep current)
         {
-            _stepPickerMode =
-                StepPickerMode.Replace;
-            _replacePhaseIndex =
-                phaseIndex;
-            _replaceStepIndex =
-                stepIndex;
+            _stepPickerMode = StepPickerMode.Replace;
+            _replacePhaseIndex = phaseIndex;
+            _replaceStepIndex = stepIndex;
 
-            EditorGUIUtility.ShowObjectPicker<
-                GameFlowStep>(
-                    current,
-                    false,
-                    string.Empty,
-                    StepPickerControlId);
+            EditorGUIUtility.ShowObjectPicker<GameFlowStep>(current, false, string.Empty, StepPickerControlId);
         }
 
-        private void StartInsertPicker(
-            int phaseIndex,
-            int insertIndex)
+        private void StartInsertPicker(int phaseIndex, int insertIndex)
         {
-            _stepPickerMode =
-                StepPickerMode.Insert;
-            _replacePhaseIndex =
-                phaseIndex;
-            _replaceStepIndex =
-                insertIndex;
+            _stepPickerMode = StepPickerMode.Insert;
+            _replacePhaseIndex = phaseIndex;
+            _replaceStepIndex = insertIndex;
 
-            EditorGUIUtility.ShowObjectPicker<
-                GameFlowStep>(
-                    null,
-                    false,
-                    string.Empty,
-                    StepPickerControlId);
+            EditorGUIUtility.ShowObjectPicker<GameFlowStep>(null, false, string.Empty, StepPickerControlId);
         }
 
         private void HandleStepPicker()
         {
-            Event currentEvent =
-                Event.current;
+            Event currentEvent = Event.current;
             if (currentEvent == null ||
                 currentEvent.type !=
                 EventType.ExecuteCommand ||
@@ -1073,111 +671,59 @@ namespace UnityArchitect.GameFlow.Editor
                 return;
             }
 
-            GameFlowStep selected =
-                EditorGUIUtility
-                    .GetObjectPickerObject()
-                as GameFlowStep;
-            int phaseIndex =
-                _replacePhaseIndex;
-            int stepIndex =
-                _replaceStepIndex;
-            StepPickerMode pickerMode =
-                _stepPickerMode;
+            GameFlowStep selected = EditorGUIUtility.GetObjectPickerObject() as GameFlowStep;
+            int phaseIndex = _replacePhaseIndex;
+            int stepIndex = _replaceStepIndex;
+            StepPickerMode pickerMode = _stepPickerMode;
 
             _replacePhaseIndex = -1;
             _replaceStepIndex = -1;
-            _stepPickerMode =
-                StepPickerMode.None;
+            _stepPickerMode = StepPickerMode.None;
             currentEvent.Use();
 
-            if (selected == null ||
-                phaseIndex < 0 ||
-                stepIndex < 0 ||
-                pickerMode ==
-                StepPickerMode.None)
+            if (selected == null || phaseIndex < 0 || stepIndex < 0 || pickerMode == StepPickerMode.None)
             {
                 return;
             }
 
-            RunMutation(
-                () =>
+            RunMutation(() =>
                 {
-                    if (pickerMode ==
-                        StepPickerMode.Insert)
+                    if (pickerMode == StepPickerMode.Insert)
                     {
-                        GameFlowPipelineAuthoringUtility
-                            .InsertStep(
-                                _pipelineObject,
-                                phaseIndex,
-                                stepIndex,
-                                selected);
+                        GameFlowPipelineAuthoringUtility.InsertStep(_pipelineObject, phaseIndex, stepIndex, selected);
                     }
                     else
                     {
-                        GameFlowPipelineAuthoringUtility
-                            .ReplaceStep(
-                                _pipelineObject,
-                                phaseIndex,
-                                stepIndex,
-                                selected);
+                        GameFlowPipelineAuthoringUtility.ReplaceStep(_pipelineObject, phaseIndex, stepIndex, selected);
                     }
 
-                    SelectTimelineStep(
-                        phaseIndex,
-                        stepIndex);
+                    SelectTimelineStep(phaseIndex, stepIndex);
                 });
         }
 
-        private void HandleStepDrop(
-            Rect dropRect,
-            int phaseIndex,
-            int insertIndex,
-            bool emphasize)
+        private void HandleStepDrop(Rect dropRect, int phaseIndex, int insertIndex, bool emphasize)
         {
-            Event currentEvent =
-                Event.current;
+            Event currentEvent = Event.current;
             if (currentEvent == null ||
                 !dropRect.Contains(
                     currentEvent.mousePosition) ||
-                (currentEvent.type !=
-                     EventType.DragUpdated &&
-                 currentEvent.type !=
-                     EventType.DragPerform))
+                (currentEvent.type != EventType.DragUpdated && currentEvent.type != EventType.DragPerform))
             {
                 return;
             }
 
-            bool canMutate =
-                !EditorApplication
-                    .isPlayingOrWillChangePlaymode;
-            GameFlowStep[] draggedSteps =
-                Array.Empty<GameFlowStep>();
-            bool valid =
-                canMutate &&
-                TryGetDraggedSteps(
-                    out draggedSteps);
+            bool canMutate = !EditorApplication.isPlayingOrWillChangePlaymode;
+            GameFlowStep[] draggedSteps = Array.Empty<GameFlowStep>();
+            bool valid = canMutate && TryGetDraggedSteps(out draggedSteps);
 
-            DragAndDrop.visualMode =
-                valid
-                    ? DragAndDropVisualMode.Copy
-                    : DragAndDropVisualMode.Rejected;
+            DragAndDrop.visualMode = valid ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
 
-            if (valid &&
-                emphasize &&
-                currentEvent.type ==
-                EventType.DragUpdated)
+            if (valid && emphasize && currentEvent.type == EventType.DragUpdated)
             {
-                EditorGUI.DrawRect(
-                    dropRect,
-                    new Color(
-                        0.2f,
-                        0.55f,
-                        1f,
-                        0.18f));
+                EditorGUI.DrawRect(dropRect, new Color(0.2f, 0.55f, 1f, 0.18f));
             }
 
-            if (currentEvent.type ==
-                EventType.DragUpdated)
+            if (currentEvent.type == EventType.DragUpdated)
             {
                 currentEvent.Use();
                 return;
@@ -1192,60 +738,41 @@ namespace UnityArchitect.GameFlow.Editor
             DragAndDrop.AcceptDrag();
             currentEvent.Use();
 
-            RunMutation(
-                () =>
+            RunMutation(() =>
                 {
-                    int targetIndex =
-                        insertIndex;
+                    int targetIndex = insertIndex;
 
                     for (int index = 0;
                          index < draggedSteps.Length;
                          index++)
                     {
-                        GameFlowPipelineAuthoringUtility
-                            .InsertStep(
-                                _pipelineObject,
-                                phaseIndex,
-                                targetIndex,
-                                draggedSteps[index]);
+                        GameFlowPipelineAuthoringUtility.InsertStep(_pipelineObject, phaseIndex, targetIndex, draggedSteps[index]);
                         targetIndex++;
                     }
 
-                    SelectTimelineStep(
-                        phaseIndex,
-                        targetIndex - 1);
+                    SelectTimelineStep(phaseIndex, targetIndex - 1);
                 });
         }
 
-        private static bool TryGetDraggedSteps(
-            out GameFlowStep[] steps)
+        private static bool TryGetDraggedSteps(out GameFlowStep[] steps)
         {
-            UnityEngine.Object[] references =
-                DragAndDrop.objectReferences;
-            if (references == null ||
-                references.Length == 0)
+            UnityEngine.Object[] references = DragAndDrop.objectReferences;
+            if (references == null || references.Length == 0)
             {
-                steps =
-                    Array.Empty<GameFlowStep>();
+                steps = Array.Empty<GameFlowStep>();
                 return false;
             }
 
-            steps =
-                new GameFlowStep[
-                    references.Length];
+            steps = new GameFlowStep[references.Length];
 
             for (int index = 0;
                  index < references.Length;
                  index++)
             {
-                GameFlowStep step =
-                    references[index]
-                    as GameFlowStep;
-                if (step == null ||
-                    !AssetDatabase.Contains(step))
+                GameFlowStep step = references[index] as GameFlowStep;
+                if (step == null || !AssetDatabase.Contains(step))
                 {
-                    steps =
-                        Array.Empty<GameFlowStep>();
+                    steps = Array.Empty<GameFlowStep>();
                     return false;
                 }
 
@@ -1255,46 +782,32 @@ namespace UnityArchitect.GameFlow.Editor
             return true;
         }
 
-        private static void DrawStatusIcon(
-            Rect rect,
-            string iconName,
-            string tooltip)
+        private static void DrawStatusIcon(Rect rect, string iconName, string tooltip)
         {
-            GUIContent icon =
-                EditorGUIUtility.IconContent(
-                    iconName);
+            GUIContent icon = EditorGUIUtility.IconContent(iconName);
             icon.tooltip = tooltip;
-            GUI.Label(
-                rect,
-                icon);
+            GUI.Label(rect, icon);
         }
 
-        private void RunMutation(
-            Action operation)
+        private void RunMutation(Action operation)
         {
             // Object picker callbacks can arrive after Play Mode begins.
-            if (!IsAuthoringMutationAllowed(
-                    EditorApplication
-                        .isPlayingOrWillChangePlaymode))
+            if (!IsAuthoringMutationAllowed(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 _pipelineObject.Update();
                 return;
             }
 
-            _pipelineObject
-                .ApplyModifiedProperties();
+            _pipelineObject.ApplyModifiedProperties();
 
             Undo.IncrementCurrentGroup();
-            int undoGroup =
-                Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName(
-                "Edit Game Flow Pipeline");
+            int undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Edit Game Flow Pipeline");
 
             try
             {
                 operation();
-                Undo.CollapseUndoOperations(
-                    undoGroup);
+                Undo.CollapseUndoOperations(undoGroup);
                 _pipelineObject.Update();
                 _stepLists.Clear();
                 ScheduleValidationRefresh();
@@ -1302,26 +815,21 @@ namespace UnityArchitect.GameFlow.Editor
             }
             catch (Exception exception)
             {
-                Undo.RevertAllDownToGroup(
-                    undoGroup);
+                Undo.RevertAllDownToGroup(undoGroup);
                 _pipelineObject.Update();
                 _stepLists.Clear();
                 ScheduleValidationRefresh();
                 SyncSelectedStepEditor();
 
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Game Flow Authoring",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Game Flow Authoring", exception.Message, "OK");
                 return;
             }
 
             GUIUtility.ExitGUI();
         }
 
-        private UndoPropertyModification[] OnPostprocessModifications(
-            UndoPropertyModification[] modifications)
+        private UndoPropertyModification[] OnPostprocessModifications(UndoPropertyModification[] modifications)
         {
             if (modifications == null)
             {
@@ -1330,8 +838,7 @@ namespace UnityArchitect.GameFlow.Editor
 
             for (int index = 0; index < modifications.Length; index++)
             {
-                UnityEngine.Object target =
-                    modifications[index].currentValue?.target;
+                UnityEngine.Object target = modifications[index].currentValue?.target;
                 if (target == _pipelineObject.targetObject ||
                     target is GameFlowStep step &&
                     _validationReport.TryGetStepSnapshot(step, out _))
@@ -1359,15 +866,13 @@ namespace UnityArchitect.GameFlow.Editor
         {
             EditorApplication.delayCall -= RebuildValidationReport;
             _validationRefreshPending = false;
-            GameFlowPipelineConfig pipeline =
-                _pipelineObject?.targetObject as GameFlowPipelineConfig;
+            GameFlowPipelineConfig pipeline = _pipelineObject?.targetObject as GameFlowPipelineConfig;
             if (pipeline == null)
             {
                 return;
             }
 
-            _validationReport =
-                GameFlowPipelineValidationUtility.Analyze(pipeline);
+            _validationReport = GameFlowPipelineValidationUtility.Analyze(pipeline);
             _validationHeaderContent.text =
                 $"Validation · {_validationReport.PhaseCount} phase(s) · " +
                 $"{_validationReport.StepCount} step(s) · " +
@@ -1377,79 +882,44 @@ namespace UnityArchitect.GameFlow.Editor
             InternalEditorUtility.RepaintAllViews();
         }
 
-        private static bool IsAuthoringMutationAllowed(
-            bool isPlayingOrWillChangePlaymode)
+        private static bool IsAuthoringMutationAllowed(bool isPlayingOrWillChangePlaymode)
         {
             return !isPlayingOrWillChangePlaymode;
         }
 
-        private bool CanCreateStep(
-            out string error)
+        private bool CanCreateStep(out string error)
         {
-            if (_selectedStepTypeIndex < 0 ||
-                _selectedStepTypeIndex >=
-                _stepTypes.Count)
+            if (_selectedStepTypeIndex < 0 || _selectedStepTypeIndex >= _stepTypes.Count)
             {
                 error = "Select a step type.";
                 return false;
             }
 
             return GameFlowPipelineAuthoringUtility
-                .TryValidateStepAssetInput(
-                    _stepTypes[
-                        _selectedStepTypeIndex],
-                    _newStepName,
-                    _stepFolder,
-                    _newStepWeight,
-                    out error);
+                .TryValidateStepAssetInput(_stepTypes[_selectedStepTypeIndex], _newStepName, _stepFolder, _newStepWeight, out error);
         }
 
         private void ClampAuthoringSelection()
         {
-            _selectedPhaseIndex =
-                Mathf.Clamp(
-                    _selectedPhaseIndex,
-                    0,
-                    Mathf.Max(
-                        0,
-                        _phases.arraySize - 1));
+            _selectedPhaseIndex = Mathf.Clamp(_selectedPhaseIndex, 0, Mathf.Max(0, _phases.arraySize - 1));
 
-            _selectedStepTypeIndex =
-                Mathf.Clamp(
-                    _selectedStepTypeIndex,
-                    0,
-                    Mathf.Max(
-                        0,
-                        _stepTypes.Count - 1));
+            _selectedStepTypeIndex = Mathf.Clamp(_selectedStepTypeIndex, 0, Mathf.Max(0, _stepTypes.Count - 1));
 
-            int stepCount =
-                GetStepCount(
-                    _selectedPhaseIndex);
-            _insertIndex =
-                Mathf.Clamp(
-                    _insertIndex,
-                    0,
-                    stepCount);
+            int stepCount = GetStepCount(_selectedPhaseIndex);
+            _insertIndex = Mathf.Clamp(_insertIndex, 0, stepCount);
         }
 
         private void RebuildPhaseNames()
         {
-            string[] names =
-                new string[_phases.arraySize];
+            string[] names = new string[_phases.arraySize];
 
             for (int index = 0;
                  index < _phases.arraySize;
                  index++)
             {
                 string phaseName =
-                    _phases.GetArrayElementAtIndex(index)
-                        .FindPropertyRelative("name")
-                        .stringValue;
-                names[index] =
-                    $"{index + 1}. " +
-                    (string.IsNullOrWhiteSpace(phaseName)
-                        ? "Unnamed Phase"
-                        : phaseName);
+                    _phases.GetArrayElementAtIndex(index).FindPropertyRelative(GameFlowSerializedFields.PhaseName).stringValue;
+                names[index] = $"{index + 1}. " + (string.IsNullOrWhiteSpace(phaseName) ? "Unnamed Phase" : phaseName);
             }
 
             _phaseNames = names;
@@ -1465,41 +935,28 @@ namespace UnityArchitect.GameFlow.Editor
             }
 
             _selectedStepAssetPath = AssetDatabase.GetAssetPath(step);
-            _selectedStepFailureSummary =
-                GameFlowPipelineValidationUtility.GetFailureSummary(step);
+            _selectedStepFailureSummary = GameFlowPipelineValidationUtility.GetFailureSummary(step);
         }
 
-        private int GetStepCount(
-            int phaseIndex)
+        private int GetStepCount(int phaseIndex)
         {
-            if (phaseIndex < 0 ||
-                phaseIndex >= _phases.arraySize)
+            if (phaseIndex < 0 || phaseIndex >= _phases.arraySize)
             {
                 return 0;
             }
 
-            return _phases
-                .GetArrayElementAtIndex(phaseIndex)
-                .FindPropertyRelative("steps")
-                .arraySize;
+            return _phases.GetArrayElementAtIndex(phaseIndex).FindPropertyRelative(GameFlowSerializedFields.Steps).arraySize;
         }
 
         private void UpdateDefaultStepName()
         {
-            if (_stepTypes.Count == 0 ||
-                _selectedStepTypeIndex < 0 ||
-                _selectedStepTypeIndex >=
-                _stepTypes.Count)
+            if (_stepTypes.Count == 0 || _selectedStepTypeIndex < 0 || _selectedStepTypeIndex >= _stepTypes.Count)
             {
                 _newStepName = "NewStep";
                 return;
             }
 
-            _newStepName =
-                GameFlowPipelineAuthoringUtility
-                    .GetDefaultStepName(
-                        _stepTypes[
-                            _selectedStepTypeIndex]);
+            _newStepName = GameFlowPipelineAuthoringUtility.GetDefaultStepName(_stepTypes[_selectedStepTypeIndex]);
         }
     }
 }

@@ -26,49 +26,53 @@ namespace UnityArchitect.GameFlow
         private GameFlowPhaseScope scope;
 
         [SerializeField]
-        private GameFlowStep[] steps =
-            Array.Empty<GameFlowStep>();
+        private GameFlowStep[] steps = Array.Empty<GameFlowStep>();
 
         public string Name => name;
         public GameFlowExecutionMode ExecutionMode => executionMode;
         public GameFlowCondition Condition => condition;
         public GameFlowPhaseScope Scope => scope;
-        public IReadOnlyList<GameFlowStep> Steps =>
-            steps == null
-                ? null
-                : Array.AsReadOnly(
-                    (GameFlowStep[])steps.Clone());
+        public IReadOnlyList<GameFlowStep> Steps => steps == null ? null : Array.AsReadOnly((GameFlowStep[])steps.Clone());
 
         public void Validate(int phaseIndex)
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new InvalidOperationException(
-                    $"Game flow phase at index {phaseIndex} has no name.");
+                throw new InvalidOperationException($"Game flow phase at index {phaseIndex} has no name.");
             }
 
-            if (!Enum.IsDefined(
-                    typeof(GameFlowExecutionMode),
-                    executionMode))
+            if (!Enum.IsDefined(typeof(GameFlowExecutionMode), executionMode))
             {
-                throw new InvalidOperationException(
-                    $"Game flow phase '{name}' has unsupported execution " +
-                    $"mode '{executionMode}'.");
+                throw new InvalidOperationException($"Game flow phase '{name}' has unsupported execution " + $"mode '{executionMode}'.");
             }
 
             if (steps == null || steps.Length == 0)
             {
-                throw new InvalidOperationException(
-                    $"Game flow phase '{name}' must contain at least one step.");
+                throw new InvalidOperationException($"Game flow phase '{name}' must contain at least one step.");
             }
 
-            condition?.Validate();
-            scope?.Validate();
+            if (!ReferenceEquals(condition, null))
+            {
+                if (condition == null)
+                {
+                    throw new InvalidOperationException($"Game flow phase '{name}' contains a destroyed condition.");
+                }
+
+                condition.Validate();
+            }
+
+            if (!ReferenceEquals(scope, null))
+            {
+                if (scope == null)
+                {
+                    throw new InvalidOperationException($"Game flow phase '{name}' contains a destroyed scope.");
+                }
+
+                scope.Validate();
+            }
 
             HashSet<GameFlowStep> uniqueParallelSteps =
-                executionMode == GameFlowExecutionMode.Parallel
-                    ? new HashSet<GameFlowStep>()
-                    : null;
+                executionMode == GameFlowExecutionMode.Parallel ? new HashSet<GameFlowStep>() : null;
 
             for (int index = 0;
                  index < steps.Length;
@@ -78,13 +82,10 @@ namespace UnityArchitect.GameFlow
 
                 if (step == null)
                 {
-                    throw new InvalidOperationException(
-                        $"Game flow phase '{name}' contains a null step " +
-                        $"at index {index}.");
+                    throw new InvalidOperationException($"Game flow phase '{name}' contains a null step " + $"at index {index}.");
                 }
 
-                if (uniqueParallelSteps != null &&
-                    !uniqueParallelSteps.Add(step))
+                if (uniqueParallelSteps != null && !uniqueParallelSteps.Add(step))
                 {
                     throw new InvalidOperationException(
                         $"Parallel game flow phase '{name}' contains step " +
@@ -96,28 +97,19 @@ namespace UnityArchitect.GameFlow
         }
     }
 
-    [CreateAssetMenu(
-        fileName = "GameFlowPipelineConfig",
-        menuName = "Unity Architect/Game Flow/Pipeline Config")]
-    public sealed class GameFlowPipelineConfig :
-        ScriptableObject
+    [CreateAssetMenu(fileName = "GameFlowPipelineConfig", menuName = "Unity Architect/Game Flow/Pipeline Config")]
+    public sealed class GameFlowPipelineConfig : ScriptableObject
     {
         [SerializeField]
-        private GameFlowPhase[] phases =
-            Array.Empty<GameFlowPhase>();
+        private GameFlowPhase[] phases = Array.Empty<GameFlowPhase>();
 
-        public IReadOnlyList<GameFlowPhase> Phases =>
-            phases == null
-                ? null
-                : Array.AsReadOnly(
-                    (GameFlowPhase[])phases.Clone());
+        public IReadOnlyList<GameFlowPhase> Phases => phases == null ? null : Array.AsReadOnly((GameFlowPhase[])phases.Clone());
 
         public void Validate()
         {
             if (phases == null || phases.Length == 0)
             {
-                throw new InvalidOperationException(
-                    "Game flow pipeline must contain at least one phase.");
+                throw new InvalidOperationException("Game flow pipeline must contain at least one phase.");
             }
 
             for (int index = 0;
@@ -128,9 +120,7 @@ namespace UnityArchitect.GameFlow
 
                 if (phase == null)
                 {
-                    throw new InvalidOperationException(
-                        $"Game flow pipeline contains a null phase at " +
-                        $"index {index}.");
+                    throw new InvalidOperationException($"Game flow pipeline contains a null phase at " + $"index {index}.");
                 }
 
                 phase.Validate(index);
