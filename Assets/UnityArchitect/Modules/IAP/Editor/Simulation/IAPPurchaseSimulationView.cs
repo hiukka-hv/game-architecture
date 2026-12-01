@@ -181,7 +181,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             _panelSettings.screenMatchMode =
                 PanelScreenMatchMode.MatchWidthOrHeight;
             _panelSettings.match = 0.5f;
+#if UNITY_6000_3_12_OR_NEWER
             _panelSettings.renderMode = PanelRenderMode.ScreenSpaceOverlay;
+#endif
             _panelSettings.sortingOrder = SimulatorSortingOrder;
 
             _themeStyleSheet =
