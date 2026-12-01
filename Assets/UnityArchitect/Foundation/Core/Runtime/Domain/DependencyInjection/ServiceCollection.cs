@@ -38,13 +38,10 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (descriptor.IsCollection)
             {
-                throw new ArgumentException(
-                    "Collection descriptor must be added through collection registration.",
-                    nameof(descriptor));
+                throw new ArgumentException("Collection descriptor must be added through collection registration.", nameof(descriptor));
             }
 
-            if (_collectionServiceTypes.Contains(
-                    descriptor.ServiceType))
+            if (_collectionServiceTypes.Contains(descriptor.ServiceType))
             {
                 throw new InvalidOperationException(
                     $"Service '{descriptor.ServiceType.FullName}' is already " +
@@ -53,8 +50,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (!_serviceTypes.Add(descriptor.ServiceType))
             {
-                throw new InvalidOperationException(
-                    $"Service '{descriptor.ServiceType.FullName}' is already registered.");
+                throw new InvalidOperationException($"Service '{descriptor.ServiceType.FullName}' is already registered.");
             }
 
             _descriptors.Add(descriptor);
@@ -71,65 +67,50 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (!descriptor.IsCollection)
             {
-                throw new ArgumentException(
-                    "Collection registration requires a collection descriptor.",
-                    nameof(descriptor));
+                throw new ArgumentException("Collection registration requires a collection descriptor.", nameof(descriptor));
             }
 
-            if (_serviceTypes.Contains(
-                    descriptor.ServiceType))
+            if (_serviceTypes.Contains(descriptor.ServiceType))
             {
                 throw new InvalidOperationException(
                     $"Service '{descriptor.ServiceType.FullName}' is already " +
                     "registered as a single service.");
             }
 
-            if (ContainsEquivalentCollectionDescriptor(
-                    descriptor))
+            if (ContainsEquivalentCollectionDescriptor(descriptor))
             {
                 throw new InvalidOperationException(
                     $"Collection service '{descriptor.ServiceType.FullName}' " +
                     "already contains the same registration.");
             }
 
-            _collectionServiceTypes.Add(
-                descriptor.ServiceType);
+            _collectionServiceTypes.Add(descriptor.ServiceType);
 
             _descriptors.Add(descriptor);
         }
 
         private bool ContainsEquivalentCollectionDescriptor(ServiceDescriptor candidate)
         {
-            for (int index = 0;
-                 index < _descriptors.Count;
-                 index++)
+            for (int index = 0; index < _descriptors.Count; index++)
             {
-                ServiceDescriptor existing =
-                    _descriptors[index];
+                ServiceDescriptor existing = _descriptors[index];
 
-                if (!existing.IsCollection ||
-                    existing.ServiceType != candidate.ServiceType)
+                if (!existing.IsCollection || existing.ServiceType != candidate.ServiceType)
                 {
                     continue;
                 }
 
-                if (existing.ImplementationType != null &&
-                    existing.ImplementationType == candidate.ImplementationType)
+                if (existing.ImplementationType != null && existing.ImplementationType == candidate.ImplementationType)
                 {
                     return true;
                 }
 
-                if (existing.Instance != null &&
-                    ReferenceEquals(
-                        existing.Instance,
-                        candidate.Instance))
+                if (existing.Instance != null && ReferenceEquals(existing.Instance, candidate.Instance))
                 {
                     return true;
                 }
 
-                if (existing.FactoryIdentity != null &&
-                    existing.FactoryIdentity.Equals(
-                        candidate.FactoryIdentity))
+                if (existing.FactoryIdentity != null && existing.FactoryIdentity.Equals(candidate.FactoryIdentity))
                 {
                     return true;
                 }
@@ -144,9 +125,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             _built = true;
 
-            return new ServiceResolver(
-                _descriptors,
-                parentProvider);
+            return new ServiceResolver(_descriptors, parentProvider);
         }
 
         public IServiceScope BuildScope(IServiceProvider parentProvider)
@@ -179,8 +158,7 @@ namespace UnityArchitect.Core.DependencyInjection
         {
             if (_built)
             {
-                throw new InvalidOperationException(
-                    "Service collection has already been built.");
+                throw new InvalidOperationException("Service collection has already been built.");
             }
         }
     }

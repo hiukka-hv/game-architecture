@@ -20,9 +20,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 throw new ArgumentNullException(nameof(implementationType));
             }
 
-            if (_constructors.TryGetValue(
-                    implementationType,
-                    out var constructor))
+            if (_constructors.TryGetValue(implementationType, out var constructor))
             {
                 return constructor;
             }
@@ -40,8 +38,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (constructors.Length == 0)
             {
-                throw new InvalidOperationException(
-                    $"Type '{implementationType.FullName}' does not have a public constructor.");
+                throw new InvalidOperationException($"Type '{implementationType.FullName}' does not have a public constructor.");
             }
 
             if (constructors.Length > 1)

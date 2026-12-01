@@ -369,6 +369,99 @@ namespace UnityArchitect.Core.Tests
             }
         }
 
+        [TestCase(1, false, false)]
+        [TestCase(2, false, false)]
+        [TestCase(1, true, false)]
+        [TestCase(1, false, true)]
+        [TestCase(2, true, true)]
+        public async Task Shutdown_WhenHandlerResolutionFails_RetainsOwnershipAndRecovers(
+            int failuresBeforeSuccess, bool factoryFirst, bool terminalFailure)
+        {
+            List<string> calls = new List<string>();
+            InvalidOperationException resolutionFailure = new InvalidOperationException("handler resolution failed");
+            InvalidOperationException terminal = new InvalidOperationException("terminal shutdown failure");
+            int attempts = 0;
+            Func<IServiceProvider, IApplicationShutdownHandler> factory = _ =>
+            {
+                attempts++;
+                if (attempts <= failuresBeforeSuccess)
+                {
+                    throw resolutionFailure;
+                }
+
+                return new RecordingHandler("factory", calls);
+            };
+
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<DisposableService>();
+            if (factoryFirst)
+            {
+                builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(factory);
+            }
+
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(new RecordingHandler("first", calls));
+            if (!factoryFirst)
+            {
+                builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(factory);
+            }
+
+            IApplicationShutdownHandler last = terminalFailure
+                ? (IApplicationShutdownHandler)new FailingHandler("last", calls, terminal)
+                : new RecordingHandler("last", calls);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(last);
+
+            IApplication application = builder.Build();
+            DisposableService owned = application.Services.GetRequiredService<DisposableService>();
+            IShutdownCleanupState state = (IShutdownCleanupState)application;
+            try
+            {
+                Assert.That(state.HasPendingCleanup, Is.False);
+                for (int index = 0; index < failuresBeforeSuccess; index++)
+                {
+                    InvalidOperationException failure = Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await application.ShutdownAsync());
+
+                    Assert.That(failure.InnerException, Is.SameAs(resolutionFailure));
+                    Assert.That(attempts, Is.EqualTo(index + 1));
+                    Assert.That(state.HasPendingCleanup, Is.True);
+                    Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
+                    Assert.That(owned.IsDisposed, Is.False);
+                    Assert.That(calls, Is.Empty);
+                }
+
+                if (terminalFailure)
+                {
+                    AggregateException recovered = Assert.ThrowsAsync<AggregateException>(
+                        async () => await application.ShutdownAsync());
+                    Assert.That(recovered.InnerExceptions, Is.EqualTo(new[] { terminal }));
+                    AggregateException repeated = Assert.ThrowsAsync<AggregateException>(
+                        async () => await application.ShutdownAsync());
+                    Assert.That(repeated, Is.SameAs(recovered));
+                }
+                else
+                {
+                    await application.ShutdownAsync();
+                    await application.ShutdownAsync();
+                }
+
+                Assert.That(attempts, Is.EqualTo(failuresBeforeSuccess + 1));
+                Assert.That(calls, Is.EqualTo(factoryFirst
+                    ? new[] { "last", "first", "factory" }
+                    : new[] { "last", "factory", "first" }));
+                Assert.That(state.HasPendingCleanup, Is.False);
+                Assert.That(owned.IsDisposed, Is.False);
+                application.Dispose();
+                Assert.That(owned.IsDisposed, Is.True);
+            }
+            finally
+            {
+                if (!state.HasPendingCleanup)
+                {
+                    application.Dispose();
+                }
+            }
+        }
+
         private sealed class RetryableHandler : IApplicationShutdownHandler, IShutdownCleanupState
         {
             public bool HasPendingCleanup { get; private set; } = true;

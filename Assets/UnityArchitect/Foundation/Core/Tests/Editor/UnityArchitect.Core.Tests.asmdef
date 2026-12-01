@@ -2,8 +2,7 @@
   "name": "UnityArchitect.Core.Tests",
   "rootNamespace": "UnityArchitect.Core.Tests",
   "references": [
-    "UnityArchitect.Core",
-    "UnityArchitect.Core.AgentInstructions.Editor"
+    "UnityArchitect.Core"
   ],
   "includePlatforms": [
     "Editor"

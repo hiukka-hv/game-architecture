@@ -28,9 +28,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
         private bool _disposed;
 
-        internal ServiceResolver(
-            IReadOnlyList<ServiceDescriptor> descriptors,
-            IServiceProvider parentProvider = null)
+        internal ServiceResolver(IReadOnlyList<ServiceDescriptor> descriptors, IServiceProvider parentProvider = null)
         {
             if (descriptors == null)
             {
@@ -38,8 +36,7 @@ namespace UnityArchitect.Core.DependencyInjection
             }
 
             _descriptors = CreateDescriptorMap(descriptors);
-            _collectionDescriptors =
-                CreateCollectionDescriptorMap(descriptors);
+            _collectionDescriptors = CreateCollectionDescriptorMap(descriptors);
             _singletons = CreateSingletonMap(descriptors);
             _ownedDisposables = new List<IDisposable>();
             _createdSingletons = new List<ServiceDescriptor>();
@@ -51,23 +48,17 @@ namespace UnityArchitect.Core.DependencyInjection
 
         public object GetService(Type serviceType)
         {
-            return ResolveRoot(
-                serviceType,
-                new ResolutionContext());
+            return ResolveRoot(serviceType, new ResolutionContext());
         }
 
-        public bool TryGetService(
-            Type serviceType,
-            out object service)
+        public bool TryGetService(Type serviceType, out object service)
         {
             service = GetService(serviceType);
 
             return service != null;
         }
 
-        private object ResolveRoot(
-            Type serviceType,
-            ResolutionContext context)
+        private object ResolveRoot(Type serviceType, ResolutionContext context)
         {
             if (serviceType == null)
             {
@@ -83,24 +74,17 @@ namespace UnityArchitect.Core.DependencyInjection
 
                 try
                 {
-                    return TryResolve(
-                        serviceType,
-                        context);
+                    return TryResolve(serviceType, context);
                 }
                 catch (Exception exception)
                 {
-                    RollbackFailedResolution(
-                        ownershipStartIndex,
-                        singletonStartIndex,
-                        exception);
+                    RollbackFailedResolution(ownershipStartIndex, singletonStartIndex, exception);
                     throw;
                 }
             }
         }
 
-        private object ResolveWithContext(
-            Type serviceType,
-            ResolutionContext context)
+        private object ResolveWithContext(Type serviceType, ResolutionContext context)
         {
             if (serviceType == null)
             {
@@ -111,55 +95,33 @@ namespace UnityArchitect.Core.DependencyInjection
             {
                 ThrowIfDisposed();
 
-                return TryResolve(
-                    serviceType,
-                    context);
+                return TryResolve(serviceType, context);
             }
         }
 
-        private object TryResolve(
-            Type serviceType,
-            ResolutionContext context)
+        private object TryResolve(Type serviceType, ResolutionContext context)
         {
-            if (serviceType == typeof(IServiceProvider) ||
-                serviceType == typeof(IServiceResolver))
+            if (serviceType == typeof(IServiceProvider) || serviceType == typeof(IServiceResolver))
             {
                 return this;
             }
 
-            if (_descriptors.TryGetValue(
-                    serviceType,
-                    out ServiceDescriptor descriptor))
+            if (_descriptors.TryGetValue(serviceType, out ServiceDescriptor descriptor))
             {
-                return ResolveDescriptor(
-                    descriptor,
-                    serviceType,
-                    context);
+                return ResolveDescriptor(descriptor, serviceType, context);
             }
 
-            if (TryGetCollectionElementType(
-                    serviceType,
-                    out Type elementType) &&
-                _collectionDescriptors.ContainsKey(elementType))
+            if (TryGetCollectionElementType(serviceType, out Type elementType) && _collectionDescriptors.ContainsKey(elementType))
             {
-                return ResolveCollection(
-                    serviceType,
-                    elementType,
-                    context);
+                return ResolveCollection(serviceType, elementType, context);
             }
 
             return _parentProvider?.GetService(serviceType);
         }
 
-        private object ResolveDescriptor(
-            ServiceDescriptor descriptor,
-            Type resolutionType,
-            ResolutionContext context)
+        private object ResolveDescriptor(ServiceDescriptor descriptor, Type resolutionType, ResolutionContext context)
         {
-            if (descriptor.Lifetime == ServiceLifetime.Singleton &&
-                _singletons.TryGetValue(
-                    descriptor,
-                    out var singleton))
+            if (descriptor.Lifetime == ServiceLifetime.Singleton && _singletons.TryGetValue(descriptor, out var singleton))
             {
                 return singleton;
             }
@@ -168,14 +130,11 @@ namespace UnityArchitect.Core.DependencyInjection
 
             try
             {
-                var instance = CreateInstance(
-                    descriptor,
-                    context);
+                var instance = CreateInstance(descriptor, context);
 
                 // Transient instances belong to their caller; retaining them here would grow
                 // without bound for the resolver's whole lifetime.
-                if (descriptor.Lifetime == ServiceLifetime.Transient &&
-                    instance is IDisposable)
+                if (descriptor.Lifetime == ServiceLifetime.Transient && instance is IDisposable)
                 {
                     throw new InvalidOperationException(
                         $"Transient factory for service '{descriptor.ServiceType.FullName}' " +
@@ -185,9 +144,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
                 if (descriptor.Lifetime == ServiceLifetime.Singleton)
                 {
-                    _singletons.Add(
-                        descriptor,
-                        instance);
+                    _singletons.Add(descriptor, instance);
                     _createdSingletons.Add(descriptor);
                 }
 
@@ -201,42 +158,24 @@ namespace UnityArchitect.Core.DependencyInjection
             }
         }
 
-        private object ResolveCollection(
-            Type collectionType,
-            Type elementType,
-            ResolutionContext context)
+        private object ResolveCollection(Type collectionType, Type elementType, ResolutionContext context)
         {
             context.Enter(collectionType);
 
             try
             {
-                if (!_collectionDescriptors.TryGetValue(
-                        elementType,
-                        out IReadOnlyList<ServiceDescriptor> descriptors))
+                if (!_collectionDescriptors.TryGetValue(elementType, out IReadOnlyList<ServiceDescriptor> descriptors))
                 {
-                    return Array.CreateInstance(
-                        elementType,
-                        0);
+                    return Array.CreateInstance(elementType, 0);
                 }
 
-                Array result =
-                    Array.CreateInstance(
-                        elementType,
-                        descriptors.Count);
+                Array result = Array.CreateInstance(elementType, descriptors.Count);
 
-                for (int index = 0;
-                     index < descriptors.Count;
-                     index++)
+                for (int index = 0; index < descriptors.Count; index++)
                 {
-                    object instance =
-                        ResolveDescriptor(
-                            descriptors[index],
-                            elementType,
-                            context);
+                    object instance = ResolveDescriptor(descriptors[index], elementType, context);
 
-                    result.SetValue(
-                        instance,
-                        index);
+                    result.SetValue(instance, index);
                 }
 
                 return result;
@@ -247,26 +186,19 @@ namespace UnityArchitect.Core.DependencyInjection
             }
         }
 
-        private object ResolveRequired(
-            Type serviceType,
-            ResolutionContext context)
+        private object ResolveRequired(Type serviceType, ResolutionContext context)
         {
-            var service = TryResolve(
-                serviceType,
-                context);
+            var service = TryResolve(serviceType, context);
 
             if (service == null)
             {
-                throw new InvalidOperationException(
-                    $"Required service '{serviceType.FullName}' is not registered.");
+                throw new InvalidOperationException($"Required service '{serviceType.FullName}' is not registered.");
             }
 
             return service;
         }
 
-        private object CreateInstance(
-            ServiceDescriptor descriptor,
-            ResolutionContext context)
+        private object CreateInstance(ServiceDescriptor descriptor, ResolutionContext context)
         {
             if (descriptor.Instance != null)
             {
@@ -275,24 +207,15 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (descriptor.Factory != null)
             {
-                return CreateFromFactory(
-                    descriptor,
-                    context);
+                return CreateFromFactory(descriptor, context);
             }
 
-            return CreateFromImplementation(
-                descriptor,
-                context);
+            return CreateFromImplementation(descriptor, context);
         }
 
-        private object CreateFromFactory(
-            ServiceDescriptor descriptor,
-            ResolutionContext context)
+        private object CreateFromFactory(ServiceDescriptor descriptor, ResolutionContext context)
         {
-            ContextualServiceProvider provider =
-                new ContextualServiceProvider(
-                this,
-                context);
+            ContextualServiceProvider provider = new ContextualServiceProvider(this, context);
 
             object instance;
 
@@ -302,10 +225,7 @@ namespace UnityArchitect.Core.DependencyInjection
             }
             catch (Exception exception)
             {
-                throw new InvalidOperationException(
-                    $"Factory for service " +
-                    $"'{descriptor.ServiceType.FullName}' failed.",
-                    exception);
+                throw new InvalidOperationException($"Factory for service " + $"'{descriptor.ServiceType.FullName}' failed.", exception);
             }
             finally
             {
@@ -317,15 +237,11 @@ namespace UnityArchitect.Core.DependencyInjection
             return instance;
         }
 
-        private static void ValidateFactoryResult(
-            ServiceDescriptor descriptor,
-            object instance)
+        private static void ValidateFactoryResult(ServiceDescriptor descriptor, object instance)
         {
             if (instance == null)
             {
-                throw new InvalidOperationException(
-                    $"Factory for service " +
-                    $"'{descriptor.ServiceType.FullName}' returned null.");
+                throw new InvalidOperationException($"Factory for service " + $"'{descriptor.ServiceType.FullName}' returned null.");
             }
 
             if (descriptor.ServiceType.IsInstanceOfType(instance))
@@ -344,27 +260,16 @@ namespace UnityArchitect.Core.DependencyInjection
                 $"'{instance.GetType().FullName}'.");
         }
 
-        private object CreateFromImplementation(
-            ServiceDescriptor descriptor,
-            ResolutionContext context)
+        private object CreateFromImplementation(ServiceDescriptor descriptor, ResolutionContext context)
         {
-            var constructor = _constructorCache.Get(
-                descriptor.ImplementationType);
+            var constructor = _constructorCache.Get(descriptor.ImplementationType);
 
-            var arguments = ResolveArguments(
-                descriptor.ImplementationType,
-                constructor.GetParameters(),
-                context);
+            var arguments = ResolveArguments(descriptor.ImplementationType, constructor.GetParameters(), context);
 
-            return _constructorActivator.Activate(
-                constructor,
-                arguments);
+            return _constructorActivator.Activate(constructor, arguments);
         }
 
-        private object[] ResolveArguments(
-            Type implementationType,
-            ParameterInfo[] parameters,
-            ResolutionContext context)
+        private object[] ResolveArguments(Type implementationType, ParameterInfo[] parameters, ResolutionContext context)
         {
             if (parameters.Length == 0)
             {
@@ -379,9 +284,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
                 try
                 {
-                    arguments[index] = ResolveRequired(
-                        parameterType,
-                        context);
+                    arguments[index] = ResolveRequired(parameterType, context);
                 }
                 catch (InvalidOperationException exception)
                 {
@@ -395,11 +298,9 @@ namespace UnityArchitect.Core.DependencyInjection
             return arguments;
         }
 
-        private static Dictionary<Type, ServiceDescriptor> CreateDescriptorMap(
-            IReadOnlyList<ServiceDescriptor> descriptors)
+        private static Dictionary<Type, ServiceDescriptor> CreateDescriptorMap(IReadOnlyList<ServiceDescriptor> descriptors)
         {
-            var result = new Dictionary<Type, ServiceDescriptor>(
-                descriptors.Count);
+            var result = new Dictionary<Type, ServiceDescriptor>(descriptors.Count);
 
             foreach (var descriptor in descriptors)
             {
@@ -408,9 +309,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     continue;
                 }
 
-                result.Add(
-                    descriptor.ServiceType,
-                    descriptor);
+                result.Add(descriptor.ServiceType, descriptor);
             }
 
             return result;
@@ -419,8 +318,7 @@ namespace UnityArchitect.Core.DependencyInjection
         private static Dictionary<Type, IReadOnlyList<ServiceDescriptor>> CreateCollectionDescriptorMap(
                 IReadOnlyList<ServiceDescriptor> descriptors)
         {
-            Dictionary<Type, List<ServiceDescriptor>> groups =
-                new Dictionary<Type, List<ServiceDescriptor>>();
+            Dictionary<Type, List<ServiceDescriptor>> groups = new Dictionary<Type, List<ServiceDescriptor>>();
 
             foreach (ServiceDescriptor descriptor in descriptors)
             {
@@ -429,14 +327,10 @@ namespace UnityArchitect.Core.DependencyInjection
                     continue;
                 }
 
-                if (!groups.TryGetValue(
-                        descriptor.ServiceType,
-                        out List<ServiceDescriptor> group))
+                if (!groups.TryGetValue(descriptor.ServiceType, out List<ServiceDescriptor> group))
                 {
                     group = new List<ServiceDescriptor>();
-                    groups.Add(
-                        descriptor.ServiceType,
-                        group);
+                    groups.Add(descriptor.ServiceType, group);
                 }
 
                 group.Add(descriptor);
@@ -445,22 +339,17 @@ namespace UnityArchitect.Core.DependencyInjection
             Dictionary<Type, IReadOnlyList<ServiceDescriptor>> result =
                 new Dictionary<Type, IReadOnlyList<ServiceDescriptor>>(groups.Count);
 
-            foreach (KeyValuePair<Type, List<ServiceDescriptor>> pair
-                     in groups)
+            foreach (KeyValuePair<Type, List<ServiceDescriptor>> pair in groups)
             {
-                result.Add(
-                    pair.Key,
-                    pair.Value);
+                result.Add(pair.Key, pair.Value);
             }
 
             return result;
         }
 
-        private static Dictionary<ServiceDescriptor, object> CreateSingletonMap(
-            IReadOnlyList<ServiceDescriptor> descriptors)
+        private static Dictionary<ServiceDescriptor, object> CreateSingletonMap(IReadOnlyList<ServiceDescriptor> descriptors)
         {
-            var result =
-                new Dictionary<ServiceDescriptor, object>();
+            var result = new Dictionary<ServiceDescriptor, object>();
 
             foreach (var descriptor in descriptors)
             {
@@ -469,17 +358,13 @@ namespace UnityArchitect.Core.DependencyInjection
                     continue;
                 }
 
-                result.Add(
-                    descriptor,
-                    descriptor.Instance);
+                result.Add(descriptor, descriptor.Instance);
             }
 
             return result;
         }
 
-        private static bool TryGetCollectionElementType(
-            Type serviceType,
-            out Type elementType)
+        private static bool TryGetCollectionElementType(Type serviceType, out Type elementType)
         {
             elementType = null;
 
@@ -488,32 +373,23 @@ namespace UnityArchitect.Core.DependencyInjection
                 return false;
             }
 
-            Type definition =
-                serviceType.GetGenericTypeDefinition();
+            Type definition = serviceType.GetGenericTypeDefinition();
 
-            if (definition != typeof(IEnumerable<>) &&
-                definition != typeof(IReadOnlyCollection<>) &&
-                definition != typeof(IReadOnlyList<>))
+            if (definition != typeof(IEnumerable<>) && definition != typeof(IReadOnlyCollection<>) && definition != typeof(IReadOnlyList<>))
             {
                 return false;
             }
 
-            elementType =
-                serviceType.GetGenericArguments()[0];
+            elementType = serviceType.GetGenericArguments()[0];
 
             return true;
         }
 
-        private void RollbackFailedResolution(
-            int ownershipStartIndex,
-            int singletonStartIndex,
-            Exception resolutionFailure)
+        private void RollbackFailedResolution(int ownershipStartIndex, int singletonStartIndex, Exception resolutionFailure)
         {
             // Only singletons created after this root call began are removed.
             // Pre-registered instances are never in this log.
-            for (int index = _createdSingletons.Count - 1;
-                 index >= singletonStartIndex;
-                 index--)
+            for (int index = _createdSingletons.Count - 1; index >= singletonStartIndex; index--)
             {
                 _singletons.Remove(_createdSingletons[index]);
                 _createdSingletons.RemoveAt(index);
@@ -521,9 +397,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             List<Exception> cleanupFailures = null;
 
-            for (int index = _ownedDisposables.Count - 1;
-                 index >= ownershipStartIndex;
-                 index--)
+            for (int index = _ownedDisposables.Count - 1; index >= ownershipStartIndex; index--)
             {
                 IDisposable disposable = _ownedDisposables[index];
                 _ownedDisposables.RemoveAt(index);
@@ -550,9 +424,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             cleanupFailures.Insert(0, resolutionFailure);
 
-            throw new AggregateException(
-                "Service resolution failed and rollback cleanup also failed.",
-                cleanupFailures);
+            throw new AggregateException("Service resolution failed and rollback cleanup also failed.", cleanupFailures);
         }
 
         private void TrackOwnedDisposable(object instance)
@@ -562,13 +434,9 @@ namespace UnityArchitect.Core.DependencyInjection
                 return;
             }
 
-            for (int index = 0;
-                 index < _ownedDisposables.Count;
-                 index++)
+            for (int index = 0; index < _ownedDisposables.Count; index++)
             {
-                if (ReferenceEquals(
-                        _ownedDisposables[index],
-                        disposable))
+                if (ReferenceEquals(_ownedDisposables[index], disposable))
                 {
                     return;
                 }
@@ -599,9 +467,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             List<Exception> exceptions = null;
 
-            for (int index = ownedDisposables.Length - 1;
-                 index >= 0;
-                 index--)
+            for (int index = ownedDisposables.Length - 1; index >= 0; index--)
             {
                 try
                 {
@@ -620,9 +486,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (exceptions != null)
             {
-                throw new AggregateException(
-                    "One or more application services failed during disposal.",
-                    exceptions);
+                throw new AggregateException("One or more application services failed during disposal.", exceptions);
             }
         }
 
@@ -630,8 +494,7 @@ namespace UnityArchitect.Core.DependencyInjection
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(ServiceResolver));
+                throw new ObjectDisposedException(nameof(ServiceResolver));
             }
         }
 
@@ -640,22 +503,16 @@ namespace UnityArchitect.Core.DependencyInjection
             private readonly ServiceResolver _provider;
             private ResolutionContext _context;
 
-            public ContextualServiceProvider(
-                ServiceResolver provider,
-                ResolutionContext context)
+            public ContextualServiceProvider(ServiceResolver provider, ResolutionContext context)
             {
-                _provider = provider
-                    ?? throw new ArgumentNullException(nameof(provider));
+                _provider = provider ?? throw new ArgumentNullException(nameof(provider));
 
-                _context = context
-                    ?? throw new ArgumentNullException(nameof(context));
+                _context = context ?? throw new ArgumentNullException(nameof(context));
             }
 
             public void ReleaseResolutionContext()
             {
-                System.Threading.Interlocked.Exchange(
-                    ref _context,
-                    null);
+                System.Threading.Interlocked.Exchange(ref _context, null);
             }
 
             public object GetService(Type serviceType)
@@ -665,14 +522,11 @@ namespace UnityArchitect.Core.DependencyInjection
                     throw new ArgumentNullException(nameof(serviceType));
                 }
 
-                ResolutionContext context =
-                    System.Threading.Volatile.Read(ref _context);
+                ResolutionContext context = System.Threading.Volatile.Read(ref _context);
 
                 return context == null
                     ? _provider.GetService(serviceType)
-                    : _provider.ResolveWithContext(
-                        serviceType,
-                        context);
+                    : _provider.ResolveWithContext(serviceType, context);
             }
         }
     }

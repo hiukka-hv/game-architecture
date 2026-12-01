@@ -6,9 +6,7 @@ namespace UnityArchitect.Core.DependencyInjection
 {
     internal sealed class ConstructorActivator
     {
-        public object Activate(
-            ConstructorInfo constructor,
-            object[] arguments)
+        public object Activate(ConstructorInfo constructor, object[] arguments)
         {
             if (constructor == null)
             {
@@ -31,9 +29,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     throw;
                 }
 
-                ExceptionDispatchInfo
-                    .Capture(exception.InnerException)
-                    .Throw();
+                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
 
                 throw;
             }

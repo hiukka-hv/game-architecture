@@ -23,8 +23,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (!_resolving.Add(serviceType))
             {
-                throw new InvalidOperationException(
-                    BuildCircularDependencyMessage(serviceType));
+                throw new InvalidOperationException(BuildCircularDependencyMessage(serviceType));
             }
 
             _path.Add(serviceType);
@@ -37,11 +36,9 @@ namespace UnityArchitect.Core.DependencyInjection
                 throw new ArgumentNullException(nameof(serviceType));
             }
 
-            if (_path.Count == 0 ||
-                _path[_path.Count - 1] != serviceType)
+            if (_path.Count == 0 || _path[_path.Count - 1] != serviceType)
             {
-                throw new InvalidOperationException(
-                    "Invalid resolution state.");
+                throw new InvalidOperationException("Invalid resolution state.");
             }
 
             _path.RemoveAt(_path.Count - 1);

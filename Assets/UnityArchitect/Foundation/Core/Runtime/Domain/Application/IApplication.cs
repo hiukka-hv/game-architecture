@@ -11,13 +11,11 @@ namespace UnityArchitect.Core.Application
     /// Started applications must await <see cref="ShutdownAsync"/> before disposal.
     /// Pending cleanup prevents disposal. Only validation applications may skip shutdown.
     /// </remarks>
-    public interface IApplication :
-        IDisposable
+    public interface IApplication : IDisposable
     {
         IServiceProvider Services { get; }
 
-        Task ShutdownAsync(
-            CancellationToken cancellationToken = default);
+        Task ShutdownAsync(CancellationToken cancellationToken = default);
     }
 
     /// <summary>
@@ -27,7 +25,6 @@ namespace UnityArchitect.Core.Application
     /// </summary>
     public interface IApplicationShutdownHandler
     {
-        Task ShutdownAsync(
-            CancellationToken cancellationToken = default);
+        Task ShutdownAsync(CancellationToken cancellationToken = default);
     }
 }

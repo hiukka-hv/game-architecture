@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEngine;
@@ -14,11 +13,18 @@ namespace UnityArchitect.Editor.PackageManagement
         private const float ControlHeight = 20f;
         private const float PrimaryActionHeight = 26f;
         private const float ButtonHorizontalPadding = 14f;
+        private const float MinimumWindowWidth = 620f;
+        private const float MinimumWindowHeight = 420f;
+        private const float NameColumnWidth = 180f;
+        private const float VersionColumnWidth = 150f;
+        private const float RegistryUrlColumnWidth = 220f;
+        private const float ToolbarButtonWidth = 88f;
+        private const float ModuleSpacing = 4f;
+        private const string ReadyButtonLabel = "Requirements Ready";
+        private const string InstallButtonLabel = "Install / Update to Recommended";
 
-        private static readonly GUILayoutOption[] EmptyOptions =
-            Array.Empty<GUILayoutOption>();
-        private static readonly GUIContent SharedButtonContent =
-            new GUIContent();
+        private static readonly GUILayoutOption[] EmptyOptions = Array.Empty<GUILayoutOption>();
+        private static readonly GUIContent SharedButtonContent = new GUIContent();
 
         private static GUIStyle _pageTitleStyle;
         private static GUIStyle _sectionTitleStyle;
@@ -29,6 +35,13 @@ namespace UnityArchitect.Editor.PackageManagement
         [SerializeField]
         private string _focusedModuleId = string.Empty;
         private bool _catalogRefreshScheduled;
+        private bool _snapshotRefreshScheduled;
+        private UnityArchitectPackageSetupSnapshot _snapshot;
+
+        private bool IsSnapshotCurrent => _snapshot != null && _snapshot.HasInstalledSnapshot &&
+            !_catalogRefreshScheduled && !_snapshotRefreshScheduled && UnityArchitectPackageInstaller.HasInstalledPackageSnapshot;
+
+        private bool CanUseSnapshot => IsSnapshotCurrent && !UnityArchitectPackageInstaller.IsBusy && UnityArchitectPackageInstaller.IsEditorAvailable;
 
         [MenuItem("Tools/Unity Architect/Package Setup")]
         public static void Open()
@@ -38,10 +51,9 @@ namespace UnityArchitect.Editor.PackageManagement
 
         public static void Open(string moduleId)
         {
-            UnityArchitectPackageSetupWindow window =
-                GetWindow<UnityArchitectPackageSetupWindow>();
+            UnityArchitectPackageSetupWindow window = GetWindow<UnityArchitectPackageSetupWindow>();
             window.titleContent = new GUIContent("Package Setup");
-            window.minSize = new Vector2(620f, 420f);
+            window.minSize = new Vector2(MinimumWindowWidth, MinimumWindowHeight);
             window._focusedModuleId = moduleId ?? string.Empty;
             window._scroll = Vector2.zero;
             window.Show();
@@ -52,21 +64,47 @@ namespace UnityArchitect.Editor.PackageManagement
         private void OnEnable()
         {
             titleContent = new GUIContent("Package Setup");
-            minSize = new Vector2(620f, 420f);
-            UnityArchitectPackageInstaller.Changed += Repaint;
+            minSize = new Vector2(MinimumWindowWidth, MinimumWindowHeight);
+            UnityArchitectPackageInstaller.Changed += ScheduleSnapshotRefresh;
             EditorApplication.projectChanged += HandleProjectChanged;
             Events.registeredPackages += HandleRegisteredPackages;
-            UnityArchitectPackageCatalog.Refresh();
-            UnityArchitectPackageInstaller.Refresh();
+            RefreshAll();
         }
 
         private void OnDisable()
         {
-            UnityArchitectPackageInstaller.Changed -= Repaint;
+            UnityArchitectPackageInstaller.Changed -= ScheduleSnapshotRefresh;
             EditorApplication.projectChanged -= HandleProjectChanged;
             Events.registeredPackages -= HandleRegisteredPackages;
             EditorApplication.delayCall -= RefreshCatalogAfterProjectChanged;
             _catalogRefreshScheduled = false;
+            EditorApplication.delayCall -= RefreshSnapshot;
+            _snapshotRefreshScheduled = false;
+        }
+
+        private void ScheduleSnapshotRefresh()
+        {
+            if (_snapshotRefreshScheduled)
+            {
+                return;
+            }
+
+            _snapshotRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshSnapshot;
+            Repaint();
+        }
+
+        private void RefreshSnapshot()
+        {
+            EditorApplication.delayCall -= RefreshSnapshot;
+            _snapshotRefreshScheduled = false;
+            if (this == null)
+            {
+                return;
+            }
+
+            _snapshot = UnityArchitectPackageSetupSnapshot.Capture();
+            Repaint();
         }
 
         private void HandleProjectChanged()
@@ -91,15 +129,19 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             UnityArchitectPackageCatalog.Refresh();
-            Repaint();
+            ScheduleSnapshotRefresh();
         }
 
-        private void HandleRegisteredPackages(
-            PackageRegistrationEventArgs packageChanges)
+        private void HandleRegisteredPackages(PackageRegistrationEventArgs packageChanges)
+        {
+            RefreshAll();
+        }
+
+        private void RefreshAll()
         {
             UnityArchitectPackageCatalog.Refresh();
             UnityArchitectPackageInstaller.Refresh();
-            Repaint();
+            ScheduleSnapshotRefresh();
         }
 
         private void OnGUI()
@@ -122,51 +164,37 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 GUILayout.FlexibleSpace();
 
-                using (new EditorGUI.DisabledScope(
-                           UnityArchitectPackageInstaller.IsBusy ||
-                           UnityArchitectPackageCatalog.Issues.Count > 0 ||
-                           !AreScopedRegistriesReady(
-                               UnityArchitectPackageCatalog.Modules)))
+                using (new EditorGUI.DisabledScope(!CanUseSnapshot || _snapshot.Issues.Count > 0 || !_snapshot.AreRegistriesReady))
                 {
-                    if (CompactButton(
-                            "Updates",
-                            88f,
-                            "Check installed packages for compatible updates."))
+                    if (CompactButton("Updates", ToolbarButtonWidth, "Check installed packages for compatible updates."))
                     {
-                        UnityArchitectPackageInstaller.CheckForUpdates(
-                            UnityArchitectPackageCatalog.Modules);
+                        UnityArchitectPackageInstaller.CheckForUpdates(_snapshot.CatalogModules);
                     }
                 }
 
-                using (new EditorGUI.DisabledScope(
-                           UnityArchitectPackageInstaller.IsBusy))
+                using (new EditorGUI.DisabledScope(!UnityArchitectPackageInstaller.CanRefresh))
                 {
-                    if (CompactButton(
-                            "Refresh",
-                            88f,
-                            "Refresh package requirements and installed state."))
+                    if (CompactButton("Refresh", ToolbarButtonWidth, "Refresh package requirements and installed state."))
                     {
-                        UnityArchitectPackageCatalog.Refresh();
-                        UnityArchitectPackageInstaller.Refresh();
+                        RefreshAll();
                     }
                 }
             }
 
-            EditorGUILayout.Space(SectionSpacing);
-            DrawCatalogIssues();
+            if (_snapshot == null)
+            {
+                EditorGUILayout.HelpBox("Checking package requirements…", MessageType.Info);
+                return;
+            }
 
-            IReadOnlyList<UnityArchitectModulePackages> modules =
-                UnityArchitectPackageCatalog.Modules;
+            EditorGUILayout.Space(SectionSpacing);
+            DrawCatalogIssues(_snapshot.Issues);
+
+            IReadOnlyList<UnityArchitectPackageSetupSnapshot.ModuleState> modules = _snapshot.Modules;
             float moduleActionWidth = 0f;
-            moduleActionWidth = AccumulateButtonGroupWidth(
-                moduleActionWidth,
-                "Requirements Ready",
-                PrimaryButtonStyle);
-            moduleActionWidth = AccumulateButtonGroupWidth(
-                moduleActionWidth,
-                "Install / Update to Recommended",
-                PrimaryButtonStyle);
-            DrawLocalArchiveImport(modules);
+            moduleActionWidth = AccumulateButtonGroupWidth(moduleActionWidth, ReadyButtonLabel, PrimaryButtonStyle);
+            moduleActionWidth = AccumulateButtonGroupWidth(moduleActionWidth, InstallButtonLabel, PrimaryButtonStyle);
+            DrawLocalArchiveImport(_snapshot);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             if (modules.Count == 0)
             {
@@ -179,26 +207,18 @@ namespace UnityArchitect.Editor.PackageManagement
             DrawFocusedModule(modules, moduleActionWidth);
             for (int index = 0; index < modules.Count; index++)
             {
-                if (!string.Equals(
-                        modules[index].Id,
-                        _focusedModuleId,
-                        System.StringComparison.Ordinal))
+                if (!string.Equals(modules[index].Module.Id, _focusedModuleId, System.StringComparison.Ordinal))
                 {
-                    DrawModule(
-                        modules[index],
-                        false,
-                        moduleActionWidth);
+                    DrawModule(modules[index], false, moduleActionWidth);
                 }
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private void DrawLocalArchiveImport(
-            IReadOnlyList<UnityArchitectModulePackages> modules)
+        private void DrawLocalArchiveImport(UnityArchitectPackageSetupSnapshot snapshot)
         {
-            if (!UnityArchitectLocalArchiveImporter
-                    .HasMissingArchives(modules))
+            if (!snapshot.HasMissingArchives || !IsSnapshotCurrent)
             {
                 return;
             }
@@ -206,38 +226,25 @@ namespace UnityArchitect.Editor.PackageManagement
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.HelpBox(
-                    "One or more provider SDK archives are missing. " +
-                    "Select the downloaded SDK folder once; Package Setup " +
-                    "will find, validate, and copy only the archives " +
-                    "declared by imported module requirements.",
+                    "One or more provider SDK archives are missing. Select the downloaded SDK folder once; " +
+                    "Package Setup will find, validate, and copy only the archives declared by imported module requirements.",
                     MessageType.Warning);
 
-                using (new EditorGUI.DisabledScope(
-                           UnityArchitectPackageInstaller.IsBusy ||
-                           EditorApplication.isPlayingOrWillChangePlaymode ||
-                           EditorApplication.isCompiling ||
-                           EditorApplication.isUpdating))
+                using (new EditorGUI.DisabledScope(!CanUseSnapshot || snapshot.Issues.Count > 0))
                 {
                     if (PrimaryButton("Import SDK Archives…") &&
-                        UnityArchitectLocalArchiveImporter
-                            .TryImportMissingArchives(
-                                modules,
-                                out string message))
+                        UnityArchitectLocalArchiveImporter.TryImportMissingArchives(snapshot.CatalogModules, out string message))
                     {
                         ShowNotification(new GUIContent(message));
-                        UnityArchitectPackageCatalog.Refresh();
-                        UnityArchitectPackageInstaller.Refresh();
-                        Repaint();
+                        RefreshAll();
                     }
                 }
             }
 
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(ModuleSpacing);
         }
 
-        private void DrawFocusedModule(
-            IReadOnlyList<UnityArchitectModulePackages> modules,
-            float moduleActionWidth)
+        private void DrawFocusedModule(IReadOnlyList<UnityArchitectPackageSetupSnapshot.ModuleState> modules, float moduleActionWidth)
         {
             if (string.IsNullOrEmpty(_focusedModuleId))
             {
@@ -246,128 +253,56 @@ namespace UnityArchitect.Editor.PackageManagement
 
             for (int index = 0; index < modules.Count; index++)
             {
-                if (string.Equals(
-                        modules[index].Id,
-                        _focusedModuleId,
-                        System.StringComparison.Ordinal))
+                if (string.Equals(modules[index].Module.Id, _focusedModuleId, System.StringComparison.Ordinal))
                 {
-                    DrawModule(
-                        modules[index],
-                        true,
-                        moduleActionWidth);
+                    DrawModule(modules[index], true, moduleActionWidth);
                     return;
                 }
             }
         }
 
-        private static void DrawModule(
-            UnityArchitectModulePackages module,
-            bool focused,
-            float moduleActionWidth)
+        private void DrawModule(UnityArchitectPackageSetupSnapshot.ModuleState state, bool focused, float moduleActionWidth)
         {
-            bool ready = true;
-            bool archiveMissing = false;
-            bool conflict = false;
-
-            for (int index = 0;
-                 index < module.ScopedRegistries.Length;
-                 index++)
-            {
-                UnityArchitectScopedRegistryStatus registryStatus =
-                    UnityArchitectScopedRegistryManifest.Inspect(
-                        module.ScopedRegistries[index]);
-                ready &= registryStatus.IsReady;
-                conflict |= !registryStatus.IsReady &&
-                            !registryStatus.CanRepair;
-            }
-
-            for (int index = 0;
-                 index < module.Requirements.Length;
-                 index++)
-            {
-                UnityArchitectPackageRequirement requirement =
-                    module.Requirements[index];
-                bool satisfied =
-                    UnityArchitectPackageInstaller.IsSatisfied(requirement);
-                ready &= satisfied;
-                archiveMissing |= !satisfied &&
-                                  requirement.RequiresLocalArchive &&
-                                  !File.Exists(
-                                      requirement.LocalArchiveFullPath);
-                conflict |= UnityArchitectPackageCatalog.HasConflict(
-                    requirement);
-            }
+            UnityArchitectModulePackages module = state.Module;
+            bool ready = state.IsReady;
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                if (focused && !ready)
+                if (focused && !ready && IsSnapshotCurrent)
                 {
-                    EditorGUILayout.HelpBox(
-                        "This imported module has missing external " +
-                        "dependencies.",
-                        MessageType.Warning);
+                    EditorGUILayout.HelpBox("This imported module has missing external " + "dependencies.", MessageType.Warning);
                 }
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField(
-                        module.Name,
-                        SectionTitleStyle);
+                    EditorGUILayout.LabelField(module.Name, SectionTitleStyle);
 
                     if (CompactButton("Manifest", 72f))
                     {
-                        UnityEngine.Object manifest =
-                            AssetDatabase.LoadMainAssetAtPath(
-                                module.ManifestPath);
+                        UnityEngine.Object manifest = AssetDatabase.LoadMainAssetAtPath(module.ManifestPath);
                         Selection.activeObject = manifest;
                         EditorGUIUtility.PingObject(manifest);
                     }
                 }
 
-                EditorGUILayout.LabelField(
-                    module.Description,
-                    EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(module.Description, EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.Space(3f);
 
-                for (int index = 0;
-                     index < module.ScopedRegistries.Length;
-                     index++)
+                foreach (UnityArchitectPackageSetupSnapshot.RegistryState registry in state.Registries)
                 {
-                    DrawScopedRegistry(module.ScopedRegistries[index]);
+                    DrawScopedRegistry(registry);
                 }
 
-                for (int index = 0;
-                     index < module.Requirements.Length;
-                     index++)
+                foreach (UnityArchitectPackageSetupSnapshot.RequirementState requirement in state.Requirements)
                 {
-                    UnityArchitectPackageRequirement requirement =
-                        module.Requirements[index];
-                bool satisfied =
-                    UnityArchitectPackageInstaller.IsSatisfied(requirement);
-                bool missing = !satisfied &&
-                               requirement.RequiresLocalArchive &&
-                               !File.Exists(
-                                   requirement.LocalArchiveFullPath);
-
-                    DrawRequirement(requirement, satisfied, missing);
+                    DrawRequirement(requirement, IsSnapshotCurrent);
                 }
 
-                EditorGUILayout.Space(4f);
-                using (new EditorGUI.DisabledScope(
-                           ready ||
-                           archiveMissing ||
-                           conflict ||
-                           UnityArchitectPackageCatalog.Issues.Count > 0 ||
-                           UnityArchitectPackageInstaller.IsBusy ||
-                           EditorApplication.isPlayingOrWillChangePlaymode ||
-                           EditorApplication.isCompiling ||
-                           EditorApplication.isUpdating))
+                EditorGUILayout.Space(ModuleSpacing);
+                using (new EditorGUI.DisabledScope(!CanUseSnapshot || ready || state.HasMissingArchives || state.HasConflict || _snapshot.Issues.Count > 0))
                 {
-                    if (PrimaryButton(
-                            ready
-                                ? "Requirements Ready"
-                                : "Install / Update to Recommended",
-                            moduleActionWidth))
+                    string actionLabel = !IsSnapshotCurrent ? "Checking…" : ready ? ReadyButtonLabel : InstallButtonLabel;
+                    if (PrimaryButton(actionLabel, moduleActionWidth))
                     {
                         UnityArchitectPackageInstaller.Install(module);
                     }
@@ -375,42 +310,38 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        private static void DrawRequirement(
-            UnityArchitectPackageRequirement requirement,
-            bool satisfied,
-            bool archiveMissing)
+        private static void DrawRequirement(UnityArchitectPackageSetupSnapshot.RequirementState state, bool snapshotAvailable)
         {
-            bool conflict = UnityArchitectPackageCatalog.HasConflict(
-                requirement);
+            UnityArchitectPackageRequirement requirement = state.Requirement;
+            bool satisfied = snapshotAvailable && state.IsSatisfied;
+            bool archiveMissing = snapshotAvailable && state.ArchiveMissing;
+            bool conflict = state.HasConflict;
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField(
-                    requirement.DisplayName,
-                    GUILayout.MinWidth(180f));
+                EditorGUILayout.LabelField(requirement.DisplayName, GUILayout.MinWidth(NameColumnWidth));
 
                 string expected = $"Recommended · {requirement.Version}";
-                EditorGUILayout.LabelField(
-                    expected,
-                    EditorStyles.miniLabel,
-                    GUILayout.Width(150f));
+                EditorGUILayout.LabelField(expected, EditorStyles.miniLabel, GUILayout.Width(VersionColumnWidth));
 
                 string status;
                 if (conflict)
                 {
                     status = "Conflict";
                 }
+                else if (!snapshotAvailable || !state.HasInstalledSnapshot)
+                {
+                    status = "Checking…";
+                }
                 else if (archiveMissing)
                 {
                     status = "Archive missing";
                 }
-                else if (UnityArchitectPackageInstaller.TryGetInstalledVersion(
-                             requirement.PackageName,
-                             out string installed))
+                else if (!string.IsNullOrEmpty(state.InstalledVersion))
                 {
                     status = satisfied
-                        ? $"Ready · {installed}"
-                        : $"Installed · {installed}";
+                        ? $"Ready · {state.InstalledVersion}"
+                        : $"Installed · {state.InstalledVersion}";
                 }
                 else
                 {
@@ -422,30 +353,24 @@ namespace UnityArchitect.Editor.PackageManagement
                     satisfied && !conflict
                         ? EditorStyles.miniLabel
                         : EditorStyles.boldLabel,
-                    GUILayout.Width(150f));
+                    GUILayout.Width(VersionColumnWidth));
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Space(180f);
-                string source = requirement.Source ==
-                                UnityArchitectPackageSource.Registry
+                GUILayout.Space(NameColumnWidth);
+                string source = requirement.Source == UnityArchitectPackageSource.Registry
                     ? "Registry"
                     : "Manifest-managed source";
 
-                if (UnityArchitectPackageInstaller.TryGetLatestVersion(
-                        requirement.PackageName,
-                        out string latest))
+                if (!string.IsNullOrEmpty(state.LatestVersion))
                 {
-                    source += $" · Latest compatible {latest}";
+                    source += $" · Latest compatible {state.LatestVersion}";
                 }
 
-                EditorGUILayout.LabelField(
-                    source,
-                    EditorStyles.miniLabel);
+                EditorGUILayout.LabelField(source, EditorStyles.miniLabel);
 
-                if (!string.IsNullOrEmpty(requirement.ReleasePageUrl) &&
-                    CompactButton("Releases", 66f))
+                if (!string.IsNullOrEmpty(requirement.ReleasePageUrl) && CompactButton("Releases", 66f))
                 {
                     Application.OpenURL(requirement.ReleasePageUrl);
                 }
@@ -453,10 +378,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (archiveMissing)
             {
-                EditorGUILayout.HelpBox(
-                    $"Add '{requirement.LocalArchivePath}' before " +
-                    "installing this module.",
-                    MessageType.Error);
+                EditorGUILayout.HelpBox($"Add '{requirement.LocalArchivePath}' before " + "installing this module.", MessageType.Error);
             }
 
             if (conflict)
@@ -469,122 +391,63 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        private static void DrawScopedRegistry(
-            UnityArchitectScopedRegistryRequirement registry)
+        private static void DrawScopedRegistry(UnityArchitectPackageSetupSnapshot.RegistryState state)
         {
-            UnityArchitectScopedRegistryStatus status =
-                UnityArchitectScopedRegistryManifest.Inspect(registry);
+            UnityArchitectScopedRegistryRequirement registry = state.Requirement;
+            UnityArchitectScopedRegistryStatus status = state.Status;
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField(
-                    $"Registry · {registry.Name}",
-                    GUILayout.MinWidth(180f));
-                EditorGUILayout.LabelField(
-                    registry.Url,
-                    EditorStyles.miniLabel,
-                    GUILayout.MinWidth(220f));
+                EditorGUILayout.LabelField($"Registry · {registry.Name}", GUILayout.MinWidth(NameColumnWidth));
+                EditorGUILayout.LabelField(registry.Url, EditorStyles.miniLabel, GUILayout.MinWidth(RegistryUrlColumnWidth));
                 EditorGUILayout.LabelField(
                     status.IsReady ? "Ready" : "Needs setup",
                     status.IsReady
                         ? EditorStyles.miniLabel
                         : EditorStyles.boldLabel,
-                    GUILayout.Width(150f));
+                    GUILayout.Width(VersionColumnWidth));
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Space(180f);
-                EditorGUILayout.LabelField(
-                    "Scopes · " + string.Join(", ", registry.Scopes),
-                    EditorStyles.miniLabel);
+                GUILayout.Space(NameColumnWidth);
+                EditorGUILayout.LabelField("Scopes · " + string.Join(", ", registry.Scopes), EditorStyles.miniLabel);
             }
 
             if (!status.IsReady)
             {
-                EditorGUILayout.HelpBox(
-                    status.Message,
-                    status.CanRepair
-                        ? MessageType.Warning
-                        : MessageType.Error);
+                EditorGUILayout.HelpBox(status.Message, status.CanRepair ? MessageType.Warning : MessageType.Error);
             }
         }
 
-        private static bool AreScopedRegistriesReady(
-            IReadOnlyList<UnityArchitectModulePackages> modules)
+        private static void DrawCatalogIssues(IReadOnlyList<string> issues)
         {
-            for (int moduleIndex = 0;
-                 moduleIndex < modules.Count;
-                 moduleIndex++)
-            {
-                UnityArchitectScopedRegistryRequirement[] registries =
-                    modules[moduleIndex].ScopedRegistries;
-                for (int index = 0; index < registries.Length; index++)
-                {
-                    if (!UnityArchitectScopedRegistryManifest
-                            .Inspect(registries[index])
-                            .IsReady)
-                    {
-                        return false;
-                    }
-                }
-            }
-
-            return true;
-        }
-
-        private static void DrawCatalogIssues()
-        {
-            IReadOnlyList<string> issues =
-                UnityArchitectPackageCatalog.Issues;
-
             for (int index = 0; index < issues.Count; index++)
             {
                 EditorGUILayout.HelpBox(issues[index], MessageType.Error);
             }
         }
 
-        private static void DrawPageHeader(
-            string title,
-            string description)
+        private static void DrawPageHeader(string title, string description)
         {
             EditorGUILayout.LabelField(title, PageTitleStyle);
-            EditorGUILayout.LabelField(
-                description,
-                EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.LabelField(description, EditorStyles.wordWrappedMiniLabel);
         }
 
-        private static bool CompactButton(
-            string label,
-            float minimumWidth,
-            string tooltip = null)
+        private static bool CompactButton(string label, float minimumWidth, string tooltip = null)
         {
             SetButtonContent(label, tooltip);
             GUIStyle style = CompactButtonStyle;
-            float width = MeasureButtonWidth(
-                SharedButtonContent,
-                style,
-                minimumWidth);
-            Rect position = GUILayoutUtility.GetRect(
-                width,
-                width,
-                ControlHeight,
-                ControlHeight,
-                style,
-                EmptyOptions);
+            float width = MeasureButtonWidth(SharedButtonContent, style, minimumWidth);
+            Rect position = GUILayoutUtility.GetRect(width, width, ControlHeight, ControlHeight, style, EmptyOptions);
             return GUI.Button(position, SharedButtonContent, style);
         }
 
-        private static bool PrimaryButton(
-            string label,
-            float width = 0f)
+        private static bool PrimaryButton(string label, float width = 0f)
         {
             SetButtonContent(label, null);
             GUIStyle style = PrimaryButtonStyle;
-            float resolvedWidth = MeasureButtonWidth(
-                SharedButtonContent,
-                style,
-                width);
+            float resolvedWidth = MeasureButtonWidth(SharedButtonContent, style, width);
             Rect position = GUILayoutUtility.GetRect(
                 resolvedWidth,
                 resolvedWidth,
@@ -595,34 +458,18 @@ namespace UnityArchitect.Editor.PackageManagement
             return GUI.Button(position, SharedButtonContent, style);
         }
 
-        private static float MeasureButtonWidth(
-            GUIContent content,
-            GUIStyle style,
-            float minimumWidth)
+        private static float MeasureButtonWidth(GUIContent content, GUIStyle style, float minimumWidth)
         {
-            return Mathf.Max(
-                Mathf.Max(0f, minimumWidth),
-                style.CalcSize(content).x + ButtonHorizontalPadding);
+            return Mathf.Max(Mathf.Max(0f, minimumWidth), style.CalcSize(content).x + ButtonHorizontalPadding);
         }
 
-        private static float AccumulateButtonGroupWidth(
-            float currentWidth,
-            string label,
-            GUIStyle style,
-            float minimumWidth = 0f)
+        private static float AccumulateButtonGroupWidth(float currentWidth, string label, GUIStyle style, float minimumWidth = 0f)
         {
             SetButtonContent(label, null);
-            return Mathf.Max(
-                currentWidth,
-                MeasureButtonWidth(
-                    SharedButtonContent,
-                    style,
-                    minimumWidth));
+            return Mathf.Max(currentWidth, MeasureButtonWidth(SharedButtonContent, style, minimumWidth));
         }
 
-        private static void SetButtonContent(
-            string label,
-            string tooltip)
+        private static void SetButtonContent(string label, string tooltip)
         {
             SharedButtonContent.text = label ?? string.Empty;
             SharedButtonContent.tooltip = tooltip ?? string.Empty;

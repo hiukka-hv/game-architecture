@@ -13,8 +13,7 @@ namespace UnityArchitect.Core.DependencyInjection
     /// Resolution and factories run under the scope's lock, so a factory must not block on another
     /// thread that resolves services or wait for main-thread work.
     /// </remarks>
-    public interface IServiceScope :
-        IServiceProvider,
+    public interface IServiceScope : IServiceProvider,
         IDisposable
     {
     }

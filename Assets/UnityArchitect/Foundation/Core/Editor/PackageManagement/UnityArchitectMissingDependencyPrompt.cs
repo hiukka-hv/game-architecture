@@ -9,10 +9,8 @@ namespace UnityArchitect.Editor.PackageManagement
     [InitializeOnLoad]
     internal static class UnityArchitectMissingDependencyPrompt
     {
-        private const string PromptFingerprintKey =
-            "UnityArchitect.PackageSetup.MissingPromptFingerprint";
-        private const string InstalledModulesFingerprintKey =
-            "UnityArchitect.PackageSetup.InstalledModulesFingerprint";
+        private const string PromptFingerprintKey = "UnityArchitect.PackageSetup.MissingPromptFingerprint";
+        private const string InstalledModulesFingerprintKey = "UnityArchitect.PackageSetup.InstalledModulesFingerprint";
         private const double RefreshTimeoutSeconds = 60d;
         private const double RefreshRetrySeconds = 1d;
 
@@ -32,9 +30,7 @@ namespace UnityArchitect.Editor.PackageManagement
         private static void BeginEvaluation()
         {
             _pendingEvaluation = true;
-            _requiredSnapshotVersion =
-                UnityArchitectPackageInstaller
-                    .InstalledPackageSnapshotVersion + 1;
+            _requiredSnapshotVersion = UnityArchitectPackageInstaller.InstalledPackageSnapshotVersion + 1;
             _lastRefreshFailure = null;
             _deadline = EditorApplication.timeSinceStartup +
                         RefreshTimeoutSeconds;
@@ -65,14 +61,13 @@ namespace UnityArchitect.Editor.PackageManagement
                 EditorApplication.isUpdating ||
                 UnityArchitectPackageInstaller.IsBusy)
             {
-                CheckTimeout();
+                _deadline = EditorApplication.timeSinceStartup + RefreshTimeoutSeconds;
                 return;
             }
 
             if (!UnityArchitectPackageInstaller
                     .HasInstalledPackageSnapshot ||
-                UnityArchitectPackageInstaller
-                    .InstalledPackageSnapshotVersion <
+                UnityArchitectPackageInstaller.InstalledPackageSnapshotVersion <
                 _requiredSnapshotVersion)
             {
                 if (CheckTimeout())
@@ -80,18 +75,14 @@ namespace UnityArchitect.Editor.PackageManagement
                     return;
                 }
 
-                if (EditorApplication.timeSinceStartup <
-                    _nextRefreshAttempt)
+                if (EditorApplication.timeSinceStartup <_nextRefreshAttempt)
                 {
                     return;
                 }
 
-                _nextRefreshAttempt =
-                    EditorApplication.timeSinceStartup +
+                _nextRefreshAttempt = EditorApplication.timeSinceStartup +
                     RefreshRetrySeconds;
-                if (!UnityArchitectPackageInstaller
-                        .TryRefreshFromRegisteredPackages(
-                            out string failure))
+                if (!UnityArchitectPackageInstaller.TryRefreshFromRegisteredPackages(out string failure))
                 {
                     _lastRefreshFailure = failure;
                 }
@@ -109,12 +100,9 @@ namespace UnityArchitect.Editor.PackageManagement
             var missingModules = new List<UnityArchitectModulePackages>();
             var fingerprintParts = new List<string>();
             var installedModuleParts = new List<string>();
-            IReadOnlyList<UnityArchitectModulePackages> modules =
-                UnityArchitectPackageCatalog.Modules;
+            IReadOnlyList<UnityArchitectModulePackages> modules = UnityArchitectPackageCatalog.Modules;
 
-            for (int moduleIndex = 0;
-                 moduleIndex < modules.Count;
-                 moduleIndex++)
+            for (int moduleIndex = 0; moduleIndex < modules.Count; moduleIndex++)
             {
                 UnityArchitectModulePackages module = modules[moduleIndex];
                 if (!module.IsInstalledPackageManifest)
@@ -125,19 +113,25 @@ namespace UnityArchitect.Editor.PackageManagement
                 installedModuleParts.Add(module.Id);
 
                 bool missing = false;
-                for (int requirementIndex = 0;
-                     requirementIndex < module.Requirements.Length;
-                     requirementIndex++)
+                for (int requirementIndex = 0; requirementIndex < module.Requirements.Length; requirementIndex++)
                 {
-                    UnityArchitectPackageRequirement requirement =
-                        module.Requirements[requirementIndex];
-                    if (!UnityArchitectPackageInstaller.IsSatisfied(
-                            requirement))
+                    UnityArchitectPackageRequirement requirement = module.Requirements[requirementIndex];
+                    if (!UnityArchitectPackageInstaller.IsSatisfied(requirement))
                     {
                         missing = true;
-                        fingerprintParts.Add(
-                            module.Id + ":" + requirement.PackageName +
-                            "@" + requirement.Version);
+                        fingerprintParts.Add(BuildFingerprintPart(module.Id, requirement.PackageName, requirement.Version,
+                            requirement.Source.ToString(), requirement.InstallIdentifier));
+                    }
+                }
+
+                foreach (UnityArchitectScopedRegistryRequirement registry in module.ScopedRegistries)
+                {
+                    UnityArchitectScopedRegistryStatus status = UnityArchitectScopedRegistryManifest.Inspect(registry);
+                    if (!status.IsReady)
+                    {
+                        missing = true;
+                        fingerprintParts.Add(BuildFingerprintPart(module.Id, registry.Name, registry.Url, status.State.ToString(),
+                            string.Join(",", registry.Scopes)));
                     }
                 }
 
@@ -148,21 +142,11 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             installedModuleParts.Sort(StringComparer.Ordinal);
-            string installedModulesFingerprint = string.Join(
-                "|",
-                installedModuleParts);
-            string previousInstalledModulesFingerprint =
-                SessionState.GetString(
-                    InstalledModulesFingerprintKey,
-                    string.Empty);
-            if (!string.Equals(
-                    previousInstalledModulesFingerprint,
-                    installedModulesFingerprint,
-                    StringComparison.Ordinal))
+            string installedModulesFingerprint = string.Join("|", installedModuleParts);
+            string previousInstalledModulesFingerprint = SessionState.GetString(InstalledModulesFingerprintKey, string.Empty);
+            if (!string.Equals(previousInstalledModulesFingerprint, installedModulesFingerprint, StringComparison.Ordinal))
             {
-                SessionState.SetString(
-                    InstalledModulesFingerprintKey,
-                    installedModulesFingerprint);
+                SessionState.SetString(InstalledModulesFingerprintKey, installedModulesFingerprint);
                 SessionState.EraseString(PromptFingerprintKey);
             }
 
@@ -174,51 +158,50 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             fingerprintParts.Sort(StringComparer.Ordinal);
-            string fingerprint = string.Join("|", fingerprintParts);
-            if (string.Equals(
-                    SessionState.GetString(
-                        PromptFingerprintKey,
-                        string.Empty),
-                    fingerprint,
-                    StringComparison.Ordinal))
+            string fingerprint = Hash128.Compute(string.Join("|", fingerprintParts)).ToString();
+            if (string.Equals(SessionState.GetString(PromptFingerprintKey, string.Empty), fingerprint, StringComparison.Ordinal))
             {
                 StopEvaluation();
                 return;
             }
 
             SessionState.SetString(PromptFingerprintKey, fingerprint);
-            string moduleNames = string.Join(
-                ", ",
-                missingModules.ConvertAll(module => module.Name));
+            string moduleNames = string.Join(", ", missingModules.ConvertAll(module => module.Name));
             string message =
-                "Imported Unity Architect modules require external " +
-                "packages before their assemblies can compile:\n\n" +
+                "Imported Unity Architect modules have external package or scoped registry requirements that are not ready:\n\n" +
                 moduleNames +
                 "\n\nOpen Package Setup to review and install them?";
 
             if (Application.isBatchMode)
             {
                 Debug.LogWarning(
-                    "Unity Architect external dependencies are missing: " +
+                    "Unity Architect external package or registry requirements are not ready: " +
                     moduleNames + ". Open Tools > Unity Architect > " +
                     "Package Setup in an interactive Editor session.");
                 StopEvaluation();
                 return;
             }
 
-            bool openSetup = EditorUtility.DisplayDialog(
-                "Unity Architect dependencies required",
-                message,
-                "Open Package Setup",
-                "Later");
+            bool openSetup = EditorUtility.DisplayDialog("Unity Architect dependencies required", message, "Open Package Setup", "Later");
 
             if (openSetup)
             {
-                UnityArchitectPackageSetupWindow.Open(
-                    missingModules[0].Id);
+                UnityArchitectPackageSetupWindow.Open(missingModules[0].Id);
             }
 
             StopEvaluation();
+        }
+
+        private static string BuildFingerprintPart(params string[] fields)
+        {
+            var builder = new System.Text.StringBuilder();
+            foreach (string field in fields)
+            {
+                string value = field ?? string.Empty;
+                builder.Append(value.Length).Append(':').Append(value);
+            }
+
+            return Hash128.Compute(builder.ToString()).ToString();
         }
 
         private static bool CheckTimeout()
@@ -230,7 +213,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             Debug.LogWarning(
                 "Unity Architect could not refresh installed package " +
-                "state within 60 seconds. Open Tools > Unity Architect > " +
+                $"state within {RefreshTimeoutSeconds} seconds. Open Tools > Unity Architect > " +
                 "Package Setup to retry." +
                 (string.IsNullOrWhiteSpace(_lastRefreshFailure)
                     ? string.Empty

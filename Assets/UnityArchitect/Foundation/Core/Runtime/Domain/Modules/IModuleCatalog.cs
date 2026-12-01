@@ -20,26 +20,19 @@ namespace UnityArchitect.Core.Modules
         public Type ModuleType { get; }
         public IReadOnlyList<Type> Dependencies { get; }
 
-        internal ModuleRegistration(
-            int order,
-            Type moduleType,
-            IReadOnlyList<Type> dependencies)
+        internal ModuleRegistration(int order, Type moduleType, IReadOnlyList<Type> dependencies)
         {
             Order = order;
-            ModuleType = moduleType
-                ?? throw new ArgumentNullException(nameof(moduleType));
+            ModuleType = moduleType ?? throw new ArgumentNullException(nameof(moduleType));
 
             if (dependencies == null)
             {
                 throw new ArgumentNullException(nameof(dependencies));
             }
 
-            Type[] dependencySnapshot =
-                new Type[dependencies.Count];
+            Type[] dependencySnapshot = new Type[dependencies.Count];
 
-            for (int index = 0;
-                 index < dependencies.Count;
-                 index++)
+            for (int index = 0; index < dependencies.Count; index++)
             {
                 dependencySnapshot[index] = dependencies[index];
             }
@@ -51,15 +44,12 @@ namespace UnityArchitect.Core.Modules
     internal sealed class ModuleCatalog : IModuleCatalog
     {
         private readonly ModuleRegistration[] _modules;
-        private readonly IReadOnlyList<ModuleRegistration>
-            _readOnlyModules;
+        private readonly IReadOnlyList<ModuleRegistration> _readOnlyModules;
         private readonly HashSet<Type> _moduleTypes;
 
-        public IReadOnlyList<ModuleRegistration> Modules =>
-            _readOnlyModules;
+        public IReadOnlyList<ModuleRegistration> Modules => _readOnlyModules;
 
-        public ModuleCatalog(
-            IReadOnlyList<ResolvedModule> orderedModules)
+        public ModuleCatalog(IReadOnlyList<ResolvedModule> orderedModules)
         {
             if (orderedModules == null)
             {
@@ -73,26 +63,9 @@ namespace UnityArchitect.Core.Modules
             for (int index = 0; index < orderedModules.Count; index++)
             {
                 ResolvedModule module = orderedModules[index]
-                    ?? throw new InvalidOperationException(
-                        "Ordered module collection contains a null module.");
+                    ?? throw new InvalidOperationException("Ordered module collection contains a null module.");
                 Type moduleType = module.ModuleType;
-                IReadOnlyList<Type> sourceDependencies =
-                    module.Dependencies;
-                Type[] dependencies =
-                    new Type[sourceDependencies.Count];
-
-                for (int dependencyIndex = 0;
-                     dependencyIndex < sourceDependencies.Count;
-                     dependencyIndex++)
-                {
-                    dependencies[dependencyIndex] =
-                        sourceDependencies[dependencyIndex];
-                }
-
-                _modules[index] = new ModuleRegistration(
-                    index,
-                    moduleType,
-                    dependencies);
+                _modules[index] = new ModuleRegistration(index, moduleType, module.Dependencies);
                 _moduleTypes.Add(moduleType);
             }
         }

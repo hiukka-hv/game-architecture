@@ -10,8 +10,7 @@ namespace UnityArchitect.Core.Application
     {
         private readonly IServiceResolver _serviceResolver;
         private readonly object _shutdownLock = new object();
-        private readonly List<IApplicationShutdownHandler> _pendingShutdownHandlers =
-            new List<IApplicationShutdownHandler>();
+        private readonly List<IApplicationShutdownHandler> _pendingShutdownHandlers = new List<IApplicationShutdownHandler>();
         private readonly List<Exception> _terminalShutdownFailures = new List<Exception>();
 
         private Task _shutdownTask;
@@ -20,11 +19,13 @@ namespace UnityArchitect.Core.Application
 
         public IServiceProvider Services { get; }
 
+        // Access only while holding _shutdownLock.
+        private bool HasPendingCleanupLocked =>
+            (_shutdownTask != null && !_shutdownHandlersInitialized) || _pendingShutdownHandlers.Count > 0;
+
         internal Application(IServiceResolver serviceResolver)
         {
-            _serviceResolver = serviceResolver
-                ?? throw new ArgumentNullException(
-                    nameof(serviceResolver));
+            _serviceResolver = serviceResolver ?? throw new ArgumentNullException(nameof(serviceResolver));
 
             Services = serviceResolver;
         }
@@ -35,7 +36,7 @@ namespace UnityArchitect.Core.Application
             {
                 lock (_shutdownLock)
                 {
-                    return _pendingShutdownHandlers.Count > 0;
+                    return HasPendingCleanupLocked;
                 }
             }
         }
@@ -49,11 +50,9 @@ namespace UnityArchitect.Core.Application
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null ||
-                    (_shutdownTask.IsCompleted && _pendingShutdownHandlers.Count > 0))
+                if (_shutdownTask == null || (_shutdownTask.IsCompleted && HasPendingCleanupLocked))
                 {
-                    completion = new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _shutdownTask = completion.Task;
                 }
 
@@ -66,9 +65,7 @@ namespace UnityArchitect.Core.Application
                 _ = CompleteShutdownAsync(completion);
             }
 
-            return AwaitWithCancellationAsync(
-                shutdownTask,
-                cancellationToken);
+            return AwaitWithCancellationAsync(shutdownTask, cancellationToken);
         }
 
         private async Task CompleteShutdownAsync(TaskCompletionSource<bool> completion)
@@ -88,8 +85,7 @@ namespace UnityArchitect.Core.Application
         {
             if (!_shutdownHandlersInitialized)
             {
-                IReadOnlyList<IApplicationShutdownHandler> handlers =
-                    Services.GetServices<IApplicationShutdownHandler>();
+                IReadOnlyList<IApplicationShutdownHandler> handlers = Services.GetServices<IApplicationShutdownHandler>();
                 lock (_shutdownLock)
                 {
                     _pendingShutdownHandlers.AddRange(handlers);
@@ -98,9 +94,7 @@ namespace UnityArchitect.Core.Application
             }
 
             List<Exception> pendingFailures = new List<Exception>();
-            for (int index = _pendingShutdownHandlers.Count - 1;
-                 index >= 0;
-                 index--)
+            for (int index = _pendingShutdownHandlers.Count - 1; index >= 0; index--)
             {
                 IApplicationShutdownHandler handler = _pendingShutdownHandlers[index];
                 Exception failure = null;
@@ -146,18 +140,13 @@ namespace UnityArchitect.Core.Application
             if (exceptions.Count > 0 || pendingFailures.Count > 0)
             {
                 exceptions.AddRange(pendingFailures);
-                throw new AggregateException(
-                    "One or more application services failed during shutdown.",
-                    exceptions);
+                throw new AggregateException("One or more application services failed during shutdown.", exceptions);
             }
         }
 
-        private static async Task AwaitWithCancellationAsync(
-            Task task,
-            CancellationToken cancellationToken)
+        private static async Task AwaitWithCancellationAsync(Task task, CancellationToken cancellationToken)
         {
-            if (!cancellationToken.CanBeCanceled ||
-                task.IsCompleted)
+            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
             {
                 await task;
                 return;
@@ -165,19 +154,11 @@ namespace UnityArchitect.Core.Application
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            TaskCompletionSource<bool> cancellation =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+            TaskCompletionSource<bool> cancellation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
+            using (cancellationToken.Register(state => ((TaskCompletionSource<bool>)state).TrySetResult(true), cancellation))
             {
-                Task completed = await Task.WhenAny(
-                    task,
-                    cancellation.Task);
+                Task completed = await Task.WhenAny(task, cancellation.Task);
 
                 if (!ReferenceEquals(completed, task))
                 {
@@ -190,8 +171,7 @@ namespace UnityArchitect.Core.Application
                         TaskContinuationOptions.OnlyOnFaulted |
                         TaskContinuationOptions.ExecuteSynchronously);
 
-                    throw new OperationCanceledException(
-                        cancellationToken);
+                    throw new OperationCanceledException(cancellationToken);
                 }
             }
 
@@ -207,15 +187,14 @@ namespace UnityArchitect.Core.Application
                     return;
                 }
 
-                if (_shutdownTask != null &&
-                    !_shutdownTask.IsCompleted)
+                if (_shutdownTask != null && !_shutdownTask.IsCompleted)
                 {
                     throw new InvalidOperationException(
                         "Application shutdown is still running. Await " +
                         "ShutdownAsync before disposing the application.");
                 }
 
-                if (_pendingShutdownHandlers.Count > 0)
+                if (HasPendingCleanupLocked)
                 {
                     throw new InvalidOperationException(
                         "Application still owns pending shutdown cleanup. " +

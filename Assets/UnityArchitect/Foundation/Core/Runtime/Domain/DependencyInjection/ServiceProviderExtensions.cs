@@ -5,8 +5,7 @@ namespace UnityArchitect.Core.DependencyInjection
 {
     public static class ServiceProviderExtensions
     {
-        public static TService GetService<TService>(
-            this IServiceProvider provider)
+        public static TService GetService<TService>(this IServiceProvider provider)
             where TService : class
         {
             if (provider == null)
@@ -14,12 +13,10 @@ namespace UnityArchitect.Core.DependencyInjection
                 throw new ArgumentNullException(nameof(provider));
             }
 
-            return provider.GetService(
-                typeof(TService)) as TService;
+            return provider.GetService(typeof(TService)) as TService;
         }
 
-        public static TService GetRequiredService<TService>(
-            this IServiceProvider provider)
+        public static TService GetRequiredService<TService>(this IServiceProvider provider)
             where TService : class
         {
             if (provider == null)
@@ -31,16 +28,13 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (service == null)
             {
-                throw new InvalidOperationException(
-                    $"Required service '{typeof(TService).FullName}' is not registered.");
+                throw new InvalidOperationException($"Required service '{typeof(TService).FullName}' is not registered.");
             }
 
             return service;
         }
 
-        public static object GetRequiredService(
-            this IServiceProvider provider,
-            Type serviceType)
+        public static object GetRequiredService(this IServiceProvider provider, Type serviceType)
         {
             if (provider == null)
             {
@@ -56,15 +50,13 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (service == null)
             {
-                throw new InvalidOperationException(
-                    $"Required service '{serviceType.FullName}' is not registered.");
+                throw new InvalidOperationException($"Required service '{serviceType.FullName}' is not registered.");
             }
 
             return service;
         }
 
-        public static IReadOnlyList<TService> GetServices<TService>(
-            this IServiceProvider provider)
+        public static IReadOnlyList<TService> GetServices<TService>(this IServiceProvider provider)
             where TService : class
         {
             if (provider == null)
@@ -72,9 +64,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 throw new ArgumentNullException(nameof(provider));
             }
 
-            object services =
-                provider.GetService(
-                    typeof(IReadOnlyList<TService>));
+            object services = provider.GetService(typeof(IReadOnlyList<TService>));
 
             return services as IReadOnlyList<TService>
                    ?? Array.Empty<TService>();

@@ -14,8 +14,7 @@ namespace UnityArchitect.Core.Modules
     /// </remarks>
     public sealed class ModuleCollection
     {
-        private static readonly ModuleDependencyResolver Resolver =
-            new ModuleDependencyResolver();
+        private static readonly ModuleDependencyResolver Resolver = new ModuleDependencyResolver();
 
         private readonly List<IModule> _modules;
         private readonly HashSet<Type> _moduleTypes;
@@ -41,8 +40,7 @@ namespace UnityArchitect.Core.Modules
 
             if (!_moduleTypes.Add(moduleType))
             {
-                throw new InvalidOperationException(
-                    $"Module '{moduleType.FullName}' is already registered.");
+                throw new InvalidOperationException($"Module '{moduleType.FullName}' is already registered.");
             }
 
             _modules.Add(module);
@@ -61,11 +59,9 @@ namespace UnityArchitect.Core.Modules
 
             _built = true;
 
-            IReadOnlyList<ResolvedModule> orderedModules =
-                Resolver.Resolve(_modules);
+            IReadOnlyList<ResolvedModule> orderedModules = Resolver.Resolve(_modules);
 
-            services.AddSingleton<IModuleCatalog>(
-                new ModuleCatalog(orderedModules));
+            services.AddSingleton<IModuleCatalog>(new ModuleCatalog(orderedModules));
 
             foreach (ResolvedModule resolvedModule in orderedModules)
             {
@@ -87,8 +83,7 @@ namespace UnityArchitect.Core.Modules
         {
             if (_built)
             {
-                throw new InvalidOperationException(
-                    "Module collection has already been built.");
+                throw new InvalidOperationException("Module collection has already been built.");
             }
         }
     }

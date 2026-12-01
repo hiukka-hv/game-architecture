@@ -2,8 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
-    public interface ISharedServiceProvider :
-        IServiceProvider
+    public interface ISharedServiceProvider : IServiceProvider
     {
     }
 }

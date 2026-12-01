@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -8,45 +9,16 @@ using UnityEngine;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
-    internal enum UnityArchitectScopedRegistryState
-    {
-        Ready = 0,
-        Missing = 1,
-        MissingScopes = 2,
-        Conflict = 3,
-        InvalidManifest = 4
-    }
-
-    internal readonly struct UnityArchitectScopedRegistryStatus
-    {
-        public UnityArchitectScopedRegistryState State { get; }
-        public string Message { get; }
-        public string[] MissingScopes { get; }
-
-        public bool IsReady =>
-            State == UnityArchitectScopedRegistryState.Ready;
-
-        public bool CanRepair =>
-            State == UnityArchitectScopedRegistryState.Missing ||
-            State == UnityArchitectScopedRegistryState.MissingScopes;
-
-        public UnityArchitectScopedRegistryStatus(
-            UnityArchitectScopedRegistryState state,
-            string message,
-            string[] missingScopes = null)
-        {
-            State = state;
-            Message = message ?? string.Empty;
-            MissingScopes = missingScopes ?? Array.Empty<string>();
-        }
-    }
-
     internal static class UnityArchitectScopedRegistryManifest
     {
         private const string ManifestRelativePath = "Packages/manifest.json";
 
-        public static UnityArchitectScopedRegistryStatus Inspect(
-            UnityArchitectScopedRegistryRequirement requirement)
+        public static UnityArchitectScopedRegistryStatus Inspect(UnityArchitectScopedRegistryRequirement requirement)
+        {
+            return Inspect(GetManifestPath(), requirement);
+        }
+
+        internal static UnityArchitectScopedRegistryStatus Inspect(string manifestPath, UnityArchitectScopedRegistryRequirement requirement)
         {
             if (requirement == null)
             {
@@ -55,7 +27,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             try
             {
-                JObject manifest = ReadManifest(out _);
+                JObject manifest = ReadManifest(manifestPath, out _);
                 return Inspect(manifest, requirement);
             }
             catch (Exception exception)
@@ -67,87 +39,41 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        public static string BuildConfirmation(
-            IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries)
+        public static bool TryBuildConfirmation(IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries, out string confirmation,
+            out byte[] reviewedBytes, out string error)
         {
-            if (registries == null)
-            {
-                throw new ArgumentNullException(nameof(registries));
-            }
-
-            var builder = new StringBuilder();
-            builder.AppendLine(
-                "Package Setup will update Packages/manifest.json with:");
-
-            for (int index = 0; index < registries.Count; index++)
-            {
-                UnityArchitectScopedRegistryRequirement registry =
-                    registries[index];
-                UnityArchitectScopedRegistryStatus status = Inspect(registry);
-                if (!status.CanRepair)
-                {
-                    continue;
-                }
-
-                builder.AppendLine();
-                builder.AppendLine(registry.Name);
-                builder.AppendLine(registry.Url);
-                string[] scopes = status.State ==
-                                  UnityArchitectScopedRegistryState.Missing
-                    ? registry.Scopes
-                    : status.MissingScopes;
-                builder.Append("Scopes: ");
-                builder.AppendLine(string.Join(", ", scopes));
-            }
-
-            builder.AppendLine();
-            builder.Append(
-                "Existing dependencies and unrelated registry scopes are " +
-                "preserved.");
-            return builder.ToString();
+            return TryBuildConfirmation(GetManifestPath(), registries, out confirmation, out reviewedBytes, out error);
         }
 
-        public static bool TryEnsure(
-            IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries,
-            out bool changed,
-            out string error)
+        internal static bool TryBuildConfirmation(string manifestPath, IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries,
+            out string confirmation, out byte[] reviewedBytes, out string error)
         {
+            confirmation = string.Empty;
+            reviewedBytes = null;
+            error = string.Empty;
             if (registries == null)
             {
                 throw new ArgumentNullException(nameof(registries));
             }
 
-            changed = false;
-            error = string.Empty;
+            if (registries.Count == 0)
+            {
+                return true;
+            }
 
             try
             {
-                JObject manifest = ReadManifest(out string manifestPath);
-                for (int index = 0; index < registries.Count; index++)
+                JObject manifest = ReadManifest(manifestPath, out reviewedBytes);
+                string before = manifest["scopedRegistries"]?.ToString(Formatting.Indented) ?? "(not configured)";
+                if (!TryApplyRequirements(manifest, registries, out bool requiresWrite, out error))
                 {
-                    UnityArchitectScopedRegistryRequirement registry =
-                        registries[index];
-                    UnityArchitectScopedRegistryStatus status =
-                        Inspect(manifest, registry);
-
-                    if (status.IsReady)
-                    {
-                        continue;
-                    }
-
-                    if (!status.CanRepair)
-                    {
-                        error = status.Message;
-                        return false;
-                    }
-
-                    Apply(manifest, registry, status);
-                    changed = true;
+                    return false;
                 }
 
-                if (changed)
+                if (requiresWrite)
                 {
-                    WriteManifestAtomically(manifestPath, manifest);
+                    string after = manifest["scopedRegistries"].ToString(Formatting.Indented);
+                    confirmation = $"Package Setup will update {ManifestRelativePath}.\n\nBefore:\n{before}\n\nAfter:\n{after}\n\nExisting dependencies are preserved.";
                 }
 
                 return true;
@@ -159,9 +85,82 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        private static UnityArchitectScopedRegistryStatus Inspect(
-            JObject manifest,
-            UnityArchitectScopedRegistryRequirement requirement)
+        public static bool TryEnsure(IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries, byte[] reviewedBytes, out bool changed, out string error)
+        {
+            return TryEnsure(GetManifestPath(), registries, reviewedBytes, out changed, out error);
+        }
+
+        internal static bool TryEnsure(string manifestPath, IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries,
+            byte[] reviewedBytes, out bool changed, out string error)
+        {
+            changed = false;
+            error = string.Empty;
+            if (registries == null)
+            {
+                throw new ArgumentNullException(nameof(registries));
+            }
+
+            if (registries.Count == 0)
+            {
+                return true;
+            }
+
+            try
+            {
+                JObject manifest = ReadManifest(manifestPath, out byte[] originalBytes);
+                if (reviewedBytes == null || !reviewedBytes.SequenceEqual(originalBytes))
+                {
+                    error = "Package manifest changed since review. Refresh and confirm registry setup again.";
+                    return false;
+                }
+
+                if (!TryApplyRequirements(manifest, registries, out bool requiresWrite, out error))
+                {
+                    return false;
+                }
+
+                if (requiresWrite)
+                {
+                    WriteManifestAtomically(manifestPath, manifest, originalBytes);
+                    changed = true;
+                }
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+        }
+
+        private static bool TryApplyRequirements(JObject manifest, IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries,
+            out bool changed, out string error)
+        {
+            changed = false;
+            error = string.Empty;
+            foreach (UnityArchitectScopedRegistryRequirement registry in registries)
+            {
+                UnityArchitectScopedRegistryStatus status = Inspect(manifest, registry);
+                if (status.IsReady)
+                {
+                    continue;
+                }
+
+                if (!status.CanRepair)
+                {
+                    error = status.Message;
+                    return false;
+                }
+
+                Apply(manifest, registry, status);
+                changed = true;
+            }
+
+            return true;
+        }
+
+        private static UnityArchitectScopedRegistryStatus Inspect(JObject manifest, UnityArchitectScopedRegistryRequirement requirement)
         {
             JToken registryToken = manifest["scopedRegistries"];
             if (registryToken != null && registryToken.Type != JTokenType.Array)
@@ -182,36 +181,48 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             JObject matchingUrl = null;
-            for (int index = 0; index < registries.Count; index++)
+            var urls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (JToken entry in registries)
             {
-                if (!(registries[index] is JObject existing))
+                if (!(entry is JObject existing))
                 {
-                    return new UnityArchitectScopedRegistryStatus(
-                        UnityArchitectScopedRegistryState.InvalidManifest,
-                        $"'{ManifestRelativePath}' scoped registry at index " +
-                        $"{index} must be an object.");
+                    return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.InvalidManifest,
+                        $"'{ManifestRelativePath}' scoped registry entries must be objects.");
                 }
 
                 string name = ReadString(existing, "name");
                 string url = NormalizeUrl(ReadString(existing, "url"));
-                if (string.Equals(
-                        url,
-                        requirement.Url,
-                        StringComparison.OrdinalIgnoreCase))
+                if (!(existing["scopes"] is JArray existingRegistryScopes) ||
+                    existingRegistryScopes.Any(scope => scope.Type != JTokenType.String || string.IsNullOrWhiteSpace(scope.Value<string>())))
                 {
-                    matchingUrl = existing;
-                    break;
+                    return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.InvalidManifest,
+                        $"Registry '{name}' has an invalid scopes field.");
                 }
 
-                if (string.Equals(
-                        name,
-                        requirement.Name,
-                        StringComparison.OrdinalIgnoreCase))
+                if (names.TryGetValue(name, out string knownUrl) && !string.Equals(knownUrl, url, StringComparison.OrdinalIgnoreCase))
                 {
-                    return new UnityArchitectScopedRegistryStatus(
-                        UnityArchitectScopedRegistryState.Conflict,
-                        $"Registry name '{requirement.Name}' already points " +
-                        $"to '{url}', not '{requirement.Url}'.");
+                    return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.Conflict,
+                        $"Registry name '{name}' points to multiple URLs.");
+                }
+
+                if (!urls.Add(url))
+                {
+                    return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.Conflict,
+                        $"Registry URL '{url}' is configured more than once.");
+                }
+
+                names[name] = url;
+                bool sameUrl = string.Equals(url, requirement.Url, StringComparison.OrdinalIgnoreCase);
+                if (string.Equals(name, requirement.Name, StringComparison.OrdinalIgnoreCase) && !sameUrl)
+                {
+                    return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.Conflict,
+                        $"Registry name '{requirement.Name}' already points to '{url}', not '{requirement.Url}'.");
+                }
+
+                if (sameUrl)
+                {
+                    matchingUrl = existing;
                 }
             }
 
@@ -279,13 +290,11 @@ namespace UnityArchitect.Editor.PackageManagement
                 JProperty dependencies = manifest.Property("dependencies");
                 if (dependencies == null)
                 {
-                    manifest.AddFirst(
-                        new JProperty("scopedRegistries", registries));
+                    manifest.AddFirst(new JProperty("scopedRegistries", registries));
                 }
                 else
                 {
-                    dependencies.AddBeforeSelf(
-                        new JProperty("scopedRegistries", registries));
+                    dependencies.AddBeforeSelf(new JProperty("scopedRegistries", registries));
                 }
             }
 
@@ -313,9 +322,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
 
                 var scopes = (JArray)existing["scopes"];
-                for (int scopeIndex = 0;
-                     scopeIndex < status.MissingScopes.Length;
-                     scopeIndex++)
+                for (int scopeIndex = 0; scopeIndex < status.MissingScopes.Length; scopeIndex++)
                 {
                     scopes.Add(status.MissingScopes[scopeIndex]);
                 }
@@ -328,76 +335,93 @@ namespace UnityArchitect.Editor.PackageManagement
                 "was applying it. Refresh and try again.");
         }
 
-        private static JObject ReadManifest(out string path)
+        private static string GetManifestPath()
         {
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
-            path = Path.Combine(projectRoot, "Packages", "manifest.json");
-            if (!File.Exists(path))
-            {
-                throw new FileNotFoundException(
-                    $"Could not find '{ManifestRelativePath}'.",
-                    path);
-            }
-
-            return JObject.Parse(File.ReadAllText(path));
+            return Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), ManifestRelativePath);
         }
 
-        private static void WriteManifestAtomically(
-            string manifestPath,
-            JObject manifest)
+        private static JObject ReadManifest(string path, out byte[] originalBytes)
         {
-            string directory = Path.GetDirectoryName(manifestPath) ??
-                               throw new InvalidOperationException(
-                                   "Package manifest directory is missing.");
-            string temporaryPath = Path.Combine(
-                directory,
-                "manifest.unityarchitect.tmp");
-            string backupPath = Path.Combine(
-                directory,
-                "manifest.unityarchitect.bak");
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException($"Could not find '{ManifestRelativePath}'.", path);
+            }
+
+            originalBytes = File.ReadAllBytes(path);
+            using (var stream = new MemoryStream(originalBytes, false))
+            using (var reader = new StreamReader(stream, Encoding.UTF8, true))
+            {
+                return JObject.Parse(reader.ReadToEnd());
+            }
+        }
+
+        private static void WriteManifestAtomically(string manifestPath, JObject manifest, byte[] originalBytes)
+        {
+            string directory = Path.GetDirectoryName(manifestPath) ?? throw new InvalidOperationException("Package manifest directory is missing.");
+            string transactionName = "manifest.unityarchitect-" + Guid.NewGuid().ToString("N");
+            string temporaryPath = Path.Combine(directory, transactionName + ".tmp");
+            string backupPath = Path.Combine(directory, transactionName + ".bak");
+            bool ownsTemporary = false;
+            bool replacementAttempted = false;
 
             try
             {
-                File.WriteAllText(
-                    temporaryPath,
-                    manifest.ToString(Formatting.Indented) +
-                    Environment.NewLine,
-                    new UTF8Encoding(false));
-                File.Replace(
-                    temporaryPath,
-                    manifestPath,
-                    backupPath,
-                    true);
-                File.Delete(backupPath);
-            }
-            catch
-            {
-                if (File.Exists(backupPath))
+                using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    File.Copy(backupPath, manifestPath, true);
-                    File.Delete(backupPath);
+                    ownsTemporary = true;
+                    using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                    {
+                        writer.Write(manifest.ToString(Formatting.Indented) + Environment.NewLine);
+                    }
                 }
 
-                throw;
-            }
-            finally
-            {
-                if (File.Exists(temporaryPath))
+                if (!originalBytes.SequenceEqual(File.ReadAllBytes(manifestPath)))
                 {
-                    File.Delete(temporaryPath);
+                    throw new IOException("Package manifest changed during setup. Refresh and try again.");
                 }
+
+                // Replacement is atomic; the comparison is not a lock against other writers.
+                replacementAttempted = true;
+                File.Replace(temporaryPath, manifestPath, backupPath, true);
+                ownsTemporary = false;
+            }
+            catch (Exception exception)
+            {
+                string cleanupError = ownsTemporary ? TryDeleteTransactionFile(temporaryPath) : string.Empty;
+                string recovery = replacementAttempted
+                    ? $" Manifest replacement outcome is unconfirmed. Inspect '{manifestPath}' and preserve any backup at '{backupPath}' before retrying."
+                    : string.Empty;
+                throw new IOException(exception.Message + recovery + cleanupError, exception);
+            }
+
+            // A failed backup cleanup must not undo a committed manifest.
+            string backupCleanupError = TryDeleteTransactionFile(backupPath);
+            if (!string.IsNullOrEmpty(backupCleanupError))
+            {
+                Debug.LogWarning("Package manifest committed, but backup cleanup failed." + backupCleanupError);
+            }
+        }
+
+        private static string TryDeleteTransactionFile(string path)
+        {
+            try
+            {
+                File.Delete(path);
+                return string.Empty;
+            }
+            catch (Exception exception)
+            {
+                return $" Could not clean up '{path}': {exception.Message}";
             }
         }
 
         private static string ReadString(JObject source, string property)
         {
-            string value = source[property]?.Value<string>()?.Trim();
+            JToken token = source[property];
+            string value = token?.Type == JTokenType.String ? token.Value<string>()?.Trim() : null;
             if (string.IsNullOrEmpty(value))
             {
-                throw new InvalidOperationException(
-                    $"A scoped registry in '{ManifestRelativePath}' has an " +
-                    $"empty '{property}'.");
+                throw new InvalidOperationException($"A scoped registry in '{ManifestRelativePath}' has an " + $"empty '{property}'.");
             }
 
             return value;

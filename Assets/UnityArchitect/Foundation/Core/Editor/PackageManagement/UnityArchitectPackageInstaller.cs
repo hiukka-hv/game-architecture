@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
@@ -11,22 +12,17 @@ namespace UnityArchitect.Editor.PackageManagement
     [InitializeOnLoad]
     internal static class UnityArchitectPackageInstaller
     {
-        private const string QueueKey =
-            "UnityArchitect.PackageSetup.Queue";
-        private const string StatusKey =
-            "UnityArchitect.PackageSetup.Status";
+        private const string StatusKey = "UnityArchitect.PackageSetup.Status";
 
         private static readonly Dictionary<string, string>
-            InstalledVersions = new Dictionary<string, string>(
-                StringComparer.Ordinal);
+            InstalledVersions = new Dictionary<string, string>(StringComparer.Ordinal);
         private static readonly Dictionary<string, string>
-            LatestVersions = new Dictionary<string, string>(
-                StringComparer.Ordinal);
-        private static readonly Queue<string> SearchQueue =
-            new Queue<string>();
+            LatestVersions = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static readonly Queue<string> SearchQueue = new Queue<string>();
 
         private static ListRequest _listRequest;
         private static AddRequest _addRequest;
+        private static UnityArchitectQueuedPackage? _packageAwaitingVerification;
         private static SearchRequest _searchRequest;
         private static bool _waitingForRegistryResolve;
         private static int _registryStableFrames;
@@ -35,12 +31,17 @@ namespace UnityArchitect.Editor.PackageManagement
 
         public static event Action Changed;
 
-        public static bool IsBusy =>
-            _listRequest != null ||
-            _addRequest != null ||
-            _searchRequest != null ||
-            _waitingForRegistryResolve ||
-            ReadQueue().Count > 0;
+        public static bool HasActiveRequest =>
+            _listRequest != null || _addRequest != null || _searchRequest != null || _waitingForRegistryResolve;
+
+        public static bool HasPendingQueue => UnityArchitectPackageInstallationQueue.HasPending;
+
+        public static bool IsBusy => HasActiveRequest || HasPendingQueue;
+
+        public static bool IsEditorAvailable =>
+            !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && !EditorApplication.isUpdating;
+
+        public static bool CanRefresh => !HasActiveRequest && IsEditorAvailable;
 
         public static bool HasInstalledPackageSnapshot =>
             _hasInstalledPackageSnapshot;
@@ -49,31 +50,21 @@ namespace UnityArchitect.Editor.PackageManagement
             _installedPackageSnapshotVersion;
 
         public static string Status =>
-            SessionState.GetString(
-                StatusKey,
-                "Inspect package requirements, then install only the " +
-                "modules this project uses.");
+            SessionState.GetString(StatusKey, "Inspect package requirements, then install only the " + "modules this project uses.");
 
-        public static bool TryGetInstalledVersion(
-            string packageName,
-            out string version)
+        public static bool TryGetInstalledVersion(string packageName, out string version)
         {
             return InstalledVersions.TryGetValue(packageName, out version);
         }
 
-        public static bool TryGetLatestVersion(
-            string packageName,
-            out string version)
+        public static bool TryGetLatestVersion(string packageName, out string version)
         {
             return LatestVersions.TryGetValue(packageName, out version);
         }
 
         public static void Refresh()
         {
-            if (_listRequest != null ||
-                _addRequest != null ||
-                _searchRequest != null ||
-                _waitingForRegistryResolve)
+            if (!CanRefresh)
             {
                 return;
             }
@@ -84,14 +75,11 @@ namespace UnityArchitect.Editor.PackageManagement
             EnsureUpdate();
         }
 
-        internal static bool TryRefreshFromRegisteredPackages(
-            out string failure)
+        internal static bool TryRefreshFromRegisteredPackages(out string failure)
         {
             try
             {
-                UnityEditor.PackageManager.PackageInfo[] packages =
-                    UnityEditor.PackageManager.PackageInfo
-                        .GetAllRegisteredPackages();
+                UnityEditor.PackageManager.PackageInfo[] packages = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages();
                 ApplyInstalledPackageSnapshot(packages);
                 Changed?.Invoke();
                 failure = null;
@@ -105,109 +93,81 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        public static void Install(
-            UnityArchitectModulePackages module)
+        public static void Install(UnityArchitectModulePackages module)
         {
             if (module == null)
             {
                 throw new ArgumentNullException(nameof(module));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
-                SetStatus(
-                    "Package installation is unavailable while Unity is " +
-                    "playing, compiling, or updating.");
+                SetStatus("Package installation is unavailable while Unity is " + "playing, compiling, or updating.");
                 return;
             }
 
-            var registriesToConfigure =
-                new List<UnityArchitectScopedRegistryRequirement>();
-            for (int index = 0;
-                 index < module.ScopedRegistries.Length;
-                 index++)
+            if (IsBusy)
             {
-                UnityArchitectScopedRegistryRequirement registry =
-                    module.ScopedRegistries[index];
-                UnityArchitectScopedRegistryStatus status =
-                    UnityArchitectScopedRegistryManifest.Inspect(registry);
-                if (status.IsReady)
-                {
-                    continue;
-                }
-
-                if (!status.CanRepair)
-                {
-                    SetStatus(status.Message);
-                    return;
-                }
-
-                registriesToConfigure.Add(registry);
+                return;
             }
 
-            if (registriesToConfigure.Count > 0)
+            if (!HasInstalledPackageSnapshot)
+            {
+                SetStatus("Refresh installed package state before installing requirements.");
+                return;
+            }
+
+            if (!ValidateCurrentModule(module))
+            {
+                return;
+            }
+
+            if (!UnityArchitectScopedRegistryManifest.TryBuildConfirmation(module.ScopedRegistries, out string confirmation,
+                    out byte[] reviewedBytes, out string reviewError))
+            {
+                SetStatus(reviewError);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(confirmation))
             {
                 if (Application.isBatchMode)
                 {
-                    SetStatus(
-                        "Scoped registry changes require explicit review " +
-                        "and cannot be confirmed in batch mode.");
+                    SetStatus("Scoped registry changes require explicit review and cannot be confirmed in batch mode.");
                     return;
                 }
 
-                bool confirmed = EditorUtility.DisplayDialog(
-                    "Configure Scoped Registries",
-                    UnityArchitectScopedRegistryManifest.BuildConfirmation(
-                        registriesToConfigure),
-                    "Configure and Continue",
-                    "Cancel");
-                if (!confirmed)
+                if (!EditorUtility.DisplayDialog("Configure Scoped Registries", confirmation, "Configure and Continue", "Cancel"))
                 {
                     SetStatus("Scoped registry setup was cancelled.");
                     return;
                 }
             }
 
-            if (UnityArchitectPackageCatalog.Issues.Count > 0)
+            if (IsBusy || !IsEditorAvailable || !HasInstalledPackageSnapshot || !ValidateCurrentModule(module))
             {
-                SetStatus(
-                    "Resolve package requirements manifest issues before " +
-                    "installing packages.");
                 return;
             }
 
-            List<QueuedPackage> queue = ReadQueue();
+            var queue = new List<UnityArchitectQueuedPackage>();
             var queuedNames = new HashSet<string>(StringComparer.Ordinal);
-            for (int index = 0; index < queue.Count; index++)
-            {
-                queuedNames.Add(queue[index].Name);
-            }
 
-            for (int index = 0;
-                 index < module.Requirements.Length;
-                 index++)
+            for (int index = 0; index < module.Requirements.Length; index++)
             {
-                UnityArchitectPackageRequirement requirement =
-                    module.Requirements[index];
+                UnityArchitectPackageRequirement requirement = module.Requirements[index];
 
                 if (UnityArchitectPackageCatalog.HasConflict(requirement))
                 {
-                    SetStatus(
-                        $"Resolve the version conflict for " +
-                        $"'{requirement.PackageName}' before installing.");
+                    SetStatus($"Resolve the version conflict for " + $"'{requirement.PackageName}' before installing.");
                     return;
                 }
 
-                if (IsSatisfied(requirement) ||
-                    queuedNames.Contains(requirement.PackageName))
+                if (IsSatisfied(requirement) || queuedNames.Contains(requirement.PackageName))
                 {
                     continue;
                 }
 
-                if (requirement.RequiresLocalArchive &&
-                    !File.Exists(requirement.LocalArchiveFullPath))
+                if (requirement.RequiresLocalArchive && !File.Exists(requirement.LocalArchiveFullPath))
                 {
                     SetStatus(
                         $"Cannot install {requirement.DisplayName}: local " +
@@ -216,22 +176,13 @@ namespace UnityArchitect.Editor.PackageManagement
                     return;
                 }
 
-                queue.Add(new QueuedPackage(
-                    requirement.PackageName,
-                    requirement.DisplayName,
-                    requirement.Version,
-                    requirement.InstallIdentifier));
+                queue.Add(new UnityArchitectQueuedPackage(requirement.PackageName, requirement.DisplayName, requirement.Version, requirement.InstallIdentifier, requirement.Source));
                 queuedNames.Add(requirement.PackageName);
             }
 
-            if (!UnityArchitectScopedRegistryManifest.TryEnsure(
-                    registriesToConfigure,
-                    out bool registryChanged,
-                    out string registryError))
+            if (!UnityArchitectScopedRegistryManifest.TryEnsure(module.ScopedRegistries, reviewedBytes, out bool registryChanged, out string registryError))
             {
-                SetStatus(
-                    "Scoped registry configuration failed: " +
-                    registryError);
+                SetStatus("Scoped registry configuration failed: " + registryError);
                 return;
             }
 
@@ -241,7 +192,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 return;
             }
 
-            WriteQueue(queue);
+            UnityArchitectPackageInstallationQueue.Write(queue);
 
             if (registryChanged)
             {
@@ -263,15 +214,59 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        public static void CheckForUpdates(
-            IReadOnlyList<UnityArchitectModulePackages> modules)
+        private static bool ValidateCurrentModule(UnityArchitectModulePackages reviewed)
+        {
+            UnityArchitectPackageCatalog.Refresh();
+            if (UnityArchitectPackageCatalog.Issues.Count > 0)
+            {
+                SetStatus("Resolve package requirements manifest issues before installing packages.");
+                return false;
+            }
+
+            UnityArchitectModulePackages current = UnityArchitectPackageCatalog.Modules.FirstOrDefault(module => module.Id == reviewed.Id);
+            if (current == null || current.Requirements.Length != reviewed.Requirements.Length ||
+                current.ScopedRegistries.Length != reviewed.ScopedRegistries.Length)
+            {
+                SetStatus("Module requirements changed. Refresh and review them before installing.");
+                return false;
+            }
+
+            for (int index = 0; index < current.Requirements.Length; index++)
+            {
+                UnityArchitectPackageRequirement left = current.Requirements[index];
+                UnityArchitectPackageRequirement right = reviewed.Requirements[index];
+                if (!UnityArchitectPackageVersionPolicy.HasSameRecommendation(left, right) ||
+                    !string.Equals(left.CompatibilityGroup, right.CompatibilityGroup, StringComparison.Ordinal))
+                {
+                    SetStatus("Module package recommendations changed. Refresh and review them before installing.");
+                    return false;
+                }
+            }
+
+            for (int index = 0; index < current.ScopedRegistries.Length; index++)
+            {
+                UnityArchitectScopedRegistryRequirement left = current.ScopedRegistries[index];
+                UnityArchitectScopedRegistryRequirement right = reviewed.ScopedRegistries[index];
+                if (!string.Equals(left.Name, right.Name, StringComparison.Ordinal) ||
+                    !string.Equals(left.Url, right.Url, StringComparison.Ordinal) ||
+                    !left.Scopes.SequenceEqual(right.Scopes, StringComparer.Ordinal))
+                {
+                    SetStatus("Module registry requirements changed. Refresh and review them before installing.");
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public static void CheckForUpdates(IReadOnlyList<UnityArchitectModulePackages> modules)
         {
             if (modules == null)
             {
                 throw new ArgumentNullException(nameof(modules));
             }
 
-            if (IsBusy)
+            if (IsBusy || !IsEditorAvailable || !HasInstalledPackageSnapshot)
             {
                 return;
             }
@@ -282,14 +277,10 @@ namespace UnityArchitect.Editor.PackageManagement
 
             for (int index = 0; index < modules.Count; index++)
             {
-                UnityArchitectPackageRequirement[] requirements =
-                    modules[index].Requirements;
-                for (int packageIndex = 0;
-                     packageIndex < requirements.Length;
-                     packageIndex++)
+                UnityArchitectPackageRequirement[] requirements = modules[index].Requirements;
+                for (int packageIndex = 0; packageIndex < requirements.Length; packageIndex++)
                 {
-                    UnityArchitectPackageRequirement requirement =
-                        requirements[packageIndex];
+                    UnityArchitectPackageRequirement requirement = requirements[packageIndex];
                     if (requirement.SupportsOnlineVersionCheck)
                     {
                         packageNames.Add(requirement.PackageName);
@@ -304,8 +295,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (SearchQueue.Count == 0)
             {
-                SetStatus(
-                    "No registry packages support an online update check.");
+                SetStatus("No registry packages support an online update check.");
                 return;
             }
 
@@ -313,18 +303,14 @@ namespace UnityArchitect.Editor.PackageManagement
             ContinueSearch();
         }
 
-        public static bool IsSatisfied(
-            UnityArchitectPackageRequirement requirement)
+        public static bool IsSatisfied(UnityArchitectPackageRequirement requirement)
         {
-            if (!TryGetInstalledVersion(
-                    requirement.PackageName,
-                    out string installed))
+            if (!TryGetInstalledVersion(requirement.PackageName, out string installed))
             {
                 return false;
             }
 
-            return UnityArchitectPackageCatalog
-                .IsInstalledVersionSatisfied(requirement, installed);
+            return UnityArchitectPackageCatalog.IsInstalledVersionSatisfied(requirement, installed);
         }
 
         private static void ScheduleRefreshAfterRegistryChange()
@@ -337,9 +323,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private static void WaitForRegistryResolve()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
                 _registryStableFrames = 0;
                 return;
@@ -409,10 +393,8 @@ namespace UnityArchitect.Editor.PackageManagement
             if (request.Status != StatusCode.Success)
             {
                 _hasInstalledPackageSnapshot = false;
-                ClearQueue();
-                SetStatus(
-                    "Could not inspect installed packages: " +
-                    request.Error?.message);
+                UnityArchitectPackageInstallationQueue.Clear();
+                SetStatus("Could not inspect installed packages: " + request.Error?.message);
                 Stop();
                 return;
             }
@@ -422,12 +404,10 @@ namespace UnityArchitect.Editor.PackageManagement
             ContinueQueue();
         }
 
-        private static void ApplyInstalledPackageSnapshot(
-            IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
+        private static void ApplyInstalledPackageSnapshot(IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
         {
             InstalledVersions.Clear();
-            foreach (UnityEditor.PackageManager.PackageInfo package
-                     in packages)
+            foreach (UnityEditor.PackageManager.PackageInfo package in packages)
             {
                 InstalledVersions[package.name] = package.version;
             }
@@ -443,50 +423,122 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (request.Status != StatusCode.Success)
             {
-                ClearQueue();
-                SetStatus(
-                    "Package installation failed: " +
-                    request.Error?.message);
+                UnityArchitectPackageInstallationQueue.Clear();
+                SetStatus("Package installation failed: " + request.Error?.message);
                 Stop();
                 return;
             }
 
-            List<QueuedPackage> queue = ReadQueue();
-            if (queue.Count > 0)
+            if (!_packageAwaitingVerification.HasValue)
             {
-                queue.RemoveAt(0);
-                WriteQueue(queue);
+                FailQueueVerification("Add completed without a tracked package.");
+                return;
+            }
+
+            UnityArchitectQueuedPackage package = _packageAwaitingVerification.Value;
+            if (request.Result == null || !string.Equals(request.Result.name, package.Name, StringComparison.Ordinal) ||
+                !UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(package.Source, package.Name, package.Identifier, request.Result.version, package.Version))
+            {
+                FailQueueVerification($"Add result did not satisfy '{package.Name}'. Refresh and review installed packages.");
+                return;
             }
 
             Client.Resolve();
-            SetStatus($"Installed {request.Result.displayName}.");
             _hasInstalledPackageSnapshot = false;
+            SetStatus($"Verifying installed package {package.DisplayName}…");
             _listRequest = Client.List(true, true);
             EnsureUpdate();
         }
 
         private static void ContinueQueue()
         {
-            List<QueuedPackage> queue = ReadQueue();
-
-            while (queue.Count > 0 &&
-                   IsQueuedPackageSatisfied(queue[0]))
+            if (!TryReadQueue(out List<UnityArchitectQueuedPackage> queue))
             {
-                queue.RemoveAt(0);
-                WriteQueue(queue);
+                return;
             }
 
+            bool hadQueuedPackages = queue.Count > 0;
+            if (_packageAwaitingVerification.HasValue)
+            {
+                UnityArchitectQueuedPackage expected = _packageAwaitingVerification.Value;
+                if (queue.Count == 0 || !SameQueuedPackage(queue[0], expected) || !IsQueuedPackageSatisfied(expected))
+                {
+                    FailQueueVerification($"Installed snapshot did not verify '{expected.Name}'. Refresh and review before retrying.");
+                    return;
+                }
+
+                _packageAwaitingVerification = null;
+            }
+
+            while (queue.Count > 0 && IsQueuedPackageSatisfied(queue[0]))
+            {
+                queue.RemoveAt(0);
+            }
+
+            UnityArchitectPackageInstallationQueue.Write(queue);
             if (queue.Count == 0)
             {
-                SetStatus("Package requirements are ready.");
+                SetStatus(hadQueuedPackages ? "Queued package requirements verified." : "Installed package state refreshed.");
                 Stop();
                 return;
             }
 
-            QueuedPackage package = queue[0];
+            UnityArchitectQueuedPackage package = queue[0];
+            if (!IsEditorAvailable)
+            {
+                SetStatus("Installation queue is waiting. Refresh when the Editor is ready.");
+                Stop();
+                return;
+            }
+
+            if (!CanInstallQueuedPackage(package))
+            {
+                FailQueueVerification($"Current archive or registry requirements for '{package.Name}' are not ready. Review Package Setup before retrying.");
+                return;
+            }
+
+            _packageAwaitingVerification = package;
             SetStatus($"Installing {package.DisplayName}…");
             _addRequest = Client.Add(package.Identifier);
             EnsureUpdate();
+        }
+
+        private static bool SameQueuedPackage(UnityArchitectQueuedPackage left, UnityArchitectQueuedPackage right)
+        {
+            return left.Source == right.Source &&
+                   string.Equals(left.Name, right.Name, StringComparison.Ordinal) &&
+                   string.Equals(left.Version, right.Version, StringComparison.Ordinal) &&
+                   string.Equals(left.Identifier, right.Identifier, StringComparison.Ordinal);
+        }
+
+        private static bool CanInstallQueuedPackage(UnityArchitectQueuedPackage package)
+        {
+            foreach (UnityArchitectModulePackages module in UnityArchitectPackageCatalog.Modules)
+            {
+                foreach (UnityArchitectPackageRequirement requirement in module.Requirements)
+                {
+                    if (!UnityArchitectPackageInstallationQueue.Matches(package, requirement) ||
+                        (requirement.RequiresLocalArchive && !File.Exists(requirement.LocalArchiveFullPath)))
+                    {
+                        continue;
+                    }
+
+                    if (module.ScopedRegistries.All(registry => UnityArchitectScopedRegistryManifest.Inspect(registry).IsReady))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static void FailQueueVerification(string message)
+        {
+            UnityArchitectPackageInstallationQueue.Reject();
+            _hasInstalledPackageSnapshot = false;
+            SetStatus(message);
+            Stop();
         }
 
         private static void CompleteSearch()
@@ -497,19 +549,15 @@ namespace UnityArchitect.Editor.PackageManagement
             if (request.Status != StatusCode.Success)
             {
                 SearchQueue.Clear();
-                SetStatus(
-                    "Package update check failed: " +
-                    request.Error?.message);
+                SetStatus("Package update check failed: " + request.Error?.message);
                 Stop();
                 return;
             }
 
-            UnityEditor.PackageManager.PackageInfo[] results =
-                request.Result;
+            UnityEditor.PackageManager.PackageInfo[] results = request.Result;
             for (int index = 0; index < results.Length; index++)
             {
-                UnityEditor.PackageManager.PackageInfo package =
-                    results[index];
+                UnityEditor.PackageManager.PackageInfo package = results[index];
                 string latest = package.versions?.latestCompatible;
 
                 if (string.IsNullOrEmpty(latest))
@@ -522,8 +570,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     latest = package.version;
                 }
 
-                if (!string.IsNullOrEmpty(package.name) &&
-                    !string.IsNullOrEmpty(latest))
+                if (!string.IsNullOrEmpty(package.name) && !string.IsNullOrEmpty(latest))
                 {
                     LatestVersions[package.name] = latest;
                 }
@@ -536,9 +583,7 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             if (SearchQueue.Count == 0)
             {
-                SetStatus(
-                    "Update check complete. Latest compatible registry " +
-                    "versions are shown beside each package.");
+                SetStatus("Update check complete. Latest compatible registry " + "versions are shown beside each package.");
                 Stop();
                 return;
             }
@@ -549,20 +594,14 @@ namespace UnityArchitect.Editor.PackageManagement
             EnsureUpdate();
         }
 
-        private static bool IsQueuedPackageSatisfied(
-            QueuedPackage package)
+        private static bool IsQueuedPackageSatisfied(UnityArchitectQueuedPackage package)
         {
             if (!TryGetInstalledVersion(package.Name, out string installed))
             {
                 return false;
             }
 
-            return UnityArchitectPackageCatalog
-                .IsInstalledVersionSatisfied(
-                    package.Name,
-                    package.Identifier,
-                    installed,
-                    package.Version);
+            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(package.Source, package.Name, package.Identifier, installed, package.Version);
         }
 
         private static void Stop()
@@ -571,6 +610,7 @@ namespace UnityArchitect.Editor.PackageManagement
             EditorApplication.update -= WaitForRegistryResolve;
             _waitingForRegistryResolve = false;
             _registryStableFrames = 0;
+            _packageAwaitingVerification = null;
             Changed?.Invoke();
         }
 
@@ -580,82 +620,17 @@ namespace UnityArchitect.Editor.PackageManagement
             Changed?.Invoke();
         }
 
-        private static List<QueuedPackage> ReadQueue()
+        private static bool TryReadQueue(out List<UnityArchitectQueuedPackage> queue)
         {
-            string serialized = SessionState.GetString(QueueKey, string.Empty);
-            var queue = new List<QueuedPackage>();
-
-            if (string.IsNullOrEmpty(serialized))
+            if (UnityArchitectPackageInstallationQueue.TryRead(out queue, out string error))
             {
-                return queue;
+                return true;
             }
 
-            string[] lines = serialized.Split(
-                new[] { '\n' },
-                StringSplitOptions.RemoveEmptyEntries);
-
-            for (int index = 0; index < lines.Length; index++)
-            {
-                string[] fields = lines[index].Split('\t');
-                if (fields.Length == 4)
-                {
-                    queue.Add(new QueuedPackage(
-                        fields[0],
-                        fields[1],
-                        fields[2],
-                        fields[3]));
-                }
-            }
-
-            return queue;
-        }
-
-        private static void WriteQueue(List<QueuedPackage> queue)
-        {
-            if (queue == null || queue.Count == 0)
-            {
-                ClearQueue();
-                return;
-            }
-
-            var lines = new string[queue.Count];
-            for (int index = 0; index < queue.Count; index++)
-            {
-                QueuedPackage package = queue[index];
-                lines[index] = string.Join(
-                    "\t",
-                    package.Name,
-                    package.DisplayName,
-                    package.Version,
-                    package.Identifier);
-            }
-
-            SessionState.SetString(QueueKey, string.Join("\n", lines));
-        }
-
-        private static void ClearQueue()
-        {
-            SessionState.EraseString(QueueKey);
-        }
-
-        private readonly struct QueuedPackage
-        {
-            public string Name { get; }
-            public string DisplayName { get; }
-            public string Version { get; }
-            public string Identifier { get; }
-
-            public QueuedPackage(
-                string name,
-                string displayName,
-                string version,
-                string identifier)
-            {
-                Name = name;
-                DisplayName = displayName;
-                Version = version;
-                Identifier = identifier;
-            }
+            UnityArchitectPackageInstallationQueue.Reject();
+            SetStatus($"Installation queue recovery failed: {error} Review requirements and choose Install again.");
+            Stop();
+            return false;
         }
     }
 }

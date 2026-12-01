@@ -26,8 +26,7 @@ namespace UnityArchitect.Core.Application
         {
             if (_buildAttempted)
             {
-                throw new InvalidOperationException(
-                    "Application builder has already attempted to build an application.");
+                throw new InvalidOperationException("Application builder has already attempted to build an application.");
             }
 
             _buildAttempted = true;
@@ -36,8 +35,7 @@ namespace UnityArchitect.Core.Application
             {
                 Modules.Build(Services);
 
-                IServiceResolver serviceResolver =
-                    Services.Build();
+                IServiceResolver serviceResolver = Services.Build();
 
                 return new Application(serviceResolver);
             }

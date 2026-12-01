@@ -22,17 +22,11 @@ namespace UnityArchitect.Core.DependencyInjection
 
         public bool IsCollection { get; }
 
-        public ServiceDescriptor(
-            Type serviceType,
-            Type implementationType,
-            ServiceLifetime lifetime,
-            bool isCollection = false)
+        public ServiceDescriptor(Type serviceType, Type implementationType, ServiceLifetime lifetime, bool isCollection = false)
         {
-            ServiceType = serviceType
-                ?? throw new ArgumentNullException(nameof(serviceType));
+            ServiceType = serviceType ?? throw new ArgumentNullException(nameof(serviceType));
 
-            ImplementationType = implementationType
-                ?? throw new ArgumentNullException(nameof(implementationType));
+            ImplementationType = implementationType ?? throw new ArgumentNullException(nameof(implementationType));
 
             Lifetime = lifetime;
             IsCollection = isCollection;
@@ -45,11 +39,9 @@ namespace UnityArchitect.Core.DependencyInjection
             bool isCollection = false,
             Delegate factoryIdentity = null)
         {
-            ServiceType = serviceType
-                ?? throw new ArgumentNullException(nameof(serviceType));
+            ServiceType = serviceType ?? throw new ArgumentNullException(nameof(serviceType));
 
-            Factory = factory
-                ?? throw new ArgumentNullException(nameof(factory));
+            Factory = factory ?? throw new ArgumentNullException(nameof(factory));
 
             FactoryIdentity = factoryIdentity ?? factory;
 
@@ -57,16 +49,11 @@ namespace UnityArchitect.Core.DependencyInjection
             IsCollection = isCollection;
         }
 
-        public ServiceDescriptor(
-            Type serviceType,
-            object instance,
-            bool isCollection = false)
+        public ServiceDescriptor(Type serviceType, object instance, bool isCollection = false)
         {
-            ServiceType = serviceType
-                ?? throw new ArgumentNullException(nameof(serviceType));
+            ServiceType = serviceType ?? throw new ArgumentNullException(nameof(serviceType));
 
-            Instance = instance
-                ?? throw new ArgumentNullException(nameof(instance));
+            Instance = instance ?? throw new ArgumentNullException(nameof(instance));
 
             Lifetime = ServiceLifetime.Singleton;
             IsCollection = isCollection;

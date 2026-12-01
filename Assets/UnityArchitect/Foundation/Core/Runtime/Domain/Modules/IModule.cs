@@ -15,7 +15,6 @@ namespace UnityArchitect.Core.Modules
     {
         IReadOnlyList<Type> Dependencies { get; }
 
-        void ConfigureServices(
-            ServiceCollection services);
+        void ConfigureServices(ServiceCollection services);
     }
 }
