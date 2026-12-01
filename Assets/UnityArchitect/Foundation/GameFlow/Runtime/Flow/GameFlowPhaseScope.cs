@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace UnityArchitect.GameFlow
 {
+    /// <summary>Wraps execution of a phase's steps in a project-defined scope.</summary>
     public abstract class GameFlowPhaseScope :
         ScriptableObject
     {

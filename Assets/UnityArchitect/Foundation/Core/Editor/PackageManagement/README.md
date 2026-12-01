@@ -4,8 +4,12 @@ Open `Tools > Unity Architect > Package Setup` and install requirements only
 for the modules used by the project. Each module or provider owns a nearby
 `package-requirements.json`; the central window discovers those manifests,
 validates version and compatibility-group conflicts, deduplicates shared
-dependencies, queues Unity Package Manager operations, and resumes its queue
-after an assembly reload.
+dependencies, and queues Unity Package Manager operations. The queue is stored
+in Editor SessionState. After an assembly reload, opening Package Setup or
+choosing Refresh reloads installed package state and continues queued work,
+skipping requirements already satisfied. This is not an unattended restart
+mechanism. A failed List or Add request clears the remaining queue; review the
+reported error and choose Install again to rebuild it from current requirements.
 
 Installed `com.unityarchitect.*` packages can bundle the same manifest at the
 package root. After Package Manager registration completes, Core checks only
@@ -23,9 +27,10 @@ Test Runner work.
 
 `Check Updates` queries compatible versions only for registry packages. Git
 and local archives stay manifest-managed because their release source and
-compatibility must be reviewed explicitly. Installation always converges on
-the manifest's `recommendedVersion`; it never upgrades a production project
-blindly to the newest online version. Update a module manifest first, validate
+compatibility must be reviewed explicitly. Installation targets the effective
+manifest recommendation only when the installed package does not satisfy it.
+Newer installed stable versions may already satisfy minimum-version requirements;
+Check Updates does not automatically install the newest online version. Update a module manifest first, validate
 the provider, then run `Install / Update to Recommended`.
 
 To declare requirements for a new module, add `package-requirements.json` at
@@ -42,7 +47,7 @@ description, then list each package with:
 - an optional `releasePageUrl` for manually reviewing non-registry updates.
 
 Schema version `2` may also declare `scopedRegistries`. Each entry contains an
-HTTPS `name`, `url`, and one or more reverse-domain `scopes`. Package Setup
+display `name`, an HTTPS `url`, and one or more reverse-domain `scopes`. Package Setup
 shows the exact mutation for confirmation, merges missing scopes into an
 existing registry with the same URL, preserves unrelated manifest content,
 and resolves the project before continuing its persisted package queue.

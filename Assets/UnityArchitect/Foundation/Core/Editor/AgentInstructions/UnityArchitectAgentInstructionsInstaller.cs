@@ -53,8 +53,7 @@ namespace UnityArchitect.Editor.AgentInstructions
             BeginRetry("manual command", true);
         }
 
-        private static void HandleRegisteredPackages(
-            PackageRegistrationEventArgs eventArgs)
+        private static void HandleRegisteredPackages(PackageRegistrationEventArgs eventArgs)
         {
             BeginRetry("package registration", false);
         }
@@ -91,10 +90,11 @@ namespace UnityArchitect.Editor.AgentInstructions
                 return;
             }
 
+            string trigger = _retryTrigger;
             StopRetry();
             Debug.LogError(
                 $"Unity Architect could not synchronize AGENTS.md after " +
-                $"{MaximumRetryAttempts} Editor updates triggered by {_retryTrigger}: " +
+                $"{MaximumRetryAttempts} Editor updates triggered by {trigger}: " +
                 $"the {PackageName} package was not registered yet.");
         }
 

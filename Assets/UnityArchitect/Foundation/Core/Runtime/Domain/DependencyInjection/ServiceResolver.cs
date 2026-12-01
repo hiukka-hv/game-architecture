@@ -17,10 +17,7 @@ namespace UnityArchitect.Core.DependencyInjection
     internal sealed class ServiceResolver : IServiceResolver
     {
         private readonly Dictionary<Type, ServiceDescriptor> _descriptors;
-        private readonly Dictionary<
-            Type,
-            IReadOnlyList<ServiceDescriptor>>
-            _collectionDescriptors;
+        private readonly Dictionary<Type, IReadOnlyList<ServiceDescriptor>> _collectionDescriptors;
         private readonly Dictionary<ServiceDescriptor, object> _singletons;
         private readonly List<IDisposable> _ownedDisposables;
         private readonly List<ServiceDescriptor> _createdSingletons;
@@ -52,8 +49,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _syncRoot = new object();
         }
 
-        public object GetService(
-            Type serviceType)
+        public object GetService(Type serviceType)
         {
             return ResolveRoot(
                 serviceType,
@@ -420,10 +416,7 @@ namespace UnityArchitect.Core.DependencyInjection
             return result;
         }
 
-        private static Dictionary<
-            Type,
-            IReadOnlyList<ServiceDescriptor>>
-            CreateCollectionDescriptorMap(
+        private static Dictionary<Type, IReadOnlyList<ServiceDescriptor>> CreateCollectionDescriptorMap(
                 IReadOnlyList<ServiceDescriptor> descriptors)
         {
             Dictionary<Type, List<ServiceDescriptor>> groups =
@@ -449,13 +442,8 @@ namespace UnityArchitect.Core.DependencyInjection
                 group.Add(descriptor);
             }
 
-            Dictionary<
-                Type,
-                IReadOnlyList<ServiceDescriptor>> result =
-                new Dictionary<
-                    Type,
-                    IReadOnlyList<ServiceDescriptor>>(
-                        groups.Count);
+            Dictionary<Type, IReadOnlyList<ServiceDescriptor>> result =
+                new Dictionary<Type, IReadOnlyList<ServiceDescriptor>>(groups.Count);
 
             foreach (KeyValuePair<Type, List<ServiceDescriptor>> pair
                      in groups)
@@ -468,8 +456,7 @@ namespace UnityArchitect.Core.DependencyInjection
             return result;
         }
 
-        private static Dictionary<ServiceDescriptor, object>
-            CreateSingletonMap(
+        private static Dictionary<ServiceDescriptor, object> CreateSingletonMap(
             IReadOnlyList<ServiceDescriptor> descriptors)
         {
             var result =
@@ -568,8 +555,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 cleanupFailures);
         }
 
-        private void TrackOwnedDisposable(
-            object instance)
+        private void TrackOwnedDisposable(object instance)
         {
             if (!(instance is IDisposable disposable))
             {
@@ -672,8 +658,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     null);
             }
 
-            public object GetService(
-                Type serviceType)
+            public object GetService(Type serviceType)
             {
                 if (serviceType == null)
                 {

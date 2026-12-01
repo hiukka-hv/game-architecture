@@ -14,8 +14,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _path = new List<Type>();
         }
 
-        public void Enter(
-            Type serviceType)
+        public void Enter(Type serviceType)
         {
             if (serviceType == null)
             {
@@ -25,14 +24,13 @@ namespace UnityArchitect.Core.DependencyInjection
             if (!_resolving.Add(serviceType))
             {
                 throw new InvalidOperationException(
-                    BuildMessage(serviceType));
+                    BuildCircularDependencyMessage(serviceType));
             }
 
             _path.Add(serviceType);
         }
 
-        public void Exit(
-            Type serviceType)
+        public void Exit(Type serviceType)
         {
             if (serviceType == null)
             {
@@ -50,8 +48,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _resolving.Remove(serviceType);
         }
 
-        private string BuildMessage(
-            Type repeatedType)
+        private string BuildCircularDependencyMessage(Type repeatedType)
         {
             var names = new string[_path.Count + 1];
 

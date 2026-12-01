@@ -39,8 +39,7 @@ namespace UnityArchitect.GameFlow
                 : Array.AsReadOnly(
                     (GameFlowStep[])steps.Clone());
 
-        public void Validate(
-            int phaseIndex)
+        public void Validate(int phaseIndex)
         {
             if (string.IsNullOrWhiteSpace(name))
             {

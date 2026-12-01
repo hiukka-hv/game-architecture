@@ -26,8 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             !_initialScene.IsValid() ||
             !_initialScene.isLoaded;
 
-        public UnityInitialSceneReleaseService(
-            UnityScene initialScene)
+        public UnityInitialSceneReleaseService(UnityScene initialScene)
         {
             if (!initialScene.IsValid())
             {
@@ -39,8 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             _initialScene = initialScene;
         }
 
-        public UniTask ReleaseAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ReleaseAsync(CancellationToken cancellationToken = default)
         {
             if (_releaseStarted)
             {
@@ -85,11 +83,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             return _releaseTask;
         }
 
-        private static async UniTask AwaitCommittedReleaseAsync(
-            AsyncOperation operation)
+        private static async UniTask AwaitCommittedReleaseAsync(AsyncOperation operation)
         {
-            // Unity scene unloads cannot be cancelled after they start. Finish
-            // the committed operation so callers never observe partial ownership.
+            // Complete committed unloads regardless of caller cancellation.
             await operation.ToUniTask(
                 cancellationToken: CancellationToken.None);
         }

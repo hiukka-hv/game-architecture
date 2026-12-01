@@ -26,8 +26,7 @@ namespace UnityArchitect.GameFlow
         private bool _performanceStopRequested;
 #endif
 
-        public void Initialize(
-            IServiceProvider serviceProvider)
+        public void Initialize(IServiceProvider serviceProvider)
         {
             if (serviceProvider == null)
             {
@@ -58,8 +57,7 @@ namespace UnityArchitect.GameFlow
             _initialized = true;
         }
 
-        public UniTask StartApplicationAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask StartApplicationAsync(CancellationToken cancellationToken = default)
         {
             if (!_initialized)
             {
@@ -80,8 +78,7 @@ namespace UnityArchitect.GameFlow
                     cancellationToken);
         }
 
-        private async UniTask RunGameFlowAsync(
-            System.Threading.CancellationToken cancellationToken)
+        private async UniTask RunGameFlowAsync(System.Threading.CancellationToken cancellationToken)
         {
             BeginPerformanceSampling();
 

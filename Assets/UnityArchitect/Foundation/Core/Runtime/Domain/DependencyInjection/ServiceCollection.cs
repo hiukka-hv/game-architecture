@@ -27,8 +27,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _collectionServiceTypes = new HashSet<Type>();
         }
 
-        internal void Add(
-            ServiceDescriptor descriptor)
+        internal void Add(ServiceDescriptor descriptor)
         {
             EnsureNotBuilt();
 
@@ -61,8 +60,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _descriptors.Add(descriptor);
         }
 
-        internal void AddCollection(
-            ServiceDescriptor descriptor)
+        internal void AddCollection(ServiceDescriptor descriptor)
         {
             EnsureNotBuilt();
 
@@ -100,8 +98,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _descriptors.Add(descriptor);
         }
 
-        private bool ContainsEquivalentCollectionDescriptor(
-            ServiceDescriptor candidate)
+        private bool ContainsEquivalentCollectionDescriptor(ServiceDescriptor candidate)
         {
             for (int index = 0;
                  index < _descriptors.Count;
@@ -117,8 +114,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 }
 
                 if (existing.ImplementationType != null &&
-                    existing.ImplementationType ==
-                    candidate.ImplementationType)
+                    existing.ImplementationType == candidate.ImplementationType)
                 {
                     return true;
                 }
@@ -142,8 +138,7 @@ namespace UnityArchitect.Core.DependencyInjection
             return false;
         }
 
-        internal IServiceResolver Build(
-            IServiceProvider parentProvider = null)
+        internal IServiceResolver Build(IServiceProvider parentProvider = null)
         {
             EnsureNotBuilt();
 
@@ -154,11 +149,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 parentProvider);
         }
 
-        /// <summary>
-        /// Builds a child scope whose unresolved services fall back to <paramref name="parentProvider"/>.
-        /// </summary>
-        public IServiceScope BuildScope(
-            IServiceProvider parentProvider)
+        public IServiceScope BuildScope(IServiceProvider parentProvider)
         {
             if (parentProvider == null)
             {

@@ -9,7 +9,7 @@ namespace UnityArchitect.GameFlow
 {
     /// <summary>Runs a configured pipeline once: phases in order, steps sequentially or in parallel.</summary>
     /// <remarks>
-    /// Each step attempt is bounded by its timeout. A timed-out attempt is cancelled
+    /// When configured, a timeout bounds each step attempt. A timed-out attempt is cancelled
     /// and awaited for <see cref="AbandonGraceSeconds"/> so cooperative cleanup
     /// finishes before any retry; an attempt that ignores cancellation is then
     /// abandoned without retry so startup never waits on it without limit.
@@ -73,8 +73,7 @@ namespace UnityArchitect.GameFlow
                 new CancellationTokenSource();
         }
 
-        public async UniTask RunAsync(
-            CancellationToken cancellationToken = default)
+        public async UniTask RunAsync(CancellationToken cancellationToken = default)
         {
             CancellationTokenSource operationSource;
 
@@ -157,8 +156,7 @@ namespace UnityArchitect.GameFlow
             }
         }
 
-        private async UniTask RunPhasesAsync(
-            CancellationToken cancellationToken)
+        private async UniTask RunPhasesAsync(CancellationToken cancellationToken)
         {
             for (int phaseIndex = 0;
                  phaseIndex < _phases.Count;

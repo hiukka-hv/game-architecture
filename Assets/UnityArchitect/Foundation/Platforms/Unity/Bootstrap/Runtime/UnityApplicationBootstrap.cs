@@ -13,14 +13,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
     /// <summary>Builds, starts and shuts down the application from the Bootstrap scene.</summary>
     /// <remarks>
-    /// Awake discovers installers in this hierarchy, builds the application,
-    /// initializes every <see cref="IUnityApplicationConsumer"/> present in the
-    /// initial composition (this hierarchy and the scenes loaded at that moment),
-    /// and starts the single <see cref="IUnityApplicationStartConsumer"/>.
-    /// Scenes loaded later are not scanned: they receive services through the
-    /// Scene module's scene scopes, which keeps route changes free of a full
-    /// hierarchy scan. Shutdown cancels startup, moves to a neutral scene, runs
-    /// application shutdown and disposes once no cleanup is pending.
+    /// Initializes the initial composition and starts its single startup owner.
+    /// Later scenes use their own scopes. Shutdown retains application ownership
+    /// until pending cleanup completes.
     /// </remarks>
     [DefaultExecutionOrder(-10000)]
     [DisallowMultipleComponent]
@@ -61,11 +56,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             try
             {
-                _installers =
-                    DiscoverInstallers();
+                _installers = DiscoverInstallers();
 
-                ValidateConfiguration(
-                    _installers);
+                ValidateConfiguration(_installers);
                 BuildApplication();
 
                 IUnityApplicationStartConsumer startupOwner =
@@ -86,8 +79,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             {
                 if (Application != null)
                 {
-                    // A consumer may have acquired services before startup begins.
-                    // Keep the application owned until async shutdown completes.
+                    // Consumers may own resources before startup begins.
                     ShutdownAsync()
                         .Forget(Debug.LogException);
                 }
@@ -112,8 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 .Forget(Debug.LogException);
         }
 
-        public UniTask WaitForStartupAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask WaitForStartupAsync(CancellationToken cancellationToken = default)
         {
             Task startupTask;
 
@@ -133,8 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 cancellationToken);
         }
 
-        public UniTask ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
             TaskCompletionSource<bool> shutdownCompletion = null;
             Task shutdownTask;
@@ -155,10 +145,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     {
                         shutdownCompletion =
                             new TaskCompletionSource<bool>(
-                                TaskCreationOptions
-                                    .RunContinuationsAsynchronously);
-                        _shutdownTask =
-                            shutdownCompletion.Task;
+                                TaskCreationOptions.RunContinuationsAsynchronously);
+                        _shutdownTask = shutdownCompletion.Task;
                     }
                 }
 
@@ -177,8 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 cancellationToken);
         }
 
-        private async UniTask CompleteShutdownAsync(
-            TaskCompletionSource<bool> shutdownCompletion)
+        private async UniTask CompleteShutdownAsync(TaskCompletionSource<bool> shutdownCompletion)
         {
             try
             {
@@ -187,8 +174,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
             catch (Exception exception)
             {
-                shutdownCompletion.TrySetException(
-                    exception);
+                shutdownCompletion.TrySetException(exception);
             }
         }
 
@@ -230,8 +216,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 }
                 catch (Exception)
                 {
-                    // Startup failure remains observable through
-                    // WaitForStartupAsync. Shutdown still owns cleanup.
+                    // Startup failure stays observable through WaitForStartupAsync.
                 }
             }
 
@@ -306,8 +291,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private static async UniTask EnsureNeutralShutdownSceneAsync(
-            IApplication application)
+        private static async UniTask EnsureNeutralShutdownSceneAsync(IApplication application)
         {
             if (application == null)
             {
@@ -316,9 +300,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
 
             IInitialSceneReleaseService initialSceneReleaseService =
-                application.Services
-                    .GetRequiredService<
-                        IInitialSceneReleaseService>();
+                application.Services.GetRequiredService<IInitialSceneReleaseService>();
 
             if (!initialSceneReleaseService.IsReleased)
             {
@@ -354,8 +336,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private async UniTask ObserveStartupAsync(
-            Task startupTask)
+        private async UniTask ObserveStartupAsync(Task startupTask)
         {
             try
             {
@@ -405,9 +386,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     "Unity application has already been built.");
             }
 
-            IApplication application =
-                CreateApplication(
-                    _installers);
+            IApplication application = CreateApplication(_installers);
 
             try
             {
@@ -486,8 +465,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     root,
                     isValidation);
 
-            ApplicationBuilder builder =
-                new ApplicationBuilder();
+            ApplicationBuilder builder = new ApplicationBuilder();
 
             builder.Services.AddSingleton(context);
             builder.Services.AddSingleton<IUnityApplicationLifetime>(this);
@@ -532,8 +510,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private static void ValidateApplicationComposition(
-            IServiceProvider serviceProvider)
+        private static void ValidateApplicationComposition(IServiceProvider serviceProvider)
         {
             IReadOnlyList<IApplicationCompositionValidator> validators =
                 serviceProvider.GetServices<
@@ -818,8 +795,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             exceptions.Add(exception);
         }
 
-        private void ValidateConfiguration(
-            UnityApplicationInstaller[] installers)
+        private void ValidateConfiguration(UnityApplicationInstaller[] installers)
         {
             if (installers == null)
             {

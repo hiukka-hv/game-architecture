@@ -7,9 +7,10 @@ Current startup behavior of the reference game is described in
 
 ## Contract
 
-- `UnityApplicationBootstrap` runs first (`DefaultExecutionOrder(-10000)`) and
-  allows one active instance. Installers are the `UnityApplicationInstaller`
-  components in its hierarchy, one per type.
+- `UnityApplicationBootstrap` declares early execution order
+  (`DefaultExecutionOrder(-10000)`) and permits one active instance.
+  It discovers `UnityApplicationInstaller` components in its hierarchy,
+  one per type, builds and validates the application before initializing consumers.
 - Every `IUnityApplicationConsumer` in the initial composition (the bootstrap
   hierarchy and the scenes loaded at startup) is initialized once with the
   application services. Scenes loaded later are not scanned; give them services
@@ -19,9 +20,10 @@ Current startup behavior of the reference game is described in
   stays observable through `IUnityApplicationLifetime.WaitForStartupAsync`.
 - `IUnityApplicationLifetime.ShutdownAsync` cancels startup, moves to a neutral
   scene when the Bootstrap scene was already released, runs application
-  shutdown and disposes once no cleanup is pending. A game-owned quit or restart
-  flow awaits it; `OnDestroy` calls it only as a best-effort fallback because
-  Unity cannot await that message.
+  shutdown and disposes once no cleanup is pending. Concurrent callers share
+  the shutdown task; cancelling a caller's wait does not cancel owned cleanup.
+  Pending cleanup retains the application for retry. A game-owned quit or restart
+  flow awaits shutdown; `OnDestroy` is a best-effort fallback.
 - `IInitialSceneReleaseService` unloads the Bootstrap scene once another scene
   is active; the unload cannot be cancelled after it starts.
 

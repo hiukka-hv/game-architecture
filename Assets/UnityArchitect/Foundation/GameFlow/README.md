@@ -1,8 +1,9 @@
 # GameFlow
 
-GameFlow is a configured application-startup system. It executes ordered or
-parallel phases with explicit conditions, scopes, cancellation, retries,
-timeouts, progress, diagnostics, and failure policy. Scene steps delegate
+GameFlow is a configured application-startup system. It executes phases in
+order, with steps within each phase running sequentially or in parallel. It
+supports conditions, scopes, cancellation, retries, timeouts, progress,
+diagnostics, and failure policy. Scene steps delegate
 ownership to the Scene package instead of loading Unity scenes directly.
 
 ## Adoption

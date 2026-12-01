@@ -20,8 +20,7 @@ namespace UnityArchitect.Core.Application
 
         public IServiceProvider Services { get; }
 
-        internal Application(
-            IServiceResolver serviceResolver)
+        internal Application(IServiceResolver serviceResolver)
         {
             _serviceResolver = serviceResolver
                 ?? throw new ArgumentNullException(
@@ -41,8 +40,7 @@ namespace UnityArchitect.Core.Application
             }
         }
 
-        public Task ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShutdownAsync(CancellationToken cancellationToken = default)
         {
             Task shutdownTask;
             TaskCompletionSource<bool> completion = null;
@@ -64,7 +62,7 @@ namespace UnityArchitect.Core.Application
 
             if (completion != null)
             {
-                // Publish the shared attempt before invoking user handlers.
+                // Publish the shared task before invoking handlers.
                 _ = CompleteShutdownAsync(completion);
             }
 
@@ -121,8 +119,7 @@ namespace UnityArchitect.Core.Application
                 {
                     pendingFailures.Add(failure ?? new InvalidOperationException(
                         $"Shutdown handler '{handler.GetType().FullName}' still owns cleanup."));
-                    // Earlier registrations may own this handler's dependencies.
-                    // Keep them alive until the pending owner can finish.
+                    // Preserve dependencies until pending cleanup completes.
                     break;
                 }
 
@@ -184,8 +181,7 @@ namespace UnityArchitect.Core.Application
 
                 if (!ReferenceEquals(completed, task))
                 {
-                    // Owner cleanup keeps running after caller cancellation.
-                    // Observe its eventual fault so it is not left unobserved.
+                    // Observe faults from cleanup that outlives the caller.
                     _ = task.ContinueWith(
                         observed =>
                         {

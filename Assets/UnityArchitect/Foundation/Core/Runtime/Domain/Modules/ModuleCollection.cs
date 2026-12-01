@@ -28,8 +28,7 @@ namespace UnityArchitect.Core.Modules
             _moduleTypes = new HashSet<Type>();
         }
 
-        public ModuleCollection Add(
-            IModule module)
+        public ModuleCollection Add(IModule module)
         {
             EnsureNotBuilt();
 
@@ -51,11 +50,7 @@ namespace UnityArchitect.Core.Modules
             return this;
         }
 
-        /// <summary>
-        /// Resolves module order and configures <paramref name="services"/>. Can run only once.
-        /// </summary>
-        public void Build(
-            ServiceCollection services)
+        public void Build(ServiceCollection services)
         {
             EnsureNotBuilt();
 

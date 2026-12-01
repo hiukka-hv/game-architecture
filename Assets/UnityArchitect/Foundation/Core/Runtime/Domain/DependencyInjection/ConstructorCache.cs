@@ -13,8 +13,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _constructors = new Dictionary<Type, ConstructorInfo>();
         }
 
-        public ConstructorInfo Get(
-            Type implementationType)
+        public ConstructorInfo Get(Type implementationType)
         {
             if (implementationType == null)
             {
@@ -30,15 +29,12 @@ namespace UnityArchitect.Core.DependencyInjection
 
             constructor = FindConstructor(implementationType);
 
-            _constructors.Add(
-                implementationType,
-                constructor);
+            _constructors.Add(implementationType, constructor);
 
             return constructor;
         }
 
-        private static ConstructorInfo FindConstructor(
-            Type implementationType)
+        private static ConstructorInfo FindConstructor(Type implementationType)
         {
             var constructors = implementationType.GetConstructors();
 

@@ -8,10 +8,8 @@ namespace UnityArchitect.Core.Application
     /// A built application: its root service provider plus ordered, retry-safe shutdown.
     /// </summary>
     /// <remarks>
-    /// Call <see cref="ShutdownAsync"/> before <see cref="IDisposable.Dispose"/> once the
-    /// application has started. Dispose is rejected while shutdown runs or cleanup is pending,
-    /// and Dispose without shutdown skips shutdown handlers; that path is only for short-lived
-    /// validation applications.
+    /// Started applications must await <see cref="ShutdownAsync"/> before disposal.
+    /// Pending cleanup prevents disposal. Only validation applications may skip shutdown.
     /// </remarks>
     public interface IApplication :
         IDisposable
