@@ -116,12 +116,63 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [Test]
+        public void ServiceSnapshot_WhenActivePurchaseSourceChanges_RetainsImmutableNormalizedCopy()
+        {
+            var ids = new List<string> { " coins_small ", "remove_ads", "coins_small" };
+            var snapshot = new IAPServiceSnapshot(IAPServiceState.Ready, null, true, 0, null, ids);
+            ids.Clear();
+
+            Assert.That(snapshot.ActivePurchaseProductIds, Is.EqualTo(new[] { "coins_small", "remove_ads" }));
+            Assert.That(snapshot.HasActivePurchase(" coins_small "), Is.True);
+            Assert.That(snapshot.HasActivePurchase("Coins_small"), Is.False);
+            Assert.That(snapshot.HasActivePurchase("other_product"), Is.False);
+            Assert.Throws<NotSupportedException>(() => ((IList<string>)snapshot.ActivePurchaseProductIds)[0] = "changed");
+        }
+
+        [Test]
+        public void ServiceSnapshot_WhenUsingLegacyConstructors_HasNoActivePurchases()
+        {
+            var explicitCapability = new IAPServiceSnapshot(IAPServiceState.Ready, null, true, 0, null);
+            var inferredCapability = new IAPServiceSnapshot(IAPServiceState.Ready, null, 0, null);
+
+            Assert.That(explicitCapability.ActivePurchaseProductIds, Is.Empty);
+            Assert.That(inferredCapability.ActivePurchaseProductIds, Is.Empty);
+            Assert.That(inferredCapability.HasActivePurchase("coins_small"), Is.False);
+        }
+
+        [Test]
         public void StoreFailure_WhenStatusSucceeded_RejectsFailure()
         {
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new IAPStorePurchaseFailure(
                     "coins_small",
                     IAPPurchaseStatus.Succeeded));
+        }
+
+        [Test]
+        public void StoreFailure_WhenUsingLegacyConstructor_PreservesDefaults()
+        {
+            var failure = new IAPStorePurchaseFailure(" coins_small ", IAPPurchaseStatus.Cancelled);
+
+            Assert.That(failure.ProductId, Is.EqualTo("coins_small"));
+            Assert.That(failure.Status, Is.EqualTo(IAPPurchaseStatus.Cancelled));
+            Assert.That(failure.Message, Is.Empty);
+            Assert.That(failure.OrderToken, Is.Empty);
+            Assert.That(failure.IsHistorical, Is.False);
+            Assert.That(failure.IsSingleProductOrder, Is.True);
+        }
+
+        [Test]
+        public void StoreFailure_WhenMetadataProvided_NormalizesTokenAndPreservesFlags()
+        {
+            var failure = new IAPStorePurchaseFailure(
+                " coins_small ", IAPPurchaseStatus.Deferred, "message", " transaction-1 ", true, false);
+
+            Assert.That(failure.ProductId, Is.EqualTo("coins_small"));
+            Assert.That(failure.OrderToken, Is.EqualTo("transaction-1"));
+            Assert.That(failure.Message, Is.EqualTo("message"));
+            Assert.That(failure.IsHistorical, Is.True);
+            Assert.That(failure.IsSingleProductOrder, Is.False);
         }
 
         [Test]

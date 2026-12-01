@@ -10,7 +10,19 @@ namespace UnityArchitect.Systems.IAP
         private static readonly IReadOnlyList<Type> EmptyDependencies =
             Array.Empty<Type>();
 
+        private readonly TimeSpan? _purchaseWaitTimeout;
+
         public IReadOnlyList<Type> Dependencies => EmptyDependencies;
+
+        public IAPModule() : this(null)
+        {
+        }
+
+        public IAPModule(TimeSpan? purchaseWaitTimeout)
+        {
+            IAPService.ValidatePurchaseWaitTimeout(purchaseWaitTimeout);
+            _purchaseWaitTimeout = purchaseWaitTimeout;
+        }
 
         public void ConfigureServices(ServiceCollection services)
         {
@@ -24,8 +36,8 @@ namespace UnityArchitect.Systems.IAP
                     new IAPService(
                         provider.GetRequiredService<IIAPStore>(),
                         provider.GetRequiredService<IIAPPurchaseProcessor>(),
-                        provider.GetRequiredService<IIAPProductCatalog>()
-                            .Products));
+                        provider.GetRequiredService<IIAPProductCatalog>().Products,
+                        _purchaseWaitTimeout));
 
             services.AddSingleton<IIAPService>(
                 provider =>

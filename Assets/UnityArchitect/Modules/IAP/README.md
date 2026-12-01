@@ -85,8 +85,9 @@ Verification decisions have explicit ownership:
 - `Deferred`: temporary network/backend/proof problem; do not grant or confirm.
 - `Rejected`: invalid or mismatched proof; do not grant or confirm.
 
-An exception or caller cancellation is treated as deferred by the service and
-the order remains retryable. A server verifier returning `Verified` must bind
+A processor exception or processing cancellation is treated as deferred by the
+service and the order remains retryable. Caller cancellation of a retry stops
+only that caller's wait; it does not cancel admitted order processing. A server verifier returning `Verified` must bind
 the response to the requested product and transaction/order ID; a generic HTTP
 success is not sufficient evidence.
 
@@ -123,6 +124,60 @@ retry initialization or pending reconciliation later. All Unity Purchasing
 calls are marshalled through `IMainThreadDispatcher`; initialization, restore,
 and confirmation callbacks are bounded by the Configuration timeouts.
 
+Concurrent initialization callers share one service-owned initialization. Caller
+cancellation stops only that caller's wait. Disposal closes initialization
+admission and cancels waiting callers even if the underlying store task does not
+cooperate. A store result or exception received after disposal cannot restore
+service state or publish another initialization outcome. A cancelled wait is not
+proof that the native store operation has stopped; adapter cleanup remains a
+separate lifetime responsibility.
+
+Service disposal attempts every owned store-event unsubscription and lifetime
+cleanup even if an event accessor or cancellation callback throws. Active
+purchase waiters receive `Unavailable`, and the disposed snapshot is published
+before any collected cleanup errors are reported as an `AggregateException`.
+Disposal is terminal and is not retried on repeated calls. A cleanup error does
+not establish that external resources were released. The service borrows its
+store and processor from the application lifetime and does not dispose them.
+
+Public operation admission checks disposal and caller cancellation while holding
+the service state lock. Purchase dispatch and order callbacks capture the
+service lifetime token before releasing the lock. A callback-triggered disposal
+prevents new order-processing ownership; non-terminal observer notifications
+stop before the next observer if disposal is detected. Product updates
+revalidate service state before committing data obtained from the store.
+External operation dispatch and observer invocation occur outside the state
+lock, so an operation already admitted before concurrent disposal can still
+overlap shutdown. In-flight operation and adapter lifetime remain separate
+responsibilities.
+
+The service tracks admitted initialization, purchase-dispatch, order-processing
+and restore workers until they exit, including their cancellation registration
+cleanup. Disposal cancels the service lifetime and releases initialization and
+purchase waiters without waiting for these workers. The lifetime source is
+released only after cancellation has returned and the last worker has exited.
+The internal lifetime completion task records resource release or a deferred
+release failure; it is not a native transaction completion signal.
+Restore observes both service and caller cancellation. Every admitted order
+processing worker is service-owned, regardless of whether a store callback or
+an explicit retry starts it. Processing observes only service lifetime
+cancellation. Retry callers wait independently and may cancel their wait without
+cancelling a shared worker or admitting further pending tokens.
+
+Retry snapshots contain tokens, not executable order payloads. Each admission
+rechecks current pending membership and joins an existing processing worker
+before starting a new one. Store callbacks reserve ownership before notifying
+observers. Ownership remains registered through result commitment and synchronous
+observer notifications; registry removal and completion task settlement occur
+together under the state lock. External dependencies and observers execute
+outside that lock. Observers must not synchronously wait for their own worker.
+This is per-attempt coordination, not a durable transaction or replay ledger.
+A late fulfillment result cannot initiate confirmation if shutdown is detected
+at the confirmation boundary. A transaction already dispatched is not revoked.
+Non-cooperative operations can delay source release indefinitely. Application
+dependency disposal is still synchronous and requires separate shutdown
+coordination for a full graceful-drain guarantee.
+
 No scene or pipeline asset is wired automatically by the module.
 
 ## Editor purchase simulation
@@ -147,7 +202,7 @@ not apply to a real or fabricated platform name. Validate the backend itself
 with store sandbox proof on the target platform.
 
 For real store orders, an invalid API key, unreachable backend, missing proof,
-verifier exception, or caller cancellation must return or become `Deferred`:
+verifier exception, or processing cancellation must return or become `Deferred`:
 payment may already exist at the platform, but the client does not grant the
 product or confirm the store order and keeps it pending for a later verified
 retry. The generated verifier is an adapter skeleton, not a working backend;
@@ -177,6 +232,73 @@ if (snapshot.CanPurchase &&
 Caller cancellation stops waiting for the result; it cannot cancel a native
 store dialog or transaction already accepted by the platform. Store callbacks
 continue to reconcile and fulfill the order safely.
+
+Purchase waiting timeout is optional and disabled by default, preserving
+existing behavior. Enable it in the IAP Configuration to limit the asynchronous
+result wait independently of store initialization and callback timeouts.
+The enabled duration defaults to 120 seconds and accepts 1–300 seconds.
+The domain module accepts a nullable TimeSpan; null disables the timeout.
+A timeout returns Deferred only to the waiting caller. It does not publish a
+transaction completion event, complete or remove the owned request, cancel
+store dispatch or order processing, or grant an entitlement. A later correlated
+outcome releases ownership and publishes the actual transaction result.
+A duplicate purchase for the same product remains blocked while its outcome is
+unresolved. Caller cancellation and service disposal retain their existing
+semantics. This timeout bounds asynchronous waiting, not synchronous execution
+inside store dispatch or arbitrary dependency calls. Missing callbacks can
+still leave a request unresolved; recovery must not infer failure from elapsed
+time or automatically repurchase.
+
+The service snapshot exposes immutable, normalized active purchase product IDs
+through ActivePurchaseProductIds and HasActivePurchase(productId). These IDs
+represent locally owned interactive requests, not all native pending or
+deferred transactions. PendingOrderCount separately counts discovered orders.
+Use the latest Current snapshot, store CanPurchase and the product-specific
+active-request check to determine UI availability. Changed is also published
+on request admission and release; observers execute outside the state lock,
+so notifications can overlap or be superseded by concurrent operations.
+Timeout, caller cancellation, disconnect, reinitialization and successful
+restore without a matching outcome do not clear existing request ownership.
+Only request completion or service disposal releases local ownership. A
+missing callback may still require store-specific reconciliation or a new
+service session; neither elapsed time nor a successful restore proves that a
+native purchase failed. There is no forced reset or automatic repurchase API.
+The snapshot is not a durable transaction ledger.
+
+A newly discovered, non-restored single-product order may capture the active
+purchase request for that product, once per request. The captured completion
+identity must still match the active request when processing reports a result.
+Known order tokens cannot claim a subsequent request when replayed or retried.
+The service retains known tokens for its lifetime and releases the captured
+completion reference when order processing reports its result. Restored and
+multi-product orders remain eligible for fulfillment and transaction
+notifications but do not claim interactive single-product requests.
+The token history is in-memory correlation state, not a durable deduplication
+or fulfillment ledger. Store callbacks that contain only a product ID, or
+previously unseen late orders, cannot be perfectly correlated without
+additional adapter evidence; product matching is only a candidate association.
+A dispatch exception or cancellation can complete its own request only before
+an order has captured that request. After capture, the order-processing result
+owns completion; the order association is removed atomically with the
+completion decision. Dispatch errors cannot replace that result or complete
+a later request.
+
+Store failure and deferred notifications can include an order token, historical
+origin and single-product metadata without changing the existing store interface
+or constructor. Unity IAP supplies its non-empty transaction ID as the failure
+token and marks fetched deferred orders as historical. Historical and
+multi-product notifications do not complete interactive requests. A known token
+can only complete its previously captured request, if that identity still
+matches the active product request. A new single-product token can complete an
+unbound candidate request. Known tokens are recorded even for non-interactive
+notifications so subsequent pending orders with the same token cannot claim a
+new request. These notifications still publish purchase results for presentation.
+Missing transaction identity retains legacy product matching for eligible
+callbacks; that fallback cannot distinguish every delayed or duplicate callback.
+Token changes between deferred and pending states also prevent reliable
+correlation. The adapter does not manufacture failure identity from a product-only
+hash or Apple original transaction ID. Receipt validation and entitlement
+idempotency remain separate responsibilities.
 
 Subscribe to `Changed` to update Shop availability and localized metadata.
 Subscribe to `PurchaseCompleted` for presentation feedback only. Do not grant

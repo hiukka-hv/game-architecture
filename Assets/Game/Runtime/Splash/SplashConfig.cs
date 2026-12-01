@@ -3,18 +3,14 @@ using UnityEngine;
 
 namespace Game.Splash
 {
-    [CreateAssetMenu(
-        fileName = "SplashConfig",
-        menuName = "Unity Architect/Splash/Splash Config")]
-    public sealed class SplashConfig :
-        ScriptableObject
+    [CreateAssetMenu(fileName = "SplashConfig", menuName = "Unity Architect/Splash/Splash Config")]
+    public sealed class SplashConfig : ScriptableObject
     {
         [SerializeField]
         private bool enabled = true;
 
         [Min(0f)]
-        [Tooltip(
-            "Minimum time the splash remains fully visible after its enter animation.")]
+        [Tooltip("Minimum time the splash remains fully visible after its enter animation.")]
         [SerializeField]
         private float minimumDisplayDuration;
 
@@ -23,24 +19,39 @@ namespace Game.Splash
         [SerializeField]
         private Texture2D applicationIcon;
 
-        internal Texture2D ApplicationIcon =>
-            applicationIcon;
-
-        public bool Enabled =>
-            enabled;
-
-        public float MinimumDisplayDuration =>
-            minimumDisplayDuration;
+        internal Texture2D ApplicationIcon => applicationIcon;
+        public bool Enabled => enabled;
+        public float MinimumDisplayDuration => minimumDisplayDuration;
 
         public void Validate()
         {
-            if (float.IsNaN(minimumDisplayDuration) ||
-                float.IsInfinity(minimumDisplayDuration) ||
-                minimumDisplayDuration < 0f)
+            GetValidatedMinimumDisplayDuration();
+        }
+
+        internal TimeSpan GetValidatedMinimumDisplayDuration()
+        {
+            float seconds = minimumDisplayDuration;
+            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0f)
             {
-                throw new InvalidOperationException(
-                    "Minimum splash duration must be a finite, non-negative value.");
+                throw new InvalidOperationException("Minimum splash duration must be a finite, non-negative value.");
             }
+
+            TimeSpan duration;
+            try
+            {
+                duration = TimeSpan.FromSeconds(seconds);
+            }
+            catch (OverflowException exception)
+            {
+                throw new InvalidOperationException("Minimum splash duration exceeds the supported TimeSpan range.", exception);
+            }
+
+            if (seconds > 0f && duration == TimeSpan.Zero)
+            {
+                throw new InvalidOperationException("Minimum splash duration is too small to represent as a non-zero TimeSpan.");
+            }
+
+            return duration;
         }
     }
 }

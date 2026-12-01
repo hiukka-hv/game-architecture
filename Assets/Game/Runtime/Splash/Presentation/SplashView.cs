@@ -9,9 +9,7 @@ using UnityArchitect.Platforms.Unity.MVP;
 namespace Game.Splash
 {
     [DisallowMultipleComponent]
-    public sealed class SplashView :
-        MonoBehaviour,
-        IView
+    public sealed class SplashView : MonoBehaviour, IView
     {
         [Header("References")]
         [SerializeField]
@@ -181,24 +179,7 @@ namespace Game.Splash
         public void Show()
         {
             gameObject.SetActive(true);
-
-            canvasGroup.alpha = 1f;
-            canvasGroup.interactable = false;
-            canvasGroup.blocksRaycasts = true;
-
-            SetGraphicAlpha(
-                iconImage,
-                1f);
-
-            SetGraphicAlpha(
-                nameText,
-                1f);
-
-            iconTransform.localScale =
-                Vector3.one;
-
-            nameTransform.localScale =
-                Vector3.one;
+            ApplyEnteredState();
         }
 
         public void Hide()
@@ -207,128 +188,112 @@ namespace Game.Splash
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
 
-            SetGraphicAlpha(
-                iconImage,
-                0f);
+            SetGraphicAlpha(iconImage, 0f);
 
-            SetGraphicAlpha(
-                nameText,
-                0f);
+            SetGraphicAlpha(nameText, 0f);
 
             gameObject.SetActive(false);
         }
 
-        public async UniTask PlayEnterAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask PlayEnterAsync(CancellationToken cancellationToken = default) => PlayEnterAsync(cancellationToken, CancellationToken.None);
+
+        internal async UniTask PlayEnterAsync(CancellationToken cancellationToken, CancellationToken lifetimeToken)
         {
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       this.GetCancellationTokenOnDestroy()))
+            cancellationToken.ThrowIfCancellationRequested();
+            lifetimeToken.ThrowIfCancellationRequested();
+            CancellationToken destroyToken = this.GetCancellationTokenOnDestroy();
+            using (CancellationTokenSource operationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken, destroyToken))
             {
+                CancellationToken operationToken = operationSource.Token;
+                operationToken.ThrowIfCancellationRequested();
+
+                var delays = ValidateEnterConfiguration();
+                operationToken.ThrowIfCancellationRequested();
                 try
                 {
                     gameObject.SetActive(true);
-
+                    operationToken.ThrowIfCancellationRequested();
                     ApplyEnterInitialState();
 
-                    await UniTask.WhenAll(
-                        AnimateCanvasAsync(
-                            0f,
-                            1f,
-                            backgroundEnterDuration,
-                            operationSource.Token),
-                        AnimateGraphicAsync(
-                            iconImage,
-                            iconTransform,
-                            iconStartScale,
-                            1f,
-                            0f,
-                            1f,
-                            iconEnterDuration,
-                            iconEnterDelay,
-                            operationSource.Token),
-                        AnimateGraphicAsync(
-                            nameText,
-                            nameTransform,
-                            nameStartScale,
-                            1f,
-                            0f,
-                            1f,
-                            nameEnterDuration,
-                            nameEnterDelay,
-                            operationSource.Token));
+                    await SplashAnimationExecution.RunAsync(
+                        token => AnimateCanvasAsync(0f, 1f, backgroundEnterDuration, token),
+                        token => AnimateGraphicAsync(iconImage, iconTransform, iconStartScale, 1f, 0f, 1f,
+                            iconEnterDuration, delays.Icon, token),
+                        token => AnimateGraphicAsync(nameText, nameTransform, nameStartScale, 1f, 0f, 1f,
+                            nameEnterDuration, delays.Name, token),
+                        operationToken);
 
+                    operationToken.ThrowIfCancellationRequested();
                     ApplyEnteredState();
                 }
                 catch
                 {
-                    RestoreVisibleState();
+                    RestoreVisibleState(destroyToken, lifetimeToken);
                     throw;
                 }
             }
         }
 
-        public async UniTask PlayExitAsync(
-            CancellationToken cancellationToken = default)
-        {
-            if (!gameObject.activeSelf)
-            {
-                return;
-            }
+        public UniTask PlayExitAsync(CancellationToken cancellationToken = default) => PlayExitAsync(cancellationToken, CancellationToken.None);
 
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       this.GetCancellationTokenOnDestroy()))
+        internal async UniTask PlayExitAsync(CancellationToken cancellationToken, CancellationToken lifetimeToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            lifetimeToken.ThrowIfCancellationRequested();
+            CancellationToken destroyToken = this.GetCancellationTokenOnDestroy();
+            using (CancellationTokenSource operationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken, destroyToken))
             {
+                CancellationToken operationToken = operationSource.Token;
+                operationToken.ThrowIfCancellationRequested();
+                if (!gameObject.activeSelf)
+                {
+                    return;
+                }
+
+                var delays = ValidateExitConfiguration();
+                operationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    await UniTask.WhenAll(
-                        AnimateCanvasAsync(
-                            canvasGroup.alpha,
-                            0f,
-                            backgroundExitDuration,
-                            operationSource.Token),
-                        AnimateGraphicAsync(
-                            iconImage,
-                            iconTransform,
-                            iconTransform.localScale.x,
-                            iconExitScale,
-                            GetGraphicAlpha(iconImage),
-                            0f,
-                            iconExitDuration,
-                            iconExitDelay,
-                            operationSource.Token),
-                        AnimateGraphicAsync(
-                            nameText,
-                            nameTransform,
-                            nameTransform.localScale.x,
-                            nameExitScale,
-                            GetGraphicAlpha(nameText),
-                            0f,
-                            nameExitDuration,
-                            nameExitDelay,
-                            operationSource.Token));
+                    await SplashAnimationExecution.RunAsync(
+                        token => AnimateCanvasAsync(canvasGroup.alpha, 0f, backgroundExitDuration, token),
+                        token => AnimateGraphicAsync(iconImage, iconTransform, iconTransform.localScale.x, iconExitScale,
+                            GetGraphicAlpha(iconImage), 0f, iconExitDuration, delays.Icon, token),
+                        token => AnimateGraphicAsync(nameText, nameTransform, nameTransform.localScale.x, nameExitScale,
+                            GetGraphicAlpha(nameText), 0f, nameExitDuration, delays.Name, token),
+                        operationToken);
 
+                    operationToken.ThrowIfCancellationRequested();
                     Hide();
                 }
                 catch
                 {
-                    RestoreVisibleState();
+                    RestoreVisibleState(destroyToken, lifetimeToken);
                     throw;
                 }
             }
         }
 
-        private void RestoreVisibleState()
+        private void RestoreVisibleState(CancellationToken destroyToken, CancellationToken lifetimeToken)
         {
-            if (this == null)
+            if (this == null || destroyToken.IsCancellationRequested || lifetimeToken.IsCancellationRequested)
             {
                 return;
             }
 
-            Show();
+            try
+            {
+                gameObject.SetActive(true);
+                if (this == null || destroyToken.IsCancellationRequested || lifetimeToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                ApplyEnteredState();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         private void ApplyEnterInitialState()
@@ -337,19 +302,13 @@ namespace Game.Splash
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = true;
 
-            SetGraphicAlpha(
-                iconImage,
-                0f);
+            SetGraphicAlpha(iconImage, 0f);
 
-            SetGraphicAlpha(
-                nameText,
-                0f);
+            SetGraphicAlpha(nameText, 0f);
 
-            iconTransform.localScale =
-                Vector3.one * iconStartScale;
+            iconTransform.localScale = Vector3.one * iconStartScale;
 
-            nameTransform.localScale =
-                Vector3.one * nameStartScale;
+            nameTransform.localScale = Vector3.one * nameStartScale;
         }
 
         private void ApplyEnteredState()
@@ -358,27 +317,18 @@ namespace Game.Splash
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = true;
 
-            SetGraphicAlpha(
-                iconImage,
-                1f);
+            SetGraphicAlpha(iconImage, 1f);
 
-            SetGraphicAlpha(
-                nameText,
-                1f);
+            SetGraphicAlpha(nameText, 1f);
 
-            iconTransform.localScale =
-                Vector3.one;
+            iconTransform.localScale = Vector3.one;
 
-            nameTransform.localScale =
-                Vector3.one;
+            nameTransform.localScale = Vector3.one;
         }
 
-        private async UniTask AnimateCanvasAsync(
-            float from,
-            float to,
-            float duration,
-            CancellationToken cancellationToken)
+        private async UniTask AnimateCanvasAsync(float from, float to, float duration, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (duration <= 0f)
             {
                 canvasGroup.alpha = to;
@@ -394,27 +344,18 @@ namespace Game.Splash
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                elapsed +=
-                    Time.unscaledDeltaTime;
+                elapsed += Time.unscaledDeltaTime;
 
-                float progress =
-                    Mathf.Clamp01(
-                        elapsed / duration);
+                float progress = Mathf.Clamp01(elapsed / duration);
 
-                float easedProgress =
-                    SmoothStep(progress);
+                float easedProgress = SmoothStep(progress);
 
-                canvasGroup.alpha =
-                    Mathf.Lerp(
-                        from,
-                        to,
-                        easedProgress);
+                canvasGroup.alpha = Mathf.Lerp(from, to, easedProgress);
 
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             canvasGroup.alpha = to;
         }
 
@@ -426,33 +367,25 @@ namespace Game.Splash
             float alphaFrom,
             float alphaTo,
             float duration,
-            float delay,
+            TimeSpan delay,
             CancellationToken cancellationToken)
         {
-            SetGraphicAlpha(
-                graphic,
-                alphaFrom);
+            cancellationToken.ThrowIfCancellationRequested();
+            SetGraphicAlpha(graphic, alphaFrom);
 
-            target.localScale =
-                Vector3.one * scaleFrom;
+            target.localScale = Vector3.one * scaleFrom;
 
-            if (delay > 0f)
+            if (delay > TimeSpan.Zero)
             {
-                await UniTask.Delay(
-                    TimeSpan.FromSeconds(delay),
-                    DelayType.UnscaledDeltaTime,
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
+                await UniTask.Delay(delay, DelayType.UnscaledDeltaTime, PlayerLoopTiming.Update, cancellationToken);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             if (duration <= 0f)
             {
-                SetGraphicAlpha(
-                    graphic,
-                    alphaTo);
+                SetGraphicAlpha(graphic, alphaTo);
 
-                target.localScale =
-                    Vector3.one * scaleTo;
+                target.localScale = Vector3.one * scaleTo;
 
                 return;
             }
@@ -463,193 +396,138 @@ namespace Game.Splash
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                elapsed +=
-                    Time.unscaledDeltaTime;
+                elapsed += Time.unscaledDeltaTime;
 
-                float progress =
-                    Mathf.Clamp01(
-                        elapsed / duration);
+                float progress = Mathf.Clamp01(elapsed / duration);
 
-                float alphaProgress =
-                    SmoothStep(progress);
+                float alphaProgress = SmoothStep(progress);
 
                 float scaleProgress =
                     alphaTo > alphaFrom
                         ? EaseOutBack(progress)
                         : SmoothStep(progress);
 
-                SetGraphicAlpha(
-                    graphic,
-                    Mathf.Lerp(
-                        alphaFrom,
-                        alphaTo,
-                        alphaProgress));
+                SetGraphicAlpha(graphic, Mathf.Lerp(alphaFrom, alphaTo, alphaProgress));
 
-                target.localScale =
-                    Vector3.one *
-                    Mathf.LerpUnclamped(
-                        scaleFrom,
-                        scaleTo,
-                        scaleProgress);
+                target.localScale = Vector3.one * Mathf.LerpUnclamped(scaleFrom, scaleTo, scaleProgress);
 
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
-            SetGraphicAlpha(
-                graphic,
-                alphaTo);
+            cancellationToken.ThrowIfCancellationRequested();
+            SetGraphicAlpha(graphic, alphaTo);
 
-            target.localScale =
-                Vector3.one * scaleTo;
+            target.localScale = Vector3.one * scaleTo;
         }
 
         private void ValidateReferences()
         {
             if (canvasGroup == null)
             {
-                throw new InvalidOperationException(
-                    "Splash CanvasGroup is not assigned.");
+                throw new InvalidOperationException("Splash CanvasGroup is not assigned.");
             }
 
             if (iconImage == null)
             {
-                throw new InvalidOperationException(
-                    "Splash icon image is not assigned.");
+                throw new InvalidOperationException("Splash icon image is not assigned.");
             }
 
             if (nameText == null)
             {
-                throw new InvalidOperationException(
-                    "Splash name text is not assigned.");
+                throw new InvalidOperationException("Splash name text is not assigned.");
             }
 
             if (iconTransform == null)
             {
-                throw new InvalidOperationException(
-                    "Splash icon transform is not assigned.");
+                throw new InvalidOperationException("Splash icon transform is not assigned.");
             }
 
             if (nameTransform == null)
             {
-                throw new InvalidOperationException(
-                    "Splash name transform is not assigned.");
+                throw new InvalidOperationException("Splash name transform is not assigned.");
             }
         }
 
         private void ValidateConfiguration()
         {
-            ValidateNonNegative(
-                backgroundEnterDuration,
-                nameof(backgroundEnterDuration));
-
-            ValidateNonNegative(
-                iconEnterDuration,
-                nameof(iconEnterDuration));
-
-            ValidateNonNegative(
-                nameEnterDuration,
-                nameof(nameEnterDuration));
-
-            ValidateNonNegative(
-                iconEnterDelay,
-                nameof(iconEnterDelay));
-
-            ValidateNonNegative(
-                nameEnterDelay,
-                nameof(nameEnterDelay));
-
-            ValidateNonNegative(
-                iconStartScale,
-                nameof(iconStartScale));
-
-            ValidateNonNegative(
-                nameStartScale,
-                nameof(nameStartScale));
-
-            ValidateNonNegative(
-                backgroundExitDuration,
-                nameof(backgroundExitDuration));
-
-            ValidateNonNegative(
-                iconExitDuration,
-                nameof(iconExitDuration));
-
-            ValidateNonNegative(
-                nameExitDuration,
-                nameof(nameExitDuration));
-
-            ValidateNonNegative(
-                iconExitDelay,
-                nameof(iconExitDelay));
-
-            ValidateNonNegative(
-                nameExitDelay,
-                nameof(nameExitDelay));
-
-            ValidateNonNegative(
-                iconExitScale,
-                nameof(iconExitScale));
-
-            ValidateNonNegative(
-                nameExitScale,
-                nameof(nameExitScale));
+            ValidateEnterConfiguration();
+            ValidateExitConfiguration();
         }
 
-        private static void ValidateNonNegative(
-            float value,
-            string fieldName)
+        private (TimeSpan Icon, TimeSpan Name) ValidateEnterConfiguration()
+        {
+            ValidateNonNegative(backgroundEnterDuration, nameof(backgroundEnterDuration));
+            ValidateNonNegative(iconEnterDuration, nameof(iconEnterDuration));
+            ValidateNonNegative(nameEnterDuration, nameof(nameEnterDuration));
+            ValidateNonNegative(iconStartScale, nameof(iconStartScale));
+            ValidateNonNegative(nameStartScale, nameof(nameStartScale));
+            return (ValidateDelay(iconEnterDelay, nameof(iconEnterDelay)), ValidateDelay(nameEnterDelay, nameof(nameEnterDelay)));
+        }
+
+        private (TimeSpan Icon, TimeSpan Name) ValidateExitConfiguration()
+        {
+            ValidateNonNegative(backgroundExitDuration, nameof(backgroundExitDuration));
+            ValidateNonNegative(iconExitDuration, nameof(iconExitDuration));
+            ValidateNonNegative(nameExitDuration, nameof(nameExitDuration));
+            ValidateNonNegative(iconExitScale, nameof(iconExitScale));
+            ValidateNonNegative(nameExitScale, nameof(nameExitScale));
+            return (ValidateDelay(iconExitDelay, nameof(iconExitDelay)), ValidateDelay(nameExitDelay, nameof(nameExitDelay)));
+        }
+
+        private static TimeSpan ValidateDelay(float seconds, string fieldName)
+        {
+            ValidateNonNegative(seconds, fieldName);
+            TimeSpan delay;
+            try
+            {
+                delay = TimeSpan.FromSeconds(seconds);
+            }
+            catch (OverflowException exception)
+            {
+                throw new InvalidOperationException($"Splash field '{fieldName}' exceeds the supported TimeSpan range.", exception);
+            }
+
+            if (seconds > 0f && delay == TimeSpan.Zero)
+            {
+                throw new InvalidOperationException($"Splash field '{fieldName}' is too small to represent as a non-zero TimeSpan.");
+            }
+
+            return delay;
+        }
+
+        private static void ValidateNonNegative(float value, string fieldName)
         {
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||
                 value < 0f)
             {
-                throw new InvalidOperationException(
-                    $"Splash field '{fieldName}' must be a finite, non-negative value.");
+                throw new InvalidOperationException($"Splash field '{fieldName}' must be a finite, non-negative value.");
             }
         }
 
-        private static void SetGraphicAlpha(
-            Graphic graphic,
-            float alpha)
+        private static void SetGraphicAlpha(Graphic graphic, float alpha)
         {
-            graphic.canvasRenderer.SetAlpha(
-                Mathf.Clamp01(alpha));
+            graphic.canvasRenderer.SetAlpha(Mathf.Clamp01(alpha));
         }
 
-        private static float GetGraphicAlpha(
-            Graphic graphic)
+        private static float GetGraphicAlpha(Graphic graphic)
         {
             return graphic.canvasRenderer.GetAlpha();
         }
 
-        private static float SmoothStep(
-            float value)
+        private static float SmoothStep(float value)
         {
-            return value *
-                   value *
-                   (3f - 2f * value);
+            return value * value * (3f - 2f * value);
         }
 
-        private static float EaseOutBack(
-            float value)
+        private static float EaseOutBack(float value)
         {
             const float strength = 1.70158f;
-            const float shiftedStrength =
-                strength + 1f;
+            const float shiftedStrength = strength + 1f;
 
-            float shiftedValue =
-                value - 1f;
+            float shiftedValue = value - 1f;
 
-            return 1f +
-                   shiftedStrength *
-                   shiftedValue *
-                   shiftedValue *
-                   shiftedValue +
-                   strength *
-                   shiftedValue *
-                   shiftedValue;
+            return 1f + shiftedStrength * shiftedValue * shiftedValue * shiftedValue + strength * shiftedValue * shiftedValue;
         }
     }
 }

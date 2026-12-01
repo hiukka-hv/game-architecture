@@ -1,6 +1,4 @@
 using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace Game.Loading
@@ -14,87 +12,40 @@ namespace Game.Loading
         [SerializeField]
         private float rotationSpeed = 180f;
 
-        private CancellationTokenSource _rotationCancellation;
+        private bool _rotationEnabled;
 
         public RectTransform IndicatorTransform => indicatorTransform;
-
         public float RotationSpeed => rotationSpeed;
 
         protected override void OnShown()
         {
-            CancelRotation();
-
+            _rotationEnabled = false;
             if (indicatorTransform == null)
             {
-                throw new InvalidOperationException(
-                    "Navigation loading indicator transform is not assigned.");
+                throw new InvalidOperationException("Navigation loading indicator transform is not assigned.");
             }
 
-            if (float.IsNaN(rotationSpeed) ||
-                float.IsInfinity(rotationSpeed) ||
-                rotationSpeed < 0f)
+            if (float.IsNaN(rotationSpeed) || float.IsInfinity(rotationSpeed) || rotationSpeed < 0f)
             {
-                throw new InvalidOperationException(
-                    "Navigation loading rotation speed must be a finite, " +
-                    "non-negative value.");
+                throw new InvalidOperationException("Navigation loading rotation speed must be a finite, non-negative value.");
             }
 
-            if (rotationSpeed <= 0f)
-            {
-                return;
-            }
-
-            _rotationCancellation =
-                CancellationTokenSource.CreateLinkedTokenSource(
-                    this.GetCancellationTokenOnDestroy());
-
-            RotateIndicatorAsync(_rotationCancellation.Token).Forget();
+            _rotationEnabled = rotationSpeed > 0f;
         }
 
         protected override void OnHidden()
         {
-            CancelRotation();
+            _rotationEnabled = false;
         }
 
-        private async UniTaskVoid RotateIndicatorAsync(
-            CancellationToken cancellationToken)
+        private void Update()
         {
-            try
-            {
-                while (true)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    indicatorTransform.Rotate(
-                        0f,
-                        0f,
-                        -rotationSpeed * Time.unscaledDeltaTime);
-
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
-        private void CancelRotation()
-        {
-            if (_rotationCancellation == null)
+            if (!_rotationEnabled || !isActiveAndEnabled || indicatorTransform == null)
             {
                 return;
             }
 
-            _rotationCancellation.Cancel();
-            _rotationCancellation.Dispose();
-            _rotationCancellation = null;
-        }
-
-        private void OnDestroy()
-        {
-            CancelRotation();
+            indicatorTransform.Rotate(0f, 0f, -rotationSpeed * Time.unscaledDeltaTime);
         }
     }
 }

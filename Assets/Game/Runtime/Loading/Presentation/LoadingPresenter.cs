@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.GameFlow;
@@ -6,24 +7,19 @@ using UnityArchitect.Platforms.Unity.MVP;
 
 namespace Game.Loading
 {
-    public sealed class LoadingPresenter :
-        Presenter<LoadingView>,
-        ILoadingPresentation
+    public sealed class LoadingPresenter : Presenter<LoadingView>, ILoadingPresentation
     {
         private readonly ILoadingFlowHost _flowHost;
         private readonly IGameFlowProgress _progress;
+        private readonly CancellationTokenSource _lifetimeSource = new CancellationTokenSource();
+        private int _pendingAnimations;
+        private bool _tearingDown;
+        private bool _teardownFinished;
 
-        public LoadingPresenter(
-            LoadingView view,
-            ILoadingFlowHost flowHost,
-            IGameFlowProgress progress)
-            : base(view)
+        public LoadingPresenter(LoadingView view, ILoadingFlowHost flowHost, IGameFlowProgress progress) : base(view)
         {
-            _flowHost = flowHost
-                ?? throw new ArgumentNullException(
-                    nameof(flowHost));
-            _progress = progress
-                ?? throw new ArgumentNullException(nameof(progress));
+            _flowHost = flowHost ?? throw new ArgumentNullException(nameof(flowHost));
+            _progress = progress ?? throw new ArgumentNullException(nameof(progress));
         }
 
         protected override void OnInitialize()
@@ -36,39 +32,135 @@ namespace Game.Loading
 
         protected override void OnDispose()
         {
-            _progress.Changed -= OnProgressChanged;
-            _flowHost.Detach(this);
-            View.Hide();
+            if (_tearingDown)
+            {
+                return;
+            }
+
+            _tearingDown = true;
+            List<Exception> failures = new List<Exception>();
+            try
+            {
+                _progress.Changed -= OnProgressChanged;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                _lifetimeSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                _flowHost.Detach(this);
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+
+            try
+            {
+                if (View != null)
+                {
+                    View.Hide();
+                }
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+            finally
+            {
+                CompleteTeardown();
+            }
+
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Loading presentation teardown failed.", failures);
+            }
         }
 
         private void OnProgressChanged()
         {
-            GameFlowDisplayProgressSnapshot snapshot =
-                _progress.GetDisplaySnapshot();
+            if (_tearingDown || View == null)
+            {
+                return;
+            }
 
-            View.SetProgress(
-                snapshot.OverallProgress);
+            GameFlowDisplayProgressSnapshot snapshot = _progress.GetDisplaySnapshot();
+            SetProgress(snapshot.OverallProgress);
         }
 
-        public void SetProgress(
-            float progress,
-            string messageLocalizationKey = null)
+        public void SetProgress(float progress, string messageLocalizationKey = null)
         {
-            View.SetProgress(progress, messageLocalizationKey);
+            if (!_tearingDown && View != null)
+            {
+                View.SetProgress(progress, messageLocalizationKey);
+            }
         }
 
-        public UniTask ShowAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ShowAsync(CancellationToken cancellationToken = default) => AnimateAsync(true, cancellationToken);
+        public UniTask HideAsync(CancellationToken cancellationToken = default) => AnimateAsync(false, cancellationToken);
+
+        private async UniTask AnimateAsync(bool show, CancellationToken cancellationToken)
         {
-            return View.ShowAsync(
-                cancellationToken);
+            CancellationToken lifetimeToken = BeginAnimation(cancellationToken);
+            try
+            {
+                if (show)
+                {
+                    await View.ShowAsync(cancellationToken, lifetimeToken);
+                }
+                else
+                {
+                    await View.HideAsync(cancellationToken, lifetimeToken);
+                }
+
+                lifetimeToken.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                EndAnimation();
+            }
         }
 
-        public UniTask HideAsync(
-            CancellationToken cancellationToken = default)
+        private CancellationToken BeginAnimation(CancellationToken cancellationToken)
         {
-            return View.HideAsync(
-                cancellationToken);
+            if (_tearingDown || IsDisposed)
+            {
+                throw new ObjectDisposedException(GetType().FullName);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken lifetimeToken = _lifetimeSource.Token;
+            _pendingAnimations++;
+            return lifetimeToken;
+        }
+
+        private void EndAnimation()
+        {
+            _pendingAnimations--;
+            if (_teardownFinished && _pendingAnimations == 0)
+            {
+                _lifetimeSource.Dispose();
+            }
+        }
+
+        private void CompleteTeardown()
+        {
+            _teardownFinished = true;
+            if (_pendingAnimations == 0)
+            {
+                _lifetimeSource.Dispose();
+            }
         }
     }
 }

@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Game.Loading;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -13,6 +15,7 @@ using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Tests
 {
+    [Timeout(10000)]
     public sealed class LoadingPresenterTests
     {
         private const string StartupLoadingScenePath =
@@ -92,24 +95,171 @@ namespace Game.Tests
 
                 view.Show();
 
-                Assert.That(
-                    GetField<CancellationTokenSource>(
-                        view,
-                        "_rotationCancellation"),
-                    Is.Not.Null);
+                Assert.That(GetField<bool>(view, "_rotationEnabled"), Is.True);
 
                 view.Hide();
 
-                Assert.That(
-                    GetField<CancellationTokenSource>(
-                        view,
-                        "_rotationCancellation"),
-                    Is.Null);
+                Assert.That(GetField<bool>(view, "_rotationEnabled"), Is.False);
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(navigation);
             }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Animation_WhenPreCancelled_DoesNotMutateView(bool show)
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(StartupLoadingScenePath);
+            try
+            {
+                LoadingView view = FindSingle<LoadingView>(scene);
+                if (show)
+                {
+                    view.Hide();
+                }
+                else
+                {
+                    view.Show();
+                }
+
+                using (CancellationTokenSource source = new CancellationTokenSource())
+                {
+                    source.Cancel();
+                    await AsyncAssert.CatchAsync<OperationCanceledException>(() =>
+                        show ? view.ShowAsync(source.Token).AsTask() : view.HideAsync(source.Token).AsTask());
+                }
+
+                AssertLoadingState(view, !show);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Animation_WhenDurationInvalid_RejectsBeforeMutation(bool show)
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(StartupLoadingScenePath);
+            try
+            {
+                LoadingView view = FindSingle<LoadingView>(scene);
+                if (show)
+                {
+                    view.Hide();
+                }
+                else
+                {
+                    view.Show();
+                }
+
+                SetDuration(view, show, float.NaN);
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() =>
+                    show ? view.ShowAsync().AsTask() : view.HideAsync().AsTask());
+                AssertLoadingState(view, !show);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Dispose_DuringLoadingAnimation_PreventsStaleRecovery(bool show)
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(StartupLoadingScenePath);
+            LoadingPresenter presenter = null;
+            Task animation = null;
+            try
+            {
+                LoadingView view = FindSingle<LoadingView>(scene);
+                RecordingFlowHost host = new RecordingFlowHost();
+                RecordingProgress progress = new RecordingProgress(0.4f, "internal.step");
+                presenter = new LoadingPresenter(view, host, progress);
+                presenter.Initialize();
+                if (!show)
+                {
+                    view.Show();
+                }
+
+                SetDuration(view, show, 60f);
+                animation = (show ? presenter.ShowAsync() : presenter.HideAsync()).AsTask();
+                Assert.That(animation.IsCompleted, Is.False);
+                CancellationTokenSource lifetime = GetField<CancellationTokenSource>(presenter, "_lifetimeSource");
+
+                presenter.Dispose();
+                Assert.That(host.Attached, Is.Null);
+                AssertLoadingState(view, false);
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => animation);
+                AssertLoadingState(view, false);
+                Assert.That(() => { _ = lifetime.Token; }, Throws.TypeOf<ObjectDisposedException>());
+                await AsyncAssert.ThrowsAsync<ObjectDisposedException>(() => presenter.ShowAsync().AsTask());
+                progress.Set(0.9f, "late.progress");
+                presenter.SetProgress(0.9f);
+                AssertLoadingState(view, false);
+            }
+            finally
+            {
+                presenter?.Dispose();
+                if (animation != null)
+                {
+                    try
+                    {
+                        await animation;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void NavigationLoadingView_WhenDisabled_DoesNotRotateAndHideClearsOwnership()
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(NavigationLoadingScenePath);
+            try
+            {
+                NavigationLoadingView view = FindSingle<NavigationLoadingView>(scene);
+                view.Show();
+                view.enabled = false;
+                Quaternion rotation = view.IndicatorTransform.localRotation;
+                MethodInfo update = typeof(NavigationLoadingView).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(update, Is.Not.Null);
+                update.Invoke(view, null);
+                Assert.That(view.IndicatorTransform.localRotation, Is.EqualTo(rotation));
+                view.Hide();
+                Assert.That(GetField<bool>(view, "_rotationEnabled"), Is.False);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static void SetDuration(LoadingView view, bool show, float duration)
+        {
+            FieldInfo field = typeof(LoadingView).GetField(show ? "showDuration" : "hideDuration", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            field.SetValue(view, duration);
+        }
+
+        private static void AssertLoadingState(LoadingView view, bool visible)
+        {
+            FieldInfo field = typeof(LoadingView).GetField("canvasGroup", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            CanvasGroup canvas = (CanvasGroup)field.GetValue(view);
+            Assert.That(view.gameObject.activeSelf, Is.EqualTo(visible));
+            Assert.That(view.IsVisible, Is.EqualTo(visible));
+            Assert.That(canvas.alpha, Is.EqualTo(visible ? 1f : 0f));
+            Assert.That(canvas.blocksRaycasts, Is.EqualTo(visible));
+            Assert.That(canvas.interactable, Is.False);
         }
 
         [Test]

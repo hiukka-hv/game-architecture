@@ -16,6 +16,7 @@ namespace UnityArchitect.Systems.IAP
         private readonly IIAPStore _store;
         private readonly IIAPPurchaseProcessor _processor;
         private readonly IReadOnlyList<IAPProductDefinition> _definitions;
+        private readonly TimeSpan? _purchaseWaitTimeout;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly Dictionary<
@@ -29,14 +30,23 @@ namespace UnityArchitect.Systems.IAP
             new Dictionary<string, IAPStoreOrder>(StringComparer.Ordinal);
         private readonly Dictionary<string, Task> _processingOrders =
             new Dictionary<string, Task>(StringComparer.Ordinal);
+        private readonly HashSet<string> _knownOrderTokens = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, TaskCompletionSource<IAPPurchaseResult>> _orderRequestOwners =
+            new Dictionary<string, TaskCompletionSource<IAPPurchaseResult>>(StringComparer.Ordinal);
 
         private IReadOnlyList<IAPProductSnapshot> _products =
             Array.Empty<IAPProductSnapshot>();
         private IAPServiceState _state = IAPServiceState.Uninitialized;
         private bool _canPurchase;
         private string _lastError = string.Empty;
-        private Task _initializationTask;
+        private TaskCompletionSource<bool> _initializationOwner;
         private bool _disposed;
+        private int _activeOperations;
+        private bool _lifetimeCancellationFinished;
+        private readonly TaskCompletionSource<bool> _lifetimeReleased =
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task LifetimeReleased => _lifetimeReleased.Task;
 
         public event Action<IAPServiceSnapshot> Changed;
         public event Action<IAPPurchaseResult> PurchaseCompleted;
@@ -52,11 +62,16 @@ namespace UnityArchitect.Systems.IAP
             }
         }
 
-        public IAPService(
-            IIAPStore store,
-            IIAPPurchaseProcessor processor,
-            IReadOnlyList<IAPProductDefinition> definitions)
+        public IAPService(IIAPStore store, IIAPPurchaseProcessor processor, IReadOnlyList<IAPProductDefinition> definitions)
+            : this(store, processor, definitions, null)
         {
+        }
+
+        public IAPService(
+            IIAPStore store, IIAPPurchaseProcessor processor, IReadOnlyList<IAPProductDefinition> definitions, TimeSpan? purchaseWaitTimeout)
+        {
+            ValidatePurchaseWaitTimeout(purchaseWaitTimeout);
+            _purchaseWaitTimeout = purchaseWaitTimeout;
             _store = store
                 ?? throw new ArgumentNullException(nameof(store));
             _processor = processor
@@ -67,6 +82,14 @@ namespace UnityArchitect.Systems.IAP
             _store.OrderDiscovered += HandleOrderDiscovered;
             _store.PurchaseFailed += HandlePurchaseFailed;
             _store.Disconnected += HandleDisconnected;
+        }
+
+        internal static void ValidatePurchaseWaitTimeout(TimeSpan? timeout)
+        {
+            if (timeout.HasValue && (timeout.Value.TotalSeconds < 1d || timeout.Value.TotalSeconds > 300d))
+            {
+                throw new ArgumentOutOfRangeException(nameof(timeout), "IAP purchase wait timeout must be between 1 and 300 seconds.");
+            }
         }
 
         public void Dispose()
@@ -85,6 +108,8 @@ namespace UnityArchitect.Systems.IAP
 
                 _disposed = true;
                 _state = IAPServiceState.Disposed;
+                _initializationOwner?.TrySetCanceled();
+                _initializationOwner = null;
                 _canPurchase = false;
                 _lastError = string.Empty;
                 requests = new KeyValuePair<
@@ -102,15 +127,17 @@ namespace UnityArchitect.Systems.IAP
                 }
                 _purchaseRequests.Clear();
                 _pendingOrders.Clear();
+                _knownOrderTokens.Clear();
+                _orderRequestOwners.Clear();
                 snapshot = CreateSnapshotLocked();
             }
 
-            _store.ProductsChanged -= HandleProductsChanged;
-            _store.OrderDiscovered -= HandleOrderDiscovered;
-            _store.PurchaseFailed -= HandlePurchaseFailed;
-            _store.Disconnected -= HandleDisconnected;
-
-            _lifetime.Cancel();
+            var failures = new List<Exception>();
+            TryCleanup(() => _store.ProductsChanged -= HandleProductsChanged, failures);
+            TryCleanup(() => _store.OrderDiscovered -= HandleOrderDiscovered, failures);
+            TryCleanup(() => _store.PurchaseFailed -= HandlePurchaseFailed, failures);
+            TryCleanup(() => _store.Disconnected -= HandleDisconnected, failures);
+            TryCleanup(_lifetime.Cancel, failures);
 
             for (int index = 0; index < requests.Length; index++)
             {
@@ -121,13 +148,96 @@ namespace UnityArchitect.Systems.IAP
                         message: "IAP service was disposed."));
             }
 
-            _lifetime.Dispose();
+            FinishLifetimeCancellation(failures);
             NotifyChanged(snapshot);
+
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("IAP service cleanup failed.", failures);
+            }
         }
 
-        private void HandleProductsChanged(
-            IReadOnlyList<IAPProductSnapshot> products)
+        private CancellationToken BeginOperationLocked()
         {
+            CancellationToken token = _lifetime.Token;
+            _activeOperations++;
+            return token;
+        }
+
+        private void EndOperation()
+        {
+            bool release;
+            lock (_sync)
+            {
+                _activeOperations--;
+                release = _activeOperations == 0 && _lifetimeCancellationFinished;
+            }
+
+            if (release)
+            {
+                ReleaseLifetime();
+            }
+        }
+
+        private void FinishLifetimeCancellation(List<Exception> failures)
+        {
+            bool release;
+            lock (_sync)
+            {
+                _lifetimeCancellationFinished = true;
+                release = _activeOperations == 0;
+            }
+
+            if (release)
+            {
+                Exception failure = ReleaseLifetime();
+                if (failure != null)
+                {
+                    failures.Add(failure);
+                }
+            }
+        }
+
+        private Exception ReleaseLifetime()
+        {
+            try
+            {
+                _lifetime.Dispose();
+                _lifetimeReleased.TrySetResult(true);
+                return null;
+            }
+            catch (Exception exception)
+            {
+                _lifetimeReleased.TrySetException(exception);
+                _ = ObserveFailureAsync(_lifetimeReleased.Task);
+                return exception;
+            }
+        }
+
+        private static void TryCleanup(Action cleanup, List<Exception> failures)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+        }
+
+        private void HandleProductsChanged(IReadOnlyList<IAPProductSnapshot> products)
+        {
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+            }
+
+            IReadOnlyList<IAPProductSnapshot> productSnapshot = CopyProducts(products);
+            bool canPurchase = _store.CanPurchase;
             IAPServiceSnapshot snapshot;
 
             lock (_sync)
@@ -137,8 +247,8 @@ namespace UnityArchitect.Systems.IAP
                     return;
                 }
 
-                _products = CopyProducts(products);
-                _canPurchase = _store.CanPurchase;
+                _products = productSnapshot;
+                _canPurchase = canPurchase;
                 snapshot = CreateSnapshotLocked();
             }
 
@@ -178,50 +288,45 @@ namespace UnityArchitect.Systems.IAP
                 _products,
                 _canPurchase,
                 _pendingOrders.Count,
-                _lastError);
+                _lastError,
+                _purchaseRequests.Keys);
         }
 
-        private void ThrowIfDisposed()
+        private void ThrowIfDisposedLocked()
         {
-            lock (_sync)
+            if (_disposed)
             {
-                if (_disposed)
-                {
-                    throw new ObjectDisposedException(nameof(IAPService));
-                }
+                throw new ObjectDisposedException(nameof(IAPService));
             }
         }
 
         private void NotifyChanged(IAPServiceSnapshot snapshot)
         {
-            if (snapshot.State != IAPServiceState.Disposed)
-            {
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-                }
-            }
-
-            InvokeSafely(Changed, snapshot);
+            InvokeSafely(Changed, snapshot, snapshot.State == IAPServiceState.Disposed);
         }
 
-        private void NotifyPurchaseCompleted(IAPPurchaseResult result)
+        private void NotifyPurchaseStateChanged()
         {
+            IAPServiceSnapshot snapshot;
             lock (_sync)
             {
                 if (_disposed)
                 {
                     return;
                 }
+
+                snapshot = CreateSnapshotLocked();
             }
 
+            NotifyChanged(snapshot);
+        }
+
+        private void NotifyPurchaseCompleted(IAPPurchaseResult result)
+        {
             InvokeSafely(PurchaseCompleted, result);
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
+        private void InvokeSafely<T>(Action<T> handlers, T value, bool allowDisposed = false)
         {
             if (handlers == null)
             {
@@ -229,9 +334,16 @@ namespace UnityArchitect.Systems.IAP
             }
 
             Delegate[] invocationList = handlers.GetInvocationList();
-
             for (int index = 0; index < invocationList.Length; index++)
             {
+                lock (_sync)
+                {
+                    if (_disposed && !allowDisposed)
+                    {
+                        return;
+                    }
+                }
+
                 try
                 {
                     ((Action<T>)invocationList[index]).Invoke(value);

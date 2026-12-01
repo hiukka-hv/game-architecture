@@ -6,157 +6,122 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.Transition
 {
     [DisallowMultipleComponent]
-    public sealed class UnityCanvasGroupFadeTransitionVisual :
-        UnityTransitionVisual
+    public sealed class UnityCanvasGroupFadeTransitionVisual : UnityTransitionVisual
     {
         private const float MaximumFrameStepSeconds = 1f / 30f;
-
         private const float CoveredThreshold = 0.999f;
 
         [SerializeField]
         private CanvasGroup canvasGroup;
 
-        public CanvasGroup CanvasGroup =>
-            canvasGroup;
+        public CanvasGroup CanvasGroup => canvasGroup;
+        public float Alpha => canvasGroup != null ? canvasGroup.alpha : 0f;
+        public override bool IsCovered => canvasGroup != null && canvasGroup.alpha >= CoveredThreshold;
 
-        public float Alpha =>
-            canvasGroup != null
-                ? canvasGroup.alpha
-                : 0f;
-
-        public override bool IsCovered =>
-            canvasGroup != null &&
-            canvasGroup.alpha >= CoveredThreshold;
-
-        public override UniTask CoverAsync(
-            float duration,
-            CancellationToken cancellationToken = default)
-        {
-            return FadeAsync(
-                1f,
-                duration,
-                cancellationToken);
-        }
-
-        public override UniTask RevealAsync(
-            float duration,
-            CancellationToken cancellationToken = default)
-        {
-            return FadeAsync(
-                0f,
-                duration,
-                cancellationToken);
-        }
-
-        public override void SetCoveredImmediate()
-        {
-            SetAlpha(1f);
-        }
-
-        public override void SetRevealedImmediate()
-        {
-            SetAlpha(0f);
-        }
+        public override UniTask CoverAsync(float duration, CancellationToken cancellationToken = default) => FadeAsync(1f, duration, cancellationToken);
+        public override UniTask RevealAsync(float duration, CancellationToken cancellationToken = default) => FadeAsync(0f, duration, cancellationToken);
+        public override void SetCoveredImmediate() => SetAlpha(canvasGroup, 1f);
+        public override void SetRevealedImmediate() => SetAlpha(canvasGroup, 0f);
 
         public override void Validate()
         {
             if (canvasGroup == null)
             {
-                throw new InvalidOperationException(
-                    "Fade Transition Visual requires a CanvasGroup.");
+                throw new InvalidOperationException("Fade Transition Visual requires a CanvasGroup.");
             }
 
-            bool belongsToVisual =
-                canvasGroup.transform == transform ||
-                canvasGroup.transform.IsChildOf(transform);
-
+            bool belongsToVisual = canvasGroup.transform == transform || canvasGroup.transform.IsChildOf(transform);
             if (!belongsToVisual)
             {
-                throw new InvalidOperationException(
-                    "Fade Transition Visual CanvasGroup must belong to " +
-                    "its hierarchy.");
+                throw new InvalidOperationException("Fade Transition Visual CanvasGroup must belong to its hierarchy.");
             }
         }
 
-        private async UniTask FadeAsync(
-            float targetAlpha,
-            float duration,
-            CancellationToken cancellationToken)
+        private async UniTask FadeAsync(float targetAlpha, float duration, CancellationToken cancellationToken)
         {
             ValidateDuration(duration);
-            Validate();
-
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
-
-            float startAlpha = canvasGroup.alpha;
-
-            try
+            cancellationToken.ThrowIfCancellationRequested();
+            if (this == null)
             {
-                if (duration <= 0f ||
-                    Mathf.Approximately(startAlpha, targetAlpha))
-                {
-                    SetAlpha(targetAlpha);
-                    return;
-                }
-
-                float elapsed = 0f;
-
-                while (elapsed < duration)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    // Cap one frame's step so a hitch just before the fade (scene
-                    // activation, unloading unused assets) cannot consume the
-                    // whole duration and turn the fade into a cut.
-                    elapsed += Mathf.Min(
-                        Time.unscaledDeltaTime,
-                        MaximumFrameStepSeconds);
-
-                    float progress =
-                        Mathf.Clamp01(elapsed / duration);
-
-                    SetAlpha(
-                        Mathf.Lerp(
-                            startAlpha,
-                            targetAlpha,
-                            SmoothStep(progress)));
-
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-
-                SetAlpha(targetAlpha);
+                throw new InvalidOperationException("Fade transition visual has been destroyed.");
             }
-            catch (OperationCanceledException)
+
+            Validate();
+            CanvasGroup group = canvasGroup;
+            CancellationToken destroyToken = this.GetCancellationTokenOnDestroy();
+            CancellationToken canvasDestroyToken = group.gameObject.GetCancellationTokenOnDestroy();
+            using (CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken, destroyToken, canvasDestroyToken))
             {
-                await UniTask.SwitchToMainThread();
-                SetAlpha(startAlpha);
-                throw;
+                CancellationToken token = source.Token;
+                EnsureFadeAvailable(group, token);
+                float startAlpha = group.alpha;
+                try
+                {
+                    if (duration <= 0f || Mathf.Approximately(startAlpha, targetAlpha))
+                    {
+                        EnsureFadeAvailable(group, token);
+                        SetAlpha(group, targetAlpha);
+                        return;
+                    }
+
+                    float elapsed = 0f;
+                    while (elapsed < duration)
+                    {
+                        EnsureFadeAvailable(group, token);
+                        // A hitch must not consume the entire fade duration.
+                        elapsed += Mathf.Min(Time.unscaledDeltaTime, MaximumFrameStepSeconds);
+                        float progress = Mathf.Clamp01(elapsed / duration);
+                        SetAlpha(group, Mathf.Lerp(startAlpha, targetAlpha, SmoothStep(progress)));
+                        await UniTask.Yield(PlayerLoopTiming.Update, token);
+                    }
+
+                    EnsureFadeAvailable(group, token);
+                    SetAlpha(group, targetAlpha);
+                }
+                catch
+                {
+                    if (this != null && group != null && canvasGroup == group &&
+                        !destroyToken.IsCancellationRequested && !canvasDestroyToken.IsCancellationRequested)
+                    {
+                        try
+                        {
+                            SetAlpha(group, startAlpha);
+                        }
+                        catch (Exception recoveryException)
+                        {
+                            Debug.LogException(recoveryException);
+                        }
+                    }
+
+                    throw;
+                }
             }
         }
 
-        private void SetAlpha(float alpha)
+        private void EnsureFadeAvailable(CanvasGroup group, CancellationToken token)
         {
-            canvasGroup.alpha = Mathf.Clamp01(alpha);
+            token.ThrowIfCancellationRequested();
+            if (this == null || group == null || canvasGroup != group)
+            {
+                throw new InvalidOperationException("Fade transition presentation is no longer available.");
+            }
         }
 
-        private static float SmoothStep(float value)
+        private static void SetAlpha(CanvasGroup group, float alpha)
         {
-            return value * value * (3f - 2f * value);
+            group.alpha = Mathf.Clamp01(alpha);
         }
+
+        private static float SmoothStep(float value) => value * value * (3f - 2f * value);
 
         private static void ValidateDuration(float duration)
         {
-            if (float.IsNaN(duration) ||
-                float.IsInfinity(duration) ||
-                duration < 0f)
+            if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(duration),
-                    duration,
-                    "Transition duration must be finite and cannot be " +
-                    "negative.");
+                throw new ArgumentOutOfRangeException(nameof(duration), duration, "Transition duration must be finite and cannot be negative.");
             }
         }
     }

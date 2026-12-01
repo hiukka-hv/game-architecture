@@ -4,7 +4,12 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Audio.Editor",
-    "UnityArchitect.Platforms.Unity.EditorUi"
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Audio",
+    "UnityArchitect.Systems.Resource",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

@@ -9,6 +9,8 @@ using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
+using UnityEditor.SceneManagement;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 
@@ -303,6 +305,96 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             Assert.That(bootstrap.Application, Is.Null);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ShutdownAsync_WhenStartupRetainsCleanup_WaitsBeforeReleasingDependencies(bool lateFailure)
+        {
+            TestShutdownHandler handler = new TestShutdownHandler();
+            UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler);
+            TestStartupOwner owner = _rootObject.GetComponent<TestStartupOwner>();
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _startupRelease = release;
+            IServiceProvider services = null;
+            CancellationToken startupToken = default;
+            bool dependenciesAvailableAtSettlement = false;
+            InvalidOperationException failure = lateFailure ? new InvalidOperationException("late startup cleanup failure") : null;
+            owner.InitializeCallback = provider => services = provider;
+            owner.StartCallback = async token =>
+            {
+                startupToken = token;
+                await release.Task;
+                dependenciesAvailableAtSettlement = ReferenceEquals(services.GetRequiredService<IUnityApplicationLifetime>(), bootstrap);
+                if (failure != null)
+                {
+                    throw failure;
+                }
+
+                token.ThrowIfCancellationRequested();
+            };
+
+            if (lateFailure)
+            {
+                LogAssert.Expect(LogType.Exception, new Regex("late startup cleanup failure", RegexOptions.Singleline));
+            }
+
+            InvokeAwake(bootstrap);
+            IApplication ownedApplication = bootstrap.Application;
+            Task startup = bootstrap.WaitForStartupAsync().AsTask();
+            Task shutdown = bootstrap.ShutdownAsync().AsTask();
+            Task repeatedShutdown = bootstrap.ShutdownAsync().AsTask();
+
+            using (CancellationTokenSource observer = new CancellationTokenSource())
+            {
+                try
+                {
+                    Task startupObserver = bootstrap.WaitForStartupAsync(observer.Token).AsTask();
+                    Task shutdownObserver = bootstrap.ShutdownAsync(observer.Token).AsTask();
+                    observer.Cancel();
+
+                    OperationCanceledException startupWaitCancellation = Assert.CatchAsync<OperationCanceledException>(async () => await startupObserver);
+                    OperationCanceledException shutdownWaitCancellation = Assert.CatchAsync<OperationCanceledException>(async () => await shutdownObserver);
+                    Assert.That(startupWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
+                    Assert.That(shutdownWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
+                    Assert.That(startupToken.IsCancellationRequested, Is.True);
+                    Assert.That(startup.IsCompleted, Is.False);
+                    Assert.That(shutdown.IsCompleted, Is.False);
+                    Assert.That(repeatedShutdown.IsCompleted, Is.False);
+                    Assert.That(handler.ShutdownCount, Is.Zero);
+                    Assert.That(bootstrap.Application, Is.SameAs(ownedApplication));
+                    Assert.That(services.GetRequiredService<IUnityApplicationLifetime>(), Is.SameAs(bootstrap));
+
+                    release.TrySetResult(true);
+                    if (lateFailure)
+                    {
+                        InvalidOperationException actual = Assert.ThrowsAsync<InvalidOperationException>(async () => await startup);
+                        Assert.That(actual.InnerException, Is.SameAs(failure));
+                        InvalidOperationException repeated = Assert.ThrowsAsync<InvalidOperationException>(
+                            async () => await bootstrap.WaitForStartupAsync().AsTask());
+                        Assert.That(repeated, Is.SameAs(actual));
+                    }
+                    else
+                    {
+                        OperationCanceledException actual = Assert.CatchAsync<OperationCanceledException>(async () => await startup);
+                        Assert.That(actual.CancellationToken, Is.EqualTo(startupToken));
+                        OperationCanceledException repeated = Assert.CatchAsync<OperationCanceledException>(
+                            async () => await bootstrap.WaitForStartupAsync().AsTask());
+                        Assert.That(repeated.CancellationToken, Is.EqualTo(startupToken));
+                    }
+
+                    await Task.WhenAll(shutdown, repeatedShutdown);
+                    Assert.That(dependenciesAvailableAtSettlement, Is.True);
+                    Assert.That(owner.StartCount, Is.EqualTo(1));
+                    Assert.That(handler.ShutdownCount, Is.EqualTo(1));
+                    Assert.That(bootstrap.Application, Is.Null);
+                }
+                finally
+                {
+                    release.TrySetResult(true);
+                    await bootstrap.ShutdownAsync().AsTask();
+                }
+            }
+        }
+
         [Test]
         public async Task ShutdownAsync_WhenHandlerFails_DisposesAndSharesFailure()
         {
@@ -366,6 +458,142 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             Assert.That(repeated, Is.SameAs(failure));
             Assert.That(handler.ShutdownCount, Is.EqualTo(1));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public async Task ShutdownAsync_WhenPreparationPending_WaitsBeforeNeutralSceneAndHandlers()
+        {
+            const string neutralSceneName = "__UnityArchitectShutdown";
+            Scene previousActive = SceneManager.GetActiveScene();
+            Scene existingNeutral = SceneManager.GetSceneByName(neutralSceneName);
+            Scene initial = SceneManager.CreateScene("ShutdownPreparationInitial_" + Guid.NewGuid().ToString("N"));
+            Scene replacement = SceneManager.CreateScene("ShutdownPreparationReplacement_" + Guid.NewGuid().ToString("N"));
+            TestShutdownHandler handler = new TestShutdownHandler();
+            ControlledPreparation preparation = new ControlledPreparation();
+            Task shutdown = null;
+            try
+            {
+                UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler);
+                SceneManager.MoveGameObjectToScene(_rootObject, initial);
+                _rootObject.GetComponent<TestInstaller>().Preparation = preparation;
+                InvokeAwake(bootstrap);
+                _rootObject.GetComponent<TestStartupOwner>().Complete();
+                await bootstrap.WaitForStartupAsync().AsTask();
+
+                SceneManager.MoveGameObjectToScene(_rootObject, replacement);
+                Assert.That(SceneManager.SetActiveScene(replacement), Is.True);
+                Assert.That(EditorSceneManager.CloseScene(initial, true), Is.True);
+                Assert.That(bootstrap.Application.Services.GetRequiredService<IInitialSceneReleaseService>().IsReleased, Is.True);
+
+                handler.OnShutdown = () => Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(neutralSceneName));
+                shutdown = bootstrap.ShutdownAsync().AsTask();
+                await preparation.Entered;
+                Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(replacement));
+                Assert.That(handler.ShutdownCount, Is.Zero);
+                Assert.That(shutdown.IsCompleted, Is.False);
+
+                preparation.Complete();
+                await shutdown;
+                Assert.That(handler.ShutdownCount, Is.EqualTo(1));
+                Assert.That(bootstrap.Application, Is.Null);
+            }
+            finally
+            {
+                preparation.Complete();
+                if (shutdown != null)
+                {
+                    await shutdown;
+                }
+
+                if (previousActive.IsValid() && previousActive.isLoaded)
+                {
+                    SceneManager.SetActiveScene(previousActive);
+                    if (_rootObject != null)
+                    {
+                        SceneManager.MoveGameObjectToScene(_rootObject, previousActive);
+                    }
+                }
+
+                if (initial.IsValid() && initial.isLoaded)
+                {
+                    EditorSceneManager.CloseScene(initial, true);
+                }
+
+                if (replacement.IsValid() && replacement.isLoaded)
+                {
+                    EditorSceneManager.CloseScene(replacement, true);
+                }
+
+                Scene neutral = SceneManager.GetSceneByName(neutralSceneName);
+                if (!existingNeutral.IsValid() && neutral.IsValid() && neutral.isLoaded)
+                {
+                    EditorSceneManager.CloseScene(neutral, true);
+                }
+            }
+        }
+
+        [Test]
+        public async Task ShutdownAsync_WhenPreparationFails_RetainsApplicationAndAllowsRetry()
+        {
+            TestShutdownHandler handler = new TestShutdownHandler();
+            ControlledPreparation preparation = new ControlledPreparation();
+            InvalidOperationException primary = new InvalidOperationException("preparation failed");
+            preparation.Failure = primary;
+            UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler);
+            _rootObject.GetComponent<TestInstaller>().Preparation = preparation;
+            InvokeAwake(bootstrap);
+            _rootObject.GetComponent<TestStartupOwner>().Complete();
+            await bootstrap.WaitForStartupAsync().AsTask();
+            IApplication application = bootstrap.Application;
+            try
+            {
+                AggregateException observed = null;
+                try
+                {
+                    await bootstrap.ShutdownAsync().AsTask();
+                }
+                catch (AggregateException exception)
+                {
+                    observed = exception;
+                }
+
+                Assert.That(observed, Is.Not.Null);
+                Assert.That(observed.Flatten().InnerExceptions, Does.Contain(primary));
+                Assert.That(bootstrap.Application, Is.SameAs(application));
+                Assert.That(handler.ShutdownCount, Is.Zero);
+                Assert.That(preparation.CallCount, Is.EqualTo(1));
+                preparation.Failure = null;
+                preparation.Complete();
+                await bootstrap.ShutdownAsync().AsTask();
+                Assert.That(preparation.CallCount, Is.EqualTo(2));
+                Assert.That(handler.ShutdownCount, Is.EqualTo(1));
+                Assert.That(bootstrap.Application, Is.Null);
+            }
+            finally
+            {
+                preparation.Failure = null;
+                preparation.Complete();
+                await bootstrap.ShutdownAsync().AsTask();
+            }
+        }
+
+        private sealed class ControlledPreparation : IUnityApplicationShutdownPreparation
+        {
+            private readonly TaskCompletionSource<bool> _entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public Task Entered => _entered.Task;
+            public int CallCount { get; private set; }
+            public Exception Failure { get; set; }
+
+            public Task PrepareForShutdownAsync()
+            {
+                CallCount++;
+                _entered.TrySetResult(true);
+                return Failure != null ? Task.FromException(Failure) : _completion.Task;
+            }
+
+            public void Complete() => _completion.TrySetResult(true);
         }
 
         [Test]
@@ -958,6 +1186,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         private sealed class TestInstaller : UnityApplicationInstaller
         {
             public TestShutdownHandler ShutdownHandler { get; set; }
+            public IUnityApplicationShutdownPreparation Preparation { get; set; }
             public bool CreatesStartupOwner { get; set; }
             public Action InstallCallback { get; set; }
 
@@ -967,6 +1196,11 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                 if (CreatesStartupOwner)
                 {
                     gameObject.AddComponent<TestStartupOwner>();
+                }
+
+                if (Preparation != null)
+                {
+                    builder.Services.AddSingletonToCollection<IUnityApplicationShutdownPreparation>(Preparation);
                 }
 
                 if (ShutdownHandler != null)
@@ -1056,6 +1290,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             }
 
             public int ShutdownCount { get; private set; }
+            public Action OnShutdown { get; set; }
             public bool HasPendingCleanup { get; private set; }
 
             public Task Entered => _entered.Task;
@@ -1063,6 +1298,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             public Task ShutdownAsync(CancellationToken cancellationToken = default)
             {
                 ShutdownCount++;
+                OnShutdown?.Invoke();
                 _entered.TrySetResult(true);
 
                 if (_exception != null && !_allowCleanupRetry)

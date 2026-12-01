@@ -476,6 +476,56 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
+        [Test]
+        public async Task StartApplicationAsync_WhenTimeoutCleanupIsRetained_PreservesFailureForRemainingObservers()
+        {
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            GameFlowStepTimeoutException timeout = new GameFlowStepTimeoutException(
+                "TimedStep", 1f, new OperationCanceledException("attempt exceeded grace"), true);
+            GameFlowStepException failure = new GameFlowStepException("Startup", "TimedStep", timeout);
+            TestGameFlow gameFlow = new TestGameFlow
+            {
+                RunOverride = token => FinishAfterCleanupAsync(release.Task, token, failure)
+            };
+            GameFlowRunner runner = CreateRunner(gameFlow);
+
+            using (CancellationTokenSource observerCancellation = new CancellationTokenSource())
+            {
+                Task owner = runner.StartApplicationAsync().AsTask();
+                Task observer = runner.StartApplicationAsync(observerCancellation.Token).AsTask();
+                Task remaining = runner.StartApplicationAsync().AsTask();
+                try
+                {
+                    observerCancellation.Cancel();
+                    OperationCanceledException cancellation = Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                    Assert.That(cancellation.CancellationToken, Is.EqualTo(observerCancellation.Token));
+                    Assert.That(owner.IsCompleted, Is.False);
+                    Assert.That(remaining.IsCompleted, Is.False);
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+
+                    release.TrySetResult(true);
+                    GameFlowStepException ownerFailure = Assert.ThrowsAsync<GameFlowStepException>(async () => await owner);
+                    GameFlowStepException observerFailure = Assert.ThrowsAsync<GameFlowStepException>(async () => await remaining);
+                    Assert.That(ownerFailure, Is.SameAs(failure));
+                    Assert.That(observerFailure, Is.SameAs(failure));
+                    Assert.That(((GameFlowStepTimeoutException)ownerFailure.InnerException).AttemptAbandoned, Is.True);
+                    Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+                }
+                finally
+                {
+                    release.TrySetResult(true);
+                    try
+                    {
+                        await Task.WhenAll(owner, remaining);
+                    }
+                    catch (Exception) when (owner.IsFaulted && remaining.IsFaulted)
+                    {
+                        // Test-controlled terminal failure is observed above.
+                    }
+                }
+            }
+        }
+
         private static async UniTask FinishAfterCleanupAsync(Task cleanup, CancellationToken cancellationToken, Exception failure = null)
         {
             await cleanup;

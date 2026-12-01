@@ -5,15 +5,13 @@ using Cysharp.Threading.Tasks;
 namespace Game.ApplicationRouting
 {
     /// <summary>Rebuilds route-owned consumers without restarting application or SDK services.</summary>
+    /// <remarks>Preparation may fail without releasing old routes. After release starts, caller cancellation
+    /// cannot detach the handoff. Shutdown closes admission and awaits settlement before releasing dependencies.</remarks>
     public interface IApplicationRouteRestart
     {
         bool IsRestartPending { get; }
 
-        // Preparation may fail without releasing the old routes. Replacement runs only after their release.
-        // After release starts, caller cancellation cannot abandon the handoff; application shutdown can.
-        UniTask RestartAsync(
-            Func<CancellationToken, UniTask> prepare,
-            Func<CancellationToken, UniTask> replaceSession,
+        UniTask RestartAsync(Func<CancellationToken, UniTask> prepare, Func<CancellationToken, UniTask> replaceSession,
             CancellationToken cancellationToken = default);
 
         UniTask RetryRestartAsync(CancellationToken cancellationToken = default);

@@ -236,62 +236,357 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
-        [Test]
-        public async Task RunAsync_WhenAttemptIgnoresCancellation_AbandonsWithoutRetry()
+        [TestCase(GameFlowFailureMode.Abort, false, false)]
+        [TestCase(GameFlowFailureMode.Continue, false, false)]
+        [TestCase(GameFlowFailureMode.RetryThenAbort, false, false)]
+        [TestCase(GameFlowFailureMode.RetryThenContinue, false, false)]
+        [TestCase(GameFlowFailureMode.Continue, true, false)]
+        [TestCase(GameFlowFailureMode.Continue, false, true)]
+        public async Task RunAsync_WhenAttemptExceedsGrace_AbortsAndRetainsCleanup(
+            GameFlowFailureMode failureMode, bool cancelDuringCleanup, bool lateFault)
         {
             NonCooperativeStep step = CreateAsset<NonCooperativeStep>();
             step.name = "Stuck";
-            ConfigureFailurePolicy(
-                step,
-                GameFlowFailureMode.RetryThenAbort,
-                maxRetryCount: 1,
-                timeoutSeconds: 0.05f);
-            LogAssert.Expect(
-                LogType.Warning,
-                new Regex("'Stuck' ignored cancellation .* was abandoned"));
-            ExpectFailureWarning("abort", 1, 2, "Stuck");
-
-            using (IApplication application = BuildApplication(step))
+            if (lateFault)
             {
-                IGameFlow flow =
-                    application.Services.GetRequiredService<IGameFlow>();
-                System.Diagnostics.Stopwatch elapsed =
-                    System.Diagnostics.Stopwatch.StartNew();
-                GameFlowStepException actual = null;
+                step.LateFailure = new InvalidOperationException("late attempt fault");
+            }
 
+            bool retries = failureMode == GameFlowFailureMode.RetryThenAbort || failureMode == GameFlowFailureMode.RetryThenContinue;
+            ConfigureFailurePolicy(step, failureMode, maxRetryCount: retries ? 1 : 0, timeoutSeconds: 0.05f);
+            CountingStep next = CreateAsset<CountingStep>();
+            TrackingScope scope = CreateAsset<TrackingScope>();
+            scope.IsAttemptCompleted = () => step.Completed;
+            ExpectAbandonedWarning(step.name);
+            ExpectFailureWarning("abort", 1, retries ? 2 : 1, step.name);
+            if (lateFault)
+            {
+                LogAssert.Expect(LogType.Exception, new Regex("late attempt fault", RegexOptions.Singleline));
+            }
+            else
+            {
+                ExpectAbandonedCompletion(step.name);
+            }
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, scope, step, next))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                TaskCompletionSource<bool> failureDetected = CreateCompletionSource();
+
+                void OnProgressChanged()
+                {
+                    if (progress.GetSnapshot().Entries[0].State == GameFlowProgressState.Failed)
+                    {
+                        failureDetected.TrySetResult(true);
+                    }
+                }
+
+                progress.Changed += OnProgressChanged;
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                bool completedBeforeRelease;
+                bool scopeExitedBeforeRelease;
+                bool tokenResourcesAvailable;
+                GameFlowDiagnosticsSnapshot pending;
                 try
                 {
-                    await flow.RunAsync();
+                    await failureDetected.Task;
+                    if (cancelDuringCleanup)
+                    {
+                        cancellation.Cancel();
+                    }
+
+                    completedBeforeRelease = run.IsCompleted;
+                    scopeExitedBeforeRelease = scope.Exited;
+                    tokenResourcesAvailable = step.CanAccessCancellationResources();
+                    pending = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                }
+                finally
+                {
+                    progress.Changed -= OnProgressChanged;
+                    step.Release();
+                }
+
+                Exception actual = null;
+                try
+                {
+                    await run;
+                }
+                catch (Exception exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(completedBeforeRelease, Is.False);
+                Assert.That(scopeExitedBeforeRelease, Is.False);
+                Assert.That(tokenResourcesAvailable, Is.True);
+                Assert.That(pending.State, Is.EqualTo(GameFlowRunState.Running));
+                Assert.That(pending.Steps, Has.Count.EqualTo(1));
+                Assert.That(pending.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
+                Assert.That(pending.Steps[0].Action, Is.EqualTo("abort"));
+                Assert.That(step.Completed, Is.True);
+                Assert.That(scope.Exited, Is.True);
+                Assert.That(scope.AttemptCompletedAtExit, Is.True);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(next.ExecutionCount, Is.Zero);
+                Assert.That(flow.IsCompleted, Is.False);
+
+                if (cancelDuringCleanup)
+                {
+                    Assert.That(actual, Is.InstanceOf<OperationCanceledException>());
+                    Assert.That(((OperationCanceledException)actual).CancellationToken, Is.EqualTo(cancellation.Token));
+                }
+                else
+                {
+                    Assert.That(actual, Is.TypeOf<GameFlowStepException>());
+                    AssertTimeoutFailure((GameFlowStepException)actual);
+                    GameFlowStepTimeoutException timeout = (GameFlowStepTimeoutException)actual.InnerException;
+                    Assert.That(timeout.AttemptAbandoned, Is.True);
+                    Assert.That(timeout.InnerException, Is.TypeOf<OperationCanceledException>());
+                }
+
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                Assert.That(diagnostics.State, Is.EqualTo(cancelDuringCleanup ? GameFlowRunState.Cancelled : GameFlowRunState.Failed));
+                Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                Assert.That(diagnostics.Steps[0].Error, Is.EqualTo(pending.Steps[0].Error));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Failed));
+                Assert.That(progress.GetSnapshot().Entries[1].State, Is.EqualTo(GameFlowProgressState.Pending));
+            }
+        }
+
+        [Test]
+        public async Task ParallelTimeout_WhenAttemptExceedsGrace_CancelsPeerBeforeDraining()
+        {
+            NonCooperativeStep step = CreateAsset<NonCooperativeStep>();
+            step.name = "Stuck";
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Continue, timeoutSeconds: 0.05f);
+            TimeoutStep peer = CreateAsset<TimeoutStep>();
+            peer.name = "Peer";
+            TaskCompletionSource<bool> peerRelease = CreateCompletionSource();
+            peer.CleanupRelease = peerRelease.Task;
+            TrackingScope scope = CreateAsset<TrackingScope>();
+            scope.IsAttemptCompleted = () => step.Completed && peer.CleanupCompleted;
+            ExpectAbandonedWarning(step.name);
+            ExpectFailureWarning("abort", 1, 1, step.name);
+            ExpectAbandonedCompletion(step.name);
+
+            using (IApplication application = BuildApplication(GameFlowExecutionMode.Parallel, scope, step, peer))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync().AsTask();
+                bool completedBeforeRelease;
+                bool scopeExitedBeforeRelease;
+                bool stepCompletedBeforeRelease;
+                try
+                {
+                    await peer.CleanupStarted;
+                    completedBeforeRelease = run.IsCompleted;
+                    scopeExitedBeforeRelease = scope.Exited;
+                    stepCompletedBeforeRelease = step.Completed;
+                }
+                finally
+                {
+                    peerRelease.TrySetResult(true);
+                    step.Release();
+                }
+
+                GameFlowStepException actual = null;
+                try
+                {
+                    await run;
                 }
                 catch (GameFlowStepException exception)
                 {
                     actual = exception;
                 }
 
-                elapsed.Stop();
+                AssertTimeoutFailure(actual);
+                Assert.That(((GameFlowStepTimeoutException)actual.InnerException).AttemptAbandoned, Is.True);
+                Assert.That(completedBeforeRelease, Is.False);
+                Assert.That(scopeExitedBeforeRelease, Is.False);
+                Assert.That(stepCompletedBeforeRelease, Is.False);
+                Assert.That(peer.CleanupCompleted, Is.True);
+                Assert.That(scope.AttemptCompletedAtExit, Is.True);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                Assert.That(diagnostics.Steps, Has.Count.EqualTo(2));
+                Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
+                Assert.That(diagnostics.Steps[1].State, Is.EqualTo(GameFlowStepState.Cancelled));
+            }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public async Task RunAsync_WhenAttemptFinishesBeforeTimeout_PreservesOutcome(bool fail, bool synchronous)
+        {
+            ControlledOutcomeStep step = CreateAsset<ControlledOutcomeStep>();
+            step.name = "EarlyOutcome";
+            step.Failure = fail ? new InvalidOperationException("original attempt failure") : null;
+            step.ThrowSynchronously = synchronous;
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Abort, timeoutSeconds: 5f);
+
+            if (fail)
+            {
+                ExpectFailureWarning("abort", 1, 1, step.name);
+            }
+
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync().AsTask();
                 step.Release();
+                GameFlowStepException actual = null;
+
+                try
+                {
+                    await run;
+                }
+                catch (GameFlowStepException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(step.ReceivedToken.IsCancellationRequested, Is.False);
+                if (fail)
+                {
+                    Assert.That(actual, Is.Not.Null);
+                    Assert.That(actual.InnerException, Is.SameAs(step.Failure));
+                    Assert.That(flow.IsCompleted, Is.False);
+                    AssertFailureEvidence(application, "abort");
+                }
+                else
+                {
+                    Assert.That(actual, Is.Null);
+                    Assert.That(flow.IsCompleted, Is.True);
+                    GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                    GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+                    Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Succeeded));
+                    Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                    Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Succeeded));
+                    Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Completed));
+                }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task RunAsync_WhenAttemptCompletesAfterTimeout_PreservesTimeoutOutcome(bool failDuringCleanup)
+        {
+            ControlledOutcomeStep step = CreateAsset<ControlledOutcomeStep>();
+            step.name = "LateOutcome";
+            step.Failure = failDuringCleanup ? new InvalidOperationException("cleanup failure") : null;
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Abort, timeoutSeconds: 0.05f);
+            ExpectFailureWarning("abort", 1, 1, step.name);
+
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync().AsTask();
+                bool completedBeforeRelease;
+                try
+                {
+                    await step.CancellationObserved;
+                    completedBeforeRelease = run.IsCompleted;
+                }
+                finally
+                {
+                    step.Release();
+                }
+
+                GameFlowStepException actual = null;
+                try
+                {
+                    await run;
+                }
+                catch (GameFlowStepException exception)
+                {
+                    actual = exception;
+                }
 
                 AssertTimeoutFailure(actual);
-                GameFlowStepTimeoutException timeout =
-                    (GameFlowStepTimeoutException)actual.InnerException;
-                Assert.That(timeout.AttemptAbandoned, Is.True);
+                GameFlowStepTimeoutException timeout = (GameFlowStepTimeoutException)actual.InnerException;
+                Assert.That(timeout.AttemptAbandoned, Is.False);
+                Assert.That(completedBeforeRelease, Is.False);
+                Assert.That(step.Completed, Is.True);
                 Assert.That(step.ExecutionCount, Is.EqualTo(1));
-                Assert.That(
-                    elapsed.Elapsed.TotalSeconds,
-                    Is.LessThan(5d)); // timeout + 2 s grace, never the step's own duration
+                Assert.That(flow.IsCompleted, Is.False);
+                if (failDuringCleanup)
+                {
+                    Assert.That(timeout.InnerException, Is.SameAs(step.Failure));
+                }
+                else
+                {
+                    Assert.That(timeout.InnerException, Is.TypeOf<OperationCanceledException>());
+                }
+
                 AssertFailureEvidence(application, "abort");
             }
         }
 
-        private IApplication BuildApplication(
-            params GameFlowStep[] steps)
+        [Test]
+        public async Task RunAsync_WhenCallerCancelsDuringTimeoutGrace_PreservesCallerCancellation()
+        {
+            ControlledOutcomeStep step = CreateAsset<ControlledOutcomeStep>();
+            step.name = "GraceCancellation";
+            ConfigureFailurePolicy(step, GameFlowFailureMode.RetryThenAbort, maxRetryCount: 1, timeoutSeconds: 0.05f);
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                bool completedBeforeRelease;
+                try
+                {
+                    await step.CancellationObserved;
+                    cancellation.Cancel();
+                    completedBeforeRelease = run.IsCompleted;
+                }
+                finally
+                {
+                    step.Release();
+                }
+
+                OperationCanceledException actual = null;
+                try
+                {
+                    await run;
+                }
+                catch (OperationCanceledException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.CancellationToken, Is.EqualTo(cancellation.Token));
+                Assert.That(completedBeforeRelease, Is.False);
+                Assert.That(step.Completed, Is.True);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(flow.IsCompleted, Is.False);
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Cancelled));
+                Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Cancelled));
+                Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Cancelled));
+            }
+        }
+
+        private IApplication BuildApplication(params GameFlowStep[] steps)
+        {
+            return BuildApplication(GameFlowExecutionMode.Sequential, null, steps);
+        }
+
+        private IApplication BuildApplication(GameFlowExecutionMode mode, GameFlowPhaseScope scope, params GameFlowStep[] steps)
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
-            SetField(
-                phase,
-                "executionMode",
-                GameFlowExecutionMode.Sequential);
+            SetField(phase, "executionMode", mode);
+            SetField(phase, "scope", scope);
             SetField(phase, "steps", steps);
 
             GameFlowPipelineConfig pipeline =
@@ -380,6 +675,16 @@ namespace UnityArchitect.GameFlow.Tests
                     RegexOptions.Singleline));
         }
 
+        private static void ExpectAbandonedWarning(string stepName)
+        {
+            LogAssert.Expect(LogType.Warning, new Regex($"'{stepName}' ignored cancellation .* was abandoned"));
+        }
+
+        private static void ExpectAbandonedCompletion(string stepName)
+        {
+            LogAssert.Expect(LogType.Warning, $"Abandoned game flow step '{stepName}' finished after its timeout.");
+        }
+
         private TAsset CreateAsset<TAsset>()
             where TAsset : ScriptableObject
         {
@@ -402,6 +707,50 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.Not.Null,
                 $"Expected serialized field '{fieldName}'.");
             field.SetValue(target, value);
+        }
+
+        private sealed class ControlledOutcomeStep : GameFlowStep
+        {
+            private readonly TaskCompletionSource<bool> _release = CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _cancellationObserved = CreateCompletionSource();
+
+            public Exception Failure { get; set; }
+            public bool ThrowSynchronously { get; set; }
+            public int ExecutionCount { get; private set; }
+            public bool Completed { get; private set; }
+            public CancellationToken ReceivedToken { get; private set; }
+            public Task CancellationObserved => _cancellationObserved.Task;
+
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+            {
+                ReceivedToken = cancellationToken;
+                ExecutionCount++;
+                if (ThrowSynchronously && Failure != null)
+                {
+                    throw Failure;
+                }
+
+                return CompleteAsync(cancellationToken);
+            }
+
+            private async UniTask CompleteAsync(CancellationToken cancellationToken)
+            {
+                using (CancellationTokenRegistration registration = cancellationToken.Register(() => _cancellationObserved.TrySetResult(true)))
+                {
+                    await _release.Task;
+                    Completed = true;
+
+                    if (Failure != null)
+                    {
+                        throw Failure;
+                    }
+                }
+            }
+
+            public void Release()
+            {
+                _release.TrySetResult(true);
+            }
         }
 
         private class TimeoutStep : GameFlowStep
@@ -457,26 +806,75 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
-        // Ignores its cancellation token, like a native SDK call that cannot be
-        // interrupted.
+        private sealed class CountingStep : GameFlowStep
+        {
+            public int ExecutionCount { get; private set; }
+
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+            {
+                ExecutionCount++;
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class TrackingScope : GameFlowPhaseScope
+        {
+            public Func<bool> IsAttemptCompleted { get; set; }
+            public bool Exited { get; private set; }
+            public bool AttemptCompletedAtExit { get; private set; }
+
+            public override async UniTask ExecuteAsync(
+                Func<CancellationToken, UniTask> operation, GameFlowContext context, CancellationToken cancellationToken = default)
+            {
+                try
+                {
+                    await operation(cancellationToken);
+                }
+                finally
+                {
+                    AttemptCompletedAtExit = IsAttemptCompleted();
+                    Exited = true;
+                }
+            }
+        }
+
         private sealed class NonCooperativeStep : GameFlowStep
         {
-            private readonly TaskCompletionSource<bool> _release =
-                CreateCompletionSource();
+            private readonly TaskCompletionSource<bool> _release = CreateCompletionSource();
+            private CancellationToken _receivedToken;
 
             public int ExecutionCount { get; private set; }
+            public bool Completed { get; private set; }
+            public Exception LateFailure { get; set; }
 
             public void Release()
             {
                 _release.TrySetResult(true);
             }
 
-            public override async UniTask ExecuteAsync(
-                GameFlowContext context,
-                CancellationToken cancellationToken = default)
+            public bool CanAccessCancellationResources()
             {
+                try
+                {
+                    return _receivedToken.WaitHandle.WaitOne(0);
+                }
+                catch (ObjectDisposedException)
+                {
+                    return false;
+                }
+            }
+
+            public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+            {
+                _receivedToken = cancellationToken;
                 ExecutionCount++;
                 await _release.Task;
+                Completed = true;
+
+                if (LateFailure != null)
+                {
+                    throw LateFailure;
+                }
             }
         }
 

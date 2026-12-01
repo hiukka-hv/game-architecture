@@ -31,10 +31,13 @@ composition. Do not export the project-specific
 
 Bootstrap initializes `GameFlowRunner` as the single application startup owner
 and awaits the pipeline result. The first runner call owns the execution token
-and waits for the actual run result, including cooperative cancellation cleanup.
-Later calls observe the same published task; cancelling an observer's wait does
-not cancel execution. Start and observe the runner from the Unity main thread.
-A startup callback must not await its own startup task.
+and waits for the actual run result, including retained cleanup of attempts
+that exceed their timeout grace period. Later calls observe the same published
+task; cancelling an observer's wait does not cancel execution. Start and
+observe the runner from the Unity main thread. Conditions, scopes, steps and
+failure handlers must not await their own startup or shutdown completion.
+They may request shutdown and return so the owner can settle. Bootstrap waits
+for that settlement before scene shutdown, service shutdown or disposal.
 Resolve `IUnityApplicationLifetime` when a game-owned quit or restart flow
 must await startup readiness and deterministic application cleanup. Destroying the host remains an emergency best-effort
 fallback; it cannot guarantee that asynchronous cleanup finishes before Unity
@@ -89,35 +92,94 @@ or starting services.
 
 ## Failure, timeouts and cancellation
 
+- The run checks cancellation after condition evaluation, after phase scope
+  completion, after step progress begins and before committing run success.
+  A cancelled condition does not admit or skip its phase. Cancellation from a
+  progress subscriber before an attempt starts marks the occurrence cancelled
+  without creating an attempt record or invoking the step. Completed attempts
+  remain completed if cancellation is observed at a later run boundary.
+  These are cooperative cancellation checkpoints, not an atomic guarantee
+  against cancellation racing the final success commit.
 - Each step chooses `Abort`, `Continue`, `RetryThenAbort` or
   `RetryThenContinue`. Failed attempts are offered to registered
-  `IGameFlowFailureHandler` instances in order; cancellation may interrupt
-  notification. A terminal attempt failure throws `GameFlowStepException`.
+  `IGameFlowFailureHandler` instances in order. The flow checks cancellation
+  before notification and before and after each handler. It awaits a handler
+  already executing; cancellation does not detach it. Handler errors are logged
+  without replacing the original step failure. An unrelated cancellation
+  exception from a handler is treated as a handler error.
+  The recorded failure action represents the decision for that attempt, not
+  proof that retry or continue subsequently occurred. Cancellation before a
+  retry or continue commits marks the occurrence cancelled while preserving the
+  failed attempt and its original error. A terminal abort retains failed
+  occurrence evidence if notification is cancelled; the run observes
+  cancellation. A non-cancelled terminal attempt failure throws
+  `GameFlowStepException`. Continue commits skipped progress only after
+  notification, reference validation and a cancellation check. Revalidate the
+  step after the synchronous skipped-progress notification; if a listener
+  destroys the step, fail the occurrence and preserve the original exception.
   A configuration failure before the first attempt fails the run without an
   attempt record or attempt-failure notification.
   Retry modes require `maxRetryCount` between 1 and `int.MaxValue - 1`
   inclusive, because the initial attempt plus retries must fit in an `int`.
   Non-retry modes ignore non-negative retry counts and execute one attempt.
+- Parallel phases use a linked phase token and await every step wrapper. A
+  terminal attempt failure is retained before notifying handlers so that peer
+  cancellation cannot replace it with a cancellation exception. A retryable or
+  continuable failure is not terminal evidence. When the wrappers finish,
+  parent cancellation takes precedence; otherwise the first substantive
+  failure in configured step order wins, followed by any remaining cancellation
+  exception. When step execution throws, its wrapper requests peer
+  cancellation before awaiting any retained attempt cleanup. All wrappers
+  settle before the phase exits.
 - Retry delay and timeout are authored as seconds. Validation requires finite,
   non-negative values that can be converted to `TimeSpan`. Zero disables the
-  corresponding delay or timeout; positive values must convert to a non-zero
+  corresponding delay or timeout; retry delay checks cancellation before and
+  after waiting, including zero delay. Positive values must convert to a non-zero
   duration. Values outside the representable range are rejected rather than
   clamped. The runtime plan captures the converted durations before any step
   starts and passes them directly to UniTask. Actual timing remains subject
   to the Unity player loop and platform precision.
-- `timeoutSeconds` bounds one attempt. On timeout the attempt is cancelled and
-  given a 2-second grace period to stop, so cleanup finishes before a retry. An
-  attempt that ignores cancellation past the grace period is abandoned: the
-  `GameFlowStepTimeoutException` has `AttemptAbandoned` set, the step is not
-  retried (two attempts must never run at once), and its late result is only
-  logged.
+- `timeoutSeconds` configures a cooperative deadline for one attempt. The
+  attempt and timer race determines the winning task before its outcome is
+  awaited. An attempt that wins preserves its original result or exception.
+  If the timer wins, the attempt is cancelled and given a 2-second grace period
+  to stop, so cleanup finishes before a retry. A successful return during grace
+  does not turn a timeout into success; an attempt exception observed during
+  cleanup is retained as the timeout cause. The grace boundary checks actual
+  attempt completion before deciding abandonment. An attempt still running at
+  that boundary is abandoned for pipeline execution: the
+  `GameFlowStepTimeoutException` has `AttemptAbandoned` set and the occurrence
+  fails regardless of its retry or continue policy. The attempt task and its
+  cancellation source remain owned by the phase until the task settles.
+  The late result is observed and logged without replacing the timeout failure.
+  Failure notification runs before the step wrapper drains retained cleanup;
+  in a parallel phase the wrapper requests peer cancellation before draining.
+  No subsequent step or phase is admitted. The scope must invoke its operation
+  once unless setup fails or is cancelled before admission, await settlement,
+  and propagate failure or cancellation without detaching or retrying it. Parent cancellation does not detach
+  retained cleanup, and takes precedence at the phase settlement boundary.
+  The run may remain incomplete indefinitely if an attempt never stops.
+  Startup owners must await settlement before releasing dependencies; direct
+  application disposal during active execution is unsupported. Unused timers
+  are cancelled. The player-loop timer starts after the
+  step invocation returns an asynchronous operation and cannot interrupt
+  synchronous work or a blocked player loop; it is not a hard real-time limit.
 - For a step with timeout `0`, record why in `untimedReason`: it completes
   immediately, is a local operation, waits for the player, or is bounded
   internally. The pipeline inspector warns if no reason is selected. A defined
   reason documents intent and does not change execution timing.
-- The cancellation token a step receives belongs to the current run and stops
-  working when the run ends. A step that starts work which outlives it (for
+- The cancellation token a step receives is valid for its owned execution,
+  including retained cleanup. A step that starts work which outlives it (for
   example deferred services) must give that work its own lifetime.
+- Step progress belongs to a specific occurrence and attempt. The reporter
+  closes when the attempt's execution returns or fails, before its outcome,
+  failure notification or retry delay is processed. Valid late reports from
+  that context are ignored, even while the same occurrence is running a retry.
+  Identity checks and progress mutations share the progress lock. Closing a
+  reporter does not change the public occurrence state or notify listeners.
+  Retained cleanup still has its service access; it cannot report progress
+  after the reporting boundary closes. Invalid report values remain rejected.
+  Parallel occurrences have independent reporting identities.
 - `IGameFlowDiagnostics` exposes per-step attempts, durations and outcomes, plus
   frame and GC samples in Editor and Development builds; `IGameFlowProgress`
   exposes weighted progress for a loading screen.
@@ -143,6 +205,8 @@ default step folder after the asset is available.
 
 ## Verification
 
-Compilation verifies API and dependency compatibility, but startup timing,
+Static source and asset identity review is not a compile or test pass.
+Centralized integration verification must exercise project-specific scope
+ownership and retained cleanup. Compilation verifies API and dependency compatibility, but startup timing,
 visible transitions, allocations, and target-device frame budgets still
 require Play Mode and Development Build validation.

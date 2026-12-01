@@ -196,11 +196,12 @@ namespace UnityArchitect.GameFlow
             NotifyChanged();
         }
 
-        public void Begin(int id)
+        public void Begin(int id, int attempt)
         {
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
+                entry.ActiveAttempt = attempt;
                 entry.Progress = 0f;
                 entry.State = GameFlowProgressState.Running;
                 entry.Message = string.Empty;
@@ -209,18 +210,27 @@ namespace UnityArchitect.GameFlow
             NotifyChanged();
         }
 
-        public void Report(
-            int id,
-            float progress,
-            string message)
+        public void EndAttempt(int id, int attempt)
+        {
+            lock (_gate)
+            {
+                MutableEntry entry = GetRequiredEntry(id);
+                if (entry.ActiveAttempt == attempt)
+                {
+                    entry.ActiveAttempt = 0;
+                }
+            }
+        }
+
+        public void Report(int id, int attempt, float progress, string message)
         {
             bool changed = false;
 
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
-
-                if (IsTerminal(entry.State))
+                // Identity validation and mutation share the same lock.
+                if (entry.ActiveAttempt == 0 || entry.ActiveAttempt != attempt || entry.State != GameFlowProgressState.Running)
                 {
                     return;
                 }
@@ -234,12 +244,6 @@ namespace UnityArchitect.GameFlow
                 if (!entry.Progress.Equals(nextProgress))
                 {
                     entry.Progress = nextProgress;
-                    changed = true;
-                }
-
-                if (entry.State != GameFlowProgressState.Running)
-                {
-                    entry.State = GameFlowProgressState.Running;
                     changed = true;
                 }
 
@@ -283,6 +287,7 @@ namespace UnityArchitect.GameFlow
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
+                entry.ActiveAttempt = 0;
                 entry.State = GameFlowProgressState.Failed;
                 entry.Message = message ?? string.Empty;
             }
@@ -295,6 +300,7 @@ namespace UnityArchitect.GameFlow
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
+                entry.ActiveAttempt = 0;
                 entry.State = GameFlowProgressState.Cancelled;
                 entry.Message = message ?? string.Empty;
             }
@@ -384,14 +390,6 @@ namespace UnityArchitect.GameFlow
             }
         }
 
-        private static bool IsTerminal(GameFlowProgressState state)
-        {
-            return state == GameFlowProgressState.Completed ||
-                   state == GameFlowProgressState.Skipped ||
-                   state == GameFlowProgressState.Failed ||
-                   state == GameFlowProgressState.Cancelled;
-        }
-
         private static float CalculateOverallProgress(
             double weightedProgress,
             double totalWeight,
@@ -414,6 +412,7 @@ namespace UnityArchitect.GameFlow
             {
                 MutableEntry entry = GetRequiredEntry(id);
                 entry.Progress = Math.Max(0f, Math.Min(1f, progress));
+                entry.ActiveAttempt = 0;
                 entry.State = state;
 
                 if (message != null)
@@ -464,6 +463,7 @@ namespace UnityArchitect.GameFlow
             public string OperationName { get; }
             public float Weight { get; }
             public float Progress;
+            public int ActiveAttempt;
             public GameFlowProgressState State;
             public string Message = string.Empty;
 
@@ -481,6 +481,7 @@ namespace UnityArchitect.GameFlow
 
             public void Reset()
             {
+                ActiveAttempt = 0;
                 Progress = 0f;
                 State = GameFlowProgressState.Pending;
                 Message = string.Empty;

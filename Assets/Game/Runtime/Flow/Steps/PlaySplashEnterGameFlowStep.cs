@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Splash;
@@ -7,37 +8,31 @@ using UnityArchitect.Platforms.Unity.Transition;
 
 namespace Game.Flow
 {
-    [CreateAssetMenu(
-        fileName = "PlaySplashEnterGameFlowStep",
-        menuName = "Unity Architect/Game Flow/Steps/Play Splash Enter")]
-    public sealed class PlaySplashEnterGameFlowStep :
-        GameFlowStep
+    [CreateAssetMenu(fileName = "PlaySplashEnterGameFlowStep", menuName = "Unity Architect/Game Flow/Steps/Play Splash Enter")]
+    public sealed class PlaySplashEnterGameFlowStep : GameFlowStep
     {
-        public override async UniTask ExecuteAsync(
-            GameFlowContext context,
-            CancellationToken cancellationToken = default)
+        public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
         {
-            ISplashFlow splashFlow =
-                context.GetRequiredService<ISplashFlow>();
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
 
-            ITransitionService transitionService =
-                context.GetRequiredService<ITransitionService>();
+            cancellationToken.ThrowIfCancellationRequested();
+            ISplashFlow splashFlow = context.GetRequiredService<ISplashFlow>();
+            ITransitionService transitionService = context.GetRequiredService<ITransitionService>();
+            TransitionConfig transitionConfig = context.GetRequiredService<TransitionConfig>();
+            transitionConfig.Validate();
+            float revealDuration = transitionConfig.RevealDuration;
 
-            TransitionConfig transitionConfig =
-                context.GetRequiredService<TransitionConfig>();
+            await StartupTransitionExecution.RunAsync(splashFlow.PlayEnterAsync, RevealAfterFrameAsync, cancellationToken);
 
-            UniTask splashEnterTask =
-                splashFlow.PlayEnterAsync(
-                    cancellationToken);
-
-            await UniTask.NextFrame(
-                cancellationToken);
-
-            await UniTask.WhenAll(
-                splashEnterTask,
-                transitionService.RevealAsync(
-                    transitionConfig.RevealDuration,
-                    cancellationToken));
+            async UniTask RevealAfterFrameAsync(CancellationToken token)
+            {
+                await UniTask.NextFrame(token);
+                token.ThrowIfCancellationRequested();
+                await transitionService.RevealAsync(revealDuration, token);
+            }
         }
     }
 }

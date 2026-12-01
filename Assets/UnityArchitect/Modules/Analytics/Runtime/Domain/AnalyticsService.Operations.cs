@@ -6,122 +6,159 @@ namespace UnityArchitect.Systems.Analytics
 {
     internal sealed partial class AnalyticsService
     {
-        public Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Task operation;
+            TaskCompletionSource<bool> completion = null;
+            CancellationToken lifetimeToken = default;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-
-                if (_providerInitialized &&
-                    (_current.State == AnalyticsServiceState.Ready ||
-                     (_current.State == AnalyticsServiceState.Degraded &&
-                      _dirtyUserPropertyNames.Count == 0)))
-                {
-                    return Task.CompletedTask;
-                }
-
                 operation = _initializationTask;
 
                 if (operation == null)
                 {
-                    operation = InitializeOwnedAsync();
+                    if (_providerInitialized && !CollectionNeedsConvergenceLocked() &&
+                        (!_collectionEnabled || _dirtyUserPropertyNames.Count == 0))
+                    {
+                        return Task.CompletedTask;
+                    }
+
+                    lifetimeToken = _lifetime.Token;
+                    completion = CreateCompletionSource();
+                    operation = completion.Task;
                     _initializationTask = operation;
+                    _providerInitializationStarted = true;
                 }
+            }
+
+            if (completion != null)
+            {
+                ObserveBackgroundOperation(operation);
+                _ = RunInitializationAsync(completion, lifetimeToken);
             }
 
             return WaitForCallerAsync(operation, cancellationToken);
         }
 
-        public Task FlushAsync(
-            CancellationToken cancellationToken = default)
+        private async Task RunInitializationAsync(TaskCompletionSource<bool> completion, CancellationToken lifetimeToken)
+        {
+            Exception failure = null;
+            OperationCanceledException cancellation = null;
+
+            try
+            {
+                await InitializeOwnedAsync(lifetimeToken).ConfigureAwait(false);
+                lifetimeToken.ThrowIfCancellationRequested();
+            }
+            catch (OperationCanceledException exception)
+            {
+                cancellation = exception;
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            finally
+            {
+                lock (_sync)
+                {
+                    if (cancellation != null)
+                    {
+                        completion.TrySetCanceled(cancellation.CancellationToken);
+                    }
+                    else if (failure != null)
+                    {
+                        completion.TrySetException(failure);
+                    }
+                    else
+                    {
+                        completion.TrySetResult(true);
+                    }
+
+                    _initializationTask = null;
+                }
+            }
+        }
+
+        public Task FlushAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Task operation;
-            AnalyticsServiceSnapshot snapshot = null;
-
-            lock (_sync)
-            {
-                ThrowIfDisposedLocked();
-
-                if (!_providerInitialized || !_collectionEnabled)
-                {
-                    return Task.CompletedTask;
-                }
-
-                operation = _flushTask;
-
-                if (operation == null)
-                {
-                    operation = FlushOwnedAsync();
-                    _flushTask = operation;
-                    snapshot = RefreshSnapshotLocked();
-                }
-            }
-
-            NotifyChanged(snapshot);
-            return WaitForCallerAsync(operation, cancellationToken);
+            return WaitForCallerAsync(ScheduleFlush(background: false), cancellationToken);
         }
 
-        public Task SetCollectionEnabledAsync(
-            bool enabled,
-            CancellationToken cancellationToken = default)
+        public Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             AnalyticsServiceSnapshot snapshot = null;
             CancellationTokenSource previousLifetime = null;
             Task operation = null;
+            TaskCompletionSource<bool> completion = null;
+            CancellationToken lifetimeToken = default;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
                 _desiredCollectionEnabled = enabled;
 
+                if (!enabled && (_collectionEnabled || _collectionLifetime != null))
+                {
+                    previousLifetime = DisableCollectionLocked(countPendingAsDropped: true);
+                    snapshot = RefreshSnapshotLocked();
+                }
+
                 if (!_providerInitialized)
                 {
-                    if (_collectionEnabled != enabled)
+                    if (enabled && !_providerInitializationStarted && !_collectionEnabled)
                     {
-                        previousLifetime = enabled
-                            ? EnableCollectionLocked()
-                            : DisableCollectionLocked(
-                                countPendingAsDropped: true);
+                        EnableCollectionLocked();
                         snapshot = RefreshSnapshotLocked();
                     }
+
+                    operation = _initializationTask;
                 }
                 else
                 {
-                    if (!enabled && _collectionEnabled)
-                    {
-                        previousLifetime = DisableCollectionLocked(
-                            countPendingAsDropped: true);
-                        snapshot = RefreshSnapshotLocked();
-                    }
-
                     operation = _collectionChangeTask;
-
-                    if (operation == null &&
-                        (_providerCollectionEnabled !=
-                         _desiredCollectionEnabled ||
-                         _collectionEnabled !=
-                         _desiredCollectionEnabled))
+                    if (operation == null && CollectionNeedsConvergenceLocked())
                     {
-                        operation = ApplyCollectionStateOwnedAsync();
+                        lifetimeToken = _lifetime.Token;
+                        completion = CreateCompletionSource();
+                        operation = completion.Task;
                         _collectionChangeTask = operation;
+                    }
+                    else if (operation == null)
+                    {
+                        operation = _initializationTask;
                     }
                 }
             }
 
-            CancelAndDispose(previousLifetime);
-            NotifyChanged(snapshot);
-            return operation == null
-                ? Task.CompletedTask
-                : WaitForCallerAsync(operation, cancellationToken);
+            try
+            {
+                CancelAndDispose(previousLifetime);
+                NotifyChanged(snapshot);
+            }
+            finally
+            {
+                if (completion != null)
+                {
+                    ObserveBackgroundOperation(operation);
+                    _ = RunCollectionChangeAsync(completion, lifetimeToken);
+                }
+            }
+
+            return operation == null ? Task.CompletedTask : WaitForCallerAsync(operation, cancellationToken);
         }
 
-        private async Task InitializeOwnedAsync()
+        private bool CollectionNeedsConvergenceLocked()
+        {
+            return _providerCollectionEnabled != _desiredCollectionEnabled || _collectionEnabled != _desiredCollectionEnabled;
+        }
+
+        private async Task InitializeOwnedAsync(CancellationToken lifetimeToken)
         {
             await Task.Yield();
             AnalyticsServiceSnapshot snapshot;
@@ -129,140 +166,65 @@ namespace UnityArchitect.Systems.Analytics
 
             lock (_sync)
             {
-                snapshot = CreateSnapshotLocked(
-                    AnalyticsServiceState.Initializing,
-                    string.Empty);
+                lifetimeToken.ThrowIfCancellationRequested();
+                ThrowIfDisposedLocked();
+                _initializing = true;
+                snapshot = RefreshSnapshotLocked();
             }
 
             NotifyChanged(snapshot);
+            await _providerGate.WaitAsync(lifetimeToken).ConfigureAwait(false);
 
             try
             {
-                await _providerGate.WaitAsync(_lifetime.Token)
-                    .ConfigureAwait(false);
-
-                try
+                bool initializeProvider;
+                bool initialCollectionEnabled;
+                lock (_sync)
                 {
-                    if (!_providerInitialized)
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposedLocked();
+                    initializeProvider = !_providerInitialized;
+                    initialCollectionEnabled = _desiredCollectionEnabled;
+                }
+
+                if (initializeProvider)
+                {
+                    await _provider.InitializeAsync(initialCollectionEnabled, lifetimeToken).ConfigureAwait(false);
+
+                    lock (_sync)
                     {
-                        bool initialCollectionEnabled;
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-                            initialCollectionEnabled =
-                                _collectionEnabled;
-                        }
-
-                        await _provider.InitializeAsync(
-                                initialCollectionEnabled,
-                                _lifetime.Token)
-                            .ConfigureAwait(false);
-
-                        bool requestedCollectionEnabled;
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-                            _providerInitialized = true;
-                            _providerCollectionEnabled =
-                                initialCollectionEnabled;
-                            requestedCollectionEnabled =
-                                _desiredCollectionEnabled;
-                        }
-
-                        if (requestedCollectionEnabled !=
-                            initialCollectionEnabled)
-                        {
-                            await _provider.SetCollectionEnabledAsync(
-                                    requestedCollectionEnabled,
-                                    _lifetime.Token)
-                                .ConfigureAwait(false);
-
-                            lock (_sync)
-                            {
-                                ThrowIfDisposedLocked();
-                                _providerCollectionEnabled =
-                                    requestedCollectionEnabled;
-                            }
-                        }
-
-                        if (requestedCollectionEnabled)
-                        {
-                            await ApplyDirtyUserPropertiesUnderGateAsync(
-                                    _lifetime.Token,
-                                    allowWhileEnabling: true)
-                                .ConfigureAwait(false);
-                        }
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-                            snapshot = CreateSnapshotLocked(
-                                AnalyticsServiceState.Ready,
-                                string.Empty);
-                            requestFlush = _collectionEnabled &&
-                                           _pending.Count > 0;
-                        }
-
-                        NotifyChanged(snapshot);
-                    }
-                    else
-                    {
-                        bool collectionEnabled;
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-                            collectionEnabled = _collectionEnabled;
-                        }
-
-                        if (collectionEnabled)
-                        {
-                            await ApplyDirtyUserPropertiesUnderGateAsync(
-                                    _lifetime.Token)
-                                .ConfigureAwait(false);
-                        }
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-                            snapshot = CreateSnapshotLocked(
-                                AnalyticsServiceState.Ready,
-                                string.Empty);
-                            requestFlush = _collectionEnabled &&
-                                           _pending.Count > 0;
-                        }
-
-                        NotifyChanged(snapshot);
+                        lifetimeToken.ThrowIfCancellationRequested();
+                        ThrowIfDisposedLocked();
+                        _providerInitialized = true;
+                        _providerCollectionEnabled = initialCollectionEnabled;
+                        ClearHealthErrorLocked(HealthArea.Initialization);
                     }
                 }
-                finally
+
+                await ConvergeCollectionUnderGateAsync(lifetimeToken, synchronizeProperties: true).ConfigureAwait(false);
+
+                lock (_sync)
                 {
-                    _providerGate.Release();
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposedLocked();
+                    _initializing = false;
+                    snapshot = RefreshSnapshotLocked();
+                    requestFlush = _collectionEnabled && _pending.Count > 0;
                 }
-            }
-            catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
-            {
-                throw;
+
+                NotifyChanged(snapshot);
             }
             catch (Exception exception)
             {
                 lock (_sync)
                 {
-                    if (_disposed)
+                    _initializing = false;
+                    if (!_disposed && !lifetimeToken.IsCancellationRequested && !_providerInitialized)
                     {
-                        snapshot = null;
+                        RecordHealthErrorLocked(HealthArea.Initialization, exception);
                     }
-                    else
-                    {
-                        snapshot = CreateSnapshotLocked(
-                            _providerInitialized
-                                ? AnalyticsServiceState.Degraded
-                                : AnalyticsServiceState.Failed,
-                            exception.Message);
-                    }
+
+                    snapshot = _disposed ? null : RefreshSnapshotLocked();
                 }
 
                 NotifyChanged(snapshot);
@@ -270,10 +232,7 @@ namespace UnityArchitect.Systems.Analytics
             }
             finally
             {
-                lock (_sync)
-                {
-                    _initializationTask = null;
-                }
+                _providerGate.Release();
             }
 
             if (requestFlush)
@@ -282,286 +241,397 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private async Task ApplyCollectionStateOwnedAsync()
+        private async Task RunCollectionChangeAsync(TaskCompletionSource<bool> completion, CancellationToken lifetimeToken)
         {
-            await Task.Yield();
-            AnalyticsServiceSnapshot snapshot = null;
-            bool completedNormally = false;
+            Exception failure = null;
 
             try
             {
+                await Task.Yield();
+
                 while (true)
                 {
-                    bool target;
-
-                    lock (_sync)
-                    {
-                        ThrowIfDisposedLocked();
-                        target = _desiredCollectionEnabled;
-
-                        if (_providerCollectionEnabled == target &&
-                            _collectionEnabled == target)
-                        {
-                            break;
-                        }
-                    }
-
-                    await _providerGate.WaitAsync(_lifetime.Token)
-                        .ConfigureAwait(false);
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    await _providerGate.WaitAsync(lifetimeToken).ConfigureAwait(false);
 
                     try
                     {
-                        await _provider.SetCollectionEnabledAsync(
-                                target,
-                                _lifetime.Token)
-                            .ConfigureAwait(false);
+                        bool changed = await ConvergeCollectionUnderGateAsync(lifetimeToken).ConfigureAwait(false);
+                        AnalyticsServiceSnapshot snapshot = null;
 
-                        if (target)
+                        lock (_sync)
                         {
-                            lock (_sync)
+                            lifetimeToken.ThrowIfCancellationRequested();
+                            ThrowIfDisposedLocked();
+                            if (changed)
                             {
-                                ThrowIfDisposedLocked();
-                                MarkAllUserPropertiesDirtyLocked();
+                                snapshot = RefreshSnapshotLocked();
                             }
-
-                            await ApplyDirtyUserPropertiesUnderGateAsync(
-                                    _lifetime.Token,
-                                    allowWhileEnabling: true)
-                                .ConfigureAwait(false);
                         }
+
+                        NotifyChanged(snapshot);
                     }
                     finally
                     {
                         _providerGate.Release();
                     }
 
-                    CancellationTokenSource previousLifetime = null;
-
                     lock (_sync)
                     {
+                        lifetimeToken.ThrowIfCancellationRequested();
                         ThrowIfDisposedLocked();
-                        _providerCollectionEnabled = target;
 
-                        if (target && _desiredCollectionEnabled)
+                        if (!CollectionNeedsConvergenceLocked())
                         {
-                            previousLifetime = EnableCollectionLocked();
+                            _collectionChangeTask = null;
+                            completion.TrySetResult(true);
+                            return;
                         }
-
-                        snapshot = CreateSnapshotLocked(
-                            AnalyticsServiceState.Ready,
-                            string.Empty);
                     }
-
-                    CancelAndDispose(previousLifetime);
-                    NotifyChanged(snapshot);
                 }
-
-                completedNormally = true;
             }
-            catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
+            catch (OperationCanceledException exception) when (lifetimeToken.IsCancellationRequested)
             {
-                throw;
+                failure = exception;
             }
             catch (Exception exception)
             {
-                lock (_sync)
-                {
-                    if (!_disposed)
-                    {
-                        snapshot = CreateSnapshotLocked(
-                            AnalyticsServiceState.Degraded,
-                            exception.Message);
-                    }
-                }
-
-                NotifyChanged(snapshot);
-                throw;
+                failure = exception;
             }
-            finally
+
+            lock (_sync)
             {
-                Task followUp = null;
+                _collectionChangeTask = null;
 
-                lock (_sync)
+                if (failure is OperationCanceledException cancellation)
                 {
-                    _collectionChangeTask = null;
-
-                    if (completedNormally &&
-                        !_disposed &&
-                        _providerInitialized &&
-                        (_providerCollectionEnabled !=
-                         _desiredCollectionEnabled ||
-                         _collectionEnabled !=
-                         _desiredCollectionEnabled))
-                    {
-                        followUp = ApplyCollectionStateOwnedAsync();
-                        _collectionChangeTask = followUp;
-                    }
+                    completion.TrySetCanceled(cancellation.CancellationToken);
                 }
-
-                if (followUp != null)
+                else
                 {
-                    await followUp.ConfigureAwait(false);
+                    completion.TrySetException(failure);
                 }
             }
         }
 
-        private async Task FlushOwnedAsync()
+        private async Task<bool> ConvergeCollectionUnderGateAsync(CancellationToken lifetimeToken, bool synchronizeProperties = false)
         {
-            await Task.Yield();
-            AnalyticsServiceSnapshot snapshot = null;
+            bool changed = false;
+
+            while (true)
+            {
+                bool target;
+                bool providerNeedsChange;
+
+                lock (_sync)
+                {
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposedLocked();
+                    target = _desiredCollectionEnabled;
+                    providerNeedsChange = _providerCollectionEnabled != target;
+
+                    if (!CollectionNeedsConvergenceLocked() && !synchronizeProperties)
+                    {
+                        return changed;
+                    }
+                }
+
+                if (providerNeedsChange)
+                {
+                    await SetProviderCollectionUnderGateAsync(target, lifetimeToken).ConfigureAwait(false);
+                    changed = true;
+                }
+
+                CancellationToken collectionToken;
+                bool applyProperties;
+                lock (_sync)
+                {
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposedLocked();
+
+                    if (_desiredCollectionEnabled != target)
+                    {
+                        continue;
+                    }
+
+                    if (!target)
+                    {
+                        synchronizeProperties = false;
+                        continue;
+                    }
+
+                    collectionToken = PrepareCollectionEpochLocked();
+                    applyProperties = synchronizeProperties || providerNeedsChange || !_collectionEnabled;
+                }
+
+                if (applyProperties)
+                {
+                    try
+                    {
+                        await ApplyDirtyUserPropertiesUnderGateAsync(collectionToken, allowWhileEnabling: true).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (IsCollectionEpochRevoked(lifetimeToken, collectionToken, allowWhileEnabling: true))
+                    {
+                        continue;
+                    }
+                }
+
+                AnalyticsServiceSnapshot snapshot = null;
+                lock (_sync)
+                {
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposedLocked();
+
+                    if (!IsCollectionEpochCurrentLocked(collectionToken, allowWhileEnabling: true))
+                    {
+                        continue;
+                    }
+
+                    if (!_collectionEnabled)
+                    {
+                        if (_dirtyUserPropertyNames.Count > 0)
+                        {
+                            continue;
+                        }
+
+                        EnableCollectionLocked();
+                        changed = true;
+                        snapshot = RefreshSnapshotLocked();
+                    }
+
+                    synchronizeProperties = false;
+                }
+
+                NotifyChanged(snapshot);
+            }
+        }
+
+        private async Task SetProviderCollectionUnderGateAsync(bool target, CancellationToken lifetimeToken)
+        {
+            try
+            {
+                await _provider.SetCollectionEnabledAsync(target, lifetimeToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                CancellationTokenSource previousLifetime = null;
+                AnalyticsServiceSnapshot snapshot = null;
+
+                lock (_sync)
+                {
+                    if (!_disposed)
+                    {
+                        _providerCollectionEnabled = null;
+                        if (_collectionEnabled || _collectionLifetime != null)
+                        {
+                            previousLifetime = DisableCollectionLocked(countPendingAsDropped: true);
+                        }
+
+                        if (!lifetimeToken.IsCancellationRequested)
+                        {
+                            RecordHealthErrorLocked(HealthArea.Collection, exception);
+                        }
+
+                        snapshot = RefreshSnapshotLocked();
+                    }
+                }
+
+                CancelAndDispose(previousLifetime);
+                NotifyChanged(snapshot);
+                throw;
+            }
+
+            lock (_sync)
+            {
+                lifetimeToken.ThrowIfCancellationRequested();
+                ThrowIfDisposedLocked();
+                _providerCollectionEnabled = target;
+                ClearHealthErrorLocked(HealthArea.Collection);
+
+                if (target)
+                {
+                    MarkAllUserPropertiesDirtyLocked();
+                }
+            }
+        }
+
+        private async Task RunFlushAsync(TaskCompletionSource<bool> completion, CancellationToken lifetimeToken, CancellationToken collectionToken)
+        {
             bool completedNormally = false;
+            Exception failure = null;
 
             try
             {
-                await _providerGate.WaitAsync(_lifetime.Token)
-                    .ConfigureAwait(false);
+                completedNormally = await FlushOwnedAsync(lifetimeToken, collectionToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+
+            AnalyticsServiceSnapshot snapshot = null;
+            bool requestAnotherFlush = false;
+
+            lock (_sync)
+            {
+                bool revoked = !IsCollectionEpochCurrentLocked(collectionToken);
+
+                if (ReferenceEquals(_flushTask, completion.Task))
+                {
+                    _flushTask = null;
+                    _flushCollectionToken = default;
+                    requestAnotherFlush = !_disposed && _providerInitialized && _collectionEnabled &&
+                                          _pending.Count >= _options.BatchSize &&
+                                          (revoked || (completedNormally && failure == null));
+                    snapshot = _disposed ? null : RefreshSnapshotLocked();
+                }
+
+                if (_disposed || lifetimeToken.IsCancellationRequested)
+                {
+                    completion.TrySetCanceled(lifetimeToken);
+                }
+                else if (failure != null)
+                {
+                    completion.TrySetException(failure);
+                }
+                else
+                {
+                    completion.TrySetResult(true);
+                }
+            }
+
+            NotifyChanged(snapshot);
+            if (requestAnotherFlush)
+            {
+                RequestBackgroundFlush();
+            }
+        }
+
+        private async Task<bool> FlushOwnedAsync(CancellationToken lifetimeToken, CancellationToken collectionToken)
+        {
+            await Task.Yield();
+
+            try
+            {
+                lock (_sync)
+                {
+                    ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                }
+
+                await _providerGate.WaitAsync(collectionToken).ConfigureAwait(false);
 
                 try
                 {
-                    await ApplyDirtyUserPropertiesUnderGateAsync(
-                            _lifetime.Token)
-                        .ConfigureAwait(false);
-
-                    while (true)
-                    {
-                        AnalyticsEvent[] batch;
-                        CancellationToken collectionToken;
-
-                        lock (_sync)
-                        {
-                            ThrowIfDisposedLocked();
-
-                            if (!_collectionEnabled ||
-                                _collectionLifetime == null ||
-                                _pending.Count == 0)
-                            {
-                                break;
-                            }
-
-                            int count = Math.Min(
-                                _options.BatchSize,
-                                _pending.Count);
-                            batch = new AnalyticsEvent[count];
-                            _pending.CopyTo(batch, 0);
-                            collectionToken =
-                                _collectionLifetime.Token;
-                        }
-
-                        await _provider.SendBatchAsync(
-                                batch,
-                                collectionToken)
-                            .ConfigureAwait(false);
-
-                        lock (_sync)
-                        {
-                            int sentCount = 0;
-
-                            for (int index = 0;
-                                 index < batch.Length &&
-                                 _pending.Count > 0;
-                                 index++)
-                            {
-                                if (!ReferenceEquals(
-                                        _pending.Peek(),
-                                        batch[index]))
-                                {
-                                    break;
-                                }
-
-                                _pending.Dequeue();
-                                sentCount++;
-                            }
-
-                            AddSentLocked(sentCount);
-                            snapshot = RefreshSnapshotLocked();
-                        }
-
-                        NotifyChanged(snapshot);
-                    }
-
-                    CancellationToken providerFlushToken;
-
                     lock (_sync)
                     {
-                        if (!_collectionEnabled ||
-                            _collectionLifetime == null)
-                        {
-                            return;
-                        }
-
-                        providerFlushToken = _collectionLifetime.Token;
+                        ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
                     }
 
-                    await _provider.FlushAsync(providerFlushToken)
-                        .ConfigureAwait(false);
-
-                    lock (_sync)
-                    {
-                        if (!_disposed && _collectionEnabled)
-                        {
-                            snapshot = CreateSnapshotLocked(
-                                AnalyticsServiceState.Ready,
-                                string.Empty);
-                        }
-                    }
-
-                    NotifyChanged(snapshot);
-                    completedNormally = true;
+                    await ApplyDirtyUserPropertiesUnderGateAsync(collectionToken).ConfigureAwait(false);
+                    return await DeliverUnderGateAsync(lifetimeToken, collectionToken).ConfigureAwait(false);
                 }
                 finally
                 {
                     _providerGate.Release();
                 }
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (IsCollectionEpochRevoked(lifetimeToken, collectionToken))
             {
-                if (_lifetime.IsCancellationRequested)
+                // Revocation ends this best-effort flush without affecting the next collection epoch.
+                return false;
+            }
+        }
+
+        private async Task<bool> DeliverUnderGateAsync(CancellationToken lifetimeToken, CancellationToken collectionToken)
+        {
+            try
+            {
+                while (true)
                 {
-                    throw;
+                    AnalyticsEvent[] batch;
+
+                    lock (_sync)
+                    {
+                        ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+
+                        if (_pending.Count == 0)
+                        {
+                            break;
+                        }
+
+                        int count = Math.Min(_options.BatchSize, _pending.Count);
+                        batch = new AnalyticsEvent[count];
+                        int index = 0;
+                        foreach (AnalyticsEvent analyticsEvent in _pending)
+                        {
+                            batch[index++] = analyticsEvent;
+                            if (index == count)
+                            {
+                                break;
+                            }
+                        }
+                    }
+
+                    collectionToken.ThrowIfCancellationRequested();
+                    await _provider.SendBatchAsync(batch, collectionToken).ConfigureAwait(false);
+
+                    AnalyticsServiceSnapshot snapshot;
+                    lock (_sync)
+                    {
+                        ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+
+                        int sentCount = 0;
+                        for (int index = 0; index < batch.Length && _pending.Count > 0; index++)
+                        {
+                            if (!ReferenceEquals(_pending.Peek(), batch[index]))
+                            {
+                                break;
+                            }
+
+                            _pending.Dequeue();
+                            sentCount++;
+                        }
+
+                        AddSentLocked(sentCount);
+                        snapshot = RefreshSnapshotLocked();
+                    }
+
+                    NotifyChanged(snapshot);
                 }
 
-                // Collection shutdown cancels the current collection epoch.
+                lock (_sync)
+                {
+                    ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                }
+
+                collectionToken.ThrowIfCancellationRequested();
+                await _provider.FlushAsync(collectionToken).ConfigureAwait(false);
+
+                AnalyticsServiceSnapshot completed;
+                lock (_sync)
+                {
+                    ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                    ClearHealthErrorLocked(HealthArea.Delivery);
+                    completed = RefreshSnapshotLocked();
+                }
+
+                NotifyChanged(completed);
+                return true;
             }
             catch (Exception exception)
             {
+                AnalyticsServiceSnapshot snapshot = null;
                 lock (_sync)
                 {
-                    if (!_disposed)
+                    if (IsCollectionEpochCurrentLocked(collectionToken))
                     {
-                        snapshot = CreateSnapshotLocked(
-                            AnalyticsServiceState.Degraded,
-                            exception.Message);
+                        RecordHealthErrorLocked(HealthArea.Delivery, exception);
+                        snapshot = RefreshSnapshotLocked();
                     }
                 }
 
                 NotifyChanged(snapshot);
                 throw;
-            }
-            finally
-            {
-                bool requestAnotherFlush;
-
-                lock (_sync)
-                {
-                    _flushTask = null;
-                    requestAnotherFlush = completedNormally &&
-                                          !_disposed &&
-                                          _providerInitialized &&
-                                          _collectionEnabled &&
-                                          _pending.Count >=
-                                              _options.BatchSize;
-                    snapshot = _disposed
-                        ? null
-                        : RefreshSnapshotLocked();
-                }
-
-                NotifyChanged(snapshot);
-
-                if (requestAnotherFlush)
-                {
-                    RequestBackgroundFlush();
-                }
             }
         }
 

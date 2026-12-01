@@ -38,14 +38,27 @@ Current startup behavior of the reference game is described in
   observable through `IUnityApplicationLifetime.WaitForStartupAsync`, including
   synchronous composition failures. Cancellation stops subsequent initialization
   and startup execution at their boundaries. Lifecycle calls use the Unity main
-  thread. Startup callbacks may request shutdown but must not await their own
-  startup or shutdown completion.
+  thread. The startup observer classifies cancellation using the captured
+  startup token, not mutable ownership state. Startup callbacks (including
+  conditions, scopes, steps and failure handlers) may request shutdown but
+  must not await their own startup or shutdown completion.
 - `IUnityApplicationLifetime.ShutdownAsync` before startup is a no-op. During
   startup it requests cancellation and waits for the shared startup task to
-  settle before moving to a neutral scene when the Bootstrap scene was already
-  released. It then runs application
-  shutdown and disposes once no cleanup is pending. Concurrent callers share
+  settle, including retained attempt cleanup. It then invokes registered
+  `IUnityApplicationShutdownPreparation` participants in reverse registration
+  order on the Unity main thread. Participants close admission and await owned
+  operations without releasing dependency ownership; operation rollback may
+  finish normally. They must be idempotent and must not await application
+  shutdown. After preparation succeeds, Bootstrap activates a neutral scene
+  when the initial scene was released, runs application shutdown in the existing
+  handler order, and disposes once no cleanup is pending. A failed preparation
+  or neutral scene activation retains application and bootstrap ownership and
+  skips handler execution until explicit retry. Concurrent callers share
   the shutdown task; cancelling a caller's wait does not cancel owned cleanup.
+  Shared task observation preserves its original outcome and cancellation
+  token; an already completed task takes precedence over observer cancellation.
+  A cancelled observer does not abandon observation of a later task fault.
+  Startup settlement may remain pending indefinitely if owned work never stops.
   Pending cleanup retains the application and bootstrap ownership for retry.
   A replacement bootstrap cannot start until the previous owned shutdown has
   settled and the application has been released, even if its Unity host has been
@@ -57,7 +70,14 @@ Current startup behavior of the reference game is described in
   destruction, a caller retaining the lifetime reference must retry it.
   Ownership is not released by force and retries are not automatic.
 - `IInitialSceneReleaseService` unloads the Bootstrap scene once another scene
-  is active; the unload cannot be cancelled after it starts.
+  is active. On the Unity main thread it validates scene preconditions and
+  caller cancellation before admission, then publishes a shared completion
+  before invoking the unload API. All callers, including reentrant or cancelled
+  callers after admission, await that same terminal result. The unload cannot
+  be cancelled or detached after admission. A failed precondition leaves the
+  release available for a later request; a failure after admission (including
+  an unload invocation failure) is retained and is not retried automatically.
+  Scene release state remains based on the actual Unity scene.
 
 ## Test isolation
 

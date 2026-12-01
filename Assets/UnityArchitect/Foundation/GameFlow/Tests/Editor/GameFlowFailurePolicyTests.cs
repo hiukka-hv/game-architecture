@@ -501,6 +501,335 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public async Task RunAsync_WhenRetryHandlerCancels_StopsNotificationsAndRetry(bool throwCancellation, bool throwFailure)
+        {
+            InvalidOperationException failure = new InvalidOperationException("original retry failure");
+            ScriptedStep step = CreateStep("Retry", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, GameFlowFailureMode.RetryThenAbort, 1);
+            SetField<GameFlowStep, float>(step, "retryDelaySeconds", 0f);
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                RecordingFailureHandler first = new RecordingFailureHandler
+                {
+                    OnFailure = evidence =>
+                    {
+                        cancellation.Cancel();
+                        if (throwCancellation)
+                        {
+                            cancellation.Token.ThrowIfCancellationRequested();
+                        }
+
+                        if (throwFailure)
+                        {
+                            throw new InvalidOperationException("handler failed during cancellation");
+                        }
+                    }
+                };
+                RecordingFailureHandler later = new RecordingFailureHandler();
+
+                if (throwFailure)
+                {
+                    LogAssert.Expect(LogType.Exception, new Regex("handler failed during cancellation", RegexOptions.Singleline));
+                }
+
+                using (IApplication application = BuildApplication(new[] { step, next }, first, later))
+                {
+                    IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                    await AssertCancelledFailureAsync(flow.RunAsync(cancellation.Token).AsTask(), application, cancellation.Token,
+                        failure, "retry", GameFlowProgressState.Cancelled);
+
+                    Assert.That(first.Failures, Has.Count.EqualTo(1));
+                    Assert.That(first.Failures[0].Exception, Is.SameAs(failure));
+                    Assert.That(later.Failures, Is.Empty);
+                    Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                    Assert.That(next.ExecutionCount, Is.Zero);
+                }
+            }
+        }
+
+        [TestCase(GameFlowFailureMode.RetryThenAbort, "retry", GameFlowProgressState.Cancelled)]
+        [TestCase(GameFlowFailureMode.Continue, "continue", GameFlowProgressState.Cancelled)]
+        [TestCase(GameFlowFailureMode.Abort, "abort", GameFlowProgressState.Failed)]
+        public async Task RunAsync_WhenFailureArrivesAfterCancellation_DoesNotNotifyHandlers(
+            GameFlowFailureMode mode, string action, GameFlowProgressState expectedProgress)
+        {
+            InvalidOperationException failure = new InvalidOperationException("failure after cancellation");
+            ScriptedStep step = CreateStep("Fail", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, mode, mode == GameFlowFailureMode.RetryThenAbort ? 1 : 0);
+            RecordingFailureHandler handler = new RecordingFailureHandler();
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(new[] { step, next }, handler))
+            {
+                step.BeforeFailure = cancellation.Cancel;
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                await AssertCancelledFailureAsync(flow.RunAsync(cancellation.Token).AsTask(), application, cancellation.Token,
+                    failure, action, expectedProgress);
+
+                Assert.That(handler.Failures, Is.Empty);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(next.ExecutionCount, Is.Zero);
+            }
+        }
+
+        [TestCase(GameFlowFailureMode.Continue, "continue", GameFlowProgressState.Cancelled)]
+        [TestCase(GameFlowFailureMode.Abort, "abort", GameFlowProgressState.Failed)]
+        public async Task RunAsync_WhenTerminalFailureHandlerCancels_PreservesFailureEvidence(
+            GameFlowFailureMode mode, string action, GameFlowProgressState expectedProgress)
+        {
+            InvalidOperationException failure = new InvalidOperationException("terminal attempt failed");
+            ScriptedStep step = CreateStep("Fail", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, mode);
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                RecordingFailureHandler first = new RecordingFailureHandler { OnFailure = evidence => cancellation.Cancel() };
+                RecordingFailureHandler later = new RecordingFailureHandler();
+                using (IApplication application = BuildApplication(new[] { step, next }, first, later))
+                {
+                    IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                    await AssertCancelledFailureAsync(flow.RunAsync(cancellation.Token).AsTask(), application, cancellation.Token,
+                        failure, action, expectedProgress);
+
+                    Assert.That(first.Failures, Has.Count.EqualTo(1));
+                    Assert.That(first.Failures[0].Exception, Is.SameAs(failure));
+                    Assert.That(later.Failures, Is.Empty);
+                    Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                    Assert.That(next.ExecutionCount, Is.Zero);
+                }
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenRetryDelayCancels_EndsOccurrenceWithoutAnotherAttempt()
+        {
+            InvalidOperationException failure = new InvalidOperationException("retry delay failure");
+            ScriptedStep step = CreateStep("Retry", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, GameFlowFailureMode.RetryThenAbort, 1);
+            SetField<GameFlowStep, float>(step, "retryDelaySeconds", 5f);
+            RecordingFailureHandler handler = new RecordingFailureHandler();
+            ExpectFailureWarning("retry", 1, 2, "Retry");
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(new[] { step, next }, handler))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                bool completedBeforeCancellation = run.IsCompleted;
+                int executionCountBeforeCancellation = step.ExecutionCount;
+                int notificationCount = handler.Failures.Count;
+                cancellation.Cancel();
+
+                await AssertCancelledFailureAsync(run, application, cancellation.Token, failure, "retry", GameFlowProgressState.Cancelled);
+
+                Assert.That(completedBeforeCancellation, Is.False);
+                Assert.That(executionCountBeforeCancellation, Is.EqualTo(1));
+                Assert.That(notificationCount, Is.EqualTo(1));
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(next.ExecutionCount, Is.Zero);
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenContinueNotifiesHandlers_CommitsSkipOnlyAfterNotification()
+        {
+            InvalidOperationException failure = new InvalidOperationException("optional failed");
+            ScriptedStep step = CreateStep("Optional", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Continue);
+            RecordingFailureHandler handler = new RecordingFailureHandler();
+            GameFlowProgressEntry duringNotification = null;
+            ExpectFailureWarning("continue", 1, 1, "Optional");
+
+            using (IApplication application = BuildApplication(new[] { step, next }, handler))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                handler.OnFailure = evidence => duringNotification = progress.GetSnapshot().Entries[0];
+
+                await flow.RunAsync().AsTask();
+
+                Assert.That(duringNotification, Is.Not.Null);
+                Assert.That(duringNotification.State, Is.EqualTo(GameFlowProgressState.Running));
+                Assert.That(duringNotification.Progress, Is.EqualTo(0f));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Skipped));
+                Assert.That(handler.Failures[0].Exception, Is.SameAs(failure));
+                Assert.That(next.ExecutionCount, Is.EqualTo(1));
+                Assert.That(flow.IsCompleted, Is.True);
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenSkipNotificationDestroysStep_PreservesOriginalFailure()
+        {
+            InvalidOperationException failure = new InvalidOperationException("original optional failure");
+            ScriptedStep step = CreateStep("Optional", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Continue);
+            RecordingFailureHandler handler = new RecordingFailureHandler();
+            ExpectFailureWarning("continue", 1, 1, "Optional");
+
+            using (IApplication application = BuildApplication(new[] { step, next }, handler))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                int skipNotifications = 0;
+                Action onChanged = () =>
+                {
+                    if (progress.GetSnapshot().Entries[0].State == GameFlowProgressState.Skipped)
+                    {
+                        skipNotifications++;
+                        if (step != null)
+                        {
+                            UnityEngine.Object.DestroyImmediate(step);
+                        }
+                    }
+                };
+
+                GameFlowStepException actual = null;
+                progress.Changed += onChanged;
+                try
+                {
+                    await flow.RunAsync().AsTask();
+                }
+                catch (GameFlowStepException exception)
+                {
+                    actual = exception;
+                }
+                finally
+                {
+                    progress.Changed -= onChanged;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.InnerException, Is.SameAs(failure));
+                Assert.That(actual.StepName, Is.EqualTo("Optional"));
+                Assert.That(skipNotifications, Is.EqualTo(1));
+                Assert.That(step == null, Is.True);
+                Assert.That(next.ExecutionCount, Is.Zero);
+                Assert.That(flow.IsCompleted, Is.False);
+                Assert.That(handler.Failures, Has.Count.EqualTo(1));
+                GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
+                Assert.That(diagnostics.Steps[0].Action, Is.EqualTo("continue"));
+                Assert.That(diagnostics.Steps[0].Error, Does.Contain(failure.Message));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Failed));
+                Assert.That(progress.GetSnapshot().Entries[1].State, Is.EqualTo(GameFlowProgressState.Pending));
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenHandlerThrowsUnrelatedCancellation_PreservesOriginalFailure()
+        {
+            InvalidOperationException failure = new InvalidOperationException("original abort failure");
+            ScriptedStep step = CreateStep("Fail", failure, 1);
+            ConfigureFailurePolicy(step, GameFlowFailureMode.Abort);
+            RecordingFailureHandler later = new RecordingFailureHandler();
+            LogAssert.Expect(LogType.Exception, new Regex("unrelated handler cancellation", RegexOptions.Singleline));
+            ExpectFailureWarning("abort", 1, 1);
+
+            using (CancellationTokenSource unrelated = new CancellationTokenSource())
+            {
+                unrelated.Cancel();
+                FailingFailureHandler first = new FailingFailureHandler(new OperationCanceledException("unrelated handler cancellation", unrelated.Token));
+                using (IApplication application = BuildApplication(new[] { step }, first, later))
+                {
+                    IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                    GameFlowStepException actual = null;
+                    try
+                    {
+                        await flow.RunAsync().AsTask();
+                    }
+                    catch (GameFlowStepException exception)
+                    {
+                        actual = exception;
+                    }
+
+                    Assert.That(actual, Is.Not.Null);
+                    Assert.That(actual.InnerException, Is.SameAs(failure));
+                    Assert.That(later.Failures, Has.Count.EqualTo(1));
+                    Assert.That(later.Failures[0].Exception, Is.SameAs(failure));
+                    GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+                    Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Failed));
+                    Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+                    Assert.That(diagnostics.Steps[0].Error, Does.Contain(failure.Message));
+                }
+            }
+        }
+
+        [Test]
+        public async Task RunAsync_WhenHandlerCancelsWhilePending_AwaitsHandlerCompletion()
+        {
+            InvalidOperationException failure = new InvalidOperationException("pending handler failure");
+            ScriptedStep step = CreateStep("Retry", failure, 1);
+            ScriptedStep next = CreateStep("Next");
+            ConfigureFailurePolicy(step, GameFlowFailureMode.RetryThenAbort, 1);
+            GatedFailureHandler first = new GatedFailureHandler();
+            RecordingFailureHandler later = new RecordingFailureHandler();
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(new[] { step, next }, first, later))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                bool enteredBeforeCancellation = first.Entered;
+                cancellation.Cancel();
+                bool completedBeforeRelease = run.IsCompleted;
+                first.Release();
+
+                await AssertCancelledFailureAsync(run, application, cancellation.Token, failure, "retry", GameFlowProgressState.Cancelled);
+
+                Assert.That(enteredBeforeCancellation, Is.True);
+                Assert.That(completedBeforeRelease, Is.False);
+                Assert.That(first.Completed, Is.True);
+                Assert.That(later.Failures, Is.Empty);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(next.ExecutionCount, Is.Zero);
+            }
+        }
+
+        private static async Task AssertCancelledFailureAsync(
+            Task run,
+            IApplication application,
+            CancellationToken callerToken,
+            Exception originalFailure,
+            string action,
+            GameFlowProgressState expectedProgress)
+        {
+            OperationCanceledException actual = null;
+            try
+            {
+                await run;
+            }
+            catch (OperationCanceledException exception)
+            {
+                actual = exception;
+            }
+
+            Assert.That(actual, Is.Not.Null);
+            Assert.That(actual.CancellationToken, Is.EqualTo(callerToken));
+            Assert.That(application.Services.GetRequiredService<IGameFlow>().IsCompleted, Is.False);
+            GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
+            GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
+            Assert.That(diagnostics.State, Is.EqualTo(GameFlowRunState.Cancelled));
+            Assert.That(diagnostics.Steps, Has.Count.EqualTo(1));
+            Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
+            Assert.That(diagnostics.Steps[0].Action, Is.EqualTo(action));
+            Assert.That(diagnostics.Steps[0].Error, Does.Contain(originalFailure.Message));
+            Assert.That(progress.Entries[0].State, Is.EqualTo(expectedProgress));
+            Assert.That(progress.Entries[1].State, Is.EqualTo(GameFlowProgressState.Pending));
+        }
+
         private IApplication BuildApplication(params ScriptedStep[] steps)
         {
             return BuildApplication(steps, Array.Empty<IGameFlowFailureHandler>());
@@ -636,6 +965,26 @@ namespace UnityArchitect.GameFlow.Tests
                 Failures.Add(failure);
                 OnFailure?.Invoke(failure);
                 return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class GatedFailureHandler : IGameFlowFailureHandler
+        {
+            private readonly TaskCompletionSource<bool> _release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public bool Entered { get; private set; }
+            public bool Completed { get; private set; }
+
+            public async UniTask HandleAsync(GameFlowFailure failure, CancellationToken cancellationToken = default)
+            {
+                Entered = true;
+                await _release.Task;
+                Completed = true;
+            }
+
+            public void Release()
+            {
+                _release.TrySetResult(true);
             }
         }
 

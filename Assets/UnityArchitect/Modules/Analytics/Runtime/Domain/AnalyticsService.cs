@@ -30,19 +30,37 @@ namespace UnityArchitect.Systems.Analytics
 
         private readonly List<Action> _unsubscribeActions = new List<Action>();
 
+        private enum HealthArea
+        {
+            Initialization,
+            Collection,
+            Delivery,
+            UserProperties,
+            UserPropertySource,
+            EventRequest
+        }
+
+        private readonly List<KeyValuePair<HealthArea, string>> _healthErrors = new List<KeyValuePair<HealthArea, string>>();
+        private bool _initializing;
         private AnalyticsServiceSnapshot _current;
+        private AnalyticsServiceSnapshot _pendingNotification;
+        private AnalyticsServiceSnapshot _lastDispatchedSnapshot;
+        private bool _dispatchingNotification;
         private CancellationTokenSource _collectionLifetime;
         private Task _initializationTask;
         private Task _flushTask;
+        private CancellationToken _flushCollectionToken;
         private Task _collectionChangeTask;
         private Task _userPropertySyncTask;
+        private CancellationToken _userPropertyCollectionToken;
         private IReadOnlyDictionary<string, AnalyticsValue>
             _defaultProperties;
         private long _nextSequence;
         private long _sentEventCount;
         private long _droppedEventCount;
         private bool _providerInitialized;
-        private bool _providerCollectionEnabled;
+        private bool _providerInitializationStarted;
+        private bool? _providerCollectionEnabled;
         private bool _desiredCollectionEnabled;
         private bool _collectionEnabled;
         private bool _disposed;
@@ -92,7 +110,7 @@ namespace UnityArchitect.Systems.Analytics
                     _collectionLifetime = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
                 }
 
-                _current = CreateSnapshotLocked(AnalyticsServiceState.Uninitialized, string.Empty);
+                _current = RefreshSnapshotLocked();
                 SubscribeSources();
             }
             catch (Exception constructionFailure)
@@ -234,16 +252,14 @@ namespace UnityArchitect.Systems.Analytics
                 _disposed = true;
                 collectionLifetime = DisableCollectionLocked(
                     countPendingAsDropped: true);
-                snapshot = CreateSnapshotLocked(
-                    AnalyticsServiceState.Disposed,
-                    string.Empty);
+                snapshot = RefreshSnapshotLocked();
             }
 
             List<Exception> failures = new List<Exception>();
             UnsubscribeSources(failures);
             TryCleanup(() => CancelAndDispose(collectionLifetime), failures);
             TryCleanup(() => CancelAndDispose(_lifetime), failures);
-            InvokeSafely(Changed, snapshot);
+            NotifyChanged(snapshot);
 
             if (failures.Count > 0)
             {
@@ -297,19 +313,21 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private CancellationTokenSource EnableCollectionLocked()
+        private CancellationToken PrepareCollectionEpochLocked()
         {
-            if (_collectionEnabled && _collectionLifetime != null)
+            if (_collectionLifetime == null)
             {
-                return null;
+                _collectionLifetime = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+                MarkAllUserPropertiesDirtyLocked();
             }
 
-            CancellationTokenSource previous = _collectionLifetime;
-            _collectionLifetime =
-                CancellationTokenSource.CreateLinkedTokenSource(
-                    _lifetime.Token);
+            return _collectionLifetime.Token;
+        }
+
+        private void EnableCollectionLocked()
+        {
+            PrepareCollectionEpochLocked();
             _collectionEnabled = true;
-            return previous;
         }
 
         private CancellationTokenSource DisableCollectionLocked(
@@ -318,6 +336,8 @@ namespace UnityArchitect.Systems.Analytics
             CancellationTokenSource previous = _collectionLifetime;
             _collectionLifetime = null;
             _collectionEnabled = false;
+            ClearHealthErrorLocked(HealthArea.Delivery);
+            ClearHealthErrorLocked(HealthArea.UserProperties);
 
             if (_pending.Count > 0)
             {
@@ -344,27 +364,46 @@ namespace UnityArchitect.Systems.Analytics
                 : _droppedEventCount + count;
         }
 
-        private AnalyticsServiceSnapshot RefreshSnapshotLocked()
+        private void RecordHealthErrorLocked(HealthArea area, Exception exception)
         {
-            _current = new AnalyticsServiceSnapshot(
-                _current.State,
-                _providerInitialized,
-                _collectionEnabled,
-                IsFlushRunningLocked(),
-                _pending.Count,
-                _dirtyUserPropertyNames.Count,
-                _sentEventCount,
-                _droppedEventCount,
-                _current.LastError);
-            return _current;
+            ClearHealthErrorLocked(area);
+            _healthErrors.Add(new KeyValuePair<HealthArea, string>(area, exception.Message));
         }
 
-        private AnalyticsServiceSnapshot CreateSnapshotLocked(
-            AnalyticsServiceState state,
-            string error)
+        private bool ClearHealthErrorLocked(HealthArea area)
         {
+            return _healthErrors.RemoveAll(entry => entry.Key == area) > 0;
+        }
+
+        private AnalyticsServiceState ResolveStateLocked()
+        {
+            if (_disposed)
+            {
+                return AnalyticsServiceState.Disposed;
+            }
+
+            if (_initializing)
+            {
+                return AnalyticsServiceState.Initializing;
+            }
+
+            if (!_providerInitialized)
+            {
+                return _healthErrors.Exists(entry => entry.Key == HealthArea.Initialization)
+                    ? AnalyticsServiceState.Failed
+                    : AnalyticsServiceState.Uninitialized;
+            }
+
+            return _healthErrors.Exists(entry => entry.Key != HealthArea.EventRequest)
+                ? AnalyticsServiceState.Degraded
+                : AnalyticsServiceState.Ready;
+        }
+
+        private AnalyticsServiceSnapshot RefreshSnapshotLocked()
+        {
+            string error = _disposed || _healthErrors.Count == 0 ? string.Empty : _healthErrors[_healthErrors.Count - 1].Value;
             _current = new AnalyticsServiceSnapshot(
-                state,
+                ResolveStateLocked(),
                 _providerInitialized,
                 _collectionEnabled,
                 IsFlushRunningLocked(),
@@ -378,7 +417,7 @@ namespace UnityArchitect.Systems.Analytics
 
         private bool IsFlushRunningLocked()
         {
-            return _flushTask != null && !_flushTask.IsCompleted;
+            return _flushTask != null && !_flushTask.IsCompleted && IsCollectionEpochCurrentLocked(_flushCollectionToken);
         }
 
         private void HandleFlushRequested()
@@ -388,41 +427,81 @@ namespace UnityArchitect.Systems.Analytics
 
         private void RequestBackgroundFlush()
         {
+            _ = ScheduleFlush(background: true);
+        }
+
+        private Task ScheduleFlush(bool background)
+        {
             Task operation;
+            TaskCompletionSource<bool> completion = null;
+            CancellationToken lifetimeToken = default;
+            CancellationToken collectionToken;
             AnalyticsServiceSnapshot snapshot = null;
 
             lock (_sync)
             {
-                if (_disposed ||
-                    !_providerInitialized ||
-                    !_collectionEnabled ||
-                    _pending.Count == 0)
+                if (background && _disposed)
                 {
-                    return;
+                    return Task.CompletedTask;
                 }
 
-                operation = _flushTask;
-
-                if (operation == null)
+                ThrowIfDisposedLocked();
+                if (!_providerInitialized || !_collectionEnabled || _collectionLifetime == null ||
+                    (background && _pending.Count == 0))
                 {
-                    operation = FlushOwnedAsync();
+                    return Task.CompletedTask;
+                }
+
+                collectionToken = _collectionLifetime.Token;
+                operation = _flushTask;
+                if (operation == null || _flushCollectionToken != collectionToken)
+                {
+                    lifetimeToken = _lifetime.Token;
+                    completion = CreateCompletionSource();
+                    operation = completion.Task;
                     _flushTask = operation;
-                    _current = new AnalyticsServiceSnapshot(
-                        _current.State,
-                        _providerInitialized,
-                        _collectionEnabled,
-                        true,
-                        _pending.Count,
-                        _dirtyUserPropertyNames.Count,
-                        _sentEventCount,
-                        _droppedEventCount,
-                        _current.LastError);
-                    snapshot = _current;
+                    _flushCollectionToken = collectionToken;
+                    snapshot = RefreshSnapshotLocked();
                 }
             }
 
-            NotifyChanged(snapshot);
-            ObserveBackgroundOperation(operation);
+            if (completion != null)
+            {
+                ObserveBackgroundOperation(operation);
+                NotifyChanged(snapshot);
+                _ = RunFlushAsync(completion, lifetimeToken, collectionToken);
+            }
+
+            return operation;
+        }
+
+        private bool IsCollectionEpochCurrentLocked(CancellationToken collectionToken, bool allowWhileEnabling = false)
+        {
+            return !_disposed && _desiredCollectionEnabled && (_collectionEnabled || allowWhileEnabling) &&
+                   _collectionLifetime != null && _collectionLifetime.Token == collectionToken &&
+                   !collectionToken.IsCancellationRequested;
+        }
+
+        private void ThrowIfCollectionEpochEndedLocked(CancellationToken lifetimeToken, CancellationToken collectionToken)
+        {
+            if (_disposed || lifetimeToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(lifetimeToken);
+            }
+
+            if (!IsCollectionEpochCurrentLocked(collectionToken))
+            {
+                throw new OperationCanceledException(collectionToken);
+            }
+        }
+
+        private bool IsCollectionEpochRevoked(CancellationToken lifetimeToken, CancellationToken collectionToken, bool allowWhileEnabling = false)
+        {
+            lock (_sync)
+            {
+                return !_disposed && !lifetimeToken.IsCancellationRequested &&
+                       !IsCollectionEpochCurrentLocked(collectionToken, allowWhileEnabling);
+            }
         }
 
         private static void ObserveBackgroundOperation(Task operation)
@@ -455,18 +534,49 @@ namespace UnityArchitect.Systems.Analytics
                 return;
             }
 
-            if (snapshot.State != AnalyticsServiceState.Disposed)
+            lock (_sync)
             {
-                lock (_sync)
+                // Notifications represent current state, not an exhaustive transition history.
+                if (!ReferenceEquals(snapshot, _current) || ReferenceEquals(snapshot, _lastDispatchedSnapshot))
                 {
-                    if (_disposed)
-                    {
-                        return;
-                    }
+                    return;
                 }
+
+                _pendingNotification = snapshot;
+                if (_dispatchingNotification)
+                {
+                    return;
+                }
+
+                _dispatchingNotification = true;
             }
 
-            InvokeSafely(Changed, snapshot);
+            while (true)
+            {
+                Action<AnalyticsServiceSnapshot> handlers;
+                AnalyticsServiceSnapshot next;
+
+                lock (_sync)
+                {
+                    next = _pendingNotification;
+                    _pendingNotification = null;
+                    if (next == null)
+                    {
+                        _dispatchingNotification = false;
+                        return;
+                    }
+
+                    if (!ReferenceEquals(next, _current) || ReferenceEquals(next, _lastDispatchedSnapshot))
+                    {
+                        continue;
+                    }
+
+                    _lastDispatchedSnapshot = next;
+                    handlers = Changed;
+                }
+
+                InvokeSafely(handlers, next);
+            }
         }
 
         private static void CancelAndDispose(

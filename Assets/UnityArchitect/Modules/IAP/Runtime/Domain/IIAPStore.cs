@@ -60,11 +60,17 @@ namespace UnityArchitect.Systems.IAP
         public string ProductId { get; }
         public IAPPurchaseStatus Status { get; }
         public string Message { get; }
+        public string OrderToken { get; }
+        public bool IsHistorical { get; }
+        public bool IsSingleProductOrder { get; }
+
+        public IAPStorePurchaseFailure(string productId, IAPPurchaseStatus status, string message = null)
+            : this(productId, status, message, null, false, true)
+        {
+        }
 
         public IAPStorePurchaseFailure(
-            string productId,
-            IAPPurchaseStatus status,
-            string message = null)
+            string productId, IAPPurchaseStatus status, string message, string orderToken, bool isHistorical, bool isSingleProductOrder)
         {
             if (!Enum.IsDefined(typeof(IAPPurchaseStatus), status) ||
                 status == IAPPurchaseStatus.Succeeded)
@@ -80,6 +86,9 @@ namespace UnityArchitect.Systems.IAP
                 nameof(productId));
             Status = status;
             Message = message ?? string.Empty;
+            OrderToken = orderToken?.Trim() ?? string.Empty;
+            IsHistorical = isHistorical;
+            IsSingleProductOrder = isSingleProductOrder;
         }
     }
 }

@@ -2,66 +2,55 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 
-[assembly: InternalsVisibleTo(
-    "UnityArchitect.Platforms.Unity.Transition.Tests")]
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Transition.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
-    internal sealed class UnityTransitionService :
-        ITransitionService,
-        IDisposable
+    internal sealed class UnityTransitionService : ITransitionService, IDisposable
     {
         private readonly object _stateGate = new object();
         private readonly UnityTransitionVisual _visual;
         private readonly UnityTransitionInputBlocker _inputBlocker;
-        private readonly SemaphoreSlim _transitionGate =
-            new SemaphoreSlim(1, 1);
-        private readonly CancellationTokenSource _shutdownSource =
-            new CancellationTokenSource();
+        private readonly SemaphoreSlim _transitionGate = new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource _shutdownSource = new CancellationTokenSource();
+        private readonly CancellationToken _visualDestroyToken;
+        private readonly CancellationToken _blockerDestroyToken;
+        private readonly CancellationToken _blockerCanvasDestroyToken;
         private readonly float _coverDuration;
         private readonly float _revealDuration;
 
         private int _covered;
         private int _activeTransition;
         private int _pendingCount;
-        private bool _disposed;
+        private volatile bool _disposed;
         private bool _shutdownCancellationIssued;
         private bool _resourcesDisposed;
 
-        public bool IsCovered =>
-            Volatile.Read(ref _covered) != 0;
+        public bool IsCovered => Volatile.Read(ref _covered) != 0;
+        public bool IsTransitioning => Volatile.Read(ref _activeTransition) != 0;
 
-        public bool IsTransitioning =>
-            Volatile.Read(ref _activeTransition) != 0;
-
-        public UnityTransitionService(
-            UnityTransitionVisual visual,
-            UnityTransitionInputBlocker inputBlocker,
-            TransitionConfig config)
+        public UnityTransitionService(UnityTransitionVisual visual, UnityTransitionInputBlocker inputBlocker, TransitionConfig config)
         {
-            _visual = visual
-                ?? throw new ArgumentNullException(nameof(visual));
+            if (!PlayerLoopHelper.IsMainThread)
+            {
+                throw new InvalidOperationException("Unity transition service must be created on the Unity main thread.");
+            }
 
-            _inputBlocker = inputBlocker
-                ?? throw new ArgumentNullException(
-                    nameof(inputBlocker));
-
+            _visual = visual != null ? visual : throw new ArgumentNullException(nameof(visual));
+            _inputBlocker = inputBlocker != null ? inputBlocker : throw new ArgumentNullException(nameof(inputBlocker));
             if (config == null)
             {
                 throw new ArgumentNullException(nameof(config));
             }
 
-            if (!PlayerLoopHelper.IsMainThread)
-            {
-                throw new InvalidOperationException(
-                    "Unity transition service must be created on the " +
-                    "Unity main thread.");
-            }
-
             config.Validate();
             _visual.Validate();
             _inputBlocker.Validate();
+            _visualDestroyToken = _visual.GetCancellationTokenOnDestroy();
+            _blockerDestroyToken = _inputBlocker.GetCancellationTokenOnDestroy();
+            _blockerCanvasDestroyToken = _inputBlocker.CanvasGroup.gameObject.GetCancellationTokenOnDestroy();
             _coverDuration = config.CoverDuration;
             _revealDuration = config.RevealDuration;
 
@@ -79,120 +68,72 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
         }
 
-        public UniTask CoverAsync(
-            CancellationToken cancellationToken = default)
-        {
-            return CoverAsync(
-                _coverDuration,
-                cancellationToken);
-        }
+        public UniTask CoverAsync(CancellationToken cancellationToken = default) => CoverAsync(_coverDuration, cancellationToken);
+        public UniTask CoverAsync(float duration, CancellationToken cancellationToken = default) => TransitionAsync(true, duration, cancellationToken);
+        public UniTask RevealAsync(CancellationToken cancellationToken = default) => RevealAsync(_revealDuration, cancellationToken);
+        public UniTask RevealAsync(float duration, CancellationToken cancellationToken = default) => TransitionAsync(false, duration, cancellationToken);
+        public void SetCoveredImmediate() => SetImmediate(true);
+        public void SetRevealedImmediate() => SetImmediate(false);
 
-        public UniTask CoverAsync(
-            float duration,
-            CancellationToken cancellationToken = default)
-        {
-            return TransitionAsync(
-                true,
-                duration,
-                cancellationToken);
-        }
-
-        public UniTask RevealAsync(
-            CancellationToken cancellationToken = default)
-        {
-            return RevealAsync(
-                _revealDuration,
-                cancellationToken);
-        }
-
-        public UniTask RevealAsync(
-            float duration,
-            CancellationToken cancellationToken = default)
-        {
-            return TransitionAsync(
-                false,
-                duration,
-                cancellationToken);
-        }
-
-        public void SetCoveredImmediate()
-        {
-            SetImmediate(true);
-        }
-
-        public void SetRevealedImmediate()
-        {
-            SetImmediate(false);
-        }
-
-        private async UniTask TransitionAsync(
-            bool targetCovered,
-            float duration,
-            CancellationToken cancellationToken)
+        private async UniTask TransitionAsync(bool targetCovered, float duration, CancellationToken cancellationToken)
         {
             ValidateDuration(duration);
-
-            CancellationTokenSource operationSource =
-                BeginOperation(cancellationToken);
-            CancellationToken operationToken = operationSource.Token;
+            CancellationTokenSource source = BeginOperation(cancellationToken);
+            CancellationToken token = source.Token;
             bool ownsGate = false;
-            bool ownsPresentationState = false;
+            bool ownsPresentation = false;
             bool startBlocked = false;
-            bool startCovered = IsCovered;
-
+            bool startCovered = false;
             try
             {
-                await _transitionGate.WaitAsync(operationToken);
+                await _transitionGate.WaitAsync(token);
                 ownsGate = true;
                 Interlocked.Exchange(ref _activeTransition, 1);
-
-                operationToken.ThrowIfCancellationRequested();
-                await UniTask.SwitchToMainThread(operationToken);
-
+                token.ThrowIfCancellationRequested();
+                await UniTask.SwitchToMainThread(token);
+                EnsurePresentationAvailable(token);
                 startBlocked = _inputBlocker.IsBlocking;
                 startCovered = IsCovered;
-                ownsPresentationState = true;
-
+                ownsPresentation = true;
+                _inputBlocker.SetBlocked(true);
                 if (targetCovered)
                 {
-                    _inputBlocker.SetBlocked(true);
-                    await _visual.CoverAsync(
-                        duration,
-                        operationToken);
-                    WriteCovered(true);
+                    await _visual.CoverAsync(duration, token);
                 }
                 else
                 {
-                    _inputBlocker.SetBlocked(true);
-                    await _visual.RevealAsync(
-                        duration,
-                        operationToken);
-                    _inputBlocker.SetBlocked(false);
-                    WriteCovered(false);
+                    await _visual.RevealAsync(duration, token);
                 }
-            }
-            catch (Exception)
-            {
-                if (ownsPresentationState)
+
+                await UniTask.SwitchToMainThread();
+                EnsurePresentationAvailable(token);
+                if (!targetCovered)
                 {
-                    await UniTask.SwitchToMainThread();
-                    RestorePresentationState(
-                        startCovered,
-                        startBlocked);
+                    _inputBlocker.SetBlocked(false);
+                }
+
+                WriteCovered(targetCovered);
+            }
+            catch
+            {
+                if (ownsPresentation)
+                {
+                    try
+                    {
+                        await UniTask.SwitchToMainThread();
+                        RestorePresentationState(startCovered, startBlocked);
+                    }
+                    catch (Exception recoveryException)
+                    {
+                        Debug.LogException(recoveryException);
+                    }
                 }
 
                 throw;
             }
             finally
             {
-                if (ownsGate)
-                {
-                    Interlocked.Exchange(ref _activeTransition, 0);
-                    _transitionGate.Release();
-                }
-
-                operationSource.Dispose();
-                EndOperation();
+                FinishOperation(source, ownsGate, ownsGate);
             }
         }
 
@@ -200,156 +141,232 @@ namespace UnityArchitect.Platforms.Unity.Transition
         {
             if (!PlayerLoopHelper.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "Immediate transition operations must be called from " +
-                    "the Unity main thread.");
+                throw new InvalidOperationException("Immediate transition operations must be called from the Unity main thread.");
             }
 
-            CancellationTokenSource operationSource =
-                BeginOperation(default);
+            CancellationTokenSource source = BeginOperation(default);
+            CancellationToken token = source.Token;
             bool ownsGate = false;
-
+            bool ownsPresentation = false;
+            bool startBlocked = false;
+            bool startCovered = false;
             try
             {
-                operationSource.Token.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
                 ownsGate = _transitionGate.Wait(0);
-
                 if (!ownsGate)
                 {
-                    throw new InvalidOperationException(
-                        "An immediate transition cannot run while another " +
-                        "transition operation is active or queued.");
+                    throw new InvalidOperationException("An immediate transition cannot run while another transition operation owns the gate.");
                 }
 
-                operationSource.Token.ThrowIfCancellationRequested();
-
+                EnsurePresentationAvailable(token);
+                startBlocked = _inputBlocker.IsBlocking;
+                startCovered = IsCovered;
+                ownsPresentation = true;
+                _inputBlocker.SetBlocked(true);
                 if (covered)
                 {
-                    _inputBlocker.SetBlocked(true);
                     _visual.SetCoveredImmediate();
                 }
                 else
                 {
                     _visual.SetRevealedImmediate();
+                }
+
+                EnsurePresentationAvailable(token);
+                if (!covered)
+                {
                     _inputBlocker.SetBlocked(false);
                 }
 
                 WriteCovered(covered);
             }
-            finally
+            catch
             {
-                if (ownsGate)
+                if (ownsPresentation)
                 {
-                    _transitionGate.Release();
+                    RestorePresentationState(startCovered, startBlocked);
                 }
 
-                operationSource.Dispose();
-                EndOperation();
+                throw;
+            }
+            finally
+            {
+                FinishOperation(source, ownsGate, false);
             }
         }
 
-        private CancellationTokenSource BeginOperation(
-            CancellationToken cancellationToken)
+        private bool IsVisualAvailable => _visual != null && !_visualDestroyToken.IsCancellationRequested;
+        private bool IsBlockerAvailable => _inputBlocker != null && _inputBlocker.CanvasGroup != null &&
+            !_blockerDestroyToken.IsCancellationRequested && !_blockerCanvasDestroyToken.IsCancellationRequested;
+
+        private void EnsurePresentationAvailable(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(UnityTransitionService));
+            }
+
+            if (!IsVisualAvailable || !IsBlockerAvailable)
+            {
+                throw new InvalidOperationException("Transition presentation is no longer available.");
+            }
+
+            _visual.Validate();
+            token.ThrowIfCancellationRequested();
+        }
+
+        private void RestorePresentationState(bool covered, bool blocked)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!IsVisualAvailable || !IsBlockerAvailable)
+            {
+                TryRestoreBlocker(true);
+                return;
+            }
+
+            try
+            {
+                if (covered)
+                {
+                    _visual.SetCoveredImmediate();
+                }
+                else
+                {
+                    _visual.SetRevealedImmediate();
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                TryRestoreBlocker(true);
+                return;
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (!IsVisualAvailable || !IsBlockerAvailable)
+            {
+                TryRestoreBlocker(true);
+                return;
+            }
+
+            if (TryRestoreBlocker(blocked))
+            {
+                WriteCovered(covered);
+            }
+        }
+
+        private bool TryRestoreBlocker(bool blocked)
+        {
+            if (_disposed || !IsBlockerAvailable)
+            {
+                return false;
+            }
+
+            try
+            {
+                _inputBlocker.SetBlocked(blocked);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                return false;
+            }
+        }
+
+        private CancellationTokenSource BeginOperation(CancellationToken cancellationToken)
         {
             lock (_stateGate)
             {
-                ThrowIfDisposed();
-                _pendingCount++;
+                if (_disposed)
+                {
+                    throw new ObjectDisposedException(nameof(UnityTransitionService));
+                }
 
+                cancellationToken.ThrowIfCancellationRequested();
+                CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken, _shutdownSource.Token, _visualDestroyToken, _blockerDestroyToken, _blockerCanvasDestroyToken);
+                _pendingCount++;
+                return source;
+            }
+        }
+
+        private void FinishOperation(CancellationTokenSource source, bool ownsGate, bool animated)
+        {
+            try
+            {
+                if (ownsGate)
+                {
+                    if (animated)
+                    {
+                        Interlocked.Exchange(ref _activeTransition, 0);
+                    }
+
+                    _transitionGate.Release();
+                }
+            }
+            finally
+            {
                 try
                 {
-                    return CancellationTokenSource.CreateLinkedTokenSource(
-                        cancellationToken,
-                        _shutdownSource.Token);
+                    source.Dispose();
                 }
-                catch
+                finally
                 {
-                    _pendingCount--;
-                    throw;
+                    EndOperation();
                 }
             }
         }
 
         private void EndOperation()
         {
-            bool disposeResources = false;
-
+            bool disposeResources;
             lock (_stateGate)
             {
                 _pendingCount--;
-
-                if (_disposed &&
-                    _shutdownCancellationIssued &&
-                    _pendingCount == 0 &&
-                    !_resourcesDisposed)
-                {
-                    _resourcesDisposed = true;
-                    disposeResources = true;
-                }
+                disposeResources = TryClaimResourceDisposalLocked();
             }
 
             if (disposeResources)
             {
-                _shutdownSource.Dispose();
-                _transitionGate.Dispose();
+                DisposeResources();
             }
         }
 
-        private void WriteCovered(bool covered)
+        private bool TryClaimResourceDisposalLocked()
         {
-            Volatile.Write(
-                ref _covered,
-                covered ? 1 : 0);
+            if (!_disposed || !_shutdownCancellationIssued || _pendingCount != 0 || _resourcesDisposed)
+            {
+                return false;
+            }
+
+            _resourcesDisposed = true;
+            return true;
         }
 
-        private void RestorePresentationState(
-            bool covered,
-            bool blocked)
+        private void DisposeResources()
         {
-            try
-            {
-                if (covered)
-                {
-                    _visual.SetCoveredImmediate();
-                }
-                else
-                {
-                    _visual.SetRevealedImmediate();
-                }
-            }
-            finally
-            {
-                try
-                {
-                    _inputBlocker.SetBlocked(blocked);
-                }
-                finally
-                {
-                    WriteCovered(covered);
-                }
-            }
+            _shutdownSource.Dispose();
+            _transitionGate.Dispose();
         }
+
+        private void WriteCovered(bool covered) => Volatile.Write(ref _covered, covered ? 1 : 0);
 
         private static void ValidateDuration(float duration)
         {
-            if (float.IsNaN(duration) ||
-                float.IsInfinity(duration) ||
-                duration < 0f)
+            if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(duration),
-                    duration,
-                    "Transition duration must be finite and cannot be " +
-                    "negative.");
-            }
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (_disposed)
-            {
-                throw new ObjectDisposedException(
-                    nameof(UnityTransitionService));
+                throw new ArgumentOutOfRangeException(nameof(duration), duration, "Transition duration must be finite and cannot be negative.");
             }
         }
 
@@ -371,24 +388,16 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
             finally
             {
-                bool disposeResources = false;
-
+                bool disposeResources;
                 lock (_stateGate)
                 {
                     _shutdownCancellationIssued = true;
-
-                    if (_pendingCount == 0 &&
-                        !_resourcesDisposed)
-                    {
-                        _resourcesDisposed = true;
-                        disposeResources = true;
-                    }
+                    disposeResources = TryClaimResourceDisposalLocked();
                 }
 
                 if (disposeResources)
                 {
-                    _shutdownSource.Dispose();
-                    _transitionGate.Dispose();
+                    DisposeResources();
                 }
             }
         }

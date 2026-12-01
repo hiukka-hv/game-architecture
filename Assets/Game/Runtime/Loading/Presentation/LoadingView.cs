@@ -34,13 +34,9 @@ namespace Game.Loading
         private int _lastProgressPercentage = -1;
         private float _lastFillAmount = -1f;
 
-        public bool IsVisible =>
-            gameObject.activeSelf &&
-            canvasGroup.alpha > 0.001f;
+        public bool IsVisible => gameObject.activeSelf && canvasGroup != null && canvasGroup.alpha > 0.001f;
 
-        public void SetProgress(
-            float progress,
-            string messageLocalizationKey = null)
+        public void SetProgress(float progress, string messageLocalizationKey = null)
         {
             float normalized = Mathf.Clamp01(progress);
             int percentage = Mathf.RoundToInt(normalized * 100f);
@@ -92,7 +88,11 @@ namespace Game.Loading
         public void Hide()
         {
             OnHidden();
+            ApplyHiddenState();
+        }
 
+        private void ApplyHiddenState()
+        {
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
@@ -100,58 +100,51 @@ namespace Game.Loading
             gameObject.SetActive(false);
         }
 
-        public async UniTask ShowAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ShowAsync(CancellationToken cancellationToken = default) => ShowAsync(cancellationToken, CancellationToken.None);
+        public UniTask HideAsync(CancellationToken cancellationToken = default) => HideAsync(cancellationToken, CancellationToken.None);
+
+        internal UniTask ShowAsync(CancellationToken cancellationToken, CancellationToken lifetimeToken) =>
+            AnimateAsync(true, cancellationToken, lifetimeToken);
+
+        internal UniTask HideAsync(CancellationToken cancellationToken, CancellationToken lifetimeToken) =>
+            AnimateAsync(false, cancellationToken, lifetimeToken);
+
+        private async UniTask AnimateAsync(bool show, CancellationToken cancellationToken, CancellationToken lifetimeToken)
         {
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       this.GetCancellationTokenOnDestroy()))
+            cancellationToken.ThrowIfCancellationRequested();
+            lifetimeToken.ThrowIfCancellationRequested();
+            CancellationToken destroyToken = this.GetCancellationTokenOnDestroy();
+            using (CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetimeToken, destroyToken))
             {
+                CancellationToken token = source.Token;
+                token.ThrowIfCancellationRequested();
+                float duration = show ? showDuration : hideDuration;
+                ValidateFiniteNonNegative(duration, show ? nameof(showDuration) : nameof(hideDuration));
                 try
                 {
-                    gameObject.SetActive(true);
+                    if (show)
+                    {
+                        gameObject.SetActive(true);
+                        token.ThrowIfCancellationRequested();
+                        canvasGroup.interactable = false;
+                        canvasGroup.blocksRaycasts = true;
+                        OnShown();
+                        token.ThrowIfCancellationRequested();
+                    }
 
-                    canvasGroup.interactable = false;
-                    canvasGroup.blocksRaycasts = true;
+                    await FadeAsync(canvasGroup.alpha, show ? 1f : 0f, duration, token);
+                    token.ThrowIfCancellationRequested();
 
-                    OnShown();
-
-                    await FadeAsync(
-                        canvasGroup.alpha,
-                        1f,
-                        showDuration,
-                        operationSource.Token);
+                    if (!show)
+                    {
+                        OnHidden();
+                        token.ThrowIfCancellationRequested();
+                        ApplyHiddenState();
+                    }
                 }
                 catch
                 {
-                    RestoreVisibleState();
-                    throw;
-                }
-            }
-        }
-
-        public async UniTask HideAsync(
-            CancellationToken cancellationToken = default)
-        {
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       this.GetCancellationTokenOnDestroy()))
-            {
-                try
-                {
-                    await FadeAsync(
-                        canvasGroup.alpha,
-                        0f,
-                        hideDuration,
-                        operationSource.Token);
-
-                    Hide();
-                }
-                catch
-                {
-                    RestoreVisibleState();
+                    RestoreVisibleState(destroyToken, lifetimeToken);
                     throw;
                 }
             }
@@ -165,22 +158,35 @@ namespace Game.Loading
         {
         }
 
-        private void RestoreVisibleState()
+        private void RestoreVisibleState(CancellationToken destroyToken, CancellationToken lifetimeToken)
         {
-            if (this == null)
+            if (this == null || destroyToken.IsCancellationRequested || lifetimeToken.IsCancellationRequested)
             {
                 return;
             }
 
-            Show();
+            try
+            {
+                gameObject.SetActive(true);
+                if (this == null || destroyToken.IsCancellationRequested || lifetimeToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                canvasGroup.alpha = 1f;
+                canvasGroup.interactable = false;
+                canvasGroup.blocksRaycasts = true;
+                OnShown();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
-        private async UniTask FadeAsync(
-            float from,
-            float to,
-            float duration,
-            CancellationToken cancellationToken)
+        private async UniTask FadeAsync(float from, float to, float duration, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (duration <= 0f)
             {
                 canvasGroup.alpha = to;
@@ -188,23 +194,18 @@ namespace Game.Loading
             }
 
             float elapsed = 0f;
-
             while (elapsed < duration)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 elapsed += Time.unscaledDeltaTime;
 
                 float progress = Mathf.Clamp01(elapsed / duration);
-                canvasGroup.alpha = Mathf.Lerp(
-                    from,
-                    to,
-                    SmoothStep(progress));
+                canvasGroup.alpha = Mathf.Lerp(from, to, SmoothStep(progress));
 
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             canvasGroup.alpha = to;
         }
 
@@ -255,9 +256,7 @@ namespace Game.Loading
             return _messageText;
         }
 
-        private static void ValidateFiniteNonNegative(
-            float value,
-            string fieldName)
+        private static void ValidateFiniteNonNegative(float value, string fieldName)
         {
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||

@@ -4,6 +4,7 @@ using Game.Loading;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -64,6 +65,9 @@ namespace Game.ApplicationRouting
             services.AddSingleton<IApplicationRouteStartup>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
             services.AddSingleton<IApplicationRouteRestart>(
+                provider => provider.GetRequiredService<ApplicationRouteNavigator>());
+
+            services.AddSingletonToCollection<IUnityApplicationShutdownPreparation>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
 
             // Core shuts collections down in reverse registration order. Register

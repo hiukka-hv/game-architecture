@@ -58,6 +58,8 @@ namespace UnityArchitect.GameFlow
             _reportProgress = reportProgress;
         }
 
+        /// <summary>Reports progress for the active attempt; valid reports after its reporting boundary are ignored.</summary>
+        /// <remarks>Retained cleanup may still use services, but cannot update a closed attempt's progress.</remarks>
         public void ReportProgress(float progress, string message = null)
         {
             if (float.IsNaN(progress) || float.IsInfinity(progress) || progress < 0f || progress > 1f)
@@ -207,10 +209,10 @@ namespace UnityArchitect.GameFlow
         /// <summary>Runs one attempt of this step.</summary>
         /// <remarks>
         /// Honor <paramref name="cancellationToken"/>: an attempt that keeps running
-        /// after its timeout plus the grace period is abandoned and not retried.
-        /// The token belongs to the current run and stops working when the run
-        /// ends, so work that outlives the step (background services) must use
-        /// its own lifetime instead of keeping this token.
+        /// after its timeout plus the grace period is a terminal failure.
+        /// The phase still awaits its cleanup; retry and continue are forbidden.
+        /// The attempt owns its token and resources until it settles. Work
+        /// that outlives the attempt must use its own lifetime.
         /// </remarks>
         public abstract UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default);
 

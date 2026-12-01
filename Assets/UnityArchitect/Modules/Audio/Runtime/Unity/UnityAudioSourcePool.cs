@@ -7,37 +7,34 @@ namespace UnityArchitect.Platforms.Unity.Audio
     internal sealed class UnityAudioSourcePool : IDisposable
     {
         private readonly UnityAudioHost _host;
-        private readonly Stack<AudioSource> _availableSources;
+        private readonly List<AudioSource> _availableSources;
         private readonly int _retainedCapacity;
         private bool _disposed;
 
-        public UnityAudioSourcePool(
-            UnityAudioHost host)
+        public UnityAudioSourcePool(UnityAudioHost host)
         {
-            _host = host
-                ?? throw new ArgumentNullException(nameof(host));
-
+            _host = host ?? throw new ArgumentNullException(nameof(host));
             _retainedCapacity = host.RetainedSfxSources;
-            _availableSources =
-                new Stack<AudioSource>(_retainedCapacity);
+            _availableSources = new List<AudioSource>(_retainedCapacity);
 
             try
             {
-                for (int index = 0;
-                     index < host.PrewarmedSfxSources;
-                     index++)
+                for (int index = 0; index < host.PrewarmedSfxSources; index++)
                 {
-                    AudioSource source =
-                        host.CreateSfxSource();
-
-                    ResetSource(source);
-                    source.gameObject.SetActive(false);
-                    _availableSources.Push(source);
+                    Return(_host.CreateSfxSource());
                 }
             }
-            catch
+            catch (Exception initializationFailure)
             {
-                Dispose();
+                try
+                {
+                    Dispose();
+                }
+                catch (Exception cleanupFailure)
+                {
+                    throw new AggregateException("Audio source pool initialization and cleanup failed.", initializationFailure, cleanupFailure);
+                }
+
                 throw;
             }
         }
@@ -45,13 +42,18 @@ namespace UnityArchitect.Platforms.Unity.Audio
         public AudioSource Rent()
         {
             ThrowIfDisposed();
-
             AudioSource source = null;
-
-            while (_availableSources.Count > 0 &&
-                   source == null)
+            while (_availableSources.Count > 0)
             {
-                source = _availableSources.Pop();
+                int index = _availableSources.Count - 1;
+                source = _availableSources[index];
+                _availableSources.RemoveAt(index);
+                if (source != null)
+                {
+                    break;
+                }
+
+                _host.DestroySfxSource(source);
             }
 
             if (source == null)
@@ -59,29 +61,67 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 source = _host.CreateSfxSource();
             }
 
-            source.gameObject.SetActive(true);
-            return source;
+            try
+            {
+                source.gameObject.SetActive(true);
+                if (source == null)
+                {
+                    throw new InvalidOperationException("The rented audio source was destroyed during activation.");
+                }
+
+                return source;
+            }
+            catch (Exception activationFailure)
+            {
+                DestroyAfterFailure(source, activationFailure);
+                throw;
+            }
         }
 
-        public void Return(
-            AudioSource source)
+        public void Return(AudioSource source)
         {
-            if (source == null)
+            if (ReferenceEquals(source, null))
             {
                 return;
             }
 
-            ResetSource(source);
-
-            if (_disposed ||
-                _availableSources.Count >= _retainedCapacity)
+            if (source == null)
             {
                 _host.DestroySfxSource(source);
                 return;
             }
 
-            source.gameObject.SetActive(false);
-            _availableSources.Push(source);
+            bool retain;
+            try
+            {
+                ResetSource(source);
+                if (!_disposed)
+                {
+                    PruneDestroyedSources();
+                }
+
+                retain = !_disposed && _availableSources.Count < _retainedCapacity;
+                if (retain)
+                {
+                    source.gameObject.SetActive(false);
+                    if (source == null)
+                    {
+                        throw new InvalidOperationException("The returned audio source was destroyed during deactivation.");
+                    }
+
+                    _availableSources.Add(source);
+                }
+            }
+            catch (Exception returnFailure)
+            {
+                DestroyAfterFailure(source, returnFailure);
+                throw;
+            }
+
+            if (!retain)
+            {
+                _host.DestroySfxSource(source);
+            }
         }
 
         public void Dispose()
@@ -92,27 +132,66 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
 
             _disposed = true;
-
+            List<Exception> exceptions = null;
             while (_availableSources.Count > 0)
             {
-                AudioSource source =
-                    _availableSources.Pop();
-
-                if (source != null)
+                int index = _availableSources.Count - 1;
+                AudioSource source = _availableSources[index];
+                _availableSources.RemoveAt(index);
+                try
                 {
                     _host.DestroySfxSource(source);
                 }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException("Audio source pool cleanup failed.", exceptions);
             }
         }
 
-        private static void ResetSource(
-            AudioSource source)
+        private void PruneDestroyedSources()
+        {
+            for (int index = _availableSources.Count - 1; index >= 0; index--)
+            {
+                AudioSource source = _availableSources[index];
+                if (source != null)
+                {
+                    continue;
+                }
+
+                _availableSources.RemoveAt(index);
+                _host.DestroySfxSource(source);
+            }
+        }
+
+        private void DestroyAfterFailure(AudioSource source, Exception operationFailure)
+        {
+            try
+            {
+                _host.DestroySfxSource(source);
+            }
+            catch (Exception cleanupFailure)
+            {
+                throw new AggregateException("Audio source operation and cleanup failed.", operationFailure, cleanupFailure);
+            }
+        }
+
+        private static void ResetSource(AudioSource source)
         {
             source.Stop();
             source.clip = null;
             source.loop = false;
-            source.volume = 1f;
-            source.pitch = 1f;
+            UnityAudioHost.ConfigureSource(source);
             source.transform.localPosition = Vector3.zero;
         }
 
@@ -120,8 +199,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnityAudioSourcePool));
+                throw new ObjectDisposedException(nameof(UnityAudioSourcePool));
             }
         }
     }

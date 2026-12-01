@@ -108,15 +108,15 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private void ApplyUserProperty(AnalyticsUserProperty property)
+        private void ApplyUserProperty(AnalyticsUserProperty property, bool fromSource = false)
         {
-            if (ApplyUserPropertyCore(property))
+            if (ApplyUserPropertyCore(property, fromSource))
             {
                 RequestBackgroundUserPropertySync();
             }
         }
 
-        private bool ApplyUserPropertyCore(AnalyticsUserProperty property)
+        private bool ApplyUserPropertyCore(AnalyticsUserProperty property, bool fromSource)
         {
             ValidateUserProperty(property);
             AnalyticsServiceSnapshot snapshot;
@@ -126,18 +126,18 @@ namespace UnityArchitect.Systems.Analytics
             {
                 ThrowIfDisposedLocked();
 
-                if (_userProperties.TryGetValue(
-                        property.Name,
-                        out AnalyticsUserProperty current) &&
-                    current.Equals(property))
+                bool changed = !_userProperties.TryGetValue(property.Name, out AnalyticsUserProperty current) ||
+                               !current.Equals(property);
+                bool recovered = fromSource && ClearHealthErrorLocked(HealthArea.UserPropertySource);
+
+                if (changed)
                 {
-                    return false;
+                    _userProperties[property.Name] = property;
+                    _dirtyUserPropertyNames.Add(property.Name);
                 }
 
-                _userProperties[property.Name] = property;
-                _dirtyUserPropertyNames.Add(property.Name);
-                snapshot = RefreshSnapshotLocked();
-                requestSync = _providerInitialized && _collectionEnabled;
+                snapshot = changed || recovered ? RefreshSnapshotLocked() : null;
+                requestSync = changed && _providerInitialized && _collectionEnabled;
             }
 
             NotifyChanged(snapshot);
@@ -146,11 +146,17 @@ namespace UnityArchitect.Systems.Analytics
 
         private void ValidateUserProperty(AnalyticsUserProperty property)
         {
+            string name = AnalyticsOptions.RequireName(property.Name, nameof(property), "user property name");
+            if (name.Length > _options.MaximumStringLength)
+            {
+                throw new ArgumentException(
+                    $"Analytics User Property name '{name}' exceeds the configured length of {_options.MaximumStringLength}.",
+                    nameof(property));
+            }
+
             if (property.HasValue)
             {
-                property.Value.Validate(
-                    property.Name,
-                    _options.MaximumStringLength);
+                property.Value.Validate(name, _options.MaximumStringLength);
             }
 
             _provider.ValidateUserProperty(property);
@@ -161,7 +167,7 @@ namespace UnityArchitect.Systems.Analytics
         {
             try
             {
-                ApplyUserProperty(property);
+                ApplyUserProperty(property, fromSource: true);
             }
             catch (Exception exception)
             {
@@ -174,6 +180,13 @@ namespace UnityArchitect.Systems.Analytics
             try
             {
                 Track(request);
+                AnalyticsServiceSnapshot snapshot;
+                lock (_sync)
+                {
+                    snapshot = !_disposed && ClearHealthErrorLocked(HealthArea.EventRequest) ? RefreshSnapshotLocked() : null;
+                }
+
+                NotifyChanged(snapshot);
             }
             catch (Exception exception)
             {
@@ -187,9 +200,8 @@ namespace UnityArchitect.Systems.Analytics
                     }
 
                     AddDroppedLocked(1);
-                    snapshot = CreateSnapshotLocked(
-                        _current.State,
-                        exception.Message);
+                    RecordHealthErrorLocked(HealthArea.EventRequest, exception);
+                    snapshot = RefreshSnapshotLocked();
                 }
 
                 NotifyChanged(snapshot);
@@ -207,11 +219,8 @@ namespace UnityArchitect.Systems.Analytics
                     return;
                 }
 
-                snapshot = CreateSnapshotLocked(
-                    _providerInitialized
-                        ? AnalyticsServiceState.Degraded
-                        : _current.State,
-                    exception.Message);
+                RecordHealthErrorLocked(HealthArea.UserPropertySource, exception);
+                snapshot = RefreshSnapshotLocked();
             }
 
             NotifyChanged(snapshot);
@@ -227,117 +236,125 @@ namespace UnityArchitect.Systems.Analytics
 
         private void RequestBackgroundUserPropertySync()
         {
-            Task operation;
+            TaskCompletionSource<bool> completion;
+            CancellationToken lifetimeToken;
+            CancellationToken collectionToken;
 
             lock (_sync)
             {
-                if (_disposed ||
-                    !_providerInitialized ||
-                    !_collectionEnabled ||
-                    _dirtyUserPropertyNames.Count == 0)
+                if (_disposed || !_providerInitialized || !_collectionEnabled ||
+                    _collectionLifetime == null || _dirtyUserPropertyNames.Count == 0)
                 {
                     return;
                 }
 
-                operation = _userPropertySyncTask;
-                if (operation == null)
+                collectionToken = _collectionLifetime.Token;
+                if (_userPropertySyncTask != null && _userPropertyCollectionToken == collectionToken)
                 {
-                    operation = SynchronizeUserPropertiesOwnedAsync();
-                    _userPropertySyncTask = operation;
+                    return;
                 }
+
+                lifetimeToken = _lifetime.Token;
+                completion = CreateCompletionSource();
+                _userPropertySyncTask = completion.Task;
+                _userPropertyCollectionToken = collectionToken;
             }
 
-            ObserveBackgroundOperation(operation);
+            ObserveBackgroundOperation(completion.Task);
+            _ = SynchronizeUserPropertiesOwnedAsync(completion, lifetimeToken, collectionToken);
         }
 
-        private async Task SynchronizeUserPropertiesOwnedAsync()
+        private async Task SynchronizeUserPropertiesOwnedAsync(TaskCompletionSource<bool> completion, CancellationToken lifetimeToken,
+            CancellationToken collectionToken)
         {
-            await Task.Yield();
-            AnalyticsServiceSnapshot snapshot = null;
+            Exception failure = null;
             bool completedNormally = false;
 
             try
             {
-                await _providerGate.WaitAsync(_lifetime.Token)
-                    .ConfigureAwait(false);
+                await Task.Yield();
+                lock (_sync)
+                {
+                    ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                }
+
+                await _providerGate.WaitAsync(collectionToken).ConfigureAwait(false);
 
                 try
                 {
-                    await ApplyDirtyUserPropertiesUnderGateAsync(
-                            _lifetime.Token)
-                        .ConfigureAwait(false);
+                    lock (_sync)
+                    {
+                        ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                    }
+
+                    await ApplyDirtyUserPropertiesUnderGateAsync(collectionToken).ConfigureAwait(false);
+
+                    lock (_sync)
+                    {
+                        ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                    }
+                    completedNormally = true;
                 }
                 finally
                 {
                     _providerGate.Release();
                 }
-
-                lock (_sync)
-                {
-                    if (!_disposed)
-                    {
-                        snapshot = CreateSnapshotLocked(
-                            AnalyticsServiceState.Ready,
-                            string.Empty);
-                    }
-                }
-
-                NotifyChanged(snapshot);
-                completedNormally = true;
             }
-            catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
+            catch (OperationCanceledException) when (IsCollectionEpochRevoked(lifetimeToken, collectionToken))
             {
-                throw;
+                // Revoked work cannot acknowledge or update a later collection epoch.
             }
             catch (Exception exception)
             {
-                lock (_sync)
-                {
-                    if (!_disposed)
-                    {
-                        snapshot = CreateSnapshotLocked(
-                            AnalyticsServiceState.Degraded,
-                            exception.Message);
-                    }
-                }
-
-                NotifyChanged(snapshot);
-                throw;
+                failure = exception;
             }
-            finally
-            {
-                bool repeat;
 
-                lock (_sync)
+            bool repeat = false;
+            lock (_sync)
+            {
+                bool revoked = !IsCollectionEpochCurrentLocked(collectionToken);
+                if (ReferenceEquals(_userPropertySyncTask, completion.Task))
                 {
                     _userPropertySyncTask = null;
-                    repeat = completedNormally &&
-                             !_disposed &&
-                             _providerInitialized &&
-                             _collectionEnabled &&
-                             _dirtyUserPropertyNames.Count > 0;
+                    _userPropertyCollectionToken = default;
+                    repeat = !_disposed && _providerInitialized && _collectionEnabled &&
+                             _dirtyUserPropertyNames.Count > 0 && (revoked || (completedNormally && failure == null));
                 }
 
-                if (repeat)
+                if (_disposed || lifetimeToken.IsCancellationRequested)
                 {
-                    RequestBackgroundUserPropertySync();
+                    completion.TrySetCanceled(lifetimeToken);
                 }
+                else if (failure != null)
+                {
+                    completion.TrySetException(failure);
+                }
+                else
+                {
+                    completion.TrySetResult(true);
+                }
+            }
+
+            if (repeat)
+            {
+                RequestBackgroundUserPropertySync();
             }
         }
 
-        private async Task ApplyDirtyUserPropertiesUnderGateAsync(
-            CancellationToken cancellationToken,
-            bool allowWhileEnabling = false)
+        private async Task<bool> ApplyDirtyUserPropertiesUnderGateAsync(CancellationToken collectionToken, bool allowWhileEnabling = false)
         {
             AnalyticsUserProperty[] batch;
 
             lock (_sync)
             {
-                if ((!_collectionEnabled && !allowWhileEnabling) ||
-                    _dirtyUserPropertyNames.Count == 0)
+                if (!IsCollectionEpochCurrentLocked(collectionToken, allowWhileEnabling))
                 {
-                    return;
+                    throw new OperationCanceledException(collectionToken);
+                }
+
+                if (_dirtyUserPropertyNames.Count == 0)
+                {
+                    return false;
                 }
 
                 var names = new List<string>(_dirtyUserPropertyNames);
@@ -350,15 +367,36 @@ namespace UnityArchitect.Systems.Analytics
                 }
             }
 
-            await _provider.ApplyUserPropertiesAsync(
-                    batch,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            try
+            {
+                collectionToken.ThrowIfCancellationRequested();
+                await _provider.ApplyUserPropertiesAsync(batch, collectionToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                AnalyticsServiceSnapshot failedSnapshot = null;
+                lock (_sync)
+                {
+                    if (IsCollectionEpochCurrentLocked(collectionToken, allowWhileEnabling))
+                    {
+                        RecordHealthErrorLocked(HealthArea.UserProperties, exception);
+                        failedSnapshot = RefreshSnapshotLocked();
+                    }
+                }
+
+                NotifyChanged(failedSnapshot);
+                throw;
+            }
 
             AnalyticsServiceSnapshot snapshot;
 
             lock (_sync)
             {
+                if (!IsCollectionEpochCurrentLocked(collectionToken, allowWhileEnabling))
+                {
+                    throw new OperationCanceledException(collectionToken);
+                }
+
                 for (int index = 0; index < batch.Length; index++)
                 {
                     AnalyticsUserProperty sent = batch[index];
@@ -371,10 +409,16 @@ namespace UnityArchitect.Systems.Analytics
                     }
                 }
 
+                if (_dirtyUserPropertyNames.Count == 0)
+                {
+                    ClearHealthErrorLocked(HealthArea.UserProperties);
+                }
+
                 snapshot = RefreshSnapshotLocked();
             }
 
             NotifyChanged(snapshot);
+            return true;
         }
     }
 }

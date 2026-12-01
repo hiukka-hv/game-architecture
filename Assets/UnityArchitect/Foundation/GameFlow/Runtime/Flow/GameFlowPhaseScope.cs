@@ -6,6 +6,11 @@ using UnityEngine;
 namespace UnityArchitect.GameFlow
 {
     /// <summary>Wraps execution of a phase's steps in a project-defined scope.</summary>
+    /// <remarks>
+    /// Invoke the operation once unless setup fails or is cancelled before admission.
+    /// Await settlement and propagate failure or cancellation; never detach or retry it.
+    /// Keep scope dependencies available through retained attempt cleanup.
+    /// </remarks>
     public abstract class GameFlowPhaseScope :
         ScriptableObject
     {

@@ -321,15 +321,338 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
-        private IApplication BuildApplication(
-            params GameFlowStep[] steps)
+        [Test]
+        public async Task Retry_WhenOldContextReportsDuringNotificationAndNextAttempt_IgnoresStaleReports()
+        {
+            ContextStep step = CreateAsset<ContextStep>();
+            step.name = "Retry";
+            SetField<GameFlowStep, GameFlowFailureMode>(step, "failureMode", GameFlowFailureMode.RetryThenAbort);
+            SetField<GameFlowStep, int>(step, "maxRetryCount", 1);
+            GameFlowContext first = null;
+            GameFlowContext second = null;
+            IGameFlowProgress progress = null;
+            GameFlowProgressEntry notificationBefore = null;
+            GameFlowProgressEntry notificationAfter = null;
+            int notificationChanges = 0;
+            CallbackFailureHandler handler = new CallbackFailureHandler
+            {
+                OnFailure = () =>
+                {
+                    notificationBefore = progress.GetSnapshot().Entries[0];
+                    Action listener = () => notificationChanges++;
+                    progress.Changed += listener;
+                    try
+                    {
+                        first.ReportProgress(0.95f, "stale notification");
+                        notificationAfter = progress.GetSnapshot().Entries[0];
+                    }
+                    finally
+                    {
+                        progress.Changed -= listener;
+                    }
+                }
+            };
+
+            step.Execute = (context, token) =>
+            {
+                if (first == null)
+                {
+                    first = context;
+                    first.ReportProgress(0.25f, "first");
+                    throw new InvalidOperationException("retry requested");
+                }
+
+                second = context;
+                Assert.That(progress.GetSnapshot().Entries[0].Progress, Is.Zero);
+                AssertReportIgnored(first, progress, 0);
+                second.ReportProgress(0.4f, "current");
+                Assert.That(progress.GetSnapshot().Entries[0].Progress, Is.EqualTo(0.4f));
+                Assert.That(progress.GetSnapshot().Entries[0].Message, Is.EqualTo("current"));
+                return UniTask.CompletedTask;
+            };
+
+            ExpectFailureWarning(step.name, "retry");
+            using (IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, handler, step))
+            {
+                progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                await flow.RunAsync().AsTask();
+
+                Assert.That(step.ExecutionCount, Is.EqualTo(2));
+                Assert.That(handler.CallCount, Is.EqualTo(1));
+                Assert.That(notificationBefore, Is.Not.Null);
+                Assert.That(notificationAfter, Is.Not.Null);
+                Assert.That(notificationAfter.Progress, Is.EqualTo(notificationBefore.Progress));
+                Assert.That(notificationAfter.Message, Is.EqualTo(notificationBefore.Message));
+                Assert.That(notificationAfter.State, Is.EqualTo(notificationBefore.State));
+                Assert.That(notificationChanges, Is.Zero);
+                Assert.That(second, Is.Not.SameAs(first));
+                Assert.That(flow.IsCompleted, Is.True);
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Completed));
+                AssertReportIgnored(first, progress, 0);
+                AssertReportIgnored(second, progress, 0);
+                Assert.Throws<ArgumentOutOfRangeException>(() => first.ReportProgress(float.NaN));
+            }
+        }
+
+        [Test]
+        public async Task Retry_WhenOldContextReportsDuringDelay_DoesNotMutateProgress()
+        {
+            ContextStep step = CreateAsset<ContextStep>();
+            step.name = "RetryDelay";
+            SetField<GameFlowStep, GameFlowFailureMode>(step, "failureMode", GameFlowFailureMode.RetryThenAbort);
+            SetField<GameFlowStep, int>(step, "maxRetryCount", 1);
+            SetField<GameFlowStep, float>(step, "retryDelaySeconds", 5f);
+            GameFlowContext retained = null;
+            step.Execute = (context, token) =>
+            {
+                retained = context;
+                context.ReportProgress(0.2f, "first");
+                throw new InvalidOperationException("retry delay requested");
+            };
+            CallbackFailureHandler handler = new CallbackFailureHandler();
+            ExpectFailureWarning(step.name, "retry");
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(GameFlowExecutionMode.Sequential, handler, step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                try
+                {
+                    Assert.That(handler.CallCount, Is.EqualTo(1));
+                    Assert.That(run.IsCompleted, Is.False);
+                    Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                    Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Running));
+                    AssertReportIgnored(retained, progress, 0);
+                }
+                finally
+                {
+                    cancellation.Cancel();
+                    try
+                    {
+                        await run;
+                    }
+                    catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+                    {
+                    }
+                }
+
+                Assert.That(run.IsCanceled, Is.True);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Cancelled));
+                AssertReportIgnored(retained, progress, 0);
+            }
+        }
+
+        [Test]
+        public async Task Cancellation_WhenRetainedContextReportsAfterSettlement_IgnoresReport()
+        {
+            ContextStep step = CreateAsset<ContextStep>();
+            step.name = "Cancelled";
+            TaskCompletionSource<bool> release = CreateCompletionSource();
+            GameFlowContext retained = null;
+            step.Execute = (context, token) =>
+            {
+                retained = context;
+                context.ReportProgress(0.3f, "running");
+                return release.Task.AsUniTask();
+            };
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                Task run = flow.RunAsync(cancellation.Token).AsTask();
+                cancellation.Cancel();
+                release.TrySetResult(true);
+                OperationCanceledException actual = null;
+                try
+                {
+                    await run;
+                }
+                catch (OperationCanceledException exception)
+                {
+                    actual = exception;
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.CancellationToken, Is.EqualTo(cancellation.Token));
+                Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Cancelled));
+                AssertReportIgnored(retained, progress, 0);
+            }
+        }
+
+        [Test]
+        public async Task Timeout_WhenRetainedCleanupReportsAfterGrace_IgnoresProgressButKeepsServices()
+        {
+            ContextStep step = CreateAsset<ContextStep>();
+            step.name = "RetainedCleanup";
+            SetField<GameFlowStep, float>(step, "timeoutSeconds", 0.05f);
+            TaskCompletionSource<bool> release = CreateCompletionSource();
+            TaskCompletionSource<bool> failed = CreateCompletionSource();
+            GameFlowContext retained = null;
+            step.Execute = (context, token) =>
+            {
+                retained = context;
+                context.ReportProgress(0.2f, "running");
+                return release.Task.AsUniTask();
+            };
+            LogAssert.Expect(LogType.Warning, new Regex("'RetainedCleanup' ignored cancellation .* was abandoned"));
+            ExpectFailureWarning(step.name, "abort");
+            LogAssert.Expect(LogType.Warning, "Abandoned game flow step 'RetainedCleanup' finished after its timeout.");
+
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                void OnChanged()
+                {
+                    if (progress.GetSnapshot().Entries[0].State == GameFlowProgressState.Failed)
+                    {
+                        failed.TrySetResult(true);
+                    }
+                }
+
+                progress.Changed += OnChanged;
+                Task run = flow.RunAsync().AsTask();
+                GameFlowStepException actual = null;
+                try
+                {
+                    await failed.Task;
+                    Assert.That(run.IsCompleted, Is.False);
+                    Assert.That(retained.GetRequiredService<IGameFlowProgress>(), Is.SameAs(progress));
+                    AssertReportIgnored(retained, progress, 0);
+                }
+                finally
+                {
+                    progress.Changed -= OnChanged;
+                    release.TrySetResult(true);
+                    try
+                    {
+                        await run;
+                    }
+                    catch (GameFlowStepException exception)
+                    {
+                        actual = exception;
+                    }
+                }
+
+                Assert.That(actual, Is.Not.Null);
+                Assert.That(actual.InnerException, Is.TypeOf<GameFlowStepTimeoutException>());
+                Assert.That(((GameFlowStepTimeoutException)actual.InnerException).AttemptAbandoned, Is.True);
+                AssertReportIgnored(retained, progress, 0);
+            }
+        }
+
+        [Test]
+        public async Task Parallel_WhenOneReporterCloses_OtherAttemptStillReports()
+        {
+            ContextStep first = CreateAsset<ContextStep>();
+            first.name = "First";
+            ContextStep second = CreateAsset<ContextStep>();
+            second.name = "Second";
+            TaskCompletionSource<bool> firstRelease = CreateCompletionSource();
+            TaskCompletionSource<bool> secondRelease = CreateCompletionSource();
+            TaskCompletionSource<bool> firstCompleted = CreateCompletionSource();
+            GameFlowContext firstContext = null;
+            GameFlowContext secondContext = null;
+            first.Execute = (context, token) =>
+            {
+                firstContext = context;
+                return firstRelease.Task.AsUniTask();
+            };
+            second.Execute = (context, token) =>
+            {
+                secondContext = context;
+                return secondRelease.Task.AsUniTask();
+            };
+
+            using (IApplication application = BuildApplication(GameFlowExecutionMode.Parallel, null, first, second))
+            {
+                IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
+                IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
+                void OnChanged()
+                {
+                    if (progress.GetSnapshot().Entries[0].State == GameFlowProgressState.Completed)
+                    {
+                        firstCompleted.TrySetResult(true);
+                    }
+                }
+
+                progress.Changed += OnChanged;
+                Task run = flow.RunAsync().AsTask();
+                try
+                {
+                    firstRelease.TrySetResult(true);
+                    await firstCompleted.Task;
+                    Assert.That(run.IsCompleted, Is.False);
+                    AssertReportIgnored(firstContext, progress, 0);
+                    secondContext.ReportProgress(0.6f, "second active");
+                    GameFlowProgressSnapshot snapshot = progress.GetSnapshot();
+                    Assert.That(snapshot.Entries[0].State, Is.EqualTo(GameFlowProgressState.Completed));
+                    Assert.That(snapshot.Entries[1].Progress, Is.EqualTo(0.6f));
+                    Assert.That(snapshot.Entries[1].Message, Is.EqualTo("second active"));
+                    Assert.That(snapshot.Entries[1].State, Is.EqualTo(GameFlowProgressState.Running));
+                }
+                finally
+                {
+                    progress.Changed -= OnChanged;
+                    firstRelease.TrySetResult(true);
+                    secondRelease.TrySetResult(true);
+                    await run;
+                }
+
+                Assert.That(flow.IsCompleted, Is.True);
+                AssertReportIgnored(secondContext, progress, 1);
+            }
+        }
+
+        private static void AssertReportIgnored(GameFlowContext context, IGameFlowProgress progress, int index)
+        {
+            Assert.That(context, Is.Not.Null);
+            GameFlowProgressEntry before = progress.GetSnapshot().Entries[index];
+            int changedCount = 0;
+            Action listener = () => changedCount++;
+            progress.Changed += listener;
+            try
+            {
+                context.ReportProgress(0.95f, "stale report");
+            }
+            finally
+            {
+                progress.Changed -= listener;
+            }
+
+            GameFlowProgressEntry after = progress.GetSnapshot().Entries[index];
+            Assert.That(after.Progress, Is.EqualTo(before.Progress));
+            Assert.That(after.Message, Is.EqualTo(before.Message));
+            Assert.That(after.State, Is.EqualTo(before.State));
+            Assert.That(changedCount, Is.Zero);
+        }
+
+        private static TaskCompletionSource<bool> CreateCompletionSource()
+        {
+            return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        private static void ExpectFailureWarning(string stepName, string action)
+        {
+            LogAssert.Expect(LogType.Warning, new Regex($"Game flow phase 'Startup', step '{stepName}'.*action: {action}", RegexOptions.Singleline));
+        }
+
+        private IApplication BuildApplication(params GameFlowStep[] steps)
+        {
+            return BuildApplication(GameFlowExecutionMode.Sequential, null, steps);
+        }
+
+        private IApplication BuildApplication(GameFlowExecutionMode mode, IGameFlowFailureHandler handler, params GameFlowStep[] steps)
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
-            SetField(
-                phase,
-                "executionMode",
-                GameFlowExecutionMode.Sequential);
+            SetField(phase, "executionMode", mode);
             SetField(phase, "steps", steps);
 
             GameFlowPipelineConfig pipeline =
@@ -338,6 +661,11 @@ namespace UnityArchitect.GameFlow.Tests
 
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton(pipeline);
+            if (handler != null)
+            {
+                builder.Services.AddSingletonToCollection<IGameFlowFailureHandler>(handler);
+            }
+
             builder.Modules.Add(new GameFlowModule());
             return builder.Build();
         }
@@ -380,6 +708,31 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.Not.Null,
                 $"Expected runtime method '{methodName}'.");
             return method.Invoke(target, arguments);
+        }
+
+        private sealed class ContextStep : GameFlowStep
+        {
+            public Func<GameFlowContext, CancellationToken, UniTask> Execute { get; set; }
+            public int ExecutionCount { get; private set; }
+
+            public override UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+            {
+                ExecutionCount++;
+                return Execute(context, cancellationToken);
+            }
+        }
+
+        private sealed class CallbackFailureHandler : IGameFlowFailureHandler
+        {
+            public Action OnFailure { get; set; }
+            public int CallCount { get; private set; }
+
+            public UniTask HandleAsync(GameFlowFailure failure, CancellationToken cancellationToken = default)
+            {
+                CallCount++;
+                OnFailure?.Invoke();
+                return UniTask.CompletedTask;
+            }
         }
 
         private sealed class SnapshotProgressStep : GameFlowStep

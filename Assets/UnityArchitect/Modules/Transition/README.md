@@ -48,8 +48,8 @@ bypass the application's declared module lifecycle.
 `UnityTransitionVisual` is the extension point. The built-in Fade visual owns
 CanvasGroup alpha. Animator, Spine, or project-specific drivers can inherit the
 base without changing GameFlow or adding those providers as Transition package
-dependencies. Each driver must honor cancellation by restoring the visual state
-it owned before the canceled operation.
+dependencies. Each driver must honor cancellation, settle admitted work before
+returning, and only restore visual state while its own host remains valid.
 
 For a startup flow that must never expose an unready frame, keep
 `TransitionConfig.StartCovered` enabled. The current Startup Settings tool
@@ -71,10 +71,23 @@ handler covers immediately before presenting its fallback message.
 ## Concurrency and cancellation
 
 Animated transitions are serialized so two callers cannot mutate the overlay
-simultaneously. A canceled visual operation restores the state it owned before
-animation began, while the service restores the previous blocker state.
-Immediate cover/reveal operations run only on the Unity main
-thread and reject execution while another transition owns the gate.
+simultaneously. Caller cancellation, service shutdown, and presentation host
+destruction request cancellation of admitted visual work. The service awaits
+the driver, then checks cancellation and presentation availability before
+committing coverage or unblocking input.
+
+A failed or canceled transition attempts to restore the previous visual and
+blocker state only while presentation ownership remains valid. A recovery
+failure is logged without replacing the primary exception; if visual recovery
+cannot be established, a surviving blocker remains blocked where possible.
+IsCovered reports the last committed coverage, not the actual alpha after
+failed recovery or teardown. Immediate operations use the same recovery policy,
+run only on the Unity main thread, and reject execution while another
+operation owns the gate.
+
+During service teardown, the service skips recovery. A driver may still
+restore its own local visual state as part of settling cancellation while its
+host remains valid; it must not access destroyed presentation objects.
 
 `CoverAsync(cancellationToken)` and `RevealAsync(cancellationToken)` use the
 durations owned by `TransitionConfig`. Duration overloads are a driver-neutral

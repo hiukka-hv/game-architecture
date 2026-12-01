@@ -31,6 +31,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _serverVerificationFactory;
         private readonly TimeSpan _initializationTimeout;
         private readonly TimeSpan _callbackTimeout;
+        private readonly TimeSpan? _purchaseWaitTimeout;
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -42,7 +43,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     ? configuration.ServerVerificationFactory
                     : null,
                 configuration.InitializationTimeout,
-                configuration.CallbackTimeout)
+                configuration.CallbackTimeout,
+                configuration.PurchaseWaitTimeout)
         {
         }
 
@@ -55,7 +57,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 processor,
                 serverVerification,
                 DefaultInitializationTimeout,
-                DefaultCallbackTimeout)
+                DefaultCallbackTimeout,
+                null)
         {
         }
 
@@ -64,7 +67,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
             UnityIAPPurchaseProcessorFactoryAsset processorFactory,
             UnityIAPServerVerificationFactoryAsset serverVerificationFactory,
             TimeSpan initializationTimeout,
-            TimeSpan callbackTimeout)
+            TimeSpan callbackTimeout,
+            TimeSpan? purchaseWaitTimeout)
         {
             _catalog = catalog
                 ?? throw new ArgumentNullException(nameof(catalog));
@@ -73,6 +77,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _serverVerificationFactory = serverVerificationFactory;
             _initializationTimeout = initializationTimeout;
             _callbackTimeout = callbackTimeout;
+            _purchaseWaitTimeout = purchaseWaitTimeout;
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -121,7 +126,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 provider =>
                     provider.GetRequiredService<UnityIAPStore>());
 
-            new IAPModule().ConfigureServices(services);
+            new IAPModule(_purchaseWaitTimeout).ConfigureServices(services);
         }
 
         private static IAPConfiguration RequireConfiguration(

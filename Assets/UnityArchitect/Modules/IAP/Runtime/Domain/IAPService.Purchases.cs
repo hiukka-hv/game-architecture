@@ -7,50 +7,39 @@ namespace UnityArchitect.Systems.IAP
 {
     internal sealed partial class IAPService
     {
-        public async Task<IAPPurchaseResult> PurchaseAsync(
-            string productId,
-            CancellationToken cancellationToken = default)
+        public async Task<IAPPurchaseResult> PurchaseAsync(string productId, CancellationToken cancellationToken = default)
         {
             string normalized = IAPProductId.Require(productId);
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-
             TaskCompletionSource<IAPPurchaseResult> completion;
             IAPPurchaseResult immediate = null;
+            CancellationToken lifetimeToken = default;
 
             lock (_sync)
             {
+                ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (!_canPurchase)
                 {
-                    immediate = new IAPPurchaseResult(
-                        IAPPurchaseStatus.Unavailable,
-                        normalized,
-                        message: "IAP store is not ready.");
+                    immediate = new IAPPurchaseResult(IAPPurchaseStatus.Unavailable, normalized, message: "IAP store is not ready.");
                     completion = null;
                 }
                 else if (!TryGetAvailableProductLocked(normalized))
                 {
-                    immediate = new IAPPurchaseResult(
-                        IAPPurchaseStatus.Unavailable,
-                        normalized,
-                        message: "IAP product is unavailable.");
+                    immediate = new IAPPurchaseResult(IAPPurchaseStatus.Unavailable, normalized, message: "IAP product is unavailable.");
                     completion = null;
                 }
                 else if (_purchaseRequests.ContainsKey(normalized))
                 {
                     immediate = new IAPPurchaseResult(
-                        IAPPurchaseStatus.Failed,
-                        normalized,
-                        message:
-                            "A purchase for this product is already active.");
+                        IAPPurchaseStatus.Failed, normalized, message: "A purchase for this product is already active.");
                     completion = null;
                 }
                 else
                 {
-                    completion =
-                        new TaskCompletionSource<IAPPurchaseResult>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
+                    completion = new TaskCompletionSource<IAPPurchaseResult>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _purchaseRequests.Add(normalized, completion);
+                    lifetimeToken = BeginOperationLocked();
                 }
             }
 
@@ -60,89 +49,129 @@ namespace UnityArchitect.Systems.IAP
                 return immediate;
             }
 
-            _ = BeginPurchaseAsync(normalized, completion);
+            NotifyPurchaseStateChanged();
+            _ = BeginPurchaseAsync(normalized, completion, lifetimeToken);
 
-            return await WaitForCallerAsync(
-                    completion.Task,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            return await WaitForPurchaseResultAsync(normalized, completion.Task, cancellationToken).ConfigureAwait(false);
         }
 
-        public async Task<IAPRestoreResult> RestoreAsync(
-            CancellationToken cancellationToken = default)
+        private async Task<IAPPurchaseResult> WaitForPurchaseResultAsync(
+            string productId, Task<IAPPurchaseResult> completion, CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            lock (_sync)
+            if (!_purchaseWaitTimeout.HasValue || completion.IsCompleted)
             {
-                if (_state != IAPServiceState.Ready &&
-                    _state != IAPServiceState.Degraded)
-                {
-                    return new IAPRestoreResult(
-                        false,
-                        "IAP store is not initialized.");
-                }
+                return await WaitForCallerAsync(completion, cancellationToken).ConfigureAwait(false);
             }
 
-            return await _store.RestoreAsync(cancellationToken)
-                .ConfigureAwait(false);
+            using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            waiting.CancelAfter(_purchaseWaitTimeout.Value);
+
+            try
+            {
+                return await WaitForCallerAsync(completion, waiting.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && waiting.IsCancellationRequested)
+            {
+                if (completion.IsCompleted)
+                {
+                    return await completion.ConfigureAwait(false);
+                }
+
+                return new IAPPurchaseResult(
+                    IAPPurchaseStatus.Deferred, productId, message: "Purchase result is still awaiting store or processing completion.");
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
         }
 
-        public async Task RetryPendingAsync(
-            CancellationToken cancellationToken = default)
+        public async Task<IAPRestoreResult> RestoreAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            IAPStoreOrder[] pending;
-
+            CancellationToken lifetimeToken;
             lock (_sync)
             {
-                pending = new IAPStoreOrder[_pendingOrders.Count];
-                _pendingOrders.Values.CopyTo(pending, 0);
+                ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (_state != IAPServiceState.Ready && _state != IAPServiceState.Degraded)
+                {
+                    return new IAPRestoreResult(false, "IAP store is not initialized.");
+                }
+
+                lifetimeToken = BeginOperationLocked();
+            }
+
+            try
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(lifetimeToken, cancellationToken);
+                CancellationToken operationToken = linked.Token;
+                operationToken.ThrowIfCancellationRequested();
+                IAPRestoreResult result = await _store.RestoreAsync(operationToken).ConfigureAwait(false);
+                operationToken.ThrowIfCancellationRequested();
+                lifetimeToken.ThrowIfCancellationRequested();
+                return result;
+            }
+            finally
+            {
+                EndOperation();
+            }
+        }
+
+        public async Task RetryPendingAsync(CancellationToken cancellationToken = default)
+        {
+            string[] pending;
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+                cancellationToken.ThrowIfCancellationRequested();
+                pending = new string[_pendingOrders.Count];
+                _pendingOrders.Keys.CopyTo(pending, 0);
             }
 
             for (int index = 0; index < pending.Length; index++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                await StartOrderProcessing(
-                        pending[index],
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                Task processing = StartOrderProcessing(pending[index], cancellationToken);
+                await WaitForCallerAsync(processing, cancellationToken).ConfigureAwait(false);
             }
         }
 
         private async Task BeginPurchaseAsync(
-            string productId,
-            TaskCompletionSource<IAPPurchaseResult> completion)
+            string productId, TaskCompletionSource<IAPPurchaseResult> completion, CancellationToken lifetimeToken)
         {
             try
             {
-                await _store.PurchaseAsync(
-                        productId,
-                        _lifetime.Token)
-                    .ConfigureAwait(false);
+                lock (_sync)
+                {
+                    if (_disposed ||
+                        !_purchaseRequests.TryGetValue(productId, out TaskCompletionSource<IAPPurchaseResult> active) ||
+                        !ReferenceEquals(active, completion))
+                    {
+                        return;
+                    }
+                }
+
+                lifetimeToken.ThrowIfCancellationRequested();
+                await _store.PurchaseAsync(productId, lifetimeToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 CompletePurchaseRequest(
                     productId,
                     completion,
-                    new IAPPurchaseResult(
-                        IAPPurchaseStatus.Cancelled,
-                        productId,
-                        message: "Purchase operation was cancelled."));
+                    new IAPPurchaseResult(IAPPurchaseStatus.Cancelled, productId, message: "Purchase operation was cancelled."),
+                    requireUnboundOrder: true);
             }
             catch (Exception exception)
             {
                 CompletePurchaseRequest(
-                    productId,
-                    completion,
-                    new IAPPurchaseResult(
-                        IAPPurchaseStatus.Failed,
-                        productId,
-                        message: exception.Message));
+                    productId, completion,
+                    new IAPPurchaseResult(IAPPurchaseStatus.Failed, productId, message: exception.Message),
+                    requireUnboundOrder: true);
+            }
+            finally
+            {
+                EndOperation();
             }
         }
 
@@ -154,6 +183,9 @@ namespace UnityArchitect.Systems.IAP
             }
 
             IAPServiceSnapshot snapshot;
+            TaskCompletionSource<bool> owner;
+            CancellationToken lifetimeToken;
+            IAPStoreOrder pending;
 
             lock (_sync)
             {
@@ -162,12 +194,33 @@ namespace UnityArchitect.Systems.IAP
                     return;
                 }
 
+                CaptureOrderRequestLocked(order);
                 _pendingOrders[order.Token] = order;
+                ReserveOrderProcessingLocked(order.Token, out pending, out owner, out lifetimeToken);
                 snapshot = CreateSnapshotLocked();
             }
 
             NotifyChanged(snapshot);
-            _ = StartOrderProcessing(order, _lifetime.Token);
+            if (owner != null)
+            {
+                _ = ProcessOrderAsync(pending, lifetimeToken, owner);
+            }
+        }
+
+        private void CaptureOrderRequestLocked(IAPStoreOrder storeOrder)
+        {
+            IAPPurchaseOrder order = storeOrder.Order;
+            if (!_knownOrderTokens.Add(storeOrder.Token) || order.IsRestored || order.ProductIds.Count != 1)
+            {
+                return;
+            }
+
+            string productId = order.ProductIds[0];
+            if (_purchaseRequests.TryGetValue(productId, out TaskCompletionSource<IAPPurchaseResult> owner) &&
+                !_orderRequestOwners.ContainsValue(owner))
+            {
+                _orderRequestOwners.Add(storeOrder.Token, owner);
+            }
         }
 
         private void HandlePurchaseFailed(IAPStorePurchaseFailure failure)
@@ -177,8 +230,8 @@ namespace UnityArchitect.Systems.IAP
                 return;
             }
 
-            TaskCompletionSource<IAPPurchaseResult> completion;
-
+            var result = new IAPPurchaseResult(failure.Status, failure.ProductId, message: failure.Message);
+            bool completed;
             lock (_sync)
             {
                 if (_disposed)
@@ -186,200 +239,236 @@ namespace UnityArchitect.Systems.IAP
                     return;
                 }
 
-                _purchaseRequests.TryGetValue(
-                    failure.ProductId,
-                    out completion);
+                TaskCompletionSource<IAPPurchaseResult> completion = FindFailureOwnerLocked(failure);
+                completed = completion != null && TryCompletePurchaseRequestLocked(failure.ProductId, completion, result);
             }
 
-            IAPPurchaseResult result = new IAPPurchaseResult(
-                failure.Status,
-                failure.ProductId,
-                message: failure.Message);
-
-            if (completion != null)
+            NotifyPurchaseCompleted(result);
+            if (completed)
             {
-                CompletePurchaseRequest(
-                    failure.ProductId,
-                    completion,
-                    result);
-            }
-            else
-            {
-                NotifyPurchaseCompleted(result);
+                NotifyPurchaseStateChanged();
             }
         }
 
-        private Task StartOrderProcessing(
-            IAPStoreOrder order,
-            CancellationToken cancellationToken)
+        private TaskCompletionSource<IAPPurchaseResult> FindFailureOwnerLocked(IAPStorePurchaseFailure failure)
         {
+            bool hasToken = !string.IsNullOrEmpty(failure.OrderToken);
+            bool knownToken = hasToken && !_knownOrderTokens.Add(failure.OrderToken);
+
+            if (failure.IsHistorical || !failure.IsSingleProductOrder)
+            {
+                return null;
+            }
+
+            if (knownToken)
+            {
+                _orderRequestOwners.TryGetValue(failure.OrderToken, out TaskCompletionSource<IAPPurchaseResult> captured);
+                return captured;
+            }
+
+            if (!_purchaseRequests.TryGetValue(failure.ProductId, out TaskCompletionSource<IAPPurchaseResult> active))
+            {
+                return null;
+            }
+
+            // Product-only callbacks retain legacy behavior when the store provides no transaction identity.
+            return hasToken && _orderRequestOwners.ContainsValue(active) ? null : active;
+        }
+
+        private Task StartOrderProcessing(string token, CancellationToken cancellationToken)
+        {
+            Task processing;
+            IAPStoreOrder order;
             TaskCompletionSource<bool> owner;
+            CancellationToken lifetimeToken;
 
             lock (_sync)
             {
-                if (_processingOrders.TryGetValue(
-                        order.Token,
-                        out Task active))
-                {
-                    return active;
-                }
-
-                owner = new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-                _processingOrders.Add(order.Token, owner.Task);
+                cancellationToken.ThrowIfCancellationRequested();
+                processing = ReserveOrderProcessingLocked(token, out order, out owner, out lifetimeToken);
             }
 
-            _ = ProcessOrderAsync(order, cancellationToken, owner);
+            if (owner != null)
+            {
+                _ = ProcessOrderAsync(order, lifetimeToken, owner);
+            }
+
+            return processing;
+        }
+
+        private Task ReserveOrderProcessingLocked(
+            string token, out IAPStoreOrder order, out TaskCompletionSource<bool> owner, out CancellationToken lifetimeToken)
+        {
+            order = null;
+            owner = null;
+            lifetimeToken = default;
+
+            if (_disposed)
+            {
+                return Task.CompletedTask;
+            }
+
+            if (_processingOrders.TryGetValue(token, out Task active))
+            {
+                return active;
+            }
+
+            if (!_pendingOrders.TryGetValue(token, out order))
+            {
+                return Task.CompletedTask;
+            }
+
+            owner = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _processingOrders.Add(token, owner.Task);
+            lifetimeToken = BeginOperationLocked();
             return owner.Task;
         }
 
-        private async Task ProcessOrderAsync(
-            IAPStoreOrder storeOrder,
-            CancellationToken cancellationToken,
-            TaskCompletionSource<bool> owner)
+        private async Task ProcessOrderAsync(IAPStoreOrder storeOrder, CancellationToken lifetimeToken, TaskCompletionSource<bool> owner)
         {
-            IAPPurchaseStatus status = IAPPurchaseStatus.Deferred;
-            string message = string.Empty;
-            bool fulfilled = false;
-
             try
             {
-                IAPPurchaseProcessingResult result =
-                    await _processor.ProcessAsync(
-                            storeOrder.Order,
-                            cancellationToken)
-                        .ConfigureAwait(false);
+                IAPPurchaseStatus status = IAPPurchaseStatus.Deferred;
+                string message = string.Empty;
+                bool fulfilled = false;
 
-                if (result == null)
+                try
                 {
-                    throw new InvalidOperationException(
-                        "IAP purchase processor returned no result.");
+                    lock (_sync)
+                    {
+                        ThrowIfDisposedLocked();
+                    }
+
+                    lifetimeToken.ThrowIfCancellationRequested();
+                    IAPPurchaseProcessingResult result = await _processor.ProcessAsync(storeOrder.Order, lifetimeToken).ConfigureAwait(false);
+
+                    if (result == null)
+                    {
+                        throw new InvalidOperationException("IAP purchase processor returned no result.");
+                    }
+
+                    message = result.Message;
+                    switch (result.Decision)
+                    {
+                        case IAPPurchaseProcessingDecision.Fulfilled:
+                            if (storeOrder.Order.RequiresConfirmation)
+                            {
+                                lock (_sync)
+                                {
+                                    ThrowIfDisposedLocked();
+                                }
+
+                                lifetimeToken.ThrowIfCancellationRequested();
+                                await _store.ConfirmAsync(storeOrder.Token, lifetimeToken).ConfigureAwait(false);
+                            }
+
+                            status = IAPPurchaseStatus.Succeeded;
+                            fulfilled = true;
+                            break;
+                        case IAPPurchaseProcessingDecision.Rejected:
+                            status = IAPPurchaseStatus.Failed;
+                            break;
+                        default:
+                            status = IAPPurchaseStatus.Deferred;
+                            break;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    status = IAPPurchaseStatus.Deferred;
+                    message = "Purchase processing was cancelled and remains pending.";
+                }
+                catch (Exception exception)
+                {
+                    status = IAPPurchaseStatus.Deferred;
+                    message = exception.Message;
                 }
 
-                message = result.Message;
-
-                switch (result.Decision)
+                bool disposed;
+                lock (_sync)
                 {
-                    case IAPPurchaseProcessingDecision.Fulfilled:
-                        if (storeOrder.Order.RequiresConfirmation)
-                        {
-                            await _store.ConfirmAsync(
-                                    storeOrder.Token,
-                                    cancellationToken)
-                                .ConfigureAwait(false);
-                        }
+                    disposed = _disposed;
 
-                        status = IAPPurchaseStatus.Succeeded;
-                        fulfilled = true;
-                        break;
-
-                    case IAPPurchaseProcessingDecision.Rejected:
-                        status = IAPPurchaseStatus.Failed;
-                        break;
-
-                    default:
-                        status = IAPPurchaseStatus.Deferred;
-                        break;
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                status = IAPPurchaseStatus.Deferred;
-                message = "Purchase processing was cancelled and remains pending.";
-            }
-            catch (Exception exception)
-            {
-                status = IAPPurchaseStatus.Deferred;
-                message = exception.Message;
-            }
-
-            IAPServiceSnapshot snapshot;
-            bool disposed;
-
-            lock (_sync)
-            {
-                _processingOrders.Remove(storeOrder.Token);
-                disposed = _disposed;
-
-                if (fulfilled && !disposed)
-                {
-                    _pendingOrders.Remove(storeOrder.Token);
+                    if (fulfilled && !disposed)
+                    {
+                        _pendingOrders.Remove(storeOrder.Token);
+                    }
                 }
 
-                snapshot = CreateSnapshotLocked();
+                if (!disposed)
+                {
+                    CompleteOrderRequests(storeOrder, status, message);
+                    NotifyPurchaseStateChanged();
+                }
             }
-
-            if (!disposed)
+            finally
             {
-                CompleteOrderRequests(storeOrder.Order, status, message);
-                NotifyChanged(snapshot);
+                EndOperation();
+                lock (_sync)
+                {
+                    _processingOrders.Remove(storeOrder.Token);
+                    owner.TrySetResult(true);
+                }
             }
-
-            owner.TrySetResult(true);
         }
 
-        private void CompleteOrderRequests(
-            IAPPurchaseOrder order,
-            IAPPurchaseStatus status,
-            string message)
+        private void CompleteOrderRequests(IAPStoreOrder storeOrder, IAPPurchaseStatus status, string message)
         {
+            IAPPurchaseOrder order = storeOrder.Order;
+
             for (int index = 0; index < order.ProductIds.Count; index++)
             {
                 string productId = order.ProductIds[index];
-                TaskCompletionSource<IAPPurchaseResult> completion;
-
+                var result = new IAPPurchaseResult(status, productId, order.OrderId, order.TransactionId, message, order.IsRestored);
                 lock (_sync)
                 {
-                    _purchaseRequests.TryGetValue(
-                        productId,
-                        out completion);
+                    if (_orderRequestOwners.TryGetValue(storeOrder.Token, out TaskCompletionSource<IAPPurchaseResult> completion))
+                    {
+                        if (!order.IsRestored && order.ProductIds.Count == 1)
+                        {
+                            TryCompletePurchaseRequestLocked(productId, completion, result);
+                        }
+
+                        _orderRequestOwners.Remove(storeOrder.Token);
+                    }
                 }
 
-                IAPPurchaseResult result = new IAPPurchaseResult(
-                    status,
-                    productId,
-                    order.OrderId,
-                    order.TransactionId,
-                    message,
-                    order.IsRestored);
-
-                if (completion != null)
-                {
-                    CompletePurchaseRequest(
-                        productId,
-                        completion,
-                        result);
-                }
-                else
-                {
-                    NotifyPurchaseCompleted(result);
-                }
+                NotifyPurchaseCompleted(result);
             }
         }
 
-        private void CompletePurchaseRequest(
-            string productId,
-            TaskCompletionSource<IAPPurchaseResult> completion,
-            IAPPurchaseResult result)
+        private bool CompletePurchaseRequest(
+            string productId, TaskCompletionSource<IAPPurchaseResult> completion, IAPPurchaseResult result, bool requireUnboundOrder = false)
         {
-            bool ownsRequest = false;
-
             lock (_sync)
             {
-                if (_purchaseRequests.TryGetValue(
-                        productId,
-                        out TaskCompletionSource<IAPPurchaseResult> active) &&
-                    ReferenceEquals(active, completion))
+                if (requireUnboundOrder && _orderRequestOwners.ContainsValue(completion))
                 {
-                    _purchaseRequests.Remove(productId);
-                    ownsRequest = true;
+                    return false;
+                }
+
+                if (!TryCompletePurchaseRequestLocked(productId, completion, result))
+                {
+                    return false;
                 }
             }
 
-            if (ownsRequest && completion.TrySetResult(result))
+            NotifyPurchaseCompleted(result);
+            NotifyPurchaseStateChanged();
+            return true;
+        }
+
+        private bool TryCompletePurchaseRequestLocked(
+            string productId, TaskCompletionSource<IAPPurchaseResult> completion, IAPPurchaseResult result)
+        {
+            if (!_purchaseRequests.TryGetValue(productId, out TaskCompletionSource<IAPPurchaseResult> active) ||
+                !ReferenceEquals(active, completion))
             {
-                NotifyPurchaseCompleted(result);
+                return false;
             }
+
+            _purchaseRequests.Remove(productId);
+            return completion.TrySetResult(result);
         }
 
         private bool TryGetAvailableProductLocked(string productId)

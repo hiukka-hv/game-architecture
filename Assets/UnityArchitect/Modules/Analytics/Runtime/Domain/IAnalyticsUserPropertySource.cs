@@ -51,7 +51,7 @@ namespace UnityArchitect.Systems.Analytics
         {
             unchecked
             {
-                int hash = StringComparer.Ordinal.GetHashCode(Name);
+                int hash = Name == null ? 0 : StringComparer.Ordinal.GetHashCode(Name);
                 hash = hash * 397 ^ HasValue.GetHashCode();
                 return HasValue ? hash * 397 ^ Value.GetHashCode() : hash;
             }

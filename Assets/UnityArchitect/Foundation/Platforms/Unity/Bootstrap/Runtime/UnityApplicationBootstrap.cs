@@ -37,6 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         private CancellationTokenSource _startupCancellationSource;
         private Task _startupTask;
         private Task _shutdownTask;
+        private bool _shutdownPreparationPending;
 
         public IApplication Application { get; private set; }
 
@@ -74,7 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 startupToken.ThrowIfCancellationRequested();
 
                 CompleteStartupAsync(completion, startupOwner, startupToken).Forget(Debug.LogException);
-                ObserveStartupAsync(completion.Task).Forget(Debug.LogException);
+                ObserveStartupAsync(completion.Task, startupToken).Forget(Debug.LogException);
             }
             catch (OperationCanceledException exception) when (startupToken.IsCancellationRequested && exception.CancellationToken == startupToken)
             {
@@ -154,7 +155,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     return UniTask.CompletedTask;
                 }
 
-                if (_shutdownTask == null || (_shutdownTask.IsCompleted && Application is IShutdownCleanupState cleanup && cleanup.HasPendingCleanup))
+                if (_shutdownTask == null || (_shutdownTask.IsCompleted && Application != null &&
+                    (_shutdownPreparationPending || (Application is IShutdownCleanupState cleanup && cleanup.HasPendingCleanup))))
                 {
                     shutdownCompletion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _shutdownTask = shutdownCompletion.Task;
@@ -256,13 +258,25 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             if (application != null)
             {
+                lock (_lifetimeLock)
+                {
+                    _shutdownPreparationPending = true;
+                }
+
                 try
                 {
+                    await PrepareShutdownAsync(application);
                     await EnsureNeutralShutdownSceneAsync(application);
                 }
                 catch (Exception exception)
                 {
                     AddException(ref exceptions, exception);
+                    throw new AggregateException("Unity application shutdown preparation failed; ownership is retained for retry.", exceptions);
+                }
+
+                lock (_lifetimeLock)
+                {
+                    _shutdownPreparationPending = false;
                 }
 
                 try
@@ -300,6 +314,17 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
+        private static async Task PrepareShutdownAsync(IApplication application)
+        {
+            await UniTask.SwitchToMainThread();
+            IReadOnlyList<IUnityApplicationShutdownPreparation> participants = application.Services.GetServices<IUnityApplicationShutdownPreparation>();
+            for (int index = participants.Count - 1; index >= 0; index--)
+            {
+                await UniTask.SwitchToMainThread();
+                await participants[index].PrepareForShutdownAsync();
+            }
+        }
+
         private static async UniTask EnsureNeutralShutdownSceneAsync(IApplication application)
         {
             if (application == null)
@@ -307,14 +332,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 throw new ArgumentNullException(nameof(application));
             }
 
+            await UniTask.SwitchToMainThread();
             IInitialSceneReleaseService initialSceneReleaseService = application.Services.GetRequiredService<IInitialSceneReleaseService>();
 
             if (!initialSceneReleaseService.IsReleased)
             {
                 return;
             }
-
-            await UniTask.SwitchToMainThread();
 
             UnityScene shutdownScene = SceneManager.GetSceneByName(ShutdownSceneName);
 
@@ -334,14 +358,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private async UniTask ObserveStartupAsync(Task startupTask)
+        private async UniTask ObserveStartupAsync(Task startupTask, CancellationToken startupToken)
         {
             try
             {
                 await startupTask;
             }
             catch (OperationCanceledException)
-                when (_startupCancellationSource == null || _startupCancellationSource.IsCancellationRequested)
+                when (startupToken.IsCancellationRequested)
             {
             }
             catch (Exception startupException)
@@ -362,7 +386,29 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private static async UniTask AwaitSharedTaskAsync(Task task, CancellationToken cancellationToken)
         {
-            await task.AsUniTask().AttachExternalCancellation(cancellationToken);
+            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
+            {
+                await task;
+                return;
+            }
+
+            TaskCompletionSource<bool> cancellation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancellation.TrySetResult(true)))
+            {
+                Task completed = await Task.WhenAny(task, cancellation.Task);
+                if (!ReferenceEquals(completed, task))
+                {
+                    // The observer stops waiting; owned execution and its fault observation remain active.
+                    _ = task.ContinueWith(
+                        observed => { _ = observed.Exception; },
+                        CancellationToken.None,
+                        TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                        TaskScheduler.Default);
+                    throw new OperationCanceledException(cancellationToken);
+                }
+            }
+
+            await task;
         }
 
         private void BuildApplication()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -16,8 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private readonly Func<AudioChannel, float, float> _effectiveVolume;
         private readonly UnityAudioSourcePool _sourcePool;
         private readonly List<SfxPlayback> _playbacks;
-        private readonly Dictionary<string, IResourceHandle<AudioClip>> _resident =
-            new Dictionary<string, IResourceHandle<AudioClip>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ResidentSfxClip> _resident = new Dictionary<string, ResidentSfxClip>(StringComparer.Ordinal);
         private bool _disposed;
 
         public UnitySfxPlayer(
@@ -38,10 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _playbacks = new List<SfxPlayback>();
         }
 
-        public async Task PlayAsync(
-            string key,
-            SfxPlayOptions options,
-            CancellationToken cancellationToken)
+        public async Task PlayAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             ValidateKey(key);
@@ -51,130 +48,149 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 throw new ArgumentNullException(nameof(options));
             }
 
-            // A resident clip is borrowed: playback releases nothing, so the clip
-            // and its bundle stay loaded between plays.
-            IResourceHandle<AudioClip> handle =
-                await TryBorrowResidentAsync(key, cancellationToken)
-                ?? await _resources.LoadAsync<AudioClip>(
-                    key,
-                    cancellationToken);
+            // Each borrow retains the resource until playback cleanup returns its lease.
+            IResourceHandle<AudioClip> handle = await TryBorrowResidentAsync(key, cancellationToken)
+                ?? await _resources.LoadAsync<AudioClip>(key, cancellationToken);
 
             AudioSource source = null;
             SfxPlayback playback = null;
+            Exception operationFailure = null;
 
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-
                 await _dispatcher.InvokeAsync(
                     () =>
                     {
                         ThrowIfDisposed();
-
                         AudioClip clip = handle.Value;
                         if (clip == null)
                         {
-                            throw new InvalidOperationException(
-                                $"Audio resource '{key}' returned a null " +
-                                "clip.");
+                            throw new InvalidOperationException($"Audio resource '{key}' returned a null clip.");
                         }
 
                         source = _sourcePool.Rent();
-                        playback =
-                            new SfxPlayback(
-                                source,
-                                handle,
-                                options.Volume);
+                        playback = new SfxPlayback(source, handle, options.Volume);
+                        handle = null;
 
                         source.clip = clip;
                         source.loop = false;
                         ApplyVolume(playback);
-
                         _playbacks.Add(playback);
                         source.Play();
                     },
                     cancellationToken);
 
-                handle = null;
-
-                using (cancellationToken.Register(
-                           CancelPlayback,
-                           playback))
+                using (cancellationToken.Register(CancelPlayback, playback))
                 {
                     await playback.Completion;
                 }
             }
+            catch (Exception exception)
+            {
+                operationFailure = exception;
+                throw;
+            }
             finally
             {
-                IResourceHandle<AudioClip> fallbackHandle =
-                    handle;
-
-                await _dispatcher.InvokeAsync(
-                    () =>
+                try
+                {
+                    if (playback == null || !playback.IsCleanupCompleted)
                     {
-                        if (playback != null)
-                        {
-                            CleanupPlayback(playback);
-                        }
-                        else
-                        {
-                            fallbackHandle?.Release();
-
-                            if (source != null)
+                        await _dispatcher.InvokeAsync(
+                            () =>
                             {
-                                _sourcePool.Return(source);
-                            }
-                        }
-                    },
-                    CancellationToken.None);
+                                if (playback != null)
+                                {
+                                    CleanupPlayback(playback);
+                                }
+                                else
+                                {
+                                    ReleasePlaybackResources(_sourcePool, source, handle);
+                                }
+                            },
+                            CancellationToken.None);
+                    }
+
+                    playback?.ThrowIfCleanupFailed();
+                }
+                catch (Exception cleanupFailure)
+                {
+                    if (operationFailure == null)
+                    {
+                        throw;
+                    }
+
+                    if (!ReferenceEquals(operationFailure, cleanupFailure))
+                    {
+                        throw new AggregateException("SFX operation and cleanup both failed.", operationFailure, cleanupFailure);
+                    }
+                }
             }
         }
 
-        public async Task PreloadAsync(
-            string key,
-            CancellationToken cancellationToken)
+        public async Task PreloadAsync(string key, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             ValidateKey(key);
 
             bool alreadyResident = await _dispatcher.InvokeAsync(
-                () => _resident.ContainsKey(key),
+                () =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposed();
+                    return _resident.ContainsKey(key);
+                },
                 cancellationToken);
             if (alreadyResident)
             {
                 return;
             }
 
-            IResourceHandle<AudioClip> handle =
-                await _resources.LoadAsync<AudioClip>(key, cancellationToken);
+            IResourceHandle<AudioClip> handle = await _resources.LoadAsync<AudioClip>(key, cancellationToken);
             bool kept = false;
-
+            Exception operationFailure = null;
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 await _dispatcher.InvokeAsync(
                     () =>
                     {
-                        if (_disposed || _resident.ContainsKey(key))
+                        cancellationToken.ThrowIfCancellationRequested();
+                        ThrowIfDisposed();
+                        if (_resident.ContainsKey(key))
                         {
                             return;
                         }
 
                         if (handle.Value == null)
                         {
-                            throw new InvalidOperationException(
-                                $"Audio resource '{key}' returned a null clip.");
+                            throw new InvalidOperationException($"Audio resource '{key}' returned a null clip.");
                         }
 
-                        _resident.Add(key, handle);
+                        // The bank owns the handle once the entry has been committed.
+                        _resident.Add(key, new ResidentSfxClip(handle));
                         kept = true;
                     },
                     cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                operationFailure = exception;
+                throw;
             }
             finally
             {
                 if (!kept)
                 {
-                    handle.Release();
+                    try
+                    {
+                        await _dispatcher.InvokeAsync(handle.Release, CancellationToken.None);
+                    }
+                    catch (Exception cleanupFailure) when (operationFailure != null)
+                    {
+                        throw new AggregateException("SFX preload and cleanup both failed.", operationFailure, cleanupFailure);
+                    }
                 }
             }
         }
@@ -185,10 +201,10 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _dispatcher.Post(
                 () =>
                 {
-                    if (_resident.TryGetValue(key, out IResourceHandle<AudioClip> handle))
+                    if (_resident.TryGetValue(key, out ResidentSfxClip resident))
                     {
                         _resident.Remove(key);
-                        handle.Release();
+                        resident.ReleaseBankOwnership();
                     }
                 });
         }
@@ -198,9 +214,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
             CancellationToken cancellationToken)
         {
             return _dispatcher.InvokeAsync<IResourceHandle<AudioClip>>(
-                () => _resident.TryGetValue(key, out IResourceHandle<AudioClip> handle)
-                    ? new BorrowedClipHandle(handle)
-                    : null,
+                () =>
+                {
+                    ThrowIfDisposed();
+                    return _resident.TryGetValue(key, out ResidentSfxClip resident) ? resident.Borrow() : null;
+                },
                 cancellationToken);
         }
 
@@ -211,16 +229,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 return;
             }
 
-            for (int index = _playbacks.Count - 1;
-                 index >= 0;
-                 index--)
+            bool listenerPaused = AudioListener.pause;
+            for (int index = _playbacks.Count - 1; index >= 0; index--)
             {
-                SfxPlayback playback =
-                    _playbacks[index];
+                SfxPlayback playback = _playbacks[index];
 
-                if (!playback.IsCompleted &&
-                    playback.Source != null &&
-                    playback.Source.isPlaying)
+                if (ShouldKeepPlayback(playback, listenerPaused))
                 {
                     continue;
                 }
@@ -237,6 +251,22 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     playback.Fail(exception);
                 }
             }
+        }
+
+        private static bool ShouldKeepPlayback(SfxPlayback playback, bool listenerPaused)
+        {
+            if (playback.IsCompleted)
+            {
+                return false;
+            }
+
+            AudioSource source = playback.Source;
+            if (source == null || !source.isActiveAndEnabled || source.clip == null)
+            {
+                return false;
+            }
+
+            return (listenerPaused && !source.ignoreListenerPause) || source.isPlaying;
         }
 
         public void ApplyVolumes()
@@ -288,11 +318,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             _playbacks.Clear();
 
-            foreach (IResourceHandle<AudioClip> handle in _resident.Values)
+            foreach (ResidentSfxClip resident in _resident.Values)
             {
                 try
                 {
-                    handle.Release();
+                    resident.ReleaseBankOwnership();
                 }
                 catch (Exception exception)
                 {
@@ -331,8 +361,39 @@ namespace UnityArchitect.Platforms.Unity.Audio
             playback.Release(_sourcePool);
         }
 
-        private void ApplyVolume(
-            SfxPlayback playback)
+        private static void ReleasePlaybackResources(UnityAudioSourcePool sourcePool, AudioSource source, IResourceHandle<AudioClip> handle)
+        {
+            Exception sourceFailure = null;
+            try
+            {
+                sourcePool.Return(source);
+            }
+            catch (Exception exception)
+            {
+                sourceFailure = exception;
+            }
+
+            try
+            {
+                handle?.Release();
+            }
+            catch (Exception resourceFailure)
+            {
+                if (sourceFailure != null)
+                {
+                    throw new AggregateException("SFX source and resource cleanup both failed.", sourceFailure, resourceFailure);
+                }
+
+                throw;
+            }
+
+            if (sourceFailure != null)
+            {
+                ExceptionDispatchInfo.Capture(sourceFailure).Throw();
+            }
+        }
+
+        private void ApplyVolume(SfxPlayback playback)
         {
             AudioSource source = playback.Source;
             if (source == null)
@@ -388,7 +449,9 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             private readonly TaskCompletionSource<bool> _completion;
             private IResourceHandle<AudioClip> _handle;
-            private int _released;
+            private int _cleanupStarted;
+            private volatile bool _cleanupCompleted;
+            private ExceptionDispatchInfo _cleanupFailure;
 
             public AudioSource Source { get; private set; }
 
@@ -397,8 +460,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
             public Task Completion =>
                 _completion.Task;
 
-            public bool IsCompleted =>
-                _completion.Task.IsCompleted;
+            public bool IsCompleted => _completion.Task.IsCompleted;
+            public bool IsCleanupCompleted => _cleanupCompleted;
 
             public SfxPlayback(
                 AudioSource source,
@@ -440,82 +503,125 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     throw new ArgumentNullException(nameof(exception)));
             }
 
-            public void Release(
-                UnityAudioSourcePool sourcePool)
+            public void Release(UnityAudioSourcePool sourcePool)
             {
-                if (Interlocked.Exchange(
-                        ref _released,
-                        1) != 0)
+                if (Interlocked.Exchange(ref _cleanupStarted, 1) != 0)
                 {
                     return;
                 }
 
                 AudioSource source = Source;
+                IResourceHandle<AudioClip> handle = _handle;
                 Source = null;
-
-                Exception releaseException = null;
+                _handle = null;
 
                 try
                 {
-                    _handle.Release();
+                    ReleasePlaybackResources(sourcePool, source, handle);
                 }
                 catch (Exception exception)
                 {
-                    releaseException = exception;
+                    _cleanupFailure = ExceptionDispatchInfo.Capture(exception);
+                    throw;
                 }
                 finally
                 {
-                    _handle = null;
+                    _cleanupCompleted = true;
                 }
+            }
 
-                try
+            public void ThrowIfCleanupFailed()
+            {
+                if (_cleanupCompleted)
                 {
-                    sourcePool.Return(source);
-                }
-                catch (Exception returnException)
-                {
-                    if (releaseException != null)
-                    {
-                        throw new AggregateException(
-                            "SFX resource and source cleanup both failed.",
-                            releaseException,
-                            returnException);
-                    }
-
-                    throw;
-                }
-
-                if (releaseException != null)
-                {
-                    throw releaseException;
+                    _cleanupFailure?.Throw();
                 }
             }
         }
 
-        // Lends a resident clip to one playback; releasing it releases nothing.
+        // Bank ownership and playback leases are mutated only on the Unity main thread.
+        private sealed class ResidentSfxClip
+        {
+            private readonly IResourceHandle<AudioClip> _handle;
+            private bool _bankOwned = true;
+            private int _borrowCount;
+            private bool _released;
+
+            public ResidentSfxClip(IResourceHandle<AudioClip> handle)
+            {
+                _handle = handle ?? throw new ArgumentNullException(nameof(handle));
+            }
+
+            public string Key => _handle.Key;
+            public Type ResourceType => _handle.ResourceType;
+            public AudioClip Value => _handle.Value;
+
+            public IResourceHandle<AudioClip> Borrow()
+            {
+                if (!_bankOwned)
+                {
+                    throw new InvalidOperationException("A retired SFX clip cannot be borrowed.");
+                }
+
+                BorrowedClipHandle lease = new BorrowedClipHandle(this);
+                _borrowCount++;
+                return lease;
+            }
+
+            public void ReleaseBankOwnership()
+            {
+                if (!_bankOwned)
+                {
+                    return;
+                }
+
+                _bankOwned = false;
+                ReleaseIfUnowned();
+            }
+
+            public void ReleaseBorrow()
+            {
+                _borrowCount--;
+                ReleaseIfUnowned();
+            }
+
+            private void ReleaseIfUnowned()
+            {
+                if (_bankOwned || _borrowCount != 0 || _released)
+                {
+                    return;
+                }
+
+                _released = true;
+                _handle.Release();
+            }
+        }
+
         private sealed class BorrowedClipHandle : IResourceHandle<AudioClip>
         {
-            private readonly IResourceHandle<AudioClip> _resident;
-            private int _released;
+            private readonly ResidentSfxClip _resident;
+            private bool _released;
 
-            public BorrowedClipHandle(IResourceHandle<AudioClip> resident)
+            public BorrowedClipHandle(ResidentSfxClip resident)
             {
                 _resident = resident;
             }
 
             public string Key => _resident.Key;
-
             public Type ResourceType => _resident.ResourceType;
-
-            public bool IsReleased => Volatile.Read(ref _released) != 0;
-
+            public bool IsReleased => _released;
             public AudioClip Value => IsReleased ? null : _resident.Value;
-
             object IResourceHandle.Value => Value;
 
             public void Release()
             {
-                Interlocked.Exchange(ref _released, 1);
+                if (_released)
+                {
+                    return;
+                }
+
+                _released = true;
+                _resident.ReleaseBorrow();
             }
 
             public void Dispose()

@@ -10,6 +10,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
     {
         private const float DefaultInitializationTimeoutSeconds = 60f;
         private const float DefaultCallbackTimeoutSeconds = 30f;
+        private const float DefaultPurchaseWaitTimeoutSeconds = 120f;
 
         [SerializeField]
         private IAPCatalog catalog;
@@ -41,6 +42,14 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private float callbackTimeoutSeconds =
             DefaultCallbackTimeoutSeconds;
 
+        [Header("Purchase Waiting")]
+        [Tooltip("Return Deferred when waiting exceeds the configured duration without cancelling the native transaction.")]
+        [SerializeField]
+        private bool enablePurchaseWaitTimeout;
+
+        [SerializeField, Min(1f)]
+        private float purchaseWaitTimeoutSeconds = DefaultPurchaseWaitTimeoutSeconds;
+
         public IAPCatalog Catalog => catalog;
 
         public UnityIAPPurchaseProcessorAsset PurchaseProcessor =>
@@ -56,8 +65,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
             ServerVerificationFactory => serverVerification;
         public TimeSpan InitializationTimeout =>
             TimeSpan.FromSeconds(initializationTimeoutSeconds);
-        public TimeSpan CallbackTimeout =>
-            TimeSpan.FromSeconds(callbackTimeoutSeconds);
+        public TimeSpan CallbackTimeout => TimeSpan.FromSeconds(callbackTimeoutSeconds);
+        public bool EnablePurchaseWaitTimeout => enablePurchaseWaitTimeout;
+        public TimeSpan? PurchaseWaitTimeout => enablePurchaseWaitTimeout
+            ? TimeSpan.FromSeconds(purchaseWaitTimeoutSeconds)
+            : (TimeSpan?)null;
 
         public void Validate()
         {
@@ -95,6 +107,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 initializationTimeoutSeconds,
                 "initialization");
             ValidateTimeout(callbackTimeoutSeconds, "callback");
+
+            if (enablePurchaseWaitTimeout)
+            {
+                ValidateTimeout(purchaseWaitTimeoutSeconds, "purchase wait");
+            }
         }
 
         private static void ValidateTimeout(float value, string label)

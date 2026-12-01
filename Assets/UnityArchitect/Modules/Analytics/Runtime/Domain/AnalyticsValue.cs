@@ -109,14 +109,24 @@ namespace UnityArchitect.Systems.Analytics
 
         public bool Equals(AnalyticsValue other)
         {
-            return Type == other.Type &&
-                   string.Equals(
-                       StringValue,
-                       other.StringValue,
-                       StringComparison.Ordinal) &&
-                   BooleanValue == other.BooleanValue &&
-                   IntegerValue == other.IntegerValue &&
-                   NumberValue.Equals(other.NumberValue);
+            if (Type != other.Type)
+            {
+                return false;
+            }
+
+            switch (Type)
+            {
+                case AnalyticsValueType.String:
+                    return string.Equals(StringValue ?? string.Empty, other.StringValue ?? string.Empty, StringComparison.Ordinal);
+                case AnalyticsValueType.Boolean:
+                    return BooleanValue == other.BooleanValue;
+                case AnalyticsValueType.Integer:
+                    return IntegerValue == other.IntegerValue;
+                case AnalyticsValueType.Number:
+                    return NumberValue.Equals(other.NumberValue);
+                default:
+                    return true;
+            }
         }
 
         public override bool Equals(object value)
@@ -126,18 +136,27 @@ namespace UnityArchitect.Systems.Analytics
 
         public override int GetHashCode()
         {
-            unchecked
+            int valueHash;
+            switch (Type)
             {
-                int hash = (int)Type;
-                hash = hash * 397 ^
-                       (StringValue == null
-                           ? 0
-                           : StringComparer.Ordinal.GetHashCode(StringValue));
-                hash = hash * 397 ^ BooleanValue.GetHashCode();
-                hash = hash * 397 ^ IntegerValue.GetHashCode();
-                hash = hash * 397 ^ NumberValue.GetHashCode();
-                return hash;
+                case AnalyticsValueType.String:
+                    valueHash = StringComparer.Ordinal.GetHashCode(StringValue ?? string.Empty);
+                    break;
+                case AnalyticsValueType.Boolean:
+                    valueHash = BooleanValue.GetHashCode();
+                    break;
+                case AnalyticsValueType.Integer:
+                    valueHash = IntegerValue.GetHashCode();
+                    break;
+                case AnalyticsValueType.Number:
+                    valueHash = NumberValue.GetHashCode();
+                    break;
+                default:
+                    valueHash = 0;
+                    break;
             }
+
+            return unchecked((int)Type * 397 ^ valueHash);
         }
 
         public override string ToString()

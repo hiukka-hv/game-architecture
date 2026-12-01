@@ -25,14 +25,70 @@ Advertising and IAP integrations belong in project-level synchronizers. The
 Analytics module must not reference those modules because doing so would make
 the shared telemetry contract depend on optional product features.
 
+## Initialization
+
+Initialization publishes one service-owned completion task before starting
+provider work. Concurrent callers, including reentrant state observers, join
+that operation even if a Ready snapshot has already been published. Caller
+cancellation cancels only that caller's wait; service lifetime cancellation
+controls the owned initialization. Owned faults are observed even if all
+callers stop waiting. A failed operation releases ownership for a later retry.
+Disposed state is terminal. State callbacks must not synchronously wait for
+the operation that invokes them. Startup queue delivery remains a separate
+background flush.
+
+Changed notifications are serialized by one service-owned dispatcher. Callbacks
+run outside the state lock on the dispatching caller's thread, not necessarily
+the Unity main thread. Concurrent and reentrant updates may coalesce into the
+latest pending snapshot; obsolete snapshots are not dispatched after a newer
+snapshot. All observers finish the active dispatch before the next begins.
+Disposed uses the same dispatch path and is the terminal notification. A
+concurrent or reentrant caller can return before its notification is delivered.
+Observer exceptions are isolated. Changed is a state signal, not a complete
+transition history; use Current for the latest state.
+
+## Service state and recovery
+
+The public snapshot is derived from lifecycle and outstanding operation health.
+Initialization, collection changes, delivery, provider property synchronization,
+and User Property source failures own independent error entries. Success clears
+only the corresponding error; property recovery requires all dirty values to
+be acknowledged. Provider outcomes are recorded while holding the provider
+gate. A revoked epoch retires its delivery and property errors, but not
+collection or source errors. A new epoch replays current properties. Source
+health recovers on a valid source update (including an unchanged value); the
+source contract does not identify individual failed bindings. Invalid typed
+event requests remain diagnostics and do not degrade provider health. A valid
+typed request clears that diagnostic. LastError exposes the latest outstanding
+entry, including request diagnostics, and falls back to older unresolved
+entries when the latest is cleared. Disabled collection and ordinary queued
+work are not failures. Initialization retries only unresolved initialization,
+collection, or pending active property work, not unrelated delivery or source
+errors. Disposed is terminal.
+
 ## Collection control
 
 `AnalyticsConfig.CollectionEnabled` is the project default and starts enabled.
 `SetCollectionEnabledAsync` can change the active session state after startup.
 Disabling is fail-closed: it rejects new events, cancels the active send epoch,
-and counts queued events as dropped. Enabling becomes visible only after the
-provider accepts the change. The project config remains authoritative on the
-next startup.
+and counts queued events as dropped. Before initialization is requested, the
+local collection policy permits startup buffering. Once initialization is
+requested, enabling a closed local collection waits for provider confirmation
+and required User Property synchronization. The preparing collection epoch
+owns the property apply token before local collection opens. Revocation
+invalidates either a preparing or active epoch; a subsequent enable creates
+a fresh epoch and marks properties dirty again. A successful transition
+retains the preparing token as the active epoch. Initialization and runtime changes
+reconcile the latest requested state under the provider gate. Concurrent
+collection callers share an owned operation; caller cancellation only cancels
+the wait. Provider state is committed as soon as the provider confirms a
+change, independently of subsequent property synchronization. A failed
+provider change leaves its state unknown and local collection closed; a later
+request retries reconciliation without assuming the previous state was
+preserved. A failed property apply retains dirty values without repeating a
+confirmed provider change. Requests after a failed provider initialization
+retain the desired policy for the next initialization attempt. The project
+config remains authoritative on the next startup.
 
 A provider must not enable vendor automatic collection, session capture, or
 identifier gathering outside the configured service state. Cancellation can
@@ -49,8 +105,23 @@ pipeline.
   memory.
 - Successful initialization flushes startup events. Reaching `BatchSize`
   starts one service-owned flush without an `Update`, timer, or per-frame poll.
+- Each send snapshots at most `BatchSize` events from the head of the queue in
+  FIFO order. A larger backlog drains through successive batches, including a
+  smaller final batch. If a later send fails, previously committed batches
+  stay removed and the unsent queue remains available for retry.
 - Pause, focus loss, low memory, and quit request a best-effort flush through
   Unity Lifecycle. `FlushAsync` remains available for explicit boundaries.
+- Explicit and automatic flush requests share one published completion task
+  per active collection epoch. A flush captures that epoch at publication and
+  uses its token for provider gate acquisition, property apply, batch sends,
+  and provider flush. Revocation ends best-effort delivery without moving old
+  work into a new epoch or acknowledging a revoked event batch. A provider
+  cancellation while the epoch remains active is reported as a failure.
+  Service disposal cancels the owned task. A newer epoch can publish its own
+  flush without an older completion clearing that ownership; the provider
+  gate still serializes provider work. The service observes owned faults
+  independently of caller cancellation. Successful delivery can schedule a
+  threshold follow-up; failures do not automatically retry within an epoch.
 - Events leave the queue only after `SendBatchAsync` succeeds. An ambiguous
   provider/network failure therefore has at-least-once semantics; providers
   should use vendor idempotency support when exact deduplication is required.
@@ -69,9 +140,18 @@ app, device, or session parameters on every event.
 This is separate from provider User Properties. Analytics Config binds a User
 Property name to a Scriptable Variable, reads its initial value, and observes
 real changes. Updates made before provider startup collapse to the latest value
-per key and synchronize before queued events. Rename and Remove retain the old
-key as a migration entry so providers can clear values persisted by previous
-app releases.
+per key and synchronize before queued events. Runtime updates share one
+published background synchronization task per active collection epoch. Both
+background synchronization and flush property applies use that epoch's
+token; an acknowledgment requires the same valid epoch and matching
+property value. Revoked applies cannot clear dirty values even when a
+provider ignores cancellation. A new epoch can publish its own operation
+without a stale completion clearing its ownership. Later changes remain
+dirty and trigger follow-up synchronization. Failures retain dirty values for a
+later request without an automatic retry loop. A no-op synchronization does
+not clear an existing error state. Rename and Remove retain the old key as a
+migration entry so providers can clear values persisted by previous app
+releases.
 
 Gameplay may also raise an immutable `AnalyticsEventRequest` through the one
 optional `AnalyticsEventRequestChannel` assigned in Analytics Config. A typed
@@ -166,6 +246,15 @@ disabled. That path intentionally avoids Firebase SDK startup and external
 state; it proves the local adapter boundary only.
 
 ## Validation boundary
+
+The domain validates normalized, non-empty event, parameter, and User Property
+names. Event and User Property names and string values respect the configured
+maximum string length at service validation. Default parameter and User
+Property structs have no valid name and are rejected before provider work.
+Default AnalyticsValue represents an empty string; equality and hash codes
+use only the active value type and treat null and empty strings equivalently.
+Clear User Property remains distinct from setting an empty string. A provider
+may enforce additional vendor-specific name and value restrictions.
 
 Compilation validates contracts and dependency direction only. Provider SDK
 startup, runtime collection changes, offline retry, background delivery,

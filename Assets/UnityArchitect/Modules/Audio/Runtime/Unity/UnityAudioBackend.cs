@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -30,8 +31,13 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private bool _musicMuted;
         private bool _sfxMuted;
         private volatile bool _disposed;
-        private bool _cleanedUp;
+        private bool _shutdownCancellationCompleted;
+        private bool _cleanupQueued;
+        private bool _cleanupStarted;
+        private readonly object _suspensionLock = new object();
         private int _suspensionCount;
+        private bool _ownsSuspensionPause;
+        private bool _previousListenerPause;
 
         public bool IsSuspended => Volatile.Read(ref _suspensionCount) > 0;
 
@@ -40,7 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            return _sfxPlayer.PreloadAsync(key, cancellationToken);
+            return PreloadSfxWithShutdownAsync(key, cancellationToken);
         }
 
         public void ReleasePreloadedSfx(string key)
@@ -64,34 +70,68 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     "Audio suspension must be acquired on the Unity main thread.");
             }
 
-            if (Interlocked.Increment(ref _suspensionCount) == 1)
+            lock (_suspensionLock)
             {
-                AudioListener.pause = true;
-            }
+                ThrowIfDisposed();
 
-            return new SuspensionHandle(this);
+                if (!_ownsSuspensionPause)
+                {
+                    _previousListenerPause = AudioListener.pause;
+                    AudioListener.pause = true;
+                    _ownsSuspensionPause = true;
+                }
+
+                Volatile.Write(ref _suspensionCount, _suspensionCount + 1);
+                return new SuspensionHandle(this);
+            }
         }
 
         private void ReleaseSuspension()
         {
-            if (Interlocked.Decrement(ref _suspensionCount) != 0)
+            lock (_suspensionLock)
             {
-                return;
-            }
-
-            if (_dispatcher.IsMainThread)
-            {
-                AudioListener.pause = false;
-                return;
-            }
-
-            _dispatcher.Post(() =>
-            {
-                if (Volatile.Read(ref _suspensionCount) == 0)
+                if (_disposed || _suspensionCount == 0)
                 {
-                    AudioListener.pause = false;
+                    return;
                 }
-            });
+
+                Volatile.Write(ref _suspensionCount, _suspensionCount - 1);
+                if (_suspensionCount != 0)
+                {
+                    return;
+                }
+
+                if (_dispatcher.IsMainThread)
+                {
+                    RestoreListenerPause();
+                    return;
+                }
+            }
+
+            _dispatcher.Post(ResumeIfUnsuspended);
+        }
+
+        private void ResumeIfUnsuspended()
+        {
+            lock (_suspensionLock)
+            {
+                if (!_disposed && _suspensionCount == 0)
+                {
+                    RestoreListenerPause();
+                }
+            }
+        }
+
+        // Ownership remains until the main-thread restore, even with no active handles.
+        private void RestoreListenerPause()
+        {
+            if (!_ownsSuspensionPause)
+            {
+                return;
+            }
+
+            AudioListener.pause = _previousListenerPause;
+            _ownsSuspensionPause = false;
         }
 
         private sealed class SuspensionHandle : IDisposable
@@ -109,12 +149,16 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        public UnityAudioBackend(
-            UnityAudioHost host,
-            IResourceService resources,
-            IMainThreadDispatcher dispatcher,
-            IUnityLifecycle lifecycle)
+        public UnityAudioBackend(UnityAudioHost host, IResourceService resources, IMainThreadDispatcher dispatcher, IUnityLifecycle lifecycle)
         {
+            _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+            _lifecycle = lifecycle ?? throw new ArgumentNullException(nameof(lifecycle));
+
+            if (!_dispatcher.IsMainThread)
+            {
+                throw new InvalidOperationException("Audio backend initialization requires the Unity main thread.");
+            }
+
             if (host == null)
             {
                 throw new ArgumentNullException(nameof(host));
@@ -125,38 +169,51 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 throw new ArgumentNullException(nameof(resources));
             }
 
-            _dispatcher = dispatcher
-                ?? throw new ArgumentNullException(nameof(dispatcher));
-            _lifecycle = lifecycle
-                ?? throw new ArgumentNullException(nameof(lifecycle));
-
             _shutdownSource = new CancellationTokenSource();
             _shutdownToken = _shutdownSource.Token;
-
-            _musicPlayer =
-                new UnityMusicPlayer(
-                    host.MusicSource,
-                    resources,
-                    dispatcher,
-                    GetEffectiveVolume);
+            bool subscriptionAttempted = false;
 
             try
             {
-                _sfxPlayer =
-                    new UnitySfxPlayer(
-                        host,
-                        resources,
-                        dispatcher,
-                        GetEffectiveVolume);
+                AudioSource musicSource = host.MusicSource;
+                if (musicSource == null)
+                {
+                    throw new InvalidOperationException("The audio host has no valid music source.");
+                }
+
+                _musicPlayer = new UnityMusicPlayer(musicSource, resources, dispatcher, GetEffectiveVolume);
+                _sfxPlayer = new UnitySfxPlayer(host, resources, dispatcher, GetEffectiveVolume);
+                subscriptionAttempted = true;
+                _lifecycle.Updated += OnUpdated;
             }
-            catch
+            catch (Exception initializationFailure)
             {
-                _musicPlayer.Dispose();
-                _shutdownSource.Dispose();
+                _disposed = true;
+                List<Exception> exceptions = null;
+                if (subscriptionAttempted)
+                {
+                    TryCleanup(() => _lifecycle.Updated -= OnUpdated, ref exceptions);
+                }
+
+                if (_sfxPlayer != null)
+                {
+                    TryCleanup(_sfxPlayer.Dispose, ref exceptions);
+                }
+
+                if (_musicPlayer != null)
+                {
+                    TryCleanup(_musicPlayer.Dispose, ref exceptions);
+                }
+
+                TryCleanup(_shutdownSource.Dispose, ref exceptions);
+                if (exceptions != null)
+                {
+                    exceptions.Insert(0, initializationFailure);
+                    throw new AggregateException("Unity audio initialization and rollback failed.", exceptions);
+                }
+
                 throw;
             }
-
-            _lifecycle.Updated += OnUpdated;
         }
 
         public Task PlayMusicAsync(
@@ -291,58 +348,44 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private async Task PlayMusicWithShutdownAsync(
-            string key,
-            MusicPlayOptions options,
-            CancellationToken cancellationToken)
+        private async Task PreloadSfxWithShutdownAsync(string key, CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownToken))
+            using (CancellationTokenSource operationSource = CreateOperationSource(cancellationToken))
             {
-                await _musicPlayer.PlayAsync(
-                    key,
-                    options,
-                    operationSource.Token);
+                await _sfxPlayer.PreloadAsync(key, operationSource.Token);
             }
         }
 
-        private async Task StopMusicWithShutdownAsync(
-            float fadeDuration,
-            CancellationToken cancellationToken)
+        private async Task PlayMusicWithShutdownAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownToken))
+            using (CancellationTokenSource operationSource = CreateOperationSource(cancellationToken))
             {
-                await _musicPlayer.StopAsync(
-                    fadeDuration,
-                    operationSource.Token);
+                await _musicPlayer.PlayAsync(key, options, operationSource.Token);
             }
         }
 
-        private async Task PlaySfxWithShutdownAsync(
-            string key,
-            SfxPlayOptions options,
-            CancellationToken cancellationToken)
+        private async Task StopMusicWithShutdownAsync(float fadeDuration, CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownToken))
+            using (CancellationTokenSource operationSource = CreateOperationSource(cancellationToken))
             {
-                await _sfxPlayer.PlayAsync(
-                    key,
-                    options,
-                    operationSource.Token);
+                await _musicPlayer.StopAsync(fadeDuration, operationSource.Token);
+            }
+        }
+
+        private async Task PlaySfxWithShutdownAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken)
+        {
+            using (CancellationTokenSource operationSource = CreateOperationSource(cancellationToken))
+            {
+                await _sfxPlayer.PlayAsync(key, options, operationSource.Token);
+            }
+        }
+
+        private CancellationTokenSource CreateOperationSource(CancellationToken cancellationToken)
+        {
+            lock (_suspensionLock)
+            {
+                ThrowIfDisposed();
+                return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownToken);
             }
         }
 
@@ -353,8 +396,34 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 return;
             }
 
-            _musicPlayer.Tick(Time.unscaledDeltaTime);
-            _sfxPlayer.Tick();
+            Exception musicFailure = null;
+            try
+            {
+                _musicPlayer.Tick(Time.unscaledDeltaTime);
+            }
+            catch (Exception exception)
+            {
+                musicFailure = exception;
+            }
+
+            try
+            {
+                _sfxPlayer.Tick();
+            }
+            catch (Exception sfxFailure)
+            {
+                if (musicFailure != null)
+                {
+                    throw new AggregateException("Unity audio update failed.", musicFailure, sfxFailure);
+                }
+
+                throw;
+            }
+
+            if (musicFailure != null)
+            {
+                ExceptionDispatchInfo.Capture(musicFailure).Throw();
+            }
         }
 
         private void ApplyAllVolumesOnMainThread()
@@ -375,8 +444,34 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 return;
             }
 
-            _musicPlayer.ApplyVolume();
-            _sfxPlayer.ApplyVolumes();
+            Exception musicFailure = null;
+            try
+            {
+                _musicPlayer.ApplyVolume();
+            }
+            catch (Exception exception)
+            {
+                musicFailure = exception;
+            }
+
+            try
+            {
+                _sfxPlayer.ApplyVolumes();
+            }
+            catch (Exception sfxFailure)
+            {
+                if (musicFailure != null)
+                {
+                    throw new AggregateException("Unity audio volume update failed.", musicFailure, sfxFailure);
+                }
+
+                throw;
+            }
+
+            if (musicFailure != null)
+            {
+                ExceptionDispatchInfo.Capture(musicFailure).Throw();
+            }
         }
 
         private float GetEffectiveVolume(
@@ -409,65 +504,126 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public void Dispose()
         {
-            if (_disposed)
+            bool requestShutdown;
+            lock (_suspensionLock)
             {
-                return;
+                requestShutdown = !_disposed;
+                if (requestShutdown)
+                {
+                    _disposed = true;
+                    Volatile.Write(ref _suspensionCount, 0);
+                }
+                else if (!_shutdownCancellationCompleted || _cleanupStarted)
+                {
+                    return;
+                }
             }
 
-            _disposed = true;
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            List<Exception> exceptions = null;
+            if (requestShutdown)
+            {
+                try
+                {
+                    _shutdownSource.Cancel();
+                }
+                catch (Exception exception)
+                {
+                    AddException(ref exceptions, exception);
+                }
+                finally
+                {
+                    lock (_suspensionLock)
+                    {
+                        _shutdownCancellationCompleted = true;
+                    }
+                }
+            }
 
+            TryCleanup(RequestCleanup, ref exceptions);
+            ThrowCleanupFailures(exceptions);
+        }
+
+        private void RequestCleanup()
+        {
             if (_dispatcher.IsMainThread)
             {
                 CleanupAudioResources();
                 return;
             }
 
-            _dispatcher.Post(CleanupAudioResources);
+            lock (_suspensionLock)
+            {
+                if (_cleanupStarted || _cleanupQueued)
+                {
+                    return;
+                }
+
+                _cleanupQueued = true;
+            }
+
+            try
+            {
+                _dispatcher.Post(CleanupAudioResources);
+            }
+            catch
+            {
+                lock (_suspensionLock)
+                {
+                    _cleanupQueued = false;
+                }
+
+                throw;
+            }
         }
 
         private void CleanupAudioResources()
         {
-            if (_cleanedUp)
+            lock (_suspensionLock)
             {
-                return;
+                if (_cleanupStarted)
+                {
+                    return;
+                }
+
+                _cleanupStarted = true;
+                _cleanupQueued = false;
             }
 
-            _cleanedUp = true;
-            _lifecycle.Updated -= OnUpdated;
-
-            // Never leave the whole application silent after audio shuts down.
-            if (Interlocked.Exchange(ref _suspensionCount, 0) > 0)
-            {
-                AudioListener.pause = false;
-            }
-
+            // Each step is attempted independently; a failed release is not retried.
             List<Exception> exceptions = null;
+            TryCleanup(() => _lifecycle.Updated -= OnUpdated, ref exceptions);
+            TryCleanup(_musicPlayer.Dispose, ref exceptions);
+            TryCleanup(_sfxPlayer.Dispose, ref exceptions);
+            TryCleanup(RestoreListenerPauseAfterShutdown, ref exceptions);
+            TryCleanup(_shutdownSource.Dispose, ref exceptions);
+            ThrowCleanupFailures(exceptions);
+        }
 
+        private void RestoreListenerPauseAfterShutdown()
+        {
+            lock (_suspensionLock)
+            {
+                RestoreListenerPause();
+            }
+        }
+
+        private static void TryCleanup(Action cleanup, ref List<Exception> exceptions)
+        {
             try
             {
-                _musicPlayer.Dispose();
+                cleanup();
             }
             catch (Exception exception)
             {
                 AddException(ref exceptions, exception);
             }
+        }
 
-            try
-            {
-                _sfxPlayer.Dispose();
-            }
-            catch (Exception exception)
-            {
-                AddException(ref exceptions, exception);
-            }
-
+        private static void ThrowCleanupFailures(List<Exception> exceptions)
+        {
             if (exceptions != null)
             {
-                throw new AggregateException(
-                    "Unity audio cleanup failed.",
-                    exceptions);
+                throw new AggregateException("Unity audio cleanup failed.", exceptions);
             }
         }
 

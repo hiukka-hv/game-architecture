@@ -45,7 +45,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         PublishFailure(
                             orders.DeferredOrders[index],
                             IAPPurchaseStatus.Deferred,
-                            "Purchase is awaiting store or parental approval.");
+                            "Purchase is awaiting store or parental approval.",
+                            isHistorical: true);
                     }
                 }
             }
@@ -273,21 +274,16 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     requiresConfirmation));
         }
 
-        private void PublishFailure(
-            Order order,
-            IAPPurchaseStatus status,
-            string message)
+        private void PublishFailure(Order order, IAPPurchaseStatus status, string message, bool isHistorical = false)
         {
             IReadOnlyList<string> productIds = GetProductIds(order);
+            string orderToken = order.Info?.TransactionID;
+            bool isSingleProductOrder = productIds.Count == 1;
 
             for (int index = 0; index < productIds.Count; index++)
             {
-                InvokeSafely(
-                    PurchaseFailed,
-                    new IAPStorePurchaseFailure(
-                        productIds[index],
-                        status,
-                        message));
+                InvokeSafely(PurchaseFailed, new IAPStorePurchaseFailure(
+                    productIds[index], status, message, orderToken, isHistorical, isSingleProductOrder));
             }
         }
 

@@ -1,0 +1,618 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Systems.Audio;
+using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Threading;
+
+namespace UnityArchitect.Platforms.Unity.Audio.Tests
+{
+    public sealed class AudioBackendLifecycleTests
+    {
+        private const string MusicKey = "test/lifecycle-music";
+        private const string SfxKey = "test/lifecycle-sfx";
+        private const string PendingKey = "test/lifecycle-pending";
+        private GameObject _hostObject;
+        private AudioClip _clip;
+        private AudioSource _musicSource;
+        private UnityAudioHost _host;
+        private IServiceScope _scope;
+        private IAudioService _audio;
+        private IAudioSfxBank _bank;
+        private IAudioSuspension _suspension;
+        private IDisposable _backend;
+        private TestDispatcher _dispatcher;
+        private TestLifecycle _lifecycle;
+        private TestResources _resources;
+        private bool _originalPause;
+        private Task _pendingPreload;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _scope = null;
+            _backend = null;
+            _pendingPreload = null;
+            _originalPause = AudioListener.pause;
+            AudioListener.pause = false;
+            _hostObject = new GameObject(nameof(AudioBackendLifecycleTests));
+            _host = _hostObject.AddComponent<UnityAudioHost>();
+            using (SerializedObject serialized = new SerializedObject(_host))
+            {
+                serialized.FindProperty("prewarmedSfxSources").intValue = 0;
+                serialized.FindProperty("retainedSfxSources").intValue = 0;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            _clip = AudioClip.Create("LifecycleTestClip", 441, 1, 44100, false);
+            _dispatcher = new TestDispatcher();
+            _lifecycle = new TestLifecycle();
+            _resources = new TestResources(_clip);
+            InitializeBackend();
+        }
+
+        private void InitializeBackend()
+        {
+            ServiceCollection services = new ServiceCollection();
+            services.AddSingleton<IMainThreadDispatcher>(_dispatcher);
+            services.AddSingleton<IUnityLifecycle>(_lifecycle);
+            services.AddSingleton<IResourceService>(_resources);
+            services.AddAudioServices().AddUnityAudio(_host);
+            _musicSource = _host.MusicSource;
+            _scope = services.BuildScope(new EmptyProvider());
+            _bank = (IAudioSfxBank)_scope.GetService(typeof(IAudioSfxBank));
+            _backend = (IDisposable)_bank;
+            _audio = (IAudioService)_scope.GetService(typeof(IAudioService));
+            _suspension = (IAudioSuspension)_scope.GetService(typeof(IAudioSuspension));
+        }
+
+        [TearDown]
+        public async Task TearDown()
+        {
+            try
+            {
+                _dispatcher.RejectPosts = false;
+                _lifecycle.RemoveFailure = null;
+                _lifecycle.AddFailure = null;
+                _resources.CancelPendingLoad();
+                if (_pendingPreload != null)
+                {
+                    await ObserveFailureAsync(_pendingPreload);
+                }
+
+                try
+                {
+                    _backend?.Dispose();
+                }
+                finally
+                {
+                    _dispatcher.Drain();
+                    _scope?.Dispose();
+                }
+            }
+            finally
+            {
+                if (_hostObject != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(_hostObject);
+                }
+
+                if (_clip != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(_clip);
+                }
+
+                AudioListener.pause = _originalPause;
+            }
+        }
+
+        [Test]
+        public async Task Dispose_Repeatedly_ReleasesEachHandleOnce()
+        {
+            await PrepareOwnedResourcesAsync();
+            _backend.Dispose();
+            _backend.Dispose();
+
+            AssertCleanupCompleted();
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Dispose_WithSuspension_StopsAudioBeforeRestoringPause()
+        {
+            await PrepareOwnedResourcesAsync();
+            using (IDisposable suspension = _suspension.AcquireSuspension())
+            {
+                _backend.Dispose();
+                AssertCleanupCompleted();
+                Assert.That(_resources.Handles[0].PausedAtRelease, Is.True);
+                Assert.That(_resources.Handles[1].PausedAtRelease, Is.True);
+                Assert.That(AudioListener.pause, Is.False);
+            }
+        }
+
+        [Test]
+        public async Task Dispose_CancellationCallbackFailure_StillCleansResources()
+        {
+            await PrepareOwnedResourcesAsync();
+            InvalidOperationException expected = new InvalidOperationException("Injected cancellation callback failure.");
+            _resources.CancellationFailure = expected;
+            _pendingPreload = _bank.PreloadSfxAsync(PendingKey);
+            Assert.That(_pendingPreload.IsCompleted, Is.False);
+
+            AggregateException failure = Assert.Throws<AggregateException>(() => _backend.Dispose());
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(expected));
+            AssertCleanupCompleted();
+            _resources.CancelPendingLoad();
+            Assert.That(await ObserveFailureAsync(_pendingPreload), Is.InstanceOf<OperationCanceledException>());
+        }
+
+        [Test]
+        public async Task Dispose_MusicReleaseFailure_StillCleansSfx()
+        {
+            await PrepareOwnedResourcesAsync();
+            InvalidOperationException expected = new InvalidOperationException("Injected music release failure.");
+            _resources.Handles[0].ReleaseFailure = expected;
+
+            AggregateException failure = Assert.Throws<AggregateException>(() => _backend.Dispose());
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(expected));
+            AssertCleanupCompleted();
+        }
+
+        [Test]
+        public async Task Dispose_SfxReleaseFailure_StillRestoresListener()
+        {
+            await PrepareOwnedResourcesAsync();
+            InvalidOperationException expected = new InvalidOperationException("Injected SFX release failure.");
+            _resources.Handles[1].ReleaseFailure = expected;
+            using (IDisposable suspension = _suspension.AcquireSuspension())
+            {
+                AggregateException failure = Assert.Throws<AggregateException>(() => _backend.Dispose());
+                Assert.That(failure.Flatten().InnerExceptions, Does.Contain(expected));
+                AssertCleanupCompleted();
+                Assert.That(AudioListener.pause, Is.False);
+            }
+        }
+
+        [Test]
+        public async Task Dispose_UnsubscribeFailure_StillCleansResources()
+        {
+            await PrepareOwnedResourcesAsync();
+            InvalidOperationException expected = new InvalidOperationException("Injected unsubscribe failure.");
+            _lifecycle.RemoveFailure = expected;
+
+            AggregateException failure = Assert.Throws<AggregateException>(() => _backend.Dispose());
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(expected));
+            AssertCleanupCompleted();
+        }
+
+        [Test]
+        public async Task Dispose_FromWorker_QueuesMainThreadCleanup()
+        {
+            await PrepareOwnedResourcesAsync();
+            Assert.That(DisposeFromWorker(), Is.Null);
+            Assert.That(_dispatcher.PendingCount, Is.EqualTo(1));
+            Assert.That(_resources.Handles[0].ReleaseCount, Is.Zero);
+            Assert.That(_resources.Handles[1].ReleaseCount, Is.Zero);
+
+            _dispatcher.Drain();
+            AssertCleanupCompleted();
+            Assert.That(_resources.Handles[0].ReleaseThread, Is.EqualTo(Thread.CurrentThread.ManagedThreadId));
+            Assert.That(_resources.Handles[1].ReleaseThread, Is.EqualTo(Thread.CurrentThread.ManagedThreadId));
+        }
+
+        [Test]
+        public async Task Dispose_RejectedDispatch_CanRetryOnMainThread()
+        {
+            await PrepareOwnedResourcesAsync();
+            _dispatcher.RejectPosts = true;
+            Exception failure = DisposeFromWorker();
+            Assert.That(failure, Is.InstanceOf<AggregateException>());
+            Assert.That(_resources.Handles[0].ReleaseCount, Is.Zero);
+            Assert.That(_dispatcher.PendingCount, Is.Zero);
+
+            _backend.Dispose();
+            AssertCleanupCompleted();
+        }
+
+        [Test]
+        public async Task Dispose_QueuedCleanupAndMainThreadRetry_CleansOnce()
+        {
+            await PrepareOwnedResourcesAsync();
+            Assert.That(DisposeFromWorker(), Is.Null);
+            Assert.That(DisposeFromWorker(), Is.Null);
+            Assert.That(_dispatcher.PendingCount, Is.EqualTo(1));
+
+            _backend.Dispose();
+            _dispatcher.Drain();
+            AssertCleanupCompleted();
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Dispose_RejectsNewOperationsBeforeQueuedCleanup()
+        {
+            Assert.That(DisposeFromWorker(), Is.Null);
+            Assert.Throws<ObjectDisposedException>(() => _bank.PreloadSfxAsync(SfxKey));
+            Assert.That(await ObserveFailureAsync(_audio.PlayMusicAsync(MusicKey)), Is.InstanceOf<ObjectDisposedException>());
+            Assert.That(await ObserveFailureAsync(_audio.PlaySfxAsync(SfxKey)), Is.InstanceOf<ObjectDisposedException>());
+            Assert.That(await ObserveFailureAsync(_audio.StopMusicAsync()), Is.InstanceOf<ObjectDisposedException>());
+            Assert.Throws<ObjectDisposedException>(() => _suspension.AcquireSuspension());
+            Assert.That(_resources.Handles.Count, Is.Zero);
+            _dispatcher.Drain();
+        }
+
+        [Test]
+        public async Task Dispose_MultipleFailures_ReportsAllFailures()
+        {
+            await PrepareOwnedResourcesAsync();
+            InvalidOperationException musicFailure = new InvalidOperationException("Injected music failure.");
+            InvalidOperationException sfxFailure = new InvalidOperationException("Injected SFX failure.");
+            InvalidOperationException unsubscribeFailure = new InvalidOperationException("Injected unsubscribe failure.");
+            _resources.Handles[0].ReleaseFailure = musicFailure;
+            _resources.Handles[1].ReleaseFailure = sfxFailure;
+            _lifecycle.RemoveFailure = unsubscribeFailure;
+
+            AggregateException failure = Assert.Throws<AggregateException>(() => _backend.Dispose());
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(musicFailure));
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(sfxFailure));
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(unsubscribeFailure));
+            AssertCleanupCompleted();
+        }
+
+        [Test]
+        public void Initialize_SubscribesLifecycleOnce()
+        {
+            Assert.That(_lifecycle.AddCount, Is.EqualTo(1));
+            Assert.That(_lifecycle.SubscriberCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Initialize_OffMainThread_RejectsBeforeSubscription()
+        {
+            ResetBackendForInitialization();
+            ServiceCollection services = new ServiceCollection();
+            services.AddSingleton<IMainThreadDispatcher>(_dispatcher);
+            services.AddSingleton<IUnityLifecycle>(_lifecycle);
+            services.AddSingleton<IResourceService>(_resources);
+            services.AddAudioServices().AddUnityAudio(_host);
+            _scope = services.BuildScope(new EmptyProvider());
+            Exception failure = null;
+            Thread worker = new Thread(() =>
+            {
+                try
+                {
+                    _scope.GetService(typeof(IAudioSfxBank));
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            });
+            worker.Start();
+            worker.Join();
+
+            Assert.That(failure, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+        }
+
+        [Test]
+        public void Initialize_DestroyedMusicSource_RejectsBeforeSubscription()
+        {
+            ResetBackendForInitialization();
+            UnityEngine.Object.DestroyImmediate(_musicSource);
+
+            Assert.Throws<InvalidOperationException>(() => InitializeBackend());
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+        }
+
+        [Test]
+        public void Initialize_SfxCreationFailure_DetachesMusic()
+        {
+            ResetBackendForInitialization();
+            _musicSource.clip = _clip;
+            using (SerializedObject serialized = new SerializedObject(_host))
+            {
+                serialized.FindProperty("retainedSfxSources").intValue = -1;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => InitializeBackend());
+            Assert.That(_musicSource.clip, Is.Null);
+            Assert.That(_lifecycle.AddCount, Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Initialize_SubscriptionFailure_RollsBack(bool addBeforeFailure)
+        {
+            ResetBackendForInitialization();
+            _musicSource.clip = _clip;
+            InvalidOperationException expected = new InvalidOperationException("Injected subscription failure.");
+            _lifecycle.AddFailure = expected;
+            _lifecycle.AddBeforeFailure = addBeforeFailure;
+
+            Assert.That(Assert.Throws<InvalidOperationException>(() => InitializeBackend()), Is.SameAs(expected));
+            Assert.That(_musicSource.clip, Is.Null);
+            Assert.That(_lifecycle.AddCount, Is.EqualTo(1));
+            Assert.That(_lifecycle.RemoveCount, Is.EqualTo(1));
+            Assert.That(_lifecycle.SubscriberCount, Is.Zero);
+        }
+
+        [Test]
+        public void Initialize_RollbackFailure_PreservesBothExceptions()
+        {
+            ResetBackendForInitialization();
+            _musicSource.clip = _clip;
+            InvalidOperationException initializationFailure = new InvalidOperationException("Injected subscription failure.");
+            InvalidOperationException rollbackFailure = new InvalidOperationException("Injected unsubscribe failure.");
+            _lifecycle.AddFailure = initializationFailure;
+            _lifecycle.AddBeforeFailure = true;
+            _lifecycle.RemoveFailure = rollbackFailure;
+
+            AggregateException failure = Assert.Throws<AggregateException>(() => InitializeBackend());
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(initializationFailure));
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(rollbackFailure));
+            Assert.That(_musicSource.clip, Is.Null);
+            Assert.That(_lifecycle.SubscriberCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task Update_MusicCleanupFailure_StillCompletesSfx()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            Task playback = _audio.PlaySfxAsync(SfxKey);
+            Assert.That(playback.IsCompleted, Is.False);
+            AudioSource source = _hostObject.transform.GetChild(0).GetComponent<AudioSource>();
+            source.Stop();
+            UnityEngine.Object.DestroyImmediate(source.gameObject);
+            UnityEngine.Object.DestroyImmediate(_musicSource);
+            InvalidOperationException expected = new InvalidOperationException("Injected music release failure.");
+            _resources.Handles[0].ReleaseFailure = expected;
+
+            Assert.That(Assert.Throws<InvalidOperationException>(() => _lifecycle.RaiseUpdated()), Is.SameAs(expected));
+            Assert.That(_resources.Handles[0].ReleaseCount, Is.EqualTo(1));
+            Assert.That(_resources.Handles[1].ReleaseCount, Is.EqualTo(1));
+            await playback;
+        }
+
+        private void ResetBackendForInitialization()
+        {
+            _backend.Dispose();
+            _scope.Dispose();
+            _backend = null;
+            _scope = null;
+            _lifecycle = new TestLifecycle();
+        }
+
+        private async Task PrepareOwnedResourcesAsync()
+        {
+            await _audio.PlayMusicAsync(MusicKey);
+            await _bank.PreloadSfxAsync(SfxKey);
+            Assert.That(_resources.Handles.Count, Is.EqualTo(2));
+        }
+
+        private void AssertCleanupCompleted()
+        {
+            Assert.That(_musicSource.clip, Is.Null);
+            Assert.That(_resources.Handles[0].ReleaseCount, Is.EqualTo(1));
+            Assert.That(_resources.Handles[1].ReleaseCount, Is.EqualTo(1));
+        }
+
+        private Exception DisposeFromWorker()
+        {
+            Exception failure = null;
+            Thread worker = new Thread(() =>
+            {
+                try
+                {
+                    _backend.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            });
+            worker.Start();
+            worker.Join();
+            return failure;
+        }
+
+        private static async Task<Exception> ObserveFailureAsync(Task operation)
+        {
+            try
+            {
+                await operation;
+                return null;
+            }
+            catch (Exception exception)
+            {
+                return exception;
+            }
+        }
+
+        private sealed class EmptyProvider : IServiceProvider
+        {
+            public object GetService(Type serviceType) => null;
+        }
+
+        private sealed class TestResources : IResourceService
+        {
+            private readonly AudioClip _clip;
+            private TaskCompletionSource<bool> _pendingLoad;
+            public List<TestHandle> Handles { get; } = new List<TestHandle>();
+            public Exception CancellationFailure { get; set; }
+
+            public TestResources(AudioClip clip)
+            {
+                _clip = clip;
+            }
+
+            public async Task<IResourceHandle<TResource>> LoadAsync<TResource>(string key, CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (key == PendingKey)
+                {
+                    Exception failure = CancellationFailure;
+                    _pendingLoad = new TaskCompletionSource<bool>();
+                    using (cancellationToken.Register(() =>
+                    {
+                        if (failure != null)
+                        {
+                            throw failure;
+                        }
+                    }))
+                    {
+                        await _pendingLoad.Task;
+                    }
+                }
+
+                TestHandle handle = new TestHandle(key, _clip);
+                Handles.Add(handle);
+                return (IResourceHandle<TResource>)(object)handle;
+            }
+
+            public void CancelPendingLoad() => _pendingLoad?.TrySetCanceled();
+        }
+
+        private sealed class TestHandle : IResourceHandle<AudioClip>
+        {
+            public string Key { get; }
+            public Type ResourceType => typeof(AudioClip);
+            public AudioClip Value { get; }
+            object IResourceHandle.Value => Value;
+            public bool IsReleased => ReleaseCount != 0;
+            public int ReleaseCount { get; private set; }
+            public int ReleaseThread { get; private set; }
+            public bool PausedAtRelease { get; private set; }
+            public Exception ReleaseFailure { get; set; }
+
+            public TestHandle(string key, AudioClip clip)
+            {
+                Key = key;
+                Value = clip;
+            }
+
+            public void Release()
+            {
+                ReleaseCount++;
+                ReleaseThread = Thread.CurrentThread.ManagedThreadId;
+                PausedAtRelease = AudioListener.pause;
+                if (ReleaseFailure != null)
+                {
+                    throw ReleaseFailure;
+                }
+            }
+
+            public void Dispose() => Release();
+        }
+
+        private sealed class TestDispatcher : IMainThreadDispatcher
+        {
+            private readonly int _mainThreadId = Thread.CurrentThread.ManagedThreadId;
+            private readonly ConcurrentQueue<Action> _pending = new ConcurrentQueue<Action>();
+            public bool IsMainThread => Thread.CurrentThread.ManagedThreadId == _mainThreadId;
+            public int PendingCount => _pending.Count;
+            public bool RejectPosts { get; set; }
+
+            public bool TryPost(Action action)
+            {
+                if (RejectPosts)
+                {
+                    return false;
+                }
+
+                _pending.Enqueue(action);
+                return true;
+            }
+
+            public void Post(Action action)
+            {
+                if (!TryPost(action))
+                {
+                    throw new InvalidOperationException("Injected dispatch rejection.");
+                }
+            }
+
+            public Task InvokeAsync(Action action, CancellationToken cancellationToken = default)
+            {
+                Assert.That(IsMainThread, Is.True);
+                cancellationToken.ThrowIfCancellationRequested();
+                action();
+                return Task.CompletedTask;
+            }
+
+            public Task<TResult> InvokeAsync<TResult>(Func<TResult> function, CancellationToken cancellationToken = default)
+            {
+                Assert.That(IsMainThread, Is.True);
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.FromResult(function());
+            }
+
+            public void Drain()
+            {
+                Assert.That(IsMainThread, Is.True);
+                while (_pending.TryDequeue(out Action action))
+                {
+                    action();
+                }
+            }
+        }
+
+        private sealed class TestLifecycle : IUnityLifecycle
+        {
+            private Action _updated;
+            public bool HasFocus => true;
+            public bool IsPaused => false;
+            public bool IsQuitting => false;
+            public int AddCount { get; private set; }
+            public int RemoveCount { get; private set; }
+            public int SubscriberCount => _updated?.GetInvocationList().Length ?? 0;
+            public Exception AddFailure { get; set; }
+            public Exception RemoveFailure { get; set; }
+            public bool AddBeforeFailure { get; set; }
+
+            public void RaiseUpdated() => _updated?.Invoke();
+
+            public event Action Updated
+            {
+                add
+                {
+                    AddCount++;
+                    if (AddFailure == null || AddBeforeFailure)
+                    {
+                        _updated += value;
+                    }
+
+                    if (AddFailure != null)
+                    {
+                        throw AddFailure;
+                    }
+                }
+                remove
+                {
+                    RemoveCount++;
+                    _updated -= value;
+                    if (RemoveFailure != null)
+                    {
+                        throw RemoveFailure;
+                    }
+                }
+            }
+
+            public event Action LateUpdated { add { } remove { } }
+            public event Action FixedUpdated { add { } remove { } }
+            public event Action<bool> FocusChanged { add { } remove { } }
+            public event Action<bool> PauseChanged { add { } remove { } }
+            public event Action LowMemory { add { } remove { } }
+            public event Action Quitting { add { } remove { } }
+        }
+    }
+}

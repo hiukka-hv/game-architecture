@@ -46,7 +46,8 @@ namespace UnityArchitect.Systems.Analytics
             for (int index = 0; index < parameters.Length; index++)
             {
                 AnalyticsParameter parameter = parameters[index];
-                if (!copy.TryAdd(parameter.Name, parameter.Value))
+                string name = AnalyticsOptions.RequireName(parameter.Name, nameof(parameters), "parameter name");
+                if (!copy.TryAdd(name, parameter.Value))
                 {
                     throw new ArgumentException(
                         $"Analytics parameter '{parameter.Name}' is " +

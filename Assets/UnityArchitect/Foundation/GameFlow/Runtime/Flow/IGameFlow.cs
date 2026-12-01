@@ -121,16 +121,16 @@ namespace UnityArchitect.GameFlow
     /// After the timeout the attempt is cancelled and given a short grace period
     /// to stop. When it stops in time, <see cref="AttemptAbandoned"/> is false and
     /// the step's failure policy applies normally, including retries. When it
-    /// does not, the attempt is abandoned: the flow stops waiting for it, it is
-    /// never retried (two attempts must not run at once), and its late outcome
-    /// is only logged.
+    /// does not, the attempt is abandoned for pipeline execution: it is never
+    /// retried or continued. Its late outcome is observed without replacing
+    /// the timeout failure. The phase still owns cleanup until the attempt stops.
     /// </remarks>
     public sealed class GameFlowStepTimeoutException : TimeoutException
     {
         public string StepName { get; }
         public float TimeoutSeconds { get; }
 
-        /// <summary>True when the attempt ignored cancellation past the grace period and was left running.</summary>
+        /// <summary>True when the attempt remained active at the grace boundary and required retained cleanup.</summary>
         public bool AttemptAbandoned { get; }
 
         public GameFlowStepTimeoutException(

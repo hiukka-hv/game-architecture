@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -17,190 +18,230 @@ namespace Game.Loading
 
         private ILoadingPresentation _presentation;
 
-        private UniTaskCompletionSource<ILoadingPresentation>
-            _presentationSource;
+        private UniTaskCompletionSource _presentationSource;
+        private bool _presentationReady;
+        private long _progressRevision;
 
         private volatile bool _disposed;
+        private int _pendingOperationCount;
+        private bool _shutdownCancellationIssued;
+        private bool _resourcesDisposed;
         private bool _shown;
         private long _shownAtTimestamp;
         private bool _hasReportedProgress;
         private float _reportedProgress;
         private string _reportedMessage;
 
-        public LoadingFlow(
-            LoadingConfig config)
+        public LoadingFlow(LoadingConfig config)
         {
-            _config = config
-                ?? throw new ArgumentNullException(nameof(config));
-
+            _config = config ?? throw new ArgumentNullException(nameof(config));
             _config.Validate();
 
             _stateLock = new object();
-
-            _operationGate =
-                new SemaphoreSlim(1, 1);
-
-            _shutdownSource =
-                new CancellationTokenSource();
-
-            _presentationSource =
-                CreatePresentationSource();
+            _operationGate = new SemaphoreSlim(1, 1);
+            _shutdownSource = new CancellationTokenSource();
+            _presentationSource = new UniTaskCompletionSource();
         }
 
-        public void Attach(
-            ILoadingPresentation presentation)
+        public void Attach(ILoadingPresentation presentation)
         {
             ThrowIfDisposed();
-
             if (presentation == null)
             {
-                throw new ArgumentNullException(
-                    nameof(presentation));
+                throw new ArgumentNullException(nameof(presentation));
             }
 
-            bool shouldApplyProgress;
-            float reportedProgress;
-            string reportedMessage;
-
+            UniTaskCompletionSource attachment;
             lock (_stateLock)
             {
                 ThrowIfDisposed();
-
-                if (_presentation != null &&
-                    !ReferenceEquals(
-                        _presentation,
-                        presentation))
+                if (_presentation != null)
                 {
-                    throw new InvalidOperationException(
-                        "A loading presentation is already attached.");
+                    if (ReferenceEquals(_presentation, presentation))
+                    {
+                        return;
+                    }
+
+                    throw new InvalidOperationException("A loading presentation is already attached.");
                 }
 
                 _presentation = presentation;
-
-                _presentationSource.TrySetResult(
-                    presentation);
-
-                shouldApplyProgress = _hasReportedProgress;
-                reportedProgress = _reportedProgress;
-                reportedMessage = _reportedMessage;
+                attachment = _presentationSource;
             }
 
-            if (shouldApplyProgress)
+            try
             {
-                presentation.SetProgress(
-                    reportedProgress,
-                    reportedMessage);
+                CompleteAttachment(presentation, attachment);
+            }
+            catch
+            {
+                UniTaskCompletionSource invalidated = null;
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_presentationSource, attachment) && ReferenceEquals(_presentation, presentation))
+                    {
+                        invalidated = ClearAttachmentLocked();
+                    }
+                }
+
+                invalidated?.TrySetResult();
+                throw;
+            }
+
+            attachment.TrySetResult();
+        }
+
+        private void CompleteAttachment(ILoadingPresentation presentation, UniTaskCompletionSource attachment)
+        {
+            while (true)
+            {
+                long revision;
+                bool hasProgress;
+                float progress;
+                string message;
+                lock (_stateLock)
+                {
+                    ThrowIfDisposed();
+                    if (!ReferenceEquals(_presentationSource, attachment) || !ReferenceEquals(_presentation, presentation))
+                    {
+                        throw new InvalidOperationException("Loading presentation was detached while it was being attached.");
+                    }
+
+                    revision = _progressRevision;
+                    hasProgress = _hasReportedProgress;
+                    progress = _reportedProgress;
+                    message = _reportedMessage;
+                }
+
+                if (hasProgress)
+                {
+                    presentation.SetProgress(progress, message);
+                }
+
+                lock (_stateLock)
+                {
+                    ThrowIfDisposed();
+                    if (!ReferenceEquals(_presentationSource, attachment) || !ReferenceEquals(_presentation, presentation))
+                    {
+                        throw new InvalidOperationException("Loading presentation was detached while it was being attached.");
+                    }
+
+                    if (revision == _progressRevision)
+                    {
+                        _presentationReady = true;
+                        return;
+                    }
+                }
             }
         }
 
-        public void Detach(
-            ILoadingPresentation presentation)
+        public void Detach(ILoadingPresentation presentation)
         {
-            if (_disposed ||
-                presentation == null)
+            if (presentation == null)
             {
                 return;
             }
 
+            UniTaskCompletionSource invalidated;
             lock (_stateLock)
             {
-                if (!ReferenceEquals(
-                        _presentation,
-                        presentation))
+                if (_disposed || !ReferenceEquals(_presentation, presentation))
                 {
                     return;
                 }
 
-                _presentation = null;
-                _shown = false;
-                _shownAtTimestamp = 0;
+                invalidated = ClearAttachmentLocked();
+            }
 
-                _presentationSource =
-                    CreatePresentationSource();
+            invalidated.TrySetResult();
+        }
+
+        private UniTaskCompletionSource ClearAttachmentLocked()
+        {
+            UniTaskCompletionSource invalidated = _presentationSource;
+            _presentation = null;
+            _presentationReady = false;
+            _shown = false;
+            _shownAtTimestamp = 0;
+            _presentationSource = new UniTaskCompletionSource();
+            return invalidated;
+        }
+
+        public async UniTask WaitUntilReadyAsync(CancellationToken cancellationToken = default)
+        {
+            CancellationTokenSource operationSource = BeginOperation(cancellationToken);
+            try
+            {
+                CancellationToken operationToken = operationSource.Token;
+                operationToken.ThrowIfCancellationRequested();
+                await WaitForPresentationAsync(operationToken);
+                operationToken.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                operationSource.Dispose();
+                EndOperation();
             }
         }
 
-        public async UniTask WaitUntilReadyAsync(
-            CancellationToken cancellationToken = default)
+        public async UniTask ShowAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+            CancellationTokenSource operationSource = BeginOperation(cancellationToken);
+            bool ownsGate = false;
+            try
             {
-                await WaitForPresentationAsync(
-                    operationSource.Token);
-            }
-        }
+                CancellationToken operationToken = operationSource.Token;
+                await _operationGate.WaitAsync(operationToken);
+                ownsGate = true;
+                operationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
 
-        public async UniTask ShowAsync(
-            CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
-            {
-                CancellationToken operationToken =
-                    operationSource.Token;
-
-                await _operationGate.WaitAsync(
-                    operationToken);
-
-                try
+                var ready = await WaitForPresentationAsync(operationToken);
+                operationToken.ThrowIfCancellationRequested();
+                lock (_stateLock)
                 {
-                    ThrowIfDisposed();
-
-                    ILoadingPresentation presentation =
-                        await WaitForPresentationAsync(
-                            operationToken);
-
-                    lock (_stateLock)
+                    EnsureCurrentAttachmentLocked(ready.Attachment, "Loading presentation changed before it could be shown.");
+                    if (_shown)
                     {
-                        if (_shown)
-                        {
-                            return;
-                        }
-                    }
-
-                    await presentation.ShowAsync(
-                        operationToken);
-
-                    lock (_stateLock)
-                    {
-                        if (!ReferenceEquals(
-                                _presentation,
-                                presentation))
-                        {
-                            throw new InvalidOperationException(
-                                "Loading presentation was detached while it was being shown.");
-                        }
-
-                        _shownAtTimestamp =
-                            Stopwatch.GetTimestamp();
-
-                        _shown = true;
+                        return;
                     }
                 }
-                finally
+
+                await ready.Presentation.ShowAsync(operationToken);
+                lock (_stateLock)
+                {
+                    if (!IsCurrentAttachmentLocked(ready.Attachment))
+                    {
+                        operationToken.ThrowIfCancellationRequested();
+                        throw new InvalidOperationException("Loading presentation was detached while it was being shown.");
+                    }
+
+                    _shownAtTimestamp = Stopwatch.GetTimestamp();
+                    _shown = true;
+                }
+
+                operationToken.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                if (ownsGate)
                 {
                     _operationGate.Release();
                 }
+
+                operationSource.Dispose();
+                EndOperation();
             }
         }
 
-        public void ReportProgress(
-            float progress,
-            string message = null)
+        public void ReportProgress(float progress, string message = null)
         {
             ThrowIfDisposed();
 
             if (float.IsNaN(progress) ||
                 float.IsInfinity(progress))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(progress),
-                    "Loading progress must be finite.");
+                throw new ArgumentOutOfRangeException(nameof(progress), "Loading progress must be finite.");
             }
 
             ILoadingPresentation presentation;
@@ -209,151 +250,278 @@ namespace Game.Loading
             lock (_stateLock)
             {
                 ThrowIfDisposed();
+                if (!_hasReportedProgress || _reportedProgress != normalized ||
+                    !string.Equals(_reportedMessage, message, StringComparison.Ordinal))
+                {
+                    _progressRevision++;
+                }
+
                 _hasReportedProgress = true;
                 _reportedProgress = normalized;
                 _reportedMessage = message;
-                presentation = _presentation;
+                presentation = _presentationReady ? _presentation : null;
             }
 
             presentation?.SetProgress(normalized, message);
         }
 
-        public async UniTask RunAsync(
-            Func<CancellationToken, UniTask> operation,
-            CancellationToken cancellationToken = default)
+        public async UniTask RunAsync(Func<CancellationToken, UniTask> operation, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-
             if (operation == null)
             {
-                throw new ArgumentNullException(
-                    nameof(operation));
+                throw new ArgumentNullException(nameof(operation));
             }
 
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+            CancellationTokenSource operationSource = BeginOperation(cancellationToken);
+            bool ownsGate = false;
+            try
             {
-                CancellationToken operationToken =
-                    operationSource.Token;
-
-                await _operationGate.WaitAsync(
-                    operationToken);
-
-                try
+                CancellationToken operationToken = operationSource.Token;
+                await _operationGate.WaitAsync(operationToken);
+                ownsGate = true;
+                operationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
+                UniTaskCompletionSource attachment;
+                lock (_stateLock)
                 {
-                    ThrowIfDisposed();
+                    if (!_shown || !_presentationReady || _presentation == null)
+                    {
+                        throw new InvalidOperationException("Loading presentation must be shown before running a loading operation.");
+                    }
+
+                    attachment = _presentationSource;
+                }
+
+                TimeSpan minimumDuration = _config.GetValidatedMinimumDisplayDuration();
+                operationToken.ThrowIfCancellationRequested();
+
+                // Peer cancellation must not be mistaken for owner cancellation.
+                using (CancellationTokenSource executionSource = CancellationTokenSource.CreateLinkedTokenSource(operationToken))
+                {
+                    var operationTask = ObserveBranchAsync(operation, executionSource);
+                    var durationTask = ObserveBranchAsync(
+                        token => WaitForMinimumDisplayDurationCoreAsync(attachment, minimumDuration, token), executionSource);
+
+                    // Both branches are observed to settlement before releasing ownership.
+                    var operationOutcome = await operationTask;
+                    var durationOutcome = await durationTask;
+                    ExceptionDispatchInfo failure = SelectFailure(operationOutcome.Failure, durationOutcome.Failure);
+                    bool ownerCancelled = operationToken.IsCancellationRequested;
+
+                    try
+                    {
+                        LogSecondaryFailure(operationOutcome.Failure, ownerCancelled ? null : failure);
+                        LogSecondaryFailure(durationOutcome.Failure, ownerCancelled ? null : failure);
+                        if (operationOutcome.CancellationFailure != null)
+                        {
+                            UnityEngine.Debug.LogException(operationOutcome.CancellationFailure);
+                        }
+
+                        if (durationOutcome.CancellationFailure != null)
+                        {
+                            UnityEngine.Debug.LogException(durationOutcome.CancellationFailure);
+                        }
+                    }
+                    finally
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        operationToken.ThrowIfCancellationRequested();
+                        failure?.Throw();
+                    }
 
                     lock (_stateLock)
                     {
-                        if (!_shown ||
-                            _presentation == null)
-                        {
-                            throw new InvalidOperationException(
-                                "Loading presentation must be shown before running a loading operation.");
-                        }
+                        operationToken.ThrowIfCancellationRequested();
+                        EnsureCurrentAttachmentLocked(attachment, "Loading presentation changed during the loading operation.");
                     }
-
-                    UniTask operationTask =
-                        operation(operationToken);
-
-                    UniTask minimumDurationTask =
-                        WaitForMinimumDisplayDurationCoreAsync(
-                            operationToken);
-
-                    await UniTask.WhenAll(
-                        operationTask,
-                        minimumDurationTask);
                 }
-                finally
+            }
+            finally
+            {
+                if (ownsGate)
                 {
                     _operationGate.Release();
                 }
+
+                operationSource.Dispose();
+                EndOperation();
             }
         }
 
-        private CancellationTokenSource CreateOperationSource(
-            CancellationToken cancellationToken)
+        private static async UniTask<(ExceptionDispatchInfo Failure, Exception CancellationFailure)> ObserveBranchAsync(
+            Func<CancellationToken, UniTask> operation, CancellationTokenSource executionSource)
+        {
+            try
+            {
+                executionSource.Token.ThrowIfCancellationRequested();
+                await operation(executionSource.Token);
+                return (null, null);
+            }
+            catch (Exception exception)
+            {
+                ExceptionDispatchInfo failure = ExceptionDispatchInfo.Capture(exception);
+                Exception cancellationFailure = null;
+
+                try
+                {
+                    if (!executionSource.IsCancellationRequested)
+                    {
+                        executionSource.Cancel();
+                    }
+                }
+                catch (Exception callbackException)
+                {
+                    cancellationFailure = callbackException;
+                }
+
+                return (failure, cancellationFailure);
+            }
+        }
+
+        private static ExceptionDispatchInfo SelectFailure(ExceptionDispatchInfo operationFailure, ExceptionDispatchInfo durationFailure)
+        {
+            if (operationFailure != null && !(operationFailure.SourceException is OperationCanceledException))
+            {
+                return operationFailure;
+            }
+
+            if (durationFailure != null && !(durationFailure.SourceException is OperationCanceledException))
+            {
+                return durationFailure;
+            }
+
+            return operationFailure ?? durationFailure;
+        }
+
+        private static void LogSecondaryFailure(ExceptionDispatchInfo failure, ExceptionDispatchInfo primaryFailure)
+        {
+            if (failure != null && !ReferenceEquals(failure, primaryFailure) && !(failure.SourceException is OperationCanceledException))
+            {
+                UnityEngine.Debug.LogException(failure.SourceException);
+            }
+        }
+
+        private CancellationTokenSource BeginOperation(CancellationToken cancellationToken)
         {
             lock (_stateLock)
             {
                 ThrowIfDisposed();
+                _pendingOperationCount++;
 
-                return CancellationTokenSource.CreateLinkedTokenSource(
-                    cancellationToken,
-                    _shutdownSource.Token);
+                try
+                {
+                    return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
+                }
+                catch
+                {
+                    _pendingOperationCount--;
+                    throw;
+                }
             }
         }
 
-        private UniTask WaitForMinimumDisplayDurationCoreAsync(
-            CancellationToken cancellationToken)
+        private void EndOperation()
         {
-            float duration =
-                _config.MinimumDisplayDuration;
+            bool disposeResources;
+            lock (_stateLock)
+            {
+                _pendingOperationCount--;
+                disposeResources = TryClaimResourceDisposalLocked();
+            }
 
-            if (duration <= 0f)
+            if (disposeResources)
+            {
+                DisposeResources();
+            }
+        }
+
+        private bool TryClaimResourceDisposalLocked()
+        {
+            if (!_disposed || !_shutdownCancellationIssued || _pendingOperationCount != 0 || _resourcesDisposed)
+            {
+                return false;
+            }
+
+            _resourcesDisposed = true;
+            return true;
+        }
+
+        private void DisposeResources()
+        {
+            _shutdownSource.Dispose();
+            _operationGate.Dispose();
+        }
+
+        private UniTask WaitForMinimumDisplayDurationCoreAsync(
+            UniTaskCompletionSource attachment, TimeSpan duration, CancellationToken cancellationToken)
+        {
+            if (duration == TimeSpan.Zero)
             {
                 return UniTask.CompletedTask;
             }
 
             long shownAtTimestamp;
-
             lock (_stateLock)
             {
-                if (!_shown ||
-                    _presentation == null ||
-                    _shownAtTimestamp == 0)
+                if (!_shown || !IsCurrentAttachmentLocked(attachment) || _shownAtTimestamp == 0)
                 {
-                    throw new InvalidOperationException(
-                        "Loading presentation must be shown before waiting " +
-                        "for its minimum display duration.");
+                    throw new InvalidOperationException("Loading presentation must be shown before waiting for its minimum display duration.");
                 }
 
                 shownAtTimestamp = _shownAtTimestamp;
             }
 
-            double elapsedSeconds =
-                (Stopwatch.GetTimestamp() - shownAtTimestamp) /
-                (double)Stopwatch.Frequency;
-
-            double remainingSeconds =
-                duration - elapsedSeconds;
-
-            if (remainingSeconds <= 0d)
+            double elapsedSeconds = (Stopwatch.GetTimestamp() - shownAtTimestamp) / (double)Stopwatch.Frequency;
+            if (elapsedSeconds >= duration.TotalSeconds)
             {
                 return UniTask.CompletedTask;
             }
 
-            return UniTask.Delay(
-                TimeSpan.FromSeconds(remainingSeconds),
-                DelayType.UnscaledDeltaTime,
-                PlayerLoopTiming.Update,
-                cancellationToken);
+            TimeSpan remainingDuration = duration - TimeSpan.FromSeconds(elapsedSeconds);
+            if (remainingDuration <= TimeSpan.Zero)
+            {
+                return UniTask.CompletedTask;
+            }
+
+            return UniTask.Delay(remainingDuration, DelayType.UnscaledDeltaTime, PlayerLoopTiming.Update, cancellationToken);
         }
 
-        private UniTask<ILoadingPresentation>
-            WaitForPresentationAsync(
-                CancellationToken cancellationToken)
+        private async UniTask<(ILoadingPresentation Presentation, UniTaskCompletionSource Attachment)> WaitForPresentationAsync(
+            CancellationToken cancellationToken)
         {
-            lock (_stateLock)
+            while (true)
             {
-                if (_presentation != null)
+                cancellationToken.ThrowIfCancellationRequested();
+                UniTaskCompletionSource signal;
+                lock (_stateLock)
                 {
-                    return UniTask.FromResult(
-                        _presentation);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposed();
+                    if (_presentationReady)
+                    {
+                        return (_presentation, _presentationSource);
+                    }
+
+                    signal = _presentationSource;
                 }
 
-                return _presentationSource
-                    .Task
-                    .AttachExternalCancellation(
-                        cancellationToken);
+                // A signal identifies one attachment attempt, not a promise that it is still current.
+                await signal.Task.AttachExternalCancellation(cancellationToken);
             }
         }
 
-        private static UniTaskCompletionSource<ILoadingPresentation>
-            CreatePresentationSource()
+        private bool IsCurrentAttachmentLocked(UniTaskCompletionSource attachment)
         {
-            return new UniTaskCompletionSource<
-                ILoadingPresentation>();
+            return !_disposed && _presentationReady && ReferenceEquals(_presentationSource, attachment);
+        }
+
+        private void EnsureCurrentAttachmentLocked(UniTaskCompletionSource attachment, string message)
+        {
+            if (!IsCurrentAttachmentLocked(attachment))
+            {
+                throw new InvalidOperationException(message);
+            }
         }
 
         private void ThrowIfDisposed()
@@ -367,6 +535,7 @@ namespace Game.Loading
 
         public void Dispose()
         {
+            UniTaskCompletionSource invalidated;
             lock (_stateLock)
             {
                 if (_disposed)
@@ -375,10 +544,28 @@ namespace Game.Loading
                 }
 
                 _disposed = true;
+                invalidated = ClearAttachmentLocked();
             }
 
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                invalidated.TrySetResult();
+                bool disposeResources;
+                lock (_stateLock)
+                {
+                    _shutdownCancellationIssued = true;
+                    disposeResources = TryClaimResourceDisposalLocked();
+                }
+
+                if (disposeResources)
+                {
+                    DisposeResources();
+                }
+            }
         }
     }
 }

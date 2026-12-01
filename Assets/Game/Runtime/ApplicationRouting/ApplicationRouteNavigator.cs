@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Loading;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
@@ -22,6 +24,7 @@ namespace Game.ApplicationRouting
         IApplicationRouteRestart,
         IApplicationRouteStartup,
         IApplicationShutdownHandler,
+        IUnityApplicationShutdownPreparation,
         IShutdownCleanupState,
         IDisposable
     {
@@ -44,7 +47,12 @@ namespace Game.ApplicationRouting
         private readonly object _lifecycleLock = new object();
         private readonly List<Exception> _cleanupFailures = new List<Exception>();
 
+        private bool _initialRouteHandoffCompleted;
+        private ExceptionDispatchInfo _initialRouteHandoffFailure;
         private Task _shutdownTask;
+        private Task _shutdownPreparationTask;
+        private int _pendingOperationCount;
+        private TaskCompletionSource<bool> _operationsDrained;
         private volatile bool _hasPendingCleanup;
         private bool _shutdownCancellationIssued;
         private bool _isNavigating;
@@ -98,171 +106,141 @@ namespace Game.ApplicationRouting
             _config.Validate();
         }
 
-        public UniTask LoadInitialRouteAsync(
-            IProgress<float> progress,
-            CancellationToken cancellationToken = default)
+        public UniTask LoadInitialRouteAsync(IProgress<float> progress, CancellationToken cancellationToken = default)
         {
-            return ExecuteExclusiveAsync(
-                token => LoadRouteStateAsync(
-                    InitialRoute,
-                    progress,
-                    token),
-                cancellationToken);
+            return ExecuteExclusiveAsync(token => LoadRouteStateAsync(InitialRoute, progress, token), cancellationToken);
         }
 
-        public UniTask PrepareInitialRouteAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask PrepareInitialRouteAsync(CancellationToken cancellationToken = default)
         {
-            return ExecuteExclusiveAsync(
-                token => PrepareRouteStateAsync(
-                    InitialRoute,
-                    token),
-                cancellationToken);
+            return ExecuteExclusiveAsync(token => PrepareRouteStateAsync(InitialRoute, token), cancellationToken);
         }
 
-        public UniTask EnterInitialRouteAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask EnterInitialRouteAsync(CancellationToken cancellationToken = default)
         {
-            return ExecuteExclusiveAsync(
-                token => EnterInitialRouteCoreAsync(token),
-                cancellationToken);
+            return ExecuteExclusiveAsync(EnterInitialRouteCoreAsync, cancellationToken);
         }
 
-        public async UniTask NavigateAsync(
-            ApplicationRoute targetRoute,
-            CancellationToken cancellationToken = default)
+        public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-            targetRoute = ResolveRegisteredRoute(targetRoute);
-            RequireNoPendingRestart();
-
-            if (ReferenceEquals(CurrentRoute, targetRoute))
+            return ExecuteTrackedAsync(async token =>
             {
-                return;
-            }
+                RequireInitialHandoff();
+                ApplicationRoute registeredRoute = ResolveRegisteredRoute(targetRoute);
+                RequireNoPendingRestart();
+                ThrowIfRouteIsReleasing(registeredRoute);
 
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
-            {
-                CancellationToken operationToken =
-                    operationSource.Token;
+                if (CurrentRoute == null)
+                {
+                    throw new InvalidOperationException("Application routing has no active route. Startup must enter the initial route before navigation.");
+                }
 
-                await _operationGate.WaitAsync(operationToken);
+                if (ReferenceEquals(CurrentRoute, registeredRoute))
+                {
+                    return;
+                }
 
+                _isNavigating = true;
                 try
                 {
-                    ThrowIfDisposed();
-
-                    RequireNoPendingRestart();
-                    ThrowIfRouteIsReleasing(targetRoute);
-
-                    if (CurrentRoute == null)
+                    using (IInputSuspensionHandle suspension = _input.AcquireSuspension())
                     {
-                        throw new InvalidOperationException(
-                            "Application routing has no active route. Startup " +
-                            "must enter the initial route before navigation.");
-                    }
-
-                    if (ReferenceEquals(CurrentRoute, targetRoute))
-                    {
-                        return;
-                    }
-
-                    _isNavigating = true;
-
-                    using (IInputSuspensionHandle suspension =
-                           _input.AcquireSuspension())
-                    {
-                        await NavigateCoreAsync(
-                            targetRoute,
-                            operationToken);
+                        token.ThrowIfCancellationRequested();
+                        await NavigateCoreAsync(registeredRoute, token);
                     }
                 }
                 finally
                 {
                     _isNavigating = IsRestartPending;
-                    _operationGate.Release();
                 }
-            }
+            }, cancellationToken);
         }
 
-        public async UniTask RestartAsync(
-            Func<CancellationToken, UniTask> prepare,
-            Func<CancellationToken, UniTask> replaceSession,
+        public UniTask RestartAsync(Func<CancellationToken, UniTask> prepare, Func<CancellationToken, UniTask> replaceSession,
             CancellationToken cancellationToken = default)
         {
             if (prepare == null || replaceSession == null)
             {
                 throw new ArgumentNullException(prepare == null ? nameof(prepare) : nameof(replaceSession));
             }
-            ThrowIfDisposed();
-            using (CancellationTokenSource source = CreateOperationSource(cancellationToken))
-            {
-                await _operationGate.WaitAsync(source.Token);
-                ApplicationRoute previous = CurrentRoute;
-                GameScene loadingScene = null;
-                bool enteredLoading = false;
-                try
-                {
-                    RequireNoPendingRestart();
-                    source.Token.ThrowIfCancellationRequested();
-                    if (previous == null)
-                    {
-                        throw new InvalidOperationException("Enter the initial route before loading progress.");
-                    }
-                    _restartInput = _input.AcquireSuspension();
-                    _restartPause = _gameClock.AcquirePause();
-                    _isNavigating = true;
-                    loadingScene = _config.ResolveNavigationLoadingScene(previous, InitialRoute) ??
-                        _config.StartupLoadingScene;
-                    enteredLoading = true;
-                    await EnterNavigationLoadingOwnerAsync(previous, loadingScene,
-                        InitialRoute.LoadingMessageKey, null, source.Token);
-                    await _loading.RunAsync(prepare, source.Token);
-                    source.Token.ThrowIfCancellationRequested();
 
-                    List<ApplicationRoute> routes = new List<ApplicationRoute>(_states.Keys);
-                    if (!routes.Contains(InitialRoute))
-                    {
-                        routes.Add(InitialRoute);
-                    }
-                    _restartRoutes = routes.ToArray();
-                    _restartLoadingScene = loadingScene;
-                    _replaceSession = replaceSession;
-                    await ContinueRestartAsync();
-                }
-                catch
+            return ExecuteTrackedAsync(token => RestartCoreAsync(prepare, replaceSession, token), cancellationToken);
+        }
+
+        private async UniTask RestartCoreAsync(Func<CancellationToken, UniTask> prepare, Func<CancellationToken, UniTask> replaceSession,
+            CancellationToken cancellationToken)
+        {
+            RequireInitialHandoff();
+            RequireNoPendingRestart();
+            ApplicationRoute previous = CurrentRoute;
+            if (previous == null)
+            {
+                throw new InvalidOperationException("Enter the initial route before loading progress.");
+            }
+
+            GameScene loadingScene = null;
+            bool enteredLoading = false;
+            try
+            {
+                _restartInput = _input.AcquireSuspension();
+                _restartPause = _gameClock.AcquirePause();
+                _isNavigating = true;
+                cancellationToken.ThrowIfCancellationRequested();
+                loadingScene = _config.ResolveNavigationLoadingScene(previous, InitialRoute) ?? _config.StartupLoadingScene;
+                enteredLoading = true;
+                await EnterNavigationLoadingOwnerAsync(previous, loadingScene, InitialRoute.LoadingMessageKey, null, cancellationToken);
+                await _loading.RunAsync(prepare, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                List<ApplicationRoute> routes = new List<ApplicationRoute>(_states.Keys);
+                if (!routes.Contains(InitialRoute))
                 {
-                    if (!IsRestartPending && enteredLoading && !_shutdownSource.IsCancellationRequested)
+                    routes.Add(InitialRoute);
+                }
+
+                _restartRoutes = routes.ToArray();
+                _restartLoadingScene = loadingScene;
+                _replaceSession = replaceSession;
+                await ContinueRestartAsync();
+            }
+            catch (Exception restartFailure)
+            {
+                if (!IsRestartPending && enteredLoading && !_shutdownSource.IsCancellationRequested)
+                {
+                    try
                     {
                         await RestoreRouteOwnerAsync(previous, loadingScene, true);
                     }
-                    throw;
-                }
-                finally
-                {
-                    if (!IsRestartPending)
+                    catch (Exception recoveryFailure)
                     {
-                        ReleaseRestartInput();
+                        throw new AggregateException("Route restart and source recovery both failed.", restartFailure, recoveryFailure);
                     }
-                    _operationGate.Release();
+                }
+
+                throw;
+            }
+            finally
+            {
+                if (!IsRestartPending)
+                {
+                    ReleaseRestartInput();
                 }
             }
         }
 
-        public async UniTask RetryRestartAsync(CancellationToken cancellationToken = default)
+        public UniTask RetryRestartAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
-            using (CancellationTokenSource source = CreateOperationSource(cancellationToken))
+            return ExecuteTrackedAsync(async token =>
             {
-                await _operationGate.WaitAsync(source.Token);
+                RequireInitialHandoff();
+                if (!IsRestartPending)
+                {
+                    throw new InvalidOperationException("No route restart requires recovery.");
+                }
+
                 try
                 {
-                    source.Token.ThrowIfCancellationRequested();
-                    if (!IsRestartPending)
-                    {
-                        throw new InvalidOperationException("No route restart requires recovery.");
-                    }
+                    token.ThrowIfCancellationRequested();
                     await ContinueRestartAsync();
                 }
                 finally
@@ -271,8 +249,16 @@ namespace Game.ApplicationRouting
                     {
                         ReleaseRestartInput();
                     }
-                    _operationGate.Release();
                 }
+            }, cancellationToken);
+        }
+
+        private void RequireInitialHandoff()
+        {
+            _initialRouteHandoffFailure?.Throw();
+            if (!_initialRouteHandoffCompleted)
+            {
+                throw new InvalidOperationException("Application routing requires a completed initial route handoff.");
             }
         }
 
@@ -328,61 +314,148 @@ namespace Game.ApplicationRouting
 
         private void ReleaseRestartInput()
         {
-            _restartPause?.Dispose();
+            IGamePauseHandle pause = _restartPause;
+            IInputSuspensionHandle input = _restartInput;
             _restartPause = null;
-            _restartInput?.Dispose();
             _restartInput = null;
             _isNavigating = false;
+
+            try
+            {
+                pause?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                _cleanupFailures.Add(exception);
+                LogCleanupFailureSafely("Releasing a route restart pause failed.", exception);
+            }
+
+            try
+            {
+                input?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                _cleanupFailures.Add(exception);
+                LogCleanupFailureSafely("Releasing a route restart input suspension failed.", exception);
+            }
         }
 
-        private async UniTask EnterInitialRouteCoreAsync(
-            CancellationToken cancellationToken)
+        private async UniTask EnterInitialRouteCoreAsync(CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (CurrentRoute != null)
             {
-                if (ReferenceEquals(CurrentRoute, InitialRoute))
+                if (!ReferenceEquals(CurrentRoute, InitialRoute))
                 {
-                    return;
+                    throw new InvalidOperationException($"Initial route cannot enter after route '{CurrentRoute.Id}' became active.");
                 }
 
-                throw new InvalidOperationException(
-                    $"Initial route cannot enter after route " +
-                    $"'{CurrentRoute.Id}' became active.");
+                _initialRouteHandoffFailure?.Throw();
+                if (!_initialRouteHandoffCompleted)
+                {
+                    throw new InvalidOperationException("Initial route activation committed but startup handoff has not completed.");
+                }
+
+                return;
             }
 
             RouteState state = RequirePreparedState(InitialRoute);
             bool committed = false;
-
             try
             {
-                await _transitions.CoverAsync(
-                    _transitionConfig.CoverDuration,
-                    cancellationToken);
+                RequireInitialRouteReady(state);
+                _transitionConfig.Validate();
+                float coverDuration = _transitionConfig.CoverDuration;
+                float revealDuration = _transitionConfig.RevealDuration;
+                cancellationToken.ThrowIfCancellationRequested();
+                await _transitions.CoverAsync(coverDuration, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                RequireInitialRouteReady(state);
+                await _scenes.SetAsActiveSceneAsync(state.Route.Scene.Id, cancellationToken);
 
-                await _scenes.SetAsActiveSceneAsync(
-                    state.Route.Scene.Id,
-                    cancellationToken);
-
+                // Activation is committed even when the caller cancels during its settlement.
                 CurrentRoute = state.Route;
                 committed = true;
 
-                await UnloadSceneSafelyAsync(
-                    _config.StartupLoadingScene.Id);
-                await RevealOrRestoreImmediateAsync();
+                Exception unloadFailure = await TryUnloadSceneAsync(_config.StartupLoadingScene.Id);
+                if (unloadFailure != null)
+                {
+                    ExceptionDispatchInfo.Capture(unloadFailure).Throw();
+                }
+
+                if (_shutdownSource.IsCancellationRequested)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                await RevealInitialRouteAsync(revealDuration, cancellationToken);
+                _initialRouteHandoffCompleted = true;
             }
-            catch
+            catch (Exception exception)
+            {
+                if (committed)
+                {
+                    _initialRouteHandoffFailure = ExceptionDispatchInfo.Capture(exception);
+                }
+
+                if (!_shutdownSource.IsCancellationRequested)
+                {
+                    CoverImmediateSafely();
+                }
+
+                throw;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        private void RequireInitialRouteReady(RouteState state)
+        {
+            string sceneId = state.Route.Scene.Id;
+            if (state.IsReleasing || !_scenes.IsLoaded(sceneId) ||
+                !_scenes.IsContentActivated(sceneId) || !_scenes.IsInitialized(sceneId))
+            {
+                throw new InvalidOperationException($"Initial route scene '{sceneId}' is not ready to enter.");
+            }
+
+            string loadingSceneId = _config.StartupLoadingScene.Id;
+            if (!_scenes.IsLoaded(loadingSceneId) || !_scenes.IsContentActivated(loadingSceneId) ||
+                !_scenes.IsInitialized(loadingSceneId) || !_scenes.IsEntered(loadingSceneId))
+            {
+                throw new InvalidOperationException($"Startup loading scene '{loadingSceneId}' is not ready to hand off the initial route.");
+            }
+        }
+
+        private async UniTask RevealInitialRouteAsync(float duration, CancellationToken cancellationToken)
+        {
+            try
+            {
+                _shutdownSource.Token.ThrowIfCancellationRequested();
+                await _transitions.RevealAsync(duration, _shutdownSource.Token);
+            }
+            catch (Exception revealFailure)
             {
                 if (_shutdownSource.IsCancellationRequested)
                 {
                     throw;
                 }
 
-                if (!committed)
+                LogCleanupFailureSafely("Initial route reveal failed; restoring the revealed state immediately.", revealFailure);
+                _shutdownSource.Token.ThrowIfCancellationRequested();
+                try
                 {
-                    CoverImmediateSafely();
+                    _transitions.SetRevealedImmediate();
                 }
+                catch (Exception recoveryFailure)
+                {
+                    throw new AggregateException("Initial route reveal and visual recovery both failed.", revealFailure, recoveryFailure);
+                }
+            }
 
-                throw;
+            if (_shutdownSource.IsCancellationRequested)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
             }
         }
 
@@ -461,6 +534,7 @@ namespace Game.ApplicationRouting
                 }
 
                 timing?.Begin("commit");
+                cancellationToken.ThrowIfCancellationRequested();
                 await _scenes.SetAsActiveSceneAsync(
                     targetRoute.Scene.Id,
                     cancellationToken);
@@ -582,6 +656,7 @@ namespace Game.ApplicationRouting
                 cancellationToken);
             timing?.Covered();
 
+            cancellationToken.ThrowIfCancellationRequested();
             await _scenes.SetAsActiveSceneAsync(
                 navigationLoadingScene.Id,
                 cancellationToken);
@@ -643,65 +718,73 @@ namespace Game.ApplicationRouting
             }
         }
 
-        private async UniTask LoadRouteStateAsync(
-            ApplicationRoute route,
-            IProgress<float> progress,
-            CancellationToken cancellationToken)
+        private async UniTask LoadRouteStateAsync(ApplicationRoute route, IProgress<float> progress, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateRegisteredRoute(route);
-
             ThrowIfRouteIsReleasing(route);
 
-            if (!_states.ContainsKey(route))
+            bool created = !_states.TryGetValue(route, out RouteState state);
+            if (created)
             {
-                _states.Add(route, new RouteState(route));
+                state = new RouteState(route);
+                _states.Add(route, state);
             }
 
             if (_scenes.IsLoaded(route.Scene.Id))
             {
                 progress?.Report(1f);
+                cancellationToken.ThrowIfCancellationRequested();
                 return;
             }
 
             try
             {
-                SceneRequestBuilder requestBuilder =
-                    new SceneRequestBuilder(route.Scene.Id);
+                if (state.Leases.Count > 0)
+                {
+                    throw new InvalidOperationException($"Application route '{route.Id}' owns content but its scene is no longer loaded.");
+                }
 
+                state.IsPrepared = false;
+                SceneRequestBuilder requestBuilder = new SceneRequestBuilder(route.Scene.Id);
                 if (progress != null)
                 {
                     requestBuilder.WithProgress(progress);
                 }
 
-                await _scenes.LoadAsync(
-                    requestBuilder.Build(),
-                    cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                await _scenes.LoadAsync(requestBuilder.Build(), cancellationToken);
             }
             catch
             {
-                _states.Remove(route);
+                if (state.Leases.Count > 0 || _scenes.IsLoaded(route.Scene.Id))
+                {
+                    state.IsPrepared = false;
+                    state.IsReleasing = true;
+                    RefreshPendingCleanup();
+                }
+                else if (created)
+                {
+                    _states.Remove(route);
+                }
+
                 throw;
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
-        private async UniTask PrepareRouteStateAsync(
-            ApplicationRoute route,
-            CancellationToken cancellationToken)
+        private async UniTask PrepareRouteStateAsync(ApplicationRoute route, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ValidateRegisteredRoute(route);
+            ThrowIfRouteIsReleasing(route);
 
-            if (!_states.TryGetValue(
-                    route,
-                    out RouteState state))
+            if (!_states.TryGetValue(route, out RouteState state) || !_scenes.IsLoaded(route.Scene.Id))
             {
-                await LoadRouteStateAsync(
-                    route,
-                    null,
-                    cancellationToken);
+                await LoadRouteStateAsync(route, null, cancellationToken);
                 state = _states[route];
             }
-
-            ThrowIfRouteIsReleasing(route);
 
             if (state.IsPrepared)
             {
@@ -710,56 +793,60 @@ namespace Game.ApplicationRouting
 
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!_scenes.IsInitialized(route.Scene.Id))
                 {
-                    await _scenes.PrepareAsync(
-                        route.Scene.Id,
-                        false,
-                        cancellationToken);
+                    await _scenes.PrepareAsync(route.Scene.Id, false, cancellationToken);
                 }
 
-                for (int index = 0;
-                     index < _contributors.Length;
-                     index++)
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_scenes.IsLoaded(route.Scene.Id) || !_scenes.IsContentActivated(route.Scene.Id) || !_scenes.IsInitialized(route.Scene.Id))
                 {
-                    IApplicationRouteContributor contributor =
-                        _contributors[index];
+                    throw new InvalidOperationException($"Application route '{route.Id}' scene preparation did not establish readiness.");
+                }
+
+                for (int index = 0; index < _contributors.Length; index++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    IApplicationRouteContributor contributor = _contributors[index];
                     if (!contributor.AppliesTo(route))
                     {
                         continue;
                     }
 
-                    IApplicationRouteLease lease =
-                        await contributor.PrepareAsync(
-                            route,
-                            cancellationToken);
-
+                    cancellationToken.ThrowIfCancellationRequested();
+                    IApplicationRouteLease lease = await contributor.PrepareAsync(route, cancellationToken);
                     if (lease == null)
                     {
                         throw new InvalidOperationException(
-                            $"Route contributor " +
-                            $"'{contributor.GetType().FullName}' returned " +
-                            $"no lease for route '{route.Id}'.");
+                            $"Route contributor '{contributor.GetType().FullName}' returned no lease for route '{route.Id}'.");
                     }
 
+                    // Own a returned lease before observing cancellation so rollback can release it.
                     state.Leases.Add(lease);
+                    cancellationToken.ThrowIfCancellationRequested();
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 state.IsPrepared = true;
             }
             catch (Exception prepareException)
             {
-                List<Exception> cleanupExceptions =
-                    await ReleaseRouteStateSafelyAsync(route, true);
+                List<Exception> cleanupExceptions;
+                try
+                {
+                    cleanupExceptions = await ReleaseRouteStateSafelyAsync(route, true);
+                }
+                catch (Exception cleanupException)
+                {
+                    cleanupExceptions = new List<Exception> { cleanupException };
+                }
 
                 if (cleanupExceptions.Count > 0)
                 {
                     List<Exception> failures = new List<Exception> { prepareException };
                     failures.AddRange(cleanupExceptions);
-                    throw new AggregateException(
-                        $"Preparing application route '{route.Id}' and its " +
-                        "rollback both failed.",
-                        failures);
+                    throw new AggregateException($"Preparing application route '{route.Id}' and its rollback both failed.", failures);
                 }
 
                 throw;
@@ -806,7 +893,7 @@ namespace Game.ApplicationRouting
             GameScene navigationLoadingScene,
             bool restoreVisualOwner)
         {
-            if (!restoreVisualOwner)
+            if (!restoreVisualOwner || _shutdownSource.IsCancellationRequested)
             {
                 return;
             }
@@ -823,17 +910,14 @@ namespace Game.ApplicationRouting
                         "for recovery.");
                 }
 
-                await _scenes.SetAsActiveSceneAsync(
-                    route.Scene.Id,
-                    CancellationToken.None);
+                _shutdownSource.Token.ThrowIfCancellationRequested();
+                await _scenes.SetAsActiveSceneAsync(route.Scene.Id, _shutdownSource.Token);
                 CurrentRoute = route;
             }
             catch (Exception exception)
             {
                 CurrentRoute = null;
-                _logging.Error(
-                    $"Restoring application route '{route.Id}' failed.",
-                    exception);
+                LogCleanupFailureSafely($"Restoring application route '{route.Id}' failed.", exception);
                 throw new InvalidOperationException(
                     $"Application route '{route.Id}' could not be restored. " +
                     "The protective visual owner remains active.",
@@ -897,7 +981,11 @@ namespace Game.ApplicationRouting
 
             if (unloadScene)
             {
-                await UnloadSceneSafelyAsync(route.Scene.Id);
+                Exception unloadFailure = await TryUnloadSceneAsync(route.Scene.Id);
+                if (unloadFailure != null)
+                {
+                    exceptions.Add(unloadFailure);
+                }
             }
 
             // SceneService may retain a failed unload for shutdown. Block route re-entry while it owns that scene.
@@ -977,28 +1065,41 @@ namespace Game.ApplicationRouting
 
         private async UniTask UnloadSceneSafelyAsync(string sceneId)
         {
+            await TryUnloadSceneAsync(sceneId);
+        }
+
+        private async UniTask<Exception> TryUnloadSceneAsync(string sceneId)
+        {
             try
             {
                 if (_scenes.IsLoaded(sceneId))
                 {
-                    await _scenes.UnloadAsync(
-                        sceneId,
-                        CancellationToken.None);
+                    await _scenes.UnloadAsync(sceneId, CancellationToken.None);
+                    if (_scenes.IsLoaded(sceneId))
+                    {
+                        throw new InvalidOperationException($"Scene '{sceneId}' still owns cleanup after unload.");
+                    }
                 }
+
+                return null;
             }
             catch (Exception exception)
             {
                 _cleanupFailures.Add(exception);
-                try
-                {
-                    _logging.Error(
-                        $"Cleaning up scene '{sceneId}' failed.",
-                        exception);
-                }
-                catch (Exception loggingException)
-                {
-                    _cleanupFailures.Add(loggingException);
-                }
+                LogCleanupFailureSafely($"Cleaning up scene '{sceneId}' failed.", exception);
+                return exception;
+            }
+        }
+
+        private void LogCleanupFailureSafely(string message, Exception exception)
+        {
+            try
+            {
+                _logging.Error(message, exception);
+            }
+            catch (Exception loggingException)
+            {
+                _cleanupFailures.Add(loggingException);
             }
         }
 
@@ -1011,9 +1112,7 @@ namespace Game.ApplicationRouting
 
             try
             {
-                await _transitions.RevealAsync(
-                    _transitionConfig.RevealDuration,
-                    CancellationToken.None);
+                await _transitions.RevealAsync(_transitionConfig.RevealDuration, _shutdownSource.Token);
             }
             catch (Exception exception)
             {
@@ -1022,10 +1121,7 @@ namespace Game.ApplicationRouting
                     return;
                 }
 
-                _logging.Error(
-                    "Transition reveal failed; restoring the revealed state " +
-                    "immediately.",
-                    exception);
+                LogCleanupFailureSafely("Transition reveal failed; restoring the revealed state immediately.", exception);
 
                 try
                 {
@@ -1038,24 +1134,25 @@ namespace Game.ApplicationRouting
                 }
                 catch (Exception immediateException)
                 {
-                    _logging.Error(
-                        "Restoring the revealed transition state failed.",
-                        immediateException);
+                    LogCleanupFailureSafely("Restoring the revealed transition state failed.", immediateException);
                 }
             }
         }
 
         private void CoverImmediateSafely()
         {
+            if (_shutdownSource.IsCancellationRequested)
+            {
+                return;
+            }
+
             try
             {
                 _transitions.SetCoveredImmediate();
             }
             catch (Exception exception)
             {
-                _logging.Error(
-                    "Restoring the covered transition state failed.",
-                    exception);
+                LogCleanupFailureSafely("Restoring the covered transition state failed.", exception);
             }
         }
 
@@ -1098,50 +1195,98 @@ namespace Game.ApplicationRouting
             return registered;
         }
 
-        private UniTask ExecuteExclusiveAsync(
-            Func<CancellationToken, UniTask> operation,
-            CancellationToken cancellationToken = default)
+        private UniTask ExecuteExclusiveAsync(Func<CancellationToken, UniTask> operation, CancellationToken cancellationToken = default)
         {
-            return ExecuteExclusiveCoreAsync(
-                operation,
-                cancellationToken);
+            return ExecuteTrackedAsync(async token =>
+            {
+                RequireNoPendingRestart();
+                await operation(token);
+            }, cancellationToken);
         }
 
-        private async UniTask ExecuteExclusiveCoreAsync(
-            Func<CancellationToken, UniTask> operation,
-            CancellationToken cancellationToken)
+        private async UniTask ExecuteTrackedAsync(Func<CancellationToken, UniTask> operation, CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+            CancellationTokenSource source = BeginOperation(cancellationToken);
+            bool ownsGate = false;
+            try
             {
-                CancellationToken operationToken =
-                    operationSource.Token;
-
-                await _operationGate.WaitAsync(operationToken);
-
+                CancellationToken token = source.Token;
+                await _operationGate.WaitAsync(token);
+                ownsGate = true;
+                token.ThrowIfCancellationRequested();
+                await operation(token);
+            }
+            finally
+            {
                 try
                 {
-                    ThrowIfDisposed();
-                    RequireNoPendingRestart();
-                    await operation(operationToken);
+                    if (ownsGate)
+                    {
+                        _operationGate.Release();
+                    }
                 }
                 finally
                 {
-                    _operationGate.Release();
+                    try
+                    {
+                        source.Dispose();
+                    }
+                    finally
+                    {
+                        EndOperation();
+                    }
                 }
             }
         }
 
-        private CancellationTokenSource CreateOperationSource(
-            CancellationToken cancellationToken)
+        private CancellationTokenSource BeginOperation(CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
+            lock (_lifecycleLock)
+            {
+                ThrowIfDisposed();
+                if (_shutdownTask != null || _shutdownPreparationTask != null)
+                {
+                    throw new InvalidOperationException("Application routing shutdown has started; new operations are not admitted.");
+                }
 
-            return CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+                cancellationToken.ThrowIfCancellationRequested();
+                CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
+                _pendingOperationCount++;
+                return source;
+            }
+        }
+
+        private void EndOperation()
+        {
+            TaskCompletionSource<bool> drained = null;
+            lock (_lifecycleLock)
+            {
+                _pendingOperationCount--;
+                if (_pendingOperationCount == 0)
+                {
+                    drained = _operationsDrained;
+                }
+            }
+
+            drained?.TrySetResult(true);
+        }
+
+        private Task WaitForOperationsAsync()
+        {
+            lock (_lifecycleLock)
+            {
+                if (_pendingOperationCount == 0)
+                {
+                    return Task.CompletedTask;
+                }
+
+                if (_operationsDrained == null)
+                {
+                    _operationsDrained = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+
+                return _operationsDrained.Task;
+            }
         }
 
         private static IApplicationRouteContributor[]
@@ -1192,8 +1337,7 @@ namespace Game.ApplicationRouting
             }
         }
 
-        public Task ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShutdownAsync(CancellationToken cancellationToken = default)
         {
             Task shutdownTask;
             TaskCompletionSource<bool> completion = null;
@@ -1202,11 +1346,9 @@ namespace Game.ApplicationRouting
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null ||
-                    (_shutdownTask.IsCompleted && HasPendingCleanup))
+                if (_shutdownTask == null || (_shutdownTask.IsCompleted && HasPendingCleanup))
                 {
-                    completion = new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _shutdownTask = completion.Task;
                 }
 
@@ -1218,9 +1360,7 @@ namespace Game.ApplicationRouting
                 _ = CompleteShutdownAsync(completion);
             }
 
-            return AwaitWithCancellationAsync(
-                shutdownTask,
-                cancellationToken);
+            return AwaitWithCancellationAsync(shutdownTask, cancellationToken);
         }
 
         private async Task CompleteShutdownAsync(TaskCompletionSource<bool> completion)
@@ -1236,36 +1376,69 @@ namespace Game.ApplicationRouting
             }
         }
 
+        public Task PrepareForShutdownAsync()
+        {
+            TaskCompletionSource<bool> completion = null;
+            Task preparationTask;
+            lock (_lifecycleLock)
+            {
+                ThrowIfDisposed();
+                if (_shutdownPreparationTask == null)
+                {
+                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _shutdownPreparationTask = completion.Task;
+                }
+
+                preparationTask = _shutdownPreparationTask;
+            }
+
+            if (completion != null)
+            {
+                _ = CompleteShutdownPreparationAsync(completion);
+            }
+
+            return preparationTask;
+        }
+
+        private async Task CompleteShutdownPreparationAsync(TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                if (!_shutdownCancellationIssued)
+                {
+                    _shutdownCancellationIssued = true;
+                    try
+                    {
+                        _shutdownSource.Cancel();
+                    }
+                    catch (Exception exception)
+                    {
+                        _cleanupFailures.Add(exception);
+                    }
+                }
+
+                await WaitForOperationsAsync();
+                completion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        }
+
         private async Task ShutdownCoreAsync()
         {
-            if (!_shutdownCancellationIssued)
-            {
-                _shutdownCancellationIssued = true;
-                try
-                {
-                    _shutdownSource.Cancel();
-                }
-                catch (Exception exception)
-                {
-                    _cleanupFailures.Add(exception);
-                }
-            }
+            await PrepareForShutdownAsync();
             await _operationGate.WaitAsync(CancellationToken.None);
 
             try
             {
-                ApplicationRoute[] routes =
-                    new ApplicationRoute[_states.Count];
+                ApplicationRoute[] routes = new ApplicationRoute[_states.Count];
                 _states.Keys.CopyTo(routes, 0);
 
-                for (int index = routes.Length - 1;
-                     index >= 0;
-                     index--)
+                for (int index = routes.Length - 1; index >= 0; index--)
                 {
-                    await ReleaseRouteStateSafelyAsync(
-                        routes[index],
-                        false,
-                        true);
+                    await ReleaseRouteStateSafelyAsync(routes[index], false, true);
                 }
 
                 CurrentRoute = null;
@@ -1306,10 +1479,13 @@ namespace Game.ApplicationRouting
                 return;
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            TaskCompletionSource<bool> cancellation =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                ObserveFaultAsync(task);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            TaskCompletionSource<bool> cancellation = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             using (cancellationToken.Register(
                        state =>
@@ -1321,7 +1497,7 @@ namespace Game.ApplicationRouting
                     task,
                     cancellation.Task);
 
-                if (!ReferenceEquals(completed, task))
+                if (!ReferenceEquals(completed, task) && !task.IsCompleted)
                 {
                     ObserveFaultAsync(task);
 
@@ -1350,8 +1526,13 @@ namespace Game.ApplicationRouting
                     return;
                 }
 
-                if (_shutdownTask != null &&
-                    !_shutdownTask.IsCompleted)
+                if (_pendingOperationCount != 0)
+                {
+                    throw new InvalidOperationException("Application routing operations are still settling. Await ShutdownAsync before disposal.");
+                }
+
+                if ((_shutdownPreparationTask != null && !_shutdownPreparationTask.IsCompleted) ||
+                    (_shutdownTask != null && !_shutdownTask.IsCompleted))
                 {
                     throw new InvalidOperationException(
                         "Application routing shutdown is still running. " +
@@ -1368,9 +1549,15 @@ namespace Game.ApplicationRouting
                 _disposed = true;
             }
 
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
-            _operationGate.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                _shutdownSource.Dispose();
+                _operationGate.Dispose();
+            }
         }
 
         private sealed class RouteState

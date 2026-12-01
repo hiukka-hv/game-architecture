@@ -13,6 +13,22 @@ registers that host. Keep the host in the same Persistent scene as
 `AudioServiceInstaller` and do not move Unity object ownership into the domain
 service.
 
+Host initialization publishes its music source only after successful creation
+and configuration; failure destroys only the newly created component. Repeated
+initialization keeps the original source. If the owned music component is
+destroyed externally, access and reinitialization fail rather than silently
+replacing a source held by an existing player.
+
+SFX creation registers ownership only after configuration succeeds and rolls
+back the new child on failure. The host records each owned child independently
+of its AudioSource component so destroyed components cannot leave orphan
+children during later create or destroy operations. DestroySfxSource ignores
+foreign sources and the music source. Owned children are deactivated before
+destruction, with immediate destruction in Edit Mode and deferred destruction
+during play. Diagnostics count only live sources without mutating ownership.
+These Unity object operations require the main thread. Host ownership tests
+have been added for R09 and have not been executed.
+
 ## Public playback API
 
 Music and SFX use separate options so every exposed field has runtime meaning:
@@ -28,6 +44,20 @@ await audio.PlaySfxAsync(
     new SfxPlayOptions(0.8f),
     cancellationToken);
 ```
+
+The domain service validates arguments synchronously before forwarding to the
+backend. Audio keys must be nonblank and are forwarded unchanged. Volume must
+be finite and within [0, 1]; fade duration must be finite and nonnegative.
+The service and immutable playback options share the same validation rules.
+Null options select cached defaults: unit volume, zero music fade and looping
+music. Unsupported channels are rejected before volume validation. Valid
+requests forward the caller's cancellation token and return the original
+backend task without wrapping errors. Platform adapters retain their own
+boundary checks and own playback state, resource lifetime and cancellation.
+This does not imply that every backend operation is thread-safe.
+
+Domain regression tests exercise the public contract through a fake backend
+and the existing DI scope. They have been added for R09 and have not run.
 
 Use `[AudioAddress]` on serialized string fields. The package drawer selects
 only Addressable `AudioClip` entries, retains a missing value for repair, and
@@ -50,6 +80,27 @@ grow the scene. The retained count must be greater than or equal to the
 prewarmed count. Tune both values from Development Build measurements rather
 than assuming the defaults fit every game.
 
+The pool uses last-in-first-out reuse and removes destroyed idle entries before
+evaluating retention capacity. A source remains locally owned until prewarm or
+return commits it to the idle collection, or rent transfers it to playback.
+Reset or activation failure attempts destruction instead of reusing a damaged
+source. Destroyed component references are forwarded to the host to remove
+orphan child objects. Disposal attempts every idle entry independently and
+reports aggregated failures; individual destruction attempts are not retried by
+the pool. The host remains the Unity object owner, and native destruction
+failure may still require host-level recovery. Pool operations run on the
+main thread. Lifecycle and capacity regression tests have been added for R09
+and have not been executed.
+
+Host creation and pool return share the default AudioSource configuration:
+enabled, playOnAwake disabled, listener pause respected, two-dimensional
+playback, unit volume and unit pitch. Return stops playback, detaches its clip,
+clears loop, restores these defaults and resets local position before retention.
+A reused source receives its new clip and effective volume at playback commit.
+The contract covers the module's own source configuration; arbitrary external
+mutation of idle sources, added components or mixer settings is not supported.
+Reset and reuse regression tests have been added for R09 and have not run.
+
 ## Frame and allocation behavior
 
 Music fades and active SFX are advanced by one shared Unity lifecycle callback.
@@ -66,32 +117,164 @@ individual audio requests as zero-allocation.
 `IAudioSfxBank` keeps a clip loaded until it is released, so frequent sounds
 such as UI clicks do not load and release their clip (and possibly its bundle)
 on every press. `PlaySfxAsync` borrows a resident clip when one exists and
-otherwise loads on demand. The owner that preloads a key releases it; the Game
-does this for UI feedback sounds for the Persistent scene's lifetime. Resident
-clips are intentionally kept on `LowMemory`: they are small, and dropping them
-would bring back the per-press load the bank exists to avoid.
+otherwise loads on demand. Each borrow retains a playback lease, including the
+interval between borrowing and playback commit. Preload is idempotent for an
+already resident key, not reference counted per caller. The owner that preloads
+a key releases it; the Game does this for UI feedback sounds for the Persistent
+scene's lifetime.
+
+Releasing a resident key removes it from the bank when the dispatched release
+runs. Existing leases remain valid until playback cleanup; the underlying
+resource is released once bank ownership and every lease have ended. Preloading
+the same key again creates an independent entry without invalidating old
+leases. Disposing the bank drops ownership of all remaining entries. Ownership
+mutation stays on the main thread. Pending playback cleanup requires a live
+dispatcher; shutdown ordering remains a separate lifecycle concern. Resident
+clips are intentionally kept on `LowMemory` to avoid per-press load churn.
+
+Preload links caller cancellation with backend shutdown. Resident lookup and
+commit validate disposal and cancellation on the main thread. An uncommitted
+handle remains owned by the preload operation and is released on the main
+thread even if loading completes after cancellation. Concurrent preloads of
+the same key retain one entry and release redundant handles. A successful
+commit transfers ownership to the bank, so cancellation after commit does not
+remove that entry. Operation and cleanup failures are reported together.
+Release of a pending handle still requires a functioning dispatcher.
+
+Resident ownership and preload regression tests use controlled loads and
+commits with fake handles. They have not been executed (R09).
 
 ## Suspension
 
 `IAudioSuspension.AcquireSuspension()` pauses all game audio through
 `AudioListener.pause` until the last handle is disposed. Handles are counted, so
-overlapping owners are safe. The Game's full-screen ad guard holds one while an
-interstitial or rewarded ad owns the screen. Acquire and release on the main
-thread.
+overlapping handles of the same backend are safe. The Game's full-screen ad
+guard holds one while an interstitial or rewarded ad owns the screen. Acquire
+on the main thread; prefer releasing there as well. An off-thread final release
+posts restoration to the dispatcher. Until restoration runs, the backend still
+owns the captured listener pause state. A new acquisition before that callback
+runs retains the original state and prevents premature restoration.
+
+The last release restores the pause state captured on the first acquisition.
+Backend disposal invalidates outstanding handles and restores that state during
+main-thread cleanup, even if a resume was already queued. Late handles and
+queued resumes cannot mutate a disposed backend's suspension state. This assumes
+a single active audio backend and no competing writes to the global listener
+pause flag; cross-backend lifecycle ordering and dispatcher rejection remain
+integration concerns.
+
+SFX completion checks the actual listener pause flag, including the interval
+before a queued resume runs. An active, enabled source with a clip that obeys
+listener pause retains its playback lease while the listener is paused, even
+if `isPlaying` is false. Cancellation, destroyed or disabled sources, cleared
+clips and disposal still trigger cleanup. Sources configured to ignore listener
+pause use their normal playback completion check. A stopped source that still
+has its clip and obeys listener pause may be retained until resume; this avoids
+premature completion when a paused source cannot be distinguished from a
+stopped source. The host owns its sources; external source mutation is not a
+supported playback control API.
+
+Music suspension pauses audible playback, not Play/Stop operation processing.
+A committed track retains its resource while the listener is paused. New tracks
+can be committed in suspension, and replacement or stop can release the old
+track without waiting for listener resume. Fade-out eligibility requires an
+owned handle and an active, enabled source with a clip; a source that obeys
+listener pause remains eligible even when its `isPlaying` flag is false.
+A stopped or invalid source outside that condition is not faded.
+
+Music fades continue using unscaled lifecycle time during listener suspension.
+When lifecycle updates themselves stop (for example, while an application is
+backgrounded), a nonzero-duration fade waits for updates or cancellation.
+Cancellation and disposal retain their normal cleanup contracts; no background
+timer is introduced. On resume, the currently owned track plays at its current
+fade-adjusted volume. Sources that ignore listener pause follow normal playback
+eligibility.
+
+Suspension regression tests are provided for R09 and have not been executed.
+Actual audio behavior on target devices and completion tests requiring positive
+Unity frame time remain runtime verification items.
 
 ## Cancellation and shutdown
 
-Every operation links caller cancellation with service shutdown. A committed
-clip handle is released exactly once, SFX sources are returned exactly once,
-and disposal stops music, fails pending playback tasks, drains active SFX,
-releases retained handles, and destroys pooled sources.
+Playback operations link caller cancellation with service shutdown. SFX
+cleanup first returns the source (stop, clear the clip, reset), then releases
+the owned handle or resident lease. Partial commits use the same ordering.
+Cleanup is idempotent; if a cleanup step fails, the remaining step is still
+attempted. Operation and cleanup failures are preserved together, and a failure
+recorded by the lifecycle callback is also observed by the awaiting playback.
+Completed cleanup does not require another dispatcher invocation. Source reset
+failure recovery and dispatcher availability remain separate integration
+concerns.
+
+Backend construction requires the Unity main thread and a valid music source.
+Initialization owns the shutdown token and each successfully constructed player
+until lifecycle registration succeeds. Failure rolls back attempted lifecycle
+registration and acquired resources in reverse order; rollback errors are
+reported together with the initialization failure. Host-owned sources remain
+owned by the host. Partial source creation inside the pool is a separate
+ownership boundary.
+
+Music and SFX update callbacks, including volume application, are attempted
+independently. A failure in one does not skip the other; multiple failures
+are aggregated and a single failure retains its original exception. Normal
+updates do not allocate an exception collection or per-frame delegates.
+
+Shutdown rejects new operations before canceling in-flight work. Linked token
+creation is synchronized with shutdown initiation, and cancellation callbacks
+run outside the lifecycle lock. Cancellation callback failures do not prevent
+cleanup. Main-thread cleanup independently attempts lifecycle unsubscription,
+music disposal, SFX disposal, restoration of the captured listener pause and
+shutdown token source disposal, in that order. The attempt is guarded against
+duplicate or reentrant execution; individual failed releases are not retried.
+Synchronous failures are aggregated and reported; failures in posted cleanup
+are reported through the dispatcher.
+
+Worker-thread disposal queues main-thread cleanup without waiting for it.
+If dispatch is rejected, shutdown remains requested but the cleanup attempt
+has not started. A later Dispose on the main thread can perform cleanup, even
+if an earlier request is still queued. The queued callback then does nothing.
+The owning integration must keep the dispatcher and resource dependencies
+available until all pending operations finish their cleanup; backend Dispose
+does not join outstanding tasks or guarantee recovery after dispatcher shutdown.
+
+SFX cleanup and backend lifecycle regression tests exercise ownership and
+injected failures without waiting for clip duration. They have not been
+executed (R09).
 
 Music operations are serialized so stop and replacement cannot race handle
-ownership. Cancellation during a fade restores the previous audible level when
-the current track remains active. Unity object mutation and cleanup are always
-marshaled to the main thread. Shutdown also treats a Unity-destroyed audio host
-as an expected lifecycle path: it skips invalid Unity object mutation while
-still releasing every owned Addressable handle exactly once.
+ownership. Every acquired operation gate is released in a finally block, even
+if rollback fails. A newly loaded handle remains local until the main-thread
+commit transfers ownership before configuring the source. Failed commits and
+fade-ins roll back only their own handle. Cleanup clears the owned handle
+before attempting source detachment and resource release, preventing a second
+release after a cleanup exception. If rollback fails, both the operation and
+cleanup exceptions are reported. Resource release is still attempted if source
+cleanup fails; recovery after dispatcher rejection or source mutation failure
+remains a separate lifecycle concern. Music ownership regression tests have
+been added for R09 and have not been executed.
+
+Fade initialization and cleanup share one protected operation boundary.
+A fade is attached only after initial volume application succeeds. Completion,
+cancellation, failure and disposal detach only that operation; the update
+callback reports fade faults to its task instead of leaving it pending.
+Cancellation completes the fade task without mutating Unity objects on a
+worker thread. A failed fade-in rolls back the new track; a failed or canceled
+fade-out restores the previous fade factor if the same track is still owned
+and its source remains valid. Stop checks cancellation at its main-thread
+release boundary; a completed release is not rolled back. If restoration
+fails, both errors are reported. Completed fades do not require an additional
+detach dispatch.
+
+A destroyed music source faults an active fade, allowing the owner to clean
+up the resource; without an active fade, the next update releases the owned
+handle. Volume updates skip destroyed sources. Unity object mutation and
+cleanup are marshaled to the main thread. Cleanup failures outside an active
+operation may still propagate from the lifecycle callback. Dispatcher shutdown
+ordering remains a separate concern.
+
+Fade regression tests have been added for R09. Tests requiring positive Unity
+frame time or active audio playback must be verified in the appropriate
+Editor or Play Mode environment; no Test Runner execution has occurred.
 
 ## Settings, Debug, and Editor boundaries
 

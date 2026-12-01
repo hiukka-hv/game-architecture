@@ -9,8 +9,9 @@ namespace Game.ApplicationRouting
 
         bool AppliesTo(ApplicationRoute route);
 
-        UniTask<IApplicationRouteLease> PrepareAsync(
-            ApplicationRoute route,
-            CancellationToken cancellationToken = default);
+        /// <summary>Prepares route content and transfers its ownership to the navigator through a non-null lease.</summary>
+        /// <remarks>On failure, the contributor settles its own untransferred resources. A returned lease transfers
+        /// ownership even if cancellation has been requested; the navigator owns its subsequent rollback.</remarks>
+        UniTask<IApplicationRouteLease> PrepareAsync(ApplicationRoute route, CancellationToken cancellationToken = default);
     }
 }

@@ -4,181 +4,216 @@ using Cysharp.Threading.Tasks;
 
 namespace Game.Splash
 {
-    internal sealed class SplashFlow :
-        ISplashFlow,
-        ISplashFlowHost,
-        IDisposable
+    internal sealed class SplashFlow : ISplashFlow, ISplashFlowHost, IDisposable
     {
-        private readonly object _stateLock =
-            new object();
-
-        private readonly SemaphoreSlim _gate =
-            new SemaphoreSlim(1, 1);
-
-        private readonly CancellationTokenSource _shutdownSource =
-            new CancellationTokenSource();
+        private readonly object _stateLock = new object();
+        private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource _shutdownSource = new CancellationTokenSource();
 
         private ISplashPresentation _presentation;
-
-        private UniTaskCompletionSource<ISplashPresentation>
-            _presentationSource =
-                CreatePresentationSource();
-
+        private UniTaskCompletionSource _presentationSource = new UniTaskCompletionSource();
         private volatile bool _disposed;
+        private int _pendingOperationCount;
+        private bool _shutdownCancellationIssued;
+        private bool _resourcesDisposed;
 
-        public void Attach(
-            ISplashPresentation presentation)
+        public void Attach(ISplashPresentation presentation)
         {
             ThrowIfDisposed();
-
             if (presentation == null)
             {
                 throw new ArgumentNullException(nameof(presentation));
             }
 
+            UniTaskCompletionSource attachment;
             lock (_stateLock)
             {
                 ThrowIfDisposed();
-
-                if (_presentation != null &&
-                    !ReferenceEquals(_presentation, presentation))
+                if (_presentation != null)
                 {
-                    throw new InvalidOperationException(
-                        "A splash presentation is already attached.");
+                    if (ReferenceEquals(_presentation, presentation))
+                    {
+                        return;
+                    }
+
+                    throw new InvalidOperationException("A splash presentation is already attached.");
                 }
 
                 _presentation = presentation;
-                _presentationSource.TrySetResult(presentation);
+                attachment = _presentationSource;
             }
+
+            attachment.TrySetResult();
         }
 
-        public void Detach(
-            ISplashPresentation presentation)
+        public void Detach(ISplashPresentation presentation)
         {
-            if (_disposed || presentation == null)
+            if (presentation == null)
             {
                 return;
             }
 
+            UniTaskCompletionSource invalidated;
             lock (_stateLock)
             {
-                if (!ReferenceEquals(
-                        _presentation,
-                        presentation))
+                if (_disposed || !ReferenceEquals(_presentation, presentation))
                 {
                     return;
                 }
 
-                _presentation = null;
-                _presentationSource =
-                    CreatePresentationSource();
+                invalidated = ClearAttachmentLocked();
             }
+
+            invalidated.TrySetResult();
         }
 
-        public UniTask PlayEnterAsync(
-            CancellationToken cancellationToken = default)
+        private UniTaskCompletionSource ClearAttachmentLocked()
         {
-            return ExecuteAsync(
-                (presentation, operationToken) =>
-                    presentation.PlayEnterAsync(
-                        operationToken),
-                cancellationToken);
+            UniTaskCompletionSource invalidated = _presentationSource;
+            _presentation = null;
+            _presentationSource = new UniTaskCompletionSource();
+            return invalidated;
         }
 
-        public UniTask PlayExitAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask PlayEnterAsync(CancellationToken cancellationToken = default)
         {
-            return ExecuteAsync(
-                (presentation, operationToken) =>
-                    presentation.PlayExitAsync(
-                        operationToken),
-                cancellationToken);
+            return ExecuteAsync((presentation, token) => presentation.PlayEnterAsync(token), cancellationToken);
         }
 
-        private async UniTask ExecuteAsync(
-            Func<ISplashPresentation, CancellationToken, UniTask> action,
-            CancellationToken cancellationToken)
+        public UniTask PlayExitAsync(CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
+            return ExecuteAsync((presentation, token) => presentation.PlayExitAsync(token), cancellationToken);
+        }
 
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
+        private async UniTask ExecuteAsync(Func<ISplashPresentation, CancellationToken, UniTask> action, CancellationToken cancellationToken)
+        {
+            CancellationTokenSource operationSource = BeginOperation(cancellationToken);
+            bool ownsGate = false;
+            try
             {
-                CancellationToken operationToken =
-                    operationSource.Token;
+                CancellationToken operationToken = operationSource.Token;
+                await _gate.WaitAsync(operationToken).AsUniTask();
+                ownsGate = true;
+                operationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
 
-                await _gate
-                    .WaitAsync(operationToken)
-                    .AsUniTask();
-
-                try
+                var ready = await WaitForPresentationAsync(operationToken);
+                lock (_stateLock)
                 {
-                    ThrowIfDisposed();
-
-                    ISplashPresentation presentation =
-                        await WaitForPresentationAsync(
-                            operationToken);
-
-                    await action(
-                        presentation,
-                        operationToken);
+                    operationToken.ThrowIfCancellationRequested();
+                    EnsureCurrentAttachmentLocked(ready.Attachment);
                 }
-                finally
+
+                await action(ready.Presentation, operationToken);
+                lock (_stateLock)
+                {
+                    operationToken.ThrowIfCancellationRequested();
+                    EnsureCurrentAttachmentLocked(ready.Attachment);
+                }
+            }
+            finally
+            {
+                if (ownsGate)
                 {
                     _gate.Release();
                 }
+
+                operationSource.Dispose();
+                EndOperation();
             }
         }
 
-        private CancellationTokenSource CreateOperationSource(
+        private async UniTask<(ISplashPresentation Presentation, UniTaskCompletionSource Attachment)> WaitForPresentationAsync(
             CancellationToken cancellationToken)
+        {
+            while (true)
+            {
+                UniTaskCompletionSource signal;
+                lock (_stateLock)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ThrowIfDisposed();
+                    if (_presentation != null)
+                    {
+                        return (_presentation, _presentationSource);
+                    }
+
+                    signal = _presentationSource;
+                }
+
+                await signal.Task.AttachExternalCancellation(cancellationToken);
+            }
+        }
+
+        private void EnsureCurrentAttachmentLocked(UniTaskCompletionSource attachment)
+        {
+            if (_disposed || _presentation == null || !ReferenceEquals(_presentationSource, attachment))
+            {
+                throw new InvalidOperationException("Splash presentation changed during the animation operation.");
+            }
+        }
+
+        private CancellationTokenSource BeginOperation(CancellationToken cancellationToken)
         {
             lock (_stateLock)
             {
                 ThrowIfDisposed();
-
-                return CancellationTokenSource.CreateLinkedTokenSource(
-                    cancellationToken,
-                    _shutdownSource.Token);
+                _pendingOperationCount++;
+                try
+                {
+                    return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
+                }
+                catch
+                {
+                    _pendingOperationCount--;
+                    throw;
+                }
             }
         }
 
-        private UniTask<ISplashPresentation>
-            WaitForPresentationAsync(
-                CancellationToken cancellationToken)
+        private void EndOperation()
         {
+            bool disposeResources;
             lock (_stateLock)
             {
-                if (_presentation != null)
-                {
-                    return UniTask.FromResult(_presentation);
-                }
+                _pendingOperationCount--;
+                disposeResources = TryClaimResourceDisposalLocked();
+            }
 
-                return _presentationSource
-                    .Task
-                    .AttachExternalCancellation(
-                        cancellationToken);
+            if (disposeResources)
+            {
+                DisposeResources();
             }
         }
 
-        private static UniTaskCompletionSource<ISplashPresentation>
-            CreatePresentationSource()
+        private bool TryClaimResourceDisposalLocked()
         {
-            return new UniTaskCompletionSource<
-                ISplashPresentation>();
+            if (!_disposed || !_shutdownCancellationIssued || _pendingOperationCount != 0 || _resourcesDisposed)
+            {
+                return false;
+            }
+
+            _resourcesDisposed = true;
+            return true;
+        }
+
+        private void DisposeResources()
+        {
+            _shutdownSource.Dispose();
+            _gate.Dispose();
         }
 
         private void ThrowIfDisposed()
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(SplashFlow));
+                throw new ObjectDisposedException(nameof(SplashFlow));
             }
         }
 
         public void Dispose()
         {
+            UniTaskCompletionSource invalidated;
             lock (_stateLock)
             {
                 if (_disposed)
@@ -187,10 +222,28 @@ namespace Game.Splash
                 }
 
                 _disposed = true;
+                invalidated = ClearAttachmentLocked();
             }
 
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                invalidated.TrySetResult();
+                bool disposeResources;
+                lock (_stateLock)
+                {
+                    _shutdownCancellationIssued = true;
+                    disposeResources = TryClaimResourceDisposalLocked();
+                }
+
+                if (disposeResources)
+                {
+                    DisposeResources();
+                }
+            }
         }
     }
 }

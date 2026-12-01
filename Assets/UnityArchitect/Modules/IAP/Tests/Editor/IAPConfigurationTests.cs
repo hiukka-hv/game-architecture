@@ -128,6 +128,61 @@ namespace UnityArchitect.IAP.Tests
             }
         }
 
+        [Test]
+        public void PurchaseWaitTimeout_ByDefault_IsDisabled()
+        {
+            Assert.That(_configuration.EnablePurchaseWaitTimeout, Is.False);
+            Assert.That(_configuration.PurchaseWaitTimeout, Is.Null);
+        }
+
+        [Test]
+        public void PurchaseWaitTimeout_WhenEnabled_UsesDefaultDuration()
+        {
+            SerializedObject serialized = new SerializedObject(_configuration);
+            serialized.FindProperty("enablePurchaseWaitTimeout").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.DoesNotThrow(_configuration.Validate);
+            Assert.That(_configuration.EnablePurchaseWaitTimeout, Is.True);
+            Assert.That(_configuration.PurchaseWaitTimeout, Is.EqualTo(TimeSpan.FromSeconds(120)));
+        }
+
+        [TestCase(1f)]
+        [TestCase(300f)]
+        public void PurchaseWaitTimeout_WhenEnabled_AcceptsConfiguredDuration(float seconds)
+        {
+            SetPurchaseWaitTimeout(true, seconds);
+
+            Assert.DoesNotThrow(_configuration.Validate);
+            Assert.That(_configuration.PurchaseWaitTimeout, Is.EqualTo(TimeSpan.FromSeconds(seconds)));
+        }
+
+        [TestCase(0f)]
+        [TestCase(301f)]
+        public void PurchaseWaitTimeout_WhenEnabled_RejectsInvalidDuration(float seconds)
+        {
+            SetPurchaseWaitTimeout(true, seconds);
+
+            Assert.That(Assert.Throws<InvalidOperationException>(_configuration.Validate).Message, Does.Contain("purchase wait"));
+        }
+
+        [Test]
+        public void PurchaseWaitTimeout_WhenDisabled_IgnoresInactiveDuration()
+        {
+            SetPurchaseWaitTimeout(false, 0f);
+
+            Assert.DoesNotThrow(_configuration.Validate);
+            Assert.That(_configuration.PurchaseWaitTimeout, Is.Null);
+        }
+
+        private void SetPurchaseWaitTimeout(bool enabled, float seconds)
+        {
+            SerializedObject serialized = new SerializedObject(_configuration);
+            serialized.FindProperty("enablePurchaseWaitTimeout").boolValue = enabled;
+            serialized.FindProperty("purchaseWaitTimeoutSeconds").floatValue = seconds;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private sealed class TestPurchaseProcessor :
             UnityIAPPurchaseProcessorAsset
         {

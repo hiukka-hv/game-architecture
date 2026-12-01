@@ -125,6 +125,335 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Startup_WhenPreCancelled_DoesNotAdmitLoad()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                source.Cancel();
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => _navigator.LoadInitialRouteAsync(null, source.Token).AsTask());
+                Assert.That(scenes.WasLoadRequested(config.InitialRoute.Scene.Id), Is.False);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Startup_WhenLoadFails_PreservesOnlyRetainedOwnership(bool retainScene)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            InvalidOperationException failure = new InvalidOperationException("load failure");
+            scenes.LoadFailure = failure;
+            scenes.RetainFailedLoad = retainScene;
+            _navigator = CreateNavigator(config, scenes);
+
+            Assert.That(await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                () => _navigator.LoadInitialRouteAsync(null).AsTask()), Is.SameAs(failure));
+            scenes.LoadFailure = null;
+            if (retainScene)
+            {
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.LoadInitialRouteAsync(null).AsTask());
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.PrepareInitialRouteAsync().AsTask());
+                Assert.That(scenes.LoadCount, Is.EqualTo(1));
+                Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.True);
+            }
+            else
+            {
+                await _navigator.LoadInitialRouteAsync(null);
+                Assert.That(scenes.LoadCount, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
+        public async Task Startup_WhenAppliesToCancels_DoesNotAdmitContributor()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute);
+            _navigator = CreateNavigator(config, scenes, contributor);
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                contributor.OnAppliesTo = source.Cancel;
+                await _navigator.LoadInitialRouteAsync(null);
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => _navigator.PrepareInitialRouteAsync(source.Token).AsTask());
+                Assert.That(contributor.PrepareCount, Is.Zero);
+                Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.False);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Startup_WhenContributorReturnsAfterCancellation_ReleasesLeaseBeforeNextAdmission(bool hasNext)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute);
+            RecordingContributor next = new RecordingContributor(config.InitialRoute);
+            _navigator = CreateNavigator(config, scenes, hasNext ? new[] { contributor, next } : new[] { contributor });
+            UniTaskCompletionSource<IApplicationRouteLease> completion = new UniTaskCompletionSource<IApplicationRouteLease>();
+            RecordingLease lease = new RecordingLease();
+            contributor.PrepareOverride = token => completion.Task;
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                await _navigator.LoadInitialRouteAsync(null);
+                Task run = _navigator.PrepareInitialRouteAsync(source.Token).AsTask();
+                try
+                {
+                    Assert.That(contributor.PrepareCount, Is.EqualTo(1));
+                    source.Cancel();
+                    Assert.That(run.IsCompleted, Is.False);
+                    completion.TrySetResult(lease);
+                    await AsyncAssert.CatchAsync<OperationCanceledException>(() => run);
+                    Assert.That(lease.ReleaseCount, Is.EqualTo(1));
+                    Assert.That(next.PrepareCount, Is.Zero);
+                    Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.False);
+                }
+                finally
+                {
+                    completion.TrySetResult(lease);
+                    await ObserveStartupCompletionAsync(run);
+                }
+            }
+        }
+
+        [Test]
+        public async Task Startup_WhenPrepareFails_RollsBackInReverseOrderAndAllowsRetry()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            List<int> order = new List<int>();
+            RecordingLease firstLease = new RecordingLease { OnRelease = () => order.Add(1) };
+            RecordingLease secondLease = new RecordingLease { OnRelease = () => order.Add(2) };
+            RecordingContributor first = new RecordingContributor(config.InitialRoute) { LeaseOverride = firstLease };
+            RecordingContributor second = new RecordingContributor(config.InitialRoute) { LeaseOverride = secondLease };
+            InvalidOperationException failure = new InvalidOperationException("prepare failure");
+            RecordingContributor last = new RecordingContributor(config.InitialRoute) { PrepareException = failure };
+            _navigator = CreateNavigator(config, scenes, first, second, last);
+
+            await _navigator.LoadInitialRouteAsync(null);
+            Assert.That(await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                () => _navigator.PrepareInitialRouteAsync().AsTask()), Is.SameAs(failure));
+            Assert.That(order, Is.EqualTo(new[] { 2, 1 }));
+            Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.False);
+
+            first.LeaseOverride = null;
+            second.LeaseOverride = null;
+            last.PrepareException = null;
+            await _navigator.PrepareInitialRouteAsync();
+            await _navigator.EnterInitialRouteAsync();
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(first.PrepareCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task Startup_WhenPrepareRollbackUnloadFails_PreservesPrimaryAndBlocksRetry()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            InvalidOperationException primary = new InvalidOperationException("prepare failure");
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute) { PrepareException = primary };
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await _navigator.LoadInitialRouteAsync(null);
+            scenes.UnloadFailureSceneId = config.InitialRoute.Scene.Id;
+
+            AggregateException failure = await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.PrepareInitialRouteAsync().AsTask());
+            Assert.That(failure.InnerExceptions[0], Is.SameAs(primary));
+            Assert.That(failure.InnerExceptions.Count, Is.EqualTo(2));
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.PrepareInitialRouteAsync().AsTask());
+            Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.True);
+            Assert.That(contributor.PrepareCount, Is.EqualTo(1));
+            await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.ShutdownAsync());
+            _navigator.Dispose();
+            _navigator = null;
+        }
+
+        [Test]
+        public async Task Startup_WhenPreparedSceneLosesReadiness_DoesNotActivate()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            scenes.InvalidateReadiness(config.InitialRoute.Scene.Id);
+
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.EnterInitialRouteAsync().AsTask());
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(scenes.SetActiveCount, Is.Zero);
+            Assert.That(_transitionService.IsCovered, Is.True);
+            Assert.That(scenes.IsLoaded(config.StartupLoadingScene.Id), Is.True);
+        }
+
+        [TestCase(false, false, true)]
+        [TestCase(true, false, true)]
+        [TestCase(true, true, false)]
+        public async Task Startup_WhenLoadingOwnerIsNotReady_DoesNotActivate(bool loaded, bool initialized, bool entered)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            string loadingSceneId = config.StartupLoadingScene.Id;
+            RecordingSceneService scenes = new RecordingSceneService(loadingSceneId);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            if (!loaded)
+            {
+                await scenes.UnloadAsync(loadingSceneId);
+            }
+            else if (!initialized)
+            {
+                scenes.InvalidateReadiness(loadingSceneId);
+            }
+            else if (!entered)
+            {
+                await scenes.PrepareAsync(config.InitialRoute.Scene.Id, true);
+            }
+
+            InvalidOperationException failure = await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                () => _navigator.EnterInitialRouteAsync().AsTask());
+            Assert.That(failure.Message, Does.Contain("Startup loading scene"));
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(scenes.SetActiveCount, Is.Zero);
+            Assert.That(_transitionService.IsCovered, Is.True);
+        }
+
+        [Test]
+        public async Task Startup_WhenLoadingOwnerLosesReadinessDuringCover_AllowsRetryAfterRecovery()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            string loadingSceneId = config.StartupLoadingScene.Id;
+            RecordingSceneService scenes = new RecordingSceneService(loadingSceneId);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            _transitionService.OnCover = () => scenes.InvalidateReadiness(loadingSceneId);
+
+            InvalidOperationException failure = await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                () => _navigator.EnterInitialRouteAsync().AsTask());
+            Assert.That(failure.Message, Does.Contain("Startup loading scene"));
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(scenes.SetActiveCount, Is.Zero);
+            Assert.That(_transitionService.IsCovered, Is.True);
+
+            _transitionService.OnCover = null;
+            await scenes.PrepareAsync(loadingSceneId, true);
+            await _navigator.EnterInitialRouteAsync();
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+            Assert.That(scenes.IsLoaded(loadingSceneId), Is.False);
+            Assert.That(_transitionService.IsCovered, Is.False);
+        }
+
+        [Test]
+        public async Task Startup_WhenCoverCancels_DoesNotActivate()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                _transitionService.OnCover = source.Cancel;
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => _navigator.EnterInitialRouteAsync(source.Token).AsTask());
+                Assert.That(_navigator.CurrentRoute, Is.Null);
+                Assert.That(scenes.SetActiveCount, Is.Zero);
+                Assert.That(scenes.IsLoaded(config.StartupLoadingScene.Id), Is.True);
+                Assert.That(_transitionService.IsCovered, Is.True);
+            }
+        }
+
+        [Test]
+        public async Task Startup_WhenActivationCommitsAfterCancellation_SettlesHandoffAndReportsCancellation()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                scenes.OnActivated = source.Cancel;
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => _navigator.EnterInitialRouteAsync(source.Token).AsTask());
+                Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+                Assert.That(scenes.IsLoaded(config.StartupLoadingScene.Id), Is.False);
+                Assert.That(_transitionService.IsCovered, Is.False);
+                await _navigator.EnterInitialRouteAsync();
+                Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Startup_WhenLoadingCleanupFails_RetainsCommitAndTerminalFailure(bool returnsWithoutRelease)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            if (returnsWithoutRelease)
+            {
+                scenes.UnloadWithoutReleaseSceneId = config.StartupLoadingScene.Id;
+            }
+            else
+            {
+                scenes.UnloadFailureSceneId = config.StartupLoadingScene.Id;
+            }
+
+            InvalidOperationException failure = await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.EnterInitialRouteAsync().AsTask());
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(_transitionService.IsCovered, Is.True);
+            Assert.That(scenes.IsLoaded(config.StartupLoadingScene.Id), Is.True);
+            Assert.That(await AsyncAssert.ThrowsAsync<InvalidOperationException>(
+                () => _navigator.EnterInitialRouteAsync().AsTask()), Is.SameAs(failure));
+            Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+            await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.ShutdownAsync());
+            _navigator.Dispose();
+            _navigator = null;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Startup_WhenRevealFails_UsesFallbackOrRetainsBothFailures(bool recoveryFails)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            InvalidOperationException revealFailure = new InvalidOperationException("reveal failure");
+            InvalidOperationException recoveryFailure = new InvalidOperationException("recovery failure");
+            _transitionService.RevealFailure = revealFailure;
+            _transitionService.ImmediateRevealFailure = recoveryFails ? recoveryFailure : null;
+
+            if (recoveryFails)
+            {
+                AggregateException failure = await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.EnterInitialRouteAsync().AsTask());
+                Assert.That(failure.InnerExceptions, Is.EqualTo(new[] { revealFailure, recoveryFailure }));
+                Assert.That(await AsyncAssert.ThrowsAsync<AggregateException>(
+                    () => _navigator.EnterInitialRouteAsync().AsTask()), Is.SameAs(failure));
+                Assert.That(_transitionService.IsCovered, Is.True);
+            }
+            else
+            {
+                await _navigator.EnterInitialRouteAsync();
+                await _navigator.EnterInitialRouteAsync();
+                Assert.That(_transitionService.IsCovered, Is.False);
+            }
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+            Assert.That(_transitionService.SetRevealedImmediateCount, Is.EqualTo(1));
+        }
+
+        private static async Task ObserveStartupCompletionAsync(Task task)
+        {
+            try
+            {
+                await task;
+            }
+            catch (Exception)
+            {
+                // Assertions own the expected outcome; cleanup only awaits settlement.
+            }
+        }
+
+        [Test]
         public async Task Navigate_ReleaseOnExit_ReleasesLeaseAndScene()
         {
             ApplicationRoutingConfig config = LoadConfig();
@@ -484,6 +813,205 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(_assetMemory.UnloadCount, Is.Zero);
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        public async Task Shutdown_WhenCompleted_RejectsEveryRoutingEntryPoint(int entryPoint)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.ShutdownAsync();
+
+            Func<Task>[] operations =
+            {
+                () => _navigator.LoadInitialRouteAsync(null).AsTask(),
+                () => _navigator.PrepareInitialRouteAsync().AsTask(),
+                () => _navigator.EnterInitialRouteAsync().AsTask(),
+                () => _navigator.NavigateAsync(config.InitialRoute).AsTask(),
+                () => _navigator.RestartAsync(token => UniTask.CompletedTask, token => UniTask.CompletedTask).AsTask(),
+                () => _navigator.RetryRestartAsync().AsTask()
+            };
+
+            InvalidOperationException failure = await AsyncAssert.ThrowsAsync<InvalidOperationException>(operations[entryPoint]);
+            Assert.That(failure.Message, Does.Contain("shutdown has started"));
+            Assert.That(scenes.LoadCount, Is.Zero);
+            Assert.That(scenes.SetActiveCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task PrepareForShutdownAsync_WhenActiveAndQueuedWorkExists_DrainsWithoutReleasingCommittedRoute()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingLease lease = new RecordingLease();
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute) { LeaseOverride = lease };
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await _navigator.PrepareInitialRouteAsync();
+            _transitionService.BlockNextReveal();
+            Task active = _navigator.EnterInitialRouteAsync().AsTask();
+            Task queued = null;
+            Task preparation = null;
+            try
+            {
+                await _transitionService.WaitUntilRevealBlockedAsync();
+                queued = _navigator.LoadInitialRouteAsync(null).AsTask();
+                preparation = _navigator.PrepareForShutdownAsync();
+                Assert.That(_navigator.PrepareForShutdownAsync(), Is.SameAs(preparation));
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => queued);
+                Assert.That(preparation.IsCompleted, Is.False);
+                Assert.That(lease.ReleaseCount, Is.Zero);
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.NavigateAsync(config.InitialRoute).AsTask());
+
+                _transitionService.CompleteBlockedReveal();
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => active);
+                await preparation;
+                Assert.That(lease.ReleaseCount, Is.Zero);
+                Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+                await _navigator.ShutdownAsync();
+                Assert.That(lease.ReleaseCount, Is.EqualTo(1));
+                Assert.That(_navigator.CurrentRoute, Is.Null);
+            }
+            finally
+            {
+                _transitionService.CompleteBlockedReveal();
+                await ObserveStartupCompletionAsync(active);
+                if (queued != null)
+                {
+                    await ObserveStartupCompletionAsync(queued);
+                }
+
+                if (preparation != null)
+                {
+                    await preparation;
+                }
+            }
+        }
+
+        [Test]
+        public async Task PrepareForShutdownAsync_WhenIdle_ClosesAdmissionWithoutReleasingRoute()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingLease lease = new RecordingLease();
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute) { LeaseOverride = lease };
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await _navigator.PrepareInitialRouteAsync();
+            await _navigator.EnterInitialRouteAsync();
+
+            Task preparation = _navigator.PrepareForShutdownAsync();
+            await preparation;
+            Assert.That(_navigator.PrepareForShutdownAsync(), Is.SameAs(preparation));
+            Assert.That(lease.ReleaseCount, Is.Zero);
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.RestartAsync(
+                token => UniTask.CompletedTask, token => UniTask.CompletedTask).AsTask());
+
+            await _navigator.ShutdownAsync();
+            Assert.That(lease.ReleaseCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Shutdown_WhenActiveAndQueuedOperationsExist_WaitsForAllSettlements()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute);
+            RecordingLease lease = new RecordingLease();
+            UniTaskCompletionSource<IApplicationRouteLease> release = new UniTaskCompletionSource<IApplicationRouteLease>();
+            contributor.PrepareOverride = token => release.Task;
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await _navigator.LoadInitialRouteAsync(null);
+
+            Task active = _navigator.PrepareInitialRouteAsync().AsTask();
+            Task queued = _navigator.LoadInitialRouteAsync(null).AsTask();
+            Task shutdown = null;
+            try
+            {
+                Assert.That(active.IsCompleted, Is.False);
+                Assert.That(queued.IsCompleted, Is.False);
+                shutdown = _navigator.ShutdownAsync();
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => queued);
+                Assert.That(shutdown.IsCompleted, Is.False);
+                InvalidOperationException disposal = Assert.Throws<InvalidOperationException>(() => _navigator.Dispose());
+                Assert.That(disposal.Message, Does.Contain("still settling"));
+                Assert.That(lease.ReleaseCount, Is.Zero);
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.EnterInitialRouteAsync().AsTask());
+
+                release.TrySetResult(lease);
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => active);
+                await shutdown;
+                Assert.That(lease.ReleaseCount, Is.EqualTo(1));
+                Assert.That(_navigator.CurrentRoute, Is.Null);
+            }
+            finally
+            {
+                release.TrySetResult(lease);
+                await ObserveStartupCompletionAsync(active);
+                await ObserveStartupCompletionAsync(queued);
+                if (shutdown != null)
+                {
+                    await shutdown;
+                }
+            }
+        }
+
+        [Test]
+        public async Task Startup_WhenHandoffFails_BlocksNavigationAndRestart()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            _transitionService.RevealFailure = new InvalidOperationException("reveal failed");
+            _transitionService.ImmediateRevealFailure = new InvalidOperationException("recovery failed");
+
+            AggregateException failure = await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.EnterInitialRouteAsync().AsTask());
+            Assert.That(await AsyncAssert.ThrowsAsync<AggregateException>(
+                () => _navigator.NavigateAsync(config.InitialRoute).AsTask()), Is.SameAs(failure));
+            Assert.That(await AsyncAssert.ThrowsAsync<AggregateException>(
+                () => _navigator.RestartAsync(token => UniTask.CompletedTask, token => UniTask.CompletedTask).AsTask()), Is.SameAs(failure));
+            Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Shutdown_WhenInitialRevealPending_CancelsVisualAndWaitsForSettlement()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await _navigator.PrepareInitialRouteAsync();
+            _transitionService.BlockNextReveal();
+            Task enter = _navigator.EnterInitialRouteAsync().AsTask();
+            Task shutdown = null;
+            try
+            {
+                await _transitionService.WaitUntilRevealBlockedAsync();
+                shutdown = _navigator.ShutdownAsync();
+                Assert.That(_transitionService.LastRevealToken.IsCancellationRequested, Is.True);
+                Assert.That(shutdown.IsCompleted, Is.False);
+                Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(() => _navigator.NavigateAsync(config.InitialRoute).AsTask());
+                _transitionService.CompleteBlockedReveal();
+                await AsyncAssert.CatchAsync<OperationCanceledException>(() => enter);
+                await shutdown;
+                Assert.That(_transitionService.SetRevealedImmediateCount, Is.Zero);
+                Assert.That(_navigator.CurrentRoute, Is.Null);
+            }
+            finally
+            {
+                _transitionService.CompleteBlockedReveal();
+                await ObserveStartupCompletionAsync(enter);
+                if (shutdown != null)
+                {
+                    await shutdown;
+                }
+            }
+        }
+
         [Test]
         public async Task Shutdown_DuringReveal_SkipsDestroyedVisualRollback()
         {
@@ -506,6 +1034,8 @@ namespace Game.Tests.ApplicationRouting
                 .AsTask();
             await _transitionService.WaitUntilRevealBlockedAsync();
             Task shutdownTask = _navigator.ShutdownAsync();
+            Assert.That(_transitionService.LastRevealToken.IsCancellationRequested, Is.True);
+            Assert.That(shutdownTask.IsCompleted, Is.False);
             _transitionService.FailBlockedReveal(
                 new MissingReferenceException("destroyed CanvasGroup"));
 
@@ -1157,14 +1687,19 @@ namespace Game.Tests.ApplicationRouting
             public RecordingLease LastLease { get; private set; }
             public Exception PrepareException { get; set; }
             public IApplicationRouteLease LeaseOverride { get; set; }
+            public Action OnAppliesTo { get; set; }
+            public Func<CancellationToken, UniTask<IApplicationRouteLease>> PrepareOverride { get; set; }
 
             public RecordingContributor(ApplicationRoute route)
             {
                 _route = route;
             }
 
-            public bool AppliesTo(ApplicationRoute route) =>
-                ReferenceEquals(route, _route);
+            public bool AppliesTo(ApplicationRoute route)
+            {
+                OnAppliesTo?.Invoke();
+                return ReferenceEquals(route, _route);
+            }
 
             public UniTask<IApplicationRouteLease> PrepareAsync(
                 ApplicationRoute route,
@@ -1172,6 +1707,11 @@ namespace Game.Tests.ApplicationRouting
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 PrepareCount++;
+                if (PrepareOverride != null)
+                {
+                    return PrepareOverride(cancellationToken);
+                }
+
                 if (PrepareException != null)
                 {
                     return UniTask.FromException<IApplicationRouteLease>(
@@ -1231,12 +1771,14 @@ namespace Game.Tests.ApplicationRouting
         {
             public int ReleaseCount { get; private set; }
             public Exception ReleaseException { get; set; }
+            public Action OnRelease { get; set; }
 
             public UniTask ReleaseAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ReleaseCount++;
+                OnRelease?.Invoke();
                 return ReleaseException == null
                     ? UniTask.CompletedTask
                     : UniTask.FromException(ReleaseException);
@@ -1257,6 +1799,13 @@ namespace Game.Tests.ApplicationRouting
             public string ActiveSceneId { get; private set; }
             public string SetActiveFailureSceneId { get; set; }
             public bool FailIfAlreadyActive { get; set; }
+            public int SetActiveCount { get; private set; }
+            public int LoadCount { get; private set; }
+            public Exception LoadFailure { get; set; }
+            public bool RetainFailedLoad { get; set; }
+            public Action OnActivated { get; set; }
+
+            public void InvalidateReadiness(string sceneId) => _initialized.Remove(sceneId);
             public RecordingTransitionService TransitionService { get; set; }
 
             public RecordingSceneService(string initialSceneId)
@@ -1295,7 +1844,18 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                LoadCount++;
                 _loadRequests.Add(request.SceneId);
+                if (LoadFailure != null)
+                {
+                    if (RetainFailedLoad)
+                    {
+                        _loaded.Add(request.SceneId);
+                    }
+
+                    return Task.FromException(LoadFailure);
+                }
+
                 _loaded.Add(request.SceneId);
                 request.Progress?.Report(1f);
                 if (request.ActivateOnLoad)
@@ -1345,6 +1905,8 @@ namespace Game.Tests.ApplicationRouting
                 }
 
                 ActiveSceneId = sceneId;
+                SetActiveCount++;
+                OnActivated?.Invoke();
                 return Task.CompletedTask;
             }
 
@@ -1367,6 +1929,7 @@ namespace Game.Tests.ApplicationRouting
             }
 
             public string UnloadFailureSceneId { get; set; }
+            public string UnloadWithoutReleaseSceneId { get; set; }
 
             public Task UnloadAsync(
                 string sceneId,
@@ -1376,6 +1939,11 @@ namespace Game.Tests.ApplicationRouting
                 if (sceneId == UnloadFailureSceneId)
                 {
                     throw new InvalidOperationException("Scene still owns cleanup.");
+                }
+
+                if (sceneId == UnloadWithoutReleaseSceneId)
+                {
+                    return Task.CompletedTask;
                 }
 
                 _loaded.Remove(sceneId);
@@ -1419,6 +1987,10 @@ namespace Game.Tests.ApplicationRouting
             public bool IsCovered { get; private set; }
             public bool IsTransitioning => false;
             public int SetRevealedImmediateCount { get; private set; }
+            public Action OnCover { get; set; }
+            public Exception RevealFailure { get; set; }
+            public Exception ImmediateRevealFailure { get; set; }
+            public CancellationToken LastRevealToken { get; private set; }
 
             public UniTask CoverAsync(
                 CancellationToken cancellationToken = default) =>
@@ -1430,6 +2002,7 @@ namespace Game.Tests.ApplicationRouting
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 IsCovered = true;
+                OnCover?.Invoke();
                 return UniTask.CompletedTask;
             }
 
@@ -1441,7 +2014,13 @@ namespace Game.Tests.ApplicationRouting
                 float duration,
                 CancellationToken cancellationToken = default)
             {
+                LastRevealToken = cancellationToken;
                 cancellationToken.ThrowIfCancellationRequested();
+
+                if (RevealFailure != null)
+                {
+                    throw RevealFailure;
+                }
 
                 if (_revealRelease != null)
                 {
@@ -1458,6 +2037,7 @@ namespace Game.Tests.ApplicationRouting
                     }
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 IsCovered = false;
             }
 
@@ -1466,6 +2046,11 @@ namespace Game.Tests.ApplicationRouting
             public void SetRevealedImmediate()
             {
                 SetRevealedImmediateCount++;
+                if (ImmediateRevealFailure != null)
+                {
+                    throw ImmediateRevealFailure;
+                }
+
                 IsCovered = false;
             }
 
@@ -1482,10 +2067,15 @@ namespace Game.Tests.ApplicationRouting
                 return _revealEntered.Task;
             }
 
+            public void CompleteBlockedReveal()
+            {
+                _revealRelease?.TrySetResult(true);
+            }
+
             public void FailBlockedReveal(Exception exception)
             {
                 _revealFailure = exception;
-                _revealRelease.TrySetResult(true);
+                CompleteBlockedReveal();
             }
         }
 

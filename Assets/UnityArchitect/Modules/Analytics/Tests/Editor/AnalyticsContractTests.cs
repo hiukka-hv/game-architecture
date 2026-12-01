@@ -97,6 +97,92 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public void ValueEquality_DefaultValueEqualsEmptyString()
+        {
+            AnalyticsValue empty = AnalyticsValue.FromString(string.Empty);
+            AnalyticsValue value = default;
+
+            Assert.That(value.Equals(empty), Is.True);
+            Assert.That(empty.Equals(value), Is.True);
+            Assert.That(value.Equals((object)empty), Is.True);
+            Assert.That(value.TryGetString(out string text), Is.True);
+            Assert.That(text, Is.Empty);
+        }
+
+        [Test]
+        public void ValueHash_DefaultAndEmptyString_AreInterchangeableDictionaryKeys()
+        {
+            AnalyticsValue empty = AnalyticsValue.FromString(string.Empty);
+            AnalyticsValue value = default;
+            var values = new Dictionary<AnalyticsValue, int> { [value] = 1 };
+
+            Assert.That(value.GetHashCode(), Is.EqualTo(empty.GetHashCode()));
+            Assert.That(values[empty], Is.EqualTo(1));
+            Assert.That(AnalyticsValue.FromString(null).Equals(value), Is.True);
+        }
+
+        [Test]
+        public void ValueEquality_DistinctTypes_RemainDistinct()
+        {
+            AnalyticsValue[] values =
+            {
+                AnalyticsValue.FromString("1"),
+                AnalyticsValue.FromBoolean(true),
+                AnalyticsValue.FromInteger(1),
+                AnalyticsValue.FromNumber(1d)
+            };
+
+            Assert.That(new HashSet<AnalyticsValue>(values).Count, Is.EqualTo(values.Length));
+        }
+
+        [Test]
+        public void ValueEquality_EqualTypedValues_HaveEqualHashes()
+        {
+            AnalyticsValue[] values =
+            {
+                AnalyticsValue.FromBoolean(false),
+                AnalyticsValue.FromInteger(long.MinValue),
+                AnalyticsValue.FromNumber(2.5d),
+                AnalyticsValue.FromString("text")
+            };
+            AnalyticsValue[] same =
+            {
+                AnalyticsValue.FromBoolean(false),
+                AnalyticsValue.FromInteger(long.MinValue),
+                AnalyticsValue.FromNumber(2.5d),
+                AnalyticsValue.FromString("text")
+            };
+
+            for (int index = 0; index < values.Length; index++)
+            {
+                Assert.That(values[index].Equals(same[index]), Is.True);
+                Assert.That(values[index].GetHashCode(), Is.EqualTo(same[index].GetHashCode()));
+            }
+
+            Assert.That(AnalyticsValue.FromNumber(0d).Equals(AnalyticsValue.FromNumber(-0d)), Is.True);
+            Assert.That(AnalyticsValue.FromNumber(0d).GetHashCode(), Is.EqualTo(AnalyticsValue.FromNumber(-0d).GetHashCode()));
+        }
+
+        [Test]
+        public void UserProperty_DefaultStruct_HashIsSafe()
+        {
+            AnalyticsUserProperty property = default;
+
+            Assert.DoesNotThrow(() => property.GetHashCode());
+            Assert.That(property.Equals(default(AnalyticsUserProperty)), Is.True);
+            Assert.That(property.Equals(AnalyticsUserProperty.Clear("name")), Is.False);
+        }
+
+        [Test]
+        public void EventRequest_DefaultParameter_RejectsAtRequestBoundary()
+        {
+            ArgumentException failure = Assert.Throws<ArgumentException>(
+                () => new ContractEventRequest("event_name", default(AnalyticsParameter)));
+
+            Assert.That(failure.ParamName, Is.EqualTo("parameters"));
+        }
+
+        [Test]
         public void ParameterConstructors_WhenTyped_PreserveNameAndValue()
         {
             var parameters = new[]

@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -39,10 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _operationGate = new SemaphoreSlim(1, 1);
         }
 
-        public async Task PlayAsync(
-            string key,
-            MusicPlayOptions options,
-            CancellationToken cancellationToken)
+        public async Task PlayAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             ValidateKey(key);
@@ -54,37 +52,37 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             await _operationGate.WaitAsync(cancellationToken);
 
-            IResourceHandle<AudioClip> newHandle = null;
-
+            IResourceHandle<AudioClip> pendingHandle = null;
+            IResourceHandle<AudioClip> committedHandle = null;
             try
             {
                 ThrowIfDisposed();
+                pendingHandle = await _resources.LoadAsync<AudioClip>(key, cancellationToken);
+                AudioClip clip = await _dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        AudioClip loadedClip = pendingHandle.Value;
+                        if (loadedClip == null)
+                        {
+                            throw new InvalidOperationException($"Audio resource '{key}' returned a null clip.");
+                        }
 
-                newHandle =
-                    await _resources.LoadAsync<AudioClip>(
-                        key,
-                        cancellationToken);
-
-                AudioClip clip = newHandle.Value;
-                if (clip == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Audio resource '{key}' returned a null clip.");
-                }
-
-                await StopCurrentAsync(
-                    options.FadeDuration,
+                        return loadedClip;
+                    },
                     cancellationToken);
 
+                await StopCurrentAsync(options.FadeDuration, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-
-                IResourceHandle<AudioClip> committedHandle =
-                    newHandle;
 
                 await _dispatcher.InvokeAsync(
                     () =>
                     {
                         ThrowIfDisposed();
+
+                        // Transfer ownership before source mutation so partial commits can be rolled back.
+                        committedHandle = pendingHandle;
+                        _musicHandle = committedHandle;
+                        pendingHandle = null;
 
                         _baseVolume = options.Volume;
                         _fadeFactor = 0f;
@@ -92,39 +90,33 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         _source.loop = options.Loop;
                         ApplyVolume();
                         _source.Play();
-                        _musicHandle = committedHandle;
                     },
                     cancellationToken);
 
-                newHandle = null;
-
+                await FadeAsync(0f, 1f, options.FadeDuration, cancellationToken);
+            }
+            catch (Exception operationFailure)
+            {
                 try
                 {
-                    await FadeAsync(
-                        0f,
-                        1f,
-                        options.FadeDuration,
-                        cancellationToken);
+                    if (pendingHandle != null)
+                    {
+                        await _dispatcher.InvokeAsync(pendingHandle.Release, CancellationToken.None);
+                    }
+                    else if (committedHandle != null)
+                    {
+                        await CleanupCommittedMusicAsync(committedHandle);
+                    }
                 }
-                catch
+                catch (Exception cleanupFailure)
                 {
-                    await CleanupCommittedMusicAsync(
-                        committedHandle);
-                    throw;
+                    throw new AggregateException("Music operation and cleanup both failed.", operationFailure, cleanupFailure);
                 }
+
+                throw;
             }
             finally
             {
-                IResourceHandle<AudioClip> cleanupHandle =
-                    newHandle;
-
-                if (cleanupHandle != null)
-                {
-                    await _dispatcher.InvokeAsync(
-                        cleanupHandle.Release,
-                        CancellationToken.None);
-                }
-
                 _operationGate.Release();
             }
         }
@@ -151,48 +143,61 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        public void Tick(
-            float unscaledDeltaTime)
-        {
-            if (_disposed || _fade == null)
-            {
-                return;
-            }
-
-            FadeOperation operation = _fade;
-            operation.Elapsed += unscaledDeltaTime;
-
-            float progress = Mathf.Clamp01(
-                operation.Elapsed / operation.Duration);
-
-            _fadeFactor = Mathf.Lerp(
-                operation.From,
-                operation.To,
-                progress);
-
-            ApplyVolume();
-
-            if (progress < 1f)
-            {
-                return;
-            }
-
-            _fade = null;
-            operation.Complete();
-        }
-
-        public void ApplyVolume()
+        public void Tick(float unscaledDeltaTime)
         {
             if (_disposed)
             {
                 return;
             }
 
-            _source.volume =
-                _effectiveVolume(
-                    AudioChannel.Music,
-                    _baseVolume) *
-                _fadeFactor;
+            FadeOperation operation = _fade;
+            if (operation == null)
+            {
+                if (_source == null && _musicHandle != null)
+                {
+                    ReleaseCurrentMusic();
+                }
+
+                return;
+            }
+
+            if (operation.Task.IsCompleted)
+            {
+                DetachFade(operation);
+                return;
+            }
+
+            try
+            {
+                ThrowIfSourceDestroyed();
+                operation.Elapsed += unscaledDeltaTime;
+                float progress = Mathf.Clamp01(operation.Elapsed / operation.Duration);
+                _fadeFactor = Mathf.Lerp(operation.From, operation.To, progress);
+                ApplyVolume();
+
+                if (progress < 1f)
+                {
+                    return;
+                }
+
+                DetachFade(operation);
+                operation.Complete();
+            }
+            catch (Exception exception)
+            {
+                DetachFade(operation);
+                operation.Fail(exception);
+            }
+        }
+
+        public void ApplyVolume()
+        {
+            if (_disposed || _source == null)
+            {
+                return;
+            }
+
+            _source.volume = _effectiveVolume(AudioChannel.Music, _baseVolume) * _fadeFactor;
         }
 
         public void Dispose()
@@ -205,62 +210,81 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _disposed = true;
 
             FadeOperation fade = _fade;
-            _fade = null;
-            fade?.FailForDisposal();
-
-            if (_source != null)
+            if (fade != null)
             {
-                _source.Stop();
-                _source.clip = null;
+                DetachFade(fade);
+                fade.FailForDisposal();
             }
 
-            _musicHandle?.Release();
-            _musicHandle = null;
+            ReleaseCurrentMusic();
         }
 
-        private async Task StopCurrentAsync(
-            float fadeDuration,
-            CancellationToken cancellationToken)
+        private async Task StopCurrentAsync(float fadeDuration, CancellationToken cancellationToken)
         {
-            bool isPlaying =
-                await _dispatcher.InvokeAsync(
-                    () => !_disposed && _source.isPlaying,
-                    cancellationToken);
-
-            if (isPlaying)
-            {
-                float previousFadeFactor = _fadeFactor;
-
-                try
+            var snapshot = await _dispatcher.InvokeAsync(
+                () =>
                 {
-                    await FadeAsync(
-                        previousFadeFactor,
-                        0f,
-                        fadeDuration,
-                        cancellationToken);
+                    ThrowIfDisposed();
+                    return (Handle: _musicHandle, ShouldFade: ShouldFadeCurrentMusic(), Factor: _fadeFactor);
+                },
+                cancellationToken);
+
+            try
+            {
+                if (snapshot.ShouldFade)
+                {
+                    await FadeAsync(snapshot.Factor, 0f, fadeDuration, cancellationToken);
                 }
-                catch (OperationCanceledException)
+
+                await _dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        ReleaseCurrentMusic();
+                    },
+                    CancellationToken.None);
+            }
+            catch (Exception operationFailure)
+            {
+                try
                 {
                     await _dispatcher.InvokeAsync(
                         () =>
                         {
-                            if (_disposed)
+                            if (_disposed || snapshot.Handle == null || !ReferenceEquals(_musicHandle, snapshot.Handle))
                             {
                                 return;
                             }
 
-                            _fadeFactor = previousFadeFactor;
-                            ApplyVolume();
+                            if (_source == null)
+                            {
+                                ReleaseCurrentMusic();
+                            }
+                            else if (snapshot.ShouldFade)
+                            {
+                                _fadeFactor = snapshot.Factor;
+                                ApplyVolume();
+                            }
                         },
                         CancellationToken.None);
-
-                    throw;
                 }
+                catch (Exception rollbackFailure)
+                {
+                    throw new AggregateException("Music stop and rollback both failed.", operationFailure, rollbackFailure);
+                }
+
+                throw;
+            }
+        }
+
+        private bool ShouldFadeCurrentMusic()
+        {
+            if (_musicHandle == null || _source == null || !_source.isActiveAndEnabled || _source.clip == null)
+            {
+                return false;
             }
 
-            await _dispatcher.InvokeAsync(
-                ReleaseCurrentMusic,
-                CancellationToken.None);
+            return (AudioListener.pause && !_source.ignoreListenerPause) || _source.isPlaying;
         }
 
         private Task CleanupCommittedMusicAsync(
@@ -281,11 +305,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 CancellationToken.None);
         }
 
-        private async Task FadeAsync(
-            float from,
-            float to,
-            float duration,
-            CancellationToken cancellationToken)
+        private async Task FadeAsync(float from, float to, float duration, CancellationToken cancellationToken)
         {
             if (duration <= 0f)
             {
@@ -293,105 +313,114 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     () =>
                     {
                         ThrowIfDisposed();
+                        ThrowIfSourceDestroyed();
                         _fadeFactor = to;
                         ApplyVolume();
                     },
                     cancellationToken);
-
                 return;
             }
 
             FadeOperation operation = null;
-
-            await _dispatcher.InvokeAsync(
-                () =>
-                {
-                    ThrowIfDisposed();
-
-                    if (_fade != null)
-                    {
-                        throw new InvalidOperationException(
-                            "A music fade is already active.");
-                    }
-
-                    operation =
-                        new FadeOperation(
-                            from,
-                            to,
-                            duration);
-
-                    _fade = operation;
-                    _fadeFactor = from;
-                    ApplyVolume();
-                },
-                cancellationToken);
-
             try
-            {
-                await AwaitWithCancellationAsync(
-                    operation.Task,
-                    cancellationToken);
-            }
-            finally
             {
                 await _dispatcher.InvokeAsync(
                     () =>
                     {
-                        if (ReferenceEquals(_fade, operation))
+                        ThrowIfDisposed();
+                        ThrowIfSourceDestroyed();
+                        if (_fade != null)
                         {
-                            _fade = null;
+                            throw new InvalidOperationException("A music fade is already active.");
                         }
+
+                        _fadeFactor = from;
+                        ApplyVolume();
+                        operation = new FadeOperation(from, to, duration);
+                        _fade = operation;
                     },
-                    CancellationToken.None);
+                    cancellationToken);
+
+                using (cancellationToken.Register(() => operation.Cancel(cancellationToken)))
+                {
+                    await operation.Task;
+                }
             }
+            catch (Exception operationFailure)
+            {
+                try
+                {
+                    if (operation != null && !operation.IsDetached)
+                    {
+                        await _dispatcher.InvokeAsync(() => DetachFade(operation), CancellationToken.None);
+                    }
+                }
+                catch (Exception cleanupFailure)
+                {
+                    throw new AggregateException("Music fade and cleanup both failed.", operationFailure, cleanupFailure);
+                }
+
+                throw;
+            }
+        }
+
+        private void DetachFade(FadeOperation operation)
+        {
+            if (ReferenceEquals(_fade, operation))
+            {
+                _fade = null;
+            }
+
+            operation.MarkDetached();
         }
 
         private void ReleaseCurrentMusic()
         {
-            _source.Stop();
-            _source.clip = null;
-            _fadeFactor = 0f;
-            ApplyVolume();
-
-            _musicHandle?.Release();
+            IResourceHandle<AudioClip> handle = _musicHandle;
             _musicHandle = null;
-        }
+            _fadeFactor = 0f;
 
-        private static async Task AwaitWithCancellationAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled ||
-                task.IsCompleted)
+            Exception sourceFailure = null;
+            try
             {
-                await task;
-                return;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            TaskCompletionSource<bool> cancellation =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                Task completed = await Task.WhenAny(
-                    task,
-                    cancellation.Task);
-
-                if (!ReferenceEquals(completed, task))
+                if (_source != null)
                 {
-                    throw new OperationCanceledException(
-                        cancellationToken);
+                    _source.Stop();
+                    _source.clip = null;
+                    ApplyVolume();
                 }
             }
+            catch (Exception exception)
+            {
+                sourceFailure = exception;
+            }
 
-            await task;
+            try
+            {
+                handle?.Release();
+            }
+            catch (Exception releaseFailure)
+            {
+                if (sourceFailure != null)
+                {
+                    throw new AggregateException("Music source and resource cleanup both failed.", sourceFailure, releaseFailure);
+                }
+
+                throw;
+            }
+
+            if (sourceFailure != null)
+            {
+                ExceptionDispatchInfo.Capture(sourceFailure).Throw();
+            }
+        }
+
+        private void ThrowIfSourceDestroyed()
+        {
+            if (_source == null)
+            {
+                throw new InvalidOperationException("The music AudioSource has been destroyed.");
+            }
         }
 
         private static void ValidateKey(
@@ -431,6 +460,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private sealed class FadeOperation
         {
             private readonly TaskCompletionSource<bool> _completion;
+            private volatile bool _detached;
 
             public float From { get; }
 
@@ -440,8 +470,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             public float Elapsed { get; set; }
 
-            public Task Task =>
-                _completion.Task;
+            public Task Task => _completion.Task;
+            public bool IsDetached => _detached;
 
             public FadeOperation(
                 float from,
@@ -461,12 +491,13 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 _completion.TrySetResult(true);
             }
 
-            public void FailForDisposal()
-            {
-                _completion.TrySetException(
-                    new ObjectDisposedException(
-                        nameof(UnityMusicPlayer)));
-            }
+            public void MarkDetached() => _detached = true;
+
+            public void Cancel(CancellationToken cancellationToken) => _completion.TrySetCanceled(cancellationToken);
+
+            public void Fail(Exception exception) => _completion.TrySetException(exception);
+
+            public void FailForDisposal() => Fail(new ObjectDisposedException(nameof(UnityMusicPlayer)));
         }
     }
 }

@@ -136,6 +136,29 @@ service work never runs behind a blank cover. Required scene steps use bounded
 timeouts and retries. A terminal boot failure keeps the screen covered and
 shows the emergency quit overlay.
 
+Loading flow owns the admitted operation and its minimum display duration until
+both settle; cancellation requests peer cancellation rather than abandoning work.
+Readiness is specific to the current presentation attachment. Splash minimum
+duration starts when enter completes. Presenters own animation lifetime until
+settlement: caller cancellation can recover a visible presentation, but presenter
+teardown cancels its animations and suppresses stale recovery. Views do not
+restore destroyed Unity objects.
+
+Initial route entry validates the prepared route and the loaded, activated,
+initialized and entered startup-loading scene before and after covering. Scene
+activation commits the route; unloading startup Loading and revealing are a
+separate handoff settlement. A committed handoff failure remains observable and
+blocks further routing. Caller cancellation after activation does not abandon
+committed cleanup. Shutdown may cancel visual reveal while awaiting settlement.
+
+Bootstrap first cancels and settles startup, then invokes registered shutdown
+preparation participants. The navigator closes routing admission and drains
+active and queued operations without releasing committed route leases. Bootstrap
+activates a neutral scene when the initial scene has been released, then runs
+the existing ordered shutdown handlers. Preparation or neutral scene failure
+retains application ownership for explicit retry rather than releasing
+dependencies prematurely.
+
 Open `Tools > Unity Architect > Startup > Startup Settings` to tune Splash,
 Loading, and transition timing together. Its seamless visual handoff action
 applies one opaque color to the Unity Splash and Bootstrap transition overlay;
@@ -231,8 +254,11 @@ previous route owner, releases partial target ownership, and reveals the
 transition.
 
 Features extend route preparation through ordered
-`IApplicationRouteContributor` registrations and return one
-`IApplicationRouteLease` for every resource they own. Gameplay uses this seam
+`IApplicationRouteContributor` registrations and return a non-null
+`IApplicationRouteLease` for each successful preparation. A returned lease
+transfers ownership even when cancellation has been requested; contributors
+settle untransferred resources on failure. The navigator releases transferred
+leases in reverse order and preserves pending cleanup ownership. Gameplay uses this seam
 to instantiate and release its level content; it no longer owns scene,
 transition, loading, or input-suspension orchestration. Use
 `ReleaseOnExit` for ordinary screens or modes and `RetainUntilShutdown` only
