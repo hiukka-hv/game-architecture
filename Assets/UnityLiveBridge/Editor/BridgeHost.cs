@@ -47,6 +47,9 @@ namespace UnityLiveBridge.Editor
         private static TcpListener listener;
         private static Thread thread;
         private static volatile bool running;
+        private const int MaxConnections = 16;
+        private const int RequestReadSeconds = 10;
+        private static int activeConnections;
         private static string token;
         private static volatile string publicHost = "";
         public static string LocalMcpUrl { get { return "http://127.0.0.1:" + Port + "/" + BridgeMcp.Secret + "/mcp"; } }
@@ -99,7 +102,13 @@ namespace UnityLiveBridge.Editor
         {
             while (running)
             {
-                try { var client = acceptingListener.AcceptTcpClient(); ThreadPool.QueueUserWorkItem(_ => Handle(client)); }
+                try
+                {
+                    var client = acceptingListener.AcceptTcpClient();
+                    // Bound concurrent connections so slow or idle clients cannot exhaust the thread pool.
+                    if (Interlocked.Increment(ref activeConnections) > MaxConnections) { Interlocked.Decrement(ref activeConnections); client.Close(); continue; }
+                    ThreadPool.QueueUserWorkItem(_ => { try { Handle(client); } finally { Interlocked.Decrement(ref activeConnections); } });
+                }
                 catch (SocketException) { break; }
                 catch (ObjectDisposedException) { break; }
             }
@@ -120,8 +129,10 @@ namespace UnityLiveBridge.Editor
                         };
                         string acceptedSession = SessionId;
                         var headerBytes = new List<byte>();
+                        DateTime readDeadline = DateTime.UtcNow.AddSeconds(RequestReadSeconds);
                         while (headerBytes.Count < 16384)
                         {
+                            if (DateTime.UtcNow > readDeadline) return;
                             int next = stream.ReadByte(); if (next < 0) return; headerBytes.Add((byte)next);
                             int n = headerBytes.Count;
                             if (n >= 4 && headerBytes[n - 4] == 13 && headerBytes[n - 3] == 10 && headerBytes[n - 2] == 13 && headerBytes[n - 1] == 10) break;
@@ -163,7 +174,7 @@ namespace UnityLiveBridge.Editor
                         if (!headers.TryGetValue("Content-Length", out size) || !int.TryParse(size, out length) || length < 1 || length > 1048576) { respond(413, "{}"); return; }
                         stage = "read body";
                         var body = new byte[length]; int offset = 0;
-                        while (offset < length) { int read = stream.Read(body, offset, length - offset); if (read == 0) return; offset += read; }
+                        while (offset < length) { if (DateTime.UtcNow > readDeadline) return; int read = stream.Read(body, offset, length - offset); if (read == 0) return; offset += read; }
                         string bodyText = new UTF8Encoding(false, true).GetString(body);
                         stage = "MCP-Protocol-Version";
                         string protocol; headers.TryGetValue("MCP-Protocol-Version", out protocol);

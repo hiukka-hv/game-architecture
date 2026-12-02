@@ -187,51 +187,13 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return RunResult.Failure(assemblyReason);
             }
 
-            Dictionary<Assembly, List<string>> fixturesByAssembly = new();
-            foreach (string fixtureName in request.TestNames)
+            RunResult bindFailure = TryBindFixtures(
+                request,
+                requiredAssemblies,
+                out Dictionary<Assembly, List<string>> fixturesByAssembly);
+            if (bindFailure != null)
             {
-                FixtureBinding[] bindings = requiredAssemblies
-                    .Select(
-                        assembly => new FixtureBinding(
-                            assembly,
-                            assembly.GetType(
-                                fixtureName,
-                                false,
-                                false)))
-                    .Where(binding => binding.FixtureType != null)
-                    .ToArray();
-                if (bindings.Length != 1)
-                {
-                    return RunResult.Failure(
-                        bindings.Length == 0
-                            ? $"Fixture '{fixtureName}' was not found in the " +
-                              "required assemblies."
-                            : $"Fixture '{fixtureName}' is ambiguous across " +
-                              "the required assemblies.");
-                }
-
-                FixtureBinding binding = bindings[0];
-                if (!TryValidateAssembly(
-                        binding.Assembly,
-                        out string validationReason) ||
-                    !TryValidateFixtureType(
-                        binding.FixtureType,
-                        out validationReason))
-                {
-                    return RunResult.Failure(validationReason);
-                }
-
-                if (!fixturesByAssembly.TryGetValue(
-                        binding.Assembly,
-                        out List<string> fixtureNames))
-                {
-                    fixtureNames = new List<string>();
-                    fixturesByAssembly.Add(
-                        binding.Assembly,
-                        fixtureNames);
-                }
-
-                fixtureNames.Add(fixtureName);
+                return bindFailure;
             }
 
             DateTime deadlineUtc = ParseDeadlineUtc(request);
@@ -387,7 +349,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     inconclusive,
                     duration,
                     xmlPath);
-                projectXmlPath = NormalizeProjectPath(xmlPath);
+                projectXmlPath = UnityAutomationProtocol.ToProjectRelativePath(xmlPath);
             }
             catch (Exception exception)
             {
@@ -408,8 +370,63 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 skipped,
                 inconclusive,
                 duration,
-                failures.Take(100).ToArray(),
+                failures.Take(UnityAutomationProtocol.MaximumTestFailures).ToArray(),
                 projectXmlPath);
+        }
+
+        private static RunResult TryBindFixtures(
+            UnityAutomationProtocol.Request request,
+            Assembly[] requiredAssemblies,
+            out Dictionary<Assembly, List<string>> fixturesByAssembly)
+        {
+            fixturesByAssembly = new Dictionary<Assembly, List<string>>();
+            foreach (string fixtureName in request.TestNames)
+            {
+                FixtureBinding[] bindings = requiredAssemblies
+                    .Select(
+                        assembly => new FixtureBinding(
+                            assembly,
+                            assembly.GetType(
+                                fixtureName,
+                                false,
+                                false)))
+                    .Where(binding => binding.FixtureType != null)
+                    .ToArray();
+                if (bindings.Length != 1)
+                {
+                    return RunResult.Failure(
+                        bindings.Length == 0
+                            ? $"Fixture '{fixtureName}' was not found in the " +
+                              "required assemblies."
+                            : $"Fixture '{fixtureName}' is ambiguous across " +
+                              "the required assemblies.");
+                }
+
+                FixtureBinding binding = bindings[0];
+                if (!TryValidateAssembly(
+                        binding.Assembly,
+                        out string validationReason) ||
+                    !TryValidateFixtureType(
+                        binding.FixtureType,
+                        out validationReason))
+                {
+                    return RunResult.Failure(validationReason);
+                }
+
+                if (!fixturesByAssembly.TryGetValue(
+                        binding.Assembly,
+                        out List<string> fixtureNames))
+                {
+                    fixtureNames = new List<string>();
+                    fixturesByAssembly.Add(
+                        binding.Assembly,
+                        fixtureNames);
+                }
+
+                fixtureNames.Add(fixtureName);
+            }
+
+            return null;
         }
 
         private static Assembly[] ResolveRequiredAssemblies(
@@ -640,49 +657,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 root.ChildNodes.Add(result.ToXml(true));
             }
 
-            string directory = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            string temporaryPath = Path.Combine(
-                directory ?? string.Empty,
-                $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
-            try
-            {
-                File.WriteAllText(
-                    temporaryPath,
-                    root.OuterXml + "\n",
-                    new UTF8Encoding(false));
-                if (File.Exists(path))
-                {
-                    File.Replace(temporaryPath, path, null);
-                }
-                else
-                {
-                    File.Move(temporaryPath, path);
-                }
-            }
-            finally
-            {
-                if (File.Exists(temporaryPath))
-                {
-                    File.Delete(temporaryPath);
-                }
-            }
-        }
-
-        private static string NormalizeProjectPath(string fullPath)
-        {
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
-            string relativePath = Path.GetFullPath(fullPath)
-                .Substring(projectRoot.Length)
-                .TrimStart(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar);
-            return relativePath.Replace('\\', '/');
+            UnityAutomationFileStore.WriteTextAtomic(path, root.OuterXml + "\n");
         }
 
         internal sealed class RunResult

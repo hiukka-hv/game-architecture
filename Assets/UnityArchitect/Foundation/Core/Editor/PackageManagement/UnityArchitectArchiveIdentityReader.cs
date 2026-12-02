@@ -41,7 +41,7 @@ namespace UnityArchitect.Editor.PackageManagement
                         {
                             if (size <= 0 || size > MaximumManifestBytes)
                             {
-                                throw new InvalidDataException("package/package.json has an invalid " + "size.");
+                                throw new InvalidDataException("package/package.json has an invalid size.");
                             }
 
                             var manifestBytes = new byte[(int)size];
@@ -51,7 +51,7 @@ namespace UnityArchitect.Editor.PackageManagement
                             PackageManifest manifest = JsonUtility.FromJson<PackageManifest>(json);
                             if (manifest == null || string.IsNullOrWhiteSpace(manifest.name) || string.IsNullOrWhiteSpace(manifest.version))
                             {
-                                throw new InvalidDataException("package/package.json does not declare " + "name and version.");
+                                throw new InvalidDataException("package/package.json does not declare name and version.");
                             }
 
                             packageName = manifest.name.Trim();

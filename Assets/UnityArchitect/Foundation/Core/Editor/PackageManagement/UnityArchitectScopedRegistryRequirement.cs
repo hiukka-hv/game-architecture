@@ -22,7 +22,7 @@ namespace UnityArchitect.Editor.PackageManagement
             string[] sourceScopes = source.scopes ?? Array.Empty<string>();
             if (sourceScopes.Length == 0)
             {
-                throw new InvalidOperationException($"Scoped registry '{Name}' in '{manifestPath}' must " + "declare at least one scope.");
+                throw new InvalidOperationException($"Scoped registry '{Name}' in '{manifestPath}' must declare at least one scope.");
             }
 
             var scopes = new SortedSet<string>(StringComparer.Ordinal);

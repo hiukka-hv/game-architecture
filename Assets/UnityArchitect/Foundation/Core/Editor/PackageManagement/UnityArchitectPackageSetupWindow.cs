@@ -270,7 +270,7 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 if (focused && !ready && IsSnapshotCurrent)
                 {
-                    EditorGUILayout.HelpBox("This imported module has missing external " + "dependencies.", MessageType.Warning);
+                    EditorGUILayout.HelpBox("This imported module has missing external dependencies.", MessageType.Warning);
                 }
 
                 using (new EditorGUILayout.HorizontalScope())
@@ -378,7 +378,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (archiveMissing)
             {
-                EditorGUILayout.HelpBox($"Add '{requirement.LocalArchivePath}' before " + "installing this module.", MessageType.Error);
+                EditorGUILayout.HelpBox($"Add '{requirement.LocalArchivePath}' before installing this module.", MessageType.Error);
             }
 
             if (conflict)

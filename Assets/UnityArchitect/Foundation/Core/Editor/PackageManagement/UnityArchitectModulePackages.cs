@@ -88,7 +88,7 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                throw new InvalidOperationException($"Package requirements manifest '{manifestPath}' has " + $"an empty '{field}'.");
+                throw new InvalidOperationException($"Package requirements manifest '{manifestPath}' has an empty '{field}'.");
             }
 
             return value.Trim();

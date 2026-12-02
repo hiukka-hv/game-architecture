@@ -13,18 +13,24 @@ namespace UnityLiveBridge.Editor
 {
     internal static class BridgeActions
     {
+        private static readonly object logGate = new object();
         private static LogList logs;
         private static string LogPath { get { return Path.Combine(BridgePaths.StateRoot, "Logs.json"); } }
         public static void Log(string type, string message, string stack = "")
         {
-            if (logs == null)
+            // Unity raises log callbacks on any thread; serialize access to the shared list and file.
+            LogEntry entry = new LogEntry { time = DateTime.UtcNow.ToString("o"), type = type, message = Redact(message, 4000), stack = Redact(stack, 4000) };
+            lock (logGate)
             {
-                try { logs = File.Exists(LogPath) ? JsonUtility.FromJson<LogList>(File.ReadAllText(LogPath)) : new LogList(); }
-                catch (Exception) { logs = new LogList(); }
+                if (logs == null)
+                {
+                    try { logs = File.Exists(LogPath) ? JsonUtility.FromJson<LogList>(File.ReadAllText(LogPath)) : new LogList(); }
+                    catch (Exception) { logs = new LogList(); }
+                }
+                logs.entries.Add(entry);
+                while (logs.entries.Count > 100) logs.entries.RemoveAt(0);
+                try { BridgePaths.WriteState(LogPath, JsonUtility.ToJson(logs)); } catch (IOException) { }
             }
-            logs.entries.Add(new LogEntry { time = DateTime.UtcNow.ToString("o"), type = type, message = Redact(message, 4000), stack = Redact(stack, 4000) });
-            while (logs.entries.Count > 100) logs.entries.RemoveAt(0);
-            try { BridgePaths.WriteState(LogPath, JsonUtility.ToJson(logs)); } catch (IOException) { }
         }
         private static string Redact(string text, int max)
         {
@@ -141,12 +147,15 @@ namespace UnityLiveBridge.Editor
         }
         private static LogList Console(int requestedLimit)
         {
-            if (logs == null)
-            {
-                try { logs = File.Exists(LogPath) ? JsonUtility.FromJson<LogList>(File.ReadAllText(LogPath)) : new LogList(); } catch (Exception) { logs = new LogList(); }
-            }
             var result = new LogList(); int limit = Mathf.Clamp(requestedLimit, 1, 100);
-            result.entries.AddRange(logs.entries.GetRange(Math.Max(0, logs.entries.Count - limit), Math.Min(limit, logs.entries.Count)));
+            lock (logGate)
+            {
+                if (logs == null)
+                {
+                    try { logs = File.Exists(LogPath) ? JsonUtility.FromJson<LogList>(File.ReadAllText(LogPath)) : new LogList(); } catch (Exception) { logs = new LogList(); }
+                }
+                result.entries.AddRange(logs.entries.GetRange(Math.Max(0, logs.entries.Count - limit), Math.Min(limit, logs.entries.Count)));
+            }
             return result;
         }
         private static SimpleResult Control(string mode)

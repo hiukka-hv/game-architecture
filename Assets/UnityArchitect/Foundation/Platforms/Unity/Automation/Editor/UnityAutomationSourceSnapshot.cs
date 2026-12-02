@@ -258,23 +258,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private static bool IsLowerSha256(string value)
         {
-            if (string.IsNullOrEmpty(value) || value.Length != 64)
-            {
-                return false;
-            }
-
-            for (int index = 0; index < value.Length; index++)
-            {
-                char character = value[index];
-                bool isDigit = character >= '0' && character <= '9';
-                bool isLowerHex = character >= 'a' && character <= 'f';
-                if (!isDigit && !isLowerHex)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return UnityAutomationProtocol.IsLowerHex(value, 64);
         }
     }
 }

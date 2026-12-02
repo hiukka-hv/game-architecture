@@ -76,7 +76,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
                     if (!moduleIds.Add(module.Id))
                     {
-                        throw new InvalidOperationException($"Module id '{module.Id}' is registered more " + "than once.");
+                        throw new InvalidOperationException($"Module id '{module.Id}' is registered more than once.");
                     }
 
                     modules.Add(module);
@@ -98,16 +98,6 @@ namespace UnityArchitect.Editor.PackageManagement
         public static bool HasConflict(UnityArchitectPackageRequirement requirement)
         {
             return UnityArchitectPackageVersionPolicy.HasConflict(_modules, requirement);
-        }
-
-        internal static bool IsInstalledVersionSatisfied(UnityArchitectPackageRequirement requirement, string installedVersion)
-        {
-            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(requirement, installedVersion);
-        }
-
-        internal static bool IsInstalledVersionSatisfied(string packageName, string installIdentifier, string installedVersion, string recommendedVersion)
-        {
-            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(packageName, installIdentifier, installedVersion, recommendedVersion);
         }
 
         private static void ValidateScopedRegistries(List<UnityArchitectModulePackages> modules, List<string> issues)

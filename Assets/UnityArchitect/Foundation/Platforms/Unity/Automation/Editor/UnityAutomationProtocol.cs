@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using UnityEngine;
@@ -31,6 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public const string AwaitingReloadStage = "awaitingReload";
         public const string TestingStage = "testing";
 
+        internal const int MaximumTestFailures = 100;
         private const int MinimumTimeoutSeconds = 5;
         private const int MaximumTimeoutSeconds = 600;
         private const int TokenLength = 32;
@@ -195,6 +197,18 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                        request.TimeoutSeconds);
         }
 
+        internal static string ToProjectRelativePath(string fullPath)
+        {
+            string projectRoot = Path.GetFullPath(
+                Path.Combine(Application.dataPath, ".."));
+            string relativePath = Path.GetFullPath(fullPath)
+                .Substring(projectRoot.Length)
+                .TrimStart(
+                    Path.DirectorySeparatorChar,
+                    Path.AltDirectorySeparatorChar);
+            return relativePath.Replace('\\', '/');
+        }
+
         public static string UtcTimestamp(DateTime utcNow)
         {
             return utcNow.ToUniversalTime().ToString(
@@ -237,7 +251,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return true;
         }
 
-        private static bool IsLowerHex(string value, int length)
+        internal static bool IsLowerHex(string value, int length)
         {
             if (string.IsNullOrEmpty(value) || value.Length != length)
             {
@@ -509,7 +523,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             {
                 testFailures = TestFailures
                     .Append(failure)
-                    .Take(100)
+                    .Take(MaximumTestFailures)
                     .ToArray();
             }
         }

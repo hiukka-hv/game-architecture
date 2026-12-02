@@ -133,6 +133,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private static void WriteJsonAtomic<T>(string path, T value)
         {
+            WriteTextAtomic(path, JsonUtility.ToJson(value, true) + "\n");
+        }
+
+        internal static void WriteTextAtomic(string path, string text)
+        {
             string directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory))
             {
@@ -142,12 +147,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             string temporaryPath = Path.Combine(
                 directory ?? string.Empty,
                 $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
+
             try
             {
-                File.WriteAllText(
-                    temporaryPath,
-                    JsonUtility.ToJson(value, true) + "\n",
-                    Utf8WithoutBom);
+                File.WriteAllText(temporaryPath, text, Utf8WithoutBom);
+
                 if (File.Exists(path))
                 {
                     File.Replace(temporaryPath, path, null);

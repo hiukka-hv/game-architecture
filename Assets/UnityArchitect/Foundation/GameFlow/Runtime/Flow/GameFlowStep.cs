@@ -2,95 +2,9 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
-using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.GameFlow
 {
-    public enum GameFlowFailureMode
-    {
-        Abort = 0,
-        Continue = 1,
-        RetryThenAbort = 2,
-        RetryThenContinue = 3
-    }
-
-    /// <summary>Why a step may run without a timeout.</summary>
-    /// <remarks>
-    /// The application flow standard requires every wait on IO, a provider or the
-    /// network to be bounded by a timeout or to record why it is not. The pipeline
-    /// inspector warns about a step whose timeout is zero and whose reason is
-    /// <see cref="None"/>. The value is documentation only and does not change
-    /// runtime behavior.
-    /// </remarks>
-    public enum GameFlowUntimedReason
-    {
-        None = 0,
-        CompletesImmediately = 1,
-        LocalOperation = 2,
-        WaitsForPlayer = 3,
-        BoundedInternally = 4
-    }
-
-    public sealed class GameFlowContext
-    {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly ISharedServiceProvider _sharedServices;
-        private readonly Action<float, string> _reportProgress;
-
-        public GameFlowContext(IServiceProvider serviceProvider) : this(serviceProvider, null, null)
-        {
-        }
-
-        public GameFlowContext(IServiceProvider serviceProvider, ISharedServiceProvider sharedServices)
-            : this(serviceProvider, sharedServices, null)
-        {
-        }
-
-        private GameFlowContext(
-            IServiceProvider serviceProvider,
-            ISharedServiceProvider sharedServices,
-            Action<float, string> reportProgress)
-        {
-            _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
-            _sharedServices = sharedServices;
-            _reportProgress = reportProgress;
-        }
-
-        /// <summary>Reports progress for the active attempt; valid reports after its reporting boundary are ignored.</summary>
-        /// <remarks>Retained cleanup may still use services, but cannot update a closed attempt's progress.</remarks>
-        public void ReportProgress(float progress, string message = null)
-        {
-            if (float.IsNaN(progress) || float.IsInfinity(progress) || progress < 0f || progress > 1f)
-            {
-                throw new ArgumentOutOfRangeException(nameof(progress), "Progress must be finite and between zero and one.");
-            }
-
-            _reportProgress?.Invoke(progress, message);
-        }
-
-        internal GameFlowContext WithProgressReporter(Action<float, string> reportProgress)
-        {
-            return new GameFlowContext(_serviceProvider, _sharedServices, reportProgress);
-        }
-
-        public TService GetRequiredService<TService>()
-            where TService : class
-        {
-            return _serviceProvider.GetRequiredService<TService>();
-        }
-
-        public TService GetRequiredSharedService<TService>()
-            where TService : class
-        {
-            if (_sharedServices == null)
-            {
-                throw new InvalidOperationException("The shared service scope is not available.");
-            }
-
-            return _sharedServices.GetRequiredService<TService>();
-        }
-    }
-
     public abstract class GameFlowStep : ScriptableObject
     {
         [Header("Failure Policy")]
@@ -156,7 +70,7 @@ namespace UnityArchitect.GameFlow
                 throw new InvalidOperationException($"Game flow step '{name}' has unsupported untimed reason " + $"'{untimedReason}'.");
             }
 
-            if (float.IsNaN(progressWeight) || float.IsInfinity(progressWeight) || progressWeight < 0f)
+            if (!float.IsFinite(progressWeight) || progressWeight < 0f)
             {
                 throw new InvalidOperationException($"Game flow step '{name}' progress weight must be " + "finite and non-negative.");
             }
@@ -180,7 +94,7 @@ namespace UnityArchitect.GameFlow
 
         internal TimeSpan ValidateDuration(float seconds, string fieldName)
         {
-            if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds < 0f)
+            if (!float.IsFinite(seconds) || seconds < 0f)
             {
                 throw new InvalidOperationException($"Game flow step '{name}' {fieldName} must be finite and non-negative.");
             }

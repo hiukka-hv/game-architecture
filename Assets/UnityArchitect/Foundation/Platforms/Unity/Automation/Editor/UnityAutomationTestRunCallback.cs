@@ -17,7 +17,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         private readonly string[] _compiledAssemblies;
         private readonly Action _completed;
 
-        private string _runId;
         private bool _isDisposed;
 
         public UnityAutomationTestRunCallback(
@@ -32,11 +31,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             _token = token;
             _compiledAssemblies = compiledAssemblies;
             _completed = completed;
-        }
-
-        public void AttachRunId(string runId)
-        {
-            _runId = runId;
         }
 
         public void RunStarted(ITestAdaptor testsToRun)
@@ -76,7 +70,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             string xmlPath = _store.GetTestResultPath(_token);
-            string xmlProjectPath = NormalizeProjectPath(xmlPath);
+            string xmlProjectPath = UnityAutomationProtocol.ToProjectRelativePath(xmlPath);
             string xmlFailure = null;
             bool isSourceCurrent = UnityAutomationSourceSnapshot.TryVerifyCurrent(
                 active.Request,
@@ -102,57 +96,14 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 result.FailCount +
                 result.SkipCount +
                 result.InconclusiveCount;
-            bool passed =
-                string.IsNullOrEmpty(xmlFailure) &&
-                isSourceCurrent &&
-                active.HasTestDiscovery &&
-                active.MissingTestAssemblies.Length == 0 &&
-                active.DiscoveredTestCount > 0 &&
-                total > 0 &&
-                result.PassCount > 0 &&
-                result.FailCount == 0 &&
-                result.InconclusiveCount == 0;
-
-            string reason;
-            if (!isSourceCurrent)
-            {
-                reason = sourceReason;
-            }
-            else if (!active.HasTestDiscovery)
-            {
-                reason = "Test Runner discovery was not observed for this request.";
-            }
-            else if (!string.IsNullOrEmpty(xmlFailure))
-            {
-                reason = xmlFailure;
-            }
-            else if (active.MissingTestAssemblies.Length > 0)
-            {
-                reason =
-                    "Requested test assemblies were absent from Test Runner " +
-                    "discovery: " +
-                    string.Join(", ", active.MissingTestAssemblies);
-            }
-            else if (active.DiscoveredTestCount <= 0 || total <= 0)
-            {
-                reason =
-                    "Unity Test Runner discovered zero matching tests.";
-            }
-            else if (result.FailCount > 0 ||
-                     result.InconclusiveCount > 0)
-            {
-                reason =
-                    $"Unity Test Runner reported {result.FailCount} failed " +
-                    $"and {result.InconclusiveCount} inconclusive tests.";
-            }
-            else if (result.PassCount <= 0)
-            {
-                reason = "Unity Test Runner reported zero passed tests.";
-            }
-            else
-            {
-                reason = "Focused Unity Edit Mode tests passed.";
-            }
+            bool passed = TryEvaluate(
+                result,
+                active,
+                total,
+                xmlFailure,
+                isSourceCurrent,
+                sourceReason,
+                out string reason);
 
             UnityAutomationProtocol.Result terminal =
                 new UnityAutomationProtocol.Result(
@@ -189,6 +140,58 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             Dispose();
+        }
+
+        private static bool TryEvaluate(
+            ITestResultAdaptor result,
+            UnityAutomationProtocol.ActiveState active,
+            int total,
+            string xmlFailure,
+            bool isSourceCurrent,
+            string sourceReason,
+            out string reason)
+        {
+            if (!isSourceCurrent)
+            {
+                reason = sourceReason;
+            }
+            else if (!active.HasTestDiscovery)
+            {
+                reason = "Test Runner discovery was not observed for this request.";
+            }
+            else if (!string.IsNullOrEmpty(xmlFailure))
+            {
+                reason = xmlFailure;
+            }
+            else if (active.MissingTestAssemblies.Length > 0)
+            {
+                reason =
+                    "Requested test assemblies were absent from Test Runner " +
+                    "discovery: " +
+                    string.Join(", ", active.MissingTestAssemblies);
+            }
+            else if (active.DiscoveredTestCount <= 0 || total <= 0)
+            {
+                reason = "Unity Test Runner discovered zero matching tests.";
+            }
+            else if (result.FailCount > 0 ||
+                     result.InconclusiveCount > 0)
+            {
+                reason =
+                    $"Unity Test Runner reported {result.FailCount} failed " +
+                    $"and {result.InconclusiveCount} inconclusive tests.";
+            }
+            else if (result.PassCount <= 0)
+            {
+                reason = "Unity Test Runner reported zero passed tests.";
+            }
+            else
+            {
+                reason = "Focused Unity Edit Mode tests passed.";
+                return true;
+            }
+
+            return false;
         }
 
         public void TestStarted(ITestAdaptor test)
@@ -238,11 +241,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             _isDisposed = true;
             _api.UnregisterCallbacks(this);
-            if (!string.IsNullOrEmpty(_runId))
-            {
-                _runId = null;
-            }
-
             UnityEngine.Object.DestroyImmediate(_api);
             _completed?.Invoke();
         }
@@ -288,18 +286,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                        StringComparison.OrdinalIgnoreCase)
                 ? name.Substring(0, name.Length - 4)
                 : name;
-        }
-
-        private static string NormalizeProjectPath(string fullPath)
-        {
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
-            string relativePath = fullPath.Substring(
-                projectRoot.Length)
-                .TrimStart(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar);
-            return relativePath.Replace('\\', '/');
         }
     }
 }

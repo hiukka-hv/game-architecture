@@ -55,7 +55,7 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             var preview = new StringBuilder();
-            preview.AppendLine("Package Setup will copy these verified archives into " + "the project:");
+            preview.AppendLine("Package Setup will copy these verified archives into the project:");
             preview.AppendLine();
 
             for (int index = 0; index < importRequirements.Count; index++)
@@ -94,7 +94,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     return false;
                 }
 
-                preview.AppendLine($"{requirement.DisplayName} " + $"({packageName}@{packageVersion})");
+                preview.AppendLine($"{requirement.DisplayName} ({packageName}@{packageVersion})");
                 preview.AppendLine($"  {source}");
                 preview.AppendLine($"  → {requirement.LocalArchivePath}");
                 preview.AppendLine();
@@ -143,7 +143,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 UnityArchitectPackageRequirement[] moduleRequirements = modules[moduleIndex].Requirements;
                 for (int index = 0; index < moduleRequirements.Length; index++)
                 {
-                UnityArchitectPackageRequirement requirement = moduleRequirements[index];
+                        UnityArchitectPackageRequirement requirement = moduleRequirements[index];
                     if (!requirement.RequiresLocalArchive ||
                         UnityArchitectPackageInstaller.IsSatisfied(requirement) ||
                         File.Exists(requirement.LocalArchiveFullPath) ||

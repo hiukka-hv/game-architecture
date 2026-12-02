@@ -134,8 +134,9 @@ namespace UnityArchitect.Core.DependencyInjection
 
                 // Transient instances belong to their caller; retaining them here would grow
                 // without bound for the resolver's whole lifetime.
-                if (descriptor.Lifetime == ServiceLifetime.Transient && instance is IDisposable)
+                if (descriptor.Lifetime == ServiceLifetime.Transient && instance is IDisposable rejected)
                 {
+                    rejected.Dispose();
                     throw new InvalidOperationException(
                         $"Transient factory for service '{descriptor.ServiceType.FullName}' " +
                         $"returned disposable '{instance.GetType().FullName}'. Register it as a " +

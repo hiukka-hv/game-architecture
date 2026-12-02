@@ -75,7 +75,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     return;
                 }
 
-                if (EditorApplication.timeSinceStartup <_nextRefreshAttempt)
+                if (EditorApplication.timeSinceStartup < _nextRefreshAttempt)
                 {
                     return;
                 }
@@ -93,6 +93,9 @@ namespace UnityArchitect.Editor.PackageManagement
             UnityArchitectPackageCatalog.Refresh();
             if (UnityArchitectPackageCatalog.Issues.Count > 0)
             {
+                Debug.LogWarning(
+                    "Unity Architect package requirements have manifest issues. " +
+                    "Open Tools > Unity Architect > Package Setup to review them.");
                 StopEvaluation();
                 return;
             }

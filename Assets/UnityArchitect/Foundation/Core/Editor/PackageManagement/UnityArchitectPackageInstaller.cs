@@ -50,7 +50,7 @@ namespace UnityArchitect.Editor.PackageManagement
             _installedPackageSnapshotVersion;
 
         public static string Status =>
-            SessionState.GetString(StatusKey, "Inspect package requirements, then install only the " + "modules this project uses.");
+            SessionState.GetString(StatusKey, "Inspect package requirements, then install only the modules this project uses.");
 
         public static bool TryGetInstalledVersion(string packageName, out string version)
         {
@@ -102,7 +102,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
-                SetStatus("Package installation is unavailable while Unity is " + "playing, compiling, or updating.");
+                SetStatus("Package installation is unavailable while Unity is playing, compiling, or updating.");
                 return;
             }
 
@@ -158,7 +158,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
                 if (UnityArchitectPackageCatalog.HasConflict(requirement))
                 {
-                    SetStatus($"Resolve the version conflict for " + $"'{requirement.PackageName}' before installing.");
+                    SetStatus($"Resolve the version conflict for '{requirement.PackageName}' before installing.");
                     return;
                 }
 
@@ -310,7 +310,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
-            return UnityArchitectPackageCatalog.IsInstalledVersionSatisfied(requirement, installed);
+            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(requirement, installed);
         }
 
         private static void ScheduleRefreshAfterRegistryChange()
@@ -583,7 +583,7 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             if (SearchQueue.Count == 0)
             {
-                SetStatus("Update check complete. Latest compatible registry " + "versions are shown beside each package.");
+                SetStatus("Update check complete. Latest compatible registry versions are shown beside each package.");
                 Stop();
                 return;
             }

@@ -421,7 +421,7 @@ namespace UnityArchitect.Editor.PackageManagement
             string value = token?.Type == JTokenType.String ? token.Value<string>()?.Trim() : null;
             if (string.IsNullOrEmpty(value))
             {
-                throw new InvalidOperationException($"A scoped registry in '{ManifestRelativePath}' has an " + $"empty '{property}'.");
+                throw new InvalidOperationException($"A scoped registry in '{ManifestRelativePath}' has an empty '{property}'.");
             }
 
             return value;

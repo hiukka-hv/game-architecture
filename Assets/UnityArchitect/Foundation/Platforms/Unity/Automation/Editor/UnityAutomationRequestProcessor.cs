@@ -65,7 +65,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             TestRunnerApi api = ScriptableObject.CreateInstance<TestRunnerApi>();
             _testCallback = new UnityAutomationTestRunCallback(
                 api, Store, active.Request.Token, GetDiscoveredAssemblies(), OnTestRunCompleted);
-            _testCallback.AttachRunId(active.TestRunId);
             api.RegisterCallbacks(_testCallback);
             Debug.Log($"Unity automation restored callback for {active.Request.Token}.");
         }
@@ -414,7 +413,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             try
             {
                 string runId = api.Execute(settings);
-                _testCallback.AttachRunId(runId);
 
                 if (Store.TryReadActive(
                         out UnityAutomationProtocol.ActiveState current,
