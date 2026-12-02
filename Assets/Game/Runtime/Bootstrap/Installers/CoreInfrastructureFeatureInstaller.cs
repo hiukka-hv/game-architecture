@@ -114,6 +114,9 @@ namespace Game.Bootstrap
     internal sealed class CoreInfrastructureCompositionValidator :
         IApplicationCompositionValidator
     {
+        // Resolving every core service here fails composition on a missing
+        // registration and creates the services on the main thread during
+        // application construction, before any startup step uses them.
         public CoreInfrastructureCompositionValidator(
             IResourceService resourceService,
             IUnityResourceService unityResourceService,

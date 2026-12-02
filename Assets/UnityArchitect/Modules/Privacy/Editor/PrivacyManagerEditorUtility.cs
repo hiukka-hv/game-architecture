@@ -301,13 +301,15 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     ?? throw new InvalidOperationException(
                         "PrivacyConsentCatalog purposes field was not found.");
                 purposes.arraySize = 1;
-            SerializedProperty id = purposes
-                .GetArrayElementAtIndex(0)
-                .FindPropertyRelative("id")
-                ?? throw new InvalidOperationException(
-                    "PrivacyConsentEntry id field was not found.");
-            id.stringValue = normalized;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+                SerializedProperty id = purposes
+                    .GetArrayElementAtIndex(0)
+                    .FindPropertyRelative("id")
+                    ?? throw new InvalidOperationException(
+                        "PrivacyConsentEntry id field was not found.");
+                id.stringValue = normalized;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             EditorUtility.SetDirty(catalog);
         }
 

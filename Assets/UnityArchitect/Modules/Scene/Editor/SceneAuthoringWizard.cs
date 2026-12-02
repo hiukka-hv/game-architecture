@@ -47,7 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private string _id = "newScene";
 
         [SerializeField]
-        private string _address = "Scenes/NewScene";
+        private string _address = ToDefaultAddress("NewScene");
 
         [SerializeField]
         private SceneAuthoringTemplate _template;
@@ -628,7 +628,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             _id =
                 ToCamelCase(normalized);
             _address =
-                $"Scenes/{normalized}";
+                ToDefaultAddress(normalized);
         }
 
         private void UpdateDerivedNames(
@@ -673,12 +673,21 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (string.Equals(
                     _address,
-                    $"Scenes/{previous}",
+                    ToDefaultAddress(previous),
                     StringComparison.Ordinal))
             {
                 _address =
-                    $"Scenes/{current}";
+                    ToDefaultAddress(current);
             }
+        }
+
+        // Runtime identifiers use lowercase slash paths, independent of the
+        // scene file name's casing.
+        private static string ToDefaultAddress(
+            string sceneName)
+        {
+            return "scenes/" +
+                   (sceneName ?? string.Empty).ToLowerInvariant();
         }
 
         private string GetTitle()

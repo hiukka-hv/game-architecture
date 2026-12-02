@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: LoadingScene
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
   id: loading
-  address: Scenes/Loading
+  address: scenes/loading
   persistent: 0

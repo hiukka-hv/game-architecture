@@ -283,7 +283,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             try
             {
-                File.WriteAllBytes(
+                WriteDurably(
                     temporaryPath,
                     data);
 
@@ -380,6 +380,26 @@ namespace UnityArchitect.Platforms.Unity.Save
             return Path.Combine(
                 _directoryPath,
                 key + SaveConfig.FileExtension);
+        }
+
+        // The rename must not become durable before the content it points to;
+        // otherwise a power loss can leave an empty save with no backup.
+        private static void WriteDurably(
+            string path,
+            byte[] data)
+        {
+            using (FileStream stream = new FileStream(
+                       path,
+                       FileMode.Create,
+                       FileAccess.Write,
+                       FileShare.None))
+            {
+                stream.Write(
+                    data,
+                    0,
+                    data.Length);
+                stream.Flush(true);
+            }
         }
 
         private static void ReplaceFile(

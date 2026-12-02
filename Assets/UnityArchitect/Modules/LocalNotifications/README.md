@@ -26,7 +26,7 @@ without maintaining a second preference key.
 ## Composition
 
 Add `LocalNotificationsServiceInstaller` to its own direct child under the
-Persistent scene's `PersistentServices` object, assign a
+Persistent scene's `Services` group, assign a
 `LocalNotificationsConfig`, and keep its declared dependency on
 `SaveServiceInstaller`. The installer belongs to the mobile-only
 `UnityArchitect.Game.Mobile` assembly.

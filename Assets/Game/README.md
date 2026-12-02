@@ -136,6 +136,13 @@ service work never runs behind a blank cover. Required scene steps use bounded
 timeouts and retries. A terminal boot failure keeps the screen covered and
 shows the emergency quit overlay.
 
+Player account sign-in, the connectivity check and the Remote Config refresh
+run before `InitializePrivacyConsentGameFlowStep` by decision: the project
+treats them as strictly necessary for operating the game. Analytics,
+Advertising and IAP start only from `StartOptionalServicesGameFlowStep`, after
+consent is resolved. Moving a data-collecting service ahead of the consent
+step requires the same explicit decision.
+
 Loading flow owns the admitted operation and its minimum display duration until
 both settle; cancellation requests peer cancellation rather than abandoning work.
 Readiness is specific to the current presentation attachment. Splash minimum

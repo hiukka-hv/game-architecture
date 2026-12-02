@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: NavigationLoadingScene
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Scene::UnityArchitect.Platforms.Unity.Scene.GameScene
   id: navigation-loading
-  address: Scenes/NavigationLoading
+  address: scenes/navigationloading
   persistent: 0

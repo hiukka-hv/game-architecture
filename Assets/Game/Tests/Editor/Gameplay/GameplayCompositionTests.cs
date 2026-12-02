@@ -166,7 +166,7 @@ namespace Game.Tests.Gameplay
                 Is.EqualTo("gameplay"));
             Assert.That(
                 config.Route.Scene.Address,
-                Is.EqualTo("Scenes/Gameplay"));
+                Is.EqualTo("scenes/gameplay"));
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             Assert.That(config.MissionConfig, Is.Not.Null);
             Assert.That(config.MissionSnapshotChannel, Is.Not.Null);
@@ -208,11 +208,11 @@ namespace Game.Tests.Gameplay
             AssertAddressable(
                 SceneGroupPath,
                 "6f0fd1536069446f89bb649bcd72d902",
-                "Scenes/Gameplay");
+                "scenes/gameplay");
             AssertAddressable(
                 SceneGroupPath,
                 "7805f495e3e548359589687ad0aed87d",
-                "Scenes/NavigationLoading");
+                "scenes/navigationloading");
             AssertAddressable(
                 ContentGroupPath,
                 "57f17675c8ca4383b42d4ce6c1159e4d",

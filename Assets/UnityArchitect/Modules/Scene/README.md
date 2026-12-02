@@ -27,6 +27,9 @@ existing scene owned by `SceneService`. Failed shutdown can be retried, and the
 service refuses disposal while any scene operation remains registered.
 If a newly owned operation fails and its cleanup also fails, the request reports
 both exceptions and retains the operation so a later unload can retry cleanup.
+When Unity has already destroyed a scene, as on Play Mode exit or quit, unload
+marks it unloaded without error; Addressables releases its load handle with
+that scene unload.
 
 ## Scene roots and services
 

@@ -352,6 +352,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
         private async UniTask ActivateUnityContentAsync(
             CancellationToken cancellationToken)
         {
+            await ActivateUnityContentCoreAsync();
+
+            ValidateScene();
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        private async UniTask ActivateUnityContentCoreAsync()
+        {
             AsyncOperation activationOperation =
                 _sceneInstance.ActivateAsync();
 
@@ -366,10 +375,6 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 cancellationToken: CancellationToken.None);
 
             _isContentActivated = true;
-
-            ValidateScene();
-
-            cancellationToken.ThrowIfCancellationRequested();
         }
 
         private async UniTask SetAsActiveSceneInternalAsync(
@@ -484,7 +489,18 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (!_isContentActivated)
                 {
-                    await ActivateUnityContentAsync(CancellationToken.None);
+                    await ActivateUnityContentCoreAsync();
+                }
+
+                if (!_sceneInstance.Scene.IsValid())
+                {
+                    // Unity already destroyed the scene (Play Mode exit or
+                    // quit). The load uses ReleaseSceneWhenSceneUnloaded, so
+                    // Addressables releases the handle on that unload;
+                    // releasing it here would release it twice.
+                    _isContentActivated = false;
+                    _isUnloaded = true;
+                    return;
                 }
 
                 AsyncOperationHandle<SceneInstance> unloadHandle =

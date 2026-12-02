@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: PersistentScene
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
   id: persistent
-  address: Scenes/Persistent
+  address: scenes/persistent
   persistent: 1

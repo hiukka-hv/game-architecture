@@ -61,6 +61,9 @@ namespace UnityArchitect.Platforms.Unity.Network
     internal sealed class ConnectivityCompositionValidator :
         IApplicationCompositionValidator
     {
+        // Resolving the monitor here creates it during application
+        // construction, so its network and lifecycle subscriptions and the
+        // first probe start with the application rather than on first use.
         public ConnectivityCompositionValidator(
             IConnectivityMonitor monitor)
         {
