@@ -29,12 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 return;
             }
 
-            EditorGUILayout.LabelField(
-                "Current",
-                variable.RuntimeValueDisplay);
-            EditorGUILayout.LabelField(
-                "Changed Subscribers",
-                variable.SubscriberCount.ToString());
+            EditorGUILayout.LabelField("Current", variable.RuntimeValueDisplay);
+            EditorGUILayout.LabelField("Changed Subscribers", variable.SubscriberCount.ToString());
 
             if (EditorUiLayout.PrimaryButton("Reset To Initial Value"))
             {

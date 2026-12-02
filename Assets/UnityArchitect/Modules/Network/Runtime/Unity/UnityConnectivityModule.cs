@@ -24,11 +24,8 @@ namespace UnityArchitect.Platforms.Unity.Network
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public UnityConnectivityModule(
-            UnityConnectivityProbeOptions probeOptions)
-            : this(
-                probeOptions,
-                ConnectivityMonitorOptions.Default)
+        public UnityConnectivityModule(UnityConnectivityProbeOptions probeOptions)
+            : this(probeOptions, ConnectivityMonitorOptions.Default)
         {
         }
 
@@ -49,9 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddUnityConnectivity(
-                _probeOptions,
-                _monitorOptions);
+            services.AddUnityConnectivity(_probeOptions, _monitorOptions);
             services.AddSingletonToCollection<
                 IApplicationCompositionValidator,
                 ConnectivityCompositionValidator>();
@@ -64,8 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Network
         // Resolving the monitor here creates it during application
         // construction, so its network and lifecycle subscriptions and the
         // first probe start with the application rather than on first use.
-        public ConnectivityCompositionValidator(
-            IConnectivityMonitor monitor)
+        public ConnectivityCompositionValidator(IConnectivityMonitor monitor)
         {
             _ = monitor
                 ?? throw new ArgumentNullException(nameof(monitor));

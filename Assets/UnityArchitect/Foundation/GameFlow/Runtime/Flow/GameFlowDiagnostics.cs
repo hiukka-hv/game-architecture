@@ -60,14 +60,10 @@ namespace UnityArchitect.GameFlow
 
                 if (hasMainThreadSample)
                 {
-                    long duration = Math.Max(
-                        0L,
-                        mainThreadNanoseconds);
+                    long duration = Math.Max(0L, mainThreadNanoseconds);
 
                     _mainThreadSampleCount++;
-                    _maximumMainThreadNanoseconds = Math.Max(
-                        _maximumMainThreadNanoseconds,
-                        duration);
+                    _maximumMainThreadNanoseconds = Math.Max(_maximumMainThreadNanoseconds, duration);
 
                     if (duration > TargetFrameNanoseconds)
                     {
@@ -82,26 +78,16 @@ namespace UnityArchitect.GameFlow
 
                 if (hasGcSample)
                 {
-                    long allocatedBytes = Math.Max(
-                        0L,
-                        gcAllocatedBytes);
+                    long allocatedBytes = Math.Max(0L, gcAllocatedBytes);
 
                     _gcSampleCount++;
-                    _totalGcAllocatedBytes = AddSaturated(
-                        _totalGcAllocatedBytes,
-                        allocatedBytes);
-                    _maximumGcAllocatedBytes = Math.Max(
-                        _maximumGcAllocatedBytes,
-                        allocatedBytes);
+                    _totalGcAllocatedBytes = AddSaturated(_totalGcAllocatedBytes, allocatedBytes);
+                    _maximumGcAllocatedBytes = Math.Max(_maximumGcAllocatedBytes, allocatedBytes);
                 }
             }
         }
 
-        public long BeginStep(
-            string phaseName,
-            string stepName,
-            int attempt,
-            int maximumAttempts)
+        public long BeginStep(string phaseName, string stepName, int attempt, int maximumAttempts)
         {
             lock (_gate)
             {
@@ -167,9 +153,7 @@ namespace UnityArchitect.GameFlow
 
                 TimeSpan duration = _startedTimestamp == 0 || endTimestamp == 0
                     ? TimeSpan.Zero
-                    : TimeSpan.FromSeconds(
-                        (endTimestamp - _startedTimestamp) /
-                        (double)Stopwatch.Frequency);
+                    : TimeSpan.FromSeconds((endTimestamp - _startedTimestamp) / (double)Stopwatch.Frequency);
 
                 GameFlowPerformanceSnapshot performance =
                     new GameFlowPerformanceSnapshot(
@@ -192,9 +176,7 @@ namespace UnityArchitect.GameFlow
             }
         }
 
-        private static long AddSaturated(
-            long current,
-            long value)
+        private static long AddSaturated(long current, long value)
         {
             return long.MaxValue - current < value
                 ? long.MaxValue

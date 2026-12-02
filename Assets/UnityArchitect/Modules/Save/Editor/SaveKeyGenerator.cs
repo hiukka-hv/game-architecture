@@ -10,9 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         {
             if (string.IsNullOrWhiteSpace(assetName))
             {
-                throw new ArgumentException(
-                    "An asset name is required to generate a save key.",
-                    nameof(assetName));
+                throw new ArgumentException("An asset name is required to generate a save key.", nameof(assetName));
             }
 
             string trimmedName = assetName.Trim();

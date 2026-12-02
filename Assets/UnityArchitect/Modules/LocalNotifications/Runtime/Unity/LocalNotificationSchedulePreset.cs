@@ -4,14 +4,6 @@ using UnityArchitect.Systems.LocalNotifications;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications
 {
-    public enum LocalNotificationSchedulePresetKind
-    {
-        Runtime,
-        Delay,
-        Daily,
-        Scheduled
-    }
-
     [Serializable]
     public sealed class LocalNotificationSchedulePreset
     {
@@ -117,8 +109,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
         {
             if (delayDays < 0 || delayHours < 0 || delayMinutes < 0)
             {
-                throw new InvalidOperationException(
-                    "Notification delay values cannot be negative.");
+                throw new InvalidOperationException("Notification delay values cannot be negative.");
             }
 
             if (delayHours > MaximumDelayHours)
@@ -144,14 +135,12 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             }
             catch (OverflowException exception)
             {
-                throw new InvalidOperationException(
-                    "Notification delay is too large.", exception);
+                throw new InvalidOperationException("Notification delay is too large.", exception);
             }
 
-            if (delay < TimeSpan.FromSeconds(1))
+            if (delay < LocalNotificationSchedule.MinimumDelay)
             {
-                throw new InvalidOperationException(
-                    "Notification delay must be at least one minute.");
+                throw new InvalidOperationException("Notification delay must be at least one minute.");
             }
 
             return delay;
@@ -172,8 +161,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             }
             catch (ArgumentOutOfRangeException exception)
             {
-                throw new InvalidOperationException(
-                    "Scheduled notification date or time is invalid.", exception);
+                throw new InvalidOperationException("Scheduled notification date or time is invalid.", exception);
             }
         }
     }

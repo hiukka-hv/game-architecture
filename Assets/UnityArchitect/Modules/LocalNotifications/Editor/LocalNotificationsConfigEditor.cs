@@ -17,9 +17,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             serializedObject.Update();
 
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       EditorApplication.isCompiling ||
-                       EditorApplication.isUpdating))
+                       EditorUiProperty.IsAuthoringBusy()))
             {
                 DrawDefaultInspector();
             }
@@ -38,8 +36,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                         EditorUiMetrics.StandardActionWidth,
                         "Open Local Notifications Manager."))
                 {
-                    LocalNotificationsManagerWindow.Open(
-                        (LocalNotificationsConfig)target);
+                    LocalNotificationsManagerWindow.Open((LocalNotificationsConfig)target);
                 }
 
                 if (EditorUiLayout.CompactButton(
@@ -53,9 +50,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             if (!string.IsNullOrEmpty(_validationMessage))
             {
-                EditorGUILayout.HelpBox(
-                    _validationMessage,
-                    _validationMessageType);
+                EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
             }
         }
 

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using GoogleMobileAds.Api;
 using UnityEngine;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
@@ -31,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
             if (placement.Availability != AdvertisingAvailability.Ready)
             {
-                AdvertisingOperationResult preload = await PreloadAsync(
-                    placement.Definition.Id,
-                    cancellationToken);
+                AdvertisingOperationResult preload = await PreloadAsync(placement.Definition.Id, cancellationToken);
                 if (!preload.Succeeded)
                 {
                     return new AdvertisingShowResult(
@@ -44,75 +43,84 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 }
             }
 
-            bool canShow = await _mainThread.RunAsync(
-                () => CanShowMainThread(placement),
-                cancellationToken);
-            AdMobPendingShow pending;
-            lock (_sync)
+            bool canShow = await _mainThread.RunAsync(() => CanShowMainThread(placement), cancellationToken);
+            AdMobPendingShow pending = TryReservePendingShow(placement, request, canShow, out AdvertisingShowResult rejected);
+            if (pending == null)
             {
-                if (_pendingShow != null)
-                {
-                    return new AdvertisingShowResult(
-                        request.RequestId,
-                        placement.Definition.Id,
-                        AdvertisingShowStatus.NotReady,
-                        "Another AdMob full-screen placement is already showing.");
-                }
-
-                if (!canShow)
-                {
-                    return new AdvertisingShowResult(
-                        request.RequestId,
-                        placement.Definition.Id,
-                        AdvertisingShowStatus.NotReady,
-                        "The AdMob placement is not ready to show.");
-                }
-
-                pending = new AdMobPendingShow(placement, request);
-                _pendingShow = pending;
-                placement.Availability = AdvertisingAvailability.Showing;
+                return rejected;
             }
 
             try
             {
-                await _mainThread.RunAsync(
-                    () => ShowMainThread(placement),
-                    cancellationToken);
+                await _mainThread.RunAsync(() => ShowMainThread(placement), cancellationToken);
             }
             catch (Exception exception)
             {
-                lock (_sync)
-                {
-                    if (ReferenceEquals(_pendingShow, pending))
-                    {
-                        _pendingShow = null;
-                        placement.Availability = AdvertisingAvailability.Unavailable;
-                    }
-                }
-
-                pending.Completion.TrySetResult(
-                    new AdvertisingShowResult(
-                        request.RequestId,
-                        placement.Definition.Id,
-                        AdvertisingShowStatus.Failed,
-                        exception.Message));
-                ReportFailure(
-                    new AdvertisingFailure(
-                        placement.Definition.Id,
-                        ProviderId,
-                        AdvertisingFailureStage.Show,
-                        exception.GetType().Name,
-                        exception.Message,
-                        true));
-                await _mainThread.RunAsync(
-                    () => DestroyFullScreenAd(placement));
-                StartReload(placement);
+                await FailShowAsync(pending, exception);
             }
 
             NotifyChanged();
-            return await WaitForCallerAsync(
-                pending.Completion.Task,
-                cancellationToken);
+            return await WaitForCallerAsync(pending.Completion.Task, cancellationToken);
+        }
+
+        // Claims the single full-screen slot; returns null (with the reason in rejected) when it cannot be claimed.
+        private AdMobPendingShow TryReservePendingShow(
+            AdMobAdvertisingPlacement placement,
+            AdvertisingShowRequest request,
+            bool canShow,
+            out AdvertisingShowResult rejected)
+        {
+            lock (_sync)
+            {
+                if (_pendingShow != null || !canShow)
+                {
+                    string reason = _pendingShow != null
+                        ? "Another AdMob full-screen placement is already showing."
+                        : "The AdMob placement is not ready to show.";
+                    rejected = new AdvertisingShowResult(
+                        request.RequestId,
+                        placement.Definition.Id,
+                        AdvertisingShowStatus.NotReady,
+                        reason);
+                    return null;
+                }
+
+                var pending = new AdMobPendingShow(placement, request);
+                _pendingShow = pending;
+                placement.Availability = AdvertisingAvailability.Showing;
+                rejected = null;
+                return pending;
+            }
+        }
+
+        private async Task FailShowAsync(AdMobPendingShow pending, Exception exception)
+        {
+            AdMobAdvertisingPlacement placement = pending.Placement;
+            lock (_sync)
+            {
+                if (ReferenceEquals(_pendingShow, pending))
+                {
+                    _pendingShow = null;
+                    placement.Availability = AdvertisingAvailability.Unavailable;
+                }
+            }
+
+            pending.Completion.TrySetResult(
+                new AdvertisingShowResult(
+                    pending.Request.RequestId,
+                    placement.Definition.Id,
+                    AdvertisingShowStatus.Failed,
+                    exception.Message));
+            ReportFailure(
+                new AdvertisingFailure(
+                    placement.Definition.Id,
+                    ProviderId,
+                    AdvertisingFailureStage.Show,
+                    exception.GetType().Name,
+                    exception.Message,
+                    true));
+            await _mainThread.RunAsync(() => DestroyFullScreenAd(placement));
+            StartReload(placement);
         }
 
         public async Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
@@ -123,17 +131,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             AdMobAdvertisingPlacement placement = RequirePlacement(placementId);
             if (!placement.Definition.IsDisplay)
             {
-                return FailedOperation(
-                    placement,
-                    "Only AdMob display placements support visibility.");
+                return FailedOperation(placement, "Only AdMob display placements support visibility.");
             }
 
             if (visible &&
                 placement.Availability != AdvertisingAvailability.Ready)
             {
-                AdvertisingOperationResult preload = await PreloadAsync(
-                    placementId,
-                    cancellationToken);
+                AdvertisingOperationResult preload = await PreloadAsync(placementId, cancellationToken);
                 if (!preload.Succeeded)
                 {
                     return preload;
@@ -144,15 +148,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             try
             {
                 bool changed = await _mainThread.RunAsync(
-                    () => SetDisplayVisibleMainThread(
-                        placement,
-                        visible),
+                    () => SetDisplayVisibleMainThread(placement, visible),
                     cancellationToken);
                 if (!changed)
                 {
-                    return FailedOperation(
-                        placement,
-                        "AdMob display ad is not loaded.");
+                    return FailedOperation(placement, "AdMob display ad is not loaded.");
                 }
 
                 lock (_sync)
@@ -161,9 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 }
 
                 NotifyChanged();
-                return CompletedOperation(
-                    placement,
-                    visible ? "AdMob display shown." : "AdMob display hidden.");
+                return CompletedOperation(placement, visible ? "AdMob display shown." : "AdMob display hidden.");
             }
             catch (Exception exception)
             {
@@ -186,14 +184,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             cancellationToken.ThrowIfCancellationRequested();
             if (!placement.Definition.IsDisplay)
             {
-                return FailedOperation(
-                    placement,
-                    "Only AdMob display placements can be destroyed.");
+                return FailedOperation(placement, "Only AdMob display placements can be destroyed.");
             }
 
-            await _mainThread.RunAsync(
-                () => DestroyAd(placement),
-                cancellationToken);
+            await _mainThread.RunAsync(() => DestroyAd(placement), cancellationToken);
             lock (_sync)
             {
                 placement.LoadGeneration++;
@@ -203,9 +197,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
 
             NotifyChanged();
-            return CompletedOperation(
-                placement,
-                "AdMob display destroyed.");
+            return CompletedOperation(placement, "AdMob display destroyed.");
         }
 
         public async Task<AdvertisingOperationResult> UpdateNativeOverlayAsync(
@@ -221,16 +213,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 RequirePlacement(request.PlacementId);
             if (placement.Definition.FormatKey != "native")
             {
-                return FailedOperation(
-                    placement,
-                    "Only an AdMob Native placement accepts overlay layout.");
+                return FailedOperation(placement, "Only an AdMob Native placement accepts overlay layout.");
             }
 
             if (placement.Availability != AdvertisingAvailability.Ready)
             {
-                AdvertisingOperationResult preload = await PreloadAsync(
-                    placement.Definition.Id,
-                    cancellationToken);
+                AdvertisingOperationResult preload = await PreloadAsync(placement.Definition.Id, cancellationToken);
                 if (!preload.Succeeded)
                 {
                     return preload;
@@ -240,14 +228,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             try
             {
                 await _mainThread.RunAsync(
-                    () => UpdateNativeOverlayMainThread(
-                        placement,
-                        request.ViewportRect),
+                    () => UpdateNativeOverlayMainThread(placement, request.ViewportRect),
                     cancellationToken);
 
-                return CompletedOperation(
-                    placement,
-                    "AdMob Native overlay layout updated.");
+                return CompletedOperation(placement, "AdMob Native overlay layout updated.");
             }
             catch (Exception exception)
             {
@@ -262,8 +246,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private static bool CanShowMainThread(
-            AdMobAdvertisingPlacement placement)
+        private static bool CanShowMainThread(AdMobAdvertisingPlacement placement)
         {
             switch (placement.Definition.FormatKey)
             {
@@ -313,9 +296,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private static bool SetDisplayVisibleMainThread(
-            AdMobAdvertisingPlacement placement,
-            bool visible)
+        private static bool SetDisplayVisibleMainThread(AdMobAdvertisingPlacement placement, bool visible)
         {
             if (placement.Banner != null)
             {
@@ -353,15 +334,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             AdvertisingNativeOverlayRect rect)
         {
             float scale = Mathf.Max(1f, MobileAds.Utils.GetDeviceScale());
-            int width = Mathf.Max(
-                1,
-                Mathf.RoundToInt(Screen.width * rect.Width / scale));
-            int height = Mathf.Max(
-                1,
-                Mathf.RoundToInt(Screen.height * rect.Height / scale));
+            int width = Mathf.Max(1, Mathf.RoundToInt(Screen.width * rect.Width / scale));
+            int height = Mathf.Max(1, Mathf.RoundToInt(Screen.height * rect.Height / scale));
             int x = Mathf.RoundToInt(Screen.width * rect.X);
-            int y = Mathf.RoundToInt(
-                Screen.height * (1f - rect.Y - rect.Height));
+            int y = Mathf.RoundToInt(Screen.height * (1f - rect.Y - rect.Height));
             var style = new NativeTemplateStyle
             {
                 TemplateId = placement.Options.NativeTemplate ==
@@ -371,11 +347,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 MainBackgroundColor = placement.Options.NativeBackgroundColor
             };
 
-            placement.Native.RenderTemplate(
-                style,
-                new AdSize(width, height),
-                x,
-                y);
+            placement.Native.RenderTemplate(style, new AdSize(width, height), x, y);
             if (!placement.IsVisible)
             {
                 placement.Native.Hide();
@@ -398,8 +370,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             _ = PreloadAsync(placement.Definition.Id, _lifetime.Token);
         }
 
-        private static void DestroyFullScreenAd(
-            AdMobAdvertisingPlacement placement)
+        private static void DestroyFullScreenAd(AdMobAdvertisingPlacement placement)
         {
             placement.Interstitial?.Destroy();
             placement.Rewarded?.Destroy();

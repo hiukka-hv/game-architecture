@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
+    /// <summary>
+    /// Fonts to check when verifying that every localized character can be drawn.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "LocalizationFontCoverageProfile",
         menuName = "Unity Architect/Localization/Font Coverage Profile")]

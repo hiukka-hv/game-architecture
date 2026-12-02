@@ -6,9 +6,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
     internal static class GoogleUmpAdvertisingConsentStateResolver
     {
-        internal static AdvertisingConsentStatus Resolve(
-            ConsentStatus consentStatus,
-            bool canRequestAds)
+        internal static AdvertisingConsentStatus Resolve(ConsentStatus consentStatus, bool canRequestAds)
         {
             if (consentStatus == ConsentStatus.NotRequired)
             {

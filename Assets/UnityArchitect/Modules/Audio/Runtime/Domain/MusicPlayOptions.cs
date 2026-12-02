@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Systems.Audio
 {
+    /// <summary>Options for starting a music track.</summary>
     public sealed class MusicPlayOptions
     {
         public float Volume { get; }

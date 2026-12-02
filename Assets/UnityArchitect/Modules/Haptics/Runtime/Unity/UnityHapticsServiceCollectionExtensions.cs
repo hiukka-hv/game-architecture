@@ -5,6 +5,7 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Haptics
 {
+    /// <summary>Service registration helpers for the Unity haptics provider.</summary>
     public static class UnityHapticsServiceCollectionExtensions
     {
         public static ServiceCollection AddUnityHaptics(this ServiceCollection services, HapticsConfig config)

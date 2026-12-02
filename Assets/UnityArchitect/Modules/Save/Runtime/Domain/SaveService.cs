@@ -9,9 +9,7 @@ namespace UnityArchitect.Systems.Save
         private readonly ISaveStorage _storage;
         private readonly ISaveSerializer _serializer;
 
-        public SaveService(
-            ISaveStorage storage,
-            ISaveSerializer serializer)
+        public SaveService(ISaveStorage storage, ISaveSerializer serializer)
         {
             _storage = storage
                 ?? throw new ArgumentNullException(nameof(storage));
@@ -20,10 +18,7 @@ namespace UnityArchitect.Systems.Save
                 ?? throw new ArgumentNullException(nameof(serializer));
         }
 
-        public async Task SaveAsync<TValue>(
-            string key,
-            TValue value,
-            CancellationToken cancellationToken = default)
+        public async Task SaveAsync<TValue>(string key, TValue value, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
@@ -49,28 +44,19 @@ namespace UnityArchitect.Systems.Save
                     $"Serializer returned empty data while saving '{key}'.");
             }
 
-            await _storage.WriteAsync(
-                key,
-                data,
-                cancellationToken);
+            await _storage.WriteAsync(key, data, cancellationToken);
         }
 
-        public async Task<TValue> LoadAsync<TValue>(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task<TValue> LoadAsync<TValue>(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
             byte[] data =
-                await _storage.ReadAsync(
-                    key,
-                    cancellationToken);
+                await _storage.ReadAsync(key, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            return Deserialize<TValue>(
-                key,
-                data);
+            return Deserialize<TValue>(key, data);
         }
 
         public async Task<SaveLoadResult<TValue>> TryLoadAsync<TValue>(
@@ -81,9 +67,7 @@ namespace UnityArchitect.Systems.Save
             cancellationToken.ThrowIfCancellationRequested();
 
             byte[] data =
-                await _storage.TryReadAsync(
-                    key,
-                    cancellationToken);
+                await _storage.TryReadAsync(key, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -97,57 +81,36 @@ namespace UnityArchitect.Systems.Save
             try
             {
                 value =
-                    Deserialize<TValue>(
-                        key,
-                        data);
+                    Deserialize<TValue>(key, data);
             }
-            catch (InvalidOperationException exception)
+            catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
             {
-                return SaveLoadResult<TValue>.Corrupted(
-                    exception.Message);
-            }
-            catch (ArgumentException exception)
-            {
-                return SaveLoadResult<TValue>.Corrupted(
-                    exception.Message);
+                return SaveLoadResult<TValue>.Corrupted(exception.Message);
             }
 
-            return SaveLoadResult<TValue>.Succeeded(
-                value);
+            return SaveLoadResult<TValue>.Succeeded(value);
         }
 
-        public Task<bool> ExistsAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
-            return _storage.ExistsAsync(
-                key,
-                cancellationToken);
+            return _storage.ExistsAsync(key, cancellationToken);
         }
 
-        public Task DeleteAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
-            return _storage.DeleteAsync(
-                key,
-                cancellationToken);
+            return _storage.DeleteAsync(key, cancellationToken);
         }
 
-        public Task DeleteAllAsync(
-            CancellationToken cancellationToken = default)
+        public Task DeleteAllAsync(CancellationToken cancellationToken = default)
         {
-            return _storage.DeleteAllAsync(
-                cancellationToken);
+            return _storage.DeleteAllAsync(cancellationToken);
         }
 
-        private TValue Deserialize<TValue>(
-            string key,
-            byte[] data)
+        private TValue Deserialize<TValue>(string key, byte[] data)
         {
             if (data == null)
             {
@@ -162,8 +125,7 @@ namespace UnityArchitect.Systems.Save
             }
 
             TValue value =
-                _serializer.Deserialize<TValue>(
-                    data);
+                _serializer.Deserialize<TValue>(data);
 
             if (ReferenceEquals(value, null))
             {
@@ -173,6 +135,5 @@ namespace UnityArchitect.Systems.Save
 
             return value;
         }
-
     }
 }

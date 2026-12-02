@@ -18,8 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private static readonly UnityAutomationFileStore Store = new();
         private static readonly UnityAutomationAssetDatabaseSettler
-            AssetDatabaseSettler = new(
-                TimeSpan.FromSeconds(AssetDatabaseQuietPeriodSeconds));
+            AssetDatabaseSettler = new(TimeSpan.FromSeconds(AssetDatabaseQuietPeriodSeconds));
 
         private static double _nextPollTime;
         private static UnityAutomationTestRunCallback _testCallback;
@@ -105,9 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private static void StartRequest()
         {
-            if (!Store.TryReadRequest(
-                    out UnityAutomationProtocol.Request request,
-                    out string readReason))
+            if (!Store.TryReadRequest(out UnityAutomationProtocol.Request request, out string readReason))
             {
                 Debug.LogError(readReason);
                 DeleteFileIfExists(Store.RequestPath);
@@ -116,23 +113,14 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             DateTime utcNow = DateTime.UtcNow;
             UnityAutomationProtocol.ActiveState active =
-                new UnityAutomationProtocol.ActiveState(
-                    request,
-                    UnityAutomationProtocol.UtcTimestamp(utcNow));
+                new UnityAutomationProtocol.ActiveState(request, UnityAutomationProtocol.UtcTimestamp(utcNow));
             Store.WriteActive(active);
             Store.DeleteRequestIfToken(request.Token);
             Store.DeleteResult();
 
-            if (!UnityAutomationProtocol.TryValidateRequest(
-                    request,
-                    utcNow,
-                    out string validationReason))
+            if (!UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string validationReason))
             {
-                Complete(
-                    active,
-                    UnityAutomationProtocol.RejectedStatus,
-                    validationReason,
-                    Array.Empty<string>());
+                Complete(active, UnityAutomationProtocol.RejectedStatus, validationReason, Array.Empty<string>());
                 return;
             }
 
@@ -146,13 +134,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 foreach (string path in
                          UnityAutomationImportPlan.GetSourcePaths(request))
                 {
-                    AssetDatabase.ImportAsset(
-                        path,
-                        UnityAutomationImportPlan.SourceImportOptions);
+                    AssetDatabase.ImportAsset(path, UnityAutomationImportPlan.SourceImportOptions);
                 }
 
-                AssetDatabase.Refresh(
-                    UnityAutomationImportPlan.RefreshOptions);
+                AssetDatabase.Refresh(UnityAutomationImportPlan.RefreshOptions);
             }
             catch (Exception exception)
             {
@@ -167,9 +152,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private static void ResumeActiveRequest()
         {
-            if (!Store.TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active,
-                    out string reason))
+            if (!Store.TryReadActive(out UnityAutomationProtocol.ActiveState active, out string reason))
             {
                 Debug.LogError(reason);
                 DeleteFileIfExists(Store.ActivePath);
@@ -178,15 +161,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             if (active.Request == null)
             {
-                Debug.LogError(
-                    "The active Unity automation request has no request data.");
+                Debug.LogError("The active Unity automation request has no request data.");
                 DeleteFileIfExists(Store.ActivePath);
                 return;
             }
 
-            if (UnityAutomationProtocol.IsExpired(
-                    active.Request,
-                    DateTime.UtcNow))
+            if (UnityAutomationProtocol.IsExpired(active.Request, DateTime.UtcNow))
             {
                 if (!string.IsNullOrEmpty(active.TestRunId))
                 {
@@ -240,8 +220,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
         }
 
-        private static bool HasSettled(
-            UnityAutomationProtocol.ActiveState active)
+        private static bool HasSettled(UnityAutomationProtocol.ActiveState active)
         {
             if (!DateTime.TryParse(
                     active.SettleAfterUtc,
@@ -261,8 +240,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 AssetDatabase.GlobalArtifactProcessedVersion);
         }
 
-        private static void ReturnToAssetDatabaseSettleGate(
-            UnityAutomationProtocol.ActiveState active)
+        private static void ReturnToAssetDatabaseSettleGate(UnityAutomationProtocol.ActiveState active)
         {
             active.MarkAwaitingCompilation(
                 UnityAutomationProtocol.UtcTimestamp(
@@ -270,18 +248,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             Store.WriteActive(active);
         }
 
-        private static void FinalizeCompilation(
-            UnityAutomationProtocol.ActiveState active)
+        private static void FinalizeCompilation(UnityAutomationProtocol.ActiveState active)
         {
-            if (!UnityAutomationSourceSnapshot.TryVerifyCurrent(
-                    active.Request,
-                    out string sourceReason))
+            if (!UnityAutomationSourceSnapshot.TryVerifyCurrent(active.Request, out string sourceReason))
             {
-                Complete(
-                    active,
-                    UnityAutomationProtocol.RejectedStatus,
-                    sourceReason,
-                    GetDiscoveredAssemblies());
+                Complete(active, UnityAutomationProtocol.RejectedStatus, sourceReason, GetDiscoveredAssemblies());
                 return;
             }
 
@@ -302,8 +273,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             bool hasCompilerErrors =
                 EditorUtility.scriptCompilationFailed ||
-                active.CompilerDiagnostics.Any(
-                    value => value.Severity == "Error");
+                active.CompilerDiagnostics.Any(value => value.Severity == "Error");
             if (hasCompilerErrors)
             {
                 Complete(
@@ -384,9 +354,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                       $"token {active.Request.Token}: {run.Reason}");
         }
 
-        private static void StartTests(
-            UnityAutomationProtocol.ActiveState active,
-            string[] discoveredAssemblies)
+        private static void StartTests(UnityAutomationProtocol.ActiveState active, string[] discoveredAssemblies)
         {
             TestRunnerApi api =
                 ScriptableObject.CreateInstance<TestRunnerApi>();
@@ -454,9 +422,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             Store.WriteActive(active);
         }
 
-        private static void OnAssemblyCompilationFinished(
-            string assemblyPath,
-            CompilerMessage[] messages)
+        private static void OnAssemblyCompilationFinished(string assemblyPath, CompilerMessage[] messages)
         {
             if (!Store.TryReadActive(
                     out UnityAutomationProtocol.ActiveState active,

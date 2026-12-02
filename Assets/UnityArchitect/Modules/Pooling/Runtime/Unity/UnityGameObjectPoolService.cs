@@ -13,7 +13,7 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Pooling
 {
-    internal sealed class UnityGameObjectPoolService :
+    internal sealed partial class UnityGameObjectPoolService :
         IUnityGameObjectPoolService,
         IApplicationShutdownHandler,
         ISceneServiceLifetime,
@@ -72,8 +72,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 
             if (!_dispatcher.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "GameObject pool must be created on the Unity main thread.");
+                throw new InvalidOperationException("GameObject pool must be created on the Unity main thread.");
             }
 
             GameObject root = new GameObject("[Unity Architect Pools]");
@@ -122,8 +121,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         }
 
         /// <summary>Releases the idle instances of every key; rented instances stay with their callers.</summary>
-        internal async Task ClearAllInactiveAsync(
-            CancellationToken cancellationToken = default)
+        internal async Task ClearAllInactiveAsync(CancellationToken cancellationToken = default)
         {
             string[] keys;
 
@@ -189,9 +187,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     try
                     {
                         ThrowIfUnavailable();
-                        bucket = GetOrCreateBucketLocked(
-                            key,
-                            maximumRetained);
+                        bucket = GetOrCreateBucketLocked(key, maximumRetained);
 
                         if (bucket.Inactive.Count >= count)
                         {
@@ -203,11 +199,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                         _stateGate.Release();
                     }
 
-                    await CreateInactiveEntryAsync(
-                        key,
-                        bucket,
-                        count,
-                        cancellationToken);
+                    await CreateInactiveEntryAsync(key, bucket, count, cancellationToken);
                 }
             }
             catch
@@ -227,12 +219,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             CancellationToken cancellationToken = default)
         {
-            return RentInternalAsync(
-                key,
-                parent,
-                maximumRetained,
-                true,
-                cancellationToken);
+            return RentInternalAsync(key, parent, maximumRetained, true, cancellationToken);
         }
 
         public Task<GameObject> RentInactiveAsync(
@@ -241,12 +228,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             CancellationToken cancellationToken = default)
         {
-            return RentInternalAsync(
-                key,
-                parent,
-                maximumRetained,
-                false,
-                cancellationToken);
+            return RentInternalAsync(key, parent, maximumRetained, false, cancellationToken);
         }
 
         public bool TryRent(
@@ -290,18 +272,14 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 
                     if (candidate == null)
                     {
-                        RemoveEntryLocked(entry);
-                        RemoveBucketIfEmptyLocked(bucket);
+                        DetachEntryLocked(entry);
                         entry.Handle.Release();
                         continue;
                     }
 
                     try
                     {
-                        ConfigureRentedInstance(
-                            candidate,
-                            parent,
-                            activateOnRent);
+                        ConfigureRentedInstance(candidate, parent, activateOnRent);
                         ThrowIfUnavailable();
                         instance = candidate;
                         return true;
@@ -352,42 +330,18 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             {
                 ThrowIfUnavailable();
 
-                if (!_owners.TryGetValue(instance, out PoolEntry entry))
-                {
-                    throw new InvalidOperationException(
-                        "The GameObject does not belong to this pool service.");
-                }
-
-                PoolBucket bucket = entry.Owner;
-
-                if (bucket.InactiveLookup.Contains(instance))
-                {
-                    throw new InvalidOperationException(
-                        "The GameObject has already been returned.");
-                }
-
-                IUnityResourceInstanceHandle releaseHandle = null;
+                PoolEntry entry = GetReturnableEntryLocked(instance);
+                IUnityResourceInstanceHandle releaseHandle;
 
                 if (instance == null)
                 {
-                    RemoveEntryLocked(entry);
-                    RemoveBucketIfEmptyLocked(bucket);
+                    DetachEntryLocked(entry);
                     releaseHandle = entry.Handle;
                 }
                 else
                 {
                     ConfigureInactiveInstance(instance);
-
-                    if (bucket.Inactive.Count < bucket.MaximumRetained)
-                    {
-                        AddInactiveLocked(entry);
-                    }
-                    else
-                    {
-                        RemoveEntryLocked(entry);
-                        RemoveBucketIfEmptyLocked(bucket);
-                        releaseHandle = entry.Handle;
-                    }
+                    releaseHandle = RetainOrDetachLocked(entry);
                 }
 
                 releaseHandle?.Release();
@@ -425,24 +379,14 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 
             try
             {
-                existing = await TryRentInactiveAsync(
-                    key,
-                    parent,
-                    maximumRetained,
-                    activateOnRent,
-                    cancellationToken);
+                existing = await TryRentInactiveAsync(key, parent, maximumRetained, activateOnRent, cancellationToken);
 
                 if (existing != null)
                 {
                     return existing;
                 }
 
-                return await CreateRentedEntryAsync(
-                    key,
-                    parent,
-                    maximumRetained,
-                    activateOnRent,
-                    cancellationToken);
+                return await CreateRentedEntryAsync(key, parent, maximumRetained, activateOnRent, cancellationToken);
             }
             catch
             {
@@ -455,9 +399,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             }
         }
 
-        public async Task ReturnAsync(
-            GameObject instance,
-            CancellationToken cancellationToken = default)
+        public async Task ReturnAsync(GameObject instance, CancellationToken cancellationToken = default)
         {
             if (ReferenceEquals(instance, null))
             {
@@ -472,48 +414,20 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             {
                 ThrowIfUnavailable();
 
-                if (!_owners.TryGetValue(instance, out PoolEntry entry))
-                {
-                    throw new InvalidOperationException(
-                        "The GameObject does not belong to this pool service.");
-                }
-
-                PoolBucket bucket = entry.Owner;
-
-                if (bucket.InactiveLookup.Contains(instance))
-                {
-                    throw new InvalidOperationException(
-                        "The GameObject has already been returned.");
-                }
+                PoolEntry entry = GetReturnableEntryLocked(instance);
 
                 if (instance == null)
                 {
-                    RemoveEntryLocked(entry);
-                    RemoveBucketIfEmptyLocked(bucket);
+                    DetachEntryLocked(entry);
                     releaseHandle = entry.Handle;
                 }
                 else
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    await _dispatcher.InvokeAsync(
-                        () =>
-                        {
-                            instance.SetActive(false);
-                            instance.transform.SetParent(_poolRoot, false);
-                        },
-                        CancellationToken.None);
+                    await _dispatcher.InvokeAsync(() => ConfigureInactiveInstance(instance), CancellationToken.None);
 
-                    if (bucket.Inactive.Count < bucket.MaximumRetained)
-                    {
-                        AddInactiveLocked(entry);
-                    }
-                    else
-                    {
-                        RemoveEntryLocked(entry);
-                        RemoveBucketIfEmptyLocked(bucket);
-                        releaseHandle = entry.Handle;
-                    }
+                    releaseHandle = RetainOrDetachLocked(entry);
                 }
             }
             finally
@@ -524,9 +438,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             await ReleaseHandleAsync(releaseHandle);
         }
 
-        public async Task ClearInactiveAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task ClearInactiveAsync(string key, CancellationToken cancellationToken = default)
         {
             key = RequireKey(key);
             PoolEntry[] entries = Array.Empty<PoolEntry>();
@@ -567,39 +479,32 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             }
         }
 
-        public Task ReleaseAllAsync(
-            CancellationToken cancellationToken = default)
+        public Task ReleaseAllAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             return ReleaseAllCoreAsync(cancellationToken);
         }
 
-        public Task ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShutdownAsync(CancellationToken cancellationToken = default)
         {
             return ShutdownCoreAsync();
         }
 
-        UniTask ISceneServiceLifetime.InitializeAsync(
-            CancellationToken cancellationToken)
+        UniTask ISceneServiceLifetime.InitializeAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfUnavailable();
             return UniTask.CompletedTask;
         }
 
-        UniTask ISceneServiceLifetime.ShutdownAsync(
-            CancellationToken cancellationToken)
+        UniTask ISceneServiceLifetime.ShutdownAsync(CancellationToken cancellationToken)
         {
             return ShutdownCoreAsync().AsUniTask();
         }
 
         public void Dispose()
         {
-            if (Interlocked.CompareExchange(
-                    ref _disposeState,
-                    1,
-                    0) != 0)
+            if (Interlocked.CompareExchange(ref _disposeState, 1, 0) != 0)
             {
                 return;
             }
@@ -611,8 +516,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             if (!creationEntered)
             {
                 Volatile.Write(ref _disposeState, 0);
-                throw new InvalidOperationException(
-                    "GameObject pool disposal requires completed async shutdown.");
+                throw new InvalidOperationException("GameObject pool disposal requires completed async shutdown.");
             }
 
             bool stateEntered = false;
@@ -664,280 +568,8 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 
             if (exceptions != null)
             {
-                throw new AggregateException(
-                    "GameObject pool disposal completed with errors.",
-                    exceptions);
+                throw new AggregateException("GameObject pool disposal completed with errors.", exceptions);
             }
-        }
-
-        private async Task CreateInactiveEntryAsync(
-            string key,
-            PoolBucket bucket,
-            int targetInactiveCount,
-            CancellationToken cancellationToken)
-        {
-            IUnityResourceInstanceHandle handle = null;
-            bool committed = false;
-
-            try
-            {
-                handle = await _resources.InstantiateHandleAsync(
-                    key,
-                    _poolRoot,
-                    false,
-                    cancellationToken);
-
-                GameObject instance = handle.Instance;
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        instance.transform.SetParent(_poolRoot, false);
-                        instance.SetActive(false);
-                    },
-                    CancellationToken.None);
-
-                await _stateGate.WaitAsync(CancellationToken.None);
-
-                try
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    ThrowIfUnavailable();
-                    EnsureCurrentBucketLocked(key, bucket);
-
-                    if (bucket.Inactive.Count >= targetInactiveCount)
-                    {
-                        return;
-                    }
-
-                    PoolEntry entry = new PoolEntry(
-                        instance,
-                        handle,
-                        bucket);
-                    AddEntryLocked(entry);
-                    AddInactiveLocked(entry);
-                    committed = true;
-                }
-                finally
-                {
-                    _stateGate.Release();
-                }
-            }
-            finally
-            {
-                if (!committed)
-                {
-                    await ReleaseHandleAsync(handle);
-                }
-            }
-        }
-
-        private async Task<GameObject> CreateRentedEntryAsync(
-            string key,
-            Transform parent,
-            int maximumRetained,
-            bool activateOnRent,
-            CancellationToken cancellationToken)
-        {
-            IUnityResourceInstanceHandle handle = null;
-            bool committed = false;
-
-            try
-            {
-                handle = await _resources.InstantiateHandleAsync(
-                    key,
-                    activateOnRent ? parent : _poolRoot,
-                    false,
-                    cancellationToken);
-
-                GameObject instance = handle.Instance;
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        ConfigureRentedInstance(
-                            instance,
-                            parent,
-                            activateOnRent);
-                    },
-                    CancellationToken.None);
-
-                await _stateGate.WaitAsync(CancellationToken.None);
-
-                try
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    ThrowIfUnavailable();
-
-                    PoolBucket bucket = GetOrCreateBucketLocked(
-                        key,
-                        maximumRetained);
-
-                    AddEntryLocked(
-                        new PoolEntry(
-                            instance,
-                            handle,
-                            bucket));
-                    committed = true;
-                }
-                finally
-                {
-                    _stateGate.Release();
-                }
-
-                return instance;
-            }
-            finally
-            {
-                if (!committed)
-                {
-                    await ReleaseHandleAsync(handle);
-                }
-            }
-        }
-
-        private async Task<GameObject> TryRentInactiveAsync(
-            string key,
-            Transform parent,
-            int maximumRetained,
-            bool activateOnRent,
-            CancellationToken cancellationToken)
-        {
-            await _stateGate.WaitAsync(cancellationToken);
-
-            try
-            {
-                ThrowIfUnavailable();
-
-                if (!_pools.TryGetValue(key, out PoolBucket bucket))
-                {
-                    return null;
-                }
-
-                EnsureMaximumRetainedLocked(bucket, maximumRetained);
-
-                while (bucket.Inactive.Count > 0)
-                {
-                    GameObject instance = bucket.Inactive.Pop();
-                    bucket.InactiveLookup.Remove(instance);
-
-                    if (!_owners.TryGetValue(instance, out PoolEntry entry))
-                    {
-                        throw new InvalidOperationException(
-                            $"Pool '{key}' lost ownership of an inactive instance.");
-                    }
-
-                    if (instance == null)
-                    {
-                        RemoveEntryLocked(entry);
-                        await ReleaseHandleAsync(entry.Handle);
-                        continue;
-                    }
-
-                    try
-                    {
-                        cancellationToken.ThrowIfCancellationRequested();
-
-                        await _dispatcher.InvokeAsync(
-                            () =>
-                            {
-                                ConfigureRentedInstance(
-                                    instance,
-                                    parent,
-                                    activateOnRent);
-                            },
-                            CancellationToken.None);
-
-                        cancellationToken.ThrowIfCancellationRequested();
-                        ThrowIfUnavailable();
-                        return instance;
-                    }
-                    catch (Exception rentException)
-                    {
-                        try
-                        {
-                            await RestoreInactiveEntryAsync(entry);
-                        }
-                        catch (Exception cleanupException)
-                        {
-                            throw new AggregateException(
-                                "Renting and restoring a pooled instance both failed.",
-                                rentException,
-                                cleanupException);
-                        }
-
-                        throw;
-                    }
-                }
-
-                RemoveBucketIfEmptyLocked(bucket);
-                return null;
-            }
-            finally
-            {
-                _stateGate.Release();
-            }
-        }
-
-        private async Task RestoreInactiveEntryAsync(PoolEntry entry)
-        {
-            if (entry.Instance == null)
-            {
-                RemoveEntryLocked(entry);
-                RemoveBucketIfEmptyLocked(entry.Owner);
-                await ReleaseHandleAsync(entry.Handle);
-                return;
-            }
-
-            await _dispatcher.InvokeAsync(
-                () =>
-                {
-                    entry.Instance.SetActive(false);
-                    entry.Instance.transform.SetParent(_poolRoot, false);
-                },
-                CancellationToken.None);
-
-            AddInactiveLocked(entry);
-        }
-
-        private void RestoreInactiveEntry(PoolEntry entry)
-        {
-            if (entry.Instance == null)
-            {
-                RemoveEntryLocked(entry);
-                RemoveBucketIfEmptyLocked(entry.Owner);
-                entry.Handle.Release();
-                return;
-            }
-
-            ConfigureInactiveInstance(entry.Instance);
-            AddInactiveLocked(entry);
-        }
-
-        private static void ConfigureRentedInstance(
-            GameObject instance,
-            Transform parent,
-            bool activateOnRent)
-        {
-            if (!activateOnRent)
-            {
-                instance.SetActive(false);
-            }
-
-            instance.transform.SetParent(parent, false);
-
-            if (activateOnRent)
-            {
-                instance.SetActive(true);
-            }
-        }
-
-        private void ConfigureInactiveInstance(GameObject instance)
-        {
-            instance.SetActive(false);
-            instance.transform.SetParent(_poolRoot, false);
         }
 
         private async Task ShutdownCoreAsync()
@@ -947,8 +579,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             await ReleaseAllCoreAsync(CancellationToken.None);
         }
 
-        private async Task ReleaseAllCoreAsync(
-            CancellationToken cancellationToken)
+        private async Task ReleaseAllCoreAsync(CancellationToken cancellationToken)
         {
             PoolEntry[] entries;
 
@@ -973,374 +604,6 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             {
                 _creationGate.Release();
             }
-        }
-
-        private PoolBucket GetOrCreateBucketLocked(
-            string key,
-            int maximumRetained)
-        {
-            if (_pools.TryGetValue(key, out PoolBucket bucket))
-            {
-                EnsureMaximumRetainedLocked(bucket, maximumRetained);
-                return bucket;
-            }
-
-            bucket = new PoolBucket(key, maximumRetained);
-            _pools.Add(key, bucket);
-            UpdatePoolCountLocked();
-            return bucket;
-        }
-
-        private static void EnsureMaximumRetainedLocked(
-            PoolBucket bucket,
-            int maximumRetained)
-        {
-            if (bucket.MaximumRetained != maximumRetained)
-            {
-                throw new InvalidOperationException(
-                    $"Pool '{bucket.Key}' already uses maximum retained size " +
-                    $"{bucket.MaximumRetained}.");
-            }
-        }
-
-        private void EnsureCurrentBucketLocked(
-            string key,
-            PoolBucket expected)
-        {
-            if (!_pools.TryGetValue(key, out PoolBucket current) ||
-                !ReferenceEquals(current, expected))
-            {
-                throw new InvalidOperationException(
-                    $"Pool '{key}' changed while an instance was loading.");
-            }
-        }
-
-        private void AddEntryLocked(PoolEntry entry)
-        {
-            if (!entry.Owner.All.Add(entry.Instance))
-            {
-                throw new InvalidOperationException(
-                    $"Pool '{entry.Owner.Key}' already tracks the instance.");
-            }
-
-            try
-            {
-                _owners.Add(entry.Instance, entry);
-            }
-            catch
-            {
-                entry.Owner.All.Remove(entry.Instance);
-                throw;
-            }
-
-            UpdateInstanceCountLocked();
-        }
-
-        private static void AddInactiveLocked(PoolEntry entry)
-        {
-            if (!entry.Owner.InactiveLookup.Add(entry.Instance))
-            {
-                throw new InvalidOperationException(
-                    $"Pool '{entry.Owner.Key}' already marks the instance inactive.");
-            }
-
-            entry.Owner.Inactive.Push(entry.Instance);
-        }
-
-        private void RemoveEntryLocked(PoolEntry entry)
-        {
-            entry.Owner.InactiveLookup.Remove(entry.Instance);
-            entry.Owner.All.Remove(entry.Instance);
-            _owners.Remove(entry.Instance);
-            UpdateInstanceCountLocked();
-        }
-
-        private async Task RemoveEmptyBucketAsync(string key)
-        {
-            await _stateGate.WaitAsync(CancellationToken.None);
-
-            try
-            {
-                if (_pools.TryGetValue(key, out PoolBucket bucket))
-                {
-                    RemoveBucketIfEmptyLocked(bucket);
-                }
-            }
-            finally
-            {
-                _stateGate.Release();
-            }
-        }
-
-        private void RemoveBucketIfEmptyLocked(PoolBucket bucket)
-        {
-            if (bucket.All.Count != 0 ||
-                !_pools.TryGetValue(bucket.Key, out PoolBucket current) ||
-                !ReferenceEquals(current, bucket))
-            {
-                return;
-            }
-
-            _pools.Remove(bucket.Key);
-            UpdatePoolCountLocked();
-        }
-
-        private PoolEntry[] RemoveInactiveEntriesLocked(PoolBucket bucket)
-        {
-            PoolEntry[] entries = new PoolEntry[bucket.Inactive.Count];
-            int index = 0;
-
-            while (bucket.Inactive.Count > 0)
-            {
-                GameObject instance = bucket.Inactive.Pop();
-                bucket.InactiveLookup.Remove(instance);
-
-                if (!_owners.TryGetValue(instance, out PoolEntry entry))
-                {
-                    throw new InvalidOperationException(
-                        $"Pool '{bucket.Key}' lost ownership of an inactive instance.");
-                }
-
-                bucket.All.Remove(instance);
-                _owners.Remove(instance);
-                entries[index++] = entry;
-            }
-
-            UpdateInstanceCountLocked();
-            return entries;
-        }
-
-        private PoolEntry[] RemoveAllEntriesLocked()
-        {
-            if (_owners.Count == 0)
-            {
-                _pools.Clear();
-                UpdatePoolCountLocked();
-                return Array.Empty<PoolEntry>();
-            }
-
-            PoolEntry[] entries = new PoolEntry[_owners.Count];
-            _owners.Values.CopyTo(entries, 0);
-            _owners.Clear();
-            _pools.Clear();
-            UpdateInstanceCountLocked();
-            UpdatePoolCountLocked();
-            return entries;
-        }
-
-        private static void ReleaseEntries(PoolEntry[] entries)
-        {
-            List<Exception> exceptions = null;
-
-            for (int index = 0; index < entries.Length; index++)
-            {
-                try
-                {
-                    entries[index].Handle.Release();
-                }
-                catch (Exception exception)
-                {
-                    AddException(ref exceptions, exception);
-                }
-            }
-
-            if (exceptions != null)
-            {
-                throw new AggregateException(
-                    "One or more pooled instances failed during release.",
-                    exceptions);
-            }
-        }
-
-        private Task ReleaseEntriesAsync(PoolEntry[] entries)
-        {
-            if (entries.Length == 0)
-            {
-                return Task.CompletedTask;
-            }
-
-            if (_dispatcher.IsMainThread)
-            {
-                ReleaseEntries(entries);
-                return Task.CompletedTask;
-            }
-
-            return _dispatcher.InvokeAsync(
-                () => ReleaseEntries(entries),
-                CancellationToken.None);
-        }
-
-        private Task ReleaseHandleAsync(IUnityResourceInstanceHandle handle)
-        {
-            if (handle == null)
-            {
-                return Task.CompletedTask;
-            }
-
-            if (_dispatcher.IsMainThread)
-            {
-                handle.Release();
-                return Task.CompletedTask;
-            }
-
-            return _dispatcher.InvokeAsync(
-                handle.Release,
-                CancellationToken.None);
-        }
-
-        private void DestroyPoolRoot()
-        {
-            if (_dispatcher.IsMainThread)
-            {
-                DestroyPoolRootOnMainThread();
-                return;
-            }
-
-            _dispatcher.Post(DestroyPoolRootOnMainThread);
-        }
-
-        private void DestroyPoolRootOnMainThread()
-        {
-            if (_poolRoot == null)
-            {
-                return;
-            }
-
-            if (UnityEngine.Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(_poolRoot.gameObject);
-            }
-            else
-            {
-                // Composition validation also creates this owned transient root in Edit Mode.
-                UnityEngine.Object.DestroyImmediate(_poolRoot.gameObject);
-            }
-        }
-
-        private void UpdatePoolCountLocked()
-        {
-            Volatile.Write(ref _poolCount, _pools.Count);
-        }
-
-        private void UpdateInstanceCountLocked()
-        {
-            Volatile.Write(ref _instanceCount, _owners.Count);
-        }
-
-        private void ThrowIfUnavailable()
-        {
-            ThrowIfDisposed();
-
-            if (Volatile.Read(ref _shutdownState) != 0)
-            {
-                throw new InvalidOperationException(
-                    "GameObject pool is shutting down.");
-            }
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (Volatile.Read(ref _disposeState) != 0)
-            {
-                throw new ObjectDisposedException(
-                    nameof(UnityGameObjectPoolService));
-            }
-        }
-
-        private void RequireMainThread(string operation)
-        {
-            if (!_dispatcher.IsMainThread)
-            {
-                throw new InvalidOperationException(
-                    $"{operation} must run on the Unity main thread.");
-            }
-        }
-
-        private static string RequireKey(string key)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Pool key cannot be empty.",
-                    nameof(key));
-            }
-
-            return key.Trim();
-        }
-
-        private static void ValidateMaximumRetained(int maximumRetained)
-        {
-            if (maximumRetained <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maximumRetained));
-            }
-        }
-
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
-        }
-
-        private sealed class PoolBucket
-        {
-            public string Key { get; }
-            public int MaximumRetained { get; }
-            public Stack<GameObject> Inactive { get; }
-            public HashSet<GameObject> InactiveLookup { get; }
-            public HashSet<GameObject> All { get; }
-
-            public PoolBucket(string key, int maximumRetained)
-            {
-                Key = key;
-                MaximumRetained = maximumRetained;
-                Inactive = new Stack<GameObject>(maximumRetained);
-                InactiveLookup = new HashSet<GameObject>(
-                    maximumRetained,
-                    GameObjectReferenceComparer.Instance);
-                All = new HashSet<GameObject>(
-                    maximumRetained,
-                    GameObjectReferenceComparer.Instance);
-            }
-        }
-
-        private readonly struct PoolEntry
-        {
-            public GameObject Instance { get; }
-            public IUnityResourceInstanceHandle Handle { get; }
-            public PoolBucket Owner { get; }
-
-            public PoolEntry(
-                GameObject instance,
-                IUnityResourceInstanceHandle handle,
-                PoolBucket owner)
-            {
-                Instance = instance
-                    ?? throw new ArgumentNullException(nameof(instance));
-                Handle = handle
-                    ?? throw new ArgumentNullException(nameof(handle));
-                Owner = owner
-                    ?? throw new ArgumentNullException(nameof(owner));
-            }
-        }
-
-        private sealed class GameObjectReferenceComparer :
-            IEqualityComparer<GameObject>
-        {
-            public static readonly GameObjectReferenceComparer Instance =
-                new GameObjectReferenceComparer();
-
-            public bool Equals(GameObject left, GameObject right) =>
-                ReferenceEquals(left, right);
-
-            public int GetHashCode(GameObject value) =>
-                RuntimeHelpers.GetHashCode(value);
         }
     }
 }

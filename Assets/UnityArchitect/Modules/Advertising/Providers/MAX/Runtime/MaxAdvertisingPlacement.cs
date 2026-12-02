@@ -48,8 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 IsVisible);
         }
 
-        public static string SelectAdUnitId(
-            MaxAdvertisingPlacementConfiguration configuration)
+        public static string SelectAdUnitId(MaxAdvertisingPlacementConfiguration configuration)
         {
             if (configuration == null)
             {
@@ -73,52 +72,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             return string.IsNullOrWhiteSpace(value)
                 ? string.Empty
                 : value.Trim();
-        }
-    }
-
-    internal sealed class MaxAdvertisingPlacementConfiguration
-    {
-        public string AndroidAdUnitId { get; }
-        public string AppleAdUnitId { get; }
-        public MaxAdvertisingPlacementOptions Options { get; }
-
-        public MaxAdvertisingPlacementConfiguration(
-            string androidAdUnitId,
-            string appleAdUnitId,
-            MaxAdvertisingPlacementOptions options)
-        {
-            AndroidAdUnitId = androidAdUnitId ?? string.Empty;
-            AppleAdUnitId = appleAdUnitId ?? string.Empty;
-            Options = options
-                ?? throw new ArgumentNullException(nameof(options));
-        }
-    }
-
-    internal sealed class MaxAdvertisingPendingShow
-    {
-        public AdvertisingShowRequest Request { get; }
-        public MaxAdvertisingPlacement Placement { get; }
-        public System.Threading.Tasks.TaskCompletionSource<
-            AdvertisingShowResult> Completion { get; }
-        public bool RewardEarned { get; set; }
-        public bool DispatchStarted { get; set; }
-
-        internal bool AcceptsCallback(MaxAdvertisingPendingShow receivedOwner, string adUnitId, AdvertisingFormat format)
-        {
-            return DispatchStarted && ReferenceEquals(this, receivedOwner) &&
-                string.Equals(Placement.AdUnitId, adUnitId, StringComparison.Ordinal) && Placement.Definition.Format == format;
-        }
-
-        public MaxAdvertisingPendingShow(
-            AdvertisingShowRequest request,
-            MaxAdvertisingPlacement placement)
-        {
-            Request = request;
-            Placement = placement;
-            Completion = new System.Threading.Tasks.TaskCompletionSource<
-                AdvertisingShowResult>(
-                    System.Threading.Tasks.TaskCreationOptions
-                        .RunContinuationsAsynchronously);
         }
     }
 }

@@ -177,98 +177,15 @@ namespace UnityArchitect.Systems.Pooling
                 throw new ArgumentNullException(nameof(item));
             }
 
-            bool destroyImmediately;
-
-            lock (_gate)
-            {
-                if (!_owned.Contains(item))
-                {
-                    throw new InvalidOperationException(
-                        "The object does not belong to this pool.");
-                }
-
-                if (_inactiveLookup.Contains(item))
-                {
-                    throw new InvalidOperationException(
-                        "The object has already been returned to this pool.");
-                }
-
-                if (_renting.Contains(item))
-                {
-                    throw new InvalidOperationException(
-                        "The object is still being rented from this pool.");
-                }
-
-                if (!_returning.Add(item))
-                {
-                    throw new InvalidOperationException(
-                        "The object is already being returned to this pool.");
-                }
-
-                destroyImmediately = _disposed;
-
-                if (destroyImmediately)
-                {
-                    _returning.Remove(item);
-                    _owned.Remove(item);
-                    _countAll = Math.Max(0, _countAll - 1);
-                }
-            }
-
-            if (destroyImmediately)
+            if (BeginReturn(item))
             {
                 DestroyItem(item);
                 return;
             }
 
-            try
-            {
-                _onReturn?.Invoke(item);
-            }
-            catch (Exception returnException)
-            {
-                lock (_gate)
-                {
-                    _returning.Remove(item);
-                    _owned.Remove(item);
-                    _countAll = Math.Max(0, _countAll - 1);
-                }
+            RunReturnCallback(item);
 
-                try
-                {
-                    DestroyItem(item);
-                }
-                catch (Exception destroyException)
-                {
-                    throw new AggregateException(
-                        "Object pool return and cleanup both failed.",
-                        returnException,
-                        destroyException);
-                }
-
-                throw;
-            }
-
-            bool retain;
-
-            lock (_gate)
-            {
-                _returning.Remove(item);
-                retain = !_disposed && _inactive.Count < _maximumSize;
-
-                if (retain)
-                {
-                    _inactive.Push(item);
-                    _inactiveLookup.Add(item);
-                }
-                else
-                {
-                    _owned.Remove(item);
-                    _countAll = Math.Max(0, _countAll - 1);
-                }
-            }
-
-            if (!retain)
+            if (!TryRetain(item))
             {
                 DestroyItem(item);
             }
@@ -305,6 +222,100 @@ namespace UnityArchitect.Systems.Pooling
             DestroyItems(items);
         }
 
+        // Validates the item and marks it as being returned. Returns true when the pool is already
+        // disposed, in which case the item is released here and the caller must destroy it.
+        private bool BeginReturn(T item)
+        {
+            lock (_gate)
+            {
+                if (!_owned.Contains(item))
+                {
+                    throw new InvalidOperationException("The object does not belong to this pool.");
+                }
+
+                if (_inactiveLookup.Contains(item))
+                {
+                    throw new InvalidOperationException("The object has already been returned to this pool.");
+                }
+
+                if (_renting.Contains(item))
+                {
+                    throw new InvalidOperationException("The object is still being rented from this pool.");
+                }
+
+                if (!_returning.Add(item))
+                {
+                    throw new InvalidOperationException("The object is already being returned to this pool.");
+                }
+
+                if (!_disposed)
+                {
+                    return false;
+                }
+
+                ForgetNoLock(item);
+                return true;
+            }
+        }
+
+        private void RunReturnCallback(T item)
+        {
+            try
+            {
+                _onReturn?.Invoke(item);
+            }
+            catch (Exception returnException)
+            {
+                lock (_gate)
+                {
+                    ForgetNoLock(item);
+                }
+
+                try
+                {
+                    DestroyItem(item);
+                }
+                catch (Exception destroyException)
+                {
+                    throw new AggregateException(
+                        "Object pool return and cleanup both failed.",
+                        returnException,
+                        destroyException);
+                }
+
+                throw;
+            }
+        }
+
+        // Keeps the item as inactive, or releases it when the pool is full or disposed.
+        // Returns false when the caller must destroy the item.
+        private bool TryRetain(T item)
+        {
+            lock (_gate)
+            {
+                _returning.Remove(item);
+
+                if (!_disposed && _inactive.Count < _maximumSize)
+                {
+                    _inactive.Push(item);
+                    _inactiveLookup.Add(item);
+                    return true;
+                }
+
+                ForgetNoLock(item);
+                return false;
+            }
+        }
+
+        // Stops tracking the item. Caller must hold _gate.
+        private void ForgetNoLock(T item)
+        {
+            _renting.Remove(item);
+            _returning.Remove(item);
+            _owned.Remove(item);
+            _countAll = Math.Max(0, _countAll - 1);
+        }
+
         // Removes every inactive item from the pool. Caller must hold _gate.
         // The returned items are destroyed by the caller after the lock is released.
         private T[] TakeInactiveNoLock()
@@ -328,8 +339,7 @@ namespace UnityArchitect.Systems.Pooling
 
             if (item == null)
             {
-                throw new InvalidOperationException(
-                    "Object pool factory returned null.");
+                throw new InvalidOperationException("Object pool factory returned null.");
             }
 
             if (!_owned.Add(item))
@@ -347,9 +357,7 @@ namespace UnityArchitect.Systems.Pooling
         {
             lock (_gate)
             {
-                _renting.Remove(item);
-                _owned.Remove(item);
-                _countAll = Math.Max(0, _countAll - 1);
+                ForgetNoLock(item);
             }
 
             DestroyItem(item);
@@ -383,9 +391,7 @@ namespace UnityArchitect.Systems.Pooling
 
             if (exceptions != null)
             {
-                throw new AggregateException(
-                    "One or more pooled objects failed during destruction.",
-                    exceptions);
+                throw new AggregateException("One or more pooled objects failed during destruction.", exceptions);
             }
         }
 

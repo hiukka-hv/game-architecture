@@ -15,9 +15,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         public MaxAdvertisingPlacementOptions CreateOptions()
         {
             Validate();
-            return MaxAdvertisingPlacementOptions.Create(
-                retry,
-                PlacementKey);
+            return MaxAdvertisingPlacementOptions.Create(retry, PlacementKey);
         }
     }
 }

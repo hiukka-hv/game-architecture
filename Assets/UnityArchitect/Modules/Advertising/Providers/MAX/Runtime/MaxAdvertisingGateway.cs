@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Async;
+using static UnityArchitect.Core.Async.TaskCancellation;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
@@ -27,12 +29,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private readonly List<MaxAdvertisingPlacement> _placements =
             new List<MaxAdvertisingPlacement>();
         private readonly Dictionary<string, MaxAdvertisingPlacement>
-            _placementById = new Dictionary<string, MaxAdvertisingPlacement>(
-                StringComparer.Ordinal);
+            _placementById = new Dictionary<string, MaxAdvertisingPlacement>(StringComparer.Ordinal);
         private readonly Dictionary<string, MaxAdvertisingPlacement>
             _placementByAdUnitId =
-                new Dictionary<string, MaxAdvertisingPlacement>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, MaxAdvertisingPlacement>(StringComparer.Ordinal);
 
         private TaskCompletionSource<bool> _sdkInitializationCompletion;
         private MaxAdvertisingPendingShow _pendingShow;
@@ -75,8 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
 
             var configurations =
-                new Dictionary<string, MaxAdvertisingPlacementConfiguration>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, MaxAdvertisingPlacementConfiguration>(StringComparer.Ordinal);
 
             foreach (KeyValuePair<string, MaxAdvertisingPlacementConfiguration>
                      pair in configurationByPlacementId)
@@ -93,8 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             SubscribeCallbacks();
         }
 
-        public void ConfigureConsentOwnership(
-            bool ownsAdvertisingConsent)
+        public void ConfigureConsentOwnership(bool ownsAdvertisingConsent)
         {
             lock (_sync)
             {
@@ -130,20 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _pendingShow = null;
                 initialization = _sdkInitializationCompletion;
                 _sdkInitializationCompletion = null;
-                adViews = new List<MaxAdvertisingPlacement>();
-
-                for (int index = 0; index < _placements.Count; index++)
-                {
-                    MaxAdvertisingPlacement placement = _placements[index];
-                    placement.RetryGeneration++;
-
-                    if (placement.IsCreated && placement.Definition.IsDisplay)
-                    {
-                        placement.IsCreated = false;
-                        placement.IsVisible = false;
-                        adViews.Add(placement);
-                    }
-                }
+                adViews = DetachAdViewsLocked();
             }
 
             initialization?.TrySetException(new ObjectDisposedException(nameof(MaxAdvertisingGateway)));
@@ -154,22 +139,45 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             var failures = new List<Exception>();
             AttemptCleanup(UnsubscribeCallbacks, failures);
             AttemptCleanup(_lifetime.Cancel, failures);
-            AttemptCleanup(() =>
-            {
-                if (PlayerLoopHelper.IsMainThread)
-                {
-                    DestroyAdViews(adViews);
-                }
-                else
-                {
-                    UniTask.Post(() => DestroyAdViews(adViews));
-                }
-            }, failures);
+            AttemptCleanup(() => DestroyAdViewsOnMainThread(adViews), failures);
             AttemptCleanup(_lifetime.Dispose, failures);
 
             if (failures.Count > 0)
             {
                 throw new AggregateException("MAX advertising gateway cleanup failed.", failures);
+            }
+        }
+
+        // Invalidates pending retries and returns the created display views that must be destroyed.
+        private List<MaxAdvertisingPlacement> DetachAdViewsLocked()
+        {
+            var adViews = new List<MaxAdvertisingPlacement>();
+
+            for (int index = 0; index < _placements.Count; index++)
+            {
+                MaxAdvertisingPlacement placement = _placements[index];
+                placement.RetryGeneration++;
+
+                if (placement.IsCreated && placement.Definition.IsDisplay)
+                {
+                    placement.IsCreated = false;
+                    placement.IsVisible = false;
+                    adViews.Add(placement);
+                }
+            }
+
+            return adViews;
+        }
+
+        private static void DestroyAdViewsOnMainThread(List<MaxAdvertisingPlacement> adViews)
+        {
+            if (PlayerLoopHelper.IsMainThread)
+            {
+                DestroyAdViews(adViews);
+            }
+            else
+            {
+                UniTask.Post(() => DestroyAdViews(adViews));
             }
         }
 
@@ -223,31 +231,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
         private void InvokeSafely<T>(Action<T> handlers, T value)
         {
-            if (handlers == null)
+            SafeEventInvoker.InvokeSafely(handlers, value, IsDisposed);
+        }
+
+        private bool IsDisposed()
+        {
+            lock (_sync)
             {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-                }
-
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Provider callbacks must remain isolated from observers.
-                }
+                return _disposed;
             }
         }
 
@@ -291,47 +282,39 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(MaxAdvertisingGateway));
+                throw new ObjectDisposedException(nameof(MaxAdvertisingGateway));
             }
         }
 
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
+        private void SetLastError(string message)
         {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
+            lock (_sync)
             {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            var cancellation = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(task, cancellation.Task)
-                        .ConfigureAwait(false))
+                if (_disposed)
                 {
-                    throw new OperationCanceledException(cancellationToken);
+                    return;
                 }
+
+                _lastError = message ?? string.Empty;
             }
 
-            await task.ConfigureAwait(false);
+            NotifyChanged();
         }
 
-        private static async Task<T> WaitForCallerAsync<T>(
-            Task<T> task,
-            CancellationToken cancellationToken)
+        private static AdvertisingOperationResult Operation(
+            string placementId,
+            AdvertisingOperationStatus status,
+            string message = null)
         {
-            await WaitForCallerAsync((Task)task, cancellationToken)
-                .ConfigureAwait(false);
-            return await task.ConfigureAwait(false);
+            return new AdvertisingOperationResult(placementId, status, message);
+        }
+
+        private static AdvertisingShowResult ShowResult(
+            AdvertisingShowRequest request,
+            AdvertisingShowStatus status,
+            string message = null)
+        {
+            return new AdvertisingShowResult(request.RequestId, request.PlacementId, status, message);
         }
     }
 }

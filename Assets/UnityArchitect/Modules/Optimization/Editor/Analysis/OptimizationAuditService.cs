@@ -58,7 +58,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
             var findings =
                 new List<OptimizationModels.OptimizationFinding>();
+            AnalyzeAssets(config, snapshot, findings);
 
+            OptimizationSizeSnapshot sizeSnapshot =
+                _sizeIntelligenceService.Analyze(
+                    snapshot,
+                    config,
+                    findings);
+            findings.Sort(CompareFindings);
+            return new OptimizationModels.AnalysisResult(
+                snapshot,
+                findings,
+                configGuid,
+                configFingerprint,
+                sizeSnapshot);
+        }
+
+        private void AnalyzeAssets(
+            OptimizationProjectConfig config,
+            OptimizationAssetSnapshot snapshot,
+            List<OptimizationModels.OptimizationFinding> findings)
+        {
             for (int index = 0; index < snapshot.Assets.Count; index++)
             {
                 OptimizationAssetSnapshot.AssetRecord record =
@@ -78,19 +98,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 _textureAnalyzer.AnalyzeObservations(record, findings);
                 _audioAnalyzer.AnalyzeObservations(record, findings);
             }
-
-            OptimizationSizeSnapshot sizeSnapshot =
-                _sizeIntelligenceService.Analyze(
-                    snapshot,
-                    config,
-                    findings);
-            findings.Sort(CompareFindings);
-            return new OptimizationModels.AnalysisResult(
-                snapshot,
-                findings,
-                configGuid,
-                configFingerprint,
-                sizeSnapshot);
         }
 
         private static int CompareFindings(

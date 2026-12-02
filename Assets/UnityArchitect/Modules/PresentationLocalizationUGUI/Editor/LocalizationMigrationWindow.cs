@@ -6,7 +6,7 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
-    internal sealed class LocalizationMigrationWindow : EditorWindow
+    internal sealed partial class LocalizationMigrationWindow : EditorWindow
     {
         private enum CandidateFilter
         {
@@ -46,9 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private void OnGUI()
         {
             bool editorBusy =
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating;
+                EditorUiProperty.IsAuthoringBusy();
 
             DrawHeader();
             DrawConfiguration();
@@ -91,9 +89,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
                 else
                 {
-                    EditorGUILayout.LabelField(
-                        "Ready",
-                        "Fallback entries will be written only after Apply.");
+                    EditorGUILayout.LabelField("Ready", "Fallback entries will be written only after Apply.");
                 }
             }
         }
@@ -104,87 +100,76 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             {
                 EditorUiLayout.DrawSectionHeader(
                     "2. Scan Scope",
-                    "Choose the complete Assets folder or add only selected " +
-                    "folders, prefabs, and scenes.");
+                    "Choose the complete Assets folder or add only selected folders, prefabs, and scenes.");
 
                 if (_scopePaths.Count == 0)
                 {
-                    EditorGUILayout.HelpBox(
-                        "No scan scope has been added.",
-                        MessageType.Info);
+                    EditorGUILayout.HelpBox("No scan scope has been added.", MessageType.Info);
                 }
                 else
                 {
-                    for (int index = 0; index < _scopePaths.Count; index++)
+                    DrawScopeRows(editorBusy);
+                }
+
+                DrawScopeActions(editorBusy);
+            }
+        }
+
+        private void DrawScopeRows(bool editorBusy)
+        {
+            for (int index = 0; index < _scopePaths.Count; index++)
+            {
+                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+                {
+                    GUILayout.Label(EditorGUIUtility.IconContent("Folder Icon"), GUILayout.Width(20f), GUILayout.Height(18f));
+                    EditorGUILayout.SelectableLabel(_scopePaths[index], GUILayout.Height(EditorGUIUtility.singleLineHeight));
+
+                    using (new EditorGUI.DisabledScope(editorBusy))
                     {
-                        using (new EditorGUILayout.HorizontalScope(
-                                   EditorStyles.helpBox))
+                        if (EditorUiLayout.CompactButton("Remove"))
                         {
-                            GUILayout.Label(
-                                EditorGUIUtility.IconContent("Folder Icon"),
-                                GUILayout.Width(20f),
-                                GUILayout.Height(18f));
-                            EditorGUILayout.SelectableLabel(
-                                _scopePaths[index],
-                                GUILayout.Height(
-                                    EditorGUIUtility.singleLineHeight));
-                            using (new EditorGUI.DisabledScope(editorBusy))
-                            {
-                                if (EditorUiLayout.CompactButton("Remove"))
-                                {
-                                    _scopePaths.RemoveAt(index);
-                                    _candidates.Clear();
-                                    index--;
-                                }
-                            }
+                            _scopePaths.RemoveAt(index);
+                            _candidates.Clear();
+                            index--;
                         }
                     }
                 }
+            }
+        }
 
-                using (new EditorGUI.DisabledScope(editorBusy))
-                using (new EditorGUILayout.HorizontalScope())
+        private void DrawScopeActions(bool editorBusy)
+        {
+            using (new EditorGUI.DisabledScope(editorBusy))
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Assets",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Add the entire Assets folder to the scan scope.") &&
+                    !AddScopePath(_scopePaths, "Assets"))
+                {
+                    ShowNotification(new GUIContent("The Assets folder is already included."));
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Selection",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Add the selected Assets folders or objects.") &&
+                    AddSelectionPaths(_scopePaths, Selection.objects) == 0)
+                {
+                    ShowNotification(
+                        new GUIContent("Select an Assets folder, prefab, or scene in the Project window first."));
+                }
+
+                using (new EditorGUI.DisabledScope(_scopePaths.Count == 0))
                 {
                     if (EditorUiLayout.CompactButton(
-                            "Assets",
+                            "Clear",
                             EditorUiMetrics.StandardActionWidth,
-                            "Add the entire Assets folder to the scan scope."))
+                            "Clear every migration scan scope."))
                     {
-                        if (!AddScopePath(_scopePaths, "Assets"))
-                        {
-                            ShowNotification(
-                                new GUIContent(
-                                    "The Assets folder is already included."));
-                        }
-                    }
-
-                    if (EditorUiLayout.CompactButton(
-                            "Selection",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Add the selected Assets folders or objects."))
-                    {
-                        int added = AddSelectionPaths(
-                            _scopePaths,
-                            Selection.objects);
-                        if (added == 0)
-                        {
-                            ShowNotification(
-                                new GUIContent(
-                                    "Select an Assets folder, prefab, or " +
-                                    "scene in the Project window first."));
-                        }
-                    }
-
-                    using (new EditorGUI.DisabledScope(
-                               _scopePaths.Count == 0))
-                    {
-                        if (EditorUiLayout.CompactButton(
-                                "Clear",
-                                EditorUiMetrics.StandardActionWidth,
-                                "Clear every migration scan scope."))
-                        {
-                            _scopePaths.Clear();
-                            _candidates.Clear();
-                        }
+                        _scopePaths.Clear();
+                        _candidates.Clear();
                     }
                 }
             }
@@ -198,8 +183,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _scopePaths.Count > 0;
             using (new EditorGUI.DisabledScope(!canScan))
             {
-                if (EditorUiLayout.PrimaryButton(
-                        "Scan and Build Preview"))
+                if (EditorUiLayout.PrimaryButton("Scan and Build Preview"))
                 {
                     RunScan();
                 }
@@ -214,152 +198,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        private void DrawCandidates(bool editorBusy)
-        {
-            if (_candidates.Count == 0)
-            {
-                return;
-            }
-
-            GetCandidateCounts(
-                out int ready,
-                out int review,
-                out int blocked,
-                out int selected);
-
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                EditorUiLayout.DrawSectionHeader("3. Review and Apply");
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    DrawSummary("Total", _candidates.Count);
-                    DrawSummary("Ready", ready);
-                    DrawSummary("Review", review);
-                    DrawSummary("Blocked", blocked);
-                    DrawSummary("Selected", selected);
-                }
-
-                DrawCandidateToolbar();
-                DrawCandidateList();
-
-                using (new EditorGUI.DisabledScope(
-                           editorBusy ||
-                           selected == 0))
-                {
-                    if (EditorUiLayout.PrimaryButton(
-                            $"Apply {selected} Selected Binding(s)"))
-                    {
-                        ApplySelected();
-                    }
-                }
-
-                EditorGUILayout.LabelField(
-                    "Apply saves bindings and fallback-locale entries to disk. " +
-                    "Use version control to revert a successful migration; Undo is not supported. " +
-                    "Translation for other locales remains an explicit " +
-                    "Localization Manager task.",
-                    EditorStyles.wordWrappedMiniLabel);
-            }
-        }
-
-        private void DrawCandidateToolbar()
-        {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-            {
-                _search = GUILayout.TextField(
-                    _search,
-                    EditorStyles.toolbarSearchField,
-                    GUILayout.MinWidth(160f));
-                _filter = (CandidateFilter)EditorGUILayout.EnumPopup(
-                    _filter,
-                    EditorStyles.toolbarPopup,
-                    GUILayout.Width(90f));
-
-                if (EditorUiLayout.ToolbarButton(
-                        "Select",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Select every migration candidate that is ready."))
-                {
-                    SetReadySelection(true);
-                }
-
-                if (EditorUiLayout.ToolbarButton(
-                        "Clear",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Clear the migration candidate selection."))
-                {
-                    SetReadySelection(false);
-                }
-            }
-        }
-
-        private void DrawCandidateList()
-        {
-            _scroll = EditorGUILayout.BeginScrollView(
-                _scroll,
-                GUILayout.MinHeight(180f));
-            for (int index = 0; index < _candidates.Count; index++)
-            {
-                LocalizationMigrationService.Candidate candidate =
-                    _candidates[index];
-                if (!IsVisible(candidate))
-                {
-                    continue;
-                }
-
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
-                {
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        using (new EditorGUI.DisabledScope(
-                                   !candidate.CanApply))
-                        {
-                            candidate.IsSelected = EditorGUILayout.Toggle(
-                                candidate.IsSelected,
-                                GUILayout.Width(18f));
-                        }
-
-                        EditorGUILayout.LabelField(
-                            candidate.AssetPath,
-                            EditorStyles.boldLabel);
-                        GUILayout.Label(
-                            GetStatus(candidate),
-                            EditorStyles.miniBoldLabel,
-                            GUILayout.Width(58f));
-                    }
-
-                    EditorGUILayout.LabelField(
-                        "Object",
-                        candidate.DisplayPath);
-                    EditorGUILayout.LabelField(
-                        "Current Text",
-                        candidate.CurrentText,
-                        EditorStyles.wordWrappedLabel);
-                    using (new EditorGUI.DisabledScope(
-                               !candidate.CanApply))
-                    {
-                        candidate.SuggestedKey = EditorGUILayout.TextField(
-                            "Localization Key",
-                            candidate.SuggestedKey);
-                    }
-
-                    if (!string.IsNullOrEmpty(candidate.Warning))
-                    {
-                        EditorGUILayout.HelpBox(
-                            candidate.Warning,
-                            candidate.CanApply
-                                ? MessageType.Warning
-                                : MessageType.Error);
-                    }
-                }
-            }
-            EditorGUILayout.EndScrollView();
-        }
-
-        internal static bool AddScopePath(
-            List<string> scopePaths,
-            string path)
+        internal static bool AddScopePath(List<string> scopePaths, string path)
         {
             if (scopePaths == null)
             {
@@ -384,9 +223,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return true;
         }
 
-        internal static int AddSelectionPaths(
-            List<string> scopePaths,
-            IReadOnlyList<UnityEngine.Object> selection)
+        internal static int AddSelectionPaths(List<string> scopePaths, IReadOnlyList<UnityEngine.Object> selection)
         {
             if (scopePaths == null)
             {
@@ -428,138 +265,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return added;
         }
 
-        private static void DrawSummary(string label, int count)
-        {
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox,
-                       GUILayout.MinWidth(78f)))
-            {
-                EditorGUILayout.LabelField(
-                    count.ToString(),
-                    EditorStyles.boldLabel);
-                EditorGUILayout.LabelField(
-                    label,
-                    EditorStyles.miniLabel);
-            }
-        }
-
-        private void GetCandidateCounts(
-            out int ready,
-            out int review,
-            out int blocked,
-            out int selected)
-        {
-            ready = 0;
-            review = 0;
-            blocked = 0;
-            selected = 0;
-            for (int index = 0; index < _candidates.Count; index++)
-            {
-                LocalizationMigrationService.Candidate candidate =
-                    _candidates[index];
-                if (!candidate.CanApply)
-                {
-                    blocked++;
-                }
-                else if (!string.IsNullOrEmpty(candidate.Warning))
-                {
-                    review++;
-                }
-                else
-                {
-                    ready++;
-                }
-
-                if (candidate.CanApply && candidate.IsSelected)
-                {
-                    selected++;
-                }
-            }
-        }
-
-        private bool IsVisible(
-            LocalizationMigrationService.Candidate candidate)
-        {
-            if (!string.IsNullOrWhiteSpace(_search) &&
-                candidate.AssetPath.IndexOf(
-                    _search,
-                    StringComparison.OrdinalIgnoreCase) < 0 &&
-                candidate.DisplayPath.IndexOf(
-                    _search,
-                    StringComparison.OrdinalIgnoreCase) < 0 &&
-                candidate.CurrentText.IndexOf(
-                    _search,
-                    StringComparison.OrdinalIgnoreCase) < 0 &&
-                candidate.SuggestedKey.IndexOf(
-                    _search,
-                    StringComparison.OrdinalIgnoreCase) < 0)
-            {
-                return false;
-            }
-
-            switch (_filter)
-            {
-                case CandidateFilter.Ready:
-                    return candidate.CanApply &&
-                           string.IsNullOrEmpty(candidate.Warning);
-                case CandidateFilter.Review:
-                    return candidate.CanApply &&
-                           !string.IsNullOrEmpty(candidate.Warning);
-                case CandidateFilter.Blocked:
-                    return !candidate.CanApply;
-                default:
-                    return true;
-            }
-        }
-
-        private static string GetStatus(
-            LocalizationMigrationService.Candidate candidate)
-        {
-            if (!candidate.CanApply)
-            {
-                return "BLOCKED";
-            }
-
-            return string.IsNullOrEmpty(candidate.Warning)
-                ? "READY"
-                : "REVIEW";
-        }
-
-        private void SetReadySelection(bool isSelected)
-        {
-            for (int index = 0; index < _candidates.Count; index++)
-            {
-                LocalizationMigrationService.Candidate candidate =
-                    _candidates[index];
-                if (candidate.CanApply)
-                {
-                    candidate.IsSelected = isSelected;
-                }
-            }
-        }
-
         private void RunScan()
         {
             try
             {
-                _candidates = LocalizationMigrationService.Scan(
-                    _config,
-                    _scopePaths);
+                _candidates = LocalizationMigrationService.Scan(_config, _scopePaths);
                 _scroll = Vector2.zero;
                 if (_candidates.Count == 0)
                 {
-                    ShowNotification(
-                        new GUIContent(
-                            "No unmigrated literal UI text was found."));
+                    ShowNotification(new GUIContent( "No unmigrated literal UI text was found."));
                 }
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Localization Migration",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Localization Migration", exception.Message, "OK");
             }
         }
 
@@ -567,9 +287,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             try
             {
-                int applied = LocalizationMigrationService.Apply(
-                    _config,
-                    _candidates);
+                int applied = LocalizationMigrationService.Apply(_config, _candidates);
                 RunScan();
                 EditorUtility.DisplayDialog(
                     "Localization Migration",
@@ -581,10 +299,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Localization Migration",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Localization Migration", exception.Message, "OK");
             }
         }
     }

@@ -38,10 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         private const int TokenLength = 32;
         private const int Sha256Length = 64;
 
-        public static bool TryValidateRequest(
-            Request request,
-            DateTime utcNow,
-            out string reason)
+        public static bool TryValidateRequest(Request request, DateTime utcNow, out string reason)
         {
             if (request == null)
             {
@@ -85,11 +82,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            if (!TryValidateStrings(
-                    request.RequiredAssemblies,
-                    "required assembly",
-                    true,
-                    out reason))
+            if (!TryValidateStrings(request.RequiredAssemblies, "required assembly", true, out reason))
             {
                 return false;
             }
@@ -125,11 +118,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            if (!TryValidateStrings(
-                    request.TestNames,
-                    "test name",
-                    false,
-                    out reason))
+            if (!TryValidateStrings(request.TestNames, "test name", false, out reason))
             {
                 return false;
             }
@@ -193,27 +182,21 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                        DateTimeStyles.AssumeUniversal |
                        DateTimeStyles.AdjustToUniversal,
                        out DateTime requestedUtc) ||
-                   utcNow > requestedUtc.AddSeconds(
-                       request.TimeoutSeconds);
+                   utcNow > requestedUtc.AddSeconds(request.TimeoutSeconds);
         }
 
         internal static string ToProjectRelativePath(string fullPath)
         {
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string relativePath = Path.GetFullPath(fullPath)
                 .Substring(projectRoot.Length)
-                .TrimStart(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar);
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             return relativePath.Replace('\\', '/');
         }
 
         public static string UtcTimestamp(DateTime utcNow)
         {
-            return utcNow.ToUniversalTime().ToString(
-                "O",
-                CultureInfo.InvariantCulture);
+            return utcNow.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
         }
 
         private static bool TryValidateStrings(
@@ -408,11 +391,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             [SerializeField]
             private string stackTrace;
 
-            public TestFailure(
-                string fullName,
-                string resultState,
-                string message,
-                string stackTrace)
+            public TestFailure(string fullName, string resultState, string message, string stackTrace)
             {
                 this.fullName = fullName;
                 this.resultState = resultState;
@@ -488,8 +467,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 compilerDiagnostics = Array.Empty<CompilerDiagnostic>();
             }
 
-            public void AddDiagnostics(
-                IEnumerable<CompilerDiagnostic> diagnostics)
+            public void AddDiagnostics(IEnumerable<CompilerDiagnostic> diagnostics)
             {
                 compilerDiagnostics = CompilerDiagnostics
                     .Concat(diagnostics)
@@ -592,10 +570,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 requiredAssemblies = active.Request.RequiredAssemblies;
                 this.discoveredAssemblies = discoveredAssemblies;
                 compilerDiagnostics = active.CompilerDiagnostics;
-                compilerErrorCount = compilerDiagnostics.Count(
-                    value => value.Severity == "Error");
-                compilerWarningCount = compilerDiagnostics.Count(
-                    value => value.Severity == "Warning");
+                compilerErrorCount = compilerDiagnostics.Count(value => value.Severity == "Error");
+                compilerWarningCount = compilerDiagnostics.Count(value => value.Severity == "Warning");
                 testFailures = active.TestFailures;
             }
 

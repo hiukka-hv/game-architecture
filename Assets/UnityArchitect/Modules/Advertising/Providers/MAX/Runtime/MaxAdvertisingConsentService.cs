@@ -14,10 +14,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private readonly SemaphoreSlim _operationGate = new SemaphoreSlim(1, 1);
 
         private AdvertisingConsentSnapshot _current =
-            new AdvertisingConsentSnapshot(
-                false,
-                false,
-                AdvertisingConsentStatus.Unknown);
+            new AdvertisingConsentSnapshot(false, false, AdvertisingConsentStatus.Unknown);
         private bool _disposed;
 
         public AdvertisingConsentSnapshot Current
@@ -51,8 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
 
             MaxSdkBase.SdkConfiguration configuration =
-                await AppLovinMaxRuntime.InitializeAsync(
-                        cancellationToken: cancellationToken)
+                await AppLovinMaxRuntime.InitializeAsync(cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
 
             await UniTask.SwitchToMainThread(cancellationToken);
@@ -160,8 +156,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        private static AdvertisingConsentSnapshot CreateSnapshot(
-            MaxSdkBase.SdkConfiguration configuration)
+        private static AdvertisingConsentSnapshot CreateSnapshot(MaxSdkBase.SdkConfiguration configuration)
         {
             bool sdkReady =
                 configuration != null &&
@@ -184,15 +179,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 : "AppLovin MAX SDK initialization did not succeed. " +
                   "Check the SDK key and Integration Manager.";
 
-            return new AdvertisingConsentSnapshot(
-                true,
-                degraded,
-                status,
-                error);
+            return new AdvertisingConsentSnapshot(true, degraded, status, error);
         }
 
-        private static MaxAdvertisingConsentGeography ResolveGeography(
-            MaxSdkBase.SdkConfiguration configuration)
+        private static MaxAdvertisingConsentGeography ResolveGeography(MaxSdkBase.SdkConfiguration configuration)
         {
             if (configuration == null)
             {
@@ -258,8 +248,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (!_current.IsInitialized)
                 {
-                    throw new InvalidOperationException(
-                        "MAX advertising consent is not initialized.");
+                    throw new InvalidOperationException("MAX advertising consent is not initialized.");
                 }
             }
         }
@@ -270,8 +259,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(MaxAdvertisingConsentService));
+                    throw new ObjectDisposedException(nameof(MaxAdvertisingConsentService));
                 }
             }
         }

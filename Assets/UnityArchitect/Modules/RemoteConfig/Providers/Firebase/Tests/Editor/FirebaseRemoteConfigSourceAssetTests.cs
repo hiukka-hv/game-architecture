@@ -28,15 +28,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
         [Test]
         public void DefaultPolicyUsesProductionIntervalAndDisplayName()
         {
-            Assert.That(
-                _source.FetchPolicy,
-                Is.EqualTo(FirebaseRemoteConfigFetchPolicy.Production));
-            Assert.That(
-                _source.MinimumFetchInterval,
-                Is.EqualTo(TimeSpan.FromHours(12d)));
-            Assert.That(
-                _source.DisplayName,
-                Is.EqualTo("Firebase Remote Config"));
+            Assert.That(_source.FetchPolicy, Is.EqualTo(FirebaseRemoteConfigFetchPolicy.Production));
+            Assert.That(_source.MinimumFetchInterval, Is.EqualTo(TimeSpan.FromHours(12d)));
+            Assert.That(_source.DisplayName, Is.EqualTo("Firebase Remote Config"));
         }
 
         [Test]
@@ -47,9 +41,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
 
             SetPolicy(FirebaseRemoteConfigFetchPolicy.Custom);
             SetFloat("customMinimumFetchIntervalHours", 2.5f);
-            Assert.That(
-                _source.MinimumFetchInterval,
-                Is.EqualTo(TimeSpan.FromHours(2.5d)));
+            Assert.That(_source.MinimumFetchInterval, Is.EqualTo(TimeSpan.FromHours(2.5d)));
         }
 
         [Test]
@@ -57,13 +49,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
         {
             SetPolicy(FirebaseRemoteConfigFetchPolicy.Custom);
             SetFloat("customMinimumFetchIntervalHours", 169f);
-            Assert.Throws<InvalidOperationException>(
-                () => _source.Validate(Defaults()));
+            Assert.Throws<InvalidOperationException>(() => _source.Validate(Defaults()));
 
             SetFloat("customMinimumFetchIntervalHours", 1f);
             SetFloat("fetchTimeoutSeconds", 0f);
-            Assert.Throws<InvalidOperationException>(
-                () => _source.Validate(Defaults()));
+            Assert.Throws<InvalidOperationException>(() => _source.Validate(Defaults()));
         }
 
         [Test]
@@ -95,8 +85,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
         private static IReadOnlyDictionary<string, RemoteConfigValue>
             Defaults()
         {
-            return new Dictionary<string, RemoteConfigValue>(
-                StringComparer.Ordinal)
+            return new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal)
             {
                 ["enabled"] = RemoteConfigValue.FromBoolean(true),
                 ["layout"] = RemoteConfigValue.FromJson(

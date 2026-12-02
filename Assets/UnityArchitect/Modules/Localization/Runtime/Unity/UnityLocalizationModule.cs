@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Localization;
 
 namespace UnityArchitect.Platforms.Unity.Localization
 {
+    /// <summary>
+    /// Registers localization for Unity from a <see cref="LocalizationConfig"/>.
+    /// </summary>
     public sealed class UnityLocalizationModule : IModule
     {
         private static readonly IReadOnlyList<Type> NoDependencies =
@@ -28,10 +31,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddLocalization(
-                _config.CreateTables(),
-                _config.DefaultLocale,
-                _config.FallbackLocale);
+            services.AddLocalization(_config.CreateTables(), _config.DefaultLocale, _config.FallbackLocale);
         }
     }
 }

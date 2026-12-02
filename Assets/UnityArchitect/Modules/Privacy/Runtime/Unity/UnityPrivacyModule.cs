@@ -18,8 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
-        public UnityPrivacyModule(
-            PrivacyConfiguration configuration)
+        public UnityPrivacyModule(PrivacyConfiguration configuration)
         {
             if (configuration == null)
             {
@@ -55,9 +54,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             if (_consentFlowEnabled)
             {
                 _providerFactory.Validate(_catalog);
-                PrivacyConsentProviderFactoryValidation.ValidateCoverage(
-                    _providerFactory,
-                    _catalog);
+                PrivacyConsentProviderFactoryValidation.ValidateCoverage(_providerFactory, _catalog);
             }
 
             services.AddSingleton<IPrivacyConsentCatalog>(_catalog);

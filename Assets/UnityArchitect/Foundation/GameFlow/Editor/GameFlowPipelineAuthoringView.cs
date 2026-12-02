@@ -447,7 +447,10 @@ namespace UnityArchitect.GameFlow.Editor
             }
             else if (hasWarning)
             {
-                DrawStatusIcon(rowLayout.Badge, "console.warnicon.sml", snapshot.UsageTooltip + (snapshot.HasUntimedWarning ? " No timeout or untimed reason." : string.Empty));
+                DrawStatusIcon(
+                    rowLayout.Badge,
+                    "console.warnicon.sml",
+                    snapshot.UsageTooltip + (snapshot.HasUntimedWarning ? " No timeout or untimed reason." : string.Empty));
             }
 
             if (GUI.Button(menuRect, StepMenuContent, EditorStyles.miniButton))
@@ -469,8 +472,14 @@ namespace UnityArchitect.GameFlow.Editor
             }
             else
             {
-                menu.AddItem(new GUIContent("Edit Details"), false, () => { if (IsSelectionCurrent(selection)) SelectTimelineStep(phaseIndex, stepIndex); });
-                menu.AddItem(new GUIContent("Ping Asset"), false, () => { if (!_disposed && step != null) EditorGUIUtility.PingObject(step); });
+                menu.AddItem(
+                    new GUIContent("Edit Details"),
+                    false,
+                    () => { if (IsSelectionCurrent(selection)) SelectTimelineStep(phaseIndex, stepIndex); });
+                menu.AddItem(
+                    new GUIContent("Ping Asset"),
+                    false,
+                    () => { if (!_disposed && step != null) EditorGUIUtility.PingObject(step); });
 
                 if (!CanMutate())
                 {
@@ -497,11 +506,16 @@ namespace UnityArchitect.GameFlow.Editor
             }
             else
             {
-                menu.AddItem(new GUIContent("Replace..."), false, () => { if (IsSelectionCurrent(selection)) StartStepPicker(phaseIndex, stepIndex, step); });
+                menu.AddItem(
+                    new GUIContent("Replace..."),
+                    false,
+                    () => { if (IsSelectionCurrent(selection)) StartStepPicker(phaseIndex, stepIndex, step); });
                 menu.AddItem(
                     new GUIContent("Remove"),
                     false,
-                    () => RunSelectionMutation(selection, () => GameFlowPipelineAuthoringUtility.RemoveStep(_pipelineObject, phaseIndex, stepIndex)));
+                    () => RunSelectionMutation(
+                        selection,
+                        () => GameFlowPipelineAuthoringUtility.RemoveStep(_pipelineObject, phaseIndex, stepIndex)));
             }
 
             menu.ShowAsContext();

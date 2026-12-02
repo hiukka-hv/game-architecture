@@ -14,10 +14,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 null,
                 utcNow);
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.True, reason);
         }
@@ -32,10 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 utcNow.AddMinutes(-2d),
                 5);
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("expired"));
@@ -50,10 +44,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 null,
                 utcNow);
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("Edit Mode"));
@@ -69,15 +60,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 utcNow,
                 testNames: new[] { "Example.Tests" });
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.True, reason);
-            Assert.That(
-                request.TestRunner,
-                Is.EqualTo(UnityAutomationProtocol.UnityTestRunner));
+            Assert.That(request.TestRunner, Is.EqualTo(UnityAutomationProtocol.UnityTestRunner));
         }
 
         [Test]
@@ -91,10 +77,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 testNames: new[] { "Example.Tests" },
                 testRunner: UnityAutomationProtocol.NUnitContractRunner);
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.True, reason);
         }
@@ -109,10 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 utcNow,
                 testRunner: UnityAutomationProtocol.NUnitContractRunner);
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("exact fixture"));
@@ -128,10 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 utcNow,
                 requiredAssemblies: new[] { "Tests", "Tests" });
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("Duplicate required assembly"));
@@ -147,10 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 utcNow,
                 sourceHash: new string('0', 64));
 
-            bool passed = UnityAutomationProtocol.TryValidateRequest(
-                request,
-                utcNow,
-                out string reason);
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("does not match"));
@@ -168,18 +142,14 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
-                new UnityAutomationProtocol.SourceEntry(
-                    "Assets/Example.cs",
-                    true,
-                    new string('a', 64))
+                new UnityAutomationProtocol.SourceEntry("Assets/Example.cs", true, new string('a', 64))
             };
 
             return new UnityAutomationProtocol.Request(
                 "0123456789abcdef0123456789abcdef",
                 operation,
                 sourceHash ??
-                UnityAutomationSourceSnapshot.ComputeAggregateHash(
-                    entries),
+                UnityAutomationSourceSnapshot.ComputeAggregateHash(entries),
                 entries,
                 requiredAssemblies ?? new[] { "Tests" },
                 testMode,

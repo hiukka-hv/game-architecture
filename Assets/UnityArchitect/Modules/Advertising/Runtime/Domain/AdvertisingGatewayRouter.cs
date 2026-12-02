@@ -5,39 +5,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Advertising
 {
-    public sealed class AdvertisingGatewayRoute
-    {
-        public IAdvertisingGateway Gateway { get; }
-        public IReadOnlyList<AdvertisingPlacementDefinition> Placements { get; }
-
-        public AdvertisingGatewayRoute(
-            IAdvertisingGateway gateway,
-            IReadOnlyList<AdvertisingPlacementDefinition> placements)
-        {
-            Gateway = gateway ?? throw new ArgumentNullException(nameof(gateway));
-
-            if (placements == null || placements.Count == 0)
-            {
-                throw new ArgumentException(
-                    "An advertising gateway route requires at least one placement.",
-                    nameof(placements));
-            }
-
-            var copy = new AdvertisingPlacementDefinition[placements.Count];
-
-            for (int index = 0; index < placements.Count; index++)
-            {
-                copy[index] = placements[index]
-                    ?? throw new ArgumentException(
-                        $"Advertising gateway route placement at index {index} is missing.",
-                        nameof(placements));
-            }
-
-            Placements = Array.AsReadOnly(copy);
-        }
-    }
-
-    public sealed class AdvertisingGatewayRouter :
+    public sealed partial class AdvertisingGatewayRouter :
         IAdvertisingGateway,
         IAdvertisingNativeOverlayGateway,
         IAdvertisingProviderExtensionResolver
@@ -84,19 +52,15 @@ namespace UnityArchitect.Systems.Advertising
             }
         }
 
-        public AdvertisingGatewayRouter(
-            IReadOnlyList<AdvertisingGatewayRoute> routes)
+        public AdvertisingGatewayRouter(IReadOnlyList<AdvertisingGatewayRoute> routes)
         {
             if (routes == null || routes.Count == 0)
             {
-                throw new ArgumentException(
-                    "Advertising requires at least one provider route.",
-                    nameof(routes));
+                throw new ArgumentException("Advertising requires at least one provider route.", nameof(routes));
             }
 
             _routes = new RouteState[routes.Count];
-            _routeByPlacementId = new Dictionary<string, RouteState>(
-                StringComparer.Ordinal);
+            _routeByPlacementId = new Dictionary<string, RouteState>(StringComparer.Ordinal);
             var gateways = new HashSet<IAdvertisingGateway>();
 
             for (int routeIndex = 0; routeIndex < routes.Count; routeIndex++)
@@ -113,38 +77,40 @@ namespace UnityArchitect.Systems.Advertising
                         nameof(routes));
                 }
 
-                var state = new RouteState(route);
-                _routes[routeIndex] = state;
-
-                for (int placementIndex = 0;
-                     placementIndex < route.Placements.Count;
-                     placementIndex++)
-                {
-                    AdvertisingPlacementDefinition placement =
-                        route.Placements[placementIndex];
-
-                    if (!_routeByPlacementId.TryAdd(placement.Id, state))
-                    {
-                        throw new ArgumentException(
-                            $"Advertising placement '{placement.Id}' is routed more than once.",
-                            nameof(routes));
-                    }
-                }
-
-                state.ChangedHandler = snapshot =>
-                    HandleGatewayChanged(state, snapshot);
-                state.ImpressionHandler = value =>
-                    HandleImpression(state, value);
-                state.ClickHandler = value =>
-                    HandleClick(state, value);
-                state.RevenueHandler = value =>
-                    HandleRevenue(state, value);
-                state.FailureHandler = value =>
-                    HandleFailure(state, value);
+                _routes[routeIndex] = CreateRouteState(route);
             }
 
             _current = CreateSnapshotLocked();
+            SubscribeAllOrRollBack();
+        }
 
+        // Registers the route's placements and builds the handlers that forward gateway events to the router.
+        private RouteState CreateRouteState(AdvertisingGatewayRoute route)
+        {
+            var state = new RouteState(route);
+
+            for (int placementIndex = 0; placementIndex < route.Placements.Count; placementIndex++)
+            {
+                AdvertisingPlacementDefinition placement = route.Placements[placementIndex];
+
+                if (!_routeByPlacementId.TryAdd(placement.Id, state))
+                {
+                    throw new ArgumentException(
+                        $"Advertising placement '{placement.Id}' is routed more than once.",
+                        "routes");
+                }
+            }
+
+            state.ChangedHandler = snapshot => HandleGatewayChanged(state, snapshot);
+            state.ImpressionHandler = value => HandleImpression(state, value);
+            state.ClickHandler = value => HandleClick(state, value);
+            state.RevenueHandler = value => HandleRevenue(state, value);
+            state.FailureHandler = value => HandleFailure(state, value);
+            return state;
+        }
+
+        private void SubscribeAllOrRollBack()
+        {
             try
             {
                 foreach (RouteState state in _routes)
@@ -185,25 +151,29 @@ namespace UnityArchitect.Systems.Advertising
 
             for (int index = 0; index < _routes.Length; index++)
             {
-                tasks[index] = InitializeRouteAsync(
-                    _routes[index],
-                    cancellationToken);
+                tasks[index] = InitializeRouteAsync(_routes[index], cancellationToken);
             }
 
-            Exception[] failures = await Task.WhenAll(tasks)
-                .ConfigureAwait(false);
+            Exception[] failures = await Task.WhenAll(tasks).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            var refreshedSnapshots =
-                new AdvertisingGatewaySnapshot[_routes.Length];
+            AdvertisingGatewaySnapshot snapshot = RefreshRouteSnapshots(cancellationToken);
+            NotifyChanged(snapshot);
+
+            if (!snapshot.IsInitialized)
+            {
+                throw CreateInitializationFailure(failures);
+            }
+        }
+
+        private AdvertisingGatewaySnapshot RefreshRouteSnapshots(CancellationToken cancellationToken)
+        {
+            var refreshedSnapshots = new AdvertisingGatewaySnapshot[_routes.Length];
 
             for (int index = 0; index < _routes.Length; index++)
             {
                 refreshedSnapshots[index] =
-                    _routes[index].Route.Gateway.Current ??
-                    AdvertisingGatewaySnapshot.Uninitialized();
+                    _routes[index].Route.Gateway.Current ?? AdvertisingGatewaySnapshot.Uninitialized();
             }
-
-            AdvertisingGatewaySnapshot snapshot;
 
             lock (_sync)
             {
@@ -216,16 +186,12 @@ namespace UnityArchitect.Systems.Advertising
                 }
 
                 _current = CreateSnapshotLocked();
-                snapshot = _current;
+                return _current;
             }
+        }
 
-            NotifyChanged(snapshot);
-
-            if (snapshot.IsInitialized)
-            {
-                return;
-            }
-
+        private static Exception CreateInitializationFailure(Exception[] failures)
+        {
             var errors = new List<Exception>();
 
             for (int index = 0; index < failures.Length; index++)
@@ -236,20 +202,16 @@ namespace UnityArchitect.Systems.Advertising
                 }
             }
 
-            throw errors.Count == 1
+            return errors.Count == 1
                 ? errors[0]
-                : new AggregateException(
-                    "No advertising provider initialized successfully.",
-                    errors);
+                : new AggregateException("No advertising provider initialized successfully.", errors);
         }
 
         public Task<AdvertisingOperationResult> PreloadAsync(
             string placementId,
             CancellationToken cancellationToken = default)
         {
-            return RequireRoute(placementId).Route.Gateway.PreloadAsync(
-                placementId,
-                cancellationToken);
+            return RequireRoute(placementId).Route.Gateway.PreloadAsync(placementId, cancellationToken);
         }
 
         public Task<AdvertisingShowResult> ShowAsync(
@@ -261,9 +223,7 @@ namespace UnityArchitect.Systems.Advertising
                 throw new ArgumentNullException(nameof(request));
             }
 
-            return RequireRoute(request.PlacementId).Route.Gateway.ShowAsync(
-                request,
-                cancellationToken);
+            return RequireRoute(request.PlacementId).Route.Gateway.ShowAsync(request, cancellationToken);
         }
 
         public Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
@@ -282,9 +242,7 @@ namespace UnityArchitect.Systems.Advertising
             CancellationToken cancellationToken = default)
         {
             return RequireRoute(placementId).Route.Gateway
-                .DestroyDisplayAsync(
-                    placementId,
-                    cancellationToken);
+                .DestroyDisplayAsync(placementId, cancellationToken);
         }
 
         public Task<AdvertisingOperationResult> UpdateNativeOverlayAsync(
@@ -308,14 +266,10 @@ namespace UnityArchitect.Systems.Advertising
                         "The routed advertising provider does not implement Native overlay layout."));
             }
 
-            return nativeGateway.UpdateNativeOverlayAsync(
-                request,
-                cancellationToken);
+            return nativeGateway.UpdateNativeOverlayAsync(request, cancellationToken);
         }
 
-        public bool TryGetProviderExtension<T>(
-            string providerKey,
-            out T extension)
+        public bool TryGetProviderExtension<T>(string providerKey, out T extension)
             where T : class
         {
             string normalized = RequireProviderKey(providerKey);
@@ -415,15 +369,11 @@ namespace UnityArchitect.Systems.Advertising
             }
         }
 
-        private static async Task<Exception> InitializeRouteAsync(
-            RouteState state,
-            CancellationToken cancellationToken)
+        private static async Task<Exception> InitializeRouteAsync(RouteState state, CancellationToken cancellationToken)
         {
             try
             {
-                await state.Route.Gateway.InitializeAsync(
-                        state.Route.Placements,
-                        cancellationToken)
+                await state.Route.Gateway.InitializeAsync(state.Route.Placements, cancellationToken)
                     .ConfigureAwait(false);
                 return null;
             }
@@ -435,72 +385,6 @@ namespace UnityArchitect.Systems.Advertising
             catch (Exception exception)
             {
                 return exception;
-            }
-        }
-
-        private void HandleGatewayChanged(
-            RouteState state,
-            AdvertisingGatewaySnapshot snapshot)
-        {
-            AdvertisingGatewaySnapshot current = snapshot ??
-                state.Route.Gateway.Current ??
-                AdvertisingGatewaySnapshot.Uninitialized();
-            AdvertisingGatewaySnapshot combined;
-
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                state.Snapshot = current;
-                _current = CreateSnapshotLocked();
-                combined = _current;
-            }
-
-            NotifyChanged(combined);
-        }
-
-        private void HandleImpression(
-            RouteState state,
-            AdvertisingImpression value)
-        {
-            if (value != null && Owns(state, value.PlacementId))
-            {
-                InvokeSafely(ImpressionRecorded, value);
-            }
-        }
-
-        private void HandleRevenue(
-            RouteState state,
-            AdvertisingRevenue value)
-        {
-            if (value != null && Owns(state, value.PlacementId))
-            {
-                InvokeSafely(RevenuePaid, value);
-            }
-        }
-
-        private void HandleClick(
-            RouteState state,
-            AdvertisingClick value)
-        {
-            if (value != null && Owns(state, value.PlacementId))
-            {
-                InvokeSafely(ClickRecorded, value);
-            }
-        }
-
-        private void HandleFailure(
-            RouteState state,
-            AdvertisingFailure value)
-        {
-            if (value != null &&
-                ((value.PlacementId.Length == 0 && IsAlive()) ||
-                 Owns(state, value.PlacementId)))
-            {
-                InvokeSafely(FailureReported, value);
             }
         }
 
@@ -525,107 +409,7 @@ namespace UnityArchitect.Systems.Advertising
             }
         }
 
-        private AdvertisingGatewaySnapshot CreateSnapshotLocked()
-        {
-            bool anyInitialized = false;
-            bool anyCanRequest = false;
-            bool degraded = false;
-            AdvertisingConsentStatus consent =
-                AdvertisingConsentStatus.NotRequired;
-            var placements = new List<AdvertisingPlacementSnapshot>(
-                _routeByPlacementId.Count);
-            var errors = new List<string>();
-
-            for (int routeIndex = 0;
-                 routeIndex < _routes.Length;
-                 routeIndex++)
-            {
-                RouteState state = _routes[routeIndex];
-                AdvertisingGatewaySnapshot snapshot = state.Snapshot;
-                anyInitialized |= snapshot.IsInitialized;
-                anyCanRequest |= snapshot.CanRequestAds;
-                degraded |= snapshot.IsDegraded || !snapshot.IsInitialized;
-                consent = MergeConsent(consent, snapshot.ConsentStatus);
-
-                if (!string.IsNullOrWhiteSpace(snapshot.LastError))
-                {
-                    errors.Add(snapshot.LastError);
-                }
-
-                for (int placementIndex = 0;
-                     placementIndex < state.Route.Placements.Count;
-                     placementIndex++)
-                {
-                    AdvertisingPlacementDefinition definition =
-                        state.Route.Placements[placementIndex];
-                    AdvertisingPlacementSnapshot placementSnapshot = null;
-
-                    for (int snapshotIndex = 0;
-                         snapshotIndex < snapshot.Placements.Count;
-                         snapshotIndex++)
-                    {
-                        AdvertisingPlacementSnapshot candidate =
-                            snapshot.Placements[snapshotIndex];
-
-                        if (string.Equals(
-                                candidate.Id,
-                                definition.Id,
-                                StringComparison.Ordinal))
-                        {
-                            placementSnapshot = candidate;
-                            break;
-                        }
-                    }
-
-                    placements.Add(
-                        placementSnapshot ??
-                        new AdvertisingPlacementSnapshot(
-                            definition.Id,
-                            definition.Format,
-                            AdvertisingAvailability.Unavailable,
-                            false));
-                }
-            }
-
-            return new AdvertisingGatewaySnapshot(
-                anyInitialized,
-                degraded,
-                consent,
-                anyCanRequest,
-                placements,
-                string.Join(" | ", errors));
-        }
-
-        private static AdvertisingConsentStatus MergeConsent(
-            AdvertisingConsentStatus current,
-            AdvertisingConsentStatus next)
-        {
-            return ConsentPriority(next) > ConsentPriority(current)
-                ? next
-                : current;
-        }
-
-        private static int ConsentPriority(AdvertisingConsentStatus status)
-        {
-            switch (status)
-            {
-                case AdvertisingConsentStatus.Required:
-                    return 6;
-                case AdvertisingConsentStatus.Unknown:
-                    return 5;
-                case AdvertisingConsentStatus.Unavailable:
-                    return 4;
-                case AdvertisingConsentStatus.Denied:
-                    return 3;
-                case AdvertisingConsentStatus.Obtained:
-                    return 2;
-                default:
-                    return 1;
-            }
-        }
-
-        private void ValidatePlacements(
-            IReadOnlyList<AdvertisingPlacementDefinition> placements)
+        private void ValidatePlacements(IReadOnlyList<AdvertisingPlacementDefinition> placements)
         {
             if (placements == null ||
                 placements.Count != _routeByPlacementId.Count)
@@ -659,9 +443,7 @@ namespace UnityArchitect.Systems.Advertising
             {
                 ThrowIfDisposedLocked();
 
-                if (_routeByPlacementId.TryGetValue(
-                        normalized,
-                        out RouteState route))
+                if (_routeByPlacementId.TryGetValue(normalized, out RouteState route))
                 {
                     return route;
                 }
@@ -676,9 +458,7 @@ namespace UnityArchitect.Systems.Advertising
         {
             if (string.IsNullOrWhiteSpace(providerKey))
             {
-                throw new ArgumentException(
-                    "Advertising provider key cannot be empty.",
-                    nameof(providerKey));
+                throw new ArgumentException("Advertising provider key cannot be empty.", nameof(providerKey));
             }
 
             return providerKey.Trim();
@@ -696,38 +476,7 @@ namespace UnityArchitect.Systems.Advertising
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(AdvertisingGatewayRouter));
-            }
-        }
-
-        private void NotifyChanged(AdvertisingGatewaySnapshot snapshot)
-        {
-            if (IsAlive())
-            {
-                InvokeSafely(Changed, snapshot);
-            }
-        }
-
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
-        {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Provider events must not corrupt router ownership.
-                }
+                throw new ObjectDisposedException(nameof(AdvertisingGatewayRouter));
             }
         }
     }

@@ -1,0 +1,90 @@
+using System;
+
+namespace UnityArchitect.Systems.IAP
+{
+    /// <summary>
+    /// A product the app sells: its stable id and type.
+    /// </summary>
+    public sealed class IAPProductDefinition
+    {
+        public string Id { get; }
+        public IAPProductType Type { get; }
+        public string GooglePlayId { get; }
+        public string AppleAppStoreId { get; }
+        public string FallbackTitle { get; }
+        public string FallbackDescription { get; }
+        public decimal FallbackPrice { get; }
+        public string FallbackCurrencyCode { get; }
+
+        public IAPProductDefinition(
+            string id,
+            IAPProductType type,
+            string googlePlayId = null,
+            string appleAppStoreId = null,
+            string fallbackTitle = null,
+            string fallbackDescription = null,
+            decimal fallbackPrice = 0m,
+            string fallbackCurrencyCode = null)
+        {
+            Id = IAPProductId.Require(id, nameof(id));
+            Type = RequireEnum(type, nameof(type));
+            GooglePlayId = NormalizeOptional(googlePlayId);
+            AppleAppStoreId = NormalizeOptional(appleAppStoreId);
+            FallbackTitle = fallbackTitle ?? string.Empty;
+            FallbackDescription = fallbackDescription ?? string.Empty;
+            FallbackPrice = RequirePrice(fallbackPrice);
+            FallbackCurrencyCode = NormalizeCurrency(fallbackCurrencyCode);
+        }
+
+        private static string NormalizeOptional(string value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? string.Empty
+                : value.Trim();
+        }
+
+        private static decimal RequirePrice(decimal value)
+        {
+            if (value < 0m)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), "Fallback product price cannot be negative.");
+            }
+
+            return value;
+        }
+
+        private static string NormalizeCurrency(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            string normalized = value.Trim().ToUpperInvariant();
+
+            if (normalized.Length != 3 ||
+                normalized[0] < 'A' || normalized[0] > 'Z' ||
+                normalized[1] < 'A' || normalized[1] > 'Z' ||
+                normalized[2] < 'A' || normalized[2] > 'Z')
+            {
+                throw new ArgumentException("Currency code must contain exactly three ASCII letters.", nameof(value));
+            }
+
+            return normalized;
+        }
+
+        private static T RequireEnum<T>(T value, string parameterName)
+            where T : struct
+        {
+            if (!Enum.IsDefined(typeof(T), value))
+            {
+                throw new ArgumentOutOfRangeException(
+                    parameterName,
+                    value,
+                    $"Unsupported {typeof(T).Name} value.");
+            }
+
+            return value;
+        }
+    }
+}

@@ -20,9 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Events.PlayModeTests
             VoidEventChannelListener listener =
                 owner.AddComponent<VoidEventChannelListener>();
             SetField(listener, "channel", channel);
-            UnityEvent response = GetField<UnityEvent>(
-                listener,
-                "response");
+            UnityEvent response = GetField<UnityEvent>(listener, "response");
             int calls = 0;
             response.AddListener(() => calls++);
 
@@ -63,9 +61,7 @@ namespace UnityArchitect.Platforms.Unity.Events.PlayModeTests
             IntVariableListener listener =
                 owner.AddComponent<IntVariableListener>();
             SetField(listener, "variable", variable);
-            UnityEvent<int> response = GetField<UnityEvent<int>>(
-                listener,
-                "response");
+            UnityEvent<int> response = GetField<UnityEvent<int>>(listener, "response");
             int calls = 0;
             int observed = 0;
             response.AddListener(
@@ -101,9 +97,7 @@ namespace UnityArchitect.Platforms.Unity.Events.PlayModeTests
             }
         }
 
-        private static void SetInitialValue(
-            IntVariable variable,
-            int value)
+        private static void SetInitialValue(IntVariable variable, int value)
         {
             FieldInfo field = typeof(ScriptableVariable<int>).GetField(
                 "initialValue",
@@ -112,25 +106,16 @@ namespace UnityArchitect.Platforms.Unity.Events.PlayModeTests
             field.SetValue(variable, value);
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
-            FieldInfo field = target.GetType().GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
             field.SetValue(target, value);
         }
 
-        private static T GetField<T>(
-            object target,
-            string fieldName)
+        private static T GetField<T>(object target, string fieldName)
         {
-            FieldInfo field = target.GetType().GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
             return (T)field.GetValue(target);
         }

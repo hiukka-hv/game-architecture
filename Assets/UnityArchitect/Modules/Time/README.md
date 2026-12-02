@@ -60,7 +60,8 @@ without releasing feature-owned pause handles.
 Every feature must dispose its own pause handle at its lifecycle boundary.
 Repeated handle disposal is safe. Application shutdown disposes the shared game
 clock, clears its subscribers, deactivates remaining handles, and restores the
-entry scale only when no external owner changed the current value afterward.
+last positive scale set by an external owner (the entry scale when none did). A
+value an external owner set after the clock's last change is left untouched.
 
 This zero-configuration infrastructure intentionally has no custom Editor tool.
 The existing Runtime Debug Time page is project-owned because its rendering and

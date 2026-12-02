@@ -45,8 +45,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         private void NotifyOwnerState()
         {
-            _view?.SetOwnerAvailable(
-                isActiveAndEnabled && AreParentGroupsAvailable());
+            _view?.SetOwnerAvailable(isActiveAndEnabled && AreParentGroupsAvailable());
         }
 
         private bool AreParentGroupsAvailable()

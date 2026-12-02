@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Settings;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Quality;
 using UnityArchitect.Systems.Localization;
@@ -248,9 +249,7 @@ namespace Game.Editor
         }
 
         internal static bool CanEdit =>
-            !EditorApplication.isPlayingOrWillChangePlaymode &&
-            !EditorApplication.isCompiling &&
-            !EditorApplication.isUpdating;
+            !EditorUiProperty.IsAuthoringBusy();
 
         internal static void DrawSelector(
             SerializedProperty property,

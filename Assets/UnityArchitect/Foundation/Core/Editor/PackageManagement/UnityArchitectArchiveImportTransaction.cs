@@ -6,7 +6,11 @@ namespace UnityArchitect.Editor.PackageManagement
 {
     internal static class UnityArchitectArchiveImportTransaction
     {
-        internal static bool TryCopyArchives(IReadOnlyList<UnityArchitectPackageRequirement> requirements, IReadOnlyDictionary<string, string> sources, out string error)
+        internal static bool TryCopyArchives(
+            IReadOnlyList<UnityArchitectPackageRequirement> requirements,
+            IReadOnlyDictionary<string,
+            string> sources,
+            out string error)
         {
             var stagedPaths = new List<string>(requirements.Count);
             var importedPaths = new List<string>(requirements.Count);
@@ -82,7 +86,8 @@ namespace UnityArchitect.Editor.PackageManagement
             if (!string.Equals(name, requirement.PackageName, StringComparison.Ordinal) ||
                 !string.Equals(version, requirement.Version, StringComparison.Ordinal))
             {
-                throw new InvalidDataException($"Staged archive '{path}' no longer matches '{requirement.PackageName}@{requirement.Version}'.");
+                throw new InvalidDataException(
+                    $"Staged archive '{path}' no longer matches '{requirement.PackageName}@{requirement.Version}'.");
             }
         }
 

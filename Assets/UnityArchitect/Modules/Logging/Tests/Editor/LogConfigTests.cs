@@ -32,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
 
             for (int index = 0; index < levels.Length; index++)
             {
-                Assert.That(
-                    _config.IsEnabled((LogLevel)levels.GetValue(index)),
-                    Is.True);
+                Assert.That(_config.IsEnabled((LogLevel)levels.GetValue(index)), Is.True);
             }
         }
 
@@ -50,9 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                 .stringValue = " [INFO] ";
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            Assert.That(
-                _config.GetPlainPrefix(LogLevel.Information),
-                Is.EqualTo("[GAME][INFO]"));
+            Assert.That(_config.GetPlainPrefix(LogLevel.Information), Is.EqualTo("[GAME][INFO]"));
         }
 
         [Test]
@@ -72,9 +68,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         [Test]
         public void HasEnabledLevelBelow_WhenMinimumIsInformation_ReturnsTrue()
         {
-            Assert.That(
-                _config.HasEnabledLevelBelow(LogLevel.Information),
-                Is.True);
+            Assert.That(_config.HasEnabledLevelBelow(LogLevel.Information), Is.True);
         }
 
         [Test]
@@ -82,21 +76,14 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         {
             LogLevel invalid = (LogLevel)int.MaxValue;
 
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => _config.IsEnabled(invalid));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => _config.HasEnabledLevelBelow(invalid));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => _config.GetLevelTag(invalid));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => _config.GetEditorColor(invalid));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => _config.GetPlainPrefix(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _config.IsEnabled(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _config.HasEnabledLevelBelow(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _config.GetLevelTag(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _config.GetEditorColor(invalid));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _config.GetPlainPrefix(invalid));
         }
 
-        internal static SerializedProperty FindLevel(
-            SerializedObject serialized,
-            LogLevel level)
+        internal static SerializedProperty FindLevel(SerializedObject serialized, LogLevel level)
         {
             SerializedProperty levels =
                 serialized.FindProperty("levels");
@@ -121,9 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         internal static void SynchronizeLevels(LogConfig config)
         {
             MethodInfo synchronize =
-                typeof(LogConfig).GetMethod(
-                    "SynchronizeLevels",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                typeof(LogConfig).GetMethod("SynchronizeLevels", BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(synchronize, Is.Not.Null);
             synchronize.Invoke(config, null);

@@ -57,26 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
             catch (Exception initializationException)
             {
-                // Rollback disposes components permanently; this scope cannot be retried.
-                _disposed = true;
-                List<Exception> exceptions =
-                    new List<Exception> { initializationException };
-
-                for (int index = attemptedCount - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        _components[index].DisposeRuntime();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        exceptions.Add(cleanupException);
-                    }
-                }
-
-                _components = Array.Empty<UnityAdvertisingComponent>();
-                _initialized = false;
-                _entered = false;
+                List<Exception> exceptions = RollBackInitialization(initializationException, attemptedCount);
 
                 if (exceptions.Count == 1)
                 {
@@ -87,6 +68,30 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                     $"Advertising scope '{name}' failed during initialization and cleanup.",
                     exceptions);
             }
+        }
+
+        // Rollback disposes components permanently; this scope cannot be retried.
+        private List<Exception> RollBackInitialization(Exception initializationException, int attemptedCount)
+        {
+            _disposed = true;
+            var exceptions = new List<Exception> { initializationException };
+
+            for (int index = attemptedCount - 1; index >= 0; index--)
+            {
+                try
+                {
+                    _components[index].DisposeRuntime();
+                }
+                catch (Exception cleanupException)
+                {
+                    exceptions.Add(cleanupException);
+                }
+            }
+
+            _components = Array.Empty<UnityAdvertisingComponent>();
+            _initialized = false;
+            _entered = false;
+            return exceptions;
         }
 
         public void Enter()

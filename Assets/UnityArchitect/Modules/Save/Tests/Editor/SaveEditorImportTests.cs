@@ -177,8 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
 
         private static object Invoke(string name, params object[] arguments)
         {
-            MethodInfo method = typeof(SaveManagerWindow).GetMethod(
-                name, BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo method = typeof(SaveManagerWindow).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
             try
             {

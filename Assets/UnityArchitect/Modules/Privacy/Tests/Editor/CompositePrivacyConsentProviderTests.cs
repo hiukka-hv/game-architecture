@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -44,9 +45,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
             InvalidOperationException exception = Assert.Throws<
                 InvalidOperationException>(() => composite.Validate(catalog));
 
-            StringAssert.Contains(
-                "more than one interactive consent provider",
-                exception.Message);
+            StringAssert.Contains("more than one interactive consent provider", exception.Message);
         }
 
         [Test]
@@ -113,10 +112,109 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
             }
         }
 
+        [Test]
+        public async Task InitializeAsync_WhenChildrenReportRecords_AggregatesThemInRegistrationOrder()
+        {
+            var first = new ScriptedPrivacyConsentProvider(Record("ads", PrivacyConsentStatus.Granted));
+            var second = new ScriptedPrivacyConsentProvider(Record("analytics", PrivacyConsentStatus.Denied));
+            var provider = new CompositePrivacyConsentProvider(
+                new[] { CreateRegistration(first, "ads", false), CreateRegistration(second, "analytics", false) });
+
+            try
+            {
+                await provider.InitializeAsync(new[] { new PrivacyConsentDefinition("ads"), new PrivacyConsentDefinition("analytics") });
+
+                Assert.That(provider.Current.IsInitialized, Is.True);
+                Assert.That(provider.Current.IsDegraded, Is.False);
+                Assert.That(provider.Current.Records.Select(record => record.PurposeId), Is.EqualTo(new[] { "ads", "analytics" }));
+            }
+            finally
+            {
+                provider.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task InitializeAsync_WhenChildReportsUnknownStatus_MarksSnapshotDegraded()
+        {
+            var child = new ScriptedPrivacyConsentProvider(Record("ads", PrivacyConsentStatus.Unknown));
+            var provider = new CompositePrivacyConsentProvider(new[] { CreateRegistration(child, "ads", false) });
+
+            try
+            {
+                await provider.InitializeAsync(new[] { new PrivacyConsentDefinition("ads") });
+
+                Assert.That(provider.Current.IsDegraded, Is.True);
+            }
+            finally
+            {
+                provider.Dispose();
+            }
+        }
+
+        [Test]
+        public void InitializeAsync_WhenChildOmitsOwnedPurpose_Throws()
+        {
+            var child = new ScriptedPrivacyConsentProvider();
+            var provider = new CompositePrivacyConsentProvider(new[] { CreateRegistration(child, "ads", false) });
+
+            try
+            {
+                Assert.ThrowsAsync<InvalidOperationException>(
+                    () => provider.InitializeAsync(new[] { new PrivacyConsentDefinition("ads") }));
+            }
+            finally
+            {
+                provider.Dispose();
+            }
+        }
+
+        [Test]
+        public void InitializeAsync_WhenChildReportsPurposeOutsideItsScope_Throws()
+        {
+            var child = new ScriptedPrivacyConsentProvider(
+                Record("ads", PrivacyConsentStatus.Granted),
+                Record("analytics", PrivacyConsentStatus.Granted));
+            var provider = new CompositePrivacyConsentProvider(new[] { CreateRegistration(child, "ads", false) });
+
+            try
+            {
+                Assert.ThrowsAsync<InvalidOperationException>(
+                    () => provider.InitializeAsync(new[] { new PrivacyConsentDefinition("ads") }));
+            }
+            finally
+            {
+                provider.Dispose();
+            }
+        }
+
+        [Test]
+        public void InitializeAsync_WhenChildReportsDuplicatePurpose_Throws()
+        {
+            var child = new ScriptedPrivacyConsentProvider(
+                Record("ads", PrivacyConsentStatus.Granted),
+                Record("ads", PrivacyConsentStatus.Denied));
+            var provider = new CompositePrivacyConsentProvider(new[] { CreateRegistration(child, "ads", false) });
+
+            try
+            {
+                Assert.ThrowsAsync<InvalidOperationException>(
+                    () => provider.InitializeAsync(new[] { new PrivacyConsentDefinition("ads") }));
+            }
+            finally
+            {
+                provider.Dispose();
+            }
+        }
+
+        private static PrivacyConsentRecord Record(string purposeId, PrivacyConsentStatus status)
+        {
+            return new PrivacyConsentRecord(purposeId, status, DateTimeOffset.UtcNow);
+        }
+
         private PrivacyConsentCatalog CreateCatalog(params string[] ids)
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
             catalog.name = "TestPrivacyCatalog";
             var serialized = new SerializedObject(catalog);
             SerializedProperty purposes = serialized.FindProperty("purposes");
@@ -174,10 +272,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
         }
 
         private static CompositePrivacyConsentProviderRegistration
-            CreateRegistration(
-                IPrivacyConsentProvider provider,
-                string purposeId,
-                bool canPresentConsentUi)
+            CreateRegistration(IPrivacyConsentProvider provider, string purposeId, bool canPresentConsentUi)
         {
             return new CompositePrivacyConsentProviderRegistration(
                 provider,
@@ -196,17 +291,13 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
         public override PrivacyConsentInteractionMode InteractionMode =>
             _interactionMode;
 
-        public void Configure(
-            PrivacyConsentInteractionMode interactionMode,
-            params string[] purposeIds)
+        public void Configure(PrivacyConsentInteractionMode interactionMode, params string[] purposeIds)
         {
             _interactionMode = interactionMode;
             _purposeIds = purposeIds ?? Array.Empty<string>();
         }
 
-        public override IPrivacyConsentProvider CreateProvider(
-            IServiceProvider services,
-            PrivacyConsentCatalog catalog)
+        public override IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)
         {
             return new RecordingPrivacyConsentProvider();
         }
@@ -238,35 +329,63 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
                     DateTimeOffset.UtcNow);
             }
 
-            _current = new PrivacyConsentProviderSnapshot(
-                true,
-                false,
-                records);
+            _current = new PrivacyConsentProviderSnapshot(true, false, records);
             Changed?.Invoke(_current);
             return Task.CompletedTask;
         }
 
-        public Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
 
-        public Task RequestConsentAsync(
-            CancellationToken cancellationToken = default)
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             RequestCount++;
             return Task.CompletedTask;
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
+
+        public void Dispose()
+        {
+            Changed = null;
+        }
+    }
+    internal sealed class ScriptedPrivacyConsentProvider : IPrivacyConsentProvider
+    {
+        private readonly PrivacyConsentRecord[] _records;
+
+        public ScriptedPrivacyConsentProvider(params PrivacyConsentRecord[] records)
+        {
+            _records = records;
+        }
+
+        public PrivacyConsentProviderSnapshot Current { get; private set; } =
+            PrivacyConsentProviderSnapshot.Uninitialized();
+
+        public event Action<PrivacyConsentProviderSnapshot> Changed;
+
+        public Task InitializeAsync(
+            IReadOnlyList<PrivacyConsentDefinition> purposes,
+            CancellationToken cancellationToken = default)
+        {
+            Current = new PrivacyConsentProviderSnapshot(true, false, _records);
+            Changed?.Invoke(Current);
+            return Task.CompletedTask;
+        }
+
+        public Task RefreshAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public void Dispose()
         {

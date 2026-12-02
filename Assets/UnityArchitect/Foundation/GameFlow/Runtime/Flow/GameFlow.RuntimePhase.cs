@@ -173,7 +173,13 @@ namespace UnityArchitect.GameFlow
                     Task pendingCleanup = null;
                     try
                     {
-                        await ExecuteStepAsync(_steps[index], context, diagnostics, progress, cancellationToken, cleanup => pendingCleanup = cleanup);
+                        await ExecuteStepAsync(
+                            _steps[index],
+                            context,
+                            diagnostics,
+                            progress,
+                            cancellationToken,
+                            cleanup => pendingCleanup = cleanup);
                     }
                     finally
                     {
@@ -310,7 +316,8 @@ namespace UnityArchitect.GameFlow
                     CheckStepCancellation(progress, progressId, true, cancellationToken);
 
                     int attemptNumber = attempt;
-                    GameFlowContext stepContext = context.WithProgressReporter((value, message) => progress.Report(progressId, attemptNumber, value, message));
+                    GameFlowContext stepContext = context.WithProgressReporter(
+                        (value, message) => progress.Report(progressId, attemptNumber, value, message));
 
                     long diagnosticSequence = diagnostics.BeginStep(_name, runtimeStep.Name, attempt, maximumAttempts);
 
@@ -424,7 +431,11 @@ namespace UnityArchitect.GameFlow
                 }
             }
 
-            private static void CheckStepCancellation(GameFlowProgress progress, int progressId, bool occurrenceStarted, CancellationToken cancellationToken)
+            private static void CheckStepCancellation(
+                GameFlowProgress progress,
+                int progressId,
+                bool occurrenceStarted,
+                CancellationToken cancellationToken)
             {
                 try
                 {

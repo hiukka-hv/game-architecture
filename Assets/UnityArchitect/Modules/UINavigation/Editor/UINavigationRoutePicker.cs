@@ -221,8 +221,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 search);
 
         private static bool IsAuthoringBusy() =>
-            EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling ||
-            EditorApplication.isUpdating;
+            EditorUiProperty.IsAuthoringBusy();
     }
 }

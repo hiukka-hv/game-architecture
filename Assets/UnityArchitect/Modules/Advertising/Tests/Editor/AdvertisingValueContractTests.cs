@@ -12,9 +12,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
         public void PlacementDefinition_WhenRewarded_ExposesStableOwnedSemantics()
         {
             AdvertisingPlacementDefinition placement =
-                Rewarded(
-                    TimeSpan.FromSeconds(5d),
-                    2);
+                Rewarded(TimeSpan.FromSeconds(5d), 2);
 
             Assert.That(placement.Id, Is.EqualTo("reward"));
             Assert.That(placement.PlacementKey, Is.EqualTo("reward"));
@@ -82,9 +80,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 AdvertisingAvailability.Unavailable,
                 false);
 
-            Assert.That(
-                snapshot.TryGetPlacement(" reward ", out var resolved),
-                Is.True);
+            Assert.That(snapshot.TryGetPlacement(" reward ", out var resolved), Is.True);
             Assert.That(resolved, Is.SameAs(original));
             Assert.That(snapshot.TryGetPlacement("missing", out _), Is.False);
             Assert.That(snapshot.TryGetPlacement(" ", out _), Is.False);
@@ -93,15 +89,8 @@ namespace UnityArchitect.Systems.Advertising.Tests
         [Test]
         public void ShowAndOperationResults_WhenCreated_ExposeFinalStatusSemantics()
         {
-            var rewarded = new AdvertisingShowResult(
-                "request",
-                "reward",
-                AdvertisingShowStatus.RewardEarned,
-                "done");
-            var skipped = new AdvertisingOperationResult(
-                "reward",
-                AdvertisingOperationStatus.Skipped,
-                "policy");
+            var rewarded = new AdvertisingShowResult("request", "reward", AdvertisingShowStatus.RewardEarned, "done");
+            var skipped = new AdvertisingOperationResult("reward", AdvertisingOperationStatus.Skipped, "policy");
 
             Assert.That(rewarded.Succeeded, Is.True);
             Assert.That(rewarded.RewardEarned, Is.True);
@@ -125,9 +114,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             Assert.That(revenue.CurrencyCode, Is.EqualTo("USD"));
             Assert.That(revenue.Value, Is.EqualTo(0.25m));
-            Assert.That(
-                revenue.Precision,
-                Is.EqualTo(AdvertisingRevenuePrecision.Exact));
+            Assert.That(revenue.Precision, Is.EqualTo(AdvertisingRevenuePrecision.Exact));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new AdvertisingRevenue(
                     "reward",
@@ -142,53 +129,27 @@ namespace UnityArchitect.Systems.Advertising.Tests
         [Test]
         public void ConsentSnapshot_WhenResolvedOrDegraded_ReportsInitializationBoundary()
         {
-            var granted = new AdvertisingConsentSnapshot(
-                true,
-                false,
-                AdvertisingConsentStatus.Obtained);
-            var denied = new AdvertisingConsentSnapshot(
-                true,
-                false,
-                AdvertisingConsentStatus.Denied);
-            var degraded = new AdvertisingConsentSnapshot(
-                true,
-                true,
-                AdvertisingConsentStatus.Obtained,
-                " failed ");
+            var granted = new AdvertisingConsentSnapshot(true, false, AdvertisingConsentStatus.Obtained);
+            var denied = new AdvertisingConsentSnapshot(true, false, AdvertisingConsentStatus.Denied);
+            var degraded = new AdvertisingConsentSnapshot(true, true, AdvertisingConsentStatus.Obtained, " failed ");
 
             Assert.That(granted.CanInitializeAdvertising, Is.True);
             Assert.That(denied.CanInitializeAdvertising, Is.True);
             Assert.That(degraded.CanInitializeAdvertising, Is.False);
             Assert.That(degraded.LastError, Is.EqualTo("failed"));
-            Assert.That(
-                AdvertisingConsentSnapshot.Uninitialized()
-                    .CanInitializeAdvertising,
-                Is.False);
+            Assert.That(AdvertisingConsentSnapshot.Uninitialized() .CanInitializeAdvertising, Is.False);
         }
 
         [Test]
         public void NativeOverlayRect_WhenValid_UsesNormalizedValueSemantics()
         {
-            var first = new AdvertisingNativeOverlayRect(
-                0.1f,
-                0.2f,
-                0.3f,
-                0.4f);
-            var second = new AdvertisingNativeOverlayRect(
-                0.1f,
-                0.2f,
-                0.3f,
-                0.4f);
+            var first = new AdvertisingNativeOverlayRect(0.1f, 0.2f, 0.3f, 0.4f);
+            var second = new AdvertisingNativeOverlayRect(0.1f, 0.2f, 0.3f, 0.4f);
 
             Assert.That(first, Is.EqualTo(second));
             Assert.That(first == second, Is.True);
             Assert.That(first != second, Is.False);
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => new AdvertisingNativeOverlayRect(
-                    0.9f,
-                    0f,
-                    0.2f,
-                    0.2f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AdvertisingNativeOverlayRect( 0.9f, 0f, 0.2f, 0.2f));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new AdvertisingNativeOverlayRect(
                     float.NaN,
@@ -212,9 +173,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             Assert.That(mrec.ReferenceSize, Is.EqualTo(new Vector2(300f, 250f)));
             Assert.That(mrec.Anchor, Is.EqualTo(AdvertisingSimulationAnchor.Center));
             Assert.That(native.ReferenceSize, Is.EqualTo(new Vector2(360f, 120f)));
-            Assert.That(
-                native.Anchor,
-                Is.EqualTo(AdvertisingSimulationAnchor.BottomCenter));
+            Assert.That(native.Anchor, Is.EqualTo(AdvertisingSimulationAnchor.BottomCenter));
         }
 
         [Test]
@@ -222,14 +181,10 @@ namespace UnityArchitect.Systems.Advertising.Tests
         {
             AdvertisingPlacementDefinition placement =
                 Rewarded();
-            var context = new AdvertisingAccessContext(
-                placement,
-                AdvertisingAccessOperation.Present);
+            var context = new AdvertisingAccessContext(placement, AdvertisingAccessOperation.Present);
 
             Assert.That(context.Placement, Is.SameAs(placement));
-            Assert.That(
-                context.Operation,
-                Is.EqualTo(AdvertisingAccessOperation.Present));
+            Assert.That(context.Operation, Is.EqualTo(AdvertisingAccessOperation.Present));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new AdvertisingAccessContext(
                     placement,

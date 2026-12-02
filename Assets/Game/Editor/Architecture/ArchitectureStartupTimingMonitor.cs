@@ -105,46 +105,13 @@ namespace Game.Editor
         internal static bool TryParse(string message, out ArchitectureStartupTimingSample sample)
         {
             sample = null;
-            if (string.IsNullOrEmpty(message) || !string.Equals(FindValue(message, "completed"), "True", StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(message) ||
+                !string.Equals(FindValue(message, "completed"), "True", StringComparison.Ordinal))
             {
                 return false;
             }
 
-            string category;
-            string name;
-            string metric;
-            if (message.StartsWith("[SceneTiming] addressableScene ", StringComparison.Ordinal))
-            {
-                category = "Scene Load";
-                name = FindValue(message, "id");
-                metric = "loadMs";
-            }
-            else if (message.StartsWith("[SceneTiming] sceneRoot ", StringComparison.Ordinal))
-            {
-                category = "Scene Root";
-                name = FindValue(message, "name");
-                metric = "totalMs";
-            }
-            else if (message.StartsWith("[SceneTiming] sceneOperation ", StringComparison.Ordinal))
-            {
-                category = "Scene Operation";
-                string id = FindValue(message, "id");
-                string action = FindValue(message, "action");
-                if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(action))
-                {
-                    return false;
-                }
-
-                name = id + "/" + action;
-                metric = "totalMs";
-            }
-            else if (message.StartsWith("[SplashTiming] ", StringComparison.Ordinal))
-            {
-                category = "Splash";
-                name = FindValue(message, "route");
-                metric = "elapsedMs";
-            }
-            else
+            if (!TryClassify(message, out string category, out string name, out string metric))
             {
                 return false;
             }
@@ -171,6 +138,54 @@ namespace Game.Editor
                 providerMilliseconds = provider
             };
             return true;
+        }
+
+        /// <summary>Identifies a known timing log line and returns its category, sample name and metric key.</summary>
+        private static bool TryClassify(string message, out string category, out string name, out string metric)
+        {
+            category = null;
+            name = null;
+            metric = null;
+            if (message.StartsWith("[SceneTiming] addressableScene ", StringComparison.Ordinal))
+            {
+                category = "Scene Load";
+                name = FindValue(message, "id");
+                metric = "loadMs";
+                return true;
+            }
+
+            if (message.StartsWith("[SceneTiming] sceneRoot ", StringComparison.Ordinal))
+            {
+                category = "Scene Root";
+                name = FindValue(message, "name");
+                metric = "totalMs";
+                return true;
+            }
+
+            if (message.StartsWith("[SceneTiming] sceneOperation ", StringComparison.Ordinal))
+            {
+                string id = FindValue(message, "id");
+                string action = FindValue(message, "action");
+                if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(action))
+                {
+                    return false;
+                }
+
+                category = "Scene Operation";
+                name = id + "/" + action;
+                metric = "totalMs";
+                return true;
+            }
+
+            if (message.StartsWith("[SplashTiming] ", StringComparison.Ordinal))
+            {
+                category = "Splash";
+                name = FindValue(message, "route");
+                metric = "elapsedMs";
+                return true;
+            }
+
+            return false;
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange change)

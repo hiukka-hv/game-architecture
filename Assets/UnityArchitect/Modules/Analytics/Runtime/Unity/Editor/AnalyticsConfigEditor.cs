@@ -8,6 +8,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
     [CustomEditor(typeof(AnalyticsConfig))]
     internal sealed class AnalyticsConfigEditor : UnityEditor.Editor
     {
+        private const float RowButtonWidth = 26f;
+
         private SerializedProperty _collectionEnabled;
         private SerializedProperty _logEventsInEditor;
         private SerializedProperty _queueCapacity;
@@ -23,21 +25,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
         private void OnEnable()
         {
-            _collectionEnabled = serializedObject.FindProperty(
-                "collectionEnabled");
-            _logEventsInEditor = serializedObject.FindProperty(
-                "logEventsInEditor");
+            _collectionEnabled = serializedObject.FindProperty("collectionEnabled");
+            _logEventsInEditor = serializedObject.FindProperty("logEventsInEditor");
             _queueCapacity = serializedObject.FindProperty("queueCapacity");
             _batchSize = serializedObject.FindProperty("batchSize");
-            _maximumPropertiesPerEvent = serializedObject.FindProperty(
-                "maximumPropertiesPerEvent");
-            _maximumStringLength = serializedObject.FindProperty(
-                "maximumStringLength");
-            _analyticsEventChannel = serializedObject.FindProperty(
-                "analyticsEventChannel");
+            _maximumPropertiesPerEvent = serializedObject.FindProperty("maximumPropertiesPerEvent");
+            _maximumStringLength = serializedObject.FindProperty("maximumStringLength");
+            _analyticsEventChannel = serializedObject.FindProperty("analyticsEventChannel");
             _userProperties = serializedObject.FindProperty("userProperties");
-            _retiredNames = serializedObject.FindProperty(
-                "retiredUserPropertyNames");
+            _retiredNames = serializedObject.FindProperty("retiredUserPropertyNames");
             RefreshValidation();
         }
 
@@ -46,9 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
             serializedObject.Update();
 
             bool editorBusy =
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating;
+                EditorUiProperty.IsAuthoringBusy();
             using (new EditorGUI.DisabledScope(editorBusy))
             {
                 EditorUiLayout.DrawSectionHeader("Collection & Delivery");
@@ -61,9 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
                 EditorGUILayout.Space();
                 EditorUiLayout.DrawSectionHeader("Typed Events");
-                EditorGUILayout.PropertyField(
-                    _analyticsEventChannel,
-                    new GUIContent("Event Request Channel"));
+                EditorGUILayout.PropertyField(_analyticsEventChannel, new GUIContent("Event Request Channel"));
                 EditorGUILayout.HelpBox(
                     "Gameplay raises immutable AnalyticsEventRequest objects " +
                     "through this optional shared channel. Direct service " +
@@ -84,9 +76,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
             if (!string.IsNullOrEmpty(_validationMessage))
             {
                 EditorGUILayout.Space();
-                EditorGUILayout.HelpBox(
-                    _validationMessage,
-                    _validationType);
+                EditorGUILayout.HelpBox(_validationMessage, _validationType);
             }
         }
 
@@ -100,101 +90,85 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
             for (int index = 0; index < _userProperties.arraySize; index++)
             {
-                SerializedProperty binding =
-                    _userProperties.GetArrayElementAtIndex(index);
-                SerializedProperty name = binding.FindPropertyRelative(
-                    "propertyName");
-                SerializedProperty source = binding.FindPropertyRelative(
-                    "source");
-
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.BeginHorizontal();
-                string previousName = name.stringValue;
-                string nextName = EditorGUILayout.DelayedTextField(
-                    "Property",
-                    previousName);
-
-                using (new EditorGUI.DisabledScope(index == 0))
-                {
-                    if (EditorUiLayout.CompactButton(
-                            "▲",
-                            26f,
-                            "Move this user property up."))
-                    {
-                        _userProperties.MoveArrayElement(index, index - 1);
-                        EditorGUILayout.EndHorizontal();
-                        EditorGUILayout.EndVertical();
-                        serializedObject.ApplyModifiedProperties();
-                        RefreshValidation();
-                        GUIUtility.ExitGUI();
-                    }
-                }
-
-                using (new EditorGUI.DisabledScope(
-                           index >= _userProperties.arraySize - 1))
-                {
-                    if (EditorUiLayout.CompactButton(
-                            "▼",
-                            26f,
-                            "Move this user property down."))
-                    {
-                        _userProperties.MoveArrayElement(index, index + 1);
-                        EditorGUILayout.EndHorizontal();
-                        EditorGUILayout.EndVertical();
-                        serializedObject.ApplyModifiedProperties();
-                        RefreshValidation();
-                        GUIUtility.ExitGUI();
-                    }
-                }
-
-                if (EditorUiLayout.CompactButton(
-                        "×",
-                        26f,
-                        "Remove this user property."))
-                {
-                    _userProperties.DeleteArrayElementAtIndex(index);
-                    Retire(previousName);
-                    EditorGUILayout.EndHorizontal();
-                    EditorGUILayout.EndVertical();
-                    serializedObject.ApplyModifiedProperties();
-                    RefreshValidation();
-                    GUIUtility.ExitGUI();
-                }
-
-                EditorGUILayout.EndHorizontal();
-
-                if (!string.Equals(
-                        previousName,
-                        nextName,
-                        StringComparison.Ordinal))
-                {
-                    name.stringValue = nextName;
-                    Retire(previousName);
-                    Unretire(nextName);
-                }
-
-                EditorGUILayout.PropertyField(
-                    source,
-                    new GUIContent("Variable"));
-                EditorGUILayout.EndVertical();
+                DrawUserProperty(index);
             }
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       EditorApplication.isCompiling ||
-                       EditorApplication.isUpdating))
+            DrawAddUserProperty();
+        }
+
+        private void DrawUserProperty(int index)
+        {
+            SerializedProperty binding = _userProperties.GetArrayElementAtIndex(index);
+            SerializedProperty name = binding.FindPropertyRelative("propertyName");
+            SerializedProperty source = binding.FindPropertyRelative("source");
+
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.BeginHorizontal();
+            string previousName = name.stringValue;
+            string nextName = EditorGUILayout.DelayedTextField("Property", previousName);
+
+            using (new EditorGUI.DisabledScope(index == 0))
             {
-                if (EditorUiLayout.PrimaryButton("Add User Property"))
+                if (EditorUiLayout.CompactButton("▲", RowButtonWidth, "Move this user property up."))
                 {
-                    int index = _userProperties.arraySize;
-                    _userProperties.InsertArrayElementAtIndex(index);
-                    SerializedProperty binding =
-                        _userProperties.GetArrayElementAtIndex(index);
-                    binding.FindPropertyRelative("propertyName").stringValue =
-                        string.Empty;
-                    binding.FindPropertyRelative("source")
-                        .objectReferenceValue = null;
+                    _userProperties.MoveArrayElement(index, index - 1);
+                    CommitStructuralChange();
                 }
+            }
+
+            using (new EditorGUI.DisabledScope(index >= _userProperties.arraySize - 1))
+            {
+                if (EditorUiLayout.CompactButton("▼", RowButtonWidth, "Move this user property down."))
+                {
+                    _userProperties.MoveArrayElement(index, index + 1);
+                    CommitStructuralChange();
+                }
+            }
+
+            if (EditorUiLayout.CompactButton("×", RowButtonWidth, "Remove this user property."))
+            {
+                _userProperties.DeleteArrayElementAtIndex(index);
+                Retire(previousName);
+                CommitStructuralChange();
+            }
+
+            EditorGUILayout.EndHorizontal();
+
+            if (!string.Equals(previousName, nextName, StringComparison.Ordinal))
+            {
+                name.stringValue = nextName;
+                Retire(previousName);
+                Unretire(nextName);
+            }
+
+            EditorGUILayout.PropertyField(source, new GUIContent("Variable"));
+            EditorGUILayout.EndVertical();
+        }
+
+        /// <summary>Closes the open row layout groups, saves, and aborts the current GUI pass.</summary>
+        private void CommitStructuralChange()
+        {
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.EndVertical();
+            serializedObject.ApplyModifiedProperties();
+            RefreshValidation();
+            GUIUtility.ExitGUI();
+        }
+
+        private void DrawAddUserProperty()
+        {
+            using (new EditorGUI.DisabledScope(EditorUiProperty.IsAuthoringBusy()))
+            {
+                if (!EditorUiLayout.PrimaryButton("Add User Property"))
+                {
+                    return;
+                }
+
+                int index = _userProperties.arraySize;
+                _userProperties.InsertArrayElementAtIndex(index);
+                SerializedProperty binding = _userProperties.GetArrayElementAtIndex(index);
+                binding.FindPropertyRelative("propertyName").stringValue = string.Empty;
+                binding.FindPropertyRelative("source").objectReferenceValue = null;
             }
         }
 

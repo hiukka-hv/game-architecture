@@ -9,6 +9,9 @@ namespace UnityArchitect.Systems.Threading
     /// </summary>
     public interface IMainThreadDispatcher
     {
+        /// <summary>
+        /// Gets whether the calling thread is the Unity main thread.
+        /// </summary>
         bool IsMainThread { get; }
 
         /// <summary>
@@ -21,15 +24,17 @@ namespace UnityArchitect.Systems.Threading
         /// Enqueues a fire-and-forget operation and fails fast when it cannot
         /// be accepted.
         /// </summary>
-        void Post(
-            Action action);
+        void Post(Action action);
 
-        Task InvokeAsync(
-            Action action,
-            CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Runs an action on the main thread; inline when already on it.
+        /// </summary>
+        Task InvokeAsync(Action action, CancellationToken cancellationToken = default);
 
-        Task<TResult> InvokeAsync<TResult>(
-            Func<TResult> function,
-            CancellationToken cancellationToken = default);
+        /// <summary>
+        /// Runs a function on the main thread and returns its result; inline
+        /// when already on it.
+        /// </summary>
+        Task<TResult> InvokeAsync<TResult>(Func<TResult> function, CancellationToken cancellationToken = default);
     }
 }

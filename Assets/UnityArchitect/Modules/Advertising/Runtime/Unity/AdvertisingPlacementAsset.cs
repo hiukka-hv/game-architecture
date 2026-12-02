@@ -63,12 +63,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public virtual void Validate()
         {
-            AdvertisingPlacementId.Require(
-                placementKey,
-                nameof(placementKey));
-            AdvertisingFormatDescriptor.RequireKey(
-                FormatKey,
-                nameof(formatKey));
+            AdvertisingPlacementId.Require(placementKey, nameof(placementKey));
+            AdvertisingFormatDescriptor.RequireKey(FormatKey, nameof(formatKey));
 
             if (!Enum.IsDefined(typeof(AdvertisingBehavior), Behavior))
             {
@@ -100,7 +96,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 if (condition == null)
                 {
                     throw new InvalidOperationException(
-                        $"Advertising placement '{placementKey}' show condition at index {index} is missing. Remove it or restore its condition type.");
+                        $"Advertising placement '{placementKey}' show condition at index {index} is missing. " +
+                        "Remove it or restore its condition type.");
                 }
 
                 if (!uniqueConditions.Add(condition))

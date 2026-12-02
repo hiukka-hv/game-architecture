@@ -28,8 +28,7 @@ namespace UnityArchitect.Systems.Advertising
         {
             _presentationGuardFactory = presentationGuardFactory;
             _consentServiceFactory = consentServiceFactory
-                ?? throw new ArgumentNullException(
-                    nameof(consentServiceFactory));
+                ?? throw new ArgumentNullException(nameof(consentServiceFactory));
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -39,8 +38,7 @@ namespace UnityArchitect.Systems.Advertising
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<IAdvertisingConsentService>(
-                _consentServiceFactory);
+            services.AddSingleton<IAdvertisingConsentService>(_consentServiceFactory);
 
             services.AddSingleton<AdvertisingService>(
                 provider =>
@@ -55,9 +53,7 @@ namespace UnityArchitect.Systems.Advertising
                         _presentationGuardFactory?.Invoke(provider) ??
                         NoOpAdvertisingPresentationGuard.Instance));
 
-            services.AddSingleton<IAdvertisingService>(
-                provider =>
-                    provider.GetRequiredService<AdvertisingService>());
+            services.AddSingleton<IAdvertisingService>(provider => provider.GetRequiredService<AdvertisingService>());
         }
     }
 }

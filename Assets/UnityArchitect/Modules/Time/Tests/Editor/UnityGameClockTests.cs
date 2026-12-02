@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -156,6 +157,83 @@ namespace UnityArchitect.Platforms.Unity.Time.Tests
             UnityTime.timeScale = 0.5f;
             _application.Dispose();
             Assert.That(UnityTime.timeScale, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void Dispose_WhenExternalScaleWasPausedAndResumed_PreservesExternalValue()
+        {
+            Create();
+            UnityTime.timeScale = 2f;
+            _clock.AcquirePause().Dispose();
+            _application.Dispose();
+            Assert.That(UnityTime.timeScale, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void Dispose_WhenExternalOwnerResumedEntryPause_DoesNotFreezeGame()
+        {
+            UnityTime.timeScale = 0f;
+            Create();
+            UnityTime.timeScale = 1f;
+            _clock.AcquirePause().Dispose();
+            _application.Dispose();
+            Assert.That(UnityTime.timeScale, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Dispose_WhenClockOverrodeExternalPause_DoesNotRestoreThePause()
+        {
+            Create();
+            UnityTime.timeScale = 0f;
+            _lifecycle.RaiseUpdate();
+            _clock.SetTimeScale(2f);
+            _application.Dispose();
+            Assert.That(UnityTime.timeScale, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void Dispose_WhenExternalPauseIsCurrent_PreservesPause()
+        {
+            Create();
+            UnityTime.timeScale = 0f;
+            _lifecycle.RaiseUpdate();
+            _clock.AcquirePause();
+            _application.Dispose();
+            Assert.That(UnityTime.timeScale, Is.Zero);
+        }
+
+        [Test]
+        public void Dispose_WhenExternalScaleChangedDuringOwnedPause_RestoresExternalValue()
+        {
+            Create();
+            _clock.AcquirePause();
+            UnityTime.timeScale = 3f;
+            _lifecycle.RaiseUpdate();
+            _application.Dispose();
+            Assert.That(UnityTime.timeScale, Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void TimeScaleChanged_WhenSubscriberChangesScale_LaterSubscriberEndsWithNewestValue()
+        {
+            Create();
+            var observed = new List<float>();
+            _clock.TimeScaleChanged += value =>
+            {
+                if (value == 2f)
+                {
+                    _clock.SetTimeScale(3f);
+                }
+            };
+            _clock.TimeScaleChanged += value => observed.Add(value);
+            _clock.SetTimeScale(2f);
+            Assert.That(observed, Is.EqualTo(new[] { 3f }));
+        }
+
+        [Test]
+        public void Dependencies_AreNotExposedAsMutableArray()
+        {
+            Assert.That(new UnityTimeModule().Dependencies, Is.Not.InstanceOf<Type[]>());
         }
 
         [UnityTest]

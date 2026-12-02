@@ -70,52 +70,65 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public override void OnGUI(Rect rect)
         {
             Event currentEvent = Event.current;
-            if (currentEvent.type == EventType.KeyDown &&
-                currentEvent.keyCode == KeyCode.Escape)
+
+            if (currentEvent.type == EventType.KeyDown && currentEvent.keyCode == KeyCode.Escape)
             {
                 editorWindow.Close();
                 currentEvent.Use();
                 return;
             }
 
-            if (!_didFocusSearch &&
-                currentEvent.rawType == EventType.MouseDown)
+            if (!_didFocusSearch && currentEvent.rawType == EventType.MouseDown)
             {
                 _didFocusSearch = true;
             }
 
+            DrawHeader();
+            DrawSearchField(currentEvent);
+            EditorGUILayout.Space(3f);
+            DrawOptions();
+        }
+
+        private void DrawHeader()
+        {
             EditorGUILayout.Space(5f);
+
             if (_error != null)
             {
                 EditorGUILayout.HelpBox(_error, MessageType.Warning);
             }
+
             EditorGUILayout.LabelField("Audio Address", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Search by address, group, clip, or asset path.", EditorStyles.miniLabel);
+        }
 
+        private void DrawSearchField(Event currentEvent)
+        {
             GUI.SetNextControlName(SearchControlName);
             string nextSearch = EditorGUILayout.TextField(_search, EditorStyles.toolbarSearchField);
+
             if (!string.Equals(nextSearch, _search, StringComparison.Ordinal))
             {
                 _search = nextSearch;
                 _filter.Invalidate();
             }
 
-            if (!_didFocusSearch &&
-                currentEvent.type == EventType.Repaint)
+            if (!_didFocusSearch && currentEvent.type == EventType.Repaint)
             {
                 EditorGUI.FocusTextInControl(SearchControlName);
                 _didFocusSearch = true;
                 editorWindow?.Repaint();
             }
+        }
 
-            EditorGUILayout.Space(3f);
+        private void DrawOptions()
+        {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
+
             using (EditorUiProperty.AuthoringBusyScope())
             {
                 DrawOption(NoneRow);
-
-                IReadOnlyList<int> visibleIndices =
-                    _filter.GetVisibleIndices(_rows, _search);
+                IReadOnlyList<int> visibleIndices = _filter.GetVisibleIndices(_rows, _search);
 
                 for (int index = 0; index < visibleIndices.Count; index++)
                 {
@@ -126,8 +139,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 {
                     EditorGUILayout.HelpBox(
                         string.IsNullOrWhiteSpace(_search)
-                            ? "No Addressable AudioClip entries are " +
-                              "available."
+                            ? "No Addressable AudioClip entries are available."
                             : "No audio address matches this search.",
                         MessageType.Info);
                 }

@@ -12,6 +12,7 @@ namespace Game.Debugging
         private const int MaxDepth = 16;
         private const int MaxNodes = 4096;
         private const int MaxItems = 512;
+        private const int MaxTextLength = 65536;
         private readonly object _value;
         private readonly Type _type;
         private readonly IReadOnlyList<DebugDataField> _fields;
@@ -155,75 +156,151 @@ namespace Game.Debugging
             {
                 throw new ArgumentException("Data is too large or cyclic for this editor.");
             }
+
             if (IsScalar(type))
             {
-                string text = Format(value);
-                if (text.Length > 65536)
-                {
-                    throw new ArgumentException("Text exceeds the editor limit.");
-                }
-                if (path.Length > 0)
-                {
-                    fields?.Add(new DebugDataField(path, text, Kind(type),
-                        type.IsEnum ? "Allowed: " + string.Join(", ", Enum.GetNames(type)) : string.Empty,
-                        value == null));
-                }
-                return value;
+                return CopyScalar(value, type, path, fields);
             }
+
             Type element = ElementType(type);
+
             if (element != null)
             {
-                IList source = value as IList;
-                int count = source?.Count ?? 0;
-                if (count > MaxItems)
-                {
-                    throw new ArgumentException("The list limit is 512 items.");
-                }
-                if (path.Length > 0)
-                {
-                    fields?.Add(new DebugDataField(path, count + " items", DebugDataValueKind.List,
-                        isNull: value == null));
-                }
-                if (source == null)
-                {
-                    return null;
-                }
-                IList result = CreateList(type, element, count);
-                for (int index = 0; index < count; index++)
-                {
-                    object item = Copy(source[index], element, Join(path, index.ToString(
-                        CultureInfo.InvariantCulture)), depth + 1, fields, ref nodes);
-                    Put(result, type, index, item);
-                }
-                return result;
+                return CopyList(value, type, element, path, depth, fields, ref nodes);
             }
+
+            return CopyObject(value, type, path, depth, fields, ref nodes);
+        }
+
+        private static object CopyScalar(object value, Type type, string path, List<DebugDataField> fields)
+        {
+            string text = Format(value);
+
+            if (text.Length > MaxTextLength)
+            {
+                throw new ArgumentException("Text exceeds the editor limit.");
+            }
+
+            if (path.Length > 0)
+            {
+                fields?.Add(new DebugDataField(path, text, Kind(type),
+                    type.IsEnum ? "Allowed: " + string.Join(", ", Enum.GetNames(type)) : string.Empty,
+                    value == null));
+            }
+
+            return value;
+        }
+
+        private static object CopyList(
+            object value,
+            Type type,
+            Type element,
+            string path,
+            int depth,
+            List<DebugDataField> fields,
+            ref int nodes)
+        {
+            IList source = value as IList;
+            int count = source?.Count ?? 0;
+
+            if (count > MaxItems)
+            {
+                throw new ArgumentException("The list limit is 512 items.");
+            }
+
+            if (path.Length > 0)
+            {
+                fields?.Add(new DebugDataField(path, count + " items", DebugDataValueKind.List, isNull: value == null));
+            }
+
+            if (source == null)
+            {
+                return null;
+            }
+
+            IList result = CreateList(type, element, count);
+
+            for (int index = 0; index < count; index++)
+            {
+                string itemPath = Join(path, index.ToString(CultureInfo.InvariantCulture));
+                Put(result, type, index, Copy(source[index], element, itemPath, depth + 1, fields, ref nodes));
+            }
+
+            return result;
+        }
+
+        private static object CopyObject(
+            object value,
+            Type type,
+            string path,
+            int depth,
+            List<DebugDataField> fields,
+            ref int nodes)
+        {
+            RequireEditableType(type);
+
+            if (path.Length > 0)
+            {
+                fields?.Add(new DebugDataField(path, type.Name, DebugDataValueKind.Object, isNull: value == null));
+            }
+
+            if (value == null)
+            {
+                return null;
+            }
+
+            if (value.GetType() != type)
+            {
+                throw new ArgumentException("Polymorphic data requires a dedicated owner adapter.");
+            }
+
+            RejectHiddenState(type);
+            object copy = Activator.CreateInstance(type, true);
+            FieldInfo[] members = type.GetFields(BindingFlags.Instance | BindingFlags.Public);
+            Array.Sort(members, (left, right) => string.CompareOrdinal(left.Name, right.Name));
+
+            foreach (FieldInfo member in members)
+            {
+                if (member.IsNotSerialized)
+                {
+                    continue;
+                }
+
+                if (member.IsInitOnly)
+                {
+                    throw new ArgumentException("Readonly DTO fields are not supported: " + member.Name);
+                }
+
+                member.SetValue(
+                    copy,
+                    Copy(member.GetValue(value), member.FieldType, Join(path, member.Name), depth + 1, fields, ref nodes));
+            }
+
+            return copy;
+        }
+
+        private static void RequireEditableType(Type type)
+        {
             if (!type.IsSerializable || type.IsAbstract || type.IsInterface ||
                 typeof(Delegate).IsAssignableFrom(type) || typeof(IEnumerable).IsAssignableFrom(type) ||
                 type.Namespace?.StartsWith("UnityEngine", StringComparison.Ordinal) == true)
             {
                 throw new ArgumentException("Unsupported data type: " + type.Name);
             }
-            if (path.Length > 0)
-            {
-                fields?.Add(new DebugDataField(path, type.Name, DebugDataValueKind.Object,
-                    isNull: value == null));
-            }
-            if (value == null)
-            {
-                return null;
-            }
-            if (value.GetType() != type)
-            {
-                throw new ArgumentException("Polymorphic data requires a dedicated owner adapter.");
-            }
+        }
+
+        /// <summary>Rejects Unity objects and non-public serialized state that a public-field snapshot would lose.</summary>
+        private static void RejectHiddenState(Type type)
+        {
             for (Type current = type; current != null && current != typeof(object); current = current.BaseType)
             {
                 if (current.FullName == "UnityEngine.Object")
                 {
                     throw new ArgumentException("Unity objects cannot be edited as data.");
                 }
+
                 foreach (FieldInfo hidden in current.GetFields(
-                    BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                 {
                     if (!hidden.IsNotSerialized)
                     {
@@ -231,23 +308,6 @@ namespace Game.Debugging
                     }
                 }
             }
-            object copy = Activator.CreateInstance(type, true);
-            FieldInfo[] members = type.GetFields(BindingFlags.Instance | BindingFlags.Public);
-            Array.Sort(members, (left, right) => string.CompareOrdinal(left.Name, right.Name));
-            foreach (FieldInfo member in members)
-            {
-                if (member.IsNotSerialized)
-                {
-                    continue;
-                }
-                if (member.IsInitOnly)
-                {
-                    throw new ArgumentException("Readonly DTO fields are not supported: " + member.Name);
-                }
-                member.SetValue(copy, Copy(member.GetValue(value), member.FieldType,
-                    Join(path, member.Name), depth + 1, fields, ref nodes));
-            }
-            return copy;
         }
 
         private static string Join(string path, string name) => path.Length == 0 ? name : path + "/" + name;

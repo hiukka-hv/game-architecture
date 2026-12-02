@@ -5,6 +5,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// uGUI toggle that implements <see cref="IToggleView"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Toggle View")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Toggle))]

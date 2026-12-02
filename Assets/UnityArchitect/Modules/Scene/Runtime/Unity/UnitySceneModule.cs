@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// Registers scene loading for Unity from a <see cref="SceneCatalog"/>.
+    /// </summary>
     public sealed class UnitySceneModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
@@ -17,8 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -32,10 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     serviceProvider.GetRequiredService<
                         UnitySceneServiceRegistry>());
 
-            services.AddSingleton<ISceneLoader>(
-                serviceProvider =>
-                    new UnityAddressableSceneLoader(
-                        serviceProvider));
+            services.AddSingleton<ISceneLoader>(serviceProvider => new UnityAddressableSceneLoader( serviceProvider));
         }
     }
 }

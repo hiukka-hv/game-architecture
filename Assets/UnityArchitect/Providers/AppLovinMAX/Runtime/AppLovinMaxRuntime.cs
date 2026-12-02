@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.AppLovinMAX
 {
+    /// <summary>
+    /// Initializes the AppLovin MAX SDK once and shares the result with every caller.
+    /// </summary>
     public static class AppLovinMaxRuntime
     {
         private static readonly object Sync = new object();
@@ -15,9 +19,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
         private static bool _initializationCallbackSubscribed;
 
         public static async Task<MaxSdkBase.SdkConfiguration>
-            InitializeAsync(
-                IReadOnlyList<string> adUnitIds = null,
-                CancellationToken cancellationToken = default)
+            InitializeAsync(IReadOnlyList<string> adUnitIds = null, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
@@ -36,8 +38,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                 {
                     _initializationCompletion =
                         new TaskCompletionSource<
-                            MaxSdkBase.SdkConfiguration>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
+                            MaxSdkBase.SdkConfiguration>(TaskCreationOptions.RunContinuationsAsynchronously);
                     owner = true;
                 }
 
@@ -92,8 +93,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             _initializationCallbackSubscribed = false;
         }
 
-        private static void HandleSdkInitialized(
-            MaxSdkBase.SdkConfiguration configuration)
+        private static void HandleSdkInitialized(MaxSdkBase.SdkConfiguration configuration)
         {
             TaskCompletionSource<MaxSdkBase.SdkConfiguration> completion;
 
@@ -122,8 +122,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                     "AppLovin MAX SDK initialization failed."));
         }
 
-        private static string[] CopyAdUnitIds(
-            IReadOnlyList<string> adUnitIds)
+        private static string[] CopyAdUnitIds(IReadOnlyList<string> adUnitIds)
         {
             if (adUnitIds == null || adUnitIds.Count == 0)
             {
@@ -138,36 +137,6 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             }
 
             return copy;
-        }
-
-        internal static async Task<T> WaitForCallerAsync<T>(
-            Task<T> operation,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || operation.IsCompleted)
-            {
-                return await operation.ConfigureAwait(false);
-            }
-
-            var cancellation = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (operation != await Task.WhenAny(
-                            operation,
-                            cancellation.Task)
-                        .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            return await operation.ConfigureAwait(false);
         }
     }
 }

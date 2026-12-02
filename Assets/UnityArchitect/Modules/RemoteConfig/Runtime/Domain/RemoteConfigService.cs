@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,7 +9,7 @@ using UnityArchitect.Systems.Save;
 
 namespace UnityArchitect.Systems.RemoteConfig
 {
-    internal sealed class RemoteConfigService :
+    internal sealed partial class RemoteConfigService :
         IRemoteConfigService,
         IRemoteConfigOverrides,
         IDisposable
@@ -33,69 +32,6 @@ namespace UnityArchitect.Systems.RemoteConfig
         private RemoteConfigSnapshot _lastNotifiedSnapshot;
         private readonly Dictionary<string, RemoteConfigValue> _overrides =
             new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal);
-
-        public RemoteConfigSnapshot BaseSnapshot => Volatile.Read(ref _baseSnapshot);
-
-        public bool IsOverridden(string key)
-        {
-            lock (_stateGate)
-            {
-                return key != null && _overrides.ContainsKey(key);
-            }
-        }
-
-        public Task SetOverrideAsync(string key, RemoteConfigValue value,
-            CancellationToken cancellationToken = default)
-        {
-            if (key == null || !_defaults.TryGetValue(key, out RemoteConfigValue expected) ||
-                expected.Type != value.Type)
-            {
-                throw new ArgumentException("Override must match a declared key and value type.", nameof(key));
-            }
-            value.Validate(key);
-            return ChangeOverrideAsync(key, value, cancellationToken);
-        }
-
-        public Task ClearOverrideAsync(string key, CancellationToken cancellationToken = default)
-        {
-            if (key == null || !_defaults.ContainsKey(key))
-            {
-                throw new ArgumentException("Unknown Remote Config key.", nameof(key));
-            }
-            return ChangeOverrideAsync(key, null, cancellationToken);
-        }
-
-        private async Task ChangeOverrideAsync(string key, RemoteConfigValue? value,
-            CancellationToken cancellationToken)
-        {
-            ThrowIfDisposed();
-            using (CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken, _shutdownSource.Token))
-            {
-                await _refreshGate.WaitAsync(source.Token);
-                try
-                {
-                    lock (_stateGate)
-                    {
-                        ThrowIfOperationDisposedLocked();
-                        source.Token.ThrowIfCancellationRequested();
-                        if (value.HasValue)
-                        {
-                            _overrides[key] = value.Value;
-                        }
-                        else
-                        {
-                            _overrides.Remove(key);
-                        }
-                    }
-                    await CommitSnapshotAsync(BaseSnapshot, _baseSnapshotError, CancellationToken.None, true);
-                }
-                finally
-                {
-                    _refreshGate.Release();
-                }
-            }
-        }
         private string _lastError;
         private string _baseSnapshotError;
         private RemoteConfigSnapshot _cachedSnapshot;
@@ -105,6 +41,9 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         public RemoteConfigSnapshot Current =>
             Volatile.Read(ref _current);
+
+        public RemoteConfigSnapshot BaseSnapshot =>
+            Volatile.Read(ref _baseSnapshot);
 
         public bool HasRemoteSource =>
             _source != null;
@@ -131,33 +70,25 @@ namespace UnityArchitect.Systems.RemoteConfig
 
             _defaults = RemoteConfigValues.Normalize(
                 defaults ??
-                new Dictionary<string, RemoteConfigValue>(
-                    StringComparer.Ordinal),
+                new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal),
                 nameof(defaults));
             _cacheKey = cacheKey;
             _isCacheEnabled = isCacheEnabled;
             _source = source;
             _snapshotApplier = snapshotApplier;
-            _current = new RemoteConfigSnapshot(
-                _defaults,
-                RemoteConfigOrigin.Defaults,
-                DateTimeOffset.MinValue);
+            _current = new RemoteConfigSnapshot(_defaults, RemoteConfigOrigin.Defaults, DateTimeOffset.MinValue);
             _baseSnapshot = _current;
             _lastNotifiedSnapshot = _current;
         }
 
-        public async Task<RemoteConfigSnapshot> RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public async Task<RemoteConfigSnapshot> RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
 
             using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownSource.Token))
+                CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token))
             {
-                CancellationToken operationToken =
-                    operationSource.Token;
+                CancellationToken operationToken = operationSource.Token;
                 bool entered = false;
 
                 try
@@ -172,90 +103,17 @@ namespace UnityArchitect.Systems.RemoteConfig
 
                     await LoadCacheOnceAsync(operationToken);
 
-                    RemoteConfigSnapshot fallback =
-                        GetFallbackSnapshot();
-
+                    RemoteConfigSnapshot fallback = GetFallbackSnapshot();
                     if (_source == null)
                     {
-                        return await CommitSnapshotAsync(
-                            fallback,
-                            _cacheError,
-                            operationToken,
-                            false).ConfigureAwait(false);
+                        return await CommitSnapshotAsync(fallback, _cacheError, operationToken, false)
+                            .ConfigureAwait(false);
                     }
 
-                    RemoteConfigPayload payload;
-                    RemoteConfigSnapshot snapshot;
-
-                    try
-                    {
-                        payload = await _source.FetchAsync(
-                            operationToken);
-                        operationToken.ThrowIfCancellationRequested();
-
-                        if (payload == null)
-                        {
-                            throw new InvalidOperationException(
-                                "Remote Config provider returned no payload.");
-                        }
-
-                        snapshot = CreateSchemaSnapshot(
-                            payload.Values,
-                            RemoteConfigOrigin.Remote,
-                            payload.FetchedAtUtc,
-                            true,
-                            out _);
-                    }
-                    catch (OperationCanceledException)
-                        when (operationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        await CommitSnapshotAsync(
-                            fallback,
-                            exception.Message,
-                            operationToken,
-                            false).ConfigureAwait(false);
-                        throw new InvalidOperationException(
-                            "Remote Config provider failed to fetch values.",
-                            exception);
-                    }
-
-                    string cacheError = null;
-                    bool cachePersisted = false;
-
-                    if (_isCacheEnabled)
-                    {
-                        try
-                        {
-                            await _saveService.SaveAsync(
-                                _cacheKey,
-                                RemoteConfigCacheData.FromSnapshot(snapshot),
-                                operationToken);
-                            cachePersisted = true;
-                        }
-                        catch (OperationCanceledException)
-                            when (operationToken.IsCancellationRequested)
-                        {
-                            throw;
-                        }
-                        catch (Exception exception)
-                        {
-                            operationToken.ThrowIfCancellationRequested();
-                            cacheError =
-                                "Remote Config values were fetched but the " +
-                                "cache could not be updated: " +
-                                exception.Message;
-                        }
-                    }
-
-                    return await CommitSnapshotAsync(
-                        snapshot,
-                        cacheError,
-                        operationToken,
-                        cachePersisted).ConfigureAwait(false);
+                    RemoteConfigSnapshot snapshot = await FetchSnapshotAsync(fallback, operationToken);
+                    (bool cachePersisted, string cacheError) = await PersistCacheAsync(snapshot, operationToken);
+                    return await CommitSnapshotAsync(snapshot, cacheError, operationToken, cachePersisted)
+                        .ConfigureAwait(false);
                 }
                 finally
                 {
@@ -267,68 +125,64 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
         }
 
-        private async Task LoadCacheOnceAsync(
-            CancellationToken cancellationToken)
+        // On a provider failure the fallback is committed (with the error) before the failure is rethrown.
+        private async Task<RemoteConfigSnapshot> FetchSnapshotAsync(
+            RemoteConfigSnapshot fallback,
+            CancellationToken operationToken)
         {
-            if (!_isCacheEnabled)
-            {
-                return;
-            }
-
-            if (_cacheLoaded)
-            {
-                return;
-            }
-
-            RemoteConfigSnapshot cachedSnapshot = null;
-            string cacheError = null;
-
             try
             {
-                SaveLoadResult<RemoteConfigCacheData> result =
-                    await _saveService.TryLoadAsync<
-                        RemoteConfigCacheData>(
-                        _cacheKey,
-                        cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
+                RemoteConfigPayload payload = await _source.FetchAsync(operationToken);
+                operationToken.ThrowIfCancellationRequested();
 
-                if (result.Success)
+                if (payload == null)
                 {
-                    RemoteConfigSnapshot rawSnapshot =
-                        result.Value.ToSnapshot();
-                    cachedSnapshot = CreateSchemaSnapshot(
-                        rawSnapshot.Values,
-                        RemoteConfigOrigin.Cache,
-                        rawSnapshot.UpdatedAtUtc,
-                        false,
-                        out cacheError);
+                    throw new InvalidOperationException("Remote Config provider returned no payload.");
                 }
-                else if (result.Status == SaveLoadStatus.Corrupted)
-                {
-                    cacheError =
-                        "Remote Config cache is corrupted: " +
-                        result.Error;
-                }
+
+                return CreateSchemaSnapshot(
+                    payload.Values,
+                    RemoteConfigOrigin.Remote,
+                    payload.FetchedAtUtc,
+                    true,
+                    out _);
             }
-            catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
             {
                 throw;
             }
             catch (Exception exception)
             {
-                cacheError =
-                    "Remote Config cache could not be loaded: " +
-                    exception.Message;
+                await CommitSnapshotAsync(fallback, exception.Message, operationToken, false)
+                    .ConfigureAwait(false);
+                throw new InvalidOperationException("Remote Config provider failed to fetch values.", exception);
+            }
+        }
+
+        // A cache failure never fails the refresh; it is reported through the snapshot error instead.
+        private async Task<(bool Persisted, string Error)> PersistCacheAsync(
+            RemoteConfigSnapshot snapshot,
+            CancellationToken operationToken)
+        {
+            if (!_isCacheEnabled)
+            {
+                return (false, null);
             }
 
-            lock (_stateGate)
+            try
             {
-                ThrowIfOperationDisposedLocked();
-                cancellationToken.ThrowIfCancellationRequested();
-                _cachedSnapshot = cachedSnapshot;
-                _cacheError = cacheError;
-                _cacheLoaded = true;
+                await _saveService.SaveAsync(_cacheKey, RemoteConfigCacheData.FromSnapshot(snapshot), operationToken);
+                return (true, null);
+            }
+            catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                operationToken.ThrowIfCancellationRequested();
+                return (false, "Remote Config values were fetched but the cache could not be updated: " +
+                    exception.Message);
             }
         }
 
@@ -412,9 +266,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                         "runtime outputs could not be applied: " +
                         exception.Message;
                     Volatile.Write(ref _lastError, applyError);
-                    throw new InvalidOperationException(
-                        applyError,
-                        exception);
+                    throw new InvalidOperationException(applyError, exception);
                 }
             }
 
@@ -439,16 +291,12 @@ namespace UnityArchitect.Systems.RemoteConfig
                 throw new ArgumentNullException(nameof(values));
             }
 
-            var reconciled = new Dictionary<string, RemoteConfigValue>(
-                _defaults,
-                StringComparer.Ordinal);
+            var reconciled = new Dictionary<string, RemoteConfigValue>(_defaults, StringComparer.Ordinal);
             List<string> ignored = null;
 
             foreach (KeyValuePair<string, RemoteConfigValue> pair in values)
             {
-                if (!_defaults.TryGetValue(
-                        pair.Key,
-                        out RemoteConfigValue defaultValue))
+                if (!_defaults.TryGetValue(pair.Key, out RemoteConfigValue defaultValue))
                 {
                     (ignored ??= new List<string>()).Add(
                         $"unknown key '{pair.Key}'");
@@ -479,10 +327,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                 : "Remote Config cache ignored " +
                   string.Join(", ", ignored) + ".";
 
-            return new RemoteConfigSnapshot(
-                reconciled,
-                origin,
-                updatedAtUtc);
+            return new RemoteConfigSnapshot(reconciled, origin, updatedAtUtc);
         }
 
         private void ThrowIfOperationDisposedLocked()
@@ -500,141 +345,7 @@ namespace UnityArchitect.Systems.RemoteConfig
         {
             if (Volatile.Read(ref _disposed) != 0)
             {
-                throw new ObjectDisposedException(
-                    nameof(RemoteConfigService));
-            }
-        }
-
-        [Serializable]
-        private sealed class RemoteConfigCacheData
-        {
-            public string updatedAtUtc;
-            public RemoteConfigCacheEntry[] entries =
-                Array.Empty<RemoteConfigCacheEntry>();
-
-            public static RemoteConfigCacheData FromSnapshot(
-                RemoteConfigSnapshot snapshot)
-            {
-                RemoteConfigCacheEntry[] serialized =
-                    new RemoteConfigCacheEntry[
-                        snapshot.Values.Count];
-                int index = 0;
-
-                foreach (KeyValuePair<
-                         string,
-                         RemoteConfigValue> pair
-                         in snapshot.Values)
-                {
-                    serialized[index++] =
-                        RemoteConfigCacheEntry.FromValue(
-                            pair.Key,
-                            pair.Value);
-                }
-
-                Array.Sort(
-                    serialized,
-                    (left, right) => string.Compare(
-                        left.key,
-                        right.key,
-                        StringComparison.Ordinal));
-
-                return new RemoteConfigCacheData
-                {
-                    updatedAtUtc =
-                        snapshot.UpdatedAtUtc.ToString(
-                            "O",
-                            CultureInfo.InvariantCulture),
-                    entries = serialized
-                };
-            }
-
-            public RemoteConfigSnapshot ToSnapshot()
-            {
-                if (!DateTimeOffset.TryParse(
-                        updatedAtUtc,
-                        CultureInfo.InvariantCulture,
-                        DateTimeStyles.RoundtripKind,
-                        out DateTimeOffset updatedAt))
-                {
-                    throw new InvalidOperationException(
-                        "Remote Config cache has an invalid timestamp.");
-                }
-
-                RemoteConfigCacheEntry[] source =
-                    entries ??
-                    Array.Empty<RemoteConfigCacheEntry>();
-                Dictionary<string, RemoteConfigValue> values =
-                    new Dictionary<string, RemoteConfigValue>(
-                        source.Length,
-                        StringComparer.Ordinal);
-
-                for (int index = 0; index < source.Length; index++)
-                {
-                    RemoteConfigCacheEntry entry =
-                        source[index]
-                        ?? throw new InvalidOperationException(
-                            $"Remote Config cache entry {index} is null.");
-                    values.Add(
-                        entry.key,
-                        entry.ToValue());
-                }
-
-                return new RemoteConfigSnapshot(
-                    values,
-                    RemoteConfigOrigin.Cache,
-                    updatedAt);
-            }
-        }
-
-        [Serializable]
-        private sealed class RemoteConfigCacheEntry
-        {
-            public string key;
-            public RemoteConfigValueType type;
-            public string stringValue;
-            public bool booleanValue;
-            public long integerValue;
-            public double numberValue;
-
-            public static RemoteConfigCacheEntry FromValue(
-                string key,
-                RemoteConfigValue value)
-            {
-                return new RemoteConfigCacheEntry
-                {
-                    key = key,
-                    type = value.Type,
-                    stringValue = value.StringValue,
-                    booleanValue = value.BooleanValue,
-                    integerValue = value.IntegerValue,
-                    numberValue = value.NumberValue
-                };
-            }
-
-            public RemoteConfigValue ToValue()
-            {
-                switch (type)
-                {
-                    case RemoteConfigValueType.String:
-                        return RemoteConfigValue.FromString(
-                            stringValue);
-                    case RemoteConfigValueType.Boolean:
-                        return RemoteConfigValue.FromBoolean(
-                            booleanValue);
-                    case RemoteConfigValueType.Integer:
-                        return RemoteConfigValue.FromInteger(
-                            integerValue);
-                    case RemoteConfigValueType.Number:
-                        return RemoteConfigValue.FromNumber(
-                            numberValue);
-                    case RemoteConfigValueType.Json:
-                        return RemoteConfigValue.FromJson(
-                            stringValue);
-                    default:
-                        throw new InvalidOperationException(
-                            $"Remote Config cache key '{key}' has " +
-                            $"unsupported type '{type}'.");
-                }
+                throw new ObjectDisposedException(nameof(RemoteConfigService));
             }
         }
     }

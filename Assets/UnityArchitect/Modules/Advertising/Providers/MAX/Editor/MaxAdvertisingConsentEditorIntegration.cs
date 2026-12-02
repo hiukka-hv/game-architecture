@@ -9,17 +9,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
         public Type ProviderType =>
             typeof(MaxAdvertisingProviderFactoryAsset);
 
-        public AdvertisingConsentProviderEditorStatus GetStatus(
-            UnityAdvertisingProviderFactoryAsset provider)
+        public AdvertisingConsentProviderEditorStatus GetStatus(UnityAdvertisingProviderFactoryAsset provider)
         {
             MaxAdvertisingProviderFactoryAsset maxProvider =
                 RequireProvider(provider);
             bool synchronized =
                 MaxAdvertisingConsentBuildSynchronizer
-                    .TryGetSynchronizationStatus(
-                        maxProvider,
-                        out bool isSelected,
-                        out string message);
+                    .TryGetSynchronizationStatus(maxProvider, out bool isSelected, out string message);
 
             if (!isSelected)
             {
@@ -38,15 +34,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                 "Repair MAX Consent Settings");
         }
 
-        public void Repair(
-            UnityAdvertisingProviderFactoryAsset provider)
+        public void Repair(UnityAdvertisingProviderFactoryAsset provider)
         {
             RequireProvider(provider);
             MaxAdvertisingConsentBuildSynchronizer.Synchronize();
         }
 
-        private static MaxAdvertisingProviderFactoryAsset RequireProvider(
-            UnityAdvertisingProviderFactoryAsset provider)
+        private static MaxAdvertisingProviderFactoryAsset RequireProvider(UnityAdvertisingProviderFactoryAsset provider)
         {
             return provider as MaxAdvertisingProviderFactoryAsset
                 ?? throw new ArgumentException(

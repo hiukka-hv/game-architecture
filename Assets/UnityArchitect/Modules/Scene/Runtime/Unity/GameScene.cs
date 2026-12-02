@@ -4,6 +4,9 @@ using UnityArchitect.Systems.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// Asset describing one scene: id, Addressables address and persistence.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "GameScene",
         menuName = "Unity Architect/Scene/Game Scene")]
@@ -26,10 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
         {
             Validate();
 
-            return new SceneDefinition(
-                id,
-                address,
-                persistent);
+            return new SceneDefinition(id, address, persistent);
         }
 
         public void Validate()
@@ -39,9 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
         }
 
-        private static void ValidateValue(
-            string value,
-            string fieldName)
+        private static void ValidateValue(string value, string fieldName)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -49,10 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     $"Game scene field '{fieldName}' is not configured.");
             }
 
-            if (!string.Equals(
-                    value,
-                    value.Trim(),
-                    StringComparison.Ordinal))
+            if (!string.Equals(value, value.Trim(), StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     $"Game scene field '{fieldName}' cannot contain leading " +

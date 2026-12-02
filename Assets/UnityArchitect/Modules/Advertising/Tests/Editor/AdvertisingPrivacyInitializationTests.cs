@@ -36,12 +36,9 @@ namespace UnityArchitect.Systems.Advertising.Tests
             using var service = CreateService(gateway, consent);
 
             InvalidOperationException exception = Assert.ThrowsAsync<
-                InvalidOperationException>(
-                async () => await service.InitializeAsync());
+                InvalidOperationException>(async () => await service.InitializeAsync());
 
-            StringAssert.Contains(
-                "Primary Consent Provider",
-                exception.Message);
+            StringAssert.Contains("Primary Consent Provider", exception.Message);
             Assert.That(gateway.InitializeCalls, Is.EqualTo(0));
         }
 
@@ -49,16 +46,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
         public void DegradedConsentBlocksGatewayInitialization()
         {
             var consent = new ControlledAdvertisingConsentService();
-            consent.Complete(
-                AdvertisingConsentStatus.Obtained,
-                true,
-                "Consent update failed.");
+            consent.Complete(AdvertisingConsentStatus.Obtained, true, "Consent update failed.");
             var gateway = new RecordingAdvertisingGateway();
             using var service = CreateService(gateway, consent);
 
             InvalidOperationException exception = Assert.ThrowsAsync<
-                InvalidOperationException>(
-                async () => await service.InitializeAsync());
+                InvalidOperationException>(async () => await service.InitializeAsync());
 
             StringAssert.Contains("Consent update failed.", exception.Message);
             Assert.That(gateway.InitializeCalls, Is.EqualTo(0));
@@ -72,18 +65,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
             using var service = CreateService(gateway, consent);
 
             Task first = service.InitializeAsync();
-            consent.Complete(
-                AdvertisingConsentStatus.Unknown,
-                true,
-                "Offline.");
-            Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await first);
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Failed));
+            consent.Complete(AdvertisingConsentStatus.Unknown, true, "Offline.");
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await first);
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Failed));
 
-            consent.OnRefresh = () => consent.Complete(
-                AdvertisingConsentStatus.NotRequired);
+            consent.OnRefresh = () => consent.Complete(AdvertisingConsentStatus.NotRequired);
             await service.InitializeAsync();
 
             Assert.That(consent.InitializeCalls, Is.EqualTo(1));
@@ -103,33 +89,23 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             AdvertisingOperationResult initial =
                 await service.PreloadAsync("test.banner");
-            Assert.That(
-                initial.Status,
-                Is.EqualTo(AdvertisingOperationStatus.Completed));
+            Assert.That(initial.Status, Is.EqualTo(AdvertisingOperationStatus.Completed));
 
             consent.Complete(AdvertisingConsentStatus.Required);
 
             AdvertisingOperationResult blocked =
                 await service.PreloadAsync("test.banner");
-            Assert.That(
-                blocked.Status,
-                Is.EqualTo(AdvertisingOperationStatus.NotReady));
+            Assert.That(blocked.Status, Is.EqualTo(AdvertisingOperationStatus.NotReady));
             Assert.That(service.Current.CanRequestAds, Is.False);
-            Assert.That(
-                service.Current.ConsentStatus,
-                Is.EqualTo(AdvertisingConsentStatus.Required));
+            Assert.That(service.Current.ConsentStatus, Is.EqualTo(AdvertisingConsentStatus.Required));
 
             consent.Complete(AdvertisingConsentStatus.Denied);
 
             AdvertisingOperationResult limited =
                 await service.PreloadAsync("test.banner");
-            Assert.That(
-                limited.Status,
-                Is.EqualTo(AdvertisingOperationStatus.Completed));
+            Assert.That(limited.Status, Is.EqualTo(AdvertisingOperationStatus.Completed));
             Assert.That(service.Current.CanRequestAds, Is.True);
-            Assert.That(
-                service.Current.ConsentStatus,
-                Is.EqualTo(AdvertisingConsentStatus.Denied));
+            Assert.That(service.Current.ConsentStatus, Is.EqualTo(AdvertisingConsentStatus.Denied));
         }
 
         [Test]
@@ -138,11 +114,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             var consent = new ControlledAdvertisingConsentService();
             consent.Complete(AdvertisingConsentStatus.Obtained);
             var gateway = new RecordingAdvertisingGateway();
-            using var service = CreateService(
-                gateway,
-                consent,
-                "test.native",
-                "native");
+            using var service = CreateService(gateway, consent, "test.native", "native");
 
             await service.InitializeAsync();
             consent.Complete(AdvertisingConsentStatus.Required);
@@ -157,9 +129,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                             0.5f,
                             0.5f)));
 
-            Assert.That(
-                result.Status,
-                Is.EqualTo(AdvertisingOperationStatus.NotReady));
+            Assert.That(result.Status, Is.EqualTo(AdvertisingOperationStatus.NotReady));
             Assert.That(gateway.NativeUpdateCalls, Is.EqualTo(0));
         }
 
@@ -218,9 +188,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             AdvertisingShowResult result = await showing;
 
-            Assert.That(
-                result.Status,
-                Is.EqualTo(AdvertisingShowStatus.NotReady));
+            Assert.That(result.Status, Is.EqualTo(AdvertisingShowStatus.NotReady));
             Assert.That(gateway.ShowCalls, Is.EqualTo(0));
             Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
         }
@@ -251,13 +219,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 gateway,
                 new[]
                 {
-                    new AdvertisingPlacementDefinition(
-                        placementId,
-                        formatKey,
-                        behavior,
-                        false,
-                        TimeSpan.Zero,
-                        0)
+                    new AdvertisingPlacementDefinition(placementId, formatKey, behavior, false, TimeSpan.Zero, 0)
                 },
                 new AllowAllAdvertisingAccessPolicy(),
                 consent,
@@ -291,15 +253,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
             remove => _changed -= value;
         }
 
-        public async Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             InitializeCalls++;
             await _completion.Task;
         }
 
-        public Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             RefreshCalls++;
             OnRefresh?.Invoke();
@@ -310,16 +270,9 @@ namespace UnityArchitect.Systems.Advertising.Tests
             CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
 
-        public void Complete(
-            AdvertisingConsentStatus status,
-            bool degraded = false,
-            string error = "")
+        public void Complete(AdvertisingConsentStatus status, bool degraded = false, string error = "")
         {
-            Current = new AdvertisingConsentSnapshot(
-                true,
-                degraded,
-                status,
-                error);
+            Current = new AdvertisingConsentSnapshot(true, degraded, status, error);
             _completion.TrySetResult(true);
             _changed?.Invoke(Current);
         }
@@ -393,10 +346,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
         public Task<AdvertisingOperationResult> PreloadAsync(
             string placementId,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult(
-                new AdvertisingOperationResult(
-                    placementId,
-                    AdvertisingOperationStatus.Completed));
+            Task.FromResult(new AdvertisingOperationResult( placementId, AdvertisingOperationStatus.Completed));
 
         public Task<AdvertisingShowResult> ShowAsync(
             AdvertisingShowRequest request,
@@ -477,8 +427,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             return _completion.Task;
         }
 
-        public Task ReleaseAsync(
-            CancellationToken cancellationToken = default)
+        public Task ReleaseAsync(CancellationToken cancellationToken = default)
         {
             ReleaseCalls++;
             return Task.CompletedTask;

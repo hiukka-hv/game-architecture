@@ -65,51 +65,49 @@ namespace Game.Bootstrap
             }
         }
 
-        private static IReadOnlyList<GameFeatureInstaller> ResolveInstallOrder(
+        private static Dictionary<Type, GameFeatureInstaller> IndexInstallersByType(
             IReadOnlyList<GameFeatureInstaller> featureInstallers)
         {
             if (featureInstallers == null)
             {
-                throw new ArgumentNullException(
-                    nameof(featureInstallers));
+                throw new ArgumentNullException(nameof(featureInstallers));
             }
 
             if (featureInstallers.Count == 0)
             {
                 throw new InvalidOperationException(
-                    "Game application composition must contain at least " +
-                    "one feature installer.");
+                    "Game application composition must contain at least one feature installer.");
             }
 
-            Dictionary<Type, GameFeatureInstaller> installerByType =
-                new Dictionary<Type, GameFeatureInstaller>();
+            var installerByType = new Dictionary<Type, GameFeatureInstaller>();
 
-            for (int index = 0;
-                 index < featureInstallers.Count;
-                 index++)
+            for (int index = 0; index < featureInstallers.Count; index++)
             {
-                GameFeatureInstaller installer =
-                    featureInstallers[index];
+                GameFeatureInstaller installer = featureInstallers[index];
 
                 if (installer == null)
                 {
                     throw new InvalidOperationException(
-                        $"Game application composition contains a null " +
-                        $"feature installer at index {index}.");
+                        $"Game application composition contains a null feature installer at index {index}.");
                 }
 
                 Type installerType = installer.GetType();
 
-                if (!installerByType.TryAdd(
-                        installerType,
-                        installer))
+                if (!installerByType.TryAdd(installerType, installer))
                 {
                     throw new InvalidOperationException(
-                        $"Game application composition contains more than " +
-                        $"one feature installer of type " +
+                        "Game application composition contains more than one feature installer of type " +
                         $"'{installerType.FullName}'.");
                 }
             }
+
+            return installerByType;
+        }
+
+        private static IReadOnlyList<GameFeatureInstaller> ResolveInstallOrder(
+            IReadOnlyList<GameFeatureInstaller> featureInstallers)
+        {
+            Dictionary<Type, GameFeatureInstaller> installerByType = IndexInstallersByType(featureInstallers);
 
             ValidateInstallAfterContracts(installerByType);
 

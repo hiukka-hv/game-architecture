@@ -44,85 +44,28 @@ namespace Game.Debugging
             {
                 ApplicationProbe<IClock>("Core", "Clock", accessor),
                 ApplicationProbe<IGameClock>("Core", "Game Clock", accessor),
-                ApplicationProbe<IObjectPoolFactory>(
-                    "Core",
-                    "Object Pool Factory",
-                    accessor),
-                ApplicationProbe<IResourceService>(
-                    "Core",
-                    "Resource Service",
-                    accessor),
-                ApplicationProbe<IUnityResourceService>(
-                    "Core",
-                    "Unity Resources",
-                    accessor),
-                ApplicationProbe<IMainThreadDispatcher>(
-                    "Core",
-                    "Main Thread",
-                    accessor),
-                ApplicationProbe<UnityArchitect.Systems.Logging.ILogService>(
-                    "Core",
-                    "Logger",
-                    accessor),
-                ApplicationProbe<IUnityLifecycle>(
-                    "Core",
-                    "Unity Lifecycle",
-                    accessor),
-                ApplicationProbe<IModuleCatalog>(
-                    "Core",
-                    "Module Catalog",
-                    accessor),
+                ApplicationProbe<IObjectPoolFactory>("Core", "Object Pool Factory", accessor),
+                ApplicationProbe<IResourceService>("Core", "Resource Service", accessor),
+                ApplicationProbe<IUnityResourceService>("Core", "Unity Resources", accessor),
+                ApplicationProbe<IMainThreadDispatcher>("Core", "Main Thread", accessor),
+                ApplicationProbe<UnityArchitect.Systems.Logging.ILogService>("Core", "Logger", accessor),
+                ApplicationProbe<IUnityLifecycle>("Core", "Unity Lifecycle", accessor),
+                ApplicationProbe<IModuleCatalog>("Core", "Module Catalog", accessor),
 
                 SharedProbe<ISaveService>("Persistent", "Save", accessor),
-                SharedProbe<IVersionedSaveService>(
-                    "Persistent",
-                    "Versioned Save",
-                    accessor),
-                SharedProbe<GameSettings>(
-                    "Persistent",
-                    "Settings",
-                    accessor),
-                SharedProbe<IGameSettingsPersistence>(
-                    "Persistent",
-                    "Settings Persistence",
-                    accessor),
-                ApplicationProbe<IScheduler>(
-                    "Persistent",
-                    "Scheduler",
-                    accessor),
-                SharedProbe<INetworkStatus>(
-                    "Persistent",
-                    "Network Status",
-                    accessor),
-                ApplicationProbe<IRetryExecutor>(
-                    "Persistent",
-                    "Retry Executor",
-                    accessor),
-                ApplicationProbe<ILocalizationService>(
-                    "Persistent",
-                    "Localization",
-                    accessor),
-                ApplicationProbe<IUnityGameObjectPoolService>(
-                    "Core",
-                    "GameObject Pool",
-                    accessor),
-                SharedProbe<IAudioService>(
-                    "Persistent",
-                    "Audio",
-                    accessor),
-                SharedProbe<IAdvertisingService>(
-                    "Persistent",
-                    "Advertising",
-                    accessor),
+                SharedProbe<IVersionedSaveService>("Persistent", "Versioned Save", accessor),
+                SharedProbe<GameSettings>("Persistent", "Settings", accessor),
+                SharedProbe<IGameSettingsPersistence>("Persistent", "Settings Persistence", accessor),
+                ApplicationProbe<IScheduler>("Persistent", "Scheduler", accessor),
+                SharedProbe<INetworkStatus>("Persistent", "Network Status", accessor),
+                ApplicationProbe<IRetryExecutor>("Persistent", "Retry Executor", accessor),
+                ApplicationProbe<ILocalizationService>("Persistent", "Localization", accessor),
+                ApplicationProbe<IUnityGameObjectPoolService>("Core", "GameObject Pool", accessor),
+                SharedProbe<IAudioService>("Persistent", "Audio", accessor),
+                SharedProbe<IAdvertisingService>("Persistent", "Advertising", accessor),
 
-                ApplicationProbe<ISceneService>(
-                    "Bootstrap",
-                    "Scene Service",
-                    accessor),
-                ApplicationProbe<ITransitionService>(
-                    "Bootstrap",
-                    "Transition",
-                    accessor)
+                ApplicationProbe<ISceneService>("Bootstrap", "Scene Service", accessor),
+                ApplicationProbe<ITransitionService>("Bootstrap", "Transition", accessor)
             };
         }
 
@@ -257,31 +200,22 @@ namespace Game.Debugging
                         : $"{probe.DisplayName} ({result.ErrorType})");
             }
 
-            if (failures == null)
-            {
-                return $"RESOLVED · {ready}/{total}";
-            }
+            return failures == null
+                ? $"RESOLVED · {ready}/{total}"
+                : $"MISSING · {ready}/{total} · {SummarizeFailures(failures)}";
+        }
 
+        private static string SummarizeFailures(List<string> failures)
+        {
             const int maximumVisibleFailures = 3;
-            int visibleCount =
-                Math.Min(
-                    failures.Count,
-                    maximumVisibleFailures);
-
-            string summary = failures[0];
-
-            for (int index = 1; index < visibleCount; index++)
-            {
-                summary += $", {failures[index]}";
-            }
-
+            int visibleCount = Math.Min(failures.Count, maximumVisibleFailures);
+            string summary = string.Join(", ", failures.GetRange(0, visibleCount));
             if (failures.Count > visibleCount)
             {
-                summary +=
-                    $", +{failures.Count - visibleCount}";
+                summary += $", +{failures.Count - visibleCount}";
             }
 
-            return $"MISSING · {ready}/{total} · {summary}";
+            return summary;
         }
 
         private static ServiceProbe ApplicationProbe<TService>(

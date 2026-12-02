@@ -2,6 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Presentation
 {
+    /// <summary>
+    /// A button the presenter can label, enable, show, mark busy and listen to.
+    /// </summary>
     public interface IActionButtonView
     {
         event Action Clicked;

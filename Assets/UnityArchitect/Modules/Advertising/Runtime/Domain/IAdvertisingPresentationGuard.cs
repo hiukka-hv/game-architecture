@@ -1,60 +1,17 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Advertising
 {
-    public interface IAdvertisingPresentationLease
-    {
-        Task ReleaseAsync(
-            CancellationToken cancellationToken = default);
-    }
-
+    /// <summary>
+    /// Lets the app pause gameplay or audio while a full-screen ad is on screen.
+    /// </summary>
     public interface IAdvertisingPresentationGuard
     {
+        /// <summary>Acquires a lease before the ad is shown; release it when the ad closes.</summary>
         Task<IAdvertisingPresentationLease> AcquireAsync(
             string placementId,
             AdvertisingBehavior behavior,
             CancellationToken cancellationToken = default);
-    }
-
-    internal sealed class NoOpAdvertisingPresentationGuard :
-        IAdvertisingPresentationGuard,
-        IAdvertisingPresentationLease
-    {
-        public static readonly NoOpAdvertisingPresentationGuard Instance =
-            new NoOpAdvertisingPresentationGuard();
-
-        private NoOpAdvertisingPresentationGuard()
-        {
-        }
-
-        public Task<IAdvertisingPresentationLease> AcquireAsync(
-            string placementId,
-            AdvertisingBehavior behavior,
-            CancellationToken cancellationToken = default)
-        {
-            AdvertisingPlacementId.Require(
-                placementId,
-                nameof(placementId));
-
-            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(behavior),
-                    behavior,
-                    "Unsupported advertising behavior.");
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult<IAdvertisingPresentationLease>(this);
-        }
-
-        public Task ReleaseAsync(
-            CancellationToken cancellationToken = default)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            return Task.CompletedTask;
-        }
     }
 }

@@ -278,7 +278,9 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
             Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(
                 manifest.Replace("a:value='false'", "a:value='true'")));
             Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(
-                manifest.Replace("</application>", "<meta-data a:name='firebase_analytics_collection_enabled' a:value='false'/></application>")));
+                manifest.Replace(
+                    "</application>",
+                    "<meta-data a:name='firebase_analytics_collection_enabled' a:value='false'/></application>")));
         }
 
         [Test]

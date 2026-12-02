@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Ump.Api;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
@@ -72,17 +74,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         {
             if (configurationById == null || configurationById.Count == 0)
             {
-                throw new ArgumentException(
-                    "AdMob advertising requires placement options.",
-                    nameof(configurationById));
+                throw new ArgumentException("AdMob advertising requires placement options.", nameof(configurationById));
             }
 
             _configurationById = configurationById;
             _mainThread = new AdMobUnityMainThread();
         }
 
-        public void ConfigureConsentOwnership(
-            bool ownsAdvertisingConsent)
+        public void ConfigureConsentOwnership(bool ownsAdvertisingConsent)
         {
             lock (_sync)
             {
@@ -115,11 +114,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             return WaitForCallerAsync(_initializationTask, cancellationToken);
         }
 
-        private async Task InitializeOwnedAsync(
-            IReadOnlyList<AdvertisingPlacementDefinition> definitions)
+        private async Task InitializeOwnedAsync(IReadOnlyList<AdvertisingPlacementDefinition> definitions)
         {
-            var completion = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             lock (_sync)
             {
@@ -150,41 +147,29 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                     }
 
                     string adUnitId = ResolveAdUnitId(config);
-                    var placement = new AdMobAdvertisingPlacement(
-                        definition,
-                        adUnitId,
-                        config.Options);
+                    var placement = new AdMobAdvertisingPlacement(definition, adUnitId, config.Options);
                     _placements.Add(placement);
                     _placementById.Add(definition.Id, placement);
                 }
             }
 
-            using (_lifetime.Token.Register(
-                       () => completion.TrySetCanceled(_lifetime.Token)))
+            using (_lifetime.Token.Register(() => completion.TrySetCanceled(_lifetime.Token)))
             {
                 await _mainThread.RunAsync(
-                    () => MobileAds.Initialize(
-                        status => completion.TrySetResult(status != null)),
+                    () => MobileAds.Initialize(status => completion.TrySetResult(status != null)),
                     _lifetime.Token);
 
                 bool initialized = await completion.Task;
                 bool canRequestAds = !_ownsAdvertisingConsent ||
-                    await _mainThread.RunAsync(
-                        ConsentInformation.CanRequestAds,
-                        _lifetime.Token);
+                    await _mainThread.RunAsync(ConsentInformation.CanRequestAds, _lifetime.Token);
                 AdvertisingConsentStatus consentStatus =
                     _ownsAdvertisingConsent
                         ? await _mainThread.RunAsync(
                             () => GoogleUmpAdvertisingConsentStateResolver
-                                .Resolve(
-                                    ConsentInformation.ConsentStatus,
-                                    canRequestAds),
+                                .Resolve(ConsentInformation.ConsentStatus, canRequestAds),
                             _lifetime.Token)
                         : AdvertisingConsentStatus.NotRequired;
-                CompleteInitialization(
-                    initialized,
-                    canRequestAds,
-                    consentStatus);
+                CompleteInitialization(initialized, canRequestAds, consentStatus);
             }
         }
 
@@ -225,8 +210,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             {
                 if (_placements[index].Definition.AutoPreload)
                 {
-                    _ = ObservePreloadAsync(
-                        _placements[index].Definition.Id);
+                    _ = ObservePreloadAsync(_placements[index].Definition.Id);
                 }
             }
         }
@@ -337,8 +321,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             InvokeSafely(Changed, snapshot);
         }
 
-        private static string ResolveAdUnitId(
-            AdMobAdvertisingPlacementConfiguration configuration)
+        private static string ResolveAdUnitId(AdMobAdvertisingPlacementConfiguration configuration)
         {
 #if UNITY_IOS
             return configuration.AppleAdUnitId;
@@ -353,9 +336,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                if (_placementById.TryGetValue(
-                        normalized,
-                        out AdMobAdvertisingPlacement placement))
+                if (_placementById.TryGetValue(normalized, out AdMobAdvertisingPlacement placement))
                 {
                     return placement;
                 }
@@ -382,78 +363,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
-        {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Provider observers cannot corrupt ad ownership.
-                }
-            }
-        }
-
         private void ReportFailure(AdvertisingFailure failure) =>
             InvokeSafely(FailureReported, failure);
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task;
-                return;
-            }
-
-            var canceled = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            using (cancellationToken.Register(
-                       () => canceled.TrySetResult(true)))
-            {
-                if (task != await Task.WhenAny(task, canceled.Task))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task;
-        }
-
-        private static async Task<T> WaitForCallerAsync<T>(
-            Task<T> task,
-            CancellationToken cancellationToken)
-        {
-            await WaitForCallerAsync((Task)task, cancellationToken);
-            return await task;
-        }
-    }
-
-    internal sealed class AdMobPendingShow
-    {
-        public AdMobAdvertisingPlacement Placement { get; }
-        public AdvertisingShowRequest Request { get; }
-        public TaskCompletionSource<AdvertisingShowResult> Completion { get; }
-        public bool RewardEarned { get; set; }
-
-        public AdMobPendingShow(
-            AdMobAdvertisingPlacement placement,
-            AdvertisingShowRequest request)
-        {
-            Placement = placement;
-            Request = request;
-            Completion = new TaskCompletionSource<AdvertisingShowResult>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        }
     }
 }

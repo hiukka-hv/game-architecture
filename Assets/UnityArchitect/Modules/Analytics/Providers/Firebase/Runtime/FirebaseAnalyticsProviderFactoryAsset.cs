@@ -5,14 +5,16 @@ using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 {
+    /// <summary>
+    /// Creates the Firebase Analytics provider.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "FirebaseAnalyticsProvider",
         menuName = "Unity Architect/Analytics/Providers/Firebase")]
     public sealed class FirebaseAnalyticsProviderFactoryAsset :
         UnityAnalyticsProviderFactoryAsset
     {
-        public override IAnalyticsProvider CreateProvider(
-            IServiceProvider services)
+        public override IAnalyticsProvider CreateProvider(IServiceProvider services)
         {
             return new FirebaseAnalyticsProvider();
         }
@@ -59,16 +61,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                  index < config.UserProperties.Count;
                  index++)
             {
-                FirebaseAnalyticsProvider.ValidateUserPropertyDefinition(
-                    config.UserProperties[index].ReadCurrent());
+                FirebaseAnalyticsProvider.ValidateUserPropertyDefinition(config.UserProperties[index].ReadCurrent());
             }
 
             for (int index = 0;
                  index < config.RetiredUserPropertyNames.Count;
                  index++)
             {
-                FirebaseAnalyticsProvider.ValidateUserPropertyName(
-                    config.RetiredUserPropertyNames[index].Trim());
+                FirebaseAnalyticsProvider.ValidateUserPropertyName(config.RetiredUserPropertyNames[index].Trim());
             }
         }
     }

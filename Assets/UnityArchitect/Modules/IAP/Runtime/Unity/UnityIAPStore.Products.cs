@@ -7,6 +7,7 @@ using UnityEngine.Purchasing;
 using UnityArchitect.Systems.IAP;
 using DomainProductType = UnityArchitect.Systems.IAP.IAPProductType;
 using StoreProductType = UnityEngine.Purchasing.ProductType;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {

@@ -61,8 +61,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         public IReadOnlyDictionary<string, RemoteConfigValue> CreateDefaults()
         {
             ValidateSharedFields();
-            var values = new Dictionary<string, RemoteConfigValue>(
-                StringComparer.Ordinal);
+            var values = new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal);
 
             for (int index = 0; index < entries.Count; index++)
             {
@@ -90,29 +89,21 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 CreateDefaults();
             if (source != null)
             {
-                var keyMap = new RemoteConfigProviderKeyMap(
-                    entries,
-                    defaults,
-                    ResolveCurrentPlatform());
+                var keyMap = new RemoteConfigProviderKeyMap(entries, defaults, ResolveCurrentPlatform());
                 source.Validate(keyMap.ProviderDefaults);
             }
         }
 
-        internal IRemoteConfigSource CreateSource(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        internal IRemoteConfigSource CreateSource(IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
             if (source == null)
             {
                 return null;
             }
 
-            var keyMap = new RemoteConfigProviderKeyMap(
-                entries,
-                defaults,
-                ResolveCurrentPlatform());
+            var keyMap = new RemoteConfigProviderKeyMap(entries, defaults, ResolveCurrentPlatform());
             source.Validate(keyMap.ProviderDefaults);
-            return keyMap.Wrap(
-                source.CreateSource(keyMap.ProviderDefaults));
+            return keyMap.Wrap(source.CreateSource(keyMap.ProviderDefaults));
         }
 
         internal void ApplyDefaultsToOutputs()
@@ -124,13 +115,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             }
         }
 
-        internal IRemoteConfigSnapshotApplier CreateSnapshotApplier(
-            IMainThreadDispatcher dispatcher)
+        internal IRemoteConfigSnapshotApplier CreateSnapshotApplier(IMainThreadDispatcher dispatcher)
         {
             return HasOutputVariables
-                ? new RemoteConfigVariableApplier(
-                    entries.ToArray(),
-                    dispatcher)
+                ? new RemoteConfigVariableApplier(entries.ToArray(), dispatcher)
                 : null;
         }
 
@@ -144,21 +132,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             entries ??= new List<RemoteConfigEntry>();
         }
 
-        private void ValidateProviderKeys(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        private void ValidateProviderKeys(IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
-            _ = new RemoteConfigProviderKeyMap(
-                entries,
-                defaults,
-                RemoteConfigProviderKeyMap.Platform.Common);
-            _ = new RemoteConfigProviderKeyMap(
-                entries,
-                defaults,
-                RemoteConfigProviderKeyMap.Platform.Android);
-            _ = new RemoteConfigProviderKeyMap(
-                entries,
-                defaults,
-                RemoteConfigProviderKeyMap.Platform.Ios);
+            _ = new RemoteConfigProviderKeyMap(entries, defaults, RemoteConfigProviderKeyMap.Platform.Common);
+            _ = new RemoteConfigProviderKeyMap(entries, defaults, RemoteConfigProviderKeyMap.Platform.Android);
+            _ = new RemoteConfigProviderKeyMap(entries, defaults, RemoteConfigProviderKeyMap.Platform.Ios);
         }
 
         private static RemoteConfigProviderKeyMap.Platform ResolveCurrentPlatform()

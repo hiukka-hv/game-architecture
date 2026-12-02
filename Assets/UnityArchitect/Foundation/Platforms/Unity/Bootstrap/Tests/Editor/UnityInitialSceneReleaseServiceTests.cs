@@ -14,9 +14,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
     [TestFixture]
     public sealed class UnityInitialSceneReleaseServiceTests
     {
-        private static readonly MethodInfo AwakeMethod = typeof(UnityApplicationBootstrap).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly MethodInfo AwakeMethod = typeof(UnityApplicationBootstrap).GetMethod(
+            "Awake",
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
-        private static readonly FieldInfo DontDestroyOnLoadField = typeof(UnityApplicationBootstrap).GetField("dontDestroyOnLoad", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo DontDestroyOnLoadField = typeof(UnityApplicationBootstrap).GetField(
+            "dontDestroyOnLoad",
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
         private GameObject _rootObject;
         private UnityApplicationBootstrap _bootstrap;

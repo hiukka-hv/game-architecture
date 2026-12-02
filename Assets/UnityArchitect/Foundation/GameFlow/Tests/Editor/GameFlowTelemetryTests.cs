@@ -97,24 +97,14 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(step.FirstSnapshot, Is.Not.Null);
                 Assert.That(step.SecondSnapshot, Is.Not.Null);
                 Assert.That(step.FirstDisplaySnapshot.OverallProgress, Is.EqualTo(0.6f));
-                Assert.That(
-                    step.FirstDisplaySnapshot.CurrentOperation,
-                    Is.EqualTo("Startup / Snapshot"));
-                Assert.That(
-                    step.FirstDisplaySnapshot.CurrentMessage,
-                    Is.EqualTo("Loading"));
+                Assert.That(step.FirstDisplaySnapshot.CurrentOperation, Is.EqualTo("Startup / Snapshot"));
+                Assert.That(step.FirstDisplaySnapshot.CurrentMessage, Is.EqualTo("Loading"));
                 Assert.That(step.FirstSnapshot.Entries[0].Progress, Is.EqualTo(0.6f));
-                Assert.That(
-                    step.FirstSnapshot.Entries[0].Message,
-                    Is.EqualTo("Loading"));
+                Assert.That(step.FirstSnapshot.Entries[0].Message, Is.EqualTo("Loading"));
                 Assert.That(step.SecondSnapshot.Entries[0].Progress, Is.EqualTo(0.6f));
-                Assert.That(
-                    step.SecondSnapshot.Entries[0].Message,
-                    Is.EqualTo("Still loading"));
+                Assert.That(step.SecondSnapshot.Entries[0].Message, Is.EqualTo("Still loading"));
                 Assert.That(step.SecondDisplaySnapshot.OverallProgress, Is.EqualTo(0.6f));
-                Assert.That(
-                    step.SecondDisplaySnapshot.CurrentMessage,
-                    Is.EqualTo("Still loading"));
+                Assert.That(step.SecondDisplaySnapshot.CurrentMessage, Is.EqualTo("Still loading"));
 
                 GameFlowProgressSnapshot progress = application.Services
                     .GetRequiredService<IGameFlowProgress>()
@@ -150,34 +140,10 @@ namespace UnityArchitect.GameFlow.Tests
             Assert.That(diagnostics, Is.Not.Null);
 
             Invoke(diagnostics, "BeginRun");
-            Invoke(
-                diagnostics,
-                "RecordPerformanceFrame",
-                true,
-                16666667L,
-                true,
-                10L);
-            Invoke(
-                diagnostics,
-                "RecordPerformanceFrame",
-                true,
-                16666668L,
-                true,
-                -5L);
-            Invoke(
-                diagnostics,
-                "RecordPerformanceFrame",
-                true,
-                33333334L,
-                true,
-                long.MaxValue);
-            Invoke(
-                diagnostics,
-                "RecordPerformanceFrame",
-                false,
-                -1L,
-                false,
-                -1L);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 16666667L, true, 10L);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 16666668L, true, -5L);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 33333334L, true, long.MaxValue);
+            Invoke(diagnostics, "RecordPerformanceFrame", false, -1L, false, -1L);
 
             GameFlowPerformanceSnapshot performance = ((IGameFlowDiagnostics)diagnostics)
                     .GetSnapshot()
@@ -207,8 +173,7 @@ namespace UnityArchitect.GameFlow.Tests
                     .GetRequiredService<IGameFlowProgress>();
                 int healthyListenerCalls = 0;
                 Action failingListener =
-                    () => throw new InvalidOperationException(
-                        "telemetry listener failed");
+                    () => throw new InvalidOperationException("telemetry listener failed");
                 Action healthyListener = () => healthyListenerCalls++;
 
                 for (int index = 0; index < 4; index++)
@@ -583,7 +548,9 @@ namespace UnityArchitect.GameFlow.Tests
 
         private static void ExpectFailureWarning(string stepName, string action)
         {
-            LogAssert.Expect(LogType.Warning, new Regex($"Game flow phase 'Startup', step '{stepName}'.*action: {action}", RegexOptions.Singleline));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex($"Game flow phase 'Startup', step '{stepName}'.*action: {action}", RegexOptions.Singleline));
         }
 
         private IApplication BuildApplication(params GameFlowStep[] steps)
@@ -734,7 +701,11 @@ namespace UnityArchitect.GameFlow.Tests
             ContextStep step = CreateAsset<ContextStep>();
             step.name = "Unformattable";
             step.Execute = (_, __) => throw failure;
-            LogAssert.Expect(LogType.Warning, new Regex("Game flow phase 'Startup', step 'Unformattable'.*action: abort.*UnformattableException", RegexOptions.Singleline));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex(
+                    "Game flow phase 'Startup', step 'Unformattable'.*action: abort.*UnformattableException",
+                    RegexOptions.Singleline));
 
             using (IApplication application = BuildApplication(step))
             {
@@ -875,9 +846,7 @@ namespace UnityArchitect.GameFlow.Tests
                 {
                     try
                     {
-                        context.ReportProgress(
-                            invalidValues[index],
-                            "Invalid");
+                        context.ReportProgress(invalidValues[index], "Invalid");
                     }
                     catch (Exception exception)
                     {

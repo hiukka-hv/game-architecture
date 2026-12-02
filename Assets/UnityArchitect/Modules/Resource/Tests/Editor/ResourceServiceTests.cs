@@ -50,9 +50,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             StubResourceLoader loader = new StubResourceLoader(null);
             IResourceService service = CreateService(loader);
 
-            Assert.That(
-                async () => await service.LoadAsync<object>(" "),
-                Throws.ArgumentException);
+            Assert.That(async () => await service.LoadAsync<object>(" "), Throws.ArgumentException);
             Assert.That(loader.LoadCount, Is.Zero);
         }
 
@@ -90,9 +88,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             IResourceService service = CreateService(loader);
 
             Assert.That(
-                async () => await service.LoadAsync<object>(
-                    "level",
-                    cancellationSource.Token),
+                async () => await service.LoadAsync<object>("level", cancellationSource.Token),
                 Throws.InstanceOf<OperationCanceledException>());
             Assert.That(handle.ReleaseCount, Is.EqualTo(1));
         }
@@ -103,9 +99,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             ResourceModule module = new ResourceModule();
 
             Assert.That(module.Dependencies, Is.Empty);
-            Assert.That(
-                () => module.ConfigureServices(null),
-                Throws.ArgumentNullException);
+            Assert.That(() => module.ConfigureServices(null), Throws.ArgumentNullException);
         }
 
         private IResourceService CreateService(IResourceLoader loader)
@@ -139,8 +133,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
                 LoadCount++;
                 LastKey = key;
                 BeforeReturn?.Invoke();
-                return Task.FromResult(
-                    (IResourceHandle<TResource>)NextHandle);
+                return Task.FromResult((IResourceHandle<TResource>)NextHandle);
             }
         }
 

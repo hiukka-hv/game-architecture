@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Async;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 [assembly: InternalsVisibleTo("UnityArchitect.IAP.Tests")]
 
@@ -31,7 +33,8 @@ namespace UnityArchitect.Systems.IAP
         private readonly Dictionary<string, Task> _processingOrders =
             new Dictionary<string, Task>(StringComparer.Ordinal);
         private readonly HashSet<string> _knownOrderTokens = new HashSet<string>(StringComparer.Ordinal);
-        private readonly Dictionary<string, IAPPurchaseOrder> _terminalOrders = new Dictionary<string, IAPPurchaseOrder>(StringComparer.Ordinal);
+        private readonly Dictionary<string, IAPPurchaseOrder> _terminalOrders = new Dictionary<string, IAPPurchaseOrder>(
+            StringComparer.Ordinal);
         private readonly HashSet<string> _awaitingConfirmation = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, TaskCompletionSource<IAPPurchaseResult>> _orderRequestOwners =
             new Dictionary<string, TaskCompletionSource<IAPPurchaseResult>>(StringComparer.Ordinal);
@@ -332,31 +335,7 @@ namespace UnityArchitect.Systems.IAP
 
         private void InvokeSafely<T>(Action<T> handlers, T value, bool allowDisposed = false)
         {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                lock (_sync)
-                {
-                    if (_disposed && !allowDisposed)
-                    {
-                        return;
-                    }
-                }
-
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Observers must not corrupt store ownership or fulfillment.
-                }
-            }
+            SafeEventInvoker.InvokeSafely(handlers, value, allowDisposed ? (Func<bool>)null : IsDisposed);
         }
 
         private static IReadOnlyList<IAPProductDefinition> CopyDefinitions(
@@ -414,46 +393,6 @@ namespace UnityArchitect.Systems.IAP
             }
 
             return Array.AsReadOnly(copy);
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            TaskCompletionSource<bool> cancellation =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(
-                        task,
-                        cancellation.Task).ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task.ConfigureAwait(false);
-        }
-
-        private static async Task<T> WaitForCallerAsync<T>(
-            Task<T> task,
-            CancellationToken cancellationToken)
-        {
-            await WaitForCallerAsync((Task)task, cancellationToken)
-                .ConfigureAwait(false);
-            return await task.ConfigureAwait(false);
         }
     }
 }

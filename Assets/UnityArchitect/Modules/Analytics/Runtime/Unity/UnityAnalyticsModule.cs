@@ -11,6 +11,9 @@ using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
+    /// <summary>
+    /// Registers analytics for Unity from an <see cref="AnalyticsConfig"/> and a provider factory asset.
+    /// </summary>
     public sealed class UnityAnalyticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
@@ -25,9 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
-        public UnityAnalyticsModule(
-            AnalyticsConfig config,
-            UnityAnalyticsProviderFactoryAsset providerFactory)
+        public UnityAnalyticsModule(AnalyticsConfig config, UnityAnalyticsProviderFactoryAsset providerFactory)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -50,8 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 #if UNITY_EDITOR
             if (_config.LogEventsInEditor)
             {
-                services.AddSingleton<IAnalyticsEventObserver>(
-                    _ => new AnalyticsConsoleEventObserver());
+                services.AddSingleton<IAnalyticsEventObserver>(_ => new AnalyticsConsoleEventObserver());
             }
 #endif
 

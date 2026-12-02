@@ -4,47 +4,20 @@ using Object = UnityEngine.Object;
 
 namespace UnityArchitect.Platforms.Unity.Events
 {
-    public abstract class ScriptableEventChannelBase : ScriptableObject
-    {
-        [SerializeField]
-        [TextArea]
-        private string description = string.Empty;
-
-        public string Description => description;
-        public abstract int SubscriberCount { get; }
-        public abstract int SubscriptionVersion { get; }
-
-        public abstract ScriptableSubscriberInfo[]
-            GetSubscriberSnapshot();
-    }
-
     public abstract class ScriptableEventChannel<T> :
         ScriptableEventChannelBase
     {
         [NonSerialized]
-        private ScriptableSignal<T> _signal;
+        private ScriptableSignalSession<T> _session;
 
-        [NonSerialized]
-        private int _runtimeGeneration = int.MinValue;
+        private ScriptableSignalSession<T> Session =>
+            _session ??= new ScriptableSignalSession<T>();
 
-        public override int SubscriberCount
-        {
-            get
-            {
-                EnsureRuntimeSession();
-                return _signal.SubscriberCount;
-            }
-        }
+        public override int SubscriberCount =>
+            Session.Signal.SubscriberCount;
 
-        public override int SubscriptionVersion
-        {
-            get
-            {
-                EnsureRuntimeSession();
-                return unchecked(
-                    (_runtimeGeneration * 397) ^ _signal.Version);
-            }
-        }
+        public override int SubscriptionVersion =>
+            Session.GetSubscriptionVersion();
 
         public IScriptableSubscription Subscribe(
             Action<T> handler,
@@ -52,38 +25,18 @@ namespace UnityArchitect.Platforms.Unity.Events
             Object owner = null,
             string description = null)
         {
-            EnsureRuntimeSession();
-            return _signal.Subscribe(
-                handler,
-                priority,
-                owner,
-                description);
+            return Session.Signal.Subscribe(handler, priority, owner, description);
         }
 
         public void Raise(T value)
         {
-            EnsureRuntimeSession();
-            _signal.Raise(value);
+            Session.Signal.Raise(value);
         }
 
         public override ScriptableSubscriberInfo[]
             GetSubscriberSnapshot()
         {
-            EnsureRuntimeSession();
-            return _signal.GetSubscriberSnapshot();
-        }
-
-        private void EnsureRuntimeSession()
-        {
-            int generation = ScriptableRuntimeSession.Generation;
-            if (_signal != null && _runtimeGeneration == generation)
-            {
-                return;
-            }
-
-            _signal?.Clear();
-            _signal = new ScriptableSignal<T>();
-            _runtimeGeneration = generation;
+            return Session.Signal.GetSubscriberSnapshot();
         }
     }
 }

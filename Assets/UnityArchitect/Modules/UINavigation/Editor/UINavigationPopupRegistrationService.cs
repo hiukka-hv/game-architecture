@@ -8,177 +8,126 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
-    internal sealed class UINavigationPopupRegistrationRequest
-    {
-        public UINavigationCatalog Catalog { get; }
-        public GameObject Prefab { get; }
-        public AddressableAssetGroup Group { get; }
-        public string Address { get; }
-        public string Route { get; }
-        public UINavigationLoadPolicy LoadPolicy { get; }
-        public UINavigationPreloadMode PreloadMode { get; }
-
-        public UINavigationPopupRegistrationRequest(
-            UINavigationCatalog catalog,
-            GameObject prefab,
-            AddressableAssetGroup group,
-            string address,
-            string route,
-            UINavigationLoadPolicy loadPolicy,
-            UINavigationPreloadMode preloadMode)
-        {
-            Catalog = catalog;
-            Prefab = prefab;
-            Group = group;
-            Address = address;
-            Route = route;
-            LoadPolicy = loadPolicy;
-            PreloadMode = preloadMode;
-        }
-    }
-
-    internal readonly struct UINavigationPopupRegistrationResult
-    {
-        public GameObject Prefab { get; }
-        public string Route { get; }
-        public bool Added { get; }
-        public bool CreatedAddressableEntry { get; }
-
-        public UINavigationPopupRegistrationResult(
-            GameObject prefab,
-            string route,
-            bool added,
-            bool createdAddressableEntry)
-        {
-            Prefab = prefab;
-            Route = route;
-            Added = added;
-            CreatedAddressableEntry = createdAddressableEntry;
-        }
-    }
-
     internal static class UINavigationPopupRegistrationService
     {
-        public static UINavigationPopupRegistrationResult Execute(
-            UINavigationPopupRegistrationRequest request)
+        public static UINavigationPopupRegistrationResult Execute(UINavigationPopupRegistrationRequest request)
         {
             ValidatedRequest validated = Validate(request);
 
             if (validated.ExistingOwner != null)
             {
-                return new UINavigationPopupRegistrationResult(
-                    validated.Prefab,
-                    validated.ExistingRoute,
-                    false,
-                    false);
+                return new UINavigationPopupRegistrationResult(validated.Prefab, validated.ExistingRoute, false, false);
             }
-
-            AddressableAssetEntry addressableEntry =
-                validated.Settings.FindAssetEntry(validated.PrefabGuid);
-            bool createdAddressableEntry = false;
-            bool catalogEntryAdded = false;
 
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName("Register UI Popup");
             Undo.RecordObject(request.Catalog, "Register UI Popup");
 
+            bool createdAddressableEntry = false;
+            bool catalogEntryAdded = false;
+
             try
             {
-                if (addressableEntry == null)
-                {
-                    Undo.RecordObject(
-                        validated.Settings,
-                        "Register UI Popup Addressable");
-                    Undo.RecordObject(
-                        request.Group,
-                        "Register UI Popup Addressable");
-                    addressableEntry = validated.Settings.CreateOrMoveEntry(
-                        validated.PrefabGuid,
-                        request.Group,
-                        false,
-                        true);
-
-                    if (addressableEntry == null)
-                    {
-                        throw new InvalidOperationException(
-                            $"Failed to make '{validated.PrefabPath}' " +
-                            "Addressable.");
-                    }
-
-                    createdAddressableEntry = true;
-                    addressableEntry.SetAddress(
-                        validated.RequiredAddress,
-                        true);
-                }
-
-                string route;
-                using (SerializedObject serializedCatalog =
-                       new SerializedObject(request.Catalog))
-                {
-                    serializedCatalog.Update();
-                    route =
-                        UINavigationCatalogEditorUtility.AppendPopupEntry(
-                            serializedCatalog,
-                            validated.RequiredRoute,
-                            validated.PrefabGuid,
-                            ObjectNames.NicifyVariableName(
-                                validated.Prefab.name),
-                            request.LoadPolicy,
-                            request.PreloadMode);
-                    serializedCatalog.ApplyModifiedProperties();
-                }
+                createdAddressableEntry = EnsureAddressableEntry(request, validated);
+                string route = AppendCatalogEntry(request, validated);
                 catalogEntryAdded = true;
-
-                EditorUtility.SetDirty(request.Catalog);
-
-                if (createdAddressableEntry)
-                {
-                    EditorUtility.SetDirty(validated.Settings);
-                    EditorUtility.SetDirty(request.Group);
-                }
-
-                AssetDatabase.SaveAssets();
-                List<string> errors =
-                    UINavigationCatalogEditorUtility.ValidateCatalog(
-                        request.Catalog);
-
-                if (errors.Count > 0)
-                {
-                    throw new InvalidOperationException(
-                        "Popup registration did not pass validation:\n- " +
-                        string.Join("\n- ", errors));
-                }
-
+                SaveRegistration(request, validated, createdAddressableEntry);
                 Undo.CollapseUndoOperations(undoGroup);
                 UINavigationCatalogEditorUtility.InvalidateCache();
-                return new UINavigationPopupRegistrationResult(
-                    validated.Prefab,
-                    route,
-                    true,
-                    createdAddressableEntry);
+                return new UINavigationPopupRegistrationResult(validated.Prefab, route, true, createdAddressableEntry);
             }
             catch
             {
-                if (catalogEntryAdded)
-                {
-                    UINavigationCatalogEditorUtility.RemovePopupEntry(
-                        request.Catalog,
-                        validated.PrefabGuid);
-                }
-
-                if (createdAddressableEntry)
-                {
-                    validated.Settings.RemoveAssetEntry(
-                        validated.PrefabGuid,
-                        true);
-                }
-
-                Undo.RevertAllDownToGroup(undoGroup);
-                AssetDatabase.SaveAssets();
-                UINavigationCatalogEditorUtility.InvalidateCache();
+                RollbackRegistration(request, validated, catalogEntryAdded, createdAddressableEntry, undoGroup);
                 throw;
             }
+        }
+
+        private static bool EnsureAddressableEntry(UINavigationPopupRegistrationRequest request, ValidatedRequest validated)
+        {
+            if (validated.Settings.FindAssetEntry(validated.PrefabGuid) != null)
+            {
+                return false;
+            }
+
+            Undo.RecordObject(validated.Settings, "Register UI Popup Addressable");
+            Undo.RecordObject(request.Group, "Register UI Popup Addressable");
+            AddressableAssetEntry entry = validated.Settings.CreateOrMoveEntry(
+                validated.PrefabGuid,
+                request.Group,
+                false,
+                true);
+
+            if (entry == null)
+            {
+                throw new InvalidOperationException($"Failed to make '{validated.PrefabPath}' Addressable.");
+            }
+
+            entry.SetAddress(validated.RequiredAddress, true);
+            return true;
+        }
+
+        private static string AppendCatalogEntry(UINavigationPopupRegistrationRequest request, ValidatedRequest validated)
+        {
+            using (var serializedCatalog = new SerializedObject(request.Catalog))
+            {
+                serializedCatalog.Update();
+                string route = UINavigationCatalogEditorUtility.AppendPopupEntry(
+                    serializedCatalog,
+                    validated.RequiredRoute,
+                    validated.PrefabGuid,
+                    ObjectNames.NicifyVariableName(validated.Prefab.name),
+                    request.LoadPolicy,
+                    request.PreloadMode);
+                serializedCatalog.ApplyModifiedProperties();
+                return route;
+            }
+        }
+
+        private static void SaveRegistration(
+            UINavigationPopupRegistrationRequest request,
+            ValidatedRequest validated,
+            bool createdAddressableEntry)
+        {
+            EditorUtility.SetDirty(request.Catalog);
+
+            if (createdAddressableEntry)
+            {
+                EditorUtility.SetDirty(validated.Settings);
+                EditorUtility.SetDirty(request.Group);
+            }
+
+            AssetDatabase.SaveAssets();
+            List<string> errors = UINavigationCatalogEditorUtility.ValidateCatalog(request.Catalog);
+
+            if (errors.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Popup registration did not pass validation:\n- " + string.Join("\n- ", errors));
+            }
+        }
+
+        private static void RollbackRegistration(
+            UINavigationPopupRegistrationRequest request,
+            ValidatedRequest validated,
+            bool catalogEntryAdded,
+            bool createdAddressableEntry,
+            int undoGroup)
+        {
+            if (catalogEntryAdded)
+            {
+                UINavigationCatalogEditorUtility.RemovePopupEntry(request.Catalog, validated.PrefabGuid);
+            }
+
+            if (createdAddressableEntry)
+            {
+                validated.Settings.RemoveAssetEntry(validated.PrefabGuid, true);
+            }
+
+            Undo.RevertAllDownToGroup(undoGroup);
+            AssetDatabase.SaveAssets();
+            UINavigationCatalogEditorUtility.InvalidateCache();
         }
 
         public static string BuildDefaultAddress(GameObject prefab)
@@ -191,69 +140,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return "UI/Popups/" + prefab.name;
         }
 
-        private static ValidatedRequest Validate(
-            UINavigationPopupRegistrationRequest request)
+        private static ValidatedRequest Validate(UINavigationPopupRegistrationRequest request)
         {
-            if (request == null)
-            {
-                throw new ArgumentNullException(nameof(request));
-            }
+            ValidateEditorState(request);
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException(
-                    "Popup registration is disabled while entering or " +
-                    "running Play Mode.");
-            }
+            GameObject prefab = RequirePrefabAsset(request.Prefab, out string prefabPath, out string prefabGuid);
+            RequireSinglePopupComponent(prefab, prefabPath);
+            ValidatePolicies(request);
 
-            if (request.Catalog == null)
-            {
-                throw new InvalidOperationException(
-                    "A UI Navigation catalog is required.");
-            }
-
-            GameObject prefab = RequirePrefabAsset(
-                request.Prefab,
-                out string prefabPath,
-                out string prefabGuid);
-            UnityUINavigationPopup[] targets =
-                prefab.GetComponentsInChildren<UnityUINavigationPopup>(true);
-
-            if (targets.Length != 1)
-            {
-                throw new InvalidOperationException(
-                    $"Popup prefab '{prefabPath}' must contain exactly one " +
-                    $"UnityUINavigationPopup component, but found " +
-                    $"{targets.Length}.");
-            }
-
-            if (!Enum.IsDefined(
-                    typeof(UINavigationLoadPolicy),
-                    request.LoadPolicy) ||
-                !Enum.IsDefined(
-                    typeof(UINavigationPreloadMode),
-                    request.PreloadMode))
-            {
-                throw new InvalidOperationException(
-                    "Popup load or preload policy is invalid.");
-            }
-
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
 
             if (settings == null)
             {
-                throw new InvalidOperationException(
-                    "AddressableAssetSettings is not configured.");
+                throw new InvalidOperationException("AddressableAssetSettings is not configured.");
             }
 
-            UINavigationCatalog existingOwner = null;
-            string existingRoute = null;
-            FindExistingOwner(
-                prefabGuid,
-                request.Catalog,
-                out existingOwner,
-                out existingRoute);
+            FindExistingOwner(prefabGuid, request.Catalog, out UINavigationCatalog existingOwner, out string existingRoute);
 
             if (existingOwner != null)
             {
@@ -269,53 +171,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             string requiredRoute = (request.Route ?? string.Empty).Trim();
-            using (SerializedObject serialized =
-                   new SerializedObject(request.Catalog))
+
+            using (var serialized = new SerializedObject(request.Catalog))
             {
-                UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
-                    serialized,
-                    requiredRoute);
+                UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(serialized, requiredRoute);
             }
 
-            AddressableAssetEntry existingAddressable =
-                settings.FindAssetEntry(prefabGuid);
-            string requiredAddress = null;
-
-            if (existingAddressable == null)
-            {
-                if (request.Group == null ||
-                    !ContainsGroup(settings, request.Group))
-                {
-                    throw new InvalidOperationException(
-                        "A valid Addressables group is required for a " +
-                        "popup that is not Addressable yet.");
-                }
-
-                requiredAddress = (request.Address ?? string.Empty).Trim();
-
-                if (requiredAddress.Length == 0)
-                {
-                    throw new InvalidOperationException(
-                        "An Addressables address is required.");
-                }
-
-                ValidateUniqueAddress(
-                    settings,
-                    prefabGuid,
-                    requiredAddress);
-            }
-
-            List<string> catalogErrors =
-                UINavigationCatalogEditorUtility.ValidateCatalog(
-                    request.Catalog);
-
-            if (catalogErrors.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    "Fix the catalog before registering a popup:\n- " +
-                    string.Join("\n- ", catalogErrors));
-            }
-
+            string requiredAddress = ValidateAddressableTarget(request, settings, prefabGuid);
+            ValidateCatalogIsHealthy(request.Catalog);
             return new ValidatedRequest(
                 settings,
                 prefab,
@@ -327,15 +190,88 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 null);
         }
 
-        private static GameObject RequirePrefabAsset(
-            GameObject candidate,
-            out string prefabPath,
-            out string prefabGuid)
+        private static void ValidateEditorState(UINavigationPopupRegistrationRequest request)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                throw new InvalidOperationException("Popup registration is disabled while entering or running Play Mode.");
+            }
+
+            if (request.Catalog == null)
+            {
+                throw new InvalidOperationException("A UI Navigation catalog is required.");
+            }
+        }
+
+        private static void RequireSinglePopupComponent(GameObject prefab, string prefabPath)
+        {
+            int count = prefab.GetComponentsInChildren<UnityUINavigationPopup>(true).Length;
+
+            if (count != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Popup prefab '{prefabPath}' must contain exactly one UnityUINavigationPopup component, " +
+                    $"but found {count}.");
+            }
+        }
+
+        private static void ValidatePolicies(UINavigationPopupRegistrationRequest request)
+        {
+            if (!Enum.IsDefined(typeof(UINavigationLoadPolicy), request.LoadPolicy) ||
+                !Enum.IsDefined(typeof(UINavigationPreloadMode), request.PreloadMode))
+            {
+                throw new InvalidOperationException("Popup load or preload policy is invalid.");
+            }
+        }
+
+        private static string ValidateAddressableTarget(
+            UINavigationPopupRegistrationRequest request,
+            AddressableAssetSettings settings,
+            string prefabGuid)
+        {
+            if (settings.FindAssetEntry(prefabGuid) != null)
+            {
+                return null;
+            }
+
+            if (request.Group == null || !ContainsGroup(settings, request.Group))
+            {
+                throw new InvalidOperationException(
+                    "A valid Addressables group is required for a popup that is not Addressable yet.");
+            }
+
+            string address = (request.Address ?? string.Empty).Trim();
+
+            if (address.Length == 0)
+            {
+                throw new InvalidOperationException("An Addressables address is required.");
+            }
+
+            ValidateUniqueAddress(settings, prefabGuid, address);
+            return address;
+        }
+
+        private static void ValidateCatalogIsHealthy(UINavigationCatalog catalog)
+        {
+            List<string> catalogErrors = UINavigationCatalogEditorUtility.ValidateCatalog(catalog);
+
+            if (catalogErrors.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Fix the catalog before registering a popup:\n- " + string.Join("\n- ", catalogErrors));
+            }
+        }
+
+        private static GameObject RequirePrefabAsset(GameObject candidate, out string prefabPath, out string prefabGuid)
         {
             if (candidate == null)
             {
-                throw new InvalidOperationException(
-                    "A popup prefab is required.");
+                throw new InvalidOperationException("A popup prefab is required.");
             }
 
             prefabPath = AssetDatabase.GetAssetPath(candidate);
@@ -346,8 +282,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 PrefabUtility.GetPrefabAssetType(prefab) ==
                 PrefabAssetType.NotAPrefab)
             {
-                throw new InvalidOperationException(
-                    "Drop a saved popup prefab asset, not a scene object.");
+                throw new InvalidOperationException("Drop a saved popup prefab asset, not a scene object.");
             }
 
             prefabGuid = AssetDatabase.AssetPathToGUID(prefabPath);
@@ -421,9 +356,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static bool ContainsGroup(
-            AddressableAssetSettings settings,
-            AddressableAssetGroup required)
+        private static bool ContainsGroup(AddressableAssetSettings settings, AddressableAssetGroup required)
         {
             IReadOnlyList<AddressableAssetGroup> groups = settings.groups;
 

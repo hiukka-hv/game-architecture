@@ -19,8 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             // The Unity operation cannot be cancelled once started; finish it so
             // callers never reveal content while it is still running.
-            await Resources.UnloadUnusedAssets().ToUniTask(
-                cancellationToken: CancellationToken.None);
+            await Resources.UnloadUnusedAssets().ToUniTask(cancellationToken: CancellationToken.None);
         }
     }
 }

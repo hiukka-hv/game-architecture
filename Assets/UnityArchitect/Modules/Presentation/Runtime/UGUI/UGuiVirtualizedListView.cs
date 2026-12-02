@@ -5,6 +5,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Scrolling list that only keeps the visible items alive.
+    /// </summary>
     [AddComponentMenu(
         "Unity Architect/Presentation/UGUI/Virtualized List View")]
     [DisallowMultipleComponent]
@@ -84,9 +87,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        public void SetItems(
-            int itemCount,
-            Action<RectTransform, int> bindItem)
+        public void SetItems(int itemCount, Action<RectTransform, int> bindItem)
         {
             if (itemCount < 0)
             {
@@ -124,9 +125,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
             if (content != null)
             {
-                content.SetSizeWithCurrentAnchors(
-                    RectTransform.Axis.Vertical,
-                    0f);
+                content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 0f);
             }
 
             SetPoolActive(false);
@@ -163,13 +162,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 throw new ArgumentOutOfRangeException(nameof(index));
             }
 
-            float maximumOffset = Mathf.Max(
-                0f,
-                content.rect.height - viewport.rect.height);
-            float offset = Mathf.Clamp(
-                index * GetItemStride(),
-                0f,
-                maximumOffset);
+            float maximumOffset = Mathf.Max(0f, content.rect.height - viewport.rect.height);
+            float offset = Mathf.Clamp(index * GetItemStride(), 0f, maximumOffset);
             Vector2 position = content.anchoredPosition;
             position.y = offset;
             content.anchoredPosition = position;
@@ -274,9 +268,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 ? 0f
                 : (_itemCount * itemHeight) +
                   ((_itemCount - 1) * spacing);
-            content.SetSizeWithCurrentAnchors(
-                RectTransform.Axis.Vertical,
-                totalHeight);
+            content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, totalHeight);
         }
 
         private void EnsurePoolCapacity()
@@ -298,12 +290,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 return 0;
             }
 
-            int visibleCount = Mathf.Max(
-                1,
-                Mathf.CeilToInt(viewport.rect.height / GetItemStride()));
-            return Mathf.Min(
-                _itemCount,
-                visibleCount + extraVisibleItems + 1);
+            int visibleCount = Mathf.Max(1, Mathf.CeilToInt(viewport.rect.height / GetItemStride()));
+            return Mathf.Min(_itemCount, visibleCount + extraVisibleItems + 1);
         }
 
         private void BindVisibleItems(bool force)

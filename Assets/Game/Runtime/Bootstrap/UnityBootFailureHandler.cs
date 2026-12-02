@@ -50,6 +50,17 @@ namespace Game.Bootstrap
                 return;
             }
 
+            if (!await TryCoverAsync(cancellationToken))
+            {
+                return;
+            }
+
+            await ShowFailureOverlayAsync(cancellationToken);
+        }
+
+        /// <summary>Covers the screen immediately; false when the caller canceled the failure handling.</summary>
+        private async UniTask<bool> TryCoverAsync(CancellationToken cancellationToken)
+        {
             try
             {
                 await _transitionService.CoverAsync(
@@ -59,7 +70,7 @@ namespace Game.Bootstrap
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
-                return;
+                return false;
             }
             catch (Exception exception)
             {
@@ -68,6 +79,11 @@ namespace Game.Bootstrap
                     exception);
             }
 
+            return true;
+        }
+
+        private async UniTask ShowFailureOverlayAsync(CancellationToken cancellationToken)
+        {
             try
             {
                 await UniTask.SwitchToMainThread(

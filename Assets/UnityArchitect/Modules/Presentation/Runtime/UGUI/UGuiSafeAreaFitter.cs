@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Keeps a RectTransform inside the device safe area.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/Safe Area Fitter")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
@@ -29,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         public bool Refresh()
         {
-            return Apply(
-                Screen.safeArea,
-                new Vector2(Screen.width, Screen.height));
+            return Apply(Screen.safeArea, new Vector2(Screen.width, Screen.height));
         }
 
         public bool Apply(Rect safeArea, Vector2 screenSize)
@@ -45,9 +46,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 return false;
             }
 
-            Rect anchors = UGuiSafeAreaUtility.CalculateNormalizedAnchors(
-                safeArea,
-                screenSize);
+            Rect anchors = UGuiSafeAreaUtility.CalculateNormalizedAnchors(safeArea, screenSize);
             Vector2 anchorMin = target.anchorMin;
             Vector2 anchorMax = target.anchorMax;
 

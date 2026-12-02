@@ -128,8 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             return path;
         }
 
-        private static bool IsBusy() => EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling || EditorApplication.isUpdating;
+        private static bool IsBusy() => EditorUiProperty.IsAuthoringBusy();
 
         private static void OpenScene(SceneCatalog catalog, GameScene scene)
         {

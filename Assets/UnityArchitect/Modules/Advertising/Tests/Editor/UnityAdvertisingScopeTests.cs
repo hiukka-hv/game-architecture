@@ -17,8 +17,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
     {
         [TestCase(false)]
         [TestCase(true)]
-        public void Initialize_WhenComponentFails_CleansAttemptedComponentsAndRejectsRetry(
-            bool failInHook)
+        public void Initialize_WhenComponentFails_CleansAttemptedComponentsAndRejectsRetry(bool failInHook)
         {
             List<string> calls = new List<string>();
             GameObject root = new GameObject("AdvertisingScopeInitializationTest");
@@ -291,25 +290,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
             StubAdvertisingComponent failing =
                 root.AddComponent<StubAdvertisingComponent>();
 
-            first.Configure(
-                "first",
-                calls,
-                exitException: firstRollbackFailure);
+            first.Configure("first", calls, exitException: firstRollbackFailure);
             middle.Configure("middle", calls);
-            failing.Configure(
-                "failing",
-                calls,
-                enterException: enterFailure,
-                exitException: failingRollbackFailure);
+            failing.Configure("failing", calls, enterException: enterFailure, exitException: failingRollbackFailure);
 
             try
             {
-                scope.Initialize(
-                    new StubServiceProvider(
-                        new StubAdvertisingService(
-                            "first",
-                            "middle",
-                            "failing")));
+                scope.Initialize(new StubServiceProvider( new StubAdvertisingService( "first", "middle", "failing")));
                 AggregateException caught = null;
 
                 try
@@ -371,19 +358,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 root.AddComponent<StubAdvertisingComponent>();
 
             first.Configure("first", calls);
-            failing.Configure(
-                "failing",
-                calls,
-                enterException: enterFailure,
-                enterFailureCount: 1);
+            failing.Configure("failing", calls, enterException: enterFailure, enterFailureCount: 1);
 
             try
             {
-                scope.Initialize(
-                    new StubServiceProvider(
-                        new StubAdvertisingService(
-                            "first",
-                            "failing")));
+                scope.Initialize(new StubServiceProvider( new StubAdvertisingService( "first", "failing")));
 
                 InvalidOperationException caught = Assert.Throws<
                     InvalidOperationException>(scope.Enter);
@@ -690,8 +669,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 _changed?.Invoke(Current);
             }
 
-            public Task InitializeAsync(
-                CancellationToken cancellationToken = default)
+            public Task InitializeAsync(CancellationToken cancellationToken = default)
             {
                 return Task.CompletedTask;
             }
@@ -756,8 +734,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 return Operation(placementId);
             }
 
-            private static Task<AdvertisingOperationResult> Operation(
-                string placementId)
+            private static Task<AdvertisingOperationResult> Operation(string placementId)
             {
                 return Task.FromResult(
                     new AdvertisingOperationResult(

@@ -55,9 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             for (int index = 0; index < catalog.Providers.Count; index++)
             {
-                if (ReferenceEquals(
-                        catalog.Providers[index],
-                        primaryConsentProvider))
+                if (ReferenceEquals(catalog.Providers[index], primaryConsentProvider))
                 {
                     belongsToCatalog = true;
                     break;

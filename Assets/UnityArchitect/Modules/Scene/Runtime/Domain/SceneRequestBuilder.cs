@@ -2,6 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Scene
 {
+    /// <summary>
+    /// Builds a <see cref="SceneRequest"/> step by step.
+    /// </summary>
     public sealed class SceneRequestBuilder
     {
         private readonly string _sceneId;
@@ -10,25 +13,16 @@ namespace UnityArchitect.Systems.Scene
         private bool _setActiveScene;
         private IProgress<float> _progress;
 
-        public SceneRequestBuilder(
-            string sceneId)
+        public SceneRequestBuilder(string sceneId)
         {
-            if (string.IsNullOrWhiteSpace(
-                    sceneId))
+            if (string.IsNullOrWhiteSpace(sceneId))
             {
-                throw new ArgumentException(
-                    "Scene id cannot be empty.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot be empty.", nameof(sceneId));
             }
 
-            if (!string.Equals(
-                    sceneId,
-                    sceneId.Trim(),
-                    StringComparison.Ordinal))
+            if (!string.Equals(sceneId, sceneId.Trim(), StringComparison.Ordinal))
             {
-                throw new ArgumentException(
-                    "Scene id cannot contain leading or trailing whitespace.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot contain leading or trailing whitespace.", nameof(sceneId));
             }
 
             _sceneId = sceneId;
@@ -49,8 +43,7 @@ namespace UnityArchitect.Systems.Scene
             return this;
         }
 
-        public SceneRequestBuilder WithProgress(
-            IProgress<float> progress)
+        public SceneRequestBuilder WithProgress(IProgress<float> progress)
         {
             _progress = progress
                 ?? throw new ArgumentNullException(nameof(progress));
@@ -60,11 +53,7 @@ namespace UnityArchitect.Systems.Scene
 
         public SceneRequest Build()
         {
-            return new SceneRequest(
-                _sceneId,
-                _activateOnLoad,
-                _setActiveScene,
-                _progress);
+            return new SceneRequest(_sceneId, _activateOnLoad, _setActiveScene, _progress);
         }
     }
 }

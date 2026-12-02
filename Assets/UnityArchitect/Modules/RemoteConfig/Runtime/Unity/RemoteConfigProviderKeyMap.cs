@@ -36,20 +36,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             {
                 throw new ArgumentNullException(nameof(logicalDefaults));
             }
-            if (!Enum.IsDefined(
-                    typeof(Platform),
-                    platform))
+            if (!Enum.IsDefined(typeof(Platform), platform))
             {
                 throw new ArgumentOutOfRangeException(nameof(platform));
             }
 
             var providerDefaults =
-                new Dictionary<string, RemoteConfigValue>(
-                    entries.Count,
-                    StringComparer.Ordinal);
-            var providerToLogical = new Dictionary<string, string>(
-                entries.Count,
-                StringComparer.Ordinal);
+                new Dictionary<string, RemoteConfigValue>(entries.Count, StringComparer.Ordinal);
+            var providerToLogical = new Dictionary<string, string>(entries.Count, StringComparer.Ordinal);
             bool isIdentity = true;
 
             for (int index = 0; index < entries.Count; index++)
@@ -58,9 +52,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     ?? throw new InvalidOperationException(
                         $"Remote Config entry {index} is missing.");
                 string logicalKey = entry.Key;
-                if (!logicalDefaults.TryGetValue(
-                        logicalKey,
-                        out RemoteConfigValue value))
+                if (!logicalDefaults.TryGetValue(logicalKey, out RemoteConfigValue value))
                 {
                     throw new InvalidOperationException(
                         $"Remote Config logical key '{logicalKey}' has no " +
@@ -76,17 +68,13 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 }
 
                 providerToLogical.Add(providerKey, logicalKey);
-                isIdentity &= string.Equals(
-                    providerKey,
-                    logicalKey,
-                    StringComparison.Ordinal);
+                isIdentity &= string.Equals(providerKey, logicalKey, StringComparison.Ordinal);
             }
 
             ProviderDefaults = new ReadOnlyDictionary<
                 string,
                 RemoteConfigValue>(providerDefaults);
-            _providerToLogical = new ReadOnlyDictionary<string, string>(
-                providerToLogical);
+            _providerToLogical = new ReadOnlyDictionary<string, string>(providerToLogical);
             _isIdentity = isIdentity;
         }
 
@@ -97,9 +85,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 return source;
             }
 
-            return new MappedRemoteConfigSource(
-                source,
-                _providerToLogical);
+            return new MappedRemoteConfigSource(source, _providerToLogical);
         }
 
         private sealed class MappedRemoteConfigSource :
@@ -116,12 +102,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 _source = source ??
                     throw new ArgumentNullException(nameof(source));
                 _providerToLogical = providerToLogical ??
-                    throw new ArgumentNullException(
-                        nameof(providerToLogical));
+                    throw new ArgumentNullException(nameof(providerToLogical));
             }
 
-            public async Task<RemoteConfigPayload> FetchAsync(
-                CancellationToken cancellationToken = default)
+            public async Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default)
             {
                 RemoteConfigPayload payload = await _source
                     .FetchAsync(cancellationToken)
@@ -131,16 +115,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     return null;
                 }
 
-                var values = new Dictionary<string, RemoteConfigValue>(
-                    payload.Values.Count,
-                    StringComparer.Ordinal);
+                var values = new Dictionary<string, RemoteConfigValue>(payload.Values.Count, StringComparer.Ordinal);
                 foreach (KeyValuePair<string, RemoteConfigValue> pair
                          in payload.Values)
                 {
                     string logicalKey =
-                        _providerToLogical.TryGetValue(
-                            pair.Key,
-                            out string mapped)
+                        _providerToLogical.TryGetValue(pair.Key, out string mapped)
                             ? mapped
                             : pair.Key;
                     if (!values.TryAdd(logicalKey, pair.Value))
@@ -152,9 +132,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     }
                 }
 
-                return new RemoteConfigPayload(
-                    values,
-                    payload.FetchedAtUtc);
+                return new RemoteConfigPayload(values, payload.FetchedAtUtc);
             }
         }
     }

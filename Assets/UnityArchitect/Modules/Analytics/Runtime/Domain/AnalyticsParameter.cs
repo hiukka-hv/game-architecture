@@ -1,5 +1,8 @@
 namespace UnityArchitect.Systems.Analytics
 {
+    /// <summary>
+    /// A named event parameter with a typed value.
+    /// </summary>
     public readonly struct AnalyticsParameter
     {
         public string Name { get; }
@@ -7,10 +10,7 @@ namespace UnityArchitect.Systems.Analytics
 
         public AnalyticsParameter(string name, AnalyticsValue value)
         {
-            Name = AnalyticsOptions.RequireName(
-                name,
-                nameof(name),
-                "parameter name");
+            Name = AnalyticsOptions.RequireName(name, nameof(name), "parameter name");
             Value = value;
         }
 

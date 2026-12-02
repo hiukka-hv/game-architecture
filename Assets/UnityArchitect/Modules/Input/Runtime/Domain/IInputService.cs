@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Systems.Input
 {
+    /// <summary>Owns input maps and actions, and arbitrates enabling and suspension.</summary>
     public interface IInputService
     {
         IReadOnlyList<IInputMap> Maps { get; }

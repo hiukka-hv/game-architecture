@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Navigation transition that fades a canvas group in and out.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityUIFadeNavigationTransition :
         UnityUINavigationTransition
@@ -15,26 +18,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         [SerializeField, Min(0f)]
         private float exitDuration = 0.15f;
 
-        public override UniTask EnterAsync(
-            CanvasGroup canvasGroup,
-            CancellationToken cancellationToken = default)
+        public override UniTask EnterAsync(CanvasGroup canvasGroup, CancellationToken cancellationToken = default)
         {
-            return FadeAsync(
-                Require(canvasGroup),
-                1f,
-                enterDuration,
-                cancellationToken);
+            return FadeAsync(Require(canvasGroup), 1f, enterDuration, cancellationToken);
         }
 
-        public override UniTask ExitAsync(
-            CanvasGroup canvasGroup,
-            CancellationToken cancellationToken = default)
+        public override UniTask ExitAsync(CanvasGroup canvasGroup, CancellationToken cancellationToken = default)
         {
-            return FadeAsync(
-                Require(canvasGroup),
-                0f,
-                exitDuration,
-                cancellationToken);
+            return FadeAsync(Require(canvasGroup), 0f, exitDuration, cancellationToken);
         }
 
         public override void Validate()
@@ -67,14 +58,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 cancellationToken.ThrowIfCancellationRequested();
                 elapsed += Time.unscaledDeltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
-                canvasGroup.alpha = Mathf.Lerp(
-                    startAlpha,
-                    targetAlpha,
-                    progress * progress * (3f - 2f * progress));
+                canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, progress * progress * (3f - 2f * progress));
 
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
             canvasGroup.alpha = targetAlpha;
@@ -87,9 +73,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 : throw new ArgumentNullException(nameof(canvasGroup));
         }
 
-        private static void ValidateDuration(
-            float duration,
-            string fieldName)
+        private static void ValidateDuration(float duration, string fieldName)
         {
             if (float.IsNaN(duration) ||
                 float.IsInfinity(duration) ||

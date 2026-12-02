@@ -8,19 +8,12 @@ namespace UnityArchitect.Systems.Save
         {
             if (string.IsNullOrWhiteSpace(key))
             {
-                throw new ArgumentException(
-                    "Save key cannot be null or whitespace.",
-                    nameof(key));
+                throw new ArgumentException("Save key cannot be null or whitespace.", nameof(key));
             }
 
-            if (!string.Equals(
-                    key,
-                    key.Trim(),
-                    StringComparison.Ordinal))
+            if (!string.Equals(key, key.Trim(), StringComparison.Ordinal))
             {
-                throw new ArgumentException(
-                    "Save key cannot contain leading or trailing whitespace.",
-                    nameof(key));
+                throw new ArgumentException("Save key cannot contain leading or trailing whitespace.", nameof(key));
             }
 
             foreach (char character in key)

@@ -27,10 +27,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private int _warningMatchCount;
         private string _warningMessage = string.Empty;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             var contentScope = new EditorUiProperty.ContentScope(position);
@@ -39,16 +36,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 Rect contentPosition = contentScope.Position;
                 if (property.propertyType != SerializedPropertyType.String)
                 {
-                    EditorGUI.HelpBox(
-                        contentPosition,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                     return;
                 }
 
-                bool cacheReady = TryGetPlacementOptions(
-                    out AdvertisingCatalogEditorUtility.PlacementOption[]
-                        options);
+                bool cacheReady = TryGetPlacementOptions(out AdvertisingCatalogEditorUtility.PlacementOption[] options);
                 bool hasMixedValues = property.hasMultipleDifferentValues;
                 string currentId = hasMixedValues
                     ? string.Empty
@@ -61,14 +53,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 bool ambiguous = cacheReady &&
                                  !hasMixedValues &&
                                  _resolvedMatchCount > 1;
-                string warningMessage = GetWarningMessage(
-                    currentId,
-                    missing,
-                    ambiguous,
-                    _resolvedMatchCount);
-                float messageHeight = GetMessageHeight(
-                    warningMessage,
-                    contentPosition.width);
+                string warningMessage = GetWarningMessage(currentId, missing, ambiguous, _resolvedMatchCount);
+                float messageHeight = GetMessageHeight(warningMessage, contentPosition.width);
                 EditorUiProperty.Layout layout =
                     EditorUiProperty.CalculateLayout(
                         contentPosition,
@@ -101,11 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    if (EditorUiProperty.DrawSelector(
-                            layout.Control,
-                            _selectorContent,
-                            state,
-                            cacheReady))
+                    if (EditorUiProperty.DrawSelector(layout.Control, _selectorContent, state, cacheReady))
                     {
                         property.serializedObject.ApplyModifiedProperties();
                         PopupWindow.Show(
@@ -121,10 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
                 if (!string.IsNullOrEmpty(warningMessage))
                 {
-                    EditorGUI.HelpBox(
-                        layout.Message,
-                        warningMessage,
-                        MessageType.Warning);
+                    EditorGUI.HelpBox(layout.Message, warningMessage, MessageType.Warning);
                 }
             }
             finally
@@ -134,22 +113,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float availableWidth =
                 EditorUiProperty.GetCurrentContentWidth();
             if (property.propertyType != SerializedPropertyType.String)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    availableWidth);
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, availableWidth);
             }
 
-            bool cacheReady = TryGetPlacementOptions(
-                out AdvertisingCatalogEditorUtility.PlacementOption[]
-                    options);
+            bool cacheReady = TryGetPlacementOptions(out AdvertisingCatalogEditorUtility.PlacementOption[] options);
             bool hasMixedValues = property.hasMultipleDifferentValues;
             string currentId = hasMixedValues
                 ? string.Empty
@@ -162,11 +135,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             bool ambiguous = cacheReady &&
                              !hasMixedValues &&
                              _resolvedMatchCount > 1;
-            string warningMessage = GetWarningMessage(
-                currentId,
-                missing,
-                ambiguous,
-                _resolvedMatchCount);
+            string warningMessage = GetWarningMessage(currentId, missing, ambiguous, _resolvedMatchCount);
 
             return EditorUiProperty.GetHeight(
                 availableWidth,
@@ -177,8 +146,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 GetMessageHeight(warningMessage, availableWidth));
         }
 
-        private bool TryGetPlacementOptions(
-            out AdvertisingCatalogEditorUtility.PlacementOption[] options)
+        private bool TryGetPlacementOptions(out AdvertisingCatalogEditorUtility.PlacementOption[] options)
         {
             bool ready = AdvertisingCatalogEditorUtility.TryGetCachedPlacementOptions(out var source);
             AdvertisingCatalogEditorUtility.PlacementOption[] scoped = ready
@@ -217,9 +185,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return selected.ToArray();
         }
 
-        private void ResolveCurrentOption(
-            AdvertisingCatalogEditorUtility.PlacementOption[] options,
-            string placementId)
+        private void ResolveCurrentOption(AdvertisingCatalogEditorUtility.PlacementOption[] options, string placementId)
         {
             string resolvedId = placementId ?? string.Empty;
             if (ReferenceEquals(_resolvedOptions, options) &&
@@ -237,10 +203,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             _resolvedMatchCount = 0;
             for (int index = 0; index < options.Length; index++)
             {
-                if (!string.Equals(
-                        options[index].Id,
-                        resolvedId,
-                        StringComparison.Ordinal))
+                if (!string.Equals(options[index].Id, resolvedId, StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -269,11 +232,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                    "another placement.";
         }
 
-        private string GetWarningMessage(
-            string placementId,
-            bool missing,
-            bool ambiguous,
-            int matchCount)
+        private string GetWarningMessage(string placementId, bool missing, bool ambiguous, int matchCount)
         {
             if (_configuration == null)
             {
@@ -317,9 +276,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             _warningContent.text = message;
-            return EditorUiProperty.GetHelpBoxHeight(
-                _warningContent,
-                width);
+            return EditorUiProperty.GetHelpBoxHeight(_warningContent, width);
         }
 
         private string GetTooltip(
@@ -376,8 +333,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return false;
             }
 
-            EditorUiProperty.ApplyStringToTargets(
-                targets, propertyPath, placementId, "Select Advertising Placement");
+            EditorUiProperty.ApplyStringToTargets(targets, propertyPath, placementId, "Select Advertising Placement");
             return true;
         }
 
@@ -433,8 +389,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             private readonly EditorUiList.SearchFilter<
                 AdvertisingCatalogEditorUtility.PlacementOption> _filter =
                     new EditorUiList.SearchFilter<
-                        AdvertisingCatalogEditorUtility.PlacementOption>(
-                            MatchesSearch);
+                        AdvertisingCatalogEditorUtility.PlacementOption>(MatchesSearch);
             private readonly GUIContent _primaryContent = new GUIContent();
             private readonly GUIContent _secondaryContent = new GUIContent();
             private readonly GUIContent _badgeContent = new GUIContent();
@@ -496,9 +451,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 }
 
                 EditorGUILayout.Space(5f);
-                EditorGUILayout.LabelField(
-                    "Advertising Placement",
-                    EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("Advertising Placement", EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(
                     "Search by stable ID, format, behavior, provider, or " +
                     "catalog.",
@@ -525,13 +478,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 }
 
                 GUI.SetNextControlName(SearchControlName);
-                string nextSearch = EditorGUILayout.TextField(
-                    _search,
-                    EditorStyles.toolbarSearchField);
-                if (!string.Equals(
-                        nextSearch,
-                        _search,
-                        StringComparison.Ordinal))
+                string nextSearch = EditorGUILayout.TextField(_search, EditorStyles.toolbarSearchField);
+                if (!string.Equals(nextSearch, _search, StringComparison.Ordinal))
                 {
                     _search = nextSearch;
                     _filter.Invalidate();
@@ -576,27 +524,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             private void DrawNoneOption()
             {
                 bool selected = string.IsNullOrEmpty(_currentId);
-                if (EditorUiList.SelectableRow(
-                        NoneContent,
-                        null,
-                        null,
-                        selected))
+                if (EditorUiList.SelectableRow(NoneContent, null, null, selected))
                 {
                     Select(string.Empty);
                 }
             }
 
-            private void DrawOption(
-                AdvertisingCatalogEditorUtility.PlacementOption option)
+            private void DrawOption(AdvertisingCatalogEditorUtility.PlacementOption option)
             {
-                EditorUiProperty.UpdateContent(
-                    _primaryContent,
-                    option.Id,
-                    option.Tooltip);
-                EditorUiProperty.UpdateContent(
-                    _secondaryContent,
-                    option.Detail,
-                    option.Tooltip);
+                EditorUiProperty.UpdateContent(_primaryContent, option.Id, option.Tooltip);
+                EditorUiProperty.UpdateContent(_secondaryContent, option.Detail, option.Tooltip);
                 GUIContent badge = null;
                 if (option.MatchCount > 1)
                 {
@@ -606,10 +543,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         "This stable placement ID has more than one owner.");
                 }
 
-                bool selected = string.Equals(
-                    option.Id,
-                    _currentId,
-                    StringComparison.Ordinal);
+                bool selected = string.Equals(option.Id, _currentId, StringComparison.Ordinal);
                 if (EditorUiList.SelectableRow(
                         _primaryContent,
                         _secondaryContent,
@@ -638,9 +572,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 GUIUtility.ExitGUI();
             }
 
-            private static bool MatchesSearch(
-                AdvertisingCatalogEditorUtility.PlacementOption option,
-                string search)
+            private static bool MatchesSearch(AdvertisingCatalogEditorUtility.PlacementOption option, string search)
             {
                 return Contains(option.Id, search) ||
                        Contains(option.Label, search) ||

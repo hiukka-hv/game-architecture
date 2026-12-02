@@ -19,9 +19,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
     [Timeout(10000)]
     public sealed class UnityApplicationBootstrapLifecycleTests
     {
-        private static readonly MethodInfo AwakeMethod = typeof(UnityApplicationBootstrap).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly MethodInfo AwakeMethod = typeof(UnityApplicationBootstrap).GetMethod(
+            "Awake",
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
-        private static readonly FieldInfo DontDestroyOnLoadField = typeof(UnityApplicationBootstrap).GetField("dontDestroyOnLoad", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo DontDestroyOnLoadField = typeof(UnityApplicationBootstrap).GetField(
+            "dontDestroyOnLoad",
+            BindingFlags.Instance | BindingFlags.NonPublic);
 
         private readonly List<ReplacementHost> _replacementHosts = new List<ReplacementHost>();
         private GameObject _rootObject;
@@ -102,7 +106,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             {
                 await _bootstrap.ShutdownAsync().AsTask();
             }
-            catch (AggregateException exception) when (ReferenceEquals(exception, _observedTerminalFailure) && _bootstrap.Application == null)
+            catch (AggregateException exception) when (
+                ReferenceEquals(exception, _observedTerminalFailure) && _bootstrap.Application == null)
             {
                 // The test already asserted this terminal failure.
             }
@@ -177,7 +182,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public async Task Awake_WhenPreStartCleanupIsPending_RetainsApplicationForRetry()
         {
-            TestShutdownHandler shutdownHandler = new TestShutdownHandler(exception: new InvalidOperationException("pending cleanup"), retryable: true);
+            TestShutdownHandler shutdownHandler = new TestShutdownHandler(
+                exception: new InvalidOperationException("pending cleanup"),
+                retryable: true);
             UnityApplicationBootstrap bootstrap = CreateBootstrap(1, shutdownHandler, true);
 
             LogAssert.Expect(LogType.Exception, new Regex("pending cleanup", RegexOptions.Singleline));
@@ -351,8 +358,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                     Task shutdownObserver = bootstrap.ShutdownAsync(observer.Token).AsTask();
                     observer.Cancel();
 
-                    OperationCanceledException startupWaitCancellation = Assert.CatchAsync<OperationCanceledException>(async () => await startupObserver);
-                    OperationCanceledException shutdownWaitCancellation = Assert.CatchAsync<OperationCanceledException>(async () => await shutdownObserver);
+                    OperationCanceledException startupWaitCancellation = Assert.CatchAsync<OperationCanceledException>(
+                        async () => await startupObserver);
+                    OperationCanceledException shutdownWaitCancellation = Assert.CatchAsync<OperationCanceledException>(
+                        async () => await shutdownObserver);
                     Assert.That(startupWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
                     Assert.That(shutdownWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
                     Assert.That(startupToken.IsCancellationRequested, Is.True);
@@ -579,8 +588,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
 
         private sealed class ControlledPreparation : IUnityApplicationShutdownPreparation
         {
-            private readonly TaskCompletionSource<bool> _entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _entered = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
             public Task Entered => _entered.Task;
             public int CallCount { get; private set; }
@@ -599,7 +610,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public async Task ShutdownAsync_WhenCleanupIsPending_RetainsApplicationUntilRetry()
         {
-            TestShutdownHandler handler = new TestShutdownHandler(exception: new InvalidOperationException("pending cleanup"), retryable: true);
+            TestShutdownHandler handler = new TestShutdownHandler(
+                exception: new InvalidOperationException("pending cleanup"),
+                retryable: true);
             UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler);
             InvokeAwake(bootstrap);
             _rootObject.GetComponent<TestStartupOwner>().Complete();
@@ -812,7 +825,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler, true);
 
             InvalidOperationException original = Assert.Throws<InvalidOperationException>(() => InvokeAwake(bootstrap));
-            InvalidOperationException observed = Assert.ThrowsAsync<InvalidOperationException>(async () => await bootstrap.WaitForStartupAsync().AsTask());
+            InvalidOperationException observed = Assert.ThrowsAsync<InvalidOperationException>(
+                async () => await bootstrap.WaitForStartupAsync().AsTask());
             await bootstrap.ShutdownAsync().AsTask();
 
             Assert.That(observed, Is.SameAs(original));
@@ -911,7 +925,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public async Task Awake_WhenShutdownHasPendingCleanup_RejectsReplacement()
         {
-            TestShutdownHandler handler = new TestShutdownHandler(exception: new InvalidOperationException("pending cleanup"), retryable: true);
+            TestShutdownHandler handler = new TestShutdownHandler(
+                exception: new InvalidOperationException("pending cleanup"),
+                retryable: true);
             UnityApplicationBootstrap first = CreateBootstrap(1, handler);
             InvokeAwake(first);
             _rootObject.GetComponent<TestStartupOwner>().Complete();
@@ -965,7 +981,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public async Task Awake_WhenPendingCleanupRetrySucceeds_AllowsReplacement()
         {
-            TestShutdownHandler handler = new TestShutdownHandler(exception: new InvalidOperationException("pending cleanup"), retryable: true);
+            TestShutdownHandler handler = new TestShutdownHandler(
+                exception: new InvalidOperationException("pending cleanup"),
+                retryable: true);
             UnityApplicationBootstrap first = CreateBootstrap(1, handler);
             InvokeAwake(first);
             TestStartupOwner owner = _rootObject.GetComponent<TestStartupOwner>();
@@ -1144,7 +1162,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             }
         }
 
-        private UnityApplicationBootstrap CreateBootstrap(int startupOwnerCount, TestShutdownHandler shutdownHandler, bool addFailingConsumer = false)
+        private UnityApplicationBootstrap CreateBootstrap(
+            int startupOwnerCount,
+            TestShutdownHandler shutdownHandler,
+            bool addFailingConsumer = false)
         {
             _rootObject = new GameObject(nameof(UnityApplicationBootstrapLifecycleTests));
 
@@ -1220,7 +1241,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
 
         private sealed class TestStartupOwner : MonoBehaviour, IUnityApplicationStartConsumer
         {
-            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _completion = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
             public Exception StartupException { get; set; }
             public Action<IServiceProvider> InitializeCallback { get; set; }
@@ -1273,7 +1295,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
 
         private sealed class TestShutdownHandler : IApplicationShutdownHandler, IShutdownCleanupState
         {
-            private readonly TaskCompletionSource<bool> _entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _entered = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
             private readonly TaskCompletionSource<bool> _release;
             private readonly Exception _exception;
             private bool _allowCleanupRetry;

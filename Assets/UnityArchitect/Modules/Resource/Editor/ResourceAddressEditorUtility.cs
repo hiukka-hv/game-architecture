@@ -39,10 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             ScheduleCacheRefresh();
         }
 
-        internal static bool TryGetCachedOptions(
-            Type assetType,
-            string addressPrefix,
-            out ResourceOption[] options)
+        internal static bool TryGetCachedOptions(Type assetType, string addressPrefix, out ResourceOption[] options)
         {
             FilterKey key = new FilterKey(assetType, addressPrefix);
             KnownFilters.Add(key);
@@ -63,21 +60,14 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return false;
         }
 
-        internal static ResourceOption[] GetOptions(
-            Type assetType,
-            string addressPrefix)
+        internal static ResourceOption[] GetOptions(Type assetType, string addressPrefix)
         {
             EnsureSnapshot();
             FilterKey key = new FilterKey(assetType, addressPrefix);
             KnownFilters.Add(key);
-            if (!FilteredOptionCache.TryGetValue(
-                    key,
-                    out ResourceOption[] options))
+            if (!FilteredOptionCache.TryGetValue(key, out ResourceOption[] options))
             {
-                options = Filter(
-                    _snapshot,
-                    key.AssetType,
-                    key.AddressPrefix);
+                options = Filter(_snapshot, key.AssetType, key.AddressPrefix);
                 FilteredOptionCache.Add(key, options);
                 CacheMatches(options);
             }
@@ -85,9 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return options;
         }
 
-        internal static int CountMatches(
-            ResourceOption[] options,
-            string address)
+        internal static int CountMatches(ResourceOption[] options, string address)
         {
             if (options != null &&
                 MatchCache.TryGetValue(
@@ -102,10 +90,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return 0;
         }
 
-        internal static bool TryGetUniqueOption(
-            ResourceOption[] options,
-            string address,
-            out ResourceOption option)
+        internal static bool TryGetUniqueOption(ResourceOption[] options, string address, out ResourceOption option)
         {
             if (options != null &&
                 MatchCache.TryGetValue(
@@ -123,11 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return false;
         }
 
-        internal static bool MatchesSearch(
-            string address,
-            string display,
-            string detail,
-            string search)
+        internal static bool MatchesSearch(string address, string display, string detail, string search)
         {
             if (string.IsNullOrWhiteSpace(search))
             {
@@ -156,9 +137,13 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         }
 
         internal static bool TryApplySelection(
-            UnityEngine.Object[] targets, string propertyPath, string value,
-            EditorUiSelectionSnapshot snapshot, ResourceOption[] original,
-            Type assetType, string prefix)
+            UnityEngine.Object[] targets,
+            string propertyPath,
+            string value,
+            EditorUiSelectionSnapshot snapshot,
+            ResourceOption[] original,
+            Type assetType,
+            string prefix)
         {
             if (!snapshot.IsCurrent())
             {
@@ -175,8 +160,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return true;
         }
 
-        internal static bool IsSelectionCurrent(
-            ResourceOption[] original, ResourceOption[] current, string value)
+        internal static bool IsSelectionCurrent(ResourceOption[] original, ResourceOption[] current, string value)
         {
             UnityEngine.Object oldAsset = null;
             UnityEngine.Object newAsset = null;
@@ -202,16 +186,9 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return oldCount == 1 && newCount == 1 && oldAsset != null && oldAsset == newAsset;
         }
 
-        internal static void ApplySelection(
-            UnityEngine.Object[] targets,
-            string propertyPath,
-            string value)
+        internal static void ApplySelection(UnityEngine.Object[] targets, string propertyPath, string value)
         {
-            EditorUiProperty.ApplyStringToTargets(
-                targets,
-                propertyPath,
-                value,
-                "Select Resource Address");
+            EditorUiProperty.ApplyStringToTargets(targets, propertyPath, value, "Select Resource Address");
         }
 
         private static ResourceOption[] BuildSnapshot()
@@ -265,10 +242,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return options.ToArray();
         }
 
-        private static ResourceOption[] Filter(
-            ResourceOption[] options,
-            Type assetType,
-            string addressPrefix)
+        private static ResourceOption[] Filter(ResourceOption[] options, Type assetType, string addressPrefix)
         {
             string prefix = addressPrefix ?? string.Empty;
             List<ResourceOption> filtered = new List<ResourceOption>();
@@ -367,10 +341,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                     continue;
                 }
 
-                ResourceOption[] options = Filter(
-                    _snapshot,
-                    key.AssetType,
-                    key.AddressPrefix);
+                ResourceOption[] options = Filter(_snapshot, key.AssetType, key.AddressPrefix);
                 FilteredOptionCache.Add(key, options);
                 CacheMatches(options);
             }
@@ -383,19 +354,13 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             for (int index = 0; index < options.Length; index++)
             {
                 ResourceOption option = options[index];
-                if (matches.TryGetValue(
-                        option.Address,
-                        out MatchInfo existing))
+                if (matches.TryGetValue(option.Address, out MatchInfo existing))
                 {
-                    matches[option.Address] = new MatchInfo(
-                        existing.Option,
-                        existing.Count + 1);
+                    matches[option.Address] = new MatchInfo(existing.Option, existing.Count + 1);
                 }
                 else
                 {
-                    matches.Add(
-                        option.Address,
-                        new MatchInfo(option, 1));
+                    matches.Add(option.Address, new MatchInfo(option, 1));
                 }
             }
 
@@ -415,10 +380,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
 
             public bool Equals(FilterKey other) =>
                 AssetType == other.AssetType &&
-                string.Equals(
-                    AddressPrefix,
-                    other.AddressPrefix,
-                    StringComparison.Ordinal);
+                string.Equals(AddressPrefix, other.AddressPrefix, StringComparison.Ordinal);
 
             public override bool Equals(object obj) =>
                 obj is FilterKey other && Equals(other);

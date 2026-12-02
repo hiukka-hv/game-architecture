@@ -5,6 +5,7 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Haptics
 {
+    /// <summary>Registers the haptics service in the application module collection.</summary>
     public sealed class HapticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies = Array.Empty<Type>();

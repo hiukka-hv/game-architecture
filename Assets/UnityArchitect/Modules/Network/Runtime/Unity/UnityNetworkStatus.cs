@@ -18,9 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Network
 
         public event Action<NetworkConnectionType> Changed;
 
-        public UnityNetworkStatus(
-            IUnityLifecycle lifecycle,
-            UnityNetworkStatusOptions options)
+        public UnityNetworkStatus(IUnityLifecycle lifecycle, UnityNetworkStatusOptions options)
         {
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));

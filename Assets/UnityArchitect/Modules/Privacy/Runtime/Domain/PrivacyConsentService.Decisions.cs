@@ -35,10 +35,7 @@ namespace UnityArchitect.Systems.Privacy
             }
 
             await ExecuteProviderAsync(
-                    token => decisions.SetConsentAsync(
-                        normalized,
-                        status,
-                        token),
+                    token => decisions.SetConsentAsync(normalized, status, token),
                     cancellationToken,
                     _lifetime.Token)
                 .ConfigureAwait(false);
@@ -46,8 +43,7 @@ namespace UnityArchitect.Systems.Privacy
             NotifyChanged(ApplyProviderSnapshot(RequireProviderSnapshot()));
         }
 
-        private static void ValidateUserDecision(
-            PrivacyConsentStatus status)
+        private static void ValidateUserDecision(PrivacyConsentStatus status)
         {
             if (status != PrivacyConsentStatus.Granted &&
                 status != PrivacyConsentStatus.Denied)

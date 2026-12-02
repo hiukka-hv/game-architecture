@@ -6,6 +6,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Scene
 {
+    /// <summary>
+    /// Registers the scene service in the dependency container.
+    /// </summary>
     public sealed class SceneModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =
@@ -16,15 +19,13 @@ namespace UnityArchitect.Systems.Scene
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
-        public SceneModule(
-            SceneRegistry registry)
+        public SceneModule(SceneRegistry registry)
         {
             _registry = registry
                 ?? throw new ArgumentNullException(nameof(registry));
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -35,13 +36,9 @@ namespace UnityArchitect.Systems.Scene
 
             services.AddSingleton(_registry);
             services.AddSingleton<SceneService>();
-            services.AddSingleton<ISceneService>(
-                serviceProvider =>
-                    serviceProvider.GetRequiredService<SceneService>());
+            services.AddSingleton<ISceneService>(serviceProvider => serviceProvider.GetRequiredService<SceneService>());
             services.AddSingletonToCollection<
-                IApplicationShutdownHandler>(
-                    serviceProvider =>
-                        serviceProvider.GetRequiredService<SceneService>());
+                IApplicationShutdownHandler>(serviceProvider => serviceProvider.GetRequiredService<SceneService>());
         }
     }
 }

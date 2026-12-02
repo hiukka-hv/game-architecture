@@ -176,7 +176,13 @@ namespace UnityArchitect.Editor.PackageManagement
                     return;
                 }
 
-                queue.Add(new UnityArchitectQueuedPackage(requirement.PackageName, requirement.DisplayName, requirement.Version, requirement.InstallIdentifier, requirement.Source));
+                queue.Add(
+                    new UnityArchitectQueuedPackage(
+                        requirement.PackageName,
+                        requirement.DisplayName,
+                        requirement.Version,
+                        requirement.InstallIdentifier,
+                        requirement.Source));
                 queuedNames.Add(requirement.PackageName);
             }
 
@@ -437,7 +443,12 @@ namespace UnityArchitect.Editor.PackageManagement
 
             UnityArchitectQueuedPackage package = _packageAwaitingVerification.Value;
             if (request.Result == null || !string.Equals(request.Result.name, package.Name, StringComparison.Ordinal) ||
-                !UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(package.Source, package.Name, package.Identifier, request.Result.version, package.Version))
+                !UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(
+                    package.Source,
+                    package.Name,
+                    package.Identifier,
+                    request.Result.version,
+                    package.Version))
             {
                 FailQueueVerification($"Add result did not satisfy '{package.Name}'. Refresh and review installed packages.");
                 return;
@@ -493,7 +504,8 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (!CanInstallQueuedPackage(package))
             {
-                FailQueueVerification($"Current archive or registry requirements for '{package.Name}' are not ready. Review Package Setup before retrying.");
+                FailQueueVerification(
+                    $"Current archive or registry requirements for '{package.Name}' are not ready. Review Package Setup before retrying.");
                 return;
             }
 
@@ -601,7 +613,12 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
-            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(package.Source, package.Name, package.Identifier, installed, package.Version);
+            return UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(
+                package.Source,
+                package.Name,
+                package.Identifier,
+                installed,
+                package.Version);
         }
 
         private static void Stop()

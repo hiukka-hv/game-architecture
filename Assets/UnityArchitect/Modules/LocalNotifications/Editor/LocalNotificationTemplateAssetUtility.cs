@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Text;
 using UnityEditor;
 using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityEngine;
@@ -11,16 +10,13 @@ using Object = UnityEngine.Object;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
-    internal static class LocalNotificationTemplateAssetUtility
+    internal static partial class LocalNotificationTemplateAssetUtility
     {
         public static LocalNotificationTemplate CreateTemplate(
             Object owner = null,
             string suggestedName = "New Notification")
         {
-            return CreateTemplate(
-                LocalNotificationSchedulePresetKind.Runtime,
-                owner,
-                suggestedName);
+            return CreateTemplate(LocalNotificationSchedulePresetKind.Runtime, owner, suggestedName);
         }
 
         public static LocalNotificationTemplate CreateTemplate(
@@ -77,9 +73,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     SuggestNotificationId(assetName);
                 serialized.FindProperty("defaultTitle").stringValue = displayName;
                 serialized.FindProperty("defaultBody").stringValue = displayName;
-                InitializeSchedule(
-                    serialized.FindProperty("defaultSchedule"),
-                    scheduleKind);
+                InitializeSchedule(serialized.FindProperty("defaultSchedule"), scheduleKind);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -93,9 +87,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 throw;
             }
 
-            Undo.RegisterCreatedObjectUndo(
-                template,
-                "Create Local Notification Template");
+            Undo.RegisterCreatedObjectUndo(template, "Create Local Notification Template");
             AssetDatabase.SaveAssetIfDirty(template);
             EditorGUIUtility.PingObject(template);
             return template;
@@ -144,9 +136,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             menu.ShowAsContext();
         }
 
-        public static void CreateAndAssign(
-            SerializedProperty templateProperty,
-            string suggestedName)
+        public static void CreateAndAssign(SerializedProperty templateProperty, string suggestedName)
         {
             if (!CanAssign(templateProperty))
             {
@@ -187,10 +177,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 false,
                 () =>
                 {
-                    LocalNotificationTemplate template = CreateTemplate(
-                        kind,
-                        owner,
-                        suggestedName, canAssign);
+                    LocalNotificationTemplate template = CreateTemplate(kind, owner, suggestedName, canAssign);
                     if (template != null)
                     {
                         created?.Invoke(template);
@@ -198,8 +185,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 });
         }
 
-        internal static bool CanAssignCurrent(
-            Object target, string propertyPath, EditorUiSelectionSnapshot snapshot)
+        internal static bool CanAssignCurrent(Object target, string propertyPath, EditorUiSelectionSnapshot snapshot)
         {
             if (target == null || !snapshot.IsCurrent())
             {
@@ -244,14 +230,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             return false;
         }
 
-        private static void InitializeSchedule(
-            SerializedProperty schedule,
-            LocalNotificationSchedulePresetKind kind)
+        private static void InitializeSchedule(SerializedProperty schedule, LocalNotificationSchedulePresetKind kind)
         {
             if (schedule == null)
             {
-                throw new InvalidOperationException(
-                    "Local Notification Template is missing its schedule field.");
+                throw new InvalidOperationException("Local Notification Template is missing its schedule field.");
             }
 
             schedule.FindPropertyRelative("kind").enumValueIndex = (int)kind;
@@ -272,57 +255,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             schedule.FindPropertyRelative("scheduledMinute").intValue = 0;
         }
 
-        internal static string SuggestNotificationId(string value)
-        {
-            string source = StripNotificationSuffix(value);
-            var builder = new StringBuilder(source.Length + 8);
-
-            for (int index = 0; index < source.Length; index++)
-            {
-                char current = source[index];
-                if (!char.IsLetterOrDigit(current))
-                {
-                    AppendSeparator(builder);
-                    continue;
-                }
-
-                bool isUpper = char.IsUpper(current);
-                if (isUpper && builder.Length > 0)
-                {
-                    char previousSource = source[index - 1];
-                    bool previousLowerOrDigit =
-                        char.IsLower(previousSource) ||
-                        char.IsDigit(previousSource);
-                    bool acronymBoundary =
-                        char.IsUpper(previousSource) &&
-                        index + 1 < source.Length &&
-                        char.IsLower(source[index + 1]);
-
-                    if (previousLowerOrDigit || acronymBoundary)
-                    {
-                        AppendSeparator(builder);
-                    }
-                }
-
-                builder.Append(char.ToLowerInvariant(current));
-            }
-
-            string result = builder.ToString().Trim('_');
-            if (result.Length == 0)
-            {
-                result = "notification";
-            }
-
-            if (result.Length > LocalNotificationTemplate.MaximumIdLength)
-            {
-                result = result.Substring(
-                    0,
-                    LocalNotificationTemplate.MaximumIdLength).TrimEnd('_');
-            }
-
-            return result;
-        }
-
         private static bool CanAssign(SerializedProperty property)
         {
             return property != null &&
@@ -333,146 +265,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                    !IsEditorBusy();
         }
 
-        private static string ResolveDefaultFolder(Object owner)
-        {
-            string folder;
-            if (owner is MonoBehaviour behaviour)
-            {
-                MonoScript script = MonoScript.FromMonoBehaviour(behaviour);
-                if (TryGetUserFolder(
-                        AssetDatabase.GetAssetPath(script),
-                        out folder))
-                {
-                    return folder;
-                }
-            }
-            else if (owner is ScriptableObject scriptableObject)
-            {
-                MonoScript script =
-                    MonoScript.FromScriptableObject(scriptableObject);
-                if (TryGetUserFolder(
-                        AssetDatabase.GetAssetPath(script),
-                        out folder))
-                {
-                    return folder;
-                }
-            }
-
-            if (TryGetUserFolder(
-                    AssetDatabase.GetAssetPath(owner),
-                    out folder))
-            {
-                return folder;
-            }
-
-            string selectedPath =
-                AssetDatabase.GetAssetPath(Selection.activeObject);
-            return TryGetUserFolder(selectedPath, out folder)
-                ? folder
-                : "Assets";
-        }
-
-        private static bool TryGetUserFolder(
-            string path,
-            out string folder)
-        {
-            folder = string.Empty;
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return false;
-            }
-
-            string normalized = NormalizePath(path);
-            if (!AssetDatabase.IsValidFolder(normalized))
-            {
-                normalized = NormalizePath(Path.GetDirectoryName(normalized));
-            }
-
-            if (!AssetDatabase.IsValidFolder(normalized) ||
-                !IsWritableUserFolder(normalized))
-            {
-                return false;
-            }
-
-            folder = normalized;
-            return true;
-        }
-
-        private static bool IsWritableUserAssetPath(string path)
-        {
-            return path.StartsWith("Assets/", StringComparison.Ordinal) &&
-                   !path.StartsWith(
-                       "Assets/UnityArchitect/",
-                       StringComparison.Ordinal);
-        }
-
-        private static bool IsWritableUserFolder(string path)
-        {
-            return string.Equals(path, "Assets", StringComparison.Ordinal) ||
-                   (path.StartsWith("Assets/", StringComparison.Ordinal) &&
-                    !path.StartsWith(
-                        "Assets/UnityArchitect/",
-                        StringComparison.Ordinal));
-        }
-
-        private static string GetDisplayName(string value)
-        {
-            string stripped = StripNotificationSuffix(value);
-            string displayName = ObjectNames.NicifyVariableName(stripped);
-            return string.IsNullOrWhiteSpace(displayName)
-                ? "Notification"
-                : displayName.Trim();
-        }
-
-        private static string StripNotificationSuffix(string value)
-        {
-            string result = string.IsNullOrWhiteSpace(value)
-                ? "Notification"
-                : value.Trim();
-            string[] suffixes =
-            {
-                "NotificationTemplate",
-                "Notification Template",
-                "Notification"
-            };
-
-            for (int index = 0; index < suffixes.Length; index++)
-            {
-                string suffix = suffixes[index];
-                if (result.EndsWith(
-                        suffix,
-                        StringComparison.OrdinalIgnoreCase) &&
-                    result.Length > suffix.Length)
-                {
-                    return result.Substring(
-                        0,
-                        result.Length - suffix.Length).Trim();
-                }
-            }
-
-            return result;
-        }
-
-        private static void AppendSeparator(StringBuilder builder)
-        {
-            if (builder.Length > 0 && builder[builder.Length - 1] != '_')
-            {
-                builder.Append('_');
-            }
-        }
-
-        private static string NormalizePath(string path)
-        {
-            return string.IsNullOrWhiteSpace(path)
-                ? string.Empty
-                : path.Replace('\\', '/').TrimEnd('/');
-        }
-
         private static bool IsEditorBusy()
         {
-            return EditorApplication.isPlayingOrWillChangePlaymode ||
-                   EditorApplication.isCompiling ||
-                   EditorApplication.isUpdating;
+            return EditorUiProperty.IsAuthoringBusy();
         }
     }
 }

@@ -85,7 +85,11 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        public static bool TryEnsure(IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries, byte[] reviewedBytes, out bool changed, out string error)
+        public static bool TryEnsure(
+            IReadOnlyList<UnityArchitectScopedRegistryRequirement> registries,
+            byte[] reviewedBytes,
+            out bool changed,
+            out string error)
         {
             return TryEnsure(GetManifestPath(), registries, reviewedBytes, out changed, out error);
         }
@@ -194,7 +198,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 string name = ReadString(existing, "name");
                 string url = NormalizeUrl(ReadString(existing, "url"));
                 if (!(existing["scopes"] is JArray existingRegistryScopes) ||
-                    existingRegistryScopes.Any(scope => scope.Type != JTokenType.String || string.IsNullOrWhiteSpace(scope.Value<string>())))
+                    existingRegistryScopes.Any(
+                        scope => scope.Type != JTokenType.String || string.IsNullOrWhiteSpace(scope.Value<string>())))
                 {
                     return new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.InvalidManifest,
                         $"Registry '{name}' has an invalid scopes field.");
@@ -357,7 +362,8 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private static void WriteManifestAtomically(string manifestPath, JObject manifest, byte[] originalBytes)
         {
-            string directory = Path.GetDirectoryName(manifestPath) ?? throw new InvalidOperationException("Package manifest directory is missing.");
+            string directory = Path.GetDirectoryName(manifestPath) ?? throw new InvalidOperationException(
+                "Package manifest directory is missing.");
             string transactionName = "manifest.unityarchitect-" + Guid.NewGuid().ToString("N");
             string temporaryPath = Path.Combine(directory, transactionName + ".tmp");
             string backupPath = Path.Combine(directory, transactionName + ".bak");

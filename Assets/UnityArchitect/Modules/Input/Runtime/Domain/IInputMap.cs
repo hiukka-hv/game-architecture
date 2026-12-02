@@ -2,6 +2,7 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Systems.Input
 {
+    /// <summary>A named group of input actions that can be enabled or disabled together.</summary>
     public interface IInputMap
     {
         string Id { get; }

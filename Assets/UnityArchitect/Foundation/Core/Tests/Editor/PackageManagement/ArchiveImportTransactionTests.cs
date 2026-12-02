@@ -25,7 +25,10 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             var requirement = LocalRequirement(files, "destination/fixture.tgz");
             string source = files.Archive("source/fixture.tgz", Manifest());
             var sources = new Dictionary<string, string> { ["fixture.tgz"] = source };
-            Assert.That(UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { requirement }, sources, out string error), Is.True, error);
+            Assert.That(
+                UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { requirement }, sources, out string error),
+                Is.True,
+                error);
             Assert.That(File.ReadAllBytes(requirement.LocalArchiveFullPath), Is.EqualTo(File.ReadAllBytes(source)));
             AssertNoTemporaryFiles(files);
         }
@@ -67,7 +70,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
                 ["first.tgz"] = files.Archive("source/first.tgz", Manifest()),
                 ["second.tgz"] = files.FilePath("source/missing.tgz")
             };
-            Assert.That(UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { first, second }, sources, out string error), Is.False);
+            Assert.That(
+                UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { first, second }, sources, out string error),
+                Is.False);
             Assert.That(error, Is.Not.Empty);
             Assert.That(File.Exists(first.LocalArchiveFullPath), Is.False);
             Assert.That(File.Exists(second.LocalArchiveFullPath), Is.False);
@@ -86,7 +91,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
                 ["first.tgz"] = files.Archive("source/first.tgz", Manifest()),
                 ["second.tgz"] = files.Archive("source/second.tgz", Manifest("com.example.second"))
             };
-            Assert.That(UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { first, second }, sources, out string error), Is.False);
+            Assert.That(
+                UnityArchitectArchiveImportTransaction.TryCopyArchives(new[] { first, second }, sources, out string error),
+                Is.False);
             Assert.That(error, Is.Not.Empty);
             Assert.That(File.Exists(first.LocalArchiveFullPath), Is.False);
             Assert.That(Directory.Exists(second.LocalArchiveFullPath), Is.True);

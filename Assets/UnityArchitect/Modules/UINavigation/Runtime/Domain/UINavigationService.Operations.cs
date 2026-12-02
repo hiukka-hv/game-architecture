@@ -8,9 +8,7 @@ namespace UnityArchitect.Systems.UINavigation
 {
     public sealed partial class UINavigationService
     {
-        private static async Task TryCleanupAsync(
-            Func<Task> cleanup,
-            List<Exception> exceptions)
+        private static async Task TryCleanupAsync(Func<Task> cleanup, List<Exception> exceptions)
         {
             try
             {
@@ -22,10 +20,7 @@ namespace UnityArchitect.Systems.UINavigation
             }
         }
 
-        private static Exception Combine(
-            string message,
-            Exception primaryException,
-            List<Exception> cleanupExceptions)
+        private static Exception Combine(string message, Exception primaryException, List<Exception> cleanupExceptions)
         {
             if (cleanupExceptions.Count == 0)
             {
@@ -40,7 +35,7 @@ namespace UnityArchitect.Systems.UINavigation
             return new AggregateException(message, exceptions);
         }
 
-        private async Task ExecuteSerializedAsync(
+        private Task ExecuteSerializedAsync(
             Func<CancellationToken, Task> operation,
             CancellationToken cancellationToken)
         {
@@ -49,32 +44,13 @@ namespace UnityArchitect.Systems.UINavigation
                 throw new ArgumentNullException(nameof(operation));
             }
 
-            CancellationTokenSource operationSource =
-                BeginOperation(cancellationToken);
-            bool ownsGate = false;
-
-            try
-            {
-                await _operationGate.WaitAsync(operationSource.Token);
-                ownsGate = true;
-                Interlocked.Exchange(ref _activeOperation, 1);
-                NotifyChanged();
-                operationSource.Token.ThrowIfCancellationRequested();
-
-                await operation(operationSource.Token);
-            }
-            finally
-            {
-                if (ownsGate)
+            return ExecuteSerializedAsync<bool>(
+                async token =>
                 {
-                    Interlocked.Exchange(ref _activeOperation, 0);
-                    _operationGate.Release();
-                    NotifyChanged();
-                }
-
-                operationSource.Dispose();
-                EndOperation();
-            }
+                    await operation(token);
+                    return true;
+                },
+                cancellationToken);
         }
 
         private async Task<TResult> ExecuteSerializedAsync<TResult>(
@@ -114,8 +90,7 @@ namespace UnityArchitect.Systems.UINavigation
             }
         }
 
-        private CancellationTokenSource BeginOperation(
-            CancellationToken cancellationToken)
+        private CancellationTokenSource BeginOperation(CancellationToken cancellationToken)
         {
             lock (_stateGate)
             {
@@ -124,9 +99,7 @@ namespace UnityArchitect.Systems.UINavigation
 
                 try
                 {
-                    return CancellationTokenSource.CreateLinkedTokenSource(
-                        cancellationToken,
-                        _shutdownSource.Token);
+                    return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
                 }
                 catch
                 {
@@ -169,19 +142,12 @@ namespace UnityArchitect.Systems.UINavigation
         {
             string requiredRoute = UINavigationRoute.Require(route);
             IUINavigationTargetLease lease =
-                await _targetProvider.AcquireAsync(
-                    requiredRoute,
-                    layer,
-                    cancellationToken);
+                await _targetProvider.AcquireAsync(requiredRoute, layer, cancellationToken);
 
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return CreateEntry(
-                    lease,
-                    request,
-                    layer,
-                    order);
+                return CreateEntry(lease, request, layer, order);
             }
             catch
             {
@@ -251,17 +217,11 @@ namespace UnityArchitect.Systems.UINavigation
                 : null;
         }
 
-        private static void EnsureRouteNotPresentLocked(
-            List<Entry> entries,
-            string route,
-            string stackName)
+        private static void EnsureRouteNotPresentLocked(List<Entry> entries, string route, string stackName)
         {
             for (int index = 0; index < entries.Count; index++)
             {
-                if (string.Equals(
-                        entries[index].Request.Route,
-                        route,
-                        StringComparison.Ordinal))
+                if (string.Equals(entries[index].Request.Route, route, StringComparison.Ordinal))
                 {
                     throw new InvalidOperationException(
                         $"UI Navigation {stackName} route '{route}' is " +
@@ -366,16 +326,12 @@ namespace UnityArchitect.Systems.UINavigation
             }
         }
 
-        private static void ValidatePopupMode(
-            UIPopupPresentationMode mode)
+        private static void ValidatePopupMode(UIPopupPresentationMode mode)
         {
             if (mode < UIPopupPresentationMode.Stack ||
                 mode > UIPopupPresentationMode.Enqueue)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(mode),
-                    mode,
-                    "Unknown popup presentation mode.");
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown popup presentation mode.");
             }
         }
 
@@ -403,8 +359,7 @@ namespace UnityArchitect.Systems.UINavigation
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(UINavigationService));
+                throw new ObjectDisposedException(nameof(UINavigationService));
             }
         }
 
@@ -484,6 +439,5 @@ namespace UnityArchitect.Systems.UINavigation
                 throw;
             }
         }
-
     }
 }

@@ -28,8 +28,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
         public bool IsDisposed =>
             _disposed;
 
-        public void Initialize(
-            IServiceProvider serviceProvider)
+        public void Initialize(IServiceProvider serviceProvider)
         {
             ThrowIfDisposed();
 
@@ -40,62 +39,58 @@ namespace UnityArchitect.Platforms.Unity.MVP
 
             if (serviceProvider == null)
             {
-                throw new ArgumentNullException(
-                    nameof(serviceProvider));
+                throw new ArgumentNullException(nameof(serviceProvider));
             }
 
             ValidateBinders();
 
-            PresenterCollection presenters =
-                new PresenterCollection();
+            var presenters = new PresenterCollection();
 
             try
             {
-                if (binders != null)
-                {
-                    foreach (PresenterBinder binder in binders)
-                    {
-                        IPresenter presenter =
-                            binder.Build(
-                                serviceProvider);
-
-                        presenters.Add(
-                            presenter);
-                    }
-                }
-
+                BuildPresenters(serviceProvider, presenters);
                 presenters.Initialize();
-
                 _presenters = presenters;
                 _initialized = true;
-
             }
             catch (Exception initializationException)
             {
                 _presenters = null;
                 _initialized = false;
-
-                Exception cleanupException = null;
-
-                try
-                {
-                    presenters.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    cleanupException = exception;
-                }
-
-                if (cleanupException != null)
-                {
-                    throw new AggregateException(
-                        $"View root '{name}' failed during initialization " +
-                        "and cleanup.",
-                        initializationException,
-                        cleanupException);
-                }
-
+                ThrowAfterCleanup(presenters, initializationException);
                 throw;
+            }
+        }
+
+        private void BuildPresenters(IServiceProvider serviceProvider, PresenterCollection presenters)
+        {
+            if (binders == null)
+            {
+                return;
+            }
+
+            foreach (PresenterBinder binder in binders)
+            {
+                presenters.Add(binder.Build(serviceProvider));
+            }
+        }
+
+        /// <summary>
+        /// Disposes the half-built presenters. When that fails too, throws both failures together;
+        /// otherwise returns so the caller can rethrow the original exception.
+        /// </summary>
+        private void ThrowAfterCleanup(PresenterCollection presenters, Exception initializationException)
+        {
+            try
+            {
+                presenters.Dispose();
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException(
+                    $"View root '{name}' failed during initialization and cleanup.",
+                    initializationException,
+                    cleanupException);
             }
         }
 
@@ -162,9 +157,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
             catch (Exception exception)
             {
-                AddException(
-                    ref exceptions,
-                    exception);
+                AddException(ref exceptions, exception);
             }
 
             try
@@ -173,9 +166,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
             catch (Exception exception)
             {
-                AddException(
-                    ref exceptions,
-                    exception);
+                AddException(ref exceptions, exception);
             }
             finally
             {
@@ -269,9 +260,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 : value.name;
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {
@@ -285,8 +274,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    name);
+                throw new ObjectDisposedException(name);
             }
         }
     }

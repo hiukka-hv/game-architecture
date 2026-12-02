@@ -69,8 +69,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
             try
             {
                 using IScriptableSubscription subscription =
-                    variable.SubscribeChangedUntyped(
-                        value => observed = value);
+                    variable.SubscribeChangedUntyped(value => observed = value);
 
                 Assert.That(variable.ValueType, Is.EqualTo(typeof(int)));
                 Assert.That(variable.RuntimeValue, Is.EqualTo(3));
@@ -112,8 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
         {
             var reference = new IntReference(7);
 
-            Assert.That(reference.Mode, Is.EqualTo(
-                ScriptableReferenceMode.Constant));
+            Assert.That(reference.Mode, Is.EqualTo(ScriptableReferenceMode.Constant));
             Assert.That(reference.Value, Is.EqualTo(7));
 
             reference.Value = 9;
@@ -130,8 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
             {
                 var reference = new IntReference(variable);
 
-                Assert.That(reference.Mode, Is.EqualTo(
-                    ScriptableReferenceMode.Variable));
+                Assert.That(reference.Mode, Is.EqualTo(ScriptableReferenceMode.Variable));
                 Assert.That(reference.Value, Is.EqualTo(2));
 
                 reference.Value = 6;
@@ -183,15 +180,9 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
                     serialized.FindProperty("reference");
 
                 Assert.That(reference, Is.Not.Null);
-                Assert.That(
-                    reference.FindPropertyRelative("mode"),
-                    Is.Not.Null);
-                Assert.That(
-                    reference.FindPropertyRelative("constantValue"),
-                    Is.Not.Null);
-                Assert.That(
-                    reference.FindPropertyRelative("variable"),
-                    Is.Not.Null);
+                Assert.That(reference.FindPropertyRelative("mode"), Is.Not.Null);
+                Assert.That(reference.FindPropertyRelative("constantValue"), Is.Not.Null);
+                Assert.That(reference.FindPropertyRelative("variable"), Is.Not.Null);
             }
             finally
             {

@@ -61,10 +61,20 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
-            return IsInstalledVersionSatisfied(requirement.Source, requirement.PackageName, requirement.InstallIdentifier, installedVersion, requirement.Version);
+            return IsInstalledVersionSatisfied(
+                requirement.Source,
+                requirement.PackageName,
+                requirement.InstallIdentifier,
+                installedVersion,
+                requirement.Version);
         }
 
-        internal static bool IsInstalledVersionSatisfied(UnityArchitectPackageSource source, string packageName, string installIdentifier, string installedVersion, string recommendedVersion)
+        internal static bool IsInstalledVersionSatisfied(
+            UnityArchitectPackageSource source,
+            string packageName,
+            string installIdentifier,
+            string installedVersion,
+            string recommendedVersion)
         {
             if (source == UnityArchitectPackageSource.LocalArchive)
             {

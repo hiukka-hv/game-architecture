@@ -5,6 +5,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// uGUI slider that implements <see cref="ISliderView"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Slider View")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Slider))]

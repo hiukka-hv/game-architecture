@@ -4,6 +4,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Sets the canvas reference resolution to match the screen orientation.
+    /// </summary>
     [AddComponentMenu(
         "Unity Architect/Presentation/Adaptive Canvas Scaler")]
     [DisallowMultipleComponent]
@@ -36,12 +39,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         public bool Apply(int width, int height)
         {
             ValidateScreenSize(width, height);
-            ValidateReferenceResolution(
-                landscapeReferenceResolution,
-                nameof(landscapeReferenceResolution));
-            ValidateReferenceResolution(
-                portraitReferenceResolution,
-                nameof(portraitReferenceResolution));
+            ValidateReferenceResolution(landscapeReferenceResolution, nameof(landscapeReferenceResolution));
+            ValidateReferenceResolution(portraitReferenceResolution, nameof(portraitReferenceResolution));
 
             EnsureCanvasScaler();
 
@@ -123,9 +122,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        private static void ValidateReferenceResolution(
-            Vector2 resolution,
-            string fieldName)
+        private static void ValidateReferenceResolution(Vector2 resolution, string fieldName)
         {
             if (float.IsNaN(resolution.x) ||
                 float.IsInfinity(resolution.x) ||

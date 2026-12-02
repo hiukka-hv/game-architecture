@@ -23,15 +23,13 @@ namespace UnityArchitect.Platforms.Unity.Threading
         {
         }
 
-        public UnityMainThreadModule(
-            UnityMainThreadDispatcherOptions options)
+        public UnityMainThreadModule(UnityMainThreadDispatcherOptions options)
         {
             _options = options
                 ?? throw new ArgumentNullException(nameof(options));
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {

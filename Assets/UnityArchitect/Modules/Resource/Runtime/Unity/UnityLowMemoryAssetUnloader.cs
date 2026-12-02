@@ -27,17 +27,11 @@ namespace UnityArchitect.Platforms.Unity.Resource
         private float _lastUnloadAt = float.NegativeInfinity;
 
         public UnityLowMemoryAssetUnloader(IUnityLifecycle lifecycle)
-            : this(
-                lifecycle,
-                () => Time.realtimeSinceStartup,
-                () => Resources.UnloadUnusedAssets())
+            : this(lifecycle, () => Time.realtimeSinceStartup, () => Resources.UnloadUnusedAssets())
         {
         }
 
-        internal UnityLowMemoryAssetUnloader(
-            IUnityLifecycle lifecycle,
-            Func<float> now,
-            Action unloadUnusedAssets)
+        internal UnityLowMemoryAssetUnloader(IUnityLifecycle lifecycle, Func<float> now, Action unloadUnusedAssets)
         {
             _now = now ?? throw new ArgumentNullException(nameof(now));
             _unloadUnusedAssets = unloadUnusedAssets

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Newtonsoft.Json;
@@ -7,19 +6,6 @@ using Newtonsoft.Json.Linq;
 
 namespace UnityArchitect.Systems.RemoteConfig
 {
-    /// <summary>
-    /// Defines the serialized and provider-neutral value formats supported by
-    /// Remote Config. Integer and Number both map to Firebase Number values.
-    /// </summary>
-    public enum RemoteConfigValueType
-    {
-        String = 0,
-        Boolean = 1,
-        Integer = 2,
-        Number = 3,
-        Json = 4
-    }
-
     public readonly struct RemoteConfigValue :
         IEquatable<RemoteConfigValue>
     {
@@ -46,32 +32,17 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         public static RemoteConfigValue FromString(string value)
         {
-            return new RemoteConfigValue(
-                RemoteConfigValueType.String,
-                value ?? string.Empty,
-                false,
-                0L,
-                0d);
+            return new RemoteConfigValue(RemoteConfigValueType.String, value ?? string.Empty, false, 0L, 0d);
         }
 
         public static RemoteConfigValue FromBoolean(bool value)
         {
-            return new RemoteConfigValue(
-                RemoteConfigValueType.Boolean,
-                null,
-                value,
-                0L,
-                0d);
+            return new RemoteConfigValue(RemoteConfigValueType.Boolean, null, value, 0L, 0d);
         }
 
         public static RemoteConfigValue FromInteger(long value)
         {
-            return new RemoteConfigValue(
-                RemoteConfigValueType.Integer,
-                null,
-                false,
-                value,
-                0d);
+            return new RemoteConfigValue(RemoteConfigValueType.Integer, null, false, value, 0d);
         }
 
         public static RemoteConfigValue FromNumber(double value)
@@ -79,26 +50,17 @@ namespace UnityArchitect.Systems.RemoteConfig
             if (double.IsNaN(value) ||
                 double.IsInfinity(value))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(value),
-                    "Remote Config number must be finite.");
+                throw new ArgumentOutOfRangeException(nameof(value), "Remote Config number must be finite.");
             }
 
-            return new RemoteConfigValue(
-                RemoteConfigValueType.Number,
-                null,
-                false,
-                0L,
-                value);
+            return new RemoteConfigValue(RemoteConfigValueType.Number, null, false, 0L, value);
         }
 
         public static RemoteConfigValue FromJson(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                throw new ArgumentException(
-                    "Remote Config JSON cannot be empty.",
-                    nameof(value));
+                throw new ArgumentException("Remote Config JSON cannot be empty.", nameof(value));
             }
 
             string normalized;
@@ -116,12 +78,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                     exception);
             }
 
-            return new RemoteConfigValue(
-                RemoteConfigValueType.Json,
-                normalized,
-                false,
-                0L,
-                0d);
+            return new RemoteConfigValue(RemoteConfigValueType.Json, normalized, false, 0L, 0d);
         }
 
         public bool TryGetString(out string value)
@@ -252,11 +209,9 @@ namespace UnityArchitect.Systems.RemoteConfig
                 case RemoteConfigValueType.Boolean:
                     return BooleanValue.ToString();
                 case RemoteConfigValueType.Integer:
-                    return IntegerValue.ToString(
-                        CultureInfo.InvariantCulture);
+                    return IntegerValue.ToString(CultureInfo.InvariantCulture);
                 case RemoteConfigValueType.Number:
-                    return NumberValue.ToString(
-                        CultureInfo.InvariantCulture);
+                    return NumberValue.ToString(CultureInfo.InvariantCulture);
                 case RemoteConfigValueType.Json:
                     return StringValue ?? string.Empty;
                 default:
@@ -266,9 +221,7 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         internal void Validate(string key)
         {
-            if (!Enum.IsDefined(
-                    typeof(RemoteConfigValueType),
-                    Type))
+            if (!Enum.IsDefined(typeof(RemoteConfigValueType), Type))
             {
                 throw new InvalidOperationException(
                     $"Remote Config key '{key}' has unsupported value " +
@@ -298,61 +251,13 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
         }
 
-        private InvalidOperationException CreateTypeMismatch(
-            string key,
-            RemoteConfigValueType expected)
+        private InvalidOperationException CreateTypeMismatch(string key, RemoteConfigValueType expected)
         {
             string label = string.IsNullOrWhiteSpace(key)
                 ? "Remote Config value"
                 : $"Remote Config key '{key.Trim()}'";
             return new InvalidOperationException(
                 $"{label} is {Type}, not {expected}.");
-        }
-    }
-
-    internal static class RemoteConfigValues
-    {
-        public static IReadOnlyDictionary<string, RemoteConfigValue>
-            Normalize(
-                IReadOnlyDictionary<string, RemoteConfigValue> values,
-                string parameterName)
-        {
-            if (values == null)
-            {
-                throw new ArgumentNullException(parameterName);
-            }
-
-            Dictionary<string, RemoteConfigValue> normalized =
-                new Dictionary<string, RemoteConfigValue>(
-                    StringComparer.Ordinal);
-
-            foreach (KeyValuePair<string, RemoteConfigValue> pair
-                     in values)
-            {
-                if (string.IsNullOrWhiteSpace(pair.Key))
-                {
-                    throw new ArgumentException(
-                        "Remote Config key cannot be empty.",
-                        parameterName);
-                }
-
-                string key = pair.Key.Trim();
-                pair.Value.Validate(key);
-
-                if (normalized.ContainsKey(key))
-                {
-                    throw new ArgumentException(
-                        $"Remote Config key '{key}' is registered more " +
-                        "than once after normalization.",
-                        parameterName);
-                }
-
-                normalized.Add(key, pair.Value);
-            }
-
-            return new ReadOnlyDictionary<
-                string,
-                RemoteConfigValue>(normalized);
         }
     }
 }

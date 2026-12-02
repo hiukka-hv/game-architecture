@@ -46,6 +46,10 @@ backend expirations, and other wall-clock behavior.
 The Unity adapter reads both deltas through `IGameClock`, keeping game-time
 ownership aligned with the Time module.
 
+The scheduler adds the whole frame delta when it updates. A task created earlier
+in the same frame, for example in `Start` or `FixedUpdate`, is credited with that
+delta and can run early by up to one frame delta.
+
 ## Callback budget
 
 The scheduler dispatches at most `MaxCallbacksPerUpdate` callbacks in one Unity

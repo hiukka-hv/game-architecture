@@ -26,23 +26,20 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public UnityLifecycleModule(
-            UnityApplicationContext context)
+        public UnityLifecycleModule(UnityApplicationContext context)
         {
             _context = context
                 ?? throw new ArgumentNullException(nameof(context));
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<UnityLifecycle>(
-                CreateLifecycle);
+            services.AddSingleton<UnityLifecycle>(CreateLifecycle);
 
             services.AddSingleton<IUnityLifecycle>(
                 serviceProvider =>
@@ -54,8 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 UnityLifecycleCompositionValidator>();
         }
 
-        private UnityLifecycle CreateLifecycle(
-            IServiceProvider serviceProvider)
+        private UnityLifecycle CreateLifecycle(IServiceProvider serviceProvider)
         {
             IMainThreadDispatcher dispatcher =
                 serviceProvider
@@ -63,8 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             if (!dispatcher.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "Unity lifecycle must be created on the Unity main thread.");
+                throw new InvalidOperationException("Unity lifecycle must be created on the Unity main thread.");
             }
 
             UnityLifecycleDriver existingDriver =
@@ -79,9 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
 
             UnityLifecycle lifecycle =
-                new UnityLifecycle(
-                    serviceProvider.GetRequiredService<ILogService>(),
-                    Application.isFocused);
+                new UnityLifecycle(serviceProvider.GetRequiredService<ILogService>(), Application.isFocused);
 
             if (_context.IsValidation)
             {
@@ -96,25 +89,6 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             driver.Initialize(lifecycle);
 
             return lifecycle;
-        }
-    }
-
-    internal sealed class UnityLifecycleCompositionValidator :
-        IApplicationCompositionValidator
-    {
-        // Resolving the lifecycle here creates it on the main thread during
-        // application construction and attaches its driver to the host, so
-        // pause and focus changes are observed from startup.
-        public UnityLifecycleCompositionValidator(
-            IUnityLifecycle lifecycle)
-        {
-            _ = lifecycle
-                ?? throw new ArgumentNullException(
-                    nameof(lifecycle));
-        }
-
-        public void Validate()
-        {
         }
     }
 }

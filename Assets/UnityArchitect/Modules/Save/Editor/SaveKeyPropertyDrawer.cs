@@ -29,10 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             public bool Equals(RenameStateKey other)
             {
                 return InstanceId == other.InstanceId &&
-                       string.Equals(
-                           PropertyPath,
-                           other.PropertyPath,
-                           StringComparison.Ordinal);
+                       string.Equals(PropertyPath, other.PropertyPath, StringComparison.Ordinal);
             }
 
             public override bool Equals(object value)
@@ -52,9 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private sealed class RenameState
         {
-            public RenameState(
-                string original,
-                string controlName)
+            public RenameState(string original, string controlName)
             {
                 Original = original;
                 Draft = original;
@@ -77,21 +72,15 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private static readonly GUIContent RenameContent = new GUIContent(
             "Rename",
             "Unlock this save key as a draft. The value changes only after Save.");
-        private static readonly GUIContent SaveContent = new GUIContent(
-            "Save",
-            "Commit the renamed save key.");
-        private static readonly GUIContent CancelContent = new GUIContent(
-            "Cancel",
-            "Discard the rename draft.");
+        private static readonly GUIContent SaveContent = new GUIContent("Save", "Commit the renamed save key.");
+        private static readonly GUIContent CancelContent = new GUIContent("Cancel", "Discard the rename draft.");
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "SaveKey can only be used on a string field.");
-        private static readonly GUIContent EmptyKeyContent = new GUIContent(
-            "Save key cannot be empty.");
+        private static readonly GUIContent EmptyKeyContent = new GUIContent("Save key cannot be empty.");
         private static readonly GUIContent WhitespaceContent = new GUIContent(
             "Save key cannot contain leading or trailing whitespace.");
         private static readonly GUIContent InvalidCharacterContent =
-            new GUIContent(
-                "Use only letters, numbers, hyphens, and underscores.");
+            new GUIContent("Use only letters, numbers, hyphens, and underscores.");
 
         static SaveKeyPropertyDrawer()
         {
@@ -101,29 +90,45 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             AssemblyReloadEvents.beforeAssemblyReload += ClearRenameStates;
         }
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
-            if (property.propertyType != SerializedPropertyType.String)
+            using (var contentScope = new EditorUiProperty.ContentScope(position))
             {
-                using (var contentScope =
-                       new EditorUiProperty.ContentScope(position))
+                if (property.propertyType != SerializedPropertyType.String)
                 {
-                    EditorGUI.HelpBox(
-                        contentScope.Position,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentScope.Position, SchemaErrorContent.text, MessageType.Error);
                 }
-                EditorGUI.EndProperty();
-                return;
+                else
+                {
+                    DrawKeyField(contentScope.Position, property, label);
+                }
             }
 
-            using (var contentScope =
-                   new EditorUiProperty.ContentScope(position))
+            EditorGUI.EndProperty();
+        }
+
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
+        {
+            float width = EditorUiProperty.GetCurrentContentWidth();
+            if (property.propertyType != SerializedPropertyType.String)
             {
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, width);
+            }
+
+            RenameState state = GetCurrentState(property, GetStateKey(property), false);
+            GUIContent validationContent = GetValidationContent(property, state);
+            return CalculateHeightForWidth(
+                width,
+                state != null,
+                validationContent != null,
+                GetActionContent(property, state),
+                EditorUiProperty.GetLabelWidth(label),
+                validationContent);
+        }
+
+        private static void DrawKeyField(Rect content, SerializedProperty property, GUIContent label)
+        {
             RenameStateKey stateKey = GetStateKey(property);
             RenameState state = GetCurrentState(property, stateKey, true);
             if (state != null &&
@@ -132,110 +137,62 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             {
                 state.IsFocusPending = false;
             }
-            string candidate = state == null
-                ? property.stringValue
-                : state.Draft;
-            GUIContent validationContent = GetValidationContent(candidate);
-            bool showValidation = state != null
-                ? validationContent != null
-                : !property.hasMultipleDifferentValues &&
-                  !string.IsNullOrWhiteSpace(property.stringValue) &&
-                  validationContent != null;
-            float line = EditorGUIUtility.singleLineHeight;
-            float messageHeight = showValidation
-                ? EditorUiProperty.GetHelpBoxHeight(
-                    validationContent,
-                    contentScope.Position.width)
+
+            GUIContent validationContent = GetValidationContent(property, state);
+            GUIContent actionContent = GetActionContent(property, state);
+            float messageHeight = validationContent != null
+                ? EditorUiProperty.GetHelpBoxHeight(validationContent, content.width)
                 : 0f;
-            GUIContent actionContent = state == null
-                ? string.IsNullOrWhiteSpace(property.stringValue)
-                    ? GenerateContent
-                    : RenameContent
-                : SaveContent;
-            float actionWidth = GetActionWidth(state != null, actionContent);
-            EditorUiProperty.Layout layout =
-                EditorUiProperty.CalculateLayout(
-                    contentScope.Position,
-                    line,
-                    EditorUiProperty.GetLabelWidth(label),
-                    true,
-                    actionWidth,
-                    messageHeight);
+            EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
+                content,
+                EditorGUIUtility.singleLineHeight,
+                EditorUiProperty.GetLabelWidth(label),
+                true,
+                GetActionWidth(state != null, actionContent),
+                messageHeight);
 
             if (layout.Label.width > 0f)
             {
                 EditorGUI.LabelField(layout.Label, label);
             }
-            bool editorBusy = EditorApplication.isCompiling ||
-                              EditorApplication.isUpdating;
+
+            bool editorBusy = EditorApplication.isCompiling || EditorApplication.isUpdating;
             if (state == null)
             {
-                DrawReadOnlyMode(
-                    layout,
-                    property,
-                    stateKey,
-                    actionContent,
-                    editorBusy);
+                DrawReadOnlyMode(layout, property, stateKey, actionContent, editorBusy);
             }
             else
             {
-                DrawRenameMode(
-                    layout,
-                    property,
-                    stateKey,
-                    state,
-                    editorBusy);
+                DrawRenameMode(layout, property, stateKey, state, editorBusy);
             }
 
-            if (showValidation)
+            if (validationContent != null)
             {
-                EditorGUI.HelpBox(
-                    layout.Message,
-                    validationContent.text,
-                    MessageType.Warning);
+                EditorGUI.HelpBox(layout.Message, validationContent.text, MessageType.Warning);
             }
-            }
-
-            EditorGUI.EndProperty();
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        /// <summary>Returns the warning to show, or null when the key is acceptable or not worth validating yet.</summary>
+        private static GUIContent GetValidationContent(SerializedProperty property, RenameState state)
         {
-            if (property.propertyType != SerializedPropertyType.String)
+            if (state != null)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    EditorUiProperty.GetCurrentContentWidth());
+                return GetValidationContent(state.Draft);
             }
 
-            RenameState state = GetCurrentState(
-                property,
-                GetStateKey(property),
-                false);
-            string candidate = state == null
-                ? property.stringValue
-                : state.Draft;
-            GUIContent validationContent = GetValidationContent(candidate);
-            bool showValidation = state != null
-                ? validationContent != null
-                : !property.hasMultipleDifferentValues &&
-                  !string.IsNullOrWhiteSpace(property.stringValue) &&
-                  validationContent != null;
-            GUIContent actionContent = state == null
-                ? string.IsNullOrWhiteSpace(property.stringValue)
-                    ? GenerateContent
-                    : RenameContent
-                : SaveContent;
-            float line = EditorGUIUtility.singleLineHeight;
-            return CalculateHeightForWidth(
-                EditorUiProperty.GetCurrentContentWidth(),
-                state != null,
-                showValidation,
-                actionContent,
-                EditorUiProperty.GetLabelWidth(label),
-                validationContent);
+            return property.hasMultipleDifferentValues || string.IsNullOrWhiteSpace(property.stringValue)
+                ? null
+                : GetValidationContent(property.stringValue);
+        }
+
+        private static GUIContent GetActionContent(SerializedProperty property, RenameState state)
+        {
+            if (state != null)
+            {
+                return SaveContent;
+            }
+
+            return string.IsNullOrWhiteSpace(property.stringValue) ? GenerateContent : RenameContent;
         }
 
         internal static float GetHeightForWidth(
@@ -261,19 +218,16 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             float labelWidth,
             GUIContent validationContent)
         {
-            float line = EditorGUIUtility.singleLineHeight;
             GUIContent resolvedAction = actionContent ??
                 (isRenaming ? SaveContent : RenameContent);
             return EditorUiProperty.GetHeight(
                 width,
-                line,
+                EditorGUIUtility.singleLineHeight,
                 labelWidth,
                 true,
                 GetActionWidth(isRenaming, resolvedAction),
                 hasValidation
-                    ? EditorUiProperty.GetHelpBoxHeight(
-                        validationContent,
-                        width)
+                    ? EditorUiProperty.GetHelpBoxHeight(validationContent, width)
                     : 0f);
         }
 
@@ -299,13 +253,9 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             bool singleTarget =
                 !property.hasMultipleDifferentValues &&
                 property.serializedObject.targetObjects.Length == 1;
-            using (EditorUiProperty.AuthoringBusyScope(
-                       editorBusy || !singleTarget))
+            using (EditorUiProperty.AuthoringBusyScope(editorBusy || !singleTarget))
             {
-                if (!GUI.Button(
-                        layout.Action,
-                        actionContent,
-                        EditorStyles.miniButton))
+                if (!GUI.Button(layout.Action, actionContent, EditorStyles.miniButton))
                 {
                     return;
                 }
@@ -340,9 +290,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             SplitActions(layout.Action, out saveRect, out cancelRect);
 
             GUI.SetNextControlName(state.ControlName);
-            state.Draft = EditorGUI.TextField(
-                layout.Control,
-                state.Draft ?? string.Empty);
+            state.Draft = EditorGUI.TextField(layout.Control, state.Draft ?? string.Empty);
             if (state.IsFocusPending &&
                 Event.current.type == EventType.Repaint)
             {
@@ -354,13 +302,9 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             string currentError = GetValidationError(state.Draft);
             using (EditorUiProperty.AuthoringBusyScope(editorBusy))
             {
-                using (new EditorGUI.DisabledScope(
-                           !string.IsNullOrEmpty(currentError)))
+                using (new EditorGUI.DisabledScope(!string.IsNullOrEmpty(currentError)))
                 {
-                    if (GUI.Button(
-                            saveRect,
-                            SaveContent,
-                            EditorStyles.miniButton))
+                    if (GUI.Button(saveRect, SaveContent, EditorStyles.miniButton))
                     {
                         SaveKeyValidator.Validate(state.Draft);
                         EditorUiProperty.ApplyStringToTargets(
@@ -375,10 +319,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 }
             }
 
-            if (GUI.Button(
-                    cancelRect,
-                    CancelContent,
-                    EditorStyles.miniButton))
+            if (GUI.Button(cancelRect, CancelContent, EditorStyles.miniButton))
             {
                 RenameStates.Remove(stateKey);
                 GUI.FocusControl(null);
@@ -401,40 +342,25 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             InternalEditorUtility.RepaintAllViews();
         }
 
-        private static float GetActionWidth(
-            bool isRenaming,
-            GUIContent actionContent)
+        private static float GetActionWidth(bool isRenaming, GUIContent actionContent)
         {
-            float primary = EditorUiLayout.MeasureButtonWidth(
-                actionContent,
-                EditorStyles.miniButton);
+            float primary = EditorUiLayout.MeasureButtonWidth(actionContent, EditorStyles.miniButton);
             if (!isRenaming)
             {
                 return primary;
             }
 
-            float secondary = EditorUiLayout.MeasureButtonWidth(
-                CancelContent,
-                EditorStyles.miniButton);
+            float secondary = EditorUiLayout.MeasureButtonWidth(CancelContent, EditorStyles.miniButton);
             return Mathf.Max(primary, secondary) * 2f +
                    EditorUiMetrics.InnerSpacing;
         }
 
-        private static void SplitActions(
-            Rect action,
-            out Rect save,
-            out Rect cancel)
+        private static void SplitActions(Rect action, out Rect save, out Rect cancel)
         {
-            float spacing = Mathf.Min(
-                EditorUiMetrics.InnerSpacing,
-                action.width);
+            float spacing = Mathf.Min(EditorUiMetrics.InnerSpacing, action.width);
             float available = Mathf.Max(0f, action.width - spacing);
             float saveWidth = available * 0.5f;
-            save = new Rect(
-                action.x,
-                action.y,
-                saveWidth,
-                action.height);
+            save = new Rect(action.x, action.y, saveWidth, action.height);
             cancel = new Rect(
                 save.xMax + spacing,
                 action.y,
@@ -442,17 +368,12 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 action.height);
         }
 
-        private static RenameStateKey GetStateKey(
-            SerializedProperty property)
+        private static RenameStateKey GetStateKey(SerializedProperty property)
         {
-            return new RenameStateKey(
-                property.serializedObject.targetObject.GetInstanceID(),
-                property.propertyPath);
+            return new RenameStateKey(property.serializedObject.targetObject.GetInstanceID(), property.propertyPath);
         }
 
-        private static string GetRenameControlName(
-            int instanceId,
-            string propertyPath)
+        private static string GetRenameControlName(int instanceId, string propertyPath)
         {
             return RenameControlNamePrefix +
                    instanceId.ToString(CultureInfo.InvariantCulture) + "." +
@@ -478,10 +399,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 return null;
             }
 
-            if (string.Equals(
-                    state.Original,
-                    property.stringValue,
-                    StringComparison.Ordinal))
+            if (string.Equals(state.Original, property.stringValue, StringComparison.Ordinal))
             {
                 return state;
             }
@@ -493,8 +411,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             return null;
         }
 
-        internal static bool IsRenameContextValid(
-            SerializedProperty property)
+        internal static bool IsRenameContextValid(SerializedProperty property)
         {
             return property != null &&
                    property.serializedObject != null &&

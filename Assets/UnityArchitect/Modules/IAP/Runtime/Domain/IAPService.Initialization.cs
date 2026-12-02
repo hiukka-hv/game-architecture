@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.IAP
 {
@@ -66,82 +67,96 @@ namespace UnityArchitect.Systems.IAP
         {
             try
             {
-                lock (_sync)
+                if (IsDisposed())
                 {
-                    if (_disposed)
-                    {
-                        return;
-                    }
+                    return;
                 }
 
                 lifetimeToken.ThrowIfCancellationRequested();
                 await _store.InitializeAsync(_definitions, lifetimeToken).ConfigureAwait(false);
 
-                lock (_sync)
+                if (IsDisposed())
                 {
-                    if (_disposed)
-                    {
-                        return;
-                    }
+                    return;
                 }
 
-                IReadOnlyList<IAPProductSnapshot> products = CopyProducts(_store.Products);
-                IAPServiceState state = _store.IsDegraded ? IAPServiceState.Degraded : IAPServiceState.Ready;
-                bool canPurchase = _store.CanPurchase;
-                string lastError = _store.LastError ?? string.Empty;
-                IAPServiceSnapshot snapshot;
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-
-                    _products = products;
-                    _state = state;
-                    _canPurchase = canPurchase;
-                    _lastError = lastError;
-                    snapshot = CreateSnapshotLocked();
-                    _initializationOwner = null;
-                    owner.TrySetResult(true);
-                }
-
-                NotifyChanged(snapshot);
+                CompleteInitialization(owner);
             }
             catch (Exception exception)
             {
-                IAPServiceSnapshot snapshot;
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        // The store task may finish after Dispose has cancelled its waiting callers.
-                        return;
-                    }
-
-                    bool cancelled = exception is OperationCanceledException;
-                    _state = IAPServiceState.Failed;
-                    _canPurchase = false;
-                    _lastError = cancelled ? "IAP initialization was cancelled." : exception.Message;
-                    snapshot = CreateSnapshotLocked();
-                    _initializationOwner = null;
-
-                    if (cancelled)
-                    {
-                        owner.TrySetCanceled();
-                    }
-                    else
-                    {
-                        owner.TrySetException(exception);
-                    }
-                }
-
-                NotifyChanged(snapshot);
+                FailInitialization(owner, exception);
             }
             finally
             {
                 EndOperation();
             }
+        }
+
+        private bool IsDisposed()
+        {
+            lock (_sync)
+            {
+                return _disposed;
+            }
+        }
+
+        private void CompleteInitialization(TaskCompletionSource<bool> owner)
+        {
+            IReadOnlyList<IAPProductSnapshot> products = CopyProducts(_store.Products);
+            IAPServiceState state = _store.IsDegraded ? IAPServiceState.Degraded : IAPServiceState.Ready;
+            bool canPurchase = _store.CanPurchase;
+            string lastError = _store.LastError ?? string.Empty;
+            IAPServiceSnapshot snapshot;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _products = products;
+                _state = state;
+                _canPurchase = canPurchase;
+                _lastError = lastError;
+                snapshot = CreateSnapshotLocked();
+                _initializationOwner = null;
+                owner.TrySetResult(true);
+            }
+
+            NotifyChanged(snapshot);
+        }
+
+        private void FailInitialization(TaskCompletionSource<bool> owner, Exception exception)
+        {
+            IAPServiceSnapshot snapshot;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    // The store task may finish after Dispose has cancelled its waiting callers.
+                    return;
+                }
+
+                bool cancelled = exception is OperationCanceledException;
+                _state = IAPServiceState.Failed;
+                _canPurchase = false;
+                _lastError = cancelled ? "IAP initialization was cancelled." : exception.Message;
+                snapshot = CreateSnapshotLocked();
+                _initializationOwner = null;
+
+                if (cancelled)
+                {
+                    owner.TrySetCanceled();
+                }
+                else
+                {
+                    owner.TrySetException(exception);
+                }
+            }
+
+            NotifyChanged(snapshot);
         }
     }
 }

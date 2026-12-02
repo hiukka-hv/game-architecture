@@ -103,8 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             RequestReconcile();
         }
 
-        protected override void OnPlacementChanged(
-            AdvertisingPlacementSnapshot snapshot)
+        protected override void OnPlacementChanged(AdvertisingPlacementSnapshot snapshot)
         {
             if (!_reconcileRunning && !snapshot.IsRemoved &&
                 !snapshot.IsVisible &&
@@ -194,51 +193,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
                     try
                     {
-                        if (destroy)
-                        {
-                            await service.DestroyDisplayAsync(key, CancellationToken.None);
-                            _hasLastAttemptedLayout = false;
-                            if (ShouldShow(service, key))
-                            {
-                                _reconcileRequested = true;
-                            }
-                            continue;
-                        }
-
-                        if (!ShouldShow(service, key))
-                        {
-                            await service.SetDisplayVisibleAsync(key, false, CancellationToken.None);
-                            continue;
-                        }
-
-                        AdvertisingOperationResult preload = await service.PreloadAsync(key, lifetimeToken);
-                        lifetimeToken.ThrowIfCancellationRequested();
-                        if ((!preload.Succeeded && preload.Status != AdvertisingOperationStatus.Skipped) || !ShouldShow(service, key) || _destroyRequested)
-                        {
-                            continue;
-                        }
-
-                        if (!TryGetViewportRect(out AdvertisingNativeOverlayRect layout))
-                        {
-                            throw new InvalidOperationException($"Native Ad '{name}' has no valid screen-space RectTransform layout.");
-                        }
-
-                        var request = new AdvertisingNativeOverlayRequest(key, layout);
-                        _lastAttemptedLayout = layout;
-                        _hasLastAttemptedLayout = true;
-                        AdvertisingOperationResult layoutResult = await service.UpdateNativeOverlayAsync(request, lifetimeToken);
-                        lifetimeToken.ThrowIfCancellationRequested();
-
-                        if (!layoutResult.Succeeded)
-                        {
-                            throw new InvalidOperationException(string.IsNullOrWhiteSpace(layoutResult.Message)
-                                ? $"Native Ad '{name}' provider rejected its layout." : layoutResult.Message);
-                        }
-
-                        if (ShouldShow(service, key) && !_destroyRequested)
-                        {
-                            await service.SetDisplayVisibleAsync(key, true, lifetimeToken);
-                        }
+                        await ReconcileOnceAsync(service, key, destroy, lifetimeToken);
                     }
                     catch (OperationCanceledException) when (lifetimeToken.IsCancellationRequested)
                     {
@@ -257,8 +212,65 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
         }
 
-        private bool TryGetViewportRect(
-            out AdvertisingNativeOverlayRect viewportRect)
+        private async Task ReconcileOnceAsync(
+            IAdvertisingService service,
+            string key,
+            bool destroy,
+            CancellationToken lifetimeToken)
+        {
+            if (destroy)
+            {
+                await service.DestroyDisplayAsync(key, CancellationToken.None);
+                _hasLastAttemptedLayout = false;
+                if (ShouldShow(service, key))
+                {
+                    _reconcileRequested = true;
+                }
+
+                return;
+            }
+
+            if (!ShouldShow(service, key))
+            {
+                await service.SetDisplayVisibleAsync(key, false, CancellationToken.None);
+                return;
+            }
+
+            AdvertisingOperationResult preload = await service.PreloadAsync(key, lifetimeToken);
+            lifetimeToken.ThrowIfCancellationRequested();
+            bool preloadUsable = preload.Succeeded || preload.Status == AdvertisingOperationStatus.Skipped;
+            if (!preloadUsable || !ShouldShow(service, key) || _destroyRequested)
+            {
+                return;
+            }
+
+            if (!TryGetViewportRect(out AdvertisingNativeOverlayRect layout))
+            {
+                throw new InvalidOperationException(
+                    $"Native Ad '{name}' has no valid screen-space RectTransform layout.");
+            }
+
+            _lastAttemptedLayout = layout;
+            _hasLastAttemptedLayout = true;
+            AdvertisingOperationResult layoutResult = await service.UpdateNativeOverlayAsync(
+                new AdvertisingNativeOverlayRequest(key, layout),
+                lifetimeToken);
+            lifetimeToken.ThrowIfCancellationRequested();
+
+            if (!layoutResult.Succeeded)
+            {
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(layoutResult.Message)
+                    ? $"Native Ad '{name}' provider rejected its layout."
+                    : layoutResult.Message);
+            }
+
+            if (ShouldShow(service, key) && !_destroyRequested)
+            {
+                await service.SetDisplayVisibleAsync(key, true, lifetimeToken);
+            }
+        }
+
+        private bool TryGetViewportRect(out AdvertisingNativeOverlayRect viewportRect)
         {
             viewportRect = default;
 
@@ -273,28 +285,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 ? canvas.worldCamera
                 : null;
             viewRect.GetWorldCorners(_worldCorners);
-            Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(
-                camera,
-                _worldCorners[0]);
-            Vector2 topRight = RectTransformUtility.WorldToScreenPoint(
-                camera,
-                _worldCorners[2]);
-            float xMin = Mathf.Clamp(
-                Mathf.Min(bottomLeft.x, topRight.x),
-                0f,
-                Screen.width);
-            float xMax = Mathf.Clamp(
-                Mathf.Max(bottomLeft.x, topRight.x),
-                0f,
-                Screen.width);
-            float yMin = Mathf.Clamp(
-                Mathf.Min(bottomLeft.y, topRight.y),
-                0f,
-                Screen.height);
-            float yMax = Mathf.Clamp(
-                Mathf.Max(bottomLeft.y, topRight.y),
-                0f,
-                Screen.height);
+            Vector2 bottomLeft = RectTransformUtility.WorldToScreenPoint(camera, _worldCorners[0]);
+            Vector2 topRight = RectTransformUtility.WorldToScreenPoint(camera, _worldCorners[2]);
+            float xMin = Mathf.Clamp(Mathf.Min(bottomLeft.x, topRight.x), 0f, Screen.width);
+            float xMax = Mathf.Clamp(Mathf.Max(bottomLeft.x, topRight.x), 0f, Screen.width);
+            float yMin = Mathf.Clamp(Mathf.Min(bottomLeft.y, topRight.y), 0f, Screen.height);
+            float yMax = Mathf.Clamp(Mathf.Max(bottomLeft.y, topRight.y), 0f, Screen.height);
 
             if (xMax - xMin < 1f || yMax - yMin < 1f)
             {

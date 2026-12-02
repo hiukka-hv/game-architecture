@@ -9,38 +9,28 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Tests
         [Test]
         public void NotRequiredRemainsNotRequired()
         {
-            Assert.That(
-                Resolve(ConsentStatus.NotRequired, false),
-                Is.EqualTo(AdvertisingConsentStatus.NotRequired));
+            Assert.That(Resolve(ConsentStatus.NotRequired, false), Is.EqualTo(AdvertisingConsentStatus.NotRequired));
         }
 
         [TestCase(ConsentStatus.Unknown)]
         [TestCase(ConsentStatus.Required)]
         [TestCase(ConsentStatus.Obtained)]
-        public void CanRequestAdsProducesResolvedEligibility(
-            ConsentStatus sdkStatus)
+        public void CanRequestAdsProducesResolvedEligibility(ConsentStatus sdkStatus)
         {
-            Assert.That(
-                Resolve(sdkStatus, true),
-                Is.EqualTo(AdvertisingConsentStatus.Obtained));
+            Assert.That(Resolve(sdkStatus, true), Is.EqualTo(AdvertisingConsentStatus.Obtained));
         }
 
         [Test]
         public void RequiredWithoutEligibilityRemainsRequired()
         {
-            Assert.That(
-                Resolve(ConsentStatus.Required, false),
-                Is.EqualTo(AdvertisingConsentStatus.Required));
+            Assert.That(Resolve(ConsentStatus.Required, false), Is.EqualTo(AdvertisingConsentStatus.Required));
         }
 
         [TestCase(ConsentStatus.Unknown)]
         [TestCase(ConsentStatus.Obtained)]
-        public void InconsistentUnrequestableStateFailsClosed(
-            ConsentStatus sdkStatus)
+        public void InconsistentUnrequestableStateFailsClosed(ConsentStatus sdkStatus)
         {
-            Assert.That(
-                Resolve(sdkStatus, false),
-                Is.EqualTo(AdvertisingConsentStatus.Unknown));
+            Assert.That(Resolve(sdkStatus, false), Is.EqualTo(AdvertisingConsentStatus.Unknown));
         }
 
         [TestCase(AdvertisingConsentStatus.NotRequired, true)]
@@ -49,22 +39,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Tests
         [TestCase(AdvertisingConsentStatus.Required, false)]
         [TestCase(AdvertisingConsentStatus.Unknown, false)]
         [TestCase(AdvertisingConsentStatus.Unavailable, false)]
-        public void ResolutionMatchesAdvertisingGate(
-            AdvertisingConsentStatus status,
-            bool expected)
+        public void ResolutionMatchesAdvertisingGate(AdvertisingConsentStatus status, bool expected)
         {
-            Assert.That(
-                GoogleUmpAdvertisingConsentStateResolver.IsResolved(status),
-                Is.EqualTo(expected));
+            Assert.That(GoogleUmpAdvertisingConsentStateResolver.IsResolved(status), Is.EqualTo(expected));
         }
 
-        private static AdvertisingConsentStatus Resolve(
-            ConsentStatus status,
-            bool canRequestAds)
+        private static AdvertisingConsentStatus Resolve(ConsentStatus status, bool canRequestAds)
         {
-            return GoogleUmpAdvertisingConsentStateResolver.Resolve(
-                status,
-                canRequestAds);
+            return GoogleUmpAdvertisingConsentStateResolver.Resolve(status, canRequestAds);
         }
     }
 }

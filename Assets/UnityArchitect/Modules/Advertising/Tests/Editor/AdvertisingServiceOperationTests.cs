@@ -19,8 +19,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             var guard = new OperationPresentationGuard();
             using AdvertisingService service = CreateService(
                 gateway,
-                Rewarded(
-                    maxShowsPerSession: 1),
+                Rewarded(maxShowsPerSession: 1),
                 presentationGuard: guard);
             int completionCount = 0;
             service.ShowCompleted += _ => completionCount++;
@@ -30,9 +29,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             AdvertisingShowResult second = await service.ShowAsync("reward");
 
             Assert.That(first.RewardEarned, Is.True);
-            Assert.That(
-                second.Status,
-                Is.EqualTo(AdvertisingShowStatus.Skipped));
+            Assert.That(second.Status, Is.EqualTo(AdvertisingShowStatus.Skipped));
             Assert.That(gateway.ShowCalls, Is.EqualTo(1));
             Assert.That(guard.AcquireCalls, Is.EqualTo(1));
             Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
@@ -46,9 +43,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             {
                 ShowStatus = AdvertisingShowStatus.RewardEarned,
             };
-            using AdvertisingService service = CreateService(
-                gateway,
-                Fullscreen());
+            using AdvertisingService service = CreateService(gateway, Fullscreen());
             await service.InitializeAsync();
 
             AdvertisingShowResult result =
@@ -67,13 +62,9 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 HoldShow = true,
             };
             var guard = new OperationPresentationGuard();
-            using AdvertisingService service = CreateService(
-                gateway,
-                Rewarded(),
-                presentationGuard: guard);
+            using AdvertisingService service = CreateService(gateway, Rewarded(), presentationGuard: guard);
             var ownedCompletion =
-                new TaskCompletionSource<AdvertisingShowResult>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                new TaskCompletionSource<AdvertisingShowResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             service.ShowCompleted += result =>
                 ownedCompletion.TrySetResult(result);
             await service.InitializeAsync();
@@ -81,8 +72,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             Task<AdvertisingShowResult> waiting =
                 service.ShowAsync("reward", cancellation.Token);
-            await WaitUntilAsync(
-                () => gateway.ShowCalls == 1);
+            await WaitUntilAsync(() => gateway.ShowCalls == 1);
             cancellation.Cancel();
 
             OperationCanceledException cancellationException = null;
@@ -96,14 +86,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
             }
             finally
             {
-                gateway.CompleteShow(
-                    AdvertisingShowStatus.RewardEarned);
+                gateway.CompleteShow(AdvertisingShowStatus.RewardEarned);
             }
 
             Assert.That(cancellationException, Is.Not.Null);
-            Assert.That(
-                cancellationException.CancellationToken,
-                Is.EqualTo(cancellation.Token));
+            Assert.That(cancellationException.CancellationToken, Is.EqualTo(cancellation.Token));
             AdvertisingShowResult result = await ownedCompletion.Task;
 
             Assert.That(result.RewardEarned, Is.True);
@@ -118,19 +105,14 @@ namespace UnityArchitect.Systems.Advertising.Tests
             {
                 HoldShow = true,
             };
-            using AdvertisingService service = CreateService(
-                gateway,
-                Rewarded());
+            using AdvertisingService service = CreateService(gateway, Rewarded());
             await service.InitializeAsync();
 
             Task<AdvertisingShowResult> first = service.ShowAsync("reward");
-            await WaitUntilAsync(
-                () => gateway.ShowCalls == 1);
+            await WaitUntilAsync(() => gateway.ShowCalls == 1);
             AdvertisingShowResult second = await service.ShowAsync("reward");
 
-            Assert.That(
-                second.Status,
-                Is.EqualTo(AdvertisingShowStatus.NotReady));
+            Assert.That(second.Status, Is.EqualTo(AdvertisingShowStatus.NotReady));
             gateway.CompleteShow(AdvertisingShowStatus.Completed);
             await first;
         }
@@ -142,9 +124,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             var clock = new OperationClock();
             using AdvertisingService service = CreateService(
                 gateway,
-                Rewarded(
-                    TimeSpan.FromSeconds(10d),
-                    2),
+                Rewarded(TimeSpan.FromSeconds(10d), 2),
                 clock: clock);
             await service.InitializeAsync();
 
@@ -167,16 +147,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
         public async Task DisplayOperations_WhenRemoved_HideAndRecoverRequestedVisibility()
         {
             var gateway = new OperationGateway();
-            using AdvertisingService service = CreateService(
-                gateway,
-                Display());
+            using AdvertisingService service = CreateService(gateway, Display());
             await service.InitializeAsync();
 
             AdvertisingOperationResult shown =
                 await service.ShowDisplayAsync("banner");
             service.SetRemoved("banner", true);
-            await WaitUntilAsync(
-                () => gateway.HideCalls == 1);
+            await WaitUntilAsync(() => gateway.HideCalls == 1);
             AdvertisingOperationResult blocked =
                 await service.ShowDisplayAsync("banner");
             service.SetRemoved("banner", false);
@@ -198,17 +175,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
         {
             var gateway = new OperationGateway();
             var policy = new OperationAccessPolicy();
-            using AdvertisingService service = CreateService(
-                gateway,
-                Display(),
-                policy);
+            using AdvertisingService service = CreateService(gateway, Display(), policy);
             await service.InitializeAsync();
             await service.ShowDisplayAsync("banner");
 
             policy.IsAllowed = false;
             policy.NotifyChanged();
-            await WaitUntilAsync(
-                () => gateway.HideCalls == 1);
+            await WaitUntilAsync(() => gateway.HideCalls == 1);
 
             AdvertisingOperationResult blocked =
                 await service.ShowDisplayAsync("banner");
@@ -216,12 +189,27 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        public async Task AccessPolicy_WhenPolicyThrows_BlocksInsteadOfFailingCaller()
+        {
+            var gateway = new OperationGateway();
+            var policy = new OperationAccessPolicy { ThrowOnEvaluate = true };
+            using AdvertisingService service = CreateService(gateway, Display(), policy);
+            await service.InitializeAsync();
+
+            AdvertisingAccessDecision decision = service.CanShow("banner");
+            AdvertisingOperationResult preload = await service.PreloadAsync("banner");
+            AdvertisingOperationResult display = await service.ShowDisplayAsync("banner");
+
+            Assert.That(decision.Allowed, Is.False);
+            Assert.That(preload.Status, Is.Not.EqualTo(AdvertisingOperationStatus.Completed));
+            Assert.That(display.Status, Is.EqualTo(AdvertisingOperationStatus.Skipped));
+        }
+
+        [Test]
         public async Task UpdateNativeOverlayAsync_WhenNativePlacement_ForwardsLayout()
         {
             var gateway = new OperationGateway();
-            using AdvertisingService service = CreateService(
-                gateway,
-                Display("native-slot", "native"));
+            using AdvertisingService service = CreateService(gateway, Display("native-slot", "native"));
             await service.InitializeAsync();
 
             AdvertisingOperationResult result =
@@ -246,10 +234,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             {
                 ThrowOnRelease = true,
             };
-            using AdvertisingService service = CreateService(
-                gateway,
-                Rewarded(),
-                presentationGuard: guard);
+            using AdvertisingService service = CreateService(gateway, Rewarded(), presentationGuard: guard);
             await service.InitializeAsync();
 
             AdvertisingShowResult result = await service.ShowAsync("reward");
@@ -380,8 +365,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
         {
             private readonly TaskCompletionSource<AdvertisingShowStatus>
                 _showCompletion =
-                    new TaskCompletionSource<AdvertisingShowStatus>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    new TaskCompletionSource<AdvertisingShowStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             private AdvertisingPlacementDefinition _placement;
 
@@ -446,18 +430,14 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 AdvertisingShowStatus status = ShowStatus;
                 if (HoldShow)
                 {
-                    using (cancellationToken.Register(
-                               () => _showCompletion.TrySetCanceled()))
+                    using (cancellationToken.Register(() => _showCompletion.TrySetCanceled()))
                     {
                         status = await _showCompletion.Task;
                     }
                 }
 
                 Publish(AdvertisingAvailability.Ready, false);
-                return new AdvertisingShowResult(
-                    request.RequestId,
-                    request.PlacementId,
-                    status);
+                return new AdvertisingShowResult(request.RequestId, request.PlacementId, status);
             }
 
             public Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
@@ -506,14 +486,10 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             private AdvertisingOperationResult Completed(string placementId)
             {
-                return new AdvertisingOperationResult(
-                    placementId,
-                    AdvertisingOperationStatus.Completed);
+                return new AdvertisingOperationResult(placementId, AdvertisingOperationStatus.Completed);
             }
 
-            private void Publish(
-                AdvertisingAvailability availability,
-                bool isVisible)
+            private void Publish(AdvertisingAvailability availability, bool isVisible)
             {
                 Current = new AdvertisingGatewaySnapshot(
                     true,
@@ -558,8 +534,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 return Task.FromResult<IAdvertisingPresentationLease>(this);
             }
 
-            public Task ReleaseAsync(
-                CancellationToken cancellationToken = default)
+            public Task ReleaseAsync(CancellationToken cancellationToken = default)
             {
                 ReleaseCalls++;
                 if (ThrowOnRelease)
@@ -578,16 +553,16 @@ namespace UnityArchitect.Systems.Advertising.Tests
         {
             public bool IsAllowed { get; set; } = true;
 
+            public bool ThrowOnEvaluate { get; set; }
+
             public event Action Changed;
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingPlacementDefinition placement)
+            public AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement)
             {
                 return Decision();
             }
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingAccessContext context)
+            public AdvertisingAccessDecision Evaluate(AdvertisingAccessContext context)
             {
                 return Decision();
             }
@@ -604,6 +579,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             private AdvertisingAccessDecision Decision()
             {
+                if (ThrowOnEvaluate)
+                {
+                    throw new InvalidOperationException("test policy failure");
+                }
+
                 return IsAllowed
                     ? AdvertisingAccessDecision.Allow()
                     : AdvertisingAccessDecision.Block("test policy blocked");

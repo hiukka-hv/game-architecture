@@ -1,6 +1,7 @@
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace Game.Editor
 {
@@ -98,9 +99,7 @@ namespace Game.Editor
 
         private static void RefreshOutdatedSchema()
         {
-            if (EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
-                EditorApplication.isPlayingOrWillChangePlaymode ||
+            if (EditorUiProperty.IsAuthoringBusy() ||
                 HasCurrentSchema())
             {
                 return;
@@ -127,9 +126,7 @@ namespace Game.Editor
             _nextRefreshPollTime =
                 now + RefreshPollIntervalSeconds;
 
-            if (EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
-                EditorApplication.isPlayingOrWillChangePlaymode ||
+            if (EditorUiProperty.IsAuthoringBusy() ||
                 !File.Exists(RefreshRequestPath))
             {
                 return;

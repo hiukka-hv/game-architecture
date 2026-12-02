@@ -20,12 +20,9 @@ namespace UnityArchitect.Systems.Advertising
             IReadOnlyList<AdvertisingPlacementSnapshot> placements,
             string lastError = null)
         {
-            if (!Enum.IsDefined(
-                    typeof(AdvertisingConsentStatus),
-                    consentStatus))
+            if (!Enum.IsDefined(typeof(AdvertisingConsentStatus), consentStatus))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(consentStatus));
+                throw new ArgumentOutOfRangeException(nameof(consentStatus));
             }
 
             IsInitialized = isInitialized;

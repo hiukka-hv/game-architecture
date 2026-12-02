@@ -9,6 +9,9 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Installs screen navigation and popups into the service scope of its scene.
+    /// </summary>
     [AddComponentMenu("Unity Architect/UI Navigation/UI Navigation Installer")]
     [DisallowMultipleComponent]
     public sealed class UnityUINavigationInstaller :
@@ -55,10 +58,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         $"route '{target.Route}'.");
                 }
 
-                initialScreenFound |= string.Equals(
-                    target.Route,
-                    requiredInitialScreenRoute,
-                    StringComparison.Ordinal);
+                initialScreenFound |= string.Equals(target.Route, requiredInitialScreenRoute, StringComparison.Ordinal);
             }
 
             if (!initialScreenFound)
@@ -72,8 +72,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             if (catalogs == null)
             {
-                throw new InvalidOperationException(
-                    "UI Navigation catalog list cannot be null.");
+                throw new InvalidOperationException("UI Navigation catalog list cannot be null.");
             }
 
             for (int index = 0; index < catalogs.Length; index++)
@@ -102,8 +101,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        protected override void ConfigureServices(
-            ServiceCollection services)
+        protected override void ConfigureServices(ServiceCollection services)
         {
             UnityUINavigationScreen[] residentSnapshot =
                 BuildResidentTargets();
@@ -145,9 +143,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     provider.GetRequiredService<
                         UnityUINavigationTargetProvider>());
 
-            new UINavigationModule(
-                    requiredInitialScreenRoute,
-                    true)
+            new UINavigationModule(requiredInitialScreenRoute, true)
                 .ConfigureServices(services);
 
             services.AddSingleton<UnityUINavigationSceneLifetime>(
@@ -163,8 +159,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         {
             if (targets == null)
             {
-                throw new InvalidOperationException(
-                    "UI Navigation Additional Targets cannot be null.");
+                throw new InvalidOperationException("UI Navigation Additional Targets cannot be null.");
             }
 
             List<UnityUINavigationScreen> result =
@@ -241,9 +236,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private static int CompareDiscoveredTargets(
-            UnityUINavigationScreen left,
-            UnityUINavigationScreen right)
+        private static int CompareDiscoveredTargets(UnityUINavigationScreen left, UnityUINavigationScreen right)
         {
             return string.Compare(
                 left != null ? left.Route : string.Empty,

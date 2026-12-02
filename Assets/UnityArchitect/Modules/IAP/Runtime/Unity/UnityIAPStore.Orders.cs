@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine.Purchasing;
 using UnityArchitect.Systems.IAP;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
@@ -392,7 +393,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
             return true;
         }
 
-        private static IAPStoreOrder CreateStoreOrder(Order order, IReadOnlyList<string> productIds, string token, bool isRestored, bool requiresConfirmation)
+        private static IAPStoreOrder CreateStoreOrder(
+            Order order,
+            IReadOnlyList<string> productIds,
+            string token,
+            bool isRestored,
+            bool requiresConfirmation)
         {
             return new IAPStoreOrder(token, new IAPPurchaseOrder(
                 token, order.Info?.TransactionID, productIds, UnityIAPServices.GetDefaultStore(),

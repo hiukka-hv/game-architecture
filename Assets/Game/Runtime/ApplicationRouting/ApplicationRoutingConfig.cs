@@ -142,107 +142,94 @@ namespace Game.ApplicationRouting
 
         public void Validate()
         {
-            RequireScene(
-                startupLoadingScene,
-                nameof(startupLoadingScene));
+            ValidateLoadingScenes();
+            ValidateProgressWeights();
+            ValidateRoutes();
+            ValidateRouteOverrides();
+        }
 
-            if (navigationLoadingScene != null)
+        private void ValidateLoadingScenes()
+        {
+            RequireScene(startupLoadingScene, nameof(startupLoadingScene));
+
+            if (navigationLoadingScene == null)
             {
-                navigationLoadingScene.Validate();
-
-                if (string.Equals(
-                        startupLoadingScene.Id,
-                        navigationLoadingScene.Id,
-                        StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        "Startup and navigation loading scenes must be " +
-                        "distinct.");
-                }
+                return;
             }
 
-            ValidateProgressWeight(
-                sceneLoadProgressWeight,
-                nameof(sceneLoadProgressWeight));
-            ValidateProgressWeight(
-                routePreparationProgressWeight,
-                nameof(routePreparationProgressWeight));
-            ValidateProgressWeight(
-                routeCommitProgressWeight,
-                nameof(routeCommitProgressWeight));
+            navigationLoadingScene.Validate();
 
-            float progressWeightTotal = GetProgressWeightTotal();
-            if (float.IsInfinity(progressWeightTotal))
+            if (string.Equals(startupLoadingScene.Id, navigationLoadingScene.Id, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Startup and navigation loading scenes must be distinct.");
+            }
+        }
+
+        private void ValidateProgressWeights()
+        {
+            ValidateProgressWeight(sceneLoadProgressWeight, nameof(sceneLoadProgressWeight));
+            ValidateProgressWeight(routePreparationProgressWeight, nameof(routePreparationProgressWeight));
+            ValidateProgressWeight(routeCommitProgressWeight, nameof(routeCommitProgressWeight));
+
+            if (float.IsInfinity(GetProgressWeightTotal()))
             {
                 throw new InvalidOperationException(
-                    "Application routing progress weights exceed the " +
-                    "supported numeric range.");
+                    "Application routing progress weights exceed the supported numeric range.");
             }
+        }
 
+        private void ValidateRoutes()
+        {
             if (initialRoute == null)
             {
-                throw new InvalidOperationException(
-                    "Application routing has no initial route.");
+                throw new InvalidOperationException("Application routing has no initial route.");
             }
 
             if (routes == null || routes.Length == 0)
             {
-                throw new InvalidOperationException(
-                    "Application routing must contain at least one route.");
+                throw new InvalidOperationException("Application routing must contain at least one route.");
             }
 
-            HashSet<string> routeIds =
-                new HashSet<string>(StringComparer.Ordinal);
-            HashSet<string> sceneIds =
-                new HashSet<string>(StringComparer.Ordinal)
-                {
-                    startupLoadingScene.Id
-                };
+            var routeIds = new HashSet<string>(StringComparer.Ordinal);
+            var sceneIds = new HashSet<string>(StringComparer.Ordinal) { startupLoadingScene.Id };
 
             if (navigationLoadingScene != null)
             {
                 sceneIds.Add(navigationLoadingScene.Id);
             }
+
             bool foundInitialRoute = false;
 
             for (int index = 0; index < routes.Length; index++)
             {
                 ApplicationRoute route = routes[index];
+
                 if (route == null)
                 {
-                    throw new InvalidOperationException(
-                        $"Application route at index {index} is not assigned.");
+                    throw new InvalidOperationException($"Application route at index {index} is not assigned.");
                 }
 
                 route.Validate();
 
                 if (!routeIds.Add(route.Id))
                 {
-                    throw new InvalidOperationException(
-                        $"Application route id '{route.Id}' is duplicated.");
+                    throw new InvalidOperationException($"Application route id '{route.Id}' is duplicated.");
                 }
 
                 if (!sceneIds.Add(route.Scene.Id))
                 {
                     throw new InvalidOperationException(
-                        $"Application route scene id '{route.Scene.Id}' is " +
-                        "duplicated or reserved by a loading owner.");
+                        $"Application route scene id '{route.Scene.Id}' is duplicated or reserved by a loading owner.");
                 }
 
-                if (ReferenceEquals(route, initialRoute))
-                {
-                    foundInitialRoute = true;
-                }
+                foundInitialRoute |= ReferenceEquals(route, initialRoute);
             }
 
             if (!foundInitialRoute)
             {
                 throw new InvalidOperationException(
-                    $"Initial route '{initialRoute.name}' is not registered " +
-                    "in the route list.");
+                    $"Initial route '{initialRoute.name}' is not registered in the route list.");
             }
-
-            ValidateRouteOverrides();
         }
 
         private void ValidateRouteOverrides()

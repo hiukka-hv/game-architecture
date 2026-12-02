@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
+    /// <summary>Immutable record of the import settings of the analysed assets.</summary>
     public sealed class OptimizationAssetSnapshot
     {
         private readonly List<AssetRecord> _assets;

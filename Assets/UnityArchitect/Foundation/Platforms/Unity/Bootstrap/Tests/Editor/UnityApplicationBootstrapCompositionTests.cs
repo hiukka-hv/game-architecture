@@ -140,7 +140,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             GameObject externalRoot = new GameObject("ExternalRoot");
             try
             {
-                FieldInfo rootField = typeof(UnityApplicationBootstrap).GetField("applicationRoot", BindingFlags.Instance | BindingFlags.NonPublic);
+                FieldInfo rootField = typeof(UnityApplicationBootstrap).GetField(
+                    "applicationRoot",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
                 rootField.SetValue(bootstrap, externalRoot.transform);
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(bootstrap.ValidateComposition);
@@ -176,7 +178,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         {
             CreateBootstrap(1);
             TestStartupOwner owner = _rootObject.GetComponent<TestStartupOwner>();
-            Type discoveryType = typeof(UnityApplicationBootstrap).Assembly.GetType("UnityArchitect.Platforms.Unity.Bootstrap.BootstrapCompositionDiscovery", true);
+            Type discoveryType = typeof(UnityApplicationBootstrap).Assembly.GetType(
+                "UnityArchitect.Platforms.Unity.Bootstrap.BootstrapCompositionDiscovery",
+                true);
             MethodInfo discover = discoveryType.GetMethod("DiscoverRuntimeConsumers", BindingFlags.Static | BindingFlags.NonPublic);
             IEnumerable<MonoBehaviour> consumers = (IEnumerable<MonoBehaviour>)discover.Invoke(null, new object[] { _rootObject, true });
 
@@ -235,8 +239,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             List<string> calls = new List<string>();
             _rootObject.GetComponent<RecordingInstaller>().Configure = (builder, context) =>
             {
-                builder.Services.AddSingletonToCollection<IApplicationCompositionValidator>(new CallbackValidator(() => calls.Add("first")));
-                builder.Services.AddSingletonToCollection<IApplicationCompositionValidator>(new CallbackValidator(() => calls.Add("second")));
+                builder.Services.AddSingletonToCollection<IApplicationCompositionValidator>(
+                    new CallbackValidator(() => calls.Add("first")));
+                builder.Services.AddSingletonToCollection<IApplicationCompositionValidator>(
+                    new CallbackValidator(() => calls.Add("second")));
             };
 
             bootstrap.ValidateComposition();
@@ -349,7 +355,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             IInitialSceneReleaseService resolvedRelease = null;
             GameObject child = new GameObject("ApplicationRoot");
             child.transform.SetParent(_rootObject.transform);
-            FieldInfo rootField = typeof(UnityApplicationBootstrap).GetField("applicationRoot", BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo rootField = typeof(UnityApplicationBootstrap).GetField(
+                "applicationRoot",
+                BindingFlags.Instance | BindingFlags.NonPublic);
             rootField.SetValue(bootstrap, child.transform);
             RecordingInstaller installer = _rootObject.GetComponent<RecordingInstaller>();
             installer.Configure = (builder, context) =>

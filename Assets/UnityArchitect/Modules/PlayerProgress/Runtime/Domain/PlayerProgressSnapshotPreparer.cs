@@ -10,6 +10,7 @@ namespace UnityArchitect.Systems.PlayerProgress
     /// </summary>
     public sealed class PlayerProgressSnapshotPreparer
     {
+        private const int MaximumRules = 128;
         private readonly Dictionary<string, PlayerProgressSectionRule> _rules;
         private readonly Func<PlayerProgressSnapshot, string> _validateSnapshot;
         private readonly int _maximumPayloadBytes;
@@ -32,9 +33,9 @@ namespace UnityArchitect.Systems.PlayerProgress
             _rules = new Dictionary<string, PlayerProgressSectionRule>(StringComparer.Ordinal);
             foreach (PlayerProgressSectionRule rule in rules)
             {
-                if (rule == null || _rules.Count == 128 || _rules.ContainsKey(rule.Id))
+                if (rule == null || _rules.Count == MaximumRules || _rules.ContainsKey(rule.Id))
                 {
-                    throw new ArgumentException("Rules must be unique, nonnull and limited to 128.", nameof(rules));
+                    throw new ArgumentException("Rules must be unique, nonnull and limited to " + MaximumRules + ".", nameof(rules));
                 }
                 _rules.Add(rule.Id, rule);
             }
@@ -64,6 +65,48 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
 
             // Complete structural preflight before invoking any game migration or validation callback.
+            PlayerProgressPreparationResult rejected = Preflight(available, cancellationToken);
+            if (rejected != null)
+            {
+                return rejected;
+            }
+
+            List<PlayerProgressSection> prepared = new List<PlayerProgressSection>(source.Sections.Count);
+            bool wasMigrated = false;
+            long preparedSize = 0;
+            foreach (PlayerProgressSection section in source.Sections)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                rejected = PrepareSection(section, cancellationToken, out PlayerProgressSection candidate,
+                    out bool sectionMigrated, preparedSize);
+                if (rejected != null)
+                {
+                    return rejected;
+                }
+                wasMigrated |= sectionMigrated;
+                // Preserve unknown/optional sections; absence of a rule is not permission to drop data.
+                preparedSize += candidate.PayloadSize;
+                if (preparedSize > _maximumPayloadBytes)
+                {
+                    return Failure(PlayerProgressPreparationStatus.PayloadTooLarge, section.Id,
+                        "Prepared snapshot exceeds the configured payload limit.");
+                }
+                prepared.Add(candidate);
+            }
+
+            PlayerProgressSnapshot snapshot = wasMigrated
+                ? new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"), prepared)
+                : source;
+            cancellationToken.ThrowIfCancellationRequested();
+            rejected = ValidateWholeSnapshot(snapshot, cancellationToken);
+            return rejected ?? new PlayerProgressPreparationResult(
+                PlayerProgressPreparationStatus.Succeeded, snapshot, wasMigrated);
+        }
+
+        private PlayerProgressPreparationResult Preflight(
+            Dictionary<string, PlayerProgressSection> available,
+            CancellationToken cancellationToken)
+        {
             foreach (PlayerProgressSectionRule rule in _rules.Values)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -87,92 +130,78 @@ namespace UnityArchitect.Systems.PlayerProgress
                         "No migration is configured for this section.");
                 }
             }
+            return null;
+        }
 
-            List<PlayerProgressSection> prepared = new List<PlayerProgressSection>(source.Sections.Count);
-            bool wasMigrated = false;
-            long preparedSize = 0;
-            foreach (PlayerProgressSection section in source.Sections)
+        // Returns a failure, or null with the (possibly migrated) section in candidate.
+        private PlayerProgressPreparationResult PrepareSection(
+            PlayerProgressSection section,
+            CancellationToken cancellationToken,
+            out PlayerProgressSection candidate,
+            out bool wasMigrated,
+            long preparedSize)
+        {
+            candidate = section;
+            wasMigrated = false;
+            if (!_rules.TryGetValue(section.Id, out PlayerProgressSectionRule rule))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                PlayerProgressSection candidate = section;
-                if (_rules.TryGetValue(section.Id, out PlayerProgressSectionRule rule))
-                {
-                    try
-                    {
-                        if (section.SchemaVersion < rule.CurrentSchemaVersion)
-                        {
-                            candidate = rule.Migrate(section);
-                            cancellationToken.ThrowIfCancellationRequested();
-                            if (candidate == null || candidate.Id != section.Id ||
-                                candidate.SchemaVersion != rule.CurrentSchemaVersion)
-                            {
-                                return Failure(PlayerProgressPreparationStatus.InvalidData, section.Id,
-                                    "Migration must return the same section at the supported schema.");
-                            }
-                            wasMigrated = true;
-                        }
-                        if (preparedSize + candidate.PayloadSize > _maximumPayloadBytes)
-                        {
-                            return Failure(PlayerProgressPreparationStatus.PayloadTooLarge, section.Id,
-                                "Migrated snapshot exceeds the configured payload limit.");
-                        }
-                        string error = rule.Validate(candidate);
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (!string.IsNullOrEmpty(error))
-                        {
-                            return Failure(PlayerProgressPreparationStatus.InvalidData, section.Id, error);
-                        }
-                    }
-                    catch (ArgumentException)
-                    {
-                        return InvalidCallback(section.Id);
-                    }
-                    catch (FormatException)
-                    {
-                        return InvalidCallback(section.Id);
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        return InvalidCallback(section.Id);
-                    }
-                }
-                // Preserve unknown/optional sections; absence of a rule is not permission to drop data.
-                preparedSize += candidate.PayloadSize;
-                if (preparedSize > _maximumPayloadBytes)
-                {
-                    return Failure(PlayerProgressPreparationStatus.PayloadTooLarge, section.Id,
-                        "Prepared snapshot exceeds the configured payload limit.");
-                }
-                prepared.Add(candidate);
+                return null;
             }
 
-            PlayerProgressSnapshot snapshot = wasMigrated
-                ? new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"), prepared)
-                : source;
-            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                if (section.SchemaVersion < rule.CurrentSchemaVersion)
+                {
+                    candidate = rule.Migrate(section);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (candidate == null || candidate.Id != section.Id ||
+                        candidate.SchemaVersion != rule.CurrentSchemaVersion)
+                    {
+                        return Failure(PlayerProgressPreparationStatus.InvalidData, section.Id,
+                            "Migration must return the same section at the supported schema.");
+                    }
+                    wasMigrated = true;
+                }
+                if (preparedSize + candidate.PayloadSize > _maximumPayloadBytes)
+                {
+                    return Failure(PlayerProgressPreparationStatus.PayloadTooLarge, section.Id,
+                        "Migrated snapshot exceeds the configured payload limit.");
+                }
+                string error = rule.Validate(candidate);
+                cancellationToken.ThrowIfCancellationRequested();
+                return string.IsNullOrEmpty(error)
+                    ? null
+                    : Failure(PlayerProgressPreparationStatus.InvalidData, section.Id, error);
+            }
+            catch (Exception exception) when (IsCallbackRejection(exception))
+            {
+                return InvalidCallback(section.Id);
+            }
+        }
+
+        private PlayerProgressPreparationResult ValidateWholeSnapshot(
+            PlayerProgressSnapshot snapshot,
+            CancellationToken cancellationToken)
+        {
             try
             {
                 string error = _validateSnapshot(snapshot);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!string.IsNullOrEmpty(error))
-                {
-                    return Failure(PlayerProgressPreparationStatus.InvalidData, null, error);
-                }
+                return string.IsNullOrEmpty(error)
+                    ? null
+                    : Failure(PlayerProgressPreparationStatus.InvalidData, null, error);
             }
-            catch (ArgumentException)
+            catch (Exception exception) when (IsCallbackRejection(exception))
             {
                 return InvalidCallback(null);
             }
-            catch (FormatException)
-            {
-                return InvalidCallback(null);
-            }
-            catch (InvalidOperationException)
-            {
-                return InvalidCallback(null);
-            }
-            return new PlayerProgressPreparationResult(
-                PlayerProgressPreparationStatus.Succeeded, snapshot, wasMigrated);
+        }
+
+        private static bool IsCallbackRejection(Exception exception)
+        {
+            return exception is ArgumentException ||
+                exception is FormatException ||
+                exception is InvalidOperationException;
         }
 
         private static PlayerProgressPreparationResult InvalidCallback(string sectionId)

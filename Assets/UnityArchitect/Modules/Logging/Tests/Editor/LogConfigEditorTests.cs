@@ -60,19 +60,13 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
             Assert.That(method.Invoke(null, new object[] { playing, compiling, updating }), Is.EqualTo(expected));
         }
 
-        private void InvokeApplyPreset(
-            string presetName,
-            SerializedObject serialized)
+        private void InvokeApplyPreset(string presetName, SerializedObject serialized)
         {
             Type editorType = _editor.GetType();
             Type presetType =
-                editorType.GetNestedType(
-                    "LogPreset",
-                    BindingFlags.NonPublic);
+                editorType.GetNestedType("LogPreset", BindingFlags.NonPublic);
             MethodInfo applyPreset =
-                editorType.GetMethod(
-                    "ApplyPreset",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                editorType.GetMethod("ApplyPreset", BindingFlags.Instance | BindingFlags.NonPublic);
 
             Assert.That(presetType, Is.Not.Null);
             Assert.That(applyPreset, Is.Not.Null);

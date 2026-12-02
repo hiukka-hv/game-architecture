@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.PackageManager;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace Game.Editor
 {
@@ -34,9 +35,7 @@ namespace Game.Editor
 
             _nextPollTime = now + PollIntervalSeconds;
 
-            if (EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
-                EditorApplication.isPlayingOrWillChangePlaymode ||
+            if (EditorUiProperty.IsAuthoringBusy() ||
                 !File.Exists(ManifestPath))
             {
                 return;

@@ -28,9 +28,7 @@ namespace UnityArchitect.GameFlow
 
             if (pipelineConfig == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a GameFlowPipelineConfig to the Game Flow " +
-                    "installer.");
+                throw new InvalidOperationException("Assign a GameFlowPipelineConfig to the Game Flow " + "installer.");
             }
 
             pipelineConfig.Validate();

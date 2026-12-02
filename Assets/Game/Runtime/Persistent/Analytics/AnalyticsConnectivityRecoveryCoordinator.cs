@@ -221,42 +221,9 @@ namespace Game.Persistent
             {
                 while (TakeRecoveryRequest())
                 {
-                    try
-                    {
-                        await _remoteConfig.RefreshAsync(cancellationToken);
-                    }
-                    catch (OperationCanceledException)
-                        when (cancellationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        _logging.Warning(
-                            "Remote Config recovery retained the current " +
-                            "defaults or last-known-good values.",
-                            exception);
-                    }
-
+                    await RefreshRemoteConfigAsync(cancellationToken);
                     await _policy.ApplyAsync(cancellationToken);
-
-                    try
-                    {
-                        await _analytics.InitializeAsync(cancellationToken);
-                        await _analytics.FlushAsync(cancellationToken);
-                    }
-                    catch (OperationCanceledException)
-                        when (cancellationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        _logging.Warning(
-                            "Analytics remained degraded after connectivity " +
-                            "recovery and will retry on the next transition.",
-                            exception);
-                    }
+                    await RestoreAnalyticsAsync(cancellationToken);
                 }
             }
             finally
@@ -279,6 +246,43 @@ namespace Game.Persistent
                 {
                     ObserveOperation(followUp);
                 }
+            }
+        }
+
+        private async Task RefreshRemoteConfigAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _remoteConfig.RefreshAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _logging.Warning(
+                    "Remote Config recovery retained the current defaults or last-known-good values.",
+                    exception);
+            }
+        }
+
+        private async Task RestoreAnalyticsAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _analytics.InitializeAsync(cancellationToken);
+                await _analytics.FlushAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _logging.Warning(
+                    "Analytics remained degraded after connectivity recovery and will retry on the next transition.",
+                    exception);
             }
         }
 

@@ -24,8 +24,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             _globalPolicy = globalPolicy
                 ?? throw new ArgumentNullException(nameof(globalPolicy));
             _placementPolicies =
-                new Dictionary<string, CompositeAdvertisingAccessPolicy>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, CompositeAdvertisingAccessPolicy>(StringComparer.Ordinal);
 
             if (_globalPolicy is IAdvertisingAccessPolicyChangeSource source)
             {
@@ -58,9 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                             ?? throw new ArgumentException(
                                 $"Advertising placement '{pair.Key}' has a null runtime condition.",
                                 nameof(conditions));
-                        policies[index] = new NamedAdvertisingAccessPolicy(
-                            condition.DisplayName,
-                            condition.Policy);
+                        policies[index] = new NamedAdvertisingAccessPolicy(condition.DisplayName, condition.Policy);
                     }
 
                     var composite =
@@ -76,17 +73,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
         }
 
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingPlacementDefinition placement)
+        public AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement)
         {
-            return Evaluate(
-                new AdvertisingAccessContext(
-                    placement,
-                    AdvertisingAccessOperation.Present));
+            return Evaluate(new AdvertisingAccessContext( placement, AdvertisingAccessOperation.Present));
         }
 
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingAccessContext context)
+        public AdvertisingAccessDecision Evaluate(AdvertisingAccessContext context)
         {
             ThrowIfDisposed();
             AdvertisingAccessDecision globalDecision =
@@ -100,9 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 return globalDecision;
             }
 
-            return _placementPolicies.TryGetValue(
-                    context.Placement.Id,
-                    out CompositeAdvertisingAccessPolicy policy)
+            return _placementPolicies.TryGetValue(context.Placement.Id, out CompositeAdvertisingAccessPolicy policy)
                 ? policy.Evaluate(context)
                 : AdvertisingAccessDecision.Allow();
         }
@@ -145,8 +135,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(CatalogAdvertisingAccessPolicy));
+                throw new ObjectDisposedException(nameof(CatalogAdvertisingAccessPolicy));
             }
         }
 
@@ -155,9 +144,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             public string DisplayName { get; }
             public IAdvertisingAccessPolicy Policy { get; }
 
-            public AdvertisingShowConditionRuntime(
-                string displayName,
-                IAdvertisingAccessPolicy policy)
+            public AdvertisingShowConditionRuntime(string displayName, IAdvertisingAccessPolicy policy)
             {
                 DisplayName = string.IsNullOrWhiteSpace(displayName)
                     ? "Show Condition"
@@ -177,9 +164,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             public event Action Changed;
 
-            public NamedAdvertisingAccessPolicy(
-                string displayName,
-                IAdvertisingAccessPolicy inner)
+            public NamedAdvertisingAccessPolicy(string displayName, IAdvertisingAccessPolicy inner)
             {
                 _displayName = displayName;
                 _inner = inner;
@@ -190,14 +175,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 }
             }
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingPlacementDefinition placement)
+            public AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement)
             {
                 return Prefix(_inner.Evaluate(placement));
             }
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingAccessContext context)
+            public AdvertisingAccessDecision Evaluate(AdvertisingAccessContext context)
             {
                 AdvertisingAccessDecision decision =
                     _inner is IAdvertisingOperationAccessPolicy operation
@@ -217,8 +200,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 Changed = null;
             }
 
-            private AdvertisingAccessDecision Prefix(
-                AdvertisingAccessDecision decision)
+            private AdvertisingAccessDecision Prefix(AdvertisingAccessDecision decision)
             {
                 if (decision.Allowed)
                 {

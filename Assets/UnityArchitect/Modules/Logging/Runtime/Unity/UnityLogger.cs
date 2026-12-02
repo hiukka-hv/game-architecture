@@ -10,17 +10,12 @@ namespace UnityArchitect.Platforms.Unity.Logging
         private readonly LogSnapshot _snapshot;
         private readonly string[] _levelPrefixes;
 
-        public UnityLogger(
-            LogConfig config = null)
-            : this(
-                LogSnapshot.Create(config),
-                string.Empty)
+        public UnityLogger(LogConfig config = null)
+            : this(LogSnapshot.Create(config), string.Empty)
         {
         }
 
-        private UnityLogger(
-            LogSnapshot snapshot,
-            string source)
+        private UnityLogger(LogSnapshot snapshot, string source)
         {
             _snapshot = snapshot
                 ?? throw new ArgumentNullException(nameof(snapshot));
@@ -28,34 +23,22 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 CreateLevelPrefixes(snapshot, source);
         }
 
-        public ILogService ForSource(
-            string source)
+        public ILogService ForSource(string source)
         {
-            return new UnityLogger(
-                _snapshot,
-                NormalizeSource(source));
+            return new UnityLogger(_snapshot, NormalizeSource(source));
         }
 
-        public void Log(
-            LogLevel level,
-            string message)
+        public void Log(LogLevel level, string message)
         {
             if (!IsEnabled(level))
             {
                 return;
             }
 
-            Write(
-                level,
-                FormatMessage(
-                    level,
-                    message));
+            Write(level, FormatMessage( level, message));
         }
 
-        public void Log(
-            LogLevel level,
-            string message,
-            Exception exception)
+        public void Log(LogLevel level, string message, Exception exception)
         {
             if (!IsEnabled(level))
             {
@@ -64,25 +47,15 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
             if (exception == null)
             {
-                Write(
-                    level,
-                    FormatMessage(
-                        level,
-                        message));
+                Write(level, FormatMessage( level, message));
 
                 return;
             }
 
             string formattedMessage =
-                FormatExceptionMessage(
-                    message,
-                    exception);
+                FormatExceptionMessage(message, exception);
 
-            Write(
-                level,
-                FormatMessage(
-                    level,
-                    formattedMessage));
+            Write(level, FormatMessage( level, formattedMessage));
         }
 
         public bool IsEnabled(LogLevel level)
@@ -91,9 +64,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
             return _snapshot.EnabledLevels[index];
         }
 
-        private static void Write(
-            LogLevel level,
-            string formattedMessage)
+        private static void Write(LogLevel level, string formattedMessage)
         {
             if ((int)level >= (int)LogLevel.Error)
             {
@@ -110,13 +81,9 @@ namespace UnityArchitect.Platforms.Unity.Logging
             UnityDebug.Log(formattedMessage);
         }
 
-        private string FormatMessage(
-            LogLevel level,
-            string message)
+        private string FormatMessage(LogLevel level, string message)
         {
-            return string.Concat(
-                _levelPrefixes[GetLevelIndex(level)],
-                message ?? string.Empty);
+            return string.Concat(_levelPrefixes[GetLevelIndex(level)], message ?? string.Empty);
         }
 
         private int GetLevelIndex(LogLevel level)
@@ -126,18 +93,13 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 index >= _levelPrefixes.Length ||
                 _levelPrefixes[index] == null)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(level),
-                    level,
-                    "Unsupported log level.");
+                throw new ArgumentOutOfRangeException(nameof(level), level, "Unsupported log level.");
             }
 
             return index;
         }
 
-        private static string[] CreateLevelPrefixes(
-            LogSnapshot snapshot,
-            string source)
+        private static string[] CreateLevelPrefixes(LogSnapshot snapshot, string source)
         {
             Array values =
                 Enum.GetValues(typeof(LogLevel));
@@ -153,10 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 int levelIndex = (int)level;
 
                 levelPrefixes[levelIndex] =
-                    CreateLevelPrefix(
-                        level,
-                        snapshot,
-                        source);
+                    CreateLevelPrefix(level, snapshot, source);
             }
 
             return levelPrefixes;
@@ -173,8 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                     (int)(LogLevel)levels.GetValue(index);
                 if (value < 0)
                 {
-                    throw new InvalidOperationException(
-                        "Log levels must use non-negative enum values.");
+                    throw new InvalidOperationException("Log levels must use non-negative enum values.");
                 }
 
                 if (value > maximum)
@@ -186,97 +144,54 @@ namespace UnityArchitect.Platforms.Unity.Logging
             return maximum + 1;
         }
 
-        private static string CreateLevelPrefix(
-            LogLevel level,
-            LogSnapshot snapshot,
-            string source)
+        private static string CreateLevelPrefix(LogLevel level, LogSnapshot snapshot, string source)
         {
             string prefix =
-                CreatePlainPrefix(
-                    snapshot.SourceTag,
-                    source,
-                    snapshot.LevelTags[(int)level]);
+                CreatePlainPrefix(snapshot.SourceTag, source, snapshot.LevelTags[(int)level]);
 
 #if UNITY_EDITOR
             if (snapshot.EnableEditorColors)
             {
                 string color =
-                    UnityColorUtility.ToHtmlStringRGB(
-                        snapshot.EditorColors[(int)level]);
+                    UnityColorUtility.ToHtmlStringRGB(snapshot.EditorColors[(int)level]);
 
-                return string.Concat(
-                    "<color=#",
-                    color,
-                    ">",
-                    prefix,
-                    "</color> ");
+                return string.Concat("<color=#", color, ">", prefix, "</color> ");
             }
 #endif
 
-            return string.Concat(
-                prefix,
-                " ");
+            return string.Concat(prefix, " ");
         }
 
-        private static string CreatePlainPrefix(
-            string applicationSource,
-            string scopedSource,
-            string levelTag)
+        private static string CreatePlainPrefix(string applicationSource, string scopedSource, string levelTag)
         {
             string prefix = string.Empty;
 
             if (!string.IsNullOrEmpty(applicationSource))
             {
-                prefix = string.Concat(
-                    prefix,
-                    "[",
-                    applicationSource,
-                    "]");
+                prefix = string.Concat(prefix, "[", applicationSource, "]");
             }
 
             if (!string.IsNullOrEmpty(scopedSource))
             {
-                prefix = string.Concat(
-                    prefix,
-                    "[",
-                    scopedSource,
-                    "]");
+                prefix = string.Concat(prefix, "[", scopedSource, "]");
             }
 
-            return string.Concat(
-                prefix,
-                "[",
-                levelTag,
-                "]");
+            return string.Concat(prefix, "[", levelTag, "]");
         }
 
         private static string NormalizeSource(string source)
         {
-            if (string.IsNullOrWhiteSpace(source))
-            {
-                return string.Empty;
-            }
-
-            return source
-                .Trim()
-                .Replace("[", string.Empty)
-                .Replace("]", string.Empty)
-                .Trim();
+            return LogConfig.SanitizeTag(source);
         }
 
-        private static string FormatExceptionMessage(
-            string message,
-            Exception exception)
+        private static string FormatExceptionMessage(string message, Exception exception)
         {
             if (string.IsNullOrEmpty(message))
             {
                 return exception.ToString();
             }
 
-            return string.Concat(
-                message,
-                Environment.NewLine,
-                exception);
+            return string.Concat(message, Environment.NewLine, exception);
         }
 
         private sealed class LogSnapshot
@@ -331,7 +246,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
                 return new LogSnapshot(
                     enabledLevels,
-                    config?.SourceTag ?? "UA",
+                    config?.SourceTag ?? LogConfig.DefaultSourceTag,
                     levelTags,
                     editorColors,
                     config != null && config.EnableEditorColors);

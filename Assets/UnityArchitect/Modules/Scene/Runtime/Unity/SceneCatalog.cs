@@ -5,6 +5,9 @@ using UnityArchitect.Systems.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// The list of scenes available to the project.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "SceneCatalog",
         menuName = "Unity Architect/Scene/Scene Catalog")]
@@ -27,8 +30,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                  index < scenes.Length;
                  index++)
             {
-                registry.Add(
-                    scenes[index].CreateDefinition());
+                registry.Add(scenes[index].CreateDefinition());
             }
 
             return registry;
@@ -38,17 +40,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
         {
             if (scenes == null || scenes.Length == 0)
             {
-                throw new InvalidOperationException(
-                    "Scene catalog must contain at least one scene.");
+                throw new InvalidOperationException("Scene catalog must contain at least one scene.");
             }
 
             HashSet<string> ids =
-                new HashSet<string>(
-                    StringComparer.Ordinal);
+                new HashSet<string>(StringComparer.Ordinal);
 
             HashSet<string> addresses =
-                new HashSet<string>(
-                    StringComparer.Ordinal);
+                new HashSet<string>(StringComparer.Ordinal);
 
             for (int index = 0;
                  index < scenes.Length;

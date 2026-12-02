@@ -15,18 +15,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             UnityAutomationAssetDatabaseSettler settler =
                 new UnityAutomationAssetDatabaseSettler(QuietPeriod);
 
-            bool initial = settler.IsSettled(
-                "request-a",
-                startedUtc,
-                startedUtc,
-                10,
-                20);
-            bool settled = settler.IsSettled(
-                "request-a",
-                startedUtc.Add(QuietPeriod),
-                startedUtc,
-                10,
-                20);
+            bool initial = settler.IsSettled("request-a", startedUtc, startedUtc, 10, 20);
+            bool settled = settler.IsSettled("request-a", startedUtc.Add(QuietPeriod), startedUtc, 10, 20);
 
             Assert.That(initial, Is.False);
             Assert.That(settled, Is.True);
@@ -39,12 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             UnityAutomationAssetDatabaseSettler settler =
                 new UnityAutomationAssetDatabaseSettler(QuietPeriod);
 
-            settler.IsSettled(
-                "request-a",
-                startedUtc,
-                startedUtc.AddSeconds(3d),
-                10,
-                20);
+            settler.IsSettled("request-a", startedUtc, startedUtc.AddSeconds(3d), 10, 20);
 
             bool settled = settler.IsSettled(
                 "request-a",
@@ -83,19 +68,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             UnityAutomationAssetDatabaseSettler settler =
                 new UnityAutomationAssetDatabaseSettler(QuietPeriod);
 
-            settler.IsSettled(
-                "request-a",
-                startedUtc,
-                startedUtc,
-                10,
-                20);
+            settler.IsSettled("request-a", startedUtc, startedUtc, 10, 20);
 
-            bool settled = settler.IsSettled(
-                "request-b",
-                startedUtc.Add(QuietPeriod),
-                startedUtc,
-                10,
-                20);
+            bool settled = settler.IsSettled("request-b", startedUtc.Add(QuietPeriod), startedUtc, 10, 20);
 
             Assert.That(settled, Is.False);
         }
@@ -110,12 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             UnityAutomationAssetDatabaseSettler settler =
                 new UnityAutomationAssetDatabaseSettler(QuietPeriod);
 
-            settler.IsSettled(
-                "request-a",
-                startedUtc,
-                startedUtc,
-                initialDependencyVersion,
-                initialProcessedVersion);
+            settler.IsSettled("request-a", startedUtc, startedUtc, initialDependencyVersion, initialProcessedVersion);
 
             bool settled = settler.IsSettled(
                 "request-a",

@@ -14,16 +14,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
         }
 
-        public AdvertisingPlacementIdAttribute(
-            AdvertisingBehavior behavior)
+        public AdvertisingPlacementIdAttribute(AdvertisingBehavior behavior)
         {
             HasBehaviorFilter = true;
             Behavior = behavior;
         }
 
-        public AdvertisingPlacementIdAttribute(
-            AdvertisingBehavior behavior,
-            string formatKey)
+        public AdvertisingPlacementIdAttribute(AdvertisingBehavior behavior, string formatKey)
         {
             HasBehaviorFilter = true;
             Behavior = behavior;

@@ -12,9 +12,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         private readonly RemoteConfigEntry[] _entries;
         private readonly IMainThreadDispatcher _dispatcher;
 
-        public RemoteConfigVariableApplier(
-            RemoteConfigEntry[] entries,
-            IMainThreadDispatcher dispatcher)
+        public RemoteConfigVariableApplier(RemoteConfigEntry[] entries, IMainThreadDispatcher dispatcher)
         {
             _entries = entries ??
                 throw new ArgumentNullException(nameof(entries));
@@ -22,18 +20,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 throw new ArgumentNullException(nameof(dispatcher));
         }
 
-        public Task ApplyAsync(
-            RemoteConfigSnapshot snapshot,
-            CancellationToken cancellationToken = default)
+        public Task ApplyAsync(RemoteConfigSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             if (snapshot == null)
             {
                 throw new ArgumentNullException(nameof(snapshot));
             }
 
-            return _dispatcher.InvokeAsync(
-                () => ApplyOnMainThread(snapshot),
-                cancellationToken);
+            return _dispatcher.InvokeAsync(() => ApplyOnMainThread(snapshot), cancellationToken);
         }
 
         private void ApplyOnMainThread(RemoteConfigSnapshot snapshot)
@@ -46,9 +40,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     continue;
                 }
 
-                if (!snapshot.TryGetValue(
-                        entry.Key,
-                        out RemoteConfigValue value))
+                if (!snapshot.TryGetValue(entry.Key, out RemoteConfigValue value))
                 {
                     throw new InvalidOperationException(
                         $"Remote Config snapshot is missing declared key " +

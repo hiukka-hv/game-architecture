@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
@@ -20,10 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         private int _warningKind = -1;
         private string _warning;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             EditorUiProperty.ContentScope contentScope =
@@ -33,10 +31,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 Rect contentPosition = contentScope.Position;
                 if (property.propertyType != SerializedPropertyType.String)
                 {
-                    EditorGUI.HelpBox(
-                        contentPosition,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                     return;
                 }
 
@@ -58,9 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                                matches == 0;
                 bool ambiguous = cacheReady && !isMixed && matches > 1;
                 string warning = GetWarning(value, missing, ambiguous);
-                float messageHeight = GetMessageHeight(
-                    warning,
-                    contentPosition.width);
+                float messageHeight = GetMessageHeight(warning, contentPosition.width);
                 EditorUiProperty.Layout layout =
                     EditorUiProperty.CalculateLayout(
                         contentPosition,
@@ -74,12 +67,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                     EditorGUI.LabelField(layout.Label, label);
                 }
 
-                EditorUiProperty.SelectorState state = GetState(
-                    isMixed,
-                    cacheReady,
-                    value,
-                    missing,
-                    ambiguous);
+                EditorUiProperty.SelectorState state = GetState(isMixed, cacheReady, value, missing, ambiguous);
                 GUIContent content = EditorUiProperty.UpdateSelectorContent(
                     SelectorContent,
                     value,
@@ -91,32 +79,9 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    if (EditorUiProperty.DrawSelector(
-                            layout.Control,
-                            content,
-                            state))
+                    if (EditorUiProperty.DrawSelector(layout.Control, content, state))
                     {
-                        ResourceAddressEditorUtility.ResourceOption[]
-                            pickerOptions =
-                            ResourceAddressEditorUtility.GetOptions(
-                                addressAttribute.AssetType,
-                                addressAttribute.AddressPrefix);
-                        UnityEngine.Object[] targets =
-                            property.serializedObject.targetObjects;
-                        string propertyPath = property.propertyPath;
-                        property.serializedObject.ApplyModifiedProperties();
-                        EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
-                        PopupWindow.Show(
-                            layout.Control,
-                            new ResourceAddressPicker(
-                                pickerOptions,
-                                value,
-                                selected => ResourceAddressEditorUtility
-                                    .TryApplySelection(
-                                        targets,
-                                        propertyPath,
-                                        selected, snapshot, pickerOptions,
-                                        addressAttribute.AssetType, addressAttribute.AddressPrefix)));
+                        ShowPicker(property, addressAttribute, layout.Control, value);
                     }
                 }
 
@@ -129,15 +94,38 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             }
         }
 
-        public override float GetPropertyHeight(
+        private static void ShowPicker(
             SerializedProperty property,
-            GUIContent label)
+            ResourceAddressAttribute addressAttribute,
+            Rect anchor,
+            string currentValue)
+        {
+            ResourceAddressEditorUtility.ResourceOption[] pickerOptions =
+                ResourceAddressEditorUtility.GetOptions(addressAttribute.AssetType, addressAttribute.AddressPrefix);
+            UnityEngine.Object[] targets = property.serializedObject.targetObjects;
+            string propertyPath = property.propertyPath;
+            property.serializedObject.ApplyModifiedProperties();
+            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
+            PopupWindow.Show(
+                anchor,
+                new ResourceAddressPicker(
+                    pickerOptions,
+                    currentValue,
+                    selected => ResourceAddressEditorUtility.TryApplySelection(
+                        targets,
+                        propertyPath,
+                        selected,
+                        snapshot,
+                        pickerOptions,
+                        addressAttribute.AssetType,
+                        addressAttribute.AddressPrefix)));
+        }
+
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             if (property.propertyType != SerializedPropertyType.String)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    EditorUiProperty.GetCurrentContentWidth());
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, EditorUiProperty.GetCurrentContentWidth());
             }
 
             ResourceAddressAttribute addressAttribute =
@@ -148,9 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 addressAttribute.AddressPrefix,
                 out ResourceAddressEditorUtility.ResourceOption[] options);
             int matches = ready && !isMixed
-                ? ResourceAddressEditorUtility.CountMatches(
-                    options,
-                    property.stringValue)
+                ? ResourceAddressEditorUtility.CountMatches(options, property.stringValue)
                 : 0;
             bool warning = ready &&
                            !isMixed &&
@@ -158,10 +144,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                            matches != 1;
             float availableWidth = EditorUiProperty.GetCurrentContentWidth();
             float messageHeight = GetMessageHeight(
-                GetWarning(
-                    property.stringValue,
-                    warning && matches == 0,
-                    warning && matches > 1),
+                GetWarning(property.stringValue, warning && matches == 0, warning && matches > 1),
                 availableWidth);
             return EditorUiProperty.GetHeight(
                 availableWidth,
@@ -172,9 +155,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 messageHeight);
         }
 
-        private static void DrawWarning(
-            Rect position,
-            string warning)
+        private static void DrawWarning(Rect position, string warning)
         {
             if (string.IsNullOrEmpty(warning))
             {
@@ -184,10 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             EditorGUI.HelpBox(position, warning, MessageType.Warning);
         }
 
-        private string GetWarning(
-            string value,
-            bool missing,
-            bool ambiguous)
+        private string GetWarning(string value, bool missing, bool ambiguous)
         {
             int kind = missing ? 1 : ambiguous ? 2 : 0;
             if (kind == 0)
@@ -199,7 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 string.Equals(
                     _warningValue,
                     value,
-                    System.StringComparison.Ordinal))
+                    StringComparison.Ordinal))
             {
                 return _warning;
             }
@@ -257,17 +235,14 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 : EditorUiProperty.SelectorState.Normal;
         }
 
-        private string GetTooltip(
-            ResourceAddressEditorUtility.ResourceOption[] options,
-            string value,
-            int matches)
+        private string GetTooltip(ResourceAddressEditorUtility.ResourceOption[] options, string value, int matches)
         {
             if (ReferenceEquals(_tooltipOptions, options) &&
                 _tooltipMatches == matches &&
                 string.Equals(
                     _tooltipValue,
                     value,
-                    System.StringComparison.Ordinal))
+                    StringComparison.Ordinal))
             {
                 return _tooltip;
             }

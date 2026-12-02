@@ -16,10 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             public int Attempt { get; }
             public double DelaySeconds { get; }
 
-            public MaxAdvertisingRetryDecision(
-                bool scheduled,
-                int attempt,
-                double delaySeconds)
+            public MaxAdvertisingRetryDecision(bool scheduled, int attempt, double delaySeconds)
             {
                 Scheduled = scheduled;
                 Attempt = attempt;
@@ -27,8 +24,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        private MaxAdvertisingRetryDecision ScheduleRetry(
-            MaxAdvertisingPlacement placement)
+        private MaxAdvertisingRetryDecision ScheduleRetry(MaxAdvertisingPlacement placement)
         {
             int generation;
             int attempt;
@@ -49,23 +45,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 placement.RetryAttempt++;
                 attempt = placement.RetryAttempt;
                 generation = ++placement.RetryGeneration;
-                delaySeconds = Math.Min(
-                    Math.Pow(2d, attempt - 1),
-                    placement.Options.MaximumRetryDelaySeconds);
+                delaySeconds = AdvertisingRetryBackoff.GetDelaySeconds(attempt, placement.Options.MaximumRetryDelaySeconds);
                 lifetimeToken = _lifetimeToken;
             }
 
-            RetryAfterDelayAsync(
-                    placement,
-                    generation,
-                    delaySeconds,
-                    lifetimeToken)
+            RetryAfterDelayAsync(placement, generation, delaySeconds, lifetimeToken)
                 .Forget();
 
-            return new MaxAdvertisingRetryDecision(
-                true,
-                attempt,
-                delaySeconds);
+            return new MaxAdvertisingRetryDecision(true, attempt, delaySeconds);
         }
 
         private async UniTask RetryAfterDelayAsync(

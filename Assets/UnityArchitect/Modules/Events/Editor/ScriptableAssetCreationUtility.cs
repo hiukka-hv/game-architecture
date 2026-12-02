@@ -1,6 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Collections;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -16,7 +16,7 @@ using Object = UnityEngine.Object;
 namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
     [InitializeOnLoad]
-    internal static class ScriptableAssetCreationUtility
+    internal static partial class ScriptableAssetCreationUtility
     {
         private static readonly Dictionary<Type, Type[]> TypeCacheByBase =
             new Dictionary<Type, Type[]>();
@@ -55,8 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             return type;
         }
 
-        public static Type ResolveReferenceVariableType(
-            Type referenceType)
+        public static Type ResolveReferenceVariableType(Type referenceType)
         {
             Type current = referenceType;
 
@@ -82,9 +81,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                    SerializedPropertyType.ObjectReference &&
                    property.objectReferenceValue == null &&
                    !property.serializedObject.isEditingMultipleObjects &&
-                   !EditorApplication.isPlayingOrWillChangePlaymode &&
-                   !EditorApplication.isCompiling &&
-                   !EditorApplication.isUpdating;
+                   !EditorUiProperty.IsAuthoringBusy();
         }
 
         public static bool HasCreatableType(Type fieldType)
@@ -92,9 +89,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             return GetCreatableTypes(fieldType).Length > 0;
         }
 
-        public static bool TryHasCreatableType(
-            Type fieldType,
-            out bool hasCreatableType)
+        public static bool TryHasCreatableType(Type fieldType, out bool hasCreatableType)
         {
             if (fieldType == null ||
                 !typeof(ScriptableObject).IsAssignableFrom(fieldType))
@@ -103,9 +98,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 return true;
             }
 
-            if (TypeCacheByBase.TryGetValue(
-                    fieldType,
-                    out Type[] cached))
+            if (TypeCacheByBase.TryGetValue(fieldType, out Type[] cached))
             {
                 hasCreatableType = cached.Length > 0;
                 return true;
@@ -117,9 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             return false;
         }
 
-        public static void ShowCreateWorkflow(
-            SerializedProperty property,
-            Type fieldType)
+        public static void ShowCreateWorkflow(SerializedProperty property, Type fieldType)
         {
             if (!CanMutate(property))
             {
@@ -137,18 +128,12 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             string displayName = property.displayName;
             property.serializedObject.ApplyModifiedProperties();
             CreationTarget destination = new CreationTarget(target, propertyPath, fieldType);
-            string suggestedName = GetSuggestedAssetName(
-                displayName,
-                types.Length == 1 ? types[0] : fieldType);
+            string suggestedName = GetSuggestedAssetName(displayName, types.Length == 1 ? types[0] : fieldType);
             string defaultFolder = ResolveDefaultFolder(target);
 
             if (types.Length == 1)
             {
-                CreateAndAssign(
-                    destination,
-                    types[0],
-                    suggestedName,
-                    defaultFolder);
+                CreateAndAssign(destination, types[0], suggestedName, defaultFolder);
                 return;
             }
 
@@ -162,48 +147,14 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     () => CreateAndAssign(
                         destination,
                         assetType,
-                        GetSuggestedAssetName(
-                            displayName,
-                            assetType),
+                        GetSuggestedAssetName(displayName, assetType),
                         defaultFolder));
             }
 
             menu.ShowAsContext();
         }
 
-        internal static string ResolveDefaultFolder(Object target)
-        {
-            string scriptPath = ResolveScriptPath(target);
-            if (TryGetUserContentFolder(scriptPath, out string folder))
-            {
-                return folder;
-            }
-
-            string targetPath = AssetDatabase.GetAssetPath(target);
-            if (TryGetUserContentFolder(targetPath, out folder))
-            {
-                return folder;
-            }
-
-            string selectionPath =
-                AssetDatabase.GetAssetPath(Selection.activeObject);
-            if (AssetDatabase.IsValidFolder(selectionPath) &&
-                IsUserContentPath(selectionPath))
-            {
-                return NormalizePath(selectionPath);
-            }
-
-            if (TryGetUserContentFolder(selectionPath, out folder))
-            {
-                return folder;
-            }
-
-            return "Assets";
-        }
-
-        internal static string GetSuggestedAssetName(
-            string propertyDisplayName,
-            Type assetType)
+        internal static string GetSuggestedAssetName(string propertyDisplayName, Type assetType)
         {
             string value = propertyDisplayName;
             if (string.IsNullOrWhiteSpace(value) ||
@@ -225,9 +176,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 return Array.Empty<Type>();
             }
 
-            if (TypeCacheByBase.TryGetValue(
-                    fieldType,
-                    out Type[] cached))
+            if (TypeCacheByBase.TryGetValue(fieldType, out Type[] cached))
             {
                 return cached;
             }
@@ -236,182 +185,6 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             TypeCacheByBase[fieldType] = cached;
             TypeDiscoveryCount++;
             return cached;
-        }
-
-        private static Type[] DiscoverCreatableTypes(Type fieldType)
-        {
-            if (IsCreatable(fieldType))
-            {
-                return new[] { fieldType };
-            }
-
-            var types = new List<Type>();
-            foreach (Type type in
-                     UnityEditor.TypeCache.GetTypesDerivedFrom(fieldType))
-            {
-                if (IsCreatable(type))
-                {
-                    types.Add(type);
-                }
-            }
-
-            types.Sort(
-                (left, right) => string.Compare(
-                    GetTypeDisplayName(left),
-                    GetTypeDisplayName(right),
-                    StringComparison.Ordinal));
-            return types.ToArray();
-        }
-
-        private static void ScheduleTypeRefresh()
-        {
-            if (_typeRefreshScheduled)
-            {
-                return;
-            }
-
-            _typeRefreshScheduled = true;
-            EditorApplication.delayCall += RefreshPendingTypes;
-        }
-
-        private static void RefreshPendingTypes()
-        {
-            EditorApplication.delayCall -= RefreshPendingTypes;
-            _typeRefreshScheduled = false;
-
-            if (EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
-            {
-                ScheduleTypeRefresh();
-                return;
-            }
-
-            GetPlayerAssemblyNames();
-            if (PendingTypeDiscovery.Count == 0)
-            {
-                return;
-            }
-
-            foreach (Type fieldType in PendingTypeDiscovery)
-            {
-                if (fieldType == null ||
-                    TypeCacheByBase.ContainsKey(fieldType))
-                {
-                    continue;
-                }
-
-                TypeCacheByBase[fieldType] =
-                    DiscoverCreatableTypes(fieldType);
-                TypeDiscoveryCount++;
-            }
-
-            PendingTypeDiscovery.Clear();
-            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
-        }
-
-        private static bool IsCreatable(Type type)
-        {
-            return type != null &&
-                   typeof(ScriptableObject).IsAssignableFrom(type) &&
-                   !type.IsAbstract &&
-                   !type.ContainsGenericParameters &&
-                   (type.IsPublic || type.IsNestedPublic) &&
-                   GetPlayerAssemblyNames().Contains(
-                       type.Assembly.GetName().Name);
-        }
-
-        private static HashSet<string> GetPlayerAssemblyNames()
-        {
-            if (_playerAssemblyNames != null)
-            {
-                return _playerAssemblyNames;
-            }
-
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            UnityEditor.Compilation.Assembly[] assemblies =
-                CompilationPipeline.GetAssemblies(AssembliesType.Player);
-
-            for (int index = 0; index < assemblies.Length; index++)
-            {
-                names.Add(assemblies[index].name);
-            }
-
-            _playerAssemblyNames = names;
-            return _playerAssemblyNames;
-        }
-
-        private static string ResolveScriptPath(Object target)
-        {
-            MonoScript script = null;
-
-            if (target is MonoBehaviour behaviour)
-            {
-                script = MonoScript.FromMonoBehaviour(behaviour);
-            }
-            else if (target is ScriptableObject scriptableObject)
-            {
-                script = MonoScript.FromScriptableObject(scriptableObject);
-            }
-
-            return script == null
-                ? string.Empty
-                : AssetDatabase.GetAssetPath(script);
-        }
-
-        private static bool TryGetUserContentFolder(
-            string path,
-            out string folder)
-        {
-            folder = string.Empty;
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                return false;
-            }
-
-            string normalized = NormalizePath(path);
-            if (AssetDatabase.IsValidFolder(normalized))
-            {
-                if (!IsUserContentPath(normalized))
-                {
-                    return false;
-                }
-
-                folder = normalized;
-                return true;
-            }
-
-            string directory = NormalizePath(
-                Path.GetDirectoryName(normalized));
-            if (!AssetDatabase.IsValidFolder(directory) ||
-                !IsUserContentPath(directory))
-            {
-                return false;
-            }
-
-            folder = directory;
-            return true;
-        }
-
-        internal static bool IsUserContentPath(string path)
-        {
-            string normalized = NormalizePath(path);
-            return (string.Equals(
-                        normalized,
-                        "Assets",
-                        StringComparison.Ordinal) ||
-                    normalized.StartsWith(
-                        "Assets/",
-                        StringComparison.Ordinal)) &&
-                   !normalized.StartsWith(
-                       "Assets/UnityArchitect",
-                       StringComparison.Ordinal);
-        }
-
-        private static string NormalizePath(string path)
-        {
-            return string.IsNullOrWhiteSpace(path)
-                ? string.Empty
-                : path.Replace('\\', '/').TrimEnd('/');
         }
 
         private static string GetTypeDisplayName(Type type)
@@ -496,51 +269,6 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         {
             EditorUtility.DisplayDialog("Target Changed",
                 "The target or Editor state changed. Reopen Create to try again.", "OK");
-        }
-
-        internal sealed class CreationTarget
-        {
-            private readonly Object _target;
-            private readonly string _path;
-            private readonly Type _fieldType;
-            private readonly EditorUiSelectionSnapshot _snapshot;
-
-            internal CreationTarget(Object target, string path, Type fieldType)
-            {
-                _target = target;
-                _path = path;
-                _fieldType = fieldType;
-                _snapshot = new EditorUiSelectionSnapshot(target);
-            }
-
-            internal bool CanAssign(Type assetType)
-            {
-                if (_target == null || !_snapshot.IsCurrent() || assetType == null ||
-                    _fieldType == null || !_fieldType.IsAssignableFrom(assetType))
-                {
-                    return false;
-                }
-                using (SerializedObject serialized = new SerializedObject(_target))
-                {
-                    SerializedProperty property = serialized.FindProperty(_path);
-                    return CanMutate(property);
-                }
-            }
-
-            internal bool TryAssign(ScriptableObject asset)
-            {
-                if (asset == null || !CanAssign(asset.GetType()))
-                {
-                    return false;
-                }
-                using (SerializedObject serialized = new SerializedObject(_target))
-                {
-                    serialized.FindProperty(_path).objectReferenceValue = asset;
-                    serialized.ApplyModifiedProperties();
-                }
-                EditorUtility.SetDirty(_target);
-                return true;
-            }
         }
     }
 }

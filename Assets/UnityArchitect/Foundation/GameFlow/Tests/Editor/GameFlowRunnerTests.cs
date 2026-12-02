@@ -81,8 +81,7 @@ namespace UnityArchitect.GameFlow.Tests
             TestGameFlow gameFlow = new TestGameFlow();
             GameFlowRunner runner = CreateRunner(gameFlow);
             InvalidOperationException expected =
-                new InvalidOperationException(
-                    "flow failed");
+                new InvalidOperationException("flow failed");
 
             Task startup = runner.StartApplicationAsync()
                     .AsTask();
@@ -165,12 +164,8 @@ namespace UnityArchitect.GameFlow.Tests
             GameFlowRunner runner = CreateRunner();
 
             Assert.Throws<InvalidOperationException>(() => runner.Initialize(failingProvider));
-            Assert.That(
-                GetField<IGameFlow>(runner, "_gameFlow"),
-                Is.Null);
-            Assert.That(
-                GetField<bool>(runner, "_initialized"),
-                Is.False);
+            Assert.That(GetField<IGameFlow>(runner, "_gameFlow"), Is.Null);
+            Assert.That(GetField<bool>(runner, "_initialized"), Is.False);
 
             TestGameFlow acceptedFlow = new TestGameFlow();
             runner.Initialize(new TestServiceProvider(acceptedFlow));
@@ -240,46 +235,30 @@ namespace UnityArchitect.GameFlow.Tests
 
             try
             {
-                Assert.That(
-                    GetField<bool>(runner, "_isSamplingPerformance"),
-                    Is.True);
+                Assert.That(GetField<bool>(runner, "_isSamplingPerformance"), Is.True);
 
                 InvokePrivate(runner, "OnDisable");
 
-                Assert.That(
-                    GetField<bool>(runner, "_isSamplingPerformance"),
-                    Is.False);
-                Assert.That(
-                    GetField<bool>(runner, "_performanceStopRequested"),
-                    Is.False);
+                Assert.That(GetField<bool>(runner, "_isSamplingPerformance"), Is.False);
+                Assert.That(GetField<bool>(runner, "_performanceStopRequested"), Is.False);
 
                 InvokePrivate(runner, "OnEnable");
 
-                Assert.That(
-                    GetField<bool>(runner, "_isSamplingPerformance"),
-                    Is.True);
+                Assert.That(GetField<bool>(runner, "_isSamplingPerformance"), Is.True);
 
                 gameFlow.Complete();
                 await startup;
 
-                Assert.That(
-                    GetField<bool>(runner, "_performanceStopRequested"),
-                    Is.True);
+                Assert.That(GetField<bool>(runner, "_performanceStopRequested"), Is.True);
 
                 InvokePrivate(runner, "LateUpdate");
 
-                Assert.That(
-                    GetField<bool>(runner, "_isSamplingPerformance"),
-                    Is.False);
-                Assert.That(
-                    GetField<bool>(runner, "_performanceStopRequested"),
-                    Is.False);
+                Assert.That(GetField<bool>(runner, "_isSamplingPerformance"), Is.False);
+                Assert.That(GetField<bool>(runner, "_performanceStopRequested"), Is.False);
 
                 InvokePrivate(runner, "LateUpdate");
 
-                Assert.That(
-                    GetField<bool>(runner, "_performanceStopRequested"),
-                    Is.False);
+                Assert.That(GetField<bool>(runner, "_performanceStopRequested"), Is.False);
             }
             finally
             {
@@ -316,7 +295,8 @@ namespace UnityArchitect.GameFlow.Tests
                     if (cleanupFails)
                     {
                         InvalidOperationException ownerFailure = Assert.ThrowsAsync<InvalidOperationException>(async () => await owner);
-                        InvalidOperationException observerFailure = Assert.ThrowsAsync<InvalidOperationException>(async () => await observer);
+                        InvalidOperationException observerFailure = Assert.ThrowsAsync<InvalidOperationException>(
+                            async () => await observer);
                         Assert.That(ownerFailure, Is.SameAs(failure));
                         Assert.That(observerFailure, Is.SameAs(failure));
                     }

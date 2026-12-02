@@ -13,13 +13,7 @@ namespace UnityArchitect.Systems.Pooling
             int maximumSize = IObjectPoolFactory.DefaultMaximumSize)
             where T : class
         {
-            return new ObjectPool<T>(
-                create,
-                onRent,
-                onReturn,
-                onDestroy,
-                initialCapacity,
-                maximumSize);
+            return new ObjectPool<T>(create, onRent, onReturn, onDestroy, initialCapacity, maximumSize);
         }
     }
 }

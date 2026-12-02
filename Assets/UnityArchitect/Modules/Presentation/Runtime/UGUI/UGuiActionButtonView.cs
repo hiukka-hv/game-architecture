@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// uGUI button that implements <see cref="IActionButtonView"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Action Button View")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
@@ -148,10 +151,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 _isBusy && hasBusyIndicator && hideLabelWhileBusy;
             label.gameObject.SetActive(!shouldHideLabel);
 
-            motion.SetInteractionState(
-                effectiveInteractable,
-                _isBusy,
-                instant);
+            motion.SetInteractionState(effectiveInteractable, _isBusy, instant);
         }
 
         private void EnsureReferences()

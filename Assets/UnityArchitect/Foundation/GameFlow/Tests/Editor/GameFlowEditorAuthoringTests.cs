@@ -645,7 +645,8 @@ namespace UnityArchitect.GameFlow.Tests
         {
             InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
             _pipelineEditor = UnityEditor.Editor.CreateEditor(_pipeline);
-            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_pipelineEditor);
+            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(
+                _pipelineEditor);
             MethodInfo capture = view.GetType().GetMethod("CaptureSelection", BindingFlags.Instance | BindingFlags.NonPublic);
             MethodInfo current = view.GetType().GetMethod("IsSelectionCurrent", BindingFlags.Instance | BindingFlags.NonPublic);
             object snapshot = capture.Invoke(view, null);
@@ -697,14 +698,17 @@ namespace UnityArchitect.GameFlow.Tests
         {
             InvokeStatic(AuthoringUtilityTypeName, "AddPhase", _pipelineObject);
             _pipelineEditor = UnityEditor.Editor.CreateEditor(_pipeline);
-            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_pipelineEditor);
+            object view = _pipelineEditor.GetType().GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(
+                _pipelineEditor);
             MethodInfo callback = view.GetType().GetMethod("OnPostprocessModifications", BindingFlags.Instance | BindingFlags.NonPublic);
             UndoPropertyModification modification = new UndoPropertyModification
             {
                 currentValue = new PropertyModification { target = _pipeline, propertyPath = "phases.Array.size" }
             };
             callback.Invoke(view, new object[] { new[] { modification } });
-            Assert.That(view.GetType().GetField("_structureInvalidated", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view), Is.True);
+            Assert.That(
+                view.GetType().GetField("_structureInvalidated", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view),
+                Is.True);
         }
 
         private string AssignReferenceForDeletion(string fieldName, int phaseIndex)
@@ -756,7 +760,10 @@ namespace UnityArchitect.GameFlow.Tests
             {
                 SerializedProperty property = GetReferenceProperty(pipelineObject, phaseIndex, fieldName);
                 Assert.That(property.objectReferenceValue == null, Is.True, "The referenced asset must be absent.");
-                Assert.That(property.objectReferenceInstanceIDValue, Is.Not.Zero, "Unity must retain the missing reference identity for this regression.");
+                Assert.That(
+                    property.objectReferenceInstanceIDValue,
+                    Is.Not.Zero,
+                    "Unity must retain the missing reference identity for this regression.");
                 return property.objectReferenceInstanceIDValue;
             }
         }
@@ -802,7 +809,11 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class MissingReferenceScope : GameFlowPhaseScope
         {
-            public override UniTask ExecuteAsync(Func<CancellationToken, UniTask> operation, GameFlowContext context, CancellationToken cancellationToken = default)
+            public override UniTask ExecuteAsync(
+                Func<CancellationToken,
+                UniTask> operation,
+                GameFlowContext context,
+                CancellationToken cancellationToken = default)
             {
                 return operation(cancellationToken);
             }

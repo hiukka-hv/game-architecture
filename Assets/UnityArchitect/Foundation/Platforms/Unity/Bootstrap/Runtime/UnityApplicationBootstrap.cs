@@ -77,7 +77,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 CompleteStartupAsync(completion, startupOwner, startupToken).Forget(Debug.LogException);
                 ObserveStartupAsync(completion.Task, startupToken).Forget(Debug.LogException);
             }
-            catch (OperationCanceledException exception) when (startupToken.IsCancellationRequested && exception.CancellationToken == startupToken)
+            catch (OperationCanceledException exception) when (
+                startupToken.IsCancellationRequested && exception.CancellationToken == startupToken)
             {
                 completion.TrySetCanceled(startupToken);
             }
@@ -101,7 +102,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private static async UniTask CompleteStartupAsync(TaskCompletionSource<bool> completion, IUnityApplicationStartConsumer startupOwner, CancellationToken cancellationToken)
+        private static async UniTask CompleteStartupAsync(
+            TaskCompletionSource<bool> completion,
+            IUnityApplicationStartConsumer startupOwner,
+            CancellationToken cancellationToken)
         {
             try
             {
@@ -271,7 +275,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 catch (Exception exception)
                 {
                     AddException(ref exceptions, exception);
-                    throw new AggregateException("Unity application shutdown preparation failed; ownership is retained for retry.", exceptions);
+                    throw new AggregateException(
+                        "Unity application shutdown preparation failed; ownership is retained for retry.",
+                        exceptions);
                 }
 
                 lock (_lifetimeLock)
@@ -376,7 +382,11 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 }
                 catch (Exception shutdownException)
                 {
-                    Debug.LogException(new AggregateException("Unity application startup failed and emergency " + "cleanup also failed.", startupException, shutdownException));
+                    Debug.LogException(
+                        new AggregateException(
+                            "Unity application startup failed and emergency " + "cleanup also failed.",
+                            startupException,
+                            shutdownException));
                     return;
                 }
 
@@ -437,7 +447,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 }
                 catch (Exception cleanupException)
                 {
-                    throw new AggregateException("Unity application failed while committing bootstrap " + "ownership and cleaning up.", commitException, cleanupException);
+                    throw new AggregateException(
+                        "Unity application failed while committing bootstrap " + "ownership and cleaning up.",
+                        commitException,
+                        cleanupException);
                 }
 
                 throw;
@@ -497,7 +510,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             return BootstrapCompositionDiscovery.ValidateStartupOwner(startConsumers);
         }
 
-        private static async UniTask StartApplicationOwnerAsync(IUnityApplicationStartConsumer consumer, CancellationToken cancellationToken)
+        private static async UniTask StartApplicationOwnerAsync(
+            IUnityApplicationStartConsumer consumer,
+            CancellationToken cancellationToken)
         {
             try
             {
@@ -510,7 +525,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
             catch (Exception exception)
             {
-                throw new InvalidOperationException($"Application startup owner " + $"'{consumer.GetType().FullName}' failed to start.", exception);
+                throw new InvalidOperationException(
+                    $"Application startup owner " + $"'{consumer.GetType().FullName}' failed to start.",
+                    exception);
             }
         }
 

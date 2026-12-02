@@ -10,6 +10,9 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
+    /// <summary>
+    /// Registers IAP for Unity from an <see cref="IAPConfiguration"/>.
+    /// </summary>
     public sealed class UnityIAPModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
@@ -52,13 +55,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             IAPCatalog catalog,
             UnityIAPPurchaseProcessorAsset processor,
             UnityIAPServerVerificationAsset serverVerification = null)
-            : this(
-                catalog,
-                processor,
-                serverVerification,
-                DefaultInitializationTimeout,
-                DefaultCallbackTimeout,
-                null)
+            : this(catalog, processor, serverVerification, DefaultInitializationTimeout, DefaultCallbackTimeout, null)
         {
         }
 
@@ -95,13 +92,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             if (_serverVerificationFactory == null)
             {
-                services.AddSingleton<IIAPPurchaseProcessor>(
-                    CreatePurchaseProcessor);
+                services.AddSingleton<IIAPPurchaseProcessor>(CreatePurchaseProcessor);
             }
             else
             {
-                services.AddSingleton<IIAPPurchaseVerifier>(
-                    CreatePurchaseVerifier);
+                services.AddSingleton<IIAPPurchaseVerifier>(CreatePurchaseVerifier);
                 services.AddSingleton<FulfillmentProcessorLifetime>(
                     provider =>
                         new FulfillmentProcessorLifetime(
@@ -122,15 +117,12 @@ namespace UnityArchitect.Platforms.Unity.IAP
                             IMainThreadDispatcher>(),
                         _initializationTimeout,
                         _callbackTimeout));
-            services.AddSingleton<IIAPStore>(
-                provider =>
-                    provider.GetRequiredService<UnityIAPStore>());
+            services.AddSingleton<IIAPStore>(provider => provider.GetRequiredService<UnityIAPStore>());
 
             new IAPModule(_purchaseWaitTimeout).ConfigureServices(services);
         }
 
-        private static IAPConfiguration RequireConfiguration(
-            IAPConfiguration configuration)
+        private static IAPConfiguration RequireConfiguration(IAPConfiguration configuration)
         {
             if (configuration == null)
             {
@@ -141,8 +133,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             return configuration;
         }
 
-        private IIAPPurchaseProcessor CreatePurchaseProcessor(
-            IServiceProvider services)
+        private IIAPPurchaseProcessor CreatePurchaseProcessor(IServiceProvider services)
         {
             IIAPPurchaseProcessor processor =
                 _processorFactory.CreateProcessor(services);
@@ -153,8 +144,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     $"'{_processorFactory.name}' returned no processor.");
         }
 
-        private IIAPPurchaseVerifier CreatePurchaseVerifier(
-            IServiceProvider services)
+        private IIAPPurchaseVerifier CreatePurchaseVerifier(IServiceProvider services)
         {
             IIAPPurchaseVerifier verifier =
                 _serverVerificationFactory.CreateVerifier(services);
@@ -181,8 +171,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             private readonly IIAPPurchaseVerifier _inner;
             private int _disposed;
 
-            public EditorSimulationPurchaseVerifier(
-                IIAPPurchaseVerifier inner)
+            public EditorSimulationPurchaseVerifier(IIAPPurchaseVerifier inner)
             {
                 _inner = inner
                     ?? throw new ArgumentNullException(nameof(inner));
@@ -204,10 +193,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (string.Equals(
-                        order.Platform,
-                        IAPEditorPurchaseSimulation.Platform,
-                        StringComparison.Ordinal))
+                if (string.Equals(order.Platform, IAPEditorPurchaseSimulation.Platform, StringComparison.Ordinal))
                 {
                     return Task.FromResult(
                         IAPPurchaseVerificationResult.Verified(
@@ -231,8 +217,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
         {
             public IIAPPurchaseProcessor Processor { get; }
 
-            public FulfillmentProcessorLifetime(
-                IIAPPurchaseProcessor processor)
+            public FulfillmentProcessorLifetime(IIAPPurchaseProcessor processor)
             {
                 Processor = processor
                     ?? throw new ArgumentNullException(nameof(processor));

@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Tuning values for button press animations.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "ActionButtonMotionConfig",
         menuName = "Unity Architect/Presentation/UGUI/Action Button Motion")]
@@ -58,33 +61,16 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         {
             ValidateFiniteAtLeast(highlightedScale, 1f, nameof(highlightedScale));
             ValidateFiniteRange(pressedScale, 0.5f, 1f, nameof(pressedScale));
-            ValidateFiniteAtLeast(
-                releaseOvershootScale,
-                1f,
-                nameof(releaseOvershootScale));
-            ValidateFinitePositive(
-                transitionDuration,
-                nameof(transitionDuration));
+            ValidateFiniteAtLeast(releaseOvershootScale, 1f, nameof(releaseOvershootScale));
+            ValidateFinitePositive(transitionDuration, nameof(transitionDuration));
             ValidateFinitePositive(releaseDuration, nameof(releaseDuration));
-            ValidateFiniteAtLeast(
-                highlightedBrightness,
-                0f,
-                nameof(highlightedBrightness));
-            ValidateFiniteAtLeast(
-                pressedBrightness,
-                0f,
-                nameof(pressedBrightness));
-            ValidateFiniteRange(
-                busyBrightness,
-                0f,
-                1f,
-                nameof(busyBrightness));
+            ValidateFiniteAtLeast(highlightedBrightness, 0f, nameof(highlightedBrightness));
+            ValidateFiniteAtLeast(pressedBrightness, 0f, nameof(pressedBrightness));
+            ValidateFiniteRange(busyBrightness, 0f, 1f, nameof(busyBrightness));
             ValidateFiniteRange(disabledAlpha, 0f, 1f, nameof(disabledAlpha));
         }
 
-        private static void ValidateFinitePositive(
-            float value,
-            string fieldName)
+        private static void ValidateFinitePositive(float value, string fieldName)
         {
             if (float.IsNaN(value) || float.IsInfinity(value) || value <= 0f)
             {
@@ -94,10 +80,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        private static void ValidateFiniteAtLeast(
-            float value,
-            float minimum,
-            string fieldName)
+        private static void ValidateFiniteAtLeast(float value, float minimum, string fieldName)
         {
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||
@@ -109,11 +92,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        private static void ValidateFiniteRange(
-            float value,
-            float minimum,
-            float maximum,
-            string fieldName)
+        private static void ValidateFiniteRange(float value, float minimum, float maximum, string fieldName)
         {
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||

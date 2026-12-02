@@ -23,11 +23,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         public MaxAdvertisingPlacementOptions CreateOptions()
         {
             Validate();
-            return MaxAdvertisingPlacementOptions.Create(
-                retry,
-                PlacementKey,
-                position,
-                refresh: refresh);
+            return MaxAdvertisingPlacementOptions.Create(retry, PlacementKey, position, refresh: refresh);
         }
 
         public AdvertisingSimulationViewOptions
@@ -40,8 +36,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 Color.black);
         }
 
-        private static AdvertisingSimulationAnchor ToSimulationAnchor(
-            MaxAdvertisingAdViewPosition value)
+        private static AdvertisingSimulationAnchor ToSimulationAnchor(MaxAdvertisingAdViewPosition value)
         {
             switch (value)
             {

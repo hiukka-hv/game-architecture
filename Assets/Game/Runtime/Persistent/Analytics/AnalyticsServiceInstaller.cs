@@ -117,6 +117,25 @@ namespace Game.Persistent
                 operationalCollectionEnabled != null;
             bool hasPrivacyPolicy = !privacyPurpose.IsEmpty;
 
+            AddConsentRequirement(services);
+
+            if (!hasOperationalPolicy && !hasPrivacyPolicy)
+            {
+                return;
+            }
+
+            AddCollectionPolicy(services, hasOperationalPolicy, hasPrivacyPolicy);
+
+            if (!hasOperationalPolicy)
+            {
+                return;
+            }
+
+            AddConnectivityRecovery(services);
+        }
+
+        private void AddConsentRequirement(ServiceCollection services)
+        {
             if (consentPresentationConfig != null)
             {
                 services.AddSingleton(consentPresentationConfig);
@@ -137,12 +156,11 @@ namespace Game.Persistent
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
                     AnalyticsConsentRequirement>());
+        }
 
-            if (!hasOperationalPolicy && !hasPrivacyPolicy)
-            {
-                return;
-            }
-
+        private void AddCollectionPolicy(
+            ServiceCollection services, bool hasOperationalPolicy, bool hasPrivacyPolicy)
+        {
             if (hasOperationalPolicy)
             {
                 services.AddSingleton(operationalCollectionEnabled);
@@ -164,12 +182,10 @@ namespace Game.Persistent
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
                     AnalyticsCollectionPolicyCoordinator>());
+        }
 
-            if (!hasOperationalPolicy)
-            {
-                return;
-            }
-
+        private static void AddConnectivityRecovery(ServiceCollection services)
+        {
             services.AddSingleton<AnalyticsConnectivityRecoveryCoordinator>(
                 provider => new AnalyticsConnectivityRecoveryCoordinator(
                     provider.GetRequiredService<

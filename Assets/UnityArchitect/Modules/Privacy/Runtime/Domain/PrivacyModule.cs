@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Privacy.Tests")]
+
 namespace UnityArchitect.Systems.Privacy
 {
     public sealed class PrivacyModule : IModule

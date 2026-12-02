@@ -23,9 +23,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                         .GetRequiredService<ILogService>();
 
                 Assert.That(logging, Is.Not.Null);
-                Assert.That(
-                    logging.IsEnabled(LogLevel.Trace),
-                    Is.True);
+                Assert.That(logging.IsEnabled(LogLevel.Trace), Is.True);
             }
         }
 
@@ -38,15 +36,9 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                     application.Services
                         .GetRequiredService<ILogService>();
 
-                LogAssert.Expect(
-                    LogType.Log,
-                    "[UA][INFORMATION] information");
-                LogAssert.Expect(
-                    LogType.Warning,
-                    "[UA][WARNING] warning");
-                LogAssert.Expect(
-                    LogType.Error,
-                    "[UA][ERROR] error");
+                LogAssert.Expect(LogType.Log, "[UA][INFORMATION] information");
+                LogAssert.Expect(LogType.Warning, "[UA][WARNING] warning");
+                LogAssert.Expect(LogType.Error, "[UA][ERROR] error");
 
                 logging.Information("information");
                 logging.Warning("warning");
@@ -67,9 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                         .ForSource("First")
                         .ForSource(" [Settings] ");
 
-                LogAssert.Expect(
-                    LogType.Warning,
-                    "[UA][Settings][WARNING] warning");
+                LogAssert.Expect(LogType.Warning, "[UA][Settings][WARNING] warning");
 
                 scoped.Warning("warning");
             }
@@ -86,9 +76,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                         .ForSource("Temporary")
                         .ForSource("[]");
 
-                LogAssert.Expect(
-                    LogType.Error,
-                    "[UA][ERROR] error");
+                LogAssert.Expect(LogType.Error, "[UA][ERROR] error");
 
                 logging.Error("error");
             }
@@ -179,9 +167,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                         application.Services
                             .GetRequiredService<ILogService>();
 
-                    LogAssert.Expect(
-                        LogType.Warning,
-                        "[UA][WARNING] startup snapshot");
+                    LogAssert.Expect(LogType.Warning, "[UA][WARNING] startup snapshot");
 
                     logging.Warning("startup snapshot");
                 }
@@ -201,21 +187,14 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                     application.Services
                         .GetRequiredService<ILogService>();
 
-                Assert.Throws<ArgumentOutOfRangeException>(
-                    () => logging.Log(
-                        (LogLevel)int.MaxValue,
-                        "invalid"));
+                Assert.Throws<ArgumentOutOfRangeException>(() => logging.Log( (LogLevel)int.MaxValue, "invalid"));
             }
         }
 
-        private static IApplication BuildApplication(
-            LogConfig config = null)
+        private static IApplication BuildApplication(LogConfig config = null)
         {
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Modules.Add(
-                config == null
-                    ? new UnityLoggingModule()
-                    : new UnityLoggingModule(config));
+            builder.Modules.Add(config == null ? new UnityLoggingModule() : new UnityLoggingModule(config));
             return builder.Build();
         }
     }

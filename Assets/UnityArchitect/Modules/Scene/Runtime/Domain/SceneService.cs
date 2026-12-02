@@ -29,21 +29,16 @@ namespace UnityArchitect.Systems.Scene
         private Task _shutdownTask;
         private string _activeSceneId;
 
-        public SceneService(
-            SceneRegistry registry,
-            ISceneLoader loader)
+        public SceneService(SceneRegistry registry, ISceneLoader loader)
         {
             _registry = registry
-                ?? throw new ArgumentNullException(
-                    nameof(registry));
+                ?? throw new ArgumentNullException(nameof(registry));
 
             _loader = loader
-                ?? throw new ArgumentNullException(
-                    nameof(loader));
+                ?? throw new ArgumentNullException(nameof(loader));
 
             _operations =
-                new Dictionary<string, ISceneOperation>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, ISceneOperation>(StringComparer.Ordinal);
 
             _loadOrder = new List<string>();
 
@@ -67,21 +62,18 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public bool IsLoaded(
-            string sceneId)
+        public bool IsLoaded(string sceneId)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
 
             lock (_stateLock)
             {
-                return _operations.ContainsKey(
-                    sceneId);
+                return _operations.ContainsKey(sceneId);
             }
         }
 
-        public bool IsContentActivated(
-            string sceneId)
+        public bool IsContentActivated(string sceneId)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -95,8 +87,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public bool IsInitialized(
-            string sceneId)
+        public bool IsInitialized(string sceneId)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -110,8 +101,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public bool IsEntered(
-            string sceneId)
+        public bool IsEntered(string sceneId)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -125,16 +115,13 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public async Task LoadAsync(
-            SceneRequest request,
-            CancellationToken cancellationToken = default)
+        public async Task LoadAsync(SceneRequest request, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
 
             if (request == null)
             {
-                throw new ArgumentNullException(
-                    nameof(request));
+                throw new ArgumentNullException(nameof(request));
             }
 
             using (CancellationTokenSource operationSource =
@@ -143,8 +130,7 @@ namespace UnityArchitect.Systems.Scene
                 CancellationToken operationToken =
                     operationSource.Token;
 
-                await _gate.WaitAsync(
-                    operationToken);
+                await _gate.WaitAsync(operationToken);
 
                 bool ownsOperationForCleanup = false;
 
@@ -153,51 +139,36 @@ namespace UnityArchitect.Systems.Scene
                     ThrowIfDisposed();
                     operationToken.ThrowIfCancellationRequested();
 
-                    if (TryGetOperation(
-                            request.SceneId,
-                            out ISceneOperation existingOperation))
+                    if (TryGetOperation(request.SceneId, out ISceneOperation existingOperation))
                     {
                         if (request.ActivateOnLoad)
                         {
-                            await PrepareOperationAsync(
-                                existingOperation,
-                                request.SetActiveScene,
-                                operationToken);
+                            await PrepareOperationAsync(existingOperation, request.SetActiveScene, operationToken);
                         }
 
                         return;
                     }
 
                     SceneDefinition definition =
-                        _registry.Get(
-                            request.SceneId);
+                        _registry.Get(request.SceneId);
 
                     ISceneOperation operation;
 
                     if (request.Progress != null &&
                         _loader is IProgressSceneLoader progressLoader)
                     {
-                        operation = await progressLoader.LoadAsync(
-                            definition,
-                            request.Progress,
-                            operationToken);
+                        operation = await progressLoader.LoadAsync(definition, request.Progress, operationToken);
                     }
                     else
                     {
-                        operation = await _loader.LoadAsync(
-                            definition,
-                            operationToken);
+                        operation = await _loader.LoadAsync(definition, operationToken);
                     }
 
-                    await ValidateLoadedOperationAsync(
-                        request.SceneId,
-                        operation);
+                    await ValidateLoadedOperationAsync(request.SceneId, operation);
 
                     lock (_stateLock)
                     {
-                        _operations.Add(
-                            request.SceneId,
-                            operation);
+                        _operations.Add(request.SceneId, operation);
 
                         _loadOrder.Add(request.SceneId);
                     }
@@ -211,18 +182,14 @@ namespace UnityArchitect.Systems.Scene
                         return;
                     }
 
-                    await PrepareOperationAsync(
-                        operation,
-                        request.SetActiveScene,
-                        operationToken);
+                    await PrepareOperationAsync(operation, request.SetActiveScene, operationToken);
                 }
                 catch (Exception loadException)
                 {
                     if (ownsOperationForCleanup)
                     {
                         Exception cleanupException =
-                            await TryCleanupFailedLoadAsync(
-                                request.SceneId);
+                            await TryCleanupFailedLoadAsync(request.SceneId);
 
                         if (cleanupException != null)
                         {
@@ -243,9 +210,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public async Task ActivateContentAsync(
-            string sceneId,
-            CancellationToken cancellationToken = default)
+        public async Task ActivateContentAsync(string sceneId, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -256,19 +221,16 @@ namespace UnityArchitect.Systems.Scene
                 CancellationToken operationToken =
                     operationSource.Token;
 
-                await _gate.WaitAsync(
-                    operationToken);
+                await _gate.WaitAsync(operationToken);
 
                 try
                 {
                     ThrowIfDisposed();
 
                     ISceneOperation operation =
-                        GetRequiredOperation(
-                            sceneId);
+                        GetRequiredOperation(sceneId);
 
-                    await operation.ActivateContentAsync(
-                        operationToken);
+                    await operation.ActivateContentAsync(operationToken);
                 }
                 finally
                 {
@@ -277,9 +239,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public async Task SetAsActiveSceneAsync(
-            string sceneId,
-            CancellationToken cancellationToken = default)
+        public async Task SetAsActiveSceneAsync(string sceneId, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -290,24 +250,18 @@ namespace UnityArchitect.Systems.Scene
                 CancellationToken operationToken =
                     operationSource.Token;
 
-                await _gate.WaitAsync(
-                    operationToken);
+                await _gate.WaitAsync(operationToken);
 
                 try
                 {
                     ThrowIfDisposed();
 
                     ISceneOperation operation =
-                        GetRequiredOperation(
-                            sceneId);
+                        GetRequiredOperation(sceneId);
 
-                    ValidateReadyForActiveScene(
-                        operation);
+                    ValidateReadyForActiveScene(operation);
 
-                    await SetActiveOperationAsync(
-                        sceneId,
-                        operation,
-                        operationToken);
+                    await SetActiveOperationAsync(sceneId, operation, operationToken);
                 }
                 finally
                 {
@@ -330,21 +284,16 @@ namespace UnityArchitect.Systems.Scene
                 CancellationToken operationToken =
                     operationSource.Token;
 
-                await _gate.WaitAsync(
-                    operationToken);
+                await _gate.WaitAsync(operationToken);
 
                 try
                 {
                     ThrowIfDisposed();
 
                     ISceneOperation operation =
-                        GetRequiredOperation(
-                            sceneId);
+                        GetRequiredOperation(sceneId);
 
-                    await PrepareOperationAsync(
-                        operation,
-                        setAsActiveScene,
-                        operationToken);
+                    await PrepareOperationAsync(operation, setAsActiveScene, operationToken);
                 }
                 finally
                 {
@@ -353,9 +302,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        public async Task UnloadAsync(
-            string sceneId,
-            CancellationToken cancellationToken = default)
+        public async Task UnloadAsync(string sceneId, CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             ValidateSceneId(sceneId);
@@ -366,16 +313,13 @@ namespace UnityArchitect.Systems.Scene
                 CancellationToken operationToken =
                     operationSource.Token;
 
-                await _gate.WaitAsync(
-                    operationToken);
+                await _gate.WaitAsync(operationToken);
 
                 try
                 {
                     ThrowIfDisposed();
 
-                    if (!TryGetOperation(
-                            sceneId,
-                            out ISceneOperation operation))
+                    if (!TryGetOperation(sceneId, out ISceneOperation operation))
                     {
                         return;
                     }
@@ -389,20 +333,15 @@ namespace UnityArchitect.Systems.Scene
                             $"Persistent scene '{sceneId}' cannot be unloaded during application flow.");
                     }
 
-                    await operation.UnloadAsync(
-                        operationToken);
+                    await operation.UnloadAsync(operationToken);
 
                     lock (_stateLock)
                     {
-                        _operations.Remove(
-                            sceneId);
+                        _operations.Remove(sceneId);
 
                         _loadOrder.Remove(sceneId);
 
-                        if (string.Equals(
-                                _activeSceneId,
-                                sceneId,
-                                StringComparison.Ordinal))
+                        if (string.Equals(_activeSceneId, sceneId, StringComparison.Ordinal))
                         {
                             _activeSceneId = null;
                         }
@@ -420,8 +359,7 @@ namespace UnityArchitect.Systems.Scene
             bool setAsActiveScene,
             CancellationToken cancellationToken)
         {
-            await operation.ActivateContentAsync(
-                cancellationToken);
+            await operation.ActivateContentAsync(cancellationToken);
 
             if (!operation.IsInitialized)
             {
@@ -431,10 +369,7 @@ namespace UnityArchitect.Systems.Scene
 
             if (setAsActiveScene)
             {
-                await SetActiveOperationAsync(
-                    operation.SceneId,
-                    operation,
-                    cancellationToken);
+                await SetActiveOperationAsync(operation.SceneId, operation, cancellationToken);
             }
         }
 
@@ -466,15 +401,12 @@ namespace UnityArchitect.Systems.Scene
             {
                 if (previousOperation != null)
                 {
-                    await previousOperation.ExitAsync(
-                        cancellationToken);
+                    await previousOperation.ExitAsync(cancellationToken);
                 }
 
-                await operation.SetAsActiveSceneAsync(
-                    cancellationToken);
+                await operation.SetAsActiveSceneAsync(cancellationToken);
 
-                await operation.EnterAsync(
-                    cancellationToken);
+                await operation.EnterAsync(cancellationToken);
 
                 lock (_stateLock)
                 {
@@ -490,11 +422,9 @@ namespace UnityArchitect.Systems.Scene
 
                 try
                 {
-                    await previousOperation.SetAsActiveSceneAsync(
-                        CancellationToken.None);
+                    await previousOperation.SetAsActiveSceneAsync(CancellationToken.None);
 
-                    await previousOperation.EnterAsync(
-                        CancellationToken.None);
+                    await previousOperation.EnterAsync(CancellationToken.None);
 
                     lock (_stateLock)
                     {
@@ -514,14 +444,11 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private ISceneOperation GetRequiredOperation(
-            string sceneId)
+        private ISceneOperation GetRequiredOperation(string sceneId)
         {
             lock (_stateLock)
             {
-                if (!_operations.TryGetValue(
-                        sceneId,
-                        out ISceneOperation operation))
+                if (!_operations.TryGetValue(sceneId, out ISceneOperation operation))
                 {
                     throw new InvalidOperationException(
                         $"Scene '{sceneId}' has not been loaded.");
@@ -531,8 +458,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private static void ValidateReadyForActiveScene(
-            ISceneOperation operation)
+        private static void ValidateReadyForActiveScene(ISceneOperation operation)
         {
             if (!operation.IsContentActivated)
             {
@@ -547,25 +473,20 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private async Task<Exception> TryCleanupFailedLoadAsync(
-            string sceneId)
+        private async Task<Exception> TryCleanupFailedLoadAsync(string sceneId)
         {
-            if (!TryGetOperation(
-                    sceneId,
-                    out ISceneOperation operation))
+            if (!TryGetOperation(sceneId, out ISceneOperation operation))
             {
                 return null;
             }
 
             try
             {
-                await operation.UnloadAsync(
-                    CancellationToken.None);
+                await operation.UnloadAsync(CancellationToken.None);
 
                 lock (_stateLock)
                 {
-                    _operations.Remove(
-                        sceneId);
+                    _operations.Remove(sceneId);
 
                     _loadOrder.Remove(sceneId);
                 }
@@ -578,21 +499,15 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private bool TryGetOperation(
-            string sceneId,
-            out ISceneOperation operation)
+        private bool TryGetOperation(string sceneId, out ISceneOperation operation)
         {
             lock (_stateLock)
             {
-                return _operations.TryGetValue(
-                    sceneId,
-                    out operation);
+                return _operations.TryGetValue(sceneId, out operation);
             }
         }
 
-        private async Task ValidateLoadedOperationAsync(
-            string requestedSceneId,
-            ISceneOperation operation)
+        private async Task ValidateLoadedOperationAsync(string requestedSceneId, ISceneOperation operation)
         {
             if (operation == null)
             {
@@ -600,10 +515,7 @@ namespace UnityArchitect.Systems.Scene
                     $"Scene loader returned null for scene '{requestedSceneId}'.");
             }
 
-            if (string.Equals(
-                    requestedSceneId,
-                    operation.SceneId,
-                    StringComparison.Ordinal))
+            if (string.Equals(requestedSceneId, operation.SceneId, StringComparison.Ordinal))
             {
                 return;
             }
@@ -615,8 +527,7 @@ namespace UnityArchitect.Systems.Scene
 
             try
             {
-                await operation.UnloadAsync(
-                    CancellationToken.None);
+                await operation.UnloadAsync(CancellationToken.None);
             }
             catch (Exception cleanupException)
             {
@@ -635,18 +546,14 @@ namespace UnityArchitect.Systems.Scene
             throw validationException;
         }
 
-        private CancellationTokenSource CreateOperationSource(
-            CancellationToken cancellationToken)
+        private CancellationTokenSource CreateOperationSource(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
 
-            return CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+            return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
         }
 
-        public Task ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShutdownAsync(CancellationToken cancellationToken = default)
         {
             Task shutdownTask;
 
@@ -665,122 +572,34 @@ namespace UnityArchitect.Systems.Scene
                 shutdownTask = _shutdownTask;
             }
 
-            return AwaitWithCancellationAsync(
-                shutdownTask,
-                cancellationToken);
+            return AwaitWithCancellationAsync(shutdownTask, cancellationToken);
         }
 
         private async Task ShutdownOperationsAsync()
         {
-            List<Exception> exceptions = null;
+            var exceptions = new List<Exception>();
             try
             {
                 _shutdownSource.Cancel();
             }
             catch (Exception exception)
             {
-                exceptions = new List<Exception> { exception };
+                exceptions.Add(exception);
             }
 
             await _gate.WaitAsync(CancellationToken.None);
 
             try
             {
-                List<KeyValuePair<string, ISceneOperation>> operations;
-                ISceneOperation[] rejectedOperations;
+                // Rejected operations unload first; the first failure stops cleanup so it can be retried.
+                bool failed = await UnloadRejectedOperationsAsync(exceptions);
 
-                lock (_stateLock)
+                if (!failed)
                 {
-                    rejectedOperations = _rejectedOperations.ToArray();
-                    operations =
-                        new List<KeyValuePair<string, ISceneOperation>>(
-                            _loadOrder.Count);
-
-                    for (int index = 0;
-                         index < _loadOrder.Count;
-                         index++)
-                    {
-                        string sceneId = _loadOrder[index];
-
-                        if (_operations.TryGetValue(
-                                sceneId,
-                                out ISceneOperation operation))
-                        {
-                            operations.Add(
-                                new KeyValuePair<string, ISceneOperation>(
-                                    sceneId,
-                                    operation));
-                        }
-                    }
+                    await UnloadLoadedOperationsAsync(exceptions);
                 }
 
-                bool hasPendingOperation = false;
-                for (int index = rejectedOperations.Length - 1;
-                     index >= 0;
-                     index--)
-                {
-                    try
-                    {
-                        await rejectedOperations[index].UnloadAsync(
-                            CancellationToken.None);
-
-                        lock (_stateLock)
-                        {
-                            _rejectedOperations.RemoveAt(index);
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        if (exceptions == null)
-                        {
-                            exceptions = new List<Exception>();
-                        }
-
-                        exceptions.Add(exception);
-                        hasPendingOperation = true;
-                        break;
-                    }
-                }
-
-                for (int index = operations.Count - 1;
-                     !hasPendingOperation && index >= 0;
-                     index--)
-                {
-                    KeyValuePair<string, ISceneOperation> entry =
-                        operations[index];
-
-                    try
-                    {
-                        await entry.Value.UnloadAsync(
-                            CancellationToken.None);
-
-                        lock (_stateLock)
-                        {
-                            _operations.Remove(entry.Key);
-                            _loadOrder.Remove(entry.Key);
-
-                            if (string.Equals(
-                                    _activeSceneId,
-                                    entry.Key,
-                                    StringComparison.Ordinal))
-                            {
-                                _activeSceneId = null;
-                            }
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        if (exceptions == null)
-                        {
-                            exceptions = new List<Exception>();
-                        }
-
-                        exceptions.Add(exception);
-                        break;
-                    }
-                }
-
-                if (exceptions != null)
+                if (exceptions.Count > 0)
                 {
                     throw new AggregateException(
                         "Scene cancellation or cleanup failed during application shutdown.",
@@ -793,9 +612,83 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private static async Task AwaitWithCancellationAsync(
-            Task task,
-            CancellationToken cancellationToken)
+        private async Task<bool> UnloadRejectedOperationsAsync(List<Exception> exceptions)
+        {
+            ISceneOperation[] rejectedOperations;
+
+            lock (_stateLock)
+            {
+                rejectedOperations = _rejectedOperations.ToArray();
+            }
+
+            for (int index = rejectedOperations.Length - 1; index >= 0; index--)
+            {
+                try
+                {
+                    await rejectedOperations[index].UnloadAsync(CancellationToken.None);
+
+                    lock (_stateLock)
+                    {
+                        _rejectedOperations.RemoveAt(index);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    exceptions.Add(exception);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private async Task UnloadLoadedOperationsAsync(List<Exception> exceptions)
+        {
+            List<KeyValuePair<string, ISceneOperation>> operations;
+
+            lock (_stateLock)
+            {
+                operations = new List<KeyValuePair<string, ISceneOperation>>(_loadOrder.Count);
+
+                for (int index = 0; index < _loadOrder.Count; index++)
+                {
+                    string sceneId = _loadOrder[index];
+
+                    if (_operations.TryGetValue(sceneId, out ISceneOperation operation))
+                    {
+                        operations.Add(new KeyValuePair<string, ISceneOperation>(sceneId, operation));
+                    }
+                }
+            }
+
+            for (int index = operations.Count - 1; index >= 0; index--)
+            {
+                KeyValuePair<string, ISceneOperation> entry = operations[index];
+
+                try
+                {
+                    await entry.Value.UnloadAsync(CancellationToken.None);
+
+                    lock (_stateLock)
+                    {
+                        _operations.Remove(entry.Key);
+                        _loadOrder.Remove(entry.Key);
+
+                        if (string.Equals(_activeSceneId, entry.Key, StringComparison.Ordinal))
+                        {
+                            _activeSceneId = null;
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    exceptions.Add(exception);
+                    return;
+                }
+            }
+        }
+
+        private static async Task AwaitWithCancellationAsync(Task task, CancellationToken cancellationToken)
         {
             if (!cancellationToken.CanBeCanceled ||
                 task.IsCompleted)
@@ -807,8 +700,7 @@ namespace UnityArchitect.Systems.Scene
             cancellationToken.ThrowIfCancellationRequested();
 
             TaskCompletionSource<bool> cancellation =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             using (cancellationToken.Register(
                        state =>
@@ -816,16 +708,13 @@ namespace UnityArchitect.Systems.Scene
                            .TrySetResult(true),
                        cancellation))
             {
-                Task completed = await Task.WhenAny(
-                    task,
-                    cancellation.Task);
+                Task completed = await Task.WhenAny(task, cancellation.Task);
 
                 if (!ReferenceEquals(completed, task))
                 {
                     ObserveFaultAsync(task);
 
-                    throw new OperationCanceledException(
-                        cancellationToken);
+                    throw new OperationCanceledException(cancellationToken);
                 }
             }
 
@@ -840,15 +729,11 @@ namespace UnityArchitect.Systems.Scene
                 TaskContinuationOptions.ExecuteSynchronously);
         }
 
-        private static void ValidateSceneId(
-            string sceneId)
+        private static void ValidateSceneId(string sceneId)
         {
-            if (string.IsNullOrWhiteSpace(
-                    sceneId))
+            if (string.IsNullOrWhiteSpace(sceneId))
             {
-                throw new ArgumentException(
-                    "Scene id cannot be empty.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot be empty.", nameof(sceneId));
             }
         }
 
@@ -856,8 +741,7 @@ namespace UnityArchitect.Systems.Scene
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(SceneService));
+                throw new ObjectDisposedException(nameof(SceneService));
             }
         }
 

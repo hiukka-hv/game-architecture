@@ -12,14 +12,9 @@ namespace UnityArchitect.Systems.Privacy
             Status == PrivacyConsentStatus.Granted ||
             Status == PrivacyConsentStatus.NotRequired;
 
-        public PrivacyConsentRecord(
-            string purposeId,
-            PrivacyConsentStatus status,
-            DateTimeOffset updatedAtUtc)
+        public PrivacyConsentRecord(string purposeId, PrivacyConsentStatus status, DateTimeOffset updatedAtUtc)
         {
-            PurposeId = PrivacyPurposeId.Require(
-                purposeId,
-                nameof(purposeId));
+            PurposeId = PrivacyPurposeId.Require(purposeId, nameof(purposeId));
 
             if (!Enum.IsDefined(typeof(PrivacyConsentStatus), status))
             {
@@ -28,9 +23,7 @@ namespace UnityArchitect.Systems.Privacy
 
             if (updatedAtUtc.Offset != TimeSpan.Zero)
             {
-                throw new ArgumentException(
-                    "Privacy consent timestamps must use UTC.",
-                    nameof(updatedAtUtc));
+                throw new ArgumentException("Privacy consent timestamps must use UTC.", nameof(updatedAtUtc));
             }
 
             Status = status;

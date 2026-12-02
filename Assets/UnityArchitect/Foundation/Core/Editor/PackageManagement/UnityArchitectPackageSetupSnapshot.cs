@@ -65,7 +65,14 @@ namespace UnityArchitect.Editor.PackageManagement
             Func<string, string> latestVersion, Func<string, bool> archiveExists,
             Func<UnityArchitectScopedRegistryRequirement, UnityArchitectScopedRegistryStatus> inspectRegistry)
         {
-            return new UnityArchitectPackageSetupSnapshot(modules, issues, hasInstalledSnapshot, installedVersion, latestVersion, archiveExists, inspectRegistry);
+            return new UnityArchitectPackageSetupSnapshot(
+                modules,
+                issues,
+                hasInstalledSnapshot,
+                installedVersion,
+                latestVersion,
+                archiveExists,
+                inspectRegistry);
         }
 
         internal sealed class ModuleState
@@ -128,7 +135,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 LatestVersion = latestVersion;
                 IsSatisfied = hasInstalledSnapshot && installedVersion != null &&
                     UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(requirement, installedVersion);
-                ArchiveMissing = hasInstalledSnapshot && !IsSatisfied && requirement.RequiresLocalArchive && !archiveExists(requirement.LocalArchiveFullPath);
+                ArchiveMissing = hasInstalledSnapshot && !IsSatisfied && requirement.RequiresLocalArchive && !archiveExists(
+                    requirement.LocalArchiveFullPath);
             }
         }
 

@@ -4,6 +4,9 @@ using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
+    /// <summary>
+    /// Shared channel through which gameplay raises <see cref="AnalyticsEventRequest"/> values.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "AnalyticsEventRequestChannel",
         menuName = "Unity Architect/Analytics/Event Request Channel")]

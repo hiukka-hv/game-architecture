@@ -8,10 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Network
         public TimeSpan Timeout { get; }
         public long ExpectedStatusCode { get; }
 
-        public UnityConnectivityProbeOptions(
-            Uri endpoint,
-            TimeSpan timeout,
-            long expectedStatusCode = 204L)
+        public UnityConnectivityProbeOptions(Uri endpoint, TimeSpan timeout, long expectedStatusCode = 204L)
         {
             if (endpoint == null)
             {
@@ -50,9 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Network
 
         internal int GetTimeoutSeconds()
         {
-            return Math.Max(
-                1,
-                (int)Math.Ceiling(Timeout.TotalSeconds));
+            return Math.Max(1, (int)Math.Ceiling(Timeout.TotalSeconds));
         }
     }
 }

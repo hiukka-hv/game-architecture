@@ -40,43 +40,15 @@ namespace Game.Editor
                     throw new FileNotFoundException("The Cloud Code module project is missing.");
                 }
                 Directory.CreateDirectory(workspace);
-                await _run(options.DotnetPath, new[] { "--version" }, repository, options.Timeout, cancellationToken);
-                string cliVersion = await _run(options.CliPath, new[] { "--version" },
-                    repository, options.Timeout, cancellationToken);
-                if (!cliVersion.Trim().StartsWith("2.", StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException(
-                        "UGS CLI 2.x is required for module specification verification.");
-                }
-                string publish = Path.Combine(workspace, "publish");
-                await _run(options.DotnetPath, BuildArguments(options, project, workspace),
-                    repository, options.Timeout, cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
-                string archive = Path.Combine(workspace, options.Module + ".ccm");
-                await Task.Run(() =>
-                {
-                    if (!File.Exists(Path.Combine(publish, options.Module + ".dll")) ||
-                        !File.Exists(Path.Combine(publish, options.Module + ".deps.json")))
-                    {
-                        throw new InvalidOperationException("Build did not produce the expected module artifacts.");
-                    }
-                    ZipFile.CreateFromDirectory(publish, archive);
-                    if (new FileInfo(archive).Length > UnityCloudCodeDeploymentOptions.MaximumArchiveBytes)
-                    {
-                        throw new InvalidOperationException("Module archive exceeds the Cloud Code 10 MB limit.");
-                    }
-                }, cancellationToken);
+                await VerifyToolsAsync(options, repository, cancellationToken);
+                string archive = await BuildArchiveAsync(options, project, workspace, repository, cancellationToken);
                 if (!deploy)
                 {
                     return "Local build and packaging passed. Nothing was deployed; cloud access remains unverified.";
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 remoteStarted = true;
-                await _run(options.CliPath, DeployArguments(options, archive),
-                    repository, options.Timeout, cancellationToken);
-                string specification = await _run(options.CliPath, SpecArguments(options),
-                    repository, options.Timeout, cancellationToken);
-                VerifySpecification(specification, options.Function);
+                await DeployAndVerifyAsync(options, archive, repository, cancellationToken);
                 return "Deploy command completed and the endpoint specification was read back. " +
                     "QA caller access and player data lookup still require an in-game test.";
             }
@@ -105,6 +77,55 @@ namespace Game.Editor
                     Interlocked.Exchange(ref _active, 0);
                 }
             }
+        }
+
+        private async Task VerifyToolsAsync(
+            UnityCloudCodeDeploymentOptions options, string repository, CancellationToken cancellationToken)
+        {
+            await _run(options.DotnetPath, new[] { "--version" }, repository, options.Timeout, cancellationToken);
+            string cliVersion = await _run(options.CliPath, new[] { "--version" },
+                repository, options.Timeout, cancellationToken);
+            if (!cliVersion.Trim().StartsWith("2.", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "UGS CLI 2.x is required for module specification verification.");
+            }
+        }
+
+        private async Task<string> BuildArchiveAsync(UnityCloudCodeDeploymentOptions options, string project,
+            string workspace, string repository, CancellationToken cancellationToken)
+        {
+            string publish = Path.Combine(workspace, "publish");
+            await _run(options.DotnetPath, BuildArguments(options, project, workspace),
+                repository, options.Timeout, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            string archive = Path.Combine(workspace, options.Module + ".ccm");
+            await Task.Run(() => CreateArchive(options, publish, archive), cancellationToken);
+            return archive;
+        }
+
+        private static void CreateArchive(UnityCloudCodeDeploymentOptions options, string publish, string archive)
+        {
+            if (!File.Exists(Path.Combine(publish, options.Module + ".dll")) ||
+                !File.Exists(Path.Combine(publish, options.Module + ".deps.json")))
+            {
+                throw new InvalidOperationException("Build did not produce the expected module artifacts.");
+            }
+            ZipFile.CreateFromDirectory(publish, archive);
+            if (new FileInfo(archive).Length > UnityCloudCodeDeploymentOptions.MaximumArchiveBytes)
+            {
+                throw new InvalidOperationException("Module archive exceeds the Cloud Code 10 MB limit.");
+            }
+        }
+
+        private async Task DeployAndVerifyAsync(UnityCloudCodeDeploymentOptions options, string archive,
+            string repository, CancellationToken cancellationToken)
+        {
+            await _run(options.CliPath, DeployArguments(options, archive),
+                repository, options.Timeout, cancellationToken);
+            string specification = await _run(options.CliPath, SpecArguments(options),
+                repository, options.Timeout, cancellationToken);
+            VerifySpecification(specification, options.Function);
         }
 
         internal static string[] BuildArguments(UnityCloudCodeDeploymentOptions options, string project,

@@ -22,10 +22,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             _placementKey = serializedObject.FindProperty("placementKey");
             _autoPreload = serializedObject.FindProperty("autoPreload");
-            _minimumIntervalSeconds = serializedObject.FindProperty(
-                "minimumIntervalSeconds");
-            _maxShowsPerSession = serializedObject.FindProperty(
-                "maxShowsPerSession");
+            _minimumIntervalSeconds = serializedObject.FindProperty("minimumIntervalSeconds");
+            _maxShowsPerSession = serializedObject.FindProperty("maxShowsPerSession");
             _showConditions = serializedObject.FindProperty("showConditions");
             CreateShowConditionList();
         }
@@ -38,8 +36,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 "asset type owns Provider and Ad Format identity.",
                 MessageType.Info);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 EditorGUILayout.PropertyField(
                     _placementKey,
@@ -90,13 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return;
             }
 
-            _showConditionList = new ReorderableList(
-                serializedObject,
-                _showConditions,
-                true,
-                true,
-                true,
-                true);
+            _showConditionList = new ReorderableList(serializedObject, _showConditions, true, true, true, true);
             _showConditionList.drawHeaderCallback =
                 rect => EditorGUI.LabelField(
                     rect,
@@ -117,11 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         _showConditions.GetArrayElementAtIndex(index);
                     rect.y += 2f;
                     rect.height = EditorGUIUtility.singleLineHeight;
-                    EditorGUI.ObjectField(
-                        rect,
-                        element,
-                        typeof(UnityAdvertisingShowCondition),
-                        GUIContent.none);
+                    EditorGUI.ObjectField(rect, element, typeof(UnityAdvertisingShowCondition), GUIContent.none);
                 };
             _showConditionList.onAddCallback = list =>
             {
@@ -147,17 +134,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (targets.Length != 1)
             {
-                EditorGUILayout.HelpBox(
-                    "Select one Advertising Placement to edit Show Conditions.",
-                    MessageType.Info);
+                EditorGUILayout.HelpBox("Select one Advertising Placement to edit Show Conditions.", MessageType.Info);
                 return;
             }
 
             _showConditionList?.DoLayoutList();
 
-            if (EditorUiLayout.CompactButton(
-                    "Create Condition Asset...",
-                    160f))
+            if (EditorUiLayout.CompactButton("Create Condition Asset...", 160f))
             {
                 ShowCreateConditionMenu();
             }
@@ -177,8 +160,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (types.Count == 0)
             {
-                menu.AddDisabledItem(
-                    new GUIContent("No Show Condition types installed"));
+                menu.AddDisabledItem(new GUIContent("No Show Condition types installed"));
             }
 
             for (int index = 0; index < types.Count; index++)
@@ -218,9 +200,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             condition.name = System.IO.Path.GetFileNameWithoutExtension(path);
             AssetDatabase.CreateAsset(condition, path);
-            Undo.RegisterCreatedObjectUndo(
-                condition,
-                "Create Advertising Show Condition");
+            Undo.RegisterCreatedObjectUndo(condition, "Create Advertising Show Condition");
             serializedObject.Update();
             Undo.RecordObject(target, "Assign Advertising Show Condition");
             int index = _showConditions.arraySize;
@@ -261,19 +241,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             string name = type.Name;
 
-            if (name.EndsWith(
-                    "AdvertisingShowCondition",
-                    StringComparison.Ordinal))
+            if (name.EndsWith("AdvertisingShowCondition", StringComparison.Ordinal))
             {
-                name = name.Substring(
-                    0,
-                    name.Length - "AdvertisingShowCondition".Length);
+                name = name.Substring(0, name.Length - "AdvertisingShowCondition".Length);
             }
             else if (name.EndsWith("Condition", StringComparison.Ordinal))
             {
-                name = name.Substring(
-                    0,
-                    name.Length - "Condition".Length);
+                name = name.Substring(0, name.Length - "Condition".Length);
             }
 
             return ObjectNames.NicifyVariableName(name);
@@ -289,9 +263,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             bool limited = _maxShowsPerSession.intValue > 0;
             bool nextLimited = EditorGUILayout.Toggle(
-                new GUIContent(
-                    "Limit Shows Per Session",
-                    "Disabled stores zero, which means Unlimited."),
+                new GUIContent("Limit Shows Per Session", "Disabled stores zero, which means Unlimited."),
                 limited);
 
             if (nextLimited != limited)
@@ -344,9 +316,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 AdvertisingAdMetadata.GetProvider(providerAd.ProviderType);
             AdvertisingCatalogEditorUtility.PlacementOwner owner =
                 AdvertisingCatalogEditorUtility.FindPlacementOwner(placement);
-            DrawReadOnly(
-                "Provider",
-                provider?.DisplayName ?? providerAd.ProviderType.Name);
+            DrawReadOnly("Provider", provider?.DisplayName ?? providerAd.ProviderType.Name);
             DrawReadOnly("Ad Format", format.DisplayName);
             DrawReadOnly("Behavior", format.Behavior.ToString());
 

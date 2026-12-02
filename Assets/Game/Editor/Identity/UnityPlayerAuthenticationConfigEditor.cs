@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using Unity.Services.Core.Editor.Environments;
 using UnityArchitect.Platforms.Unity.Authentication;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityEditor;
 using UnityEngine;
 
@@ -107,9 +108,7 @@ namespace Game.Editor
                 UpdateChoices();
             }
             using (new EditorGUI.DisabledScope(
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
+                EditorUiProperty.IsAuthoringBusy() ||
                 _isRefreshing))
             {
                 int selected = EditorGUILayout.Popup("Environment", _choices.SelectedIndex, _choices.Labels);
@@ -135,9 +134,7 @@ namespace Game.Editor
 
         private async void RefreshEnvironments()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
+            if (EditorUiProperty.IsAuthoringBusy() ||
                 _isRefreshing)
             {
                 return;

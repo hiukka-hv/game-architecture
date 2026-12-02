@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Systems.Advertising;
 
@@ -14,53 +15,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            string normalizedId = AdvertisingPlacementId.Require(
-                placementId,
-                nameof(placementId));
+            string normalizedId = AdvertisingPlacementId.Require(placementId, nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
 
-            MaxAdvertisingPlacement placement;
-
-            lock (_sync)
+            AdvertisingOperationResult rejected = TryRejectPreload(normalizedId, out MaxAdvertisingPlacement placement);
+            if (rejected != null)
             {
-                ThrowIfDisposedLocked();
-                if (!_placementById.TryGetValue(normalizedId, out placement))
-                {
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Failed,
-                        "Advertising placement is not registered.");
-                }
-
-                if (!placement.Definition.Enabled ||
-                    placement.AdUnitId.Length == 0)
-                {
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Skipped,
-                        "Advertising placement is disabled on this platform.");
-                }
-
-                if (!_isInitialized || !_canRequestAds)
-                {
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.NotReady,
-                        "AppLovin MAX is not ready to request ads.");
-                }
-
-                if (placement.Availability == AdvertisingAvailability.Ready ||
-                    placement.Availability == AdvertisingAvailability.Loading ||
-                    placement.Availability == AdvertisingAvailability.Showing)
-                {
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Skipped,
-                        "Advertising placement is already active or ready.");
-                }
+                return rejected;
             }
 
             try
@@ -74,10 +38,49 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             catch (Exception exception)
             {
                 HandleLoadStartFailure(placement, exception);
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.Failed,
-                    exception.Message);
+                return Operation(normalizedId, AdvertisingOperationStatus.Failed, exception.Message);
+            }
+        }
+
+        // Returns a result when the preload must not start; null when the placement may begin loading.
+        private AdvertisingOperationResult TryRejectPreload(string placementId, out MaxAdvertisingPlacement placement)
+        {
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+                if (!_placementById.TryGetValue(placementId, out placement))
+                {
+                    return Operation(
+                        placementId,
+                        AdvertisingOperationStatus.Failed,
+                        "Advertising placement is not registered.");
+                }
+
+                if (!placement.Definition.Enabled || placement.AdUnitId.Length == 0)
+                {
+                    return Operation(
+                        placementId,
+                        AdvertisingOperationStatus.Skipped,
+                        "Advertising placement is disabled on this platform.");
+                }
+
+                if (!_isInitialized || !_canRequestAds)
+                {
+                    return Operation(
+                        placementId,
+                        AdvertisingOperationStatus.NotReady,
+                        "AppLovin MAX is not ready to request ads.");
+                }
+
+                bool active = placement.Availability == AdvertisingAvailability.Ready ||
+                    placement.Availability == AdvertisingAvailability.Loading ||
+                    placement.Availability == AdvertisingAvailability.Showing;
+                return active
+                    ? Operation(
+                        placementId,
+                        AdvertisingOperationStatus.Skipped,
+                        "Advertising placement is already active or ready.")
+                    : null;
             }
         }
 
@@ -96,23 +99,50 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
 
-            MaxAdvertisingPlacement placement;
+            AdvertisingShowResult rejected = TryRejectShow(request, out MaxAdvertisingPlacement placement);
+            if (rejected != null)
+            {
+                return rejected;
+            }
 
+            if (!IsReadyMainThread(placement))
+            {
+                lock (_sync)
+                {
+                    placement.Availability = AdvertisingAvailability.Unavailable;
+                }
+
+                NotifyChanged();
+                TryBeginLoadMainThread(placement, true);
+
+                return ShowResult(request, AdvertisingShowStatus.NotReady, "MAX has no ready ad for this placement.");
+            }
+
+            MaxAdvertisingPendingShow pendingShow = ReservePendingShow(request, placement, cancellationToken, out rejected);
+            if (rejected != null)
+            {
+                return rejected;
+            }
+
+            NotifyChanged();
+            DispatchPendingShow(pendingShow, placement);
+
+            return await WaitForCallerAsync(pendingShow.Completion.Task, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        // Validates the request against the current gateway state; returns null when the show may proceed.
+        private AdvertisingShowResult TryRejectShow(AdvertisingShowRequest request, out MaxAdvertisingPlacement placement)
+        {
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                if (!_placementById.TryGetValue(
-                        request.PlacementId,
-                        out placement))
+                if (!_placementById.TryGetValue(request.PlacementId, out placement))
                 {
-                    return ShowResult(
-                        request,
-                        AdvertisingShowStatus.Failed,
-                        "Advertising placement is not registered.");
+                    return ShowResult(request, AdvertisingShowStatus.Failed, "Advertising placement is not registered.");
                 }
 
-                if (!placement.Definition.Enabled ||
-                    placement.AdUnitId.Length == 0)
+                if (!placement.Definition.Enabled || placement.AdUnitId.Length == 0)
                 {
                     return ShowResult(
                         request,
@@ -130,58 +160,46 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
                 if (!_isInitialized || !_canRequestAds)
                 {
-                    return ShowResult(
-                        request,
-                        AdvertisingShowStatus.NotReady,
-                        "AppLovin MAX is not ready to show ads.");
+                    return ShowResult(request, AdvertisingShowStatus.NotReady, "AppLovin MAX is not ready to show ads.");
                 }
 
-                if (_pendingShow != null)
-                {
-                    return ShowResult(
-                        request,
-                        AdvertisingShowStatus.NotReady,
-                        "Another MAX full-screen ad owns the screen.");
-                }
+                return _pendingShow != null
+                    ? ShowResult(request, AdvertisingShowStatus.NotReady, "Another MAX full-screen ad owns the screen.")
+                    : null;
             }
+        }
 
-            if (!IsReadyMainThread(placement))
-            {
-                lock (_sync)
-                {
-                    placement.Availability =
-                        AdvertisingAvailability.Unavailable;
-                }
-
-                NotifyChanged();
-                TryBeginLoadMainThread(placement, true);
-
-                return ShowResult(
-                    request,
-                    AdvertisingShowStatus.NotReady,
-                    "MAX has no ready ad for this placement.");
-            }
-
-            MaxAdvertisingPendingShow pendingShow;
-
+        // Takes ownership of the screen for this show; returns null in rejected when the reservation succeeded.
+        private MaxAdvertisingPendingShow ReservePendingShow(
+            AdvertisingShowRequest request,
+            MaxAdvertisingPlacement placement,
+            CancellationToken cancellationToken,
+            out AdvertisingShowResult rejected)
+        {
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_pendingShow != null || !_canRequestAds)
                 {
-                    return ShowResult(request, AdvertisingShowStatus.NotReady, "MAX presentation is no longer available.");
+                    rejected = ShowResult(
+                        request,
+                        AdvertisingShowStatus.NotReady,
+                        "MAX presentation is no longer available.");
+                    return null;
                 }
 
-                pendingShow = new MaxAdvertisingPendingShow(
-                    request,
-                    placement);
+                var pendingShow = new MaxAdvertisingPendingShow(request, placement);
                 _pendingShow = pendingShow;
                 placement.Availability = AdvertisingAvailability.Showing;
+                rejected = null;
+                return pendingShow;
             }
+        }
 
-            NotifyChanged();
-
+        // Starts the native show unless consent changed or the service was disposed; failures complete the show.
+        private void DispatchPendingShow(MaxAdvertisingPendingShow pendingShow, MaxAdvertisingPlacement placement)
+        {
             try
             {
                 bool dispatch;
@@ -214,34 +232,34 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
             catch (Exception exception)
             {
-                bool failed;
-                lock (_sync)
-                {
-                    failed = !_disposed && ReferenceEquals(_pendingShow, pendingShow);
-                    if (failed)
-                    {
-                        _pendingShow = null;
-                        placement.Availability = AdvertisingAvailability.Unavailable;
-                        _lastError = exception.Message;
-                        pendingShow.Completion.TrySetResult(CreateShowResult(pendingShow,
-                            pendingShow.RewardEarned ? AdvertisingShowStatus.RewardEarned : AdvertisingShowStatus.Failed,
-                            exception.Message));
-                    }
-                }
+                FailPendingShow(pendingShow, placement, exception);
+            }
+        }
 
+        private void FailPendingShow(MaxAdvertisingPendingShow pendingShow, MaxAdvertisingPlacement placement, Exception exception)
+        {
+            bool failed;
+            lock (_sync)
+            {
+                failed = !_disposed && ReferenceEquals(_pendingShow, pendingShow);
                 if (failed)
                 {
-                    ReportFailure(new AdvertisingFailure(placement.Definition.Id, ProviderKey,
-                        AdvertisingFailureStage.Show, exception.GetType().Name, exception.Message, true));
-                    NotifyChanged();
-                    TryBeginLoadMainThread(placement, true);
+                    _pendingShow = null;
+                    placement.Availability = AdvertisingAvailability.Unavailable;
+                    _lastError = exception.Message;
+                    pendingShow.Completion.TrySetResult(CreateShowResult(pendingShow,
+                        pendingShow.RewardEarned ? AdvertisingShowStatus.RewardEarned : AdvertisingShowStatus.Failed,
+                        exception.Message));
                 }
             }
 
-            return await WaitForCallerAsync(
-                    pendingShow.Completion.Task,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            if (failed)
+            {
+                ReportFailure(new AdvertisingFailure(placement.Definition.Id, ProviderKey,
+                    AdvertisingFailureStage.Show, exception.GetType().Name, exception.Message, true));
+                NotifyChanged();
+                TryBeginLoadMainThread(placement, true);
+            }
         }
 
         public async Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
@@ -250,139 +268,139 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            string normalizedId = AdvertisingPlacementId.Require(
-                placementId,
-                nameof(placementId));
+            string normalizedId = AdvertisingPlacementId.Require(placementId, nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
 
-            MaxAdvertisingPlacement placement;
-            bool requiresLoad = false;
+            AdvertisingOperationResult rejection;
+            MaxAdvertisingPlacement placement = ResolveDisplayPlacement(normalizedId, out rejection);
+
+            if (placement == null)
+            {
+                return rejection;
+            }
+
+            if (visible)
+            {
+                rejection = PrepareDisplayShow(placement);
+
+                if (rejection != null)
+                {
+                    return rejection;
+                }
+            }
+
+            return ApplyDisplayVisibility(placement, visible);
+        }
+
+        private MaxAdvertisingPlacement ResolveDisplayPlacement(
+            string placementId,
+            out AdvertisingOperationResult rejection)
+        {
+            rejection = null;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                if (!_placementById.TryGetValue(normalizedId, out placement))
+
+                if (!_placementById.TryGetValue(placementId, out MaxAdvertisingPlacement placement))
                 {
-                    return Operation(
-                        normalizedId,
+                    rejection = Operation(
+                        placementId,
                         AdvertisingOperationStatus.Failed,
                         "Advertising placement is not registered.");
+                    return null;
                 }
 
                 if (!placement.Definition.IsDisplay)
                 {
-                    return Operation(
-                        normalizedId,
+                    rejection = Operation(
+                        placementId,
                         AdvertisingOperationStatus.Failed,
                         "Placement is not a banner or medium rectangle.");
+                    return null;
                 }
 
                 if (!placement.Definition.Enabled ||
                     placement.AdUnitId.Length == 0)
                 {
-                    return Operation(
-                        normalizedId,
+                    rejection = Operation(
+                        placementId,
                         AdvertisingOperationStatus.Skipped,
                         "Advertising placement is disabled on this platform.");
+                    return null;
                 }
-            }
 
-            if (!visible)
-            {
-                try
-                {
-                    HideAdViewMainThread(placement);
-
-                    lock (_sync)
-                    {
-                        placement.IsVisible = false;
-                    }
-
-                    NotifyChanged();
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Completed);
-                }
-                catch (Exception exception)
-                {
-                    SetLastError(exception.Message);
-                    ReportFailure(
-                        new AdvertisingFailure(
-                            placement.Definition.Id,
-                            ProviderKey,
-                            AdvertisingFailureStage.Visibility,
-                            exception.GetType().Name,
-                            exception.Message));
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Failed,
-                exception.Message);
+                return placement;
             }
         }
+
+        /// <summary>
+        /// Returns a result when showing is not possible or not needed yet; null when the view can be shown now.
+        /// </summary>
+        private AdvertisingOperationResult PrepareDisplayShow(MaxAdvertisingPlacement placement)
+        {
+            string placementId = placement.Definition.Id;
+            bool requiresLoad;
 
             lock (_sync)
             {
                 if (!_isInitialized || !_canRequestAds)
                 {
                     return Operation(
-                        normalizedId,
+                        placementId,
                         AdvertisingOperationStatus.NotReady,
                         "AppLovin MAX is not ready to show ads.");
                 }
 
-                if (placement.Availability != AdvertisingAvailability.Ready ||
-                    !placement.IsCreated)
+                requiresLoad = placement.Availability != AdvertisingAvailability.Ready || !placement.IsCreated;
+
+                if (!requiresLoad && placement.IsVisible)
                 {
-                    requiresLoad = true;
-                }
-                else if (placement.IsVisible)
-                {
-                    return Operation(
-                        normalizedId,
-                        AdvertisingOperationStatus.Completed);
+                    return Operation(placementId, AdvertisingOperationStatus.Completed);
                 }
             }
 
-            if (requiresLoad)
+            if (!requiresLoad)
             {
-                TryBeginLoadMainThread(placement, true);
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.NotReady,
-                    "Display placement is loading and is not visible yet.");
+                return null;
             }
+
+            TryBeginLoadMainThread(placement, true);
+            return Operation(
+                placementId,
+                AdvertisingOperationStatus.NotReady,
+                "Display placement is loading and is not visible yet.");
+        }
+
+        private AdvertisingOperationResult ApplyDisplayVisibility(MaxAdvertisingPlacement placement, bool visible)
+        {
+            string placementId = placement.Definition.Id;
 
             try
             {
-                ShowAdViewMainThread(placement);
+                if (visible)
+                {
+                    ShowAdViewMainThread(placement);
+                }
+                else
+                {
+                    HideAdViewMainThread(placement);
+                }
 
                 lock (_sync)
                 {
-                    placement.IsVisible = true;
+                    placement.IsVisible = visible;
                 }
 
                 NotifyChanged();
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.Completed);
+                return Operation(placementId, AdvertisingOperationStatus.Completed);
             }
             catch (Exception exception)
             {
-                SetLastError(exception.Message);
-                ReportFailure(
-                    new AdvertisingFailure(
-                        placement.Definition.Id,
-                        ProviderKey,
-                        AdvertisingFailureStage.Visibility,
-                        exception.GetType().Name,
-                        exception.Message));
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.Failed,
-                    exception.Message);
+                return FailVisibility(placementId, exception);
             }
         }
 
@@ -391,9 +409,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
-            string normalizedId = AdvertisingPlacementId.Require(
-                placementId,
-                nameof(placementId));
+            string normalizedId = AdvertisingPlacementId.Require(placementId, nameof(placementId));
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -435,389 +451,25 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
 
                 NotifyChanged();
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.Completed);
+                return Operation(normalizedId, AdvertisingOperationStatus.Completed);
             }
             catch (Exception exception)
             {
-                SetLastError(exception.Message);
-                ReportFailure(
-                    new AdvertisingFailure(
-                        placement.Definition.Id,
-                        ProviderKey,
-                        AdvertisingFailureStage.Visibility,
-                        exception.GetType().Name,
-                        exception.Message));
-                return Operation(
-                    normalizedId,
-                    AdvertisingOperationStatus.Failed,
-                    exception.Message);
+                return FailVisibility(normalizedId, exception);
             }
         }
 
-        private void BeginLoadMainThread(
-            MaxAdvertisingPlacement placement,
-            bool resetRetry)
+        private AdvertisingOperationResult FailVisibility(string placementId, Exception exception)
         {
-            lock (_sync)
-            {
-                if (!CanLoadLocked(placement))
-                {
-                    return;
-                }
-
-                if (resetRetry)
-                {
-                    placement.RetryAttempt = 0;
-                    placement.RetryGeneration++;
-                }
-
-                placement.Availability = AdvertisingAvailability.Loading;
-                _lastError = string.Empty;
-            }
-
-            int generation = placement.RetryGeneration;
-            NotifyChanged();
-            lock (_sync)
-            {
-                if (!CanLoadLocked(placement) || placement.RetryGeneration != generation ||
-                    placement.Availability != AdvertisingAvailability.Loading)
-                {
-                    if (!_disposed && placement.RetryGeneration == generation && placement.Availability == AdvertisingAvailability.Loading)
-                    {
-                        placement.Availability = AdvertisingAvailability.Unavailable;
-                    }
-                    return;
-                }
-            }
-
-            switch (placement.Definition.Format)
-            {
-                case AdvertisingFormat.Interstitial:
-                    MaxSdk.LoadInterstitial(placement.AdUnitId);
-                    break;
-                case AdvertisingFormat.Rewarded:
-                    MaxSdk.LoadRewardedAd(placement.AdUnitId);
-                    break;
-                case AdvertisingFormat.AppOpen:
-                    MaxSdk.LoadAppOpenAd(placement.AdUnitId);
-                    break;
-                case AdvertisingFormat.Banner:
-                    RecreateBannerMainThread(placement);
-                    break;
-                case AdvertisingFormat.MediumRectangle:
-                    RecreateMRecMainThread(placement);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
-        }
-
-        private bool CanLoadLocked(MaxAdvertisingPlacement placement)
-        {
-            return !_disposed && _isInitialized && _canRequestAds && placement.Definition.Enabled &&
-                _placementById.TryGetValue(placement.Definition.Id, out MaxAdvertisingPlacement current) && ReferenceEquals(current, placement);
-        }
-
-        private void TryBeginLoadMainThread(
-            MaxAdvertisingPlacement placement,
-            bool resetRetry)
-        {
-            lock (_sync)
-            {
-                if (!CanLoadLocked(placement) ||
-                    placement.Availability == AdvertisingAvailability.Loading ||
-                    placement.Availability == AdvertisingAvailability.Showing)
-                {
-                    return;
-                }
-            }
-
-            try
-            {
-                BeginLoadMainThread(placement, resetRetry);
-            }
-            catch (Exception exception)
-            {
-                HandleLoadStartFailure(placement, exception);
-            }
-        }
-
-        private void HandleLoadStartFailure(
-            MaxAdvertisingPlacement placement,
-            Exception exception)
-        {
-            lock (_sync)
-            {
-                if (_disposed || !_placementById.TryGetValue(placement.Definition.Id, out MaxAdvertisingPlacement current) || !ReferenceEquals(current, placement))
-                {
-                    return;
-                }
-
-                placement.Availability = AdvertisingAvailability.Unavailable;
-                _lastError = exception?.Message ??
-                    "MAX failed to start loading an ad.";
-            }
-
-            NotifyChanged();
-            MaxAdvertisingRetryDecision retry = ScheduleRetry(placement);
+            SetLastError(exception.Message);
             ReportFailure(
                 new AdvertisingFailure(
-                    placement.Definition.Id,
+                    placementId,
                     ProviderKey,
-                    AdvertisingFailureStage.Load,
-                    exception?.GetType().Name,
-                    _lastError,
-                    retry.Scheduled,
-                    retry.Attempt,
-                    retry.DelaySeconds));
-        }
-
-        private void RecreateBannerMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (placement.IsCreated)
-            {
-                MaxSdk.DestroyBanner(placement.AdUnitId);
-            }
-
-            placement.IsCreated = true;
-            var configuration = new MaxSdkBase.AdViewConfiguration(
-                placement.Options.Position)
-            {
-                IsAdaptive = placement.Options.AdaptiveBanner
-            };
-            MaxSdk.CreateBanner(placement.AdUnitId, configuration);
-            ConfigureAdViewRefreshMainThread(placement);
-            MaxSdk.SetBannerPlacement(
-                placement.AdUnitId,
-                placement.Definition.Id);
-            MaxSdk.SetBannerBackgroundColor(
-                placement.AdUnitId,
-                placement.Options.BannerBackgroundColor);
-            MaxSdk.HideBanner(placement.AdUnitId);
-            MaxSdk.StopBannerAutoRefresh(placement.AdUnitId);
-            placement.IsVisible = false;
-        }
-
-        private void RecreateMRecMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (placement.IsCreated)
-            {
-                MaxSdk.DestroyMRec(placement.AdUnitId);
-            }
-
-            placement.IsCreated = true;
-            var configuration = new MaxSdkBase.AdViewConfiguration(
-                placement.Options.Position);
-            MaxSdk.CreateMRec(placement.AdUnitId, configuration);
-            ConfigureAdViewRefreshMainThread(placement);
-            MaxSdk.SetMRecPlacement(
-                placement.AdUnitId,
-                placement.Definition.Id);
-            MaxSdk.HideMRec(placement.AdUnitId);
-            MaxSdk.StopMRecAutoRefresh(placement.AdUnitId);
-            placement.IsVisible = false;
-        }
-
-        private static bool IsReadyMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            switch (placement.Definition.Format)
-            {
-                case AdvertisingFormat.Interstitial:
-                    return MaxSdk.IsInterstitialReady(placement.AdUnitId);
-                case AdvertisingFormat.Rewarded:
-                    return MaxSdk.IsRewardedAdReady(placement.AdUnitId);
-                case AdvertisingFormat.AppOpen:
-                    return MaxSdk.IsAppOpenAdReady(placement.AdUnitId);
-                default:
-                    return false;
-            }
-        }
-
-        private static void ShowMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            switch (placement.Definition.Format)
-            {
-                case AdvertisingFormat.Interstitial:
-                    MaxSdk.ShowInterstitial(
-                        placement.AdUnitId,
-                        placement.Definition.Id);
-                    break;
-                case AdvertisingFormat.Rewarded:
-                    MaxSdk.ShowRewardedAd(
-                        placement.AdUnitId,
-                        placement.Definition.Id);
-                    break;
-                case AdvertisingFormat.AppOpen:
-                    MaxSdk.ShowAppOpenAd(
-                        placement.AdUnitId,
-                        placement.Definition.Id);
-                    break;
-                default:
-                    throw new InvalidOperationException(
-                        "MAX placement is not full-screen.");
-            }
-        }
-
-        private static void ShowAdViewMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (placement.Definition.Format == AdvertisingFormat.Banner)
-            {
-                MaxSdk.ShowBanner(placement.AdUnitId);
-
-                if (placement.Options.AdViewRefreshMode !=
-                    MaxAdvertisingAdViewRefreshMode.Disabled)
-                {
-                    MaxSdk.StartBannerAutoRefresh(placement.AdUnitId);
-                }
-
-                return;
-            }
-
-            MaxSdk.ShowMRec(placement.AdUnitId);
-
-            if (placement.Options.AdViewRefreshMode !=
-                MaxAdvertisingAdViewRefreshMode.Disabled)
-            {
-                MaxSdk.StartMRecAutoRefresh(placement.AdUnitId);
-            }
-        }
-
-        private static void ConfigureAdViewRefreshMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (placement.Options.AdViewRefreshMode !=
-                MaxAdvertisingAdViewRefreshMode.CustomInterval)
-            {
-                return;
-            }
-
-            string value = placement.Options
-                .CustomAdViewRefreshIntervalSeconds
-                .ToString("0.###", CultureInfo.InvariantCulture);
-
-            if (placement.Definition.Format == AdvertisingFormat.Banner)
-            {
-                MaxSdk.SetBannerExtraParameter(
-                    placement.AdUnitId,
-                    "ad_refresh_seconds",
-                    value);
-                return;
-            }
-
-            MaxSdk.SetMRecExtraParameter(
-                placement.AdUnitId,
-                "ad_refresh_seconds",
-                value);
-        }
-
-        private static void HideAdViewMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (!placement.IsCreated)
-            {
-                return;
-            }
-
-            if (placement.Definition.Format == AdvertisingFormat.Banner)
-            {
-                MaxSdk.StopBannerAutoRefresh(placement.AdUnitId);
-                MaxSdk.HideBanner(placement.AdUnitId);
-                return;
-            }
-
-            MaxSdk.StopMRecAutoRefresh(placement.AdUnitId);
-            MaxSdk.HideMRec(placement.AdUnitId);
-        }
-
-        private static void DestroyAdViewMainThread(
-            MaxAdvertisingPlacement placement)
-        {
-            if (!placement.IsCreated)
-            {
-                return;
-            }
-
-            if (placement.Definition.Format == AdvertisingFormat.Banner)
-            {
-                MaxSdk.StopBannerAutoRefresh(placement.AdUnitId);
-                MaxSdk.DestroyBanner(placement.AdUnitId);
-                return;
-            }
-
-            MaxSdk.StopMRecAutoRefresh(placement.AdUnitId);
-            MaxSdk.DestroyMRec(placement.AdUnitId);
-        }
-
-        private static void DestroyAdViews(
-            System.Collections.Generic.IReadOnlyList<
-                MaxAdvertisingPlacement> placements)
-        {
-            for (int index = 0; index < placements.Count; index++)
-            {
-                MaxAdvertisingPlacement placement = placements[index];
-
-                try
-                {
-                    if (placement.Definition.Format ==
-                        AdvertisingFormat.Banner)
-                    {
-                        MaxSdk.DestroyBanner(placement.AdUnitId);
-                    }
-                    else
-                    {
-                        MaxSdk.DestroyMRec(placement.AdUnitId);
-                    }
-                }
-                catch
-                {
-                    // Disposal is best effort and must stay idempotent.
-                }
-            }
-        }
-
-        private void SetLastError(string message)
-        {
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _lastError = message ?? string.Empty;
-            }
-
-            NotifyChanged();
-        }
-
-        private static AdvertisingOperationResult Operation(
-            string placementId,
-            AdvertisingOperationStatus status,
-            string message = null)
-        {
-            return new AdvertisingOperationResult(
-                placementId,
-                status,
-                message);
-        }
-
-        private static AdvertisingShowResult ShowResult(
-            AdvertisingShowRequest request,
-            AdvertisingShowStatus status,
-            string message = null)
-        {
-            return new AdvertisingShowResult(
-                request.RequestId,
-                request.PlacementId,
-                status,
-                message);
+                    AdvertisingFailureStage.Visibility,
+                    exception.GetType().Name,
+                    exception.Message));
+            return Operation(placementId, AdvertisingOperationStatus.Failed, exception.Message);
         }
     }
 }

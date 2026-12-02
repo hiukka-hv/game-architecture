@@ -6,6 +6,7 @@ using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
@@ -74,8 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                throw new InvalidOperationException(
-                    "Exit Play Mode before creating a SceneCatalog asset.");
+                throw new InvalidOperationException("Exit Play Mode before creating a SceneCatalog asset.");
             }
 
             SceneCatalog existing = FindDefaultCatalog();
@@ -119,9 +119,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 throw;
             }
 
-            Undo.RegisterCreatedObjectUndo(
-                catalog,
-                "Create Scene Catalog");
+            Undo.RegisterCreatedObjectUndo(catalog, "Create Scene Catalog");
             AssetDatabase.SaveAssets();
             SetActiveConfig(catalog);
             Selection.activeObject = catalog;
@@ -132,9 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         public static AddressableAssetSettings
             CreateDefaultAddressableSettings()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (EditorUiProperty.IsAuthoringBusy())
             {
                 throw new InvalidOperationException(
                     "Wait for the Editor to be idle and exit Play Mode " +
@@ -152,8 +148,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 AddressableAssetSettingsDefaultObject.GetSettings(true);
             if (settings == null)
             {
-                throw new InvalidOperationException(
-                    "Addressables did not create its default settings asset.");
+                throw new InvalidOperationException("Addressables did not create its default settings asset.");
             }
 
             AssetDatabase.SaveAssets();
@@ -190,9 +185,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             EnsureSceneIndex(settings);
             string address = scene.Address ?? string.Empty;
-            if (!_sceneAddresses.TryGetValue(
-                    address,
-                    out SceneAddressRecord record))
+            if (!_sceneAddresses.TryGetValue(address, out SceneAddressRecord record))
             {
                 error =
                     $"Address '{scene.Address}' is not present in Addressables settings.";
@@ -246,11 +239,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 record.ResolveAsset();
                 if (record.SceneAsset != null)
                 {
-                    options.Add(new SceneOption(
-                        pair.Key,
-                        record.SceneAsset,
-                        record.ScenePath,
-                        record.GroupName));
+                    options.Add(new SceneOption(pair.Key, record.SceneAsset, record.ScenePath, record.GroupName));
                 }
             }
 
@@ -279,16 +268,14 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             AddressableAssetSettings.ModificationEvent modificationEvent,
             object eventData) => InvalidateSceneIndex();
 
-        private static void EnsureSceneIndex(
-            AddressableAssetSettings settings)
+        private static void EnsureSceneIndex(AddressableAssetSettings settings)
         {
             if (_sceneAddresses != null && _indexedSettings == settings)
             {
                 return;
             }
 
-            var records = new Dictionary<string, SceneAddressRecord>(
-                StringComparer.Ordinal);
+            var records = new Dictionary<string, SceneAddressRecord>(StringComparer.Ordinal);
             IReadOnlyList<AddressableAssetGroup> groups = settings.groups;
 
             for (int groupIndex = 0;
@@ -309,19 +296,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     }
 
                     string entryAddress = entry.address ?? string.Empty;
-                    if (records.TryGetValue(
-                            entryAddress,
-                            out SceneAddressRecord existing))
+                    if (records.TryGetValue(entryAddress, out SceneAddressRecord existing))
                     {
                         existing.Duplicate = true;
                         continue;
                     }
 
-                    records.Add(
-                        entryAddress,
-                        new SceneAddressRecord(
-                            entry.guid,
-                            group.Name));
+                    records.Add(entryAddress, new SceneAddressRecord( entry.guid, group.Name));
                 }
             }
 
@@ -366,11 +347,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             public string Path { get; }
             public string GroupName { get; }
 
-            public SceneOption(
-                string address,
-                SceneAsset asset,
-                string path,
-                string groupName)
+            public SceneOption(string address, SceneAsset asset, string path, string groupName)
             {
                 Address = address;
                 Asset = asset;
@@ -381,26 +358,15 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         public static bool OpenScene(GameScene scene)
         {
-            if (!TryResolveScene(
-                    scene,
-                    out SceneAsset _,
-                    out string scenePath,
-                    out string _,
-                    out string error))
+            if (!TryResolveScene(scene, out SceneAsset _, out string scenePath, out string _, out string error))
             {
-                EditorUtility.DisplayDialog(
-                    "Open Catalog Scene",
-                    error,
-                    "OK");
+                EditorUtility.DisplayDialog("Open Catalog Scene", error, "OK");
                 return false;
             }
 
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                EditorUtility.DisplayDialog(
-                    "Open Catalog Scene",
-                    "Exit Play Mode before opening another scene.",
-                    "OK");
+                EditorUtility.DisplayDialog("Open Catalog Scene", "Exit Play Mode before opening another scene.", "OK");
                 return false;
             }
 
@@ -459,8 +425,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             return false;
         }
 
-        public static SceneAsset FindBootstrapScene(
-            out string scenePath)
+        public static SceneAsset FindBootstrapScene(out string scenePath)
         {
             EditorBuildSettingsScene[] buildScenes =
                 EditorBuildSettings.scenes;
@@ -470,8 +435,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 EditorBuildSettingsScene buildScene = buildScenes[index];
                 if (!buildScene.enabled ||
                     !string.Equals(
-                        System.IO.Path.GetFileNameWithoutExtension(
-                            buildScene.path),
+                        System.IO.Path.GetFileNameWithoutExtension(buildScene.path),
                         "Bootstrap",
                         StringComparison.OrdinalIgnoreCase))
                 {
@@ -479,8 +443,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 }
 
                 SceneAsset sceneAsset =
-                    AssetDatabase.LoadAssetAtPath<SceneAsset>(
-                        buildScene.path);
+                    AssetDatabase.LoadAssetAtPath<SceneAsset>(buildScene.path);
                 if (sceneAsset != null)
                 {
                     scenePath = buildScene.path;
@@ -490,146 +453,6 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             scenePath = null;
             return null;
-        }
-    }
-
-    [InitializeOnLoad]
-    internal static class SceneCatalogPlayModeCoordinator
-    {
-        private const string EnabledPreference =
-            "UnityArchitect.SceneCatalog.PlayThroughBootstrap";
-        private const string OverrideSession =
-            "UnityArchitect.SceneCatalog.OverrideActive";
-        private const string PreviousStartSceneSession =
-            "UnityArchitect.SceneCatalog.PreviousStartScene";
-
-        static SceneCatalogPlayModeCoordinator()
-        {
-            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
-            EditorApplication.playModeStateChanged += OnPlayModeChanged;
-        }
-
-        public static bool Enabled
-        {
-            get => EditorPrefs.GetBool(EnabledPreference, true);
-            set => EditorPrefs.SetBool(EnabledPreference, value);
-        }
-
-        [MenuItem(
-            "Tools/Unity Architect/Scenes/Play Catalog Scenes Through Bootstrap")]
-        private static void ToggleEnabled()
-        {
-            Enabled = !Enabled;
-        }
-
-        [MenuItem(
-            "Tools/Unity Architect/Scenes/Play Catalog Scenes Through Bootstrap",
-            true)]
-        private static bool ValidateToggleEnabled()
-        {
-            Menu.SetChecked(
-                "Tools/Unity Architect/Scenes/Play Catalog Scenes Through Bootstrap",
-                Enabled);
-            return true;
-        }
-
-        public static void Play(GameScene scene)
-        {
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                return;
-            }
-
-            if (!SceneCatalogEditorUtility.OpenScene(scene) ||
-                !TryApplyBootstrapOverride(true))
-            {
-                return;
-            }
-
-            EditorApplication.EnterPlaymode();
-        }
-
-        private static void OnPlayModeChanged(
-            PlayModeStateChange state)
-        {
-            if (state == PlayModeStateChange.ExitingEditMode && Enabled)
-            {
-                string activePath =
-                    SceneManager.GetActiveScene().path;
-                if (SceneCatalogEditorUtility.IsCatalogScenePath(activePath))
-                {
-                    TryApplyBootstrapOverride(false);
-                }
-            }
-            else if (state == PlayModeStateChange.EnteredEditMode)
-            {
-                RestorePreviousStartScene();
-            }
-        }
-
-        private static bool TryApplyBootstrapOverride(
-            bool showDialog)
-        {
-            SceneAsset bootstrap =
-                SceneCatalogEditorUtility.FindBootstrapScene(
-                    out string bootstrapPath);
-            if (bootstrap == null)
-            {
-                const string message =
-                    "An enabled Bootstrap scene was not found in Build Settings.";
-                if (showDialog)
-                {
-                    EditorUtility.DisplayDialog(
-                        "Play Catalog Scene",
-                        message,
-                        "OK");
-                }
-                else
-                {
-                    Debug.LogError(message);
-                    EditorApplication.ExitPlaymode();
-                }
-
-                return false;
-            }
-
-            if (!SessionState.GetBool(OverrideSession, false))
-            {
-                SceneAsset previous =
-                    EditorSceneManager.playModeStartScene;
-                SessionState.SetString(
-                    PreviousStartSceneSession,
-                    previous == null
-                        ? string.Empty
-                        : AssetDatabase.GetAssetPath(previous));
-                SessionState.SetBool(OverrideSession, true);
-            }
-
-            EditorSceneManager.playModeStartScene = bootstrap;
-            Debug.Log(
-                $"Playing catalog scene through Bootstrap: {bootstrapPath}");
-            return true;
-        }
-
-        private static void RestorePreviousStartScene()
-        {
-            if (!SessionState.GetBool(OverrideSession, false))
-            {
-                return;
-            }
-
-            string previousPath =
-                SessionState.GetString(
-                    PreviousStartSceneSession,
-                    string.Empty);
-            EditorSceneManager.playModeStartScene =
-                string.IsNullOrEmpty(previousPath)
-                    ? null
-                    : AssetDatabase.LoadAssetAtPath<SceneAsset>(
-                        previousPath);
-
-            SessionState.EraseBool(OverrideSession);
-            SessionState.EraseString(PreviousStartSceneSession);
         }
     }
 }

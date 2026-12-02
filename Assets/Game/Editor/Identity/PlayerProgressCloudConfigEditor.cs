@@ -61,55 +61,8 @@ namespace Game.Editor
             using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit))
             {
                 DrawPropertiesExcluding(serializedObject, "m_Script", "logins", "autoSave");
-                SerializedProperty logins = serializedObject.FindProperty("logins");
-                EditorUiLayout.DrawSectionHeader("Login providers");
-                if (logins.arraySize > 0 && _loginLabels.Length == logins.arraySize)
-                {
-                    int next = EditorGUILayout.Popup(_selectedLogin, _loginLabels);
-                    if (next != _selectedLogin)
-                    {
-                        _selectedLogin = next;
-                        RefreshPlatforms();
-                    }
-                    SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
-                    SerializedProperty provider = entry.FindPropertyRelative("provider");
-                    EditorGUI.BeginChangeCheck();
-                    EditorGUILayout.PropertyField(provider);
-                    if (EditorGUI.EndChangeCheck())
-                    {
-                        RefreshPlatforms();
-                    }
-                    if (provider.objectReferenceValue != null && EditorUiLayout.CompactButton("Open login Inspector"))
-                    {
-                        Selection.activeObject = provider.objectReferenceValue;
-                    }
-                    DrawPlatforms(entry.FindPropertyRelative("platforms"));
-                    if (EditorUiLayout.CompactButton("Remove selected login"))
-                    {
-                        logins.DeleteArrayElementAtIndex(_selectedLogin);
-                    }
-                }
-                else if (logins.arraySize == 0)
-                {
-                    EditorGUILayout.HelpBox("Add a login supported by this cloud, then choose its platforms. " +
-                        "Existing legacy login references remain active until a new login list is configured.",
-                        MessageType.Info);
-                }
-                if (EditorUiLayout.CompactButton("Add login"))
-                {
-                    _selectedLogin = logins.arraySize++;
-                    SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
-                    entry.FindPropertyRelative("provider").objectReferenceValue = null;
-                    entry.FindPropertyRelative("platforms").arraySize = 0;
-                }
-                EditorUiLayout.DrawSectionHeader("Cloud auto-save");
-                SerializedProperty autoSave = serializedObject.FindProperty("autoSave");
-                SerializedProperty enabled = autoSave.FindPropertyRelative("isEnabled");
-                EditorGUILayout.PropertyField(enabled, AutoSaveLabel);
-                if (enabled.boolValue)
-                {
-                    EditorGUILayout.PropertyField(autoSave.FindPropertyRelative("intervalSeconds"), IntervalLabel);
-                }
+                DrawLogins(serializedObject.FindProperty("logins"));
+                DrawAutoSave(serializedObject.FindProperty("autoSave"));
             }
             if (serializedObject.ApplyModifiedProperties())
             {
@@ -122,6 +75,66 @@ namespace Game.Editor
             if (!string.IsNullOrEmpty(_validationError) && _validationError != _platformError)
             {
                 EditorGUILayout.HelpBox(_validationError, MessageType.Error);
+            }
+        }
+
+        private void DrawLogins(SerializedProperty logins)
+        {
+            EditorUiLayout.DrawSectionHeader("Login providers");
+            if (logins.arraySize > 0 && _loginLabels.Length == logins.arraySize)
+            {
+                DrawSelectedLogin(logins);
+            }
+            else if (logins.arraySize == 0)
+            {
+                EditorGUILayout.HelpBox("Add a login supported by this cloud, then choose its platforms. " +
+                    "Existing legacy login references remain active until a new login list is configured.",
+                    MessageType.Info);
+            }
+            if (EditorUiLayout.CompactButton("Add login"))
+            {
+                _selectedLogin = logins.arraySize++;
+                SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
+                entry.FindPropertyRelative("provider").objectReferenceValue = null;
+                entry.FindPropertyRelative("platforms").arraySize = 0;
+            }
+        }
+
+        private void DrawSelectedLogin(SerializedProperty logins)
+        {
+            int next = EditorGUILayout.Popup(_selectedLogin, _loginLabels);
+            if (next != _selectedLogin)
+            {
+                _selectedLogin = next;
+                RefreshPlatforms();
+            }
+            SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
+            SerializedProperty provider = entry.FindPropertyRelative("provider");
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.PropertyField(provider);
+            if (EditorGUI.EndChangeCheck())
+            {
+                RefreshPlatforms();
+            }
+            if (provider.objectReferenceValue != null && EditorUiLayout.CompactButton("Open login Inspector"))
+            {
+                Selection.activeObject = provider.objectReferenceValue;
+            }
+            DrawPlatforms(entry.FindPropertyRelative("platforms"));
+            if (EditorUiLayout.CompactButton("Remove selected login"))
+            {
+                logins.DeleteArrayElementAtIndex(_selectedLogin);
+            }
+        }
+
+        private static void DrawAutoSave(SerializedProperty autoSave)
+        {
+            EditorUiLayout.DrawSectionHeader("Cloud auto-save");
+            SerializedProperty enabled = autoSave.FindPropertyRelative("isEnabled");
+            EditorGUILayout.PropertyField(enabled, AutoSaveLabel);
+            if (enabled.boolValue)
+            {
+                EditorGUILayout.PropertyField(autoSave.FindPropertyRelative("intervalSeconds"), IntervalLabel);
             }
         }
 
@@ -253,7 +266,8 @@ namespace Game.Editor
                 }
                 for (int index = 0; index < _platforms.Count; index++)
                 {
-                    _supportedPlatforms[index] = ((PlayerProgressCloudConfig)target).SupportsLoginOnPlatform(provider, _platforms[index].Id);
+                    _supportedPlatforms[index] = ((PlayerProgressCloudConfig)target)
+                        .SupportsLoginOnPlatform(provider, _platforms[index].Id);
                 }
             }
             catch (Exception error)

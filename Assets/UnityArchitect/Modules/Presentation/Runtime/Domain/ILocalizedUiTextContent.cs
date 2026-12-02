@@ -1,5 +1,8 @@
 namespace UnityArchitect.Systems.Presentation
 {
+    /// <summary>
+    /// Text content that is driven by a localization key instead of a literal string.
+    /// </summary>
     public interface ILocalizedUiTextContent : IUiTextContent
     {
         string LocalizationKey { get; }

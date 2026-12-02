@@ -6,18 +6,7 @@ namespace UnityArchitect.Systems.Advertising
     /// </summary>
     public interface IAdvertisingProviderExtensionResolver
     {
-        bool TryGetProviderExtension<T>(
-            string providerKey,
-            out T extension)
+        bool TryGetProviderExtension<T>(string providerKey, out T extension)
             where T : class;
-    }
-
-    /// <summary>
-    /// Identifies a routed gateway so provider extensions cannot be returned
-    /// for the wrong provider.
-    /// </summary>
-    public interface IAdvertisingProviderGateway
-    {
-        string ProviderKey { get; }
     }
 }

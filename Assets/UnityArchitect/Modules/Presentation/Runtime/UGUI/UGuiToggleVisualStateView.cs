@@ -5,6 +5,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Shows a different visual for each toggle state.
+    /// </summary>
     [AddComponentMenu(
         "Unity Architect/Presentation/UGUI/Toggle Visual State View")]
     [DisallowMultipleComponent]
@@ -242,9 +245,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        private static void AddUnique(
-            ICollection<UnityEngine.Object> values,
-            UnityEngine.Object value)
+        private static void AddUnique(ICollection<UnityEngine.Object> values, UnityEngine.Object value)
         {
             if (value != null && !values.Contains(value))
             {
@@ -418,10 +419,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 }
             }
 
-            public void Validate(
-                string ownerName,
-                GameObject owner,
-                int bindingIndex)
+            public void Validate(string ownerName, GameObject owner, int bindingIndex)
             {
                 if (target == null)
                 {

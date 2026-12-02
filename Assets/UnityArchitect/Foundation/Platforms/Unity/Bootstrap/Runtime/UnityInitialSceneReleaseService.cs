@@ -77,12 +77,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         {
             if (SceneManager.GetActiveScene() == initialScene)
             {
-                throw new InvalidOperationException($"Initial scene '{initialScene.name}' cannot be released while it is still the active scene.");
+                throw new InvalidOperationException(
+                    $"Initial scene '{initialScene.name}' cannot be released while it is still the active scene.");
             }
 
             if (SceneManager.sceneCount <= 1)
             {
-                throw new InvalidOperationException($"Initial scene '{initialScene.name}' cannot be released before another scene is loaded.");
+                throw new InvalidOperationException(
+                    $"Initial scene '{initialScene.name}' cannot be released before another scene is loaded.");
             }
         }
 

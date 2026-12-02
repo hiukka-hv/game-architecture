@@ -92,7 +92,11 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(service.Current.DroppedEventCount, Is.Zero);
         }
 
-        private static async Task AssertStartupBatchDeliveryAsync(int capacity, int batchSize, int eventCount, params int[] expectedBatchSizes)
+        private static async Task AssertStartupBatchDeliveryAsync(
+            int capacity,
+            int batchSize,
+            int eventCount,
+            params int[] expectedBatchSizes)
         {
             using var provider = new RecordingAnalyticsProvider();
             using var service = CreateService(provider, queueCapacity: capacity, batchSize: batchSize);
@@ -126,8 +130,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             using var service = CreateService(provider, batchSize: 8);
             service.Track("startup_begin");
 
-            await AssertThrowsAsync<InvalidOperationException>(
-                () => service.InitializeAsync());
+            await AssertThrowsAsync<InvalidOperationException>(() => service.InitializeAsync());
 
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
             Assert.That(service.Current.DroppedEventCount, Is.Zero);
@@ -157,18 +160,13 @@ namespace UnityArchitect.Systems.Analytics.Tests
         public void FullQueueDropsNewestEvent()
         {
             var provider = new RecordingAnalyticsProvider();
-            using var service = CreateService(
-                provider,
-                queueCapacity: 2,
-                batchSize: 2);
+            using var service = CreateService(provider, queueCapacity: 2, batchSize: 2);
 
             Assert.That(service.Track("first").Accepted, Is.True);
             Assert.That(service.Track("second").Accepted, Is.True);
             AnalyticsTrackResult third = service.Track("third");
 
-            Assert.That(
-                third.Status,
-                Is.EqualTo(AnalyticsTrackStatus.DroppedQueueFull));
+            Assert.That(third.Status, Is.EqualTo(AnalyticsTrackStatus.DroppedQueueFull));
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(2));
             Assert.That(service.Current.DroppedEventCount, Is.EqualTo(1));
         }
@@ -185,10 +183,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(service.Current.CollectionEnabled, Is.False);
             Assert.That(service.Current.PendingEventCount, Is.Zero);
             Assert.That(service.Current.DroppedEventCount, Is.EqualTo(1));
-            Assert.That(
-                service.Track("disabled").Status,
-                Is.EqualTo(
-                    AnalyticsTrackStatus.DroppedCollectionDisabled));
+            Assert.That(service.Track("disabled").Status, Is.EqualTo( AnalyticsTrackStatus.DroppedCollectionDisabled));
 
             await service.InitializeAsync();
             await service.SetCollectionEnabledAsync(true);
@@ -231,12 +226,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
             await provider.WaitForSentCountAsync(1);
 
             AnalyticsEvent sent = provider.SentEvents[0];
-            Assert.That(
-                sent.Properties["content_version"].ToString(),
-                Is.EqualTo("two"));
-            Assert.That(
-                sent.Properties["build_variant"].ToString(),
-                Is.EqualTo("production"));
+            Assert.That(sent.Properties["content_version"].ToString(), Is.EqualTo("two"));
+            Assert.That(sent.Properties["build_variant"].ToString(), Is.EqualTo("production"));
         }
 
         [Test]
@@ -244,10 +235,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
         {
             var provider = new RecordingAnalyticsProvider();
             var trigger = new ManualAnalyticsFlushTrigger();
-            using var service = CreateService(
-                provider,
-                batchSize: 8,
-                flushTrigger: trigger);
+            using var service = CreateService(provider, batchSize: 8, flushTrigger: trigger);
             await service.InitializeAsync();
             service.Track("background_pending");
 
@@ -268,21 +256,16 @@ namespace UnityArchitect.Systems.Analytics.Tests
             await service.InitializeAsync();
             service.Track("retry_me");
 
-            await AssertThrowsAsync<InvalidOperationException>(
-                () => service.FlushAsync());
+            await AssertThrowsAsync<InvalidOperationException>(() => service.FlushAsync());
 
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AnalyticsServiceState.Degraded));
+            Assert.That(service.Current.State, Is.EqualTo(AnalyticsServiceState.Degraded));
 
             await service.FlushAsync();
 
             Assert.That(service.Current.PendingEventCount, Is.Zero);
             Assert.That(service.Current.SentEventCount, Is.EqualTo(1));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AnalyticsServiceState.Ready));
+            Assert.That(service.Current.State, Is.EqualTo(AnalyticsServiceState.Ready));
         }
 
         [Test]
@@ -295,8 +278,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             using var service = CreateService(provider, batchSize: 1);
             await service.InitializeAsync();
 
-            var degraded = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var degraded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             void HandleChanged(AnalyticsServiceSnapshot snapshot)
             {
                 if (snapshot.State == AnalyticsServiceState.Degraded)
@@ -309,9 +291,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             try
             {
                 service.Track("automatic_retry_guard");
-                Task completed = await Task.WhenAny(
-                    degraded.Task,
-                    Task.Delay(TimeSpan.FromSeconds(5)));
+                Task completed = await Task.WhenAny(degraded.Task, Task.Delay(TimeSpan.FromSeconds(5)));
 
                 Assert.That(
                     completed,
@@ -799,16 +779,10 @@ namespace UnityArchitect.Systems.Analytics.Tests
             var provider = new RecordingAnalyticsProvider();
             using var service = CreateService(provider);
 
-            service.SetUserProperty(
-                "player_level",
-                AnalyticsValue.FromInteger(3));
-            service.SetUserProperty(
-                "player_level",
-                AnalyticsValue.FromInteger(8));
+            service.SetUserProperty("player_level", AnalyticsValue.FromInteger(3));
+            service.SetUserProperty("player_level", AnalyticsValue.FromInteger(8));
 
-            Assert.That(
-                service.Current.PendingUserPropertyCount,
-                Is.EqualTo(1));
+            Assert.That(service.Current.PendingUserPropertyCount, Is.EqualTo(1));
 
             await service.InitializeAsync();
             await provider.WaitForUserPropertyCountAsync(1);
@@ -818,9 +792,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(applied.Name, Is.EqualTo("player_level"));
             Assert.That(applied.Value.TryGetInteger(out long value), Is.True);
             Assert.That(value, Is.EqualTo(8));
-            Assert.That(
-                service.Current.PendingUserPropertyCount,
-                Is.Zero);
+            Assert.That(service.Current.PendingUserPropertyCount, Is.Zero);
         }
 
         [Test]
@@ -831,23 +803,15 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 AnalyticsUserProperty.Set(
                     "is_vip",
                     AnalyticsValue.FromBoolean(false)));
-            using var service = CreateService(
-                provider,
-                userPropertySource: source);
+            using var service = CreateService(provider, userPropertySource: source);
 
             await service.InitializeAsync();
             await provider.WaitForUserPropertyCountAsync(1);
 
-            source.Raise(
-                AnalyticsUserProperty.Set(
-                    "is_vip",
-                    AnalyticsValue.FromBoolean(true)));
+            source.Raise(AnalyticsUserProperty.Set( "is_vip", AnalyticsValue.FromBoolean(true)));
             await provider.WaitForUserPropertyCountAsync(2);
 
-            Assert.That(
-                provider.AppliedUserProperties[1].Value.TryGetBoolean(
-                    out bool isVip),
-                Is.True);
+            Assert.That(provider.AppliedUserProperties[1].Value.TryGetBoolean( out bool isVip), Is.True);
             Assert.That(isVip, Is.True);
         }
 
@@ -859,25 +823,16 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 UserPropertyFailuresRemaining = 1
             };
             using var service = CreateService(provider);
-            service.SetUserProperty(
-                "player_level",
-                AnalyticsValue.FromInteger(5));
+            service.SetUserProperty("player_level", AnalyticsValue.FromInteger(5));
 
-            await AssertThrowsAsync<InvalidOperationException>(
-                () => service.InitializeAsync());
-            Assert.That(
-                service.Current.PendingUserPropertyCount,
-                Is.EqualTo(1));
+            await AssertThrowsAsync<InvalidOperationException>(() => service.InitializeAsync());
+            Assert.That(service.Current.PendingUserPropertyCount, Is.EqualTo(1));
 
             await service.InitializeAsync();
             await provider.WaitForUserPropertyCountAsync(1);
 
-            Assert.That(
-                service.Current.PendingUserPropertyCount,
-                Is.Zero);
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AnalyticsServiceState.Ready));
+            Assert.That(service.Current.PendingUserPropertyCount, Is.Zero);
+            Assert.That(service.Current.State, Is.EqualTo(AnalyticsServiceState.Ready));
         }
 
         [Test]
@@ -1728,9 +1683,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
 
             AnalyticsEvent sent = provider.SentEvents[0];
             Assert.That(sent.Name, Is.EqualTo("level_complete"));
-            Assert.That(
-                sent.Properties["level"].TryGetInteger(out long level),
-                Is.True);
+            Assert.That(sent.Properties["level"].TryGetInteger(out long level), Is.True);
             Assert.That(level, Is.EqualTo(4));
         }
 
@@ -1744,8 +1697,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 new AnalyticsOptions(maximumStringLength: 4),
                 eventSource: source);
 
-            Assert.DoesNotThrow(
-                () => source.Raise(new LevelCompletedEvent(1, 1d, 1)));
+            Assert.DoesNotThrow(() => source.Raise(new LevelCompletedEvent(1, 1d, 1)));
             Assert.That(service.Current.DroppedEventCount, Is.EqualTo(1));
             Assert.That(service.Current.LastError, Is.Not.Empty);
         }
@@ -1755,9 +1707,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
         {
             var provider = new RecordingAnalyticsProvider();
             var observer = new RecordingAnalyticsEventObserver();
-            using var service = CreateService(
-                provider,
-                eventObserver: observer);
+            using var service = CreateService(provider, eventObserver: observer);
 
             AnalyticsTrackResult result = service.Track(
                 "store_opened",
@@ -1768,30 +1718,21 @@ namespace UnityArchitect.Systems.Analytics.Tests
 
             Assert.That(observer.Event, Is.Not.Null);
             Assert.That(observer.Event.Name, Is.EqualTo("store_opened"));
-            Assert.That(
-                observer.Event.Properties["level"].TryGetInteger(
-                    out long level),
-                Is.True);
+            Assert.That(observer.Event.Properties["level"].TryGetInteger( out long level), Is.True);
             Assert.That(level, Is.EqualTo(7));
             Assert.That(observer.Result.Status, Is.EqualTo(result.Status));
-            Assert.That(
-                observer.Result.PendingEventCount,
-                Is.EqualTo(result.PendingEventCount));
+            Assert.That(observer.Result.PendingEventCount, Is.EqualTo(result.PendingEventCount));
         }
 
         [Test]
         public void ObserverFailureDoesNotAlterTracking()
         {
             var provider = new RecordingAnalyticsProvider();
-            using var service = CreateService(
-                provider,
-                eventObserver: new ThrowingAnalyticsEventObserver());
+            using var service = CreateService(provider, eventObserver: new ThrowingAnalyticsEventObserver());
             AnalyticsTrackResult result = default;
 
-            Assert.DoesNotThrow(
-                () => result = service.Track("safe_delivery"));
-            Assert.That(result.Status, Is.EqualTo(
-                AnalyticsTrackStatus.Accepted));
+            Assert.DoesNotThrow(() => result = service.Track("safe_delivery"));
+            Assert.That(result.Status, Is.EqualTo(AnalyticsTrackStatus.Accepted));
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
         }
 
@@ -1817,8 +1758,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 eventObserver);
         }
 
-        private static async Task AssertThrowsAsync<TException>(
-            Func<Task> action)
+        private static async Task AssertThrowsAsync<TException>(Func<Task> action)
             where TException : Exception
         {
             Exception observed = null;
@@ -1837,430 +1777,13 @@ namespace UnityArchitect.Systems.Analytics.Tests
 
         private sealed class LevelCompletedEvent : AnalyticsEventRequest
         {
-            public LevelCompletedEvent(
-                int level,
-                double durationSeconds,
-                int score)
+            public LevelCompletedEvent(int level, double durationSeconds, int score)
                 : base(
                     "level_complete",
                     new AnalyticsParameter("level", level),
-                    new AnalyticsParameter(
-                        "duration_seconds",
-                        durationSeconds),
+                    new AnalyticsParameter("duration_seconds", durationSeconds),
                     new AnalyticsParameter("score", score))
             {
-            }
-        }
-    }
-
-    internal sealed class RecordingAnalyticsEventObserver :
-        IAnalyticsEventObserver
-    {
-        public AnalyticsEvent Event { get; private set; }
-        public AnalyticsTrackResult Result { get; private set; }
-
-        public void Observe(
-            AnalyticsEvent analyticsEvent,
-            AnalyticsTrackResult result)
-        {
-            Event = analyticsEvent;
-            Result = result;
-        }
-    }
-
-    internal sealed class ThrowingAnalyticsEventObserver :
-        IAnalyticsEventObserver
-    {
-        public void Observe(
-            AnalyticsEvent analyticsEvent,
-            AnalyticsTrackResult result)
-        {
-            throw new InvalidOperationException("Observer failed.");
-        }
-    }
-
-    internal sealed class ManualAnalyticsEventSource : IAnalyticsEventSource
-    {
-        public event Action<AnalyticsEventRequest> Requested;
-
-        public void Raise(AnalyticsEventRequest request)
-        {
-            Requested?.Invoke(request);
-        }
-    }
-
-    internal sealed class ManualAnalyticsUserPropertySource :
-        IAnalyticsUserPropertySource
-    {
-        public IReadOnlyList<AnalyticsUserProperty> Current { get; }
-
-        public event Action<AnalyticsUserProperty> Changed;
-        public event Action<Exception> Failed;
-
-        public ManualAnalyticsUserPropertySource(
-            params AnalyticsUserProperty[] current)
-        {
-            Current = current;
-        }
-
-        public void Raise(AnalyticsUserProperty property)
-        {
-            Changed?.Invoke(property);
-        }
-
-        public void RaiseFailure(Exception exception)
-        {
-            Failed?.Invoke(exception);
-        }
-    }
-
-    internal sealed class ManualAnalyticsFlushTrigger :
-        IAnalyticsFlushTrigger
-    {
-        public event Action FlushRequested;
-
-        public void Raise()
-        {
-            FlushRequested?.Invoke();
-        }
-    }
-
-    internal sealed class RecordingAnalyticsProvider : IAnalyticsProvider
-    {
-        private readonly object _sync = new object();
-        private readonly SemaphoreSlim _sentSignal = new SemaphoreSlim(0);
-        private readonly SemaphoreSlim _userPropertySignal =
-            new SemaphoreSlim(0);
-        private readonly TaskCompletionSource<bool> _sendStarted =
-            new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource<bool> _releaseSends =
-            new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource<bool> _providerFlushStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource<bool> _releaseProviderFlush = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource<bool> _userPropertyApplyStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource<bool> _releaseUserProperties = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly SemaphoreSlim _userPropertyAttemptSignal = new SemaphoreSlim(0);
-        private readonly TaskCompletionSource<bool> _userPropertyApplyFinished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int _userPropertyAttemptCount;
-        private int _activeUserPropertyApplies;
-        private int _flushCount;
-        private int _activeSends;
-        private int _sendAttemptCount;
-        private bool _disposed;
-
-        public Action<AnalyticsEvent> OnEventValidation { get; set; }
-        public int InitializeFailuresRemaining { get; set; }
-        public int SendFailuresRemaining { get; set; }
-        public int FailOnSendAttempt { get; set; }
-        public int UserPropertyFailuresRemaining { get; set; }
-        public bool BlockUserProperties { get; set; }
-        public bool IgnoreUserPropertyCancellation { get; set; }
-        public bool CancelUserPropertyUnexpectedly { get; set; }
-        public CancellationToken LastUserPropertyToken { get; private set; }
-        public int UserPropertyAttemptCount => Volatile.Read(ref _userPropertyAttemptCount);
-        public int MaximumConcurrentUserPropertyApplies { get; private set; }
-        public bool BlockSends { get; set; }
-        public bool IgnoreSendCancellation { get; set; }
-        public bool CancelSendUnexpectedly { get; set; }
-        public CancellationToken LastSendToken { get; private set; }
-        public CancellationToken LastFlushToken { get; private set; }
-        public bool BlockProviderFlush { get; set; }
-        public int FlushCount => Volatile.Read(ref _flushCount);
-        public int MaximumConcurrentSends { get; private set; }
-        public int SendAttemptCount => Volatile.Read(ref _sendAttemptCount);
-
-        public List<bool> CollectionStates { get; } = new List<bool>();
-        public List<int> SuccessfulBatchSizes { get; } = new List<int>();
-        public List<AnalyticsEvent> SentEvents { get; } =
-            new List<AnalyticsEvent>();
-        public List<AnalyticsUserProperty> AppliedUserProperties { get; } =
-            new List<AnalyticsUserProperty>();
-
-        public void ValidateEvent(AnalyticsEvent analyticsEvent)
-        {
-            OnEventValidation?.Invoke(analyticsEvent);
-            if (analyticsEvent == null)
-            {
-                throw new ArgumentNullException(nameof(analyticsEvent));
-            }
-        }
-
-        public void ValidateUserProperty(AnalyticsUserProperty property)
-        {
-            if (string.IsNullOrWhiteSpace(property.Name))
-            {
-                throw new ArgumentException(
-                    "User Property name is required.",
-                    nameof(property));
-            }
-        }
-
-        public Task InitializeAsync(
-            bool collectionEnabled,
-            CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (InitializeFailuresRemaining > 0)
-            {
-                InitializeFailuresRemaining--;
-                throw new InvalidOperationException("Initialization failed.");
-            }
-
-            CollectionStates.Add(collectionEnabled);
-            return Task.CompletedTask;
-        }
-
-        public Task SetCollectionEnabledAsync(
-            bool enabled,
-            CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-            CollectionStates.Add(enabled);
-            return Task.CompletedTask;
-        }
-
-        public async Task SendBatchAsync(
-            IReadOnlyList<AnalyticsEvent> events,
-            CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            int attempt = Interlocked.Increment(ref _sendAttemptCount);
-            int active = Interlocked.Increment(ref _activeSends);
-            MaximumConcurrentSends = Math.Max(MaximumConcurrentSends, active);
-            LastSendToken = cancellationToken;
-            _sendStarted.TrySetResult(true);
-
-            try
-            {
-                if (BlockSends)
-                {
-                    await _releaseSends.Task;
-                }
-
-                if (!IgnoreSendCancellation)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
-
-                if (CancelSendUnexpectedly)
-                {
-                    throw new OperationCanceledException("Provider cancelled independently.");
-                }
-
-                if (attempt == FailOnSendAttempt)
-                {
-                    throw new InvalidOperationException("Send failed.");
-                }
-
-                if (SendFailuresRemaining > 0)
-                {
-                    SendFailuresRemaining--;
-                    throw new InvalidOperationException("Send failed.");
-                }
-
-                lock (_sync)
-                {
-                    SuccessfulBatchSizes.Add(events.Count);
-                    for (int index = 0; index < events.Count; index++)
-                    {
-                        SentEvents.Add(events[index]);
-                    }
-                }
-
-                for (int index = 0; index < events.Count; index++)
-                {
-                    _sentSignal.Release();
-                }
-            }
-            finally
-            {
-                Interlocked.Decrement(ref _activeSends);
-            }
-        }
-
-        public async Task ApplyUserPropertiesAsync(IReadOnlyList<AnalyticsUserProperty> properties, CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-            LastUserPropertyToken = cancellationToken;
-            int active = Interlocked.Increment(ref _activeUserPropertyApplies);
-            MaximumConcurrentUserPropertyApplies = Math.Max(MaximumConcurrentUserPropertyApplies, active);
-            Interlocked.Increment(ref _userPropertyAttemptCount);
-            _userPropertyAttemptSignal.Release();
-            _userPropertyApplyStarted.TrySetResult(true);
-
-            try
-            {
-                if (BlockUserProperties)
-                {
-                    await _releaseUserProperties.Task;
-                }
-
-                if (!IgnoreUserPropertyCancellation)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
-
-                if (CancelUserPropertyUnexpectedly)
-                {
-                    throw new OperationCanceledException("Provider cancelled property synchronization independently.");
-                }
-
-                if (UserPropertyFailuresRemaining > 0)
-                {
-                    UserPropertyFailuresRemaining--;
-                    throw new InvalidOperationException("User Property synchronization failed.");
-                }
-
-                lock (_sync)
-                {
-                    for (int index = 0; index < properties.Count; index++)
-                    {
-                        AppliedUserProperties.Add(properties[index]);
-                        _userPropertySignal.Release();
-                    }
-                }
-            }
-            finally
-            {
-                Interlocked.Decrement(ref _activeUserPropertyApplies);
-                _userPropertyApplyFinished.TrySetResult(true);
-            }
-        }
-
-        public async Task WaitForUserPropertyAttemptCountAsync(int count)
-        {
-            while (UserPropertyAttemptCount < count)
-            {
-                bool signaled = await _userPropertyAttemptSignal.WaitAsync(TimeSpan.FromSeconds(5));
-                Assert.That(signaled, Is.True, "Timed out waiting for property apply attempt.");
-            }
-        }
-
-        public async Task WaitForUserPropertyApplyFinishedAsync()
-        {
-            Task completed = await Task.WhenAny(_userPropertyApplyFinished.Task, Task.Delay(TimeSpan.FromSeconds(5)));
-            Assert.That(completed, Is.SameAs(_userPropertyApplyFinished.Task), "Timed out waiting for property apply completion.");
-        }
-
-        public async Task WaitForUserPropertyApplyStartedAsync()
-        {
-            Task completed = await Task.WhenAny(_userPropertyApplyStarted.Task, Task.Delay(TimeSpan.FromSeconds(5)));
-            Assert.That(completed, Is.SameAs(_userPropertyApplyStarted.Task), "Timed out waiting for user property synchronization.");
-        }
-
-        public void ReleaseUserProperties()
-        {
-            _releaseUserProperties.TrySetResult(true);
-        }
-
-        public async Task FlushAsync(CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-            Interlocked.Increment(ref _flushCount);
-            LastFlushToken = cancellationToken;
-            _providerFlushStarted.TrySetResult(true);
-
-            if (BlockProviderFlush)
-            {
-                await _releaseProviderFlush.Task;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-
-        public async Task WaitForProviderFlushStartedAsync()
-        {
-            Task completed = await Task.WhenAny(_providerFlushStarted.Task, Task.Delay(TimeSpan.FromSeconds(5)));
-            Assert.That(completed, Is.SameAs(_providerFlushStarted.Task), "Timed out waiting for provider flush.");
-        }
-
-        public void ReleaseProviderFlush()
-        {
-            _releaseProviderFlush.TrySetResult(true);
-        }
-
-        public async Task WaitForSentCountAsync(int count)
-        {
-            while (true)
-            {
-                lock (_sync)
-                {
-                    if (SentEvents.Count >= count)
-                    {
-                        return;
-                    }
-                }
-
-                bool signaled = await _sentSignal.WaitAsync(
-                    TimeSpan.FromSeconds(5));
-
-                if (!signaled)
-                {
-                    Assert.Fail($"Timed out waiting for {count} sent events.");
-                }
-            }
-        }
-
-        public async Task WaitForUserPropertyCountAsync(int count)
-        {
-            while (true)
-            {
-                lock (_sync)
-                {
-                    if (AppliedUserProperties.Count >= count)
-                    {
-                        return;
-                    }
-                }
-
-                bool signaled = await _userPropertySignal.WaitAsync(
-                    TimeSpan.FromSeconds(5));
-                if (!signaled)
-                {
-                    Assert.Fail(
-                        $"Timed out waiting for {count} User Properties.");
-                }
-            }
-        }
-
-        public async Task WaitForSendStartedAsync()
-        {
-            Task completed = await Task.WhenAny(
-                _sendStarted.Task,
-                Task.Delay(TimeSpan.FromSeconds(5)));
-
-            if (!ReferenceEquals(completed, _sendStarted.Task))
-            {
-                Assert.Fail("Timed out waiting for analytics send to start.");
-            }
-        }
-
-        public void ReleaseSends()
-        {
-            _releaseSends.TrySetResult(true);
-        }
-
-        public void Dispose()
-        {
-            _disposed = true;
-            _sentSignal.Dispose();
-            _userPropertySignal.Dispose();
-            _userPropertyAttemptSignal.Dispose();
-        }
-
-        private void ThrowIfDisposed()
-        {
-            if (_disposed)
-            {
-                throw new ObjectDisposedException(
-                    nameof(RecordingAnalyticsProvider));
             }
         }
     }

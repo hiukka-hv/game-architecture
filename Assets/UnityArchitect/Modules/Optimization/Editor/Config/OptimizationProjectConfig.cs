@@ -8,6 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
     [CreateAssetMenu(
         fileName = "OptimizationProjectConfig",
         menuName = "Unity Architect/Optimization/Project Config")]
+    /// <summary>Project-wide optimization configuration: profiles, budgets and import automation.</summary>
     public sealed class OptimizationProjectConfig : ScriptableObject
     {
         internal const string ActiveConfigObjectName =
@@ -66,7 +67,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 error = "Unsupported import automation mode.";
                 return false;
             }
-            var profileIds = new HashSet<string>(
+
+            return TryValidateProfiles(out HashSet<string> profileIds, out error) &&
+                TryValidatePathRules(profileIds, out error) &&
+                TryValidateSizeBudgets(out error);
+        }
+
+        private bool TryValidateProfiles(out HashSet<string> profileIds, out string error)
+        {
+            error = string.Empty;
+            profileIds = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
 
             for (int index = 0; index < profiles.Count; index++)
@@ -98,6 +108,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
+            return true;
+        }
+
+        private bool TryValidatePathRules(HashSet<string> profileIds, out string error)
+        {
+            error = string.Empty;
             for (int index = 0; index < pathRules.Count; index++)
             {
                 OptimizationModels.OptimizationPathRule rule =
@@ -134,6 +150,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
             }
 
+            return true;
+        }
+
+        private bool TryValidateSizeBudgets(out string error)
+        {
+            error = string.Empty;
             var budgetIds = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < sizeBudgets.Count; index++)

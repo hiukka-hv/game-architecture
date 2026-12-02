@@ -30,6 +30,12 @@ namespace UnityArchitect.Platforms.Unity.Scheduling.Tests
         }
 
         [Test]
+        public void Dependencies_AreNotExposedAsMutableArray()
+        {
+            Assert.That(new UnitySchedulerModule().Dependencies, Is.Not.InstanceOf<Type[]>());
+        }
+
+        [Test]
         public void Schedule_WhenScaledTimePaused_UnscaledWorkStillCompletes()
         {
             Create();
@@ -53,8 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Scheduling.Tests
         {
             Create();
             int calls = 0;
-            IScheduledTask task = _scheduler.ScheduleRepeating(
-                TimeSpan.Zero, TimeSpan.FromSeconds(1), () => calls++);
+            IScheduledTask task = _scheduler.ScheduleRepeating(TimeSpan.Zero, TimeSpan.FromSeconds(1), () => calls++);
             Tick(0f, 10f);
             Assert.That(calls, Is.EqualTo(1));
             Tick(0f, 0f);

@@ -58,8 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [TestCase("profile_main")]
         [TestCase("slot-01")]
         [TestCase("hồ_sơ")]
-        public void ValidationProjection_WhenKeyIsValid_MatchesRuntime(
-            string key)
+        public void ValidationProjection_WhenKeyIsValid_MatchesRuntime(string key)
         {
             Assert.DoesNotThrow(() => SaveKeyValidator.Validate(key));
             Assert.That(GetValidationError(key), Is.Empty);
@@ -69,11 +68,9 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [TestCase(" leading")]
         [TestCase("trailing ")]
         [TestCase("bad/key")]
-        public void ValidationProjection_WhenKeyIsInvalid_ExplainsFailure(
-            string key)
+        public void ValidationProjection_WhenKeyIsInvalid_ExplainsFailure(string key)
         {
-            Assert.Throws<ArgumentException>(
-                () => SaveKeyValidator.Validate(key));
+            Assert.Throws<ArgumentException>(() => SaveKeyValidator.Validate(key));
             Assert.That(GetValidationError(key), Is.Not.Empty);
         }
 
@@ -86,12 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
 
             for (int index = 0; index < 20; index++)
             {
-                Assert.That(
-                    GetHeightForWidth(
-                        480f,
-                        false,
-                        false),
-                    Is.GreaterThan(0f));
+                Assert.That(GetHeightForWidth( 480f, false, false), Is.GreaterThan(0f));
             }
 
             Assert.That(key.stringValue, Is.EqualTo("profile_main"));
@@ -104,10 +96,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             float[] widths = { 240f, 280f, 320f, 480f, 680f, 780f };
             for (int index = 0; index < widths.Length; index++)
             {
-                float height = GetHeightForWidth(
-                    widths[index],
-                    true,
-                    true);
+                float height = GetHeightForWidth(widths[index], true, true);
                 Assert.That(float.IsNaN(height), Is.False);
                 Assert.That(float.IsInfinity(height), Is.False);
                 Assert.That(height, Is.GreaterThan(0f));
@@ -406,10 +395,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             return (string)method.Invoke(null, new object[] { key });
         }
 
-        private static float GetHeightForWidth(
-            float width,
-            bool isRenaming,
-            bool hasValidation)
+        private static float GetHeightForWidth(float width, bool isRenaming, bool hasValidation)
         {
             MethodInfo method = typeof(SaveKeyPropertyDrawer).GetMethod(
                 "GetHeightForWidth",

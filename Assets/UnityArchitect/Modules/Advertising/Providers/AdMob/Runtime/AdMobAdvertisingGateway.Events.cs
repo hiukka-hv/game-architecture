@@ -1,176 +1,93 @@
 using System;
 using GoogleMobileAds.Api;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
     internal sealed partial class AdMobAdvertisingGateway
     {
-        private void RegisterBannerEvents(
-            AdMobAdvertisingPlacement placement,
-            BannerView ad)
+        private void RegisterBannerEvents(AdMobAdvertisingPlacement placement, BannerView ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleDisplayOverlayClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleDisplayOverlayClosed( placement, ad.GetResponseInfo()));
         }
 
-        private void RegisterNativeEvents(
-            AdMobAdvertisingPlacement placement,
-            NativeOverlayAd ad)
+        private void RegisterNativeEvents(AdMobAdvertisingPlacement placement, NativeOverlayAd ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleDisplayOverlayClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleDisplayOverlayClosed( placement, ad.GetResponseInfo()));
         }
 
-        private void RegisterInterstitialEvents(
-            AdMobAdvertisingPlacement placement,
-            InterstitialAd ad)
+        private void RegisterInterstitialEvents(AdMobAdvertisingPlacement placement, InterstitialAd ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenClosed( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentFailed += error =>
-                _mainThread.Post(
-                    () => HandleFullScreenFailed(
-                        placement,
-                        ad.GetResponseInfo(),
-                        error));
+                _mainThread.Post(() => HandleFullScreenFailed( placement, ad.GetResponseInfo(), error));
         }
 
-        private void RegisterRewardedEvents(
-            AdMobAdvertisingPlacement placement,
-            RewardedAd ad)
+        private void RegisterRewardedEvents(AdMobAdvertisingPlacement placement, RewardedAd ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenClosed( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentFailed += error =>
-                _mainThread.Post(
-                    () => HandleFullScreenFailed(
-                        placement,
-                        ad.GetResponseInfo(),
-                        error));
+                _mainThread.Post(() => HandleFullScreenFailed( placement, ad.GetResponseInfo(), error));
         }
 
-        private void RegisterRewardedInterstitialEvents(
-            AdMobAdvertisingPlacement placement,
-            RewardedInterstitialAd ad)
+        private void RegisterRewardedInterstitialEvents(AdMobAdvertisingPlacement placement, RewardedInterstitialAd ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenClosed( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentFailed += error =>
-                _mainThread.Post(
-                    () => HandleFullScreenFailed(
-                        placement,
-                        ad.GetResponseInfo(),
-                        error));
+                _mainThread.Post(() => HandleFullScreenFailed( placement, ad.GetResponseInfo(), error));
         }
 
-        private void RegisterAppOpenEvents(
-            AdMobAdvertisingPlacement placement,
-            AppOpenAd ad)
+        private void RegisterAppOpenEvents(AdMobAdvertisingPlacement placement, AppOpenAd ad)
         {
-            ad.OnAdPaid += value => _mainThread.Post(
-                () => HandlePaid(placement, ad.GetResponseInfo(), value));
+            ad.OnAdPaid += value => _mainThread.Post(() => HandlePaid(placement, ad.GetResponseInfo(), value));
             ad.OnAdImpressionRecorded += () =>
-                _mainThread.Post(
-                    () => HandleImpression(placement, ad.GetResponseInfo()));
-            ad.OnAdClicked += () => _mainThread.Post(
-                () => HandleClick(placement, ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleImpression(placement, ad.GetResponseInfo()));
+            ad.OnAdClicked += () => _mainThread.Post(() => HandleClick(placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentOpened += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenOpened(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenOpened( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentClosed += () =>
-                _mainThread.Post(
-                    () => HandleFullScreenClosed(
-                        placement,
-                        ad.GetResponseInfo()));
+                _mainThread.Post(() => HandleFullScreenClosed( placement, ad.GetResponseInfo()));
             ad.OnAdFullScreenContentFailed += error =>
-                _mainThread.Post(
-                    () => HandleFullScreenFailed(
-                        placement,
-                        ad.GetResponseInfo(),
-                        error));
+                _mainThread.Post(() => HandleFullScreenFailed( placement, ad.GetResponseInfo(), error));
         }
 
-        private void HandleImpression(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response)
+        private void HandleImpression(AdMobAdvertisingPlacement placement, ResponseInfo response)
         {
             AdMobAdEvent value = CreateAdEvent(placement, response);
             InvokeSafely(AdImpressionRecorded, value);
@@ -184,9 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                     value.MediationAdapterClassName));
         }
 
-        private void HandleClick(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response)
+        private void HandleClick(AdMobAdvertisingPlacement placement, ResponseInfo response)
         {
             AdMobAdEvent value = CreateAdEvent(placement, response);
             InvokeSafely(AdClicked, value);
@@ -200,10 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                     value.MediationAdapterClassName));
         }
 
-        private void HandlePaid(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response,
-            AdValue paid)
+        private void HandlePaid(AdMobAdvertisingPlacement placement, ResponseInfo response, AdValue paid)
         {
             if (paid == null)
             {
@@ -239,9 +151,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private void HandleFullScreenOpened(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response)
+        private void HandleFullScreenOpened(AdMobAdvertisingPlacement placement, ResponseInfo response)
         {
             lock (_sync)
             {
@@ -256,22 +166,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 }
             }
 
-            InvokeSafely(
-                AdFullScreenContentOpened,
-                CreateAdEvent(placement, response));
+            InvokeSafely(AdFullScreenContentOpened, CreateAdEvent(placement, response));
             NotifyChanged();
         }
 
         private void HandleDisplayOverlayClosed(
             AdMobAdvertisingPlacement placement,
             ResponseInfo response) =>
-            InvokeSafely(
-                AdFullScreenContentClosed,
-                CreateAdEvent(placement, response));
+            InvokeSafely(AdFullScreenContentClosed, CreateAdEvent(placement, response));
 
-        private void HandleFullScreenClosed(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response)
+        private void HandleFullScreenClosed(AdMobAdvertisingPlacement placement, ResponseInfo response)
         {
             AdMobPendingShow pending;
             lock (_sync)
@@ -288,9 +192,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 placement.Availability = AdvertisingAvailability.Unavailable;
             }
 
-            InvokeSafely(
-                AdFullScreenContentClosed,
-                CreateAdEvent(placement, response));
+            InvokeSafely(AdFullScreenContentClosed, CreateAdEvent(placement, response));
             pending.Completion.TrySetResult(
                 new AdvertisingShowResult(
                     pending.Request.RequestId,
@@ -303,10 +205,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             StartReload(placement);
         }
 
-        private void HandleFullScreenFailed(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response,
-            AdError error)
+        private void HandleFullScreenFailed(AdMobAdvertisingPlacement placement, ResponseInfo response, AdError error)
         {
             AdMobPendingShow pending;
             string message = error?.GetMessage() ??
@@ -326,11 +225,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 _lastError = message;
             }
 
-            AdMobAdErrorEvent value = CreateErrorEvent(
-                placement,
-                response,
-                error,
-                message);
+            AdMobAdErrorEvent value = CreateErrorEvent(placement, response, error, message);
             InvokeSafely(AdFullScreenContentFailed, value);
             ReportFailure(
                 new AdvertisingFailure(
@@ -351,10 +246,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             StartReload(placement);
         }
 
-        private void HandleReward(
-            AdMobAdvertisingPlacement placement,
-            ResponseInfo response,
-            Reward reward)
+        private void HandleReward(AdMobAdvertisingPlacement placement, ResponseInfo response, Reward reward)
         {
             lock (_sync)
             {
@@ -366,12 +258,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
 
             AdMobAdEvent source = CreateAdEvent(placement, response);
-            InvokeSafely(
-                UserEarnedReward,
-                new AdMobRewardEvent(
-                    source,
-                    reward?.Type,
-                    reward?.Amount ?? 0d));
+            InvokeSafely(UserEarnedReward, new AdMobRewardEvent( source, reward?.Type, reward?.Amount ?? 0d));
         }
 
         private static AdMobAdEvent CreateAdEvent(
@@ -388,25 +275,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             AdMobAdvertisingPlacement placement,
             LoadAdError error,
             string message) =>
-            CreateErrorEvent(
-                placement,
-                error?.GetResponseInfo(),
-                error,
-                message);
+            CreateErrorEvent(placement, error?.GetResponseInfo(), error, message);
 
         private static AdMobAdErrorEvent CreateErrorEvent(
             AdMobAdvertisingPlacement placement,
             ResponseInfo response,
             AdError error,
             string message) =>
-            new(
-                CreateAdEvent(placement, response),
-                error?.GetCode() ?? -1,
-                error?.GetDomain(),
-                message);
+            new(CreateAdEvent(placement, response), error?.GetCode() ?? -1, error?.GetDomain(), message);
 
-        private static AdvertisingRevenuePrecision ResolvePrecision(
-            AdValue.PrecisionType value)
+        private static AdvertisingRevenuePrecision ResolvePrecision(AdValue.PrecisionType value)
         {
             switch (value)
             {

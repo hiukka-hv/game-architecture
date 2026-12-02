@@ -15,9 +15,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly UnityResourceDiagnostics _diagnostics;
 
-        public UnityAddressableResourceLoader(
-            IMainThreadDispatcher dispatcher,
-            UnityResourceDiagnostics diagnostics)
+        public UnityAddressableResourceLoader(IMainThreadDispatcher dispatcher, UnityResourceDiagnostics diagnostics)
         {
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
@@ -29,28 +27,18 @@ namespace UnityArchitect.Platforms.Unity.Resource
             string key,
             CancellationToken cancellationToken = default)
         {
-            return LoadInternalAsync<TResource>(
-                    key,
-                    cancellationToken)
+            return LoadInternalAsync<TResource>(key, cancellationToken)
                 .AsTask();
         }
 
-        private async UniTask<IResourceHandle<TResource>>
-            LoadInternalAsync<TResource>(
-                string key,
-                CancellationToken cancellationToken)
+        private async UniTask<IResourceHandle<TResource>> LoadInternalAsync<TResource>(
+            string key,
+            CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Resource key cannot be null or whitespace.",
-                    nameof(key));
-            }
-
+            UnityResourceOperations.RequireKey(key);
             cancellationToken.ThrowIfCancellationRequested();
 
-            await UniTask.SwitchToMainThread(
-                cancellationToken);
+            await UniTask.SwitchToMainThread(cancellationToken);
 
             AsyncOperationHandle<TResource> handle =
                 Addressables.LoadAssetAsync<TResource>(key);
@@ -59,31 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                try
-                {
-                    await handle.ToUniTask(
-                        cancellationToken: cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to load resource '{key}' as " +
-                        $"'{typeof(TResource).FullName}'.",
-                        handle.OperationException ?? exception);
-                }
-
-                if (handle.Status !=
-                    AsyncOperationStatus.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to load resource '{key}' as " +
-                        $"'{typeof(TResource).FullName}'.",
-                        handle.OperationException);
-                }
+                await UnityResourceOperations.AwaitSucceededAsync(handle, key, typeof(TResource), cancellationToken);
 
                 if (handle.Result == null)
                 {
@@ -94,11 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 cancellationToken.ThrowIfCancellationRequested();
 
                 UnityResourceHandle<TResource> resourceHandle =
-                    new UnityResourceHandle<TResource>(
-                        key,
-                        handle,
-                        _dispatcher,
-                        _diagnostics);
+                    new UnityResourceHandle<TResource>(key, handle, _dispatcher, _diagnostics);
 
                 ownershipTransferred = true;
 
@@ -106,8 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
             }
             catch
             {
-                if (!ownershipTransferred &&
-                    handle.IsValid())
+                if (!ownershipTransferred && handle.IsValid())
                 {
                     Addressables.Release(handle);
                 }

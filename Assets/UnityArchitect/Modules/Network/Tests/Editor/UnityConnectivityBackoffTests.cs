@@ -14,17 +14,13 @@ namespace UnityArchitect.Systems.Network.Tests
         [TestCase(16, 60d)]
         public void OfflineRetryDelay_DoublesUpToCap(int failedProbes, double expected)
         {
-            Assert.That(
-                UnityConnectivityMonitor.GetOfflineRetryDelaySeconds(3d, failedProbes),
-                Is.EqualTo(expected));
+            Assert.That(UnityConnectivityMonitor.GetOfflineRetryDelaySeconds(3d, failedProbes), Is.EqualTo(expected));
         }
 
         [Test]
         public void OfflineRetryDelay_WhenBaseExceedsCap_UsesBase()
         {
-            Assert.That(
-                UnityConnectivityMonitor.GetOfflineRetryDelaySeconds(90d, 4),
-                Is.EqualTo(90d));
+            Assert.That(UnityConnectivityMonitor.GetOfflineRetryDelaySeconds(90d, 4), Is.EqualTo(90d));
         }
     }
 }

@@ -4,6 +4,7 @@ using UnityArchitect.Systems.Audio;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
+    /// <summary>Service registration helpers for the Unity audio backend.</summary>
     public static class UnityAudioServiceCollectionExtensions
     {
         public static ServiceCollection AddUnityAudio(this ServiceCollection services, UnityAudioHost host)

@@ -21,11 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Events
 
         private void OnEnable()
         {
-            Bind(
-                variable,
-                response.Invoke,
-                invokeCurrentValueOnEnable,
-                priority);
+            Bind(variable, response.Invoke, invokeCurrentValueOnEnable, priority);
         }
     }
 }

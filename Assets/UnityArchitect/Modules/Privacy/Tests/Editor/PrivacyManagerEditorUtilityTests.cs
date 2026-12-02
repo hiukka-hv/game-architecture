@@ -41,8 +41,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         public void ProviderChoice_RevalidatesOwnerAndSupportsUndo()
         {
             PrivacyConfiguration owner = Track(ScriptableObject.CreateInstance<PrivacyConfiguration>());
-            AppOwnedPrivacyConsentProviderFactoryAsset first = Track(ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
-            AppOwnedPrivacyConsentProviderFactoryAsset second = Track(ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
+            AppOwnedPrivacyConsentProviderFactoryAsset first = Track(
+                ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
+            AppOwnedPrivacyConsentProviderFactoryAsset second = Track(
+                ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
             string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PrivacyProviderFirst.asset");
             string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PrivacyProviderSecond.asset");
             _createdAssetPaths.Add(firstPath);
@@ -60,15 +62,21 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
                 typeof(PrivacyManagerWindow).GetField("_providerTypeIndex", flags).SetValue(window, 0);
                 var apply = typeof(PrivacyManagerWindow).GetMethod("TryAssignProvider", flags);
                 var snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(owner);
-                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }), Is.True);
+                Assert.That(
+                    apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }),
+                    Is.True);
                 Assert.That(owner.ProviderFactory, Is.SameAs(second));
-                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), first, snapshot }), Is.False);
+                Assert.That(
+                    apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), first, snapshot }),
+                    Is.False);
                 Undo.FlushUndoRecordObjects();
                 Undo.PerformUndo();
                 Assert.That(owner.ProviderFactory, Is.Null);
                 snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(owner);
                 AssetDatabase.DeleteAsset(secondPath);
-                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }), Is.False);
+                Assert.That(
+                    apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }),
+                    Is.False);
             }
             finally
             {
@@ -114,35 +122,26 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         [Test]
         public void InitializeCatalogCreatesDefaultAdsPurpose()
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
 
             PrivacyManagerEditorUtility.InitializeCatalog(catalog);
 
             Assert.AreEqual(1, catalog.Purposes.Count);
-            Assert.That(
-                catalog.Purposes[0].Id,
-                Is.EqualTo(
-                    PrivacyManagerEditorUtility.DefaultAdsPurposeId));
+            Assert.That(catalog.Purposes[0].Id, Is.EqualTo( PrivacyManagerEditorUtility.DefaultAdsPurposeId));
             Assert.DoesNotThrow(catalog.Validate);
         }
 
         [Test]
         public void ValidateConfigurationAcceptsExactPurposeCoverage()
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
             PrivacyManagerEditorUtility.InitializeCatalog(catalog);
-            TestPrivacyManagerProvider provider = Track(
-                ScriptableObject.CreateInstance<
-                    TestPrivacyManagerProvider>());
+            TestPrivacyManagerProvider provider = Track(ScriptableObject.CreateInstance< TestPrivacyManagerProvider>());
             provider.PurposeId =
                 PrivacyManagerEditorUtility.DefaultAdsPurposeId;
 
             string[] errors =
-                PrivacyManagerEditorUtility.ValidateConfiguration(
-                    catalog,
-                    provider);
+                PrivacyManagerEditorUtility.ValidateConfiguration(catalog, provider);
 
             Assert.That(errors, Is.Empty);
         }
@@ -150,31 +149,23 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         [Test]
         public void ValidateConfigurationReportsUnownedCatalogPurpose()
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
             PrivacyManagerEditorUtility.InitializeCatalog(catalog);
-            TestPrivacyManagerProvider provider = Track(
-                ScriptableObject.CreateInstance<
-                    TestPrivacyManagerProvider>());
+            TestPrivacyManagerProvider provider = Track(ScriptableObject.CreateInstance< TestPrivacyManagerProvider>());
             provider.PurposeId = "analytics";
 
             string[] errors =
-                PrivacyManagerEditorUtility.ValidateConfiguration(
-                    catalog,
-                    provider);
+                PrivacyManagerEditorUtility.ValidateConfiguration(catalog, provider);
 
             Assert.That(errors, Has.Length.EqualTo(1));
-            StringAssert.Contains(
-                "missing from catalog",
-                errors[0]);
+            StringAssert.Contains("missing from catalog", errors[0]);
         }
 
         [Test]
         public void ProviderDisplayNameRemovesFactorySuffix()
         {
             Assert.That(
-                PrivacyManagerEditorUtility.CreateProviderDisplayName(
-                    typeof(TestPrivacyManagerProvider)),
+                PrivacyManagerEditorUtility.CreateProviderDisplayName(typeof(TestPrivacyManagerProvider)),
                 Is.EqualTo("Test Privacy Manager Provider"));
         }
 
@@ -186,9 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
 
             for (int index = 0; index < options.Length; index++)
             {
-                Assert.That(
-                    options[index].Type,
-                    Is.Not.EqualTo(typeof(TestPrivacyManagerProvider)));
+                Assert.That(options[index].Type, Is.Not.EqualTo(typeof(TestPrivacyManagerProvider)));
             }
         }
 
@@ -198,31 +187,22 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
             PrivacyManagerEditorUtility.ProviderOption[] basic =
                 PrivacyManagerEditorUtility.GetProviderOptions();
             PrivacyManagerEditorUtility.ProviderOption[] advanced =
-                PrivacyManagerEditorUtility.GetProviderOptions(
-                    includeAdvanced: true);
+                PrivacyManagerEditorUtility.GetProviderOptions(includeAdvanced: true);
 
             Assert.That(
-                Array.Exists(
-                    basic,
-                    option => option.Type == typeof(
-                        CompositePrivacyConsentProviderFactoryAsset)),
+                Array.Exists(basic, option => option.Type == typeof( CompositePrivacyConsentProviderFactoryAsset)),
                 Is.False);
             Assert.That(
-                Array.Exists(
-                    advanced,
-                    option => option.Type == typeof(
-                        CompositePrivacyConsentProviderFactoryAsset)),
+                Array.Exists(advanced, option => option.Type == typeof( CompositePrivacyConsentProviderFactoryAsset)),
                 Is.True);
         }
 
         [Test]
         public void SceneReferenceDiscoveryCachesUntilInvalidated()
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
             PrivacyManagerEditorUtility.InitializeCatalog(catalog);
-            string assetPath = AssetDatabase.GenerateUniqueAssetPath(
-                "Assets/PrivacyEditorCacheTest.asset");
+            string assetPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PrivacyEditorCacheTest.asset");
             AssetDatabase.CreateAsset(catalog, assetPath);
             _createdAssetPaths.Add(assetPath);
 
@@ -243,10 +223,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
             PrivacyManagerEditorUtility.InvalidateProjectStateCache();
             PrivacyManagerEditorUtility.GetReferencingScenes(catalog);
 
-            Assert.That(
-                PrivacyManagerEditorUtility
-                    .SceneReferenceScanCountForTests,
-                Is.EqualTo(afterSecond + 1));
+            Assert.That(PrivacyManagerEditorUtility .SceneReferenceScanCountForTests, Is.EqualTo(afterSecond + 1));
         }
 
         private T Track<T>(T value)
@@ -265,9 +242,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         public override IReadOnlyList<string> PurposeIds =>
             new[] { PurposeId };
 
-        public override IPrivacyConsentProvider CreateProvider(
-            IServiceProvider services,
-            PrivacyConsentCatalog catalog)
+        public override IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)
         {
             throw new NotSupportedException();
         }

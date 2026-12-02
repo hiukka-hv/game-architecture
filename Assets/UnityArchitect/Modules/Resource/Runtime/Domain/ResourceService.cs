@@ -8,8 +8,7 @@ namespace UnityArchitect.Systems.Resource
     {
         private readonly IResourceLoader _loader;
 
-        public ResourceService(
-            IResourceLoader loader)
+        public ResourceService(IResourceLoader loader)
         {
             _loader = loader
                 ?? throw new ArgumentNullException(nameof(loader));
@@ -21,15 +20,11 @@ namespace UnityArchitect.Systems.Resource
         {
             if (string.IsNullOrWhiteSpace(key))
             {
-                throw new ArgumentException(
-                    "Resource key cannot be null or whitespace.",
-                    nameof(key));
+                throw new ArgumentException("Resource key cannot be null or whitespace.", nameof(key));
             }
 
             IResourceHandle<TResource> handle =
-                await _loader.LoadAsync<TResource>(
-                    key,
-                    cancellationToken);
+                await _loader.LoadAsync<TResource>(key, cancellationToken);
 
             if (handle == null)
             {

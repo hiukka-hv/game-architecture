@@ -5,6 +5,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// uGUI text that implements <see cref="IUiTextContent"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Text Content")]
     [DisallowMultipleComponent]
     public sealed class UGuiTextContent :

@@ -10,6 +10,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Plays a sensory feedback cue when its button is clicked.
+    /// </summary>
     [MovedFrom(
         true,
         sourceNamespace: "UnityArchitect.Platforms.Unity.UGUI.Presentation",
@@ -144,9 +147,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
             try
             {
-                await sensoryFeedback.PlayAsync(
-                    activationCue,
-                    cancellation.Token);
+                await sensoryFeedback.PlayAsync(activationCue, cancellation.Token);
             }
             catch (OperationCanceledException)
                 when (cancellation.IsCancellationRequested)

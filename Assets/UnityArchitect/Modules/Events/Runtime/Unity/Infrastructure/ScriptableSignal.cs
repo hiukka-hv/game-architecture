@@ -7,11 +7,6 @@ using Object = UnityEngine.Object;
 
 namespace UnityArchitect.Platforms.Unity.Events
 {
-    public interface IScriptableSubscription : IDisposable
-    {
-        bool IsActive { get; }
-    }
-
     internal sealed class ScriptableSignal<T>
     {
         private readonly object _gate = new object();
@@ -61,10 +56,7 @@ namespace UnityArchitect.Platforms.Unity.Events
             {
                 Subscription[] updated =
                     new Subscription[_subscriptions.Length + 1];
-                Array.Copy(
-                    _subscriptions,
-                    updated,
-                    _subscriptions.Length);
+                Array.Copy(_subscriptions, updated, _subscriptions.Length);
                 updated[updated.Length - 1] = subscription;
                 Array.Sort(updated, CompareSubscriptions);
                 _subscriptions = updated;
@@ -100,9 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Events
 
             if (failures != null)
             {
-                throw new AggregateException(
-                    "One or more Scriptable Event subscribers failed.",
-                    failures);
+                throw new AggregateException("One or more Scriptable Event subscribers failed.", failures);
             }
         }
 
@@ -166,12 +156,7 @@ namespace UnityArchitect.Platforms.Unity.Events
                 {
                     var updated = new Subscription[
                         _subscriptions.Length - 1];
-                    Array.Copy(
-                        _subscriptions,
-                        0,
-                        updated,
-                        0,
-                        removedIndex);
+                    Array.Copy(_subscriptions, 0, updated, 0, removedIndex);
                     Array.Copy(
                         _subscriptions,
                         removedIndex + 1,
@@ -185,9 +170,7 @@ namespace UnityArchitect.Platforms.Unity.Events
             }
         }
 
-        private static int CompareSubscriptions(
-            Subscription left,
-            Subscription right)
+        private static int CompareSubscriptions(Subscription left, Subscription right)
         {
             int priority = right.Priority.CompareTo(left.Priority);
             return priority != 0
@@ -251,13 +234,7 @@ namespace UnityArchitect.Platforms.Unity.Events
             {
                 ResolveDiagnosticNames();
 
-                return new ScriptableSubscriberInfo(
-                    _owner,
-                    Description,
-                    _targetType,
-                    _methodName,
-                    Priority,
-                    IsActive);
+                return new ScriptableSubscriberInfo(_owner, Description, _targetType, _methodName, Priority, IsActive);
             }
 
             private void ResolveDiagnosticNames()

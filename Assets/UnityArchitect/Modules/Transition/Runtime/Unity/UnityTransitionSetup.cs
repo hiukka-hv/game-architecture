@@ -6,6 +6,9 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
+    /// <summary>
+    /// Scene component that wires the transition config, visual and input blocker into the application.
+    /// </summary>
     [AddComponentMenu(
         "Unity Architect/Transition/Transition Setup")]
     [DisallowMultipleComponent]
@@ -31,9 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
         public UnityTransitionInputBlocker InputBlocker =>
             inputBlocker;
 
-        public void Configure(
-            ApplicationBuilder builder,
-            Transform applicationRoot)
+        public void Configure(ApplicationBuilder builder, Transform applicationRoot)
         {
             if (builder == null)
             {
@@ -59,16 +60,12 @@ namespace UnityArchitect.Platforms.Unity.Transition
         {
             if (transitionConfig == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a TransitionConfig to the Transition " +
-                    "Setup.");
+                throw new InvalidOperationException("Assign a TransitionConfig to the Transition " + "Setup.");
             }
 
             if (transitionVisual == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a UnityTransitionVisual to the Transition " +
-                    "Setup.");
+                throw new InvalidOperationException("Assign a UnityTransitionVisual to the Transition " + "Setup.");
             }
 
             if (inputBlocker == null)

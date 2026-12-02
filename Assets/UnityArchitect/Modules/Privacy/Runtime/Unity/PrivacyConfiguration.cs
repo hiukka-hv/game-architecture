@@ -55,9 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             }
 
             providerFactory.Validate(catalog);
-            PrivacyConsentProviderFactoryValidation.ValidateCoverage(
-                providerFactory,
-                catalog);
+            PrivacyConsentProviderFactoryValidation.ValidateCoverage(providerFactory, catalog);
         }
     }
 }

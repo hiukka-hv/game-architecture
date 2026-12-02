@@ -9,6 +9,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Analytics
 {
+    /// <summary>
+    /// Registers the analytics service in the dependency container; the provider comes from another module.
+    /// </summary>
     public sealed class AnalyticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
@@ -46,17 +49,14 @@ namespace UnityArchitect.Systems.Analytics
                         provider.GetRequiredService<AnalyticsOptions>(),
                         provider.GetService(typeof(IAnalyticsFlushTrigger))
                             as IAnalyticsFlushTrigger,
-                        provider.GetService(
-                                typeof(IAnalyticsUserPropertySource))
+                        provider.GetService(typeof(IAnalyticsUserPropertySource))
                             as IAnalyticsUserPropertySource,
                         provider.GetService(typeof(IAnalyticsEventSource))
                             as IAnalyticsEventSource,
                         provider.GetService(typeof(IAnalyticsEventObserver))
                             as IAnalyticsEventObserver));
 
-            services.AddSingleton<IAnalyticsService>(
-                provider =>
-                    provider.GetRequiredService<AnalyticsService>());
+            services.AddSingleton<IAnalyticsService>(provider => provider.GetRequiredService<AnalyticsService>());
         }
     }
 }

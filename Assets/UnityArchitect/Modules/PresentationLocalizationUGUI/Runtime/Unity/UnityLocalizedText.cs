@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.Localization
 {
+    /// <summary>
+    /// Fills a TMP text from a localization key and picks the font for the current locale.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Localization/Localized Text")]
     [DisallowMultipleComponent]
     public sealed class UnityLocalizedText :
@@ -36,10 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
         public void SetLocalizationKey(string key)
         {
             string next = key ?? string.Empty;
-            if (string.Equals(
-                    localizationKey,
-                    next,
-                    StringComparison.Ordinal))
+            if (string.Equals(localizationKey, next, StringComparison.Ordinal))
             {
                 return;
             }

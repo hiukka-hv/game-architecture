@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Marks a string field that must hold a popup route; the editor shows a picker.
+    /// </summary>
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class PopupRouteAttribute : PropertyAttribute
     {

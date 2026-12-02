@@ -7,11 +7,12 @@ using UnityArchitect.Systems.IAP;
 
 namespace UnityArchitect.Platforms.Unity.IAP.Editor
 {
-    internal sealed class IAPProductListGUI
+    internal sealed partial class IAPProductListGUI
     {
         private const float ProductListWidth = 260f;
         internal const float WideLayoutThreshold = 640f;
         private const float FallbackDescriptionHeight = 54f;
+        private const float NarrowLayoutWidth = 420f;
         private const float StackedListHeight = 160f;
         private const string ProductIdControl = "IAP.Product.Id";
         private const string ProductTypeControl = "IAP.Product.Type";
@@ -56,13 +57,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private static readonly GUIContent CurrencyContent =
             new GUIContent("ISO Currency");
         private static readonly GUIContent GooglePlayIdContent =
-            new GUIContent(
-                "Google Play ID",
-                "Leave blank to use the stable Product ID.");
+            new GUIContent("Google Play ID", "Leave blank to use the stable Product ID.");
         private static readonly GUIContent AppleAppStoreIdContent =
-            new GUIContent(
-                "Apple App Store ID",
-                "Leave blank to use the stable Product ID.");
+            new GUIContent("Apple App Store ID", "Leave blank to use the stable Product ID.");
 
         private IAPCatalog _catalog;
         private SerializedObject _serializedCatalog;
@@ -86,8 +83,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             Array.Empty<ProductRowSnapshot>();
         private readonly EditorUiList.SearchFilter<ProductRowSnapshot>
             _filter =
-                new EditorUiList.SearchFilter<ProductRowSnapshot>(
-                    MatchesSearch);
+                new EditorUiList.SearchFilter<ProductRowSnapshot>(MatchesSearch);
         private readonly GUIContent _primaryContent = new GUIContent();
         private readonly GUIContent _secondaryContent = new GUIContent();
         private readonly GUIContent _warningContent = new GUIContent("!", "Product needs attention.");
@@ -102,9 +98,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
             if (_serializedCatalog == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Assign or create a Catalog before adding products.",
-                    MessageType.Info);
+                EditorGUILayout.HelpBox("Assign or create a Catalog before adding products.", MessageType.Info);
                 return false;
             }
 
@@ -227,18 +221,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private void DrawToolbar()
         {
             EditorUiLayout.DrawSectionHeader("Products");
-            _search = EditorGUILayout.TextField(
-                GUIContent.none,
-                _search,
-                EditorStyles.toolbarSearchField);
+            _search = EditorGUILayout.TextField(GUIContent.none, _search, EditorStyles.toolbarSearchField);
             using (new EditorGUILayout.HorizontalScope())
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 _newProductId = EditorGUILayout.TextField(_newProductId);
                 if (EditorUiLayout.CompactButton("Add", 48f))
                 {
-                    EditorUiLayout.ShowCenteredPopup(
-                        new IAPProductCreatePopup(_catalog, _newProductId));
+                    EditorUiLayout.ShowCenteredPopup(new IAPProductCreatePopup(_catalog, _newProductId));
                 }
             }
         }
@@ -249,27 +239,20 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 ? FixedListOptions
                 : FlexibleListOptions;
 
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox,
-                       options))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, options))
             {
                 DrawToolbar();
-                _listScroll = EditorGUILayout.BeginScrollView(
-                    _listScroll);
+                _listScroll = EditorGUILayout.BeginScrollView(_listScroll);
 
                 IReadOnlyList<int> visibleIndices =
-                    _filter.GetVisibleIndices(
-                        _rowSnapshots,
-                        _search,
-                        _snapshotVersion);
+                    _filter.GetVisibleIndices(_rowSnapshots, _search, _snapshotVersion);
                 bool anyVisible = false;
                 for (int index = 0;
                      index < visibleIndices.Count;
                      index++)
                 {
                     anyVisible = true;
-                    DrawProductRow(
-                        _rowSnapshots[visibleIndices[index]]);
+                    DrawProductRow(_rowSnapshots[visibleIndices[index]]);
                 }
 
                 if (!anyVisible)
@@ -286,14 +269,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawProductRow(ProductRowSnapshot row)
         {
-            EditorUiProperty.UpdateContent(
-                _primaryContent,
-                row.Id,
-                row.Tooltip);
-            EditorUiProperty.UpdateContent(
-                _secondaryContent,
-                row.Summary,
-                row.Tooltip);
+            EditorUiProperty.UpdateContent(_primaryContent, row.Id, row.Tooltip);
+            EditorUiProperty.UpdateContent(_secondaryContent, row.Summary, row.Tooltip);
             if (EditorUiList.SelectableRow(
                     _primaryContent,
                     _secondaryContent,
@@ -305,317 +282,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
         }
 
-        private void DrawSelectedProduct()
-        {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, DetailOptions))
-            using (new EditorGUI.DisabledScope(IsEditorBusy()))
-            {
-                if (_selectedIndex < 0 || _selectedIndex >= _entries.arraySize)
-                {
-                    EditorGUILayout.HelpBox(_selectionMessage, MessageType.Info);
-                    return;
-                }
-
-                SerializedProperty entry = _entries.GetArrayElementAtIndex(_selectedIndex);
-                SerializedProperty id = entry.FindPropertyRelative("id");
-                EditorUiLayout.DrawSectionHeader("Selected Product");
-                if (EditorGUIUtility.currentViewWidth < 420f)
-                {
-                    DrawSelectedId(id);
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        DrawSelectedActions(true);
-                    }
-                }
-                else
-                {
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        DrawSelectedId(id);
-                        DrawSelectedActions(false);
-                    }
-                }
-
-                if (!string.IsNullOrEmpty(_renameError))
-                {
-                    EditorGUILayout.HelpBox(_renameError, MessageType.Warning);
-                }
-
-                _detailScroll = EditorGUILayout.BeginScrollView(_detailScroll);
-                string warning = _rowSnapshots[_selectedIndex].Warning;
-                if (!string.IsNullOrEmpty(warning))
-                {
-                    EditorGUILayout.HelpBox(warning, MessageType.Warning);
-                }
-                EditorUiLayout.DrawFocusedPropertyField(
-                    entry.FindPropertyRelative("productType"),
-                    ProductTypeContent,
-                    ProductTypeControl);
-                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-                _showStoreMapping = EditorGUILayout.Foldout(
-                    _showStoreMapping, "Store Mapping", true);
-                if (_showStoreMapping)
-                {
-                    DrawStoreIdField(
-                        entry.FindPropertyRelative("googlePlayId"),
-                        GooglePlayIdContent,
-                        id.stringValue,
-                        GooglePlayIdControl);
-                    DrawStoreIdField(
-                        entry.FindPropertyRelative("appleAppStoreId"),
-                        AppleAppStoreIdContent,
-                        id.stringValue,
-                        AppleAppStoreIdControl);
-                }
-
-                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-                _showFallback = EditorGUILayout.Foldout(
-                    _showFallback, "Offline Fallback", true);
-                if (_showFallback)
-                {
-                    EditorUiLayout.DrawSectionHeader(
-                        "Offline Fallback",
-                        "Shown until localized store metadata is available.");
-                    EditorUiLayout.DrawFocusedTextPropertyField(
-                        entry.FindPropertyRelative("fallbackTitle"),
-                        TitleContent,
-                        FallbackTitleControl);
-                    EditorUiLayout.DrawFocusedTextAreaPropertyField(
-                        entry.FindPropertyRelative("fallbackDescription"),
-                        DescriptionContent,
-                        FallbackDescriptionControl,
-                        FallbackDescriptionHeight);
-                    SerializedProperty fallbackPrice =
-                        entry.FindPropertyRelative("fallbackPrice");
-                    double previousFallbackPrice = fallbackPrice.doubleValue;
-                    EditorUiLayout.DrawFocusedDoublePropertyField(
-                        fallbackPrice,
-                        PriceContent,
-                        FallbackPriceControl);
-                    if (!fallbackPrice.doubleValue.Equals(previousFallbackPrice))
-                    {
-                        fallbackPrice.doubleValue = Math.Max(
-                            0d,
-                            fallbackPrice.doubleValue);
-                    }
-
-                    EditorUiLayout.DrawFocusedTextPropertyField(
-                        entry.FindPropertyRelative("fallbackCurrencyCode"),
-                        CurrencyContent,
-                        FallbackCurrencyControl);
-                }
-
-                EditorGUILayout.EndScrollView();
-            }
-        }
-
-        private void DrawSelectedId(SerializedProperty id)
-        {
-            if (_isRenaming)
-            {
-                _renamedId = EditorUiLayout.DrawFocusedTextField(
-                    ProductIdContent, _renamedId, ProductIdControl);
-                return;
-            }
-
-            Rect position = EditorGUILayout.GetControlRect();
-            Rect valuePosition = EditorGUI.PrefixLabel(position, ProductIdContent);
-            EditorGUI.SelectableLabel(valuePosition, id.stringValue, EditorStyles.textField);
-        }
-
-        private void DrawSelectedActions(bool expand)
-        {
-            if (_isRenaming)
-            {
-                if (DrawSelectedAction("Save", expand))
-                {
-                    _changedDuringDraw |= CommitRename(_renamedId);
-                }
-
-                if (DrawSelectedAction("Cancel", expand))
-                {
-                    CancelRename();
-                }
-
-                return;
-            }
-
-            if (DrawSelectedAction("Rename", expand))
-            {
-                BeginRename();
-            }
-
-            if (DrawSelectedAction("Remove", expand))
-            {
-                _changedDuringDraw |= RemoveSelectedProduct(
-                    message => EditorUtility.DisplayDialog(
-                        "Remove IAP Product", message, "Remove", "Cancel"));
-                GUIUtility.ExitGUI();
-            }
-        }
-
-        private static bool DrawSelectedAction(string label, bool expand)
-        {
-            return expand ? GUILayout.Button(label) : EditorUiLayout.CompactButton(label, 68f);
-        }
-
-        internal void BeginRename()
-        {
-            if (_selectedIndex < 0 || IsEditorBusy())
-            {
-                return;
-            }
-
-            _changedDuringDraw |= ApplyEdits();
-            _renamedId = _selectedId;
-            _renameError = null;
-            _renameSnapshot = new EditorUiSelectionSnapshot(_catalog);
-            _isRenaming = true;
-        }
-
-        internal void CancelRename()
-        {
-            _isRenaming = false;
-            _renamedId = null;
-            _renameError = null;
-            _renameSnapshot = null;
-        }
-
-        internal bool CommitRename(string value)
-        {
-            if (!_isRenaming || _selectedIndex < 0 || _renameSnapshot == null ||
-                !_renameSnapshot.IsCurrent())
-            {
-                _renameError = "The Catalog changed. Cancel and start Rename again.";
-                return false;
-            }
-
-            string id;
-            try
-            {
-                id = IAPProductId.Require(value?.Trim(), nameof(value));
-            }
-            catch (ArgumentException exception)
-            {
-                _renameError = exception.Message;
-                return false;
-            }
-
-            for (int index = 0; index < _catalog.Entries.Count; index++)
-            {
-                if (index != _selectedIndex &&
-                    string.Equals(_catalog.Entries[index]?.Id, id, StringComparison.Ordinal))
-                {
-                    _renameError = "Product ID already exists in this Catalog.";
-                    return false;
-                }
-            }
-
-            _entries.GetArrayElementAtIndex(_selectedIndex).FindPropertyRelative("id").stringValue = id;
-            bool changed = ApplyEdits();
-            CancelRename();
-            return changed;
-        }
-
-        private static void DrawStoreIdField(
-            SerializedProperty property,
-            GUIContent label,
-            string productId,
-            string controlName)
-        {
-            EditorUiLayout.DrawFocusedTextPropertyField(
-                property,
-                label,
-                controlName);
-
-            if (!string.IsNullOrWhiteSpace(property.stringValue))
-            {
-                return;
-            }
-
-            string resolved = string.IsNullOrWhiteSpace(productId)
-                ? "<missing Product ID>"
-                : productId.Trim();
-            EditorGUILayout.LabelField(
-                "Resolved ID",
-                resolved,
-                EditorStyles.miniLabel);
-        }
-
-        internal bool RemoveSelectedProduct(Func<string, bool> confirm)
-        {
-            if (IsEditorBusy() || _catalog == null || _selectedIndex < 0)
-            {
-                return false;
-            }
-
-            _changedDuringDraw |= ApplyEdits();
-            IAPCatalog owner = _catalog;
-            int index = _selectedIndex;
-            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(owner);
-            string label = string.IsNullOrWhiteSpace(_selectedId) ? "this product" : $"product '{_selectedId}'";
-            if (!confirm($"Remove {label} from this Catalog?") ||
-                _catalog != owner || _selectedIndex != index || !snapshot.IsCurrent())
-            {
-                InvalidateSnapshot();
-                return false;
-            }
-
-            _serializedCatalog.Update();
-            _entries = _serializedCatalog.FindProperty("entries");
-            _entries.DeleteArrayElementAtIndex(index);
-            ClearSelection("Product removed. Select a product to continue editing.");
-            ApplyEdits();
-            return true;
-        }
-
-        private void ClearSelection(string message)
-        {
-            CancelRename();
-            _selectedIndex = -1;
-            _selectedId = null;
-            _selectionMessage = message;
-        }
-
-        private void ReconcileSelection()
-        {
-            if (_selectedIndex < 0)
-            {
-                return;
-            }
-
-            int resolved = -1;
-            if (!string.IsNullOrWhiteSpace(_selectedId))
-            {
-                for (int index = 0; index < _catalog.Entries.Count; index++)
-                {
-                    if (!string.Equals(_catalog.Entries[index]?.Id, _selectedId, StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-
-                    if (resolved >= 0)
-                    {
-                        resolved = -1;
-                        break;
-                    }
-
-                    resolved = index;
-                }
-            }
-
-            if (resolved < 0)
-            {
-                ClearSelection("The selected Product ID changed, is missing, or is ambiguous. Select the intended row again.");
-                return;
-            }
-
-            _selectedIndex = resolved;
-        }
-
-        private static bool MatchesSearch(
-            ProductRowSnapshot row,
-            string query)
+        private static bool MatchesSearch(ProductRowSnapshot row, string query)
         {
             return row != null &&
                    (Contains(row.Id, query) ||
@@ -733,8 +400,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             return string.Empty;
         }
 
-        private static string BuildProductSummary(
-            SerializedProperty entry)
+        private static string BuildProductSummary(SerializedProperty entry)
         {
             SerializedProperty type =
                 entry.FindPropertyRelative("productType");
@@ -764,9 +430,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private static bool IsEditorBusy()
         {
-            return EditorApplication.isPlayingOrWillChangePlaymode ||
-                   EditorApplication.isCompiling ||
-                   EditorApplication.isUpdating;
+            return EditorUiProperty.IsAuthoringBusy();
         }
 
         private sealed class ProductRowSnapshot

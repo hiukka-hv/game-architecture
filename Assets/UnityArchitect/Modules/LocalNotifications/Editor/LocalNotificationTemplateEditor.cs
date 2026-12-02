@@ -30,9 +30,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             serializedObject.Update();
             bool busy =
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating;
+                EditorUiProperty.IsAuthoringBusy();
 
             EditorUiLayout.DrawSectionHeader("Notification Template");
             EditorGUILayout.HelpBox(
@@ -47,10 +45,8 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 LocalNotificationListGUI.DrawSchedule(serializedObject);
                 EditorGUILayout.Space(3f);
                 EditorUiLayout.DrawSectionHeader("Delivery");
-                EditorGUILayout.PropertyField(
-                    serializedObject.FindProperty("badge"));
-                EditorGUILayout.PropertyField(
-                    serializedObject.FindProperty("showInForeground"));
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("badge"));
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("showInForeground"));
                 DrawGroup(serializedObject.FindProperty("group"));
             }
 
@@ -62,11 +58,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             EditorGUILayout.Space(6f);
             EditorUiLayout.DrawSectionHeader("Template Actions");
-            if (EditorUiLayout.PrimaryButton(
-                    "Open Local Notifications Manager"))
+            if (EditorUiLayout.PrimaryButton("Open Local Notifications Manager"))
             {
-                LocalNotificationsManagerWindow.Open(
-                    (LocalNotificationTemplate)target);
+                LocalNotificationsManagerWindow.Open((LocalNotificationTemplate)target);
             }
         }
 
@@ -133,8 +127,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             EditorApplication.delayCall -= RefreshGroupKeys;
             _refreshScheduled = false;
-            string[] guids = AssetDatabase.FindAssets(
-                "t:LocalNotificationTemplate");
+            string[] guids = AssetDatabase.FindAssets("t:LocalNotificationTemplate");
             var groups = new SortedSet<string>(StringComparer.Ordinal);
 
             for (int index = 0; index < guids.Length; index++)

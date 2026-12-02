@@ -30,9 +30,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
         [Test]
         public void ResourceAttribute_WhenNonUnityType_RejectsConstruction()
         {
-            Assert.That(
-                () => new ResourceAddressAttribute(typeof(string)),
-                Throws.ArgumentException);
+            Assert.That(() => new ResourceAddressAttribute(typeof(string)), Throws.ArgumentException);
         }
 
         [Test]
@@ -57,9 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             MethodInfo getOptions = GetMethod("GetOptions");
             object[] arguments =
                 { typeof(GameObject), "gameplay/levels/" };
-            Array options = (Array)getOptions.Invoke(
-                null,
-                arguments);
+            Array options = (Array)getOptions.Invoke(null, arguments);
             Array repeated = (Array)getOptions.Invoke(null, arguments);
             string[] addresses = options.Cast<object>()
                 .Select(option => (string)option.GetType()
@@ -70,9 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             Assert.That(repeated, Is.SameAs(options));
             Assert.That(addresses, Does.Contain("gameplay/levels/sample"));
             Assert.That(
-                addresses.All(value => value.StartsWith(
-                    "gameplay/levels/",
-                    StringComparison.Ordinal)),
+                addresses.All(value => value.StartsWith("gameplay/levels/", StringComparison.Ordinal)),
                 Is.True);
         }
 
@@ -89,9 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             string expected)
         {
             MethodInfo getState = Type.GetType(DrawerTypeName, true)
-                .GetMethod(
-                    "GetState",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("GetState", BindingFlags.Static | BindingFlags.NonPublic);
 
             object state = getState.Invoke(
                 null,
@@ -109,14 +101,10 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
 
         [TestCase(1, true)]
         [TestCase(2, false)]
-        public void PickerOption_WhenMatchCountIsNotUnique_IsDisabled(
-            int matchCount,
-            bool expected)
+        public void PickerOption_WhenMatchCountIsNotUnique_IsDisabled(int matchCount, bool expected)
         {
             MethodInfo isSelectable = Type.GetType(PickerTypeName, true)
-                .GetMethod(
-                    "IsOptionSelectable",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("IsOptionSelectable", BindingFlags.Static | BindingFlags.NonPublic);
 
             Assert.That(
                 isSelectable.Invoke(null, new object[] { matchCount }),
@@ -208,8 +196,6 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
         }
 
         private static MethodInfo GetMethod(string name) =>
-            UtilityType.GetMethod(
-                name,
-                BindingFlags.Static | BindingFlags.NonPublic);
+            UtilityType.GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic);
     }
 }

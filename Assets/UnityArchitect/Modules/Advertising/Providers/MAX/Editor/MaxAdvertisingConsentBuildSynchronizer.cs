@@ -110,9 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
             MaxAdvertisingProviderFactoryAsset selectedProvider =
                 FindSelectedProvider();
             isSelected = inspectedProvider != null &&
-                         ReferenceEquals(
-                             selectedProvider,
-                             inspectedProvider);
+                         ReferenceEquals(selectedProvider, inspectedProvider);
 
             if (selectedProvider != null &&
                 !TryValidateProvider(selectedProvider, out message))
@@ -133,16 +131,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
             return true;
         }
 
-        internal static bool IsSelected(
-            MaxAdvertisingProviderFactoryAsset provider)
+        internal static bool IsSelected(MaxAdvertisingProviderFactoryAsset provider)
         {
             return provider != null &&
                    ReferenceEquals(FindSelectedProvider(), provider);
         }
 
-        internal static bool TryValidateProvider(
-            MaxAdvertisingProviderFactoryAsset provider,
-            out string error)
+        internal static bool TryValidateProvider(MaxAdvertisingProviderFactoryAsset provider, out string error)
         {
             if (provider == null)
             {
@@ -174,8 +169,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
         private static MaxAdvertisingProviderFactoryAsset
             FindSelectedProvider()
         {
-            string[] guids = AssetDatabase.FindAssets(
-                "t:AdvertisingConfiguration");
+            string[] guids = AssetDatabase.FindAssets("t:AdvertisingConfiguration");
 
             if (guids.Length == 0)
             {
@@ -193,10 +187,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
             ScriptableObject configuration =
                 AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
             var serialized = new SerializedObject(configuration);
-            SerializedProperty enabled = serialized.FindProperty(
-                "consentEnabled");
-            SerializedProperty primary = serialized.FindProperty(
-                "primaryConsentProvider");
+            SerializedProperty enabled = serialized.FindProperty("consentEnabled");
+            SerializedProperty primary = serialized.FindProperty("primaryConsentProvider");
 
             if (enabled == null || primary == null)
             {
@@ -221,9 +213,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
             return TryValidateMirror(provider, out error);
         }
 
-        private static bool TryValidateMirror(
-            MaxAdvertisingProviderFactoryAsset provider,
-            out string error)
+        private static bool TryValidateMirror(MaxAdvertisingProviderFactoryAsset provider, out string error)
         {
             bool expectedEnabled = provider != null;
             string projectRoot = Path.GetDirectoryName(Application.dataPath);
@@ -235,8 +225,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                 return false;
             }
 
-            MaxSettingsMirror mirror = JsonUtility.FromJson<MaxSettingsMirror>(
-                File.ReadAllText(fullPath));
+            MaxSettingsMirror mirror = JsonUtility.FromJson<MaxSettingsMirror>(File.ReadAllText(fullPath));
 
             if (mirror == null ||
                 mirror.consentFlowEnabled != expectedEnabled)
@@ -344,8 +333,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                 _zhHant = settings.UserTrackingUsageDescriptionZhHant;
             }
 
-            public static AttSettingsSnapshot Capture(
-                AppLovinInternalSettings settings)
+            public static AttSettingsSnapshot Capture(AppLovinInternalSettings settings)
             {
                 return new AttSettingsSnapshot(settings);
             }
@@ -381,60 +369,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                        string.Equals(settings.UserTrackingUsageDescriptionZhHans, _zhHans, StringComparison.Ordinal) &&
                        string.Equals(settings.UserTrackingUsageDescriptionZhHant, _zhHant, StringComparison.Ordinal);
             }
-        }
-    }
-
-    [InitializeOnLoad]
-    internal static class MaxAdvertisingConsentStartupSynchronizer
-    {
-        static MaxAdvertisingConsentStartupSynchronizer()
-        {
-            EditorApplication.update += SynchronizeWhenEditorIsReady;
-        }
-
-        private static void SynchronizeWhenEditorIsReady()
-        {
-            if (EditorApplication.isCompiling ||
-                EditorApplication.isUpdating ||
-                EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                return;
-            }
-
-            EditorApplication.update -= SynchronizeWhenEditorIsReady;
-
-            try
-            {
-                MaxAdvertisingConsentBuildSynchronizer.Synchronize();
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError(
-                    "MAX Advertising consent settings could not be " +
-                    $"synchronized after reload: {exception.Message}");
-            }
-        }
-    }
-
-    internal sealed class MaxAdvertisingConsentAssetSaveProcessor :
-        AssetModificationProcessor
-    {
-        private static string[] OnWillSaveAssets(string[] paths)
-        {
-            for (int index = 0; index < paths.Length; index++)
-            {
-                string path = paths[index];
-                Type type = AssetDatabase.GetMainAssetTypeAtPath(path);
-
-                if (type == typeof(AdvertisingConfiguration) ||
-                    type == typeof(MaxAdvertisingProviderFactoryAsset))
-                {
-                    MaxAdvertisingConsentBuildSynchronizer.Synchronize();
-                    break;
-                }
-            }
-
-            return paths;
         }
     }
 }

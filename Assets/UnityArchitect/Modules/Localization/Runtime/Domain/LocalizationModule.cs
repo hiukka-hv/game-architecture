@@ -5,6 +5,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Localization
 {
+    /// <summary>
+    /// Registers the localization service in the dependency container.
+    /// </summary>
     public sealed class LocalizationModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =
@@ -34,10 +37,7 @@ namespace UnityArchitect.Systems.Localization
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddLocalization(
-                _tables,
-                _defaultLocale,
-                _fallbackLocale);
+            services.AddLocalization(_tables, _defaultLocale, _fallbackLocale);
         }
     }
 }

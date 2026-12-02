@@ -10,7 +10,12 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
     internal static class BootstrapApplicationComposer
     {
-        internal static IApplication Create(GameObject host, Transform applicationRoot, IUnityApplicationLifetime lifetime, UnityApplicationInstaller[] installers, bool isValidation = false)
+        internal static IApplication Create(
+            GameObject host,
+            Transform applicationRoot,
+            IUnityApplicationLifetime lifetime,
+            UnityApplicationInstaller[] installers,
+            bool isValidation = false)
         {
             if (installers == null)
             {
@@ -24,7 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             builder.Services.AddSingleton(context);
             IInitialSceneReleaseService sceneRelease = new UnityInitialSceneReleaseService(host.scene);
             builder.Services.AddSingleton<IUnityApplicationLifetime>(isValidation ? new ValidationApplicationLifetime() : lifetime);
-            builder.Services.AddSingleton<IInitialSceneReleaseService>(isValidation ? new ValidationInitialSceneReleaseService(sceneRelease) : sceneRelease);
+            builder.Services.AddSingleton<IInitialSceneReleaseService>(
+                isValidation ? new ValidationInitialSceneReleaseService(sceneRelease) : sceneRelease);
 
             foreach (UnityApplicationInstaller installer in installers)
             {
@@ -48,7 +54,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     }
                     catch (Exception cleanupException)
                     {
-                        throw new AggregateException("Unity application failed during composition and cleanup.", creationException, cleanupException);
+                        throw new AggregateException(
+                            "Unity application failed during composition and cleanup.",
+                            creationException,
+                            cleanupException);
                     }
                 }
 

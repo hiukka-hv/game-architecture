@@ -6,8 +6,10 @@ namespace UnityArchitect.Platforms.Unity.Resource
     /// </summary>
     public interface IUnityResourceDiagnostics
     {
+        /// <summary>Gets the number of loaded-asset handles not yet released.</summary>
         int ActiveAssetHandleCount { get; }
 
+        /// <summary>Gets the number of instantiated GameObjects not yet released.</summary>
         int ActiveInstanceCount { get; }
     }
 }

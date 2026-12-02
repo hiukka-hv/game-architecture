@@ -1,5 +1,6 @@
 namespace UnityArchitect.Systems.Audio
 {
+    /// <summary>Options for playing a sound effect.</summary>
     public sealed class SfxPlayOptions
     {
         public float Volume { get; }

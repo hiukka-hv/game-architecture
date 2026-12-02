@@ -5,8 +5,6 @@ namespace UnityArchitect.Systems.RemoteConfig
 {
     public interface IRemoteConfigSnapshotApplier
     {
-        Task ApplyAsync(
-            RemoteConfigSnapshot snapshot,
-            CancellationToken cancellationToken = default);
+        Task ApplyAsync(RemoteConfigSnapshot snapshot, CancellationToken cancellationToken = default);
     }
 }

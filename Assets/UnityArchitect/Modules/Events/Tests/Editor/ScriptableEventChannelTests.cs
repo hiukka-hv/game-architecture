@@ -49,9 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
             try
             {
                 channel.Subscribe(_ => calls.Add("normal-a"));
-                channel.Subscribe(
-                    _ => calls.Add("high"),
-                    priority: 10);
+                channel.Subscribe(_ => calls.Add("high"), priority: 10);
                 channel.Subscribe(_ => calls.Add("normal-b"));
 
                 channel.Raise(1);
@@ -76,9 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
 
             try
             {
-                channel.Subscribe(
-                    () => later.Dispose(),
-                    priority: 10);
+                channel.Subscribe(() => later.Dispose(), priority: 10);
                 later = channel.Subscribe(() => calls++);
 
                 channel.Raise();
@@ -130,19 +126,15 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
 
             try
             {
-                channel.Subscribe(
-                    () => throw new InvalidOperationException("first"));
+                channel.Subscribe(() => throw new InvalidOperationException("first"));
                 channel.Subscribe(() => successfulCalls++);
-                channel.Subscribe(
-                    () => throw new ArgumentException("second"));
+                channel.Subscribe(() => throw new ArgumentException("second"));
 
                 AggregateException failure = Assert.Throws<
                     AggregateException>(() => channel.Raise());
 
                 Assert.That(successfulCalls, Is.EqualTo(1));
-                Assert.That(
-                    failure.InnerExceptions.Count,
-                    Is.EqualTo(2));
+                Assert.That(failure.InnerExceptions.Count, Is.EqualTo(2));
             }
             finally
             {
@@ -170,16 +162,12 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
 
                 Assert.That(snapshot, Has.Length.EqualTo(1));
                 Assert.That(snapshot[0].Owner, Is.SameAs(owner));
-                Assert.That(
-                    snapshot[0].Description,
-                    Is.EqualTo("Player Died Listener"));
+                Assert.That(snapshot[0].Description, Is.EqualTo("Player Died Listener"));
                 Assert.That(snapshot[0].MethodName, Is.EqualTo(nameof(Receive)));
                 Assert.That(snapshot[0].Priority, Is.EqualTo(4));
 
                 subscription.Dispose();
-                Assert.That(
-                    channel.GetSubscriberSnapshot(),
-                    Is.Empty);
+                Assert.That(channel.GetSubscriberSnapshot(), Is.Empty);
             }
             finally
             {

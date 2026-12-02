@@ -5,12 +5,14 @@ using UnityArchitect.Systems.IAP;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
+    /// <summary>
+    /// Asset base for the purchase verifier used by the project.
+    /// </summary>
     public abstract class UnityIAPServerVerificationAsset :
         UnityIAPServerVerificationFactoryAsset,
         IIAPPurchaseVerifier
     {
-        public sealed override IIAPPurchaseVerifier CreateVerifier(
-            IServiceProvider services)
+        public sealed override IIAPPurchaseVerifier CreateVerifier(IServiceProvider services)
         {
             if (services == null)
             {
@@ -34,8 +36,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             if (string.IsNullOrWhiteSpace(order.Receipt) &&
                 string.IsNullOrWhiteSpace(order.AppleJwsRepresentation))
             {
-                return IAPPurchaseVerificationResult.Deferred(
-                    "Store proof is not available for server verification.");
+                return IAPPurchaseVerificationResult.Deferred("Store proof is not available for server verification.");
             }
 
             IAPPurchaseVerificationResult result =
@@ -44,13 +45,10 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             cancellationToken.ThrowIfCancellationRequested();
             return result
-                ?? throw new InvalidOperationException(
-                    "IAP server verifier returned no result.");
+                ?? throw new InvalidOperationException("IAP server verifier returned no result.");
         }
 
         protected abstract Task<IAPPurchaseVerificationResult>
-            VerifyWithServerAsync(
-                IAPPurchaseOrder order,
-                CancellationToken cancellationToken);
+            VerifyWithServerAsync(IAPPurchaseOrder order, CancellationToken cancellationToken);
     }
 }

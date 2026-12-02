@@ -4,21 +4,20 @@ using System.Collections.ObjectModel;
 
 namespace UnityArchitect.Systems.Localization
 {
+    /// <summary>
+    /// The values of one locale.
+    /// </summary>
     public sealed class LocalizationTable
     {
         public string Locale { get; }
 
         public IReadOnlyDictionary<string, string> Entries { get; }
 
-        public LocalizationTable(
-            string locale,
-            IReadOnlyDictionary<string, string> entries)
+        public LocalizationTable(string locale, IReadOnlyDictionary<string, string> entries)
         {
             if (string.IsNullOrWhiteSpace(locale))
             {
-                throw new ArgumentException(
-                    "Locale cannot be empty.",
-                    nameof(locale));
+                throw new ArgumentException("Locale cannot be empty.", nameof(locale));
             }
 
             if (entries == null)

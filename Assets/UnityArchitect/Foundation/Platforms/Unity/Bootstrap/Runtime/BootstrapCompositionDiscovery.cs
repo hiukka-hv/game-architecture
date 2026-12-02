@@ -13,7 +13,11 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             return host.GetComponentsInChildren<UnityApplicationInstaller>(true);
         }
 
-        internal static void ValidateConfiguration(Transform host, Transform applicationRoot, bool dontDestroyOnLoad, UnityApplicationInstaller[] installers)
+        internal static void ValidateConfiguration(
+            Transform host,
+            Transform applicationRoot,
+            bool dontDestroyOnLoad,
+            UnityApplicationInstaller[] installers)
         {
             if (installers == null)
             {
@@ -22,7 +26,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             if (dontDestroyOnLoad && host.parent != null)
             {
-                throw new InvalidOperationException($"{nameof(UnityApplicationBootstrap)} must be placed on a root GameObject when persistence is enabled.");
+                throw new InvalidOperationException(
+                    $"{nameof(UnityApplicationBootstrap)} must be placed on a root GameObject when persistence is enabled.");
             }
 
             if (applicationRoot != null && applicationRoot != host && !applicationRoot.IsChildOf(host))
@@ -47,7 +52,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 Transform installerTransform = installer.transform;
                 if (installerTransform != host && !installerTransform.IsChildOf(host))
                 {
-                    throw new InvalidOperationException($"Installer '{installer.GetType().FullName}' must belong to the bootstrap hierarchy.");
+                    throw new InvalidOperationException(
+                        $"Installer '{installer.GetType().FullName}' must belong to the bootstrap hierarchy.");
                 }
 
                 Type installerType = installer.GetType();
@@ -104,7 +110,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 return consumers[0];
             }
 
-            throw new InvalidOperationException($"The initial application composition must contain exactly one {nameof(IUnityApplicationStartConsumer)}; found {consumers.Count}.");
+            throw new InvalidOperationException(
+                $"The initial application composition must contain exactly one {nameof(IUnityApplicationStartConsumer)}; found {consumers.Count}.");
         }
 
         private static IEnumerable<MonoBehaviour> DiscoverSceneConsumers(UnityScene scene, HashSet<MonoBehaviour> discovered)

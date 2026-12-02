@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.FirebaseIntegration",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Firebase",
   "references": [
+    "UnityArchitect.Core",
     "UniTask"
   ],
   "includePlatforms": [],

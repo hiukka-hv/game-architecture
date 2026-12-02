@@ -3,6 +3,7 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.Systems.Audio
 {
+    /// <summary>Service registration helpers for the audio module.</summary>
     public static class AudioServiceCollectionExtensions
     {
         public static ServiceCollection AddAudioServices(this ServiceCollection services)

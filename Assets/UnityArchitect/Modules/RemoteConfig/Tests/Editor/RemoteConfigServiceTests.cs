@@ -65,9 +65,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
             var applier = new RecordingApplier();
             using var service = new RemoteConfigService(
                 save,
-                Values(
-                    ("enabled", RemoteConfigValue.FromBoolean(false)),
-                    ("lives", RemoteConfigValue.FromInteger(3))),
+                Values(("enabled", RemoteConfigValue.FromBoolean(false)), ("lives", RemoteConfigValue.FromInteger(3))),
                 "remote-config-test",
                 source,
                 applier);
@@ -104,9 +102,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
 
             using var reader = new RemoteConfigService(
                 save,
-                Values(
-                    ("mode", RemoteConfigValue.FromBoolean(false)),
-                    ("added", RemoteConfigValue.FromInteger(7))),
+                Values(("mode", RemoteConfigValue.FromBoolean(false)), ("added", RemoteConfigValue.FromInteger(7))),
                 "remote-config-test");
 
             RemoteConfigSnapshot snapshot = await reader.RefreshAsync();
@@ -128,12 +124,9 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
                 new StaticSource(
                     Values(("enabled", RemoteConfigValue.FromString("yes")))));
 
-            Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await service.RefreshAsync());
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await service.RefreshAsync());
 
-            Assert.That(
-                service.Current.Origin,
-                Is.EqualTo(RemoteConfigOrigin.Defaults));
+            Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Defaults));
             Assert.That(service.Current.GetBoolean("enabled"), Is.False);
             StringAssert.Contains("invalid key", service.LastError);
         }
@@ -146,8 +139,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
                 new InMemorySaveService(),
                 Values(("enabled", RemoteConfigValue.FromBoolean(true))),
                 "remote-config-test",
-                new StaticSource(
-                    Values(("enabled", RemoteConfigValue.FromBoolean(true)))),
+                new StaticSource(Values(("enabled", RemoteConfigValue.FromBoolean(true)))),
                 applier);
             int changed = 0;
             service.Changed += _ => changed++;
@@ -174,10 +166,8 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
             Assert.That(
                 snapshot.GetJson("layout"),
                 Is.EqualTo("{\"columns\":3}"));
-            Assert.Throws<KeyNotFoundException>(
-                () => snapshot.GetString("missing"));
-            Assert.Throws<InvalidOperationException>(
-                () => snapshot.GetBoolean("title"));
+            Assert.Throws<KeyNotFoundException>(() => snapshot.GetString("missing"));
+            Assert.Throws<InvalidOperationException>(() => snapshot.GetBoolean("title"));
         }
 
         [Test]
@@ -221,8 +211,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
                 null,
                 Values(("enabled", RemoteConfigValue.FromBoolean(false))),
                 string.Empty,
-                new StaticSource(
-                    Values(("enabled", RemoteConfigValue.FromBoolean(true)))),
+                new StaticSource(Values(("enabled", RemoteConfigValue.FromBoolean(true)))),
                 null,
                 false);
 
@@ -252,11 +241,8 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
             Task refresh = service.RefreshAsync();
             service.Dispose();
 
-            Assert.CatchAsync<OperationCanceledException>(
-                async () => await refresh);
-            Assert.That(
-                service.Current.Origin,
-                Is.EqualTo(RemoteConfigOrigin.Defaults));
+            Assert.CatchAsync<OperationCanceledException>(async () => await refresh);
+            Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Defaults));
         }
 
         [TestCase(1)]
@@ -566,8 +552,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         [TestCase(false, true)]
         [TestCase(true, false)]
         [TestCase(true, true)]
-        public async Task Override_WhenOutputsRecover_PreservesUnresolvedSourceError(
-            bool providerFails, bool clear)
+        public async Task Override_WhenOutputsRecover_PreservesUnresolvedSourceError(bool providerFails, bool clear)
         {
             BoundarySaveService save = new BoundarySaveService();
             RecoverableSource source = new RecoverableSource { ShouldFail = providerFails };
@@ -761,8 +746,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         private static IReadOnlyDictionary<string, RemoteConfigValue> Values(
             params (string Key, RemoteConfigValue Value)[] values)
         {
-            var result = new Dictionary<string, RemoteConfigValue>(
-                StringComparer.Ordinal);
+            var result = new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal);
             for (int index = 0; index < values.Length; index++)
             {
                 result.Add(values[index].Key, values[index].Value);
@@ -776,25 +760,21 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
     {
         private readonly IReadOnlyDictionary<string, RemoteConfigValue> _values;
 
-        public StaticSource(
-            IReadOnlyDictionary<string, RemoteConfigValue> values)
+        public StaticSource(IReadOnlyDictionary<string, RemoteConfigValue> values)
         {
             _values = values;
         }
 
-        public Task<RemoteConfigPayload> FetchAsync(
-            CancellationToken cancellationToken = default)
+        public Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult(
-                new RemoteConfigPayload(_values, DateTimeOffset.UtcNow));
+            return Task.FromResult(new RemoteConfigPayload(_values, DateTimeOffset.UtcNow));
         }
     }
 
     internal sealed class NeverCompletingSource : IRemoteConfigSource
     {
-        public Task<RemoteConfigPayload> FetchAsync(
-            CancellationToken cancellationToken = default)
+        public Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default)
         {
             return Task.Delay(Timeout.Infinite, cancellationToken)
                 .ContinueWith<RemoteConfigPayload>(
@@ -809,9 +789,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
     {
         public int ApplyCount { get; private set; }
 
-        public Task ApplyAsync(
-            RemoteConfigSnapshot snapshot,
-            CancellationToken cancellationToken = default)
+        public Task ApplyAsync(RemoteConfigSnapshot snapshot, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ApplyCount++;
@@ -824,19 +802,14 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         private readonly Dictionary<string, object> _values =
             new Dictionary<string, object>(StringComparer.Ordinal);
 
-        public Task SaveAsync<TValue>(
-            string key,
-            TValue value,
-            CancellationToken cancellationToken = default)
+        public Task SaveAsync<TValue>(string key, TValue value, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _values[key] = value;
             return Task.CompletedTask;
         }
 
-        public Task<TValue> LoadAsync<TValue>(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task<TValue> LoadAsync<TValue>(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_values.TryGetValue(key, out object value))
@@ -858,25 +831,20 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
                     : SaveLoadResult<TValue>.NotFound());
         }
 
-        public Task<bool> ExistsAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(_values.ContainsKey(key));
         }
 
-        public Task DeleteAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _values.Remove(key);
             return Task.CompletedTask;
         }
 
-        public Task DeleteAllAsync(
-            CancellationToken cancellationToken = default)
+        public Task DeleteAllAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _values.Clear();

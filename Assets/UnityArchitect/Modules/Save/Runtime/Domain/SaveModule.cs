@@ -13,8 +13,7 @@ namespace UnityArchitect.Systems.Save
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {

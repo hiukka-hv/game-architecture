@@ -566,8 +566,24 @@ namespace UnityArchitect.IAP.Tests
             var processor = new ControlledProcessingProcessor();
             using IAPService service = CreateService(store, processor);
             await service.InitializeAsync();
-            IAPPurchaseOrder accepted = new IAPPurchaseOrder("order", "transaction", new[] { ProductId }, "test", "receipt", "", false, true);
-            IAPPurchaseOrder conflicting = new IAPPurchaseOrder(orderId, transactionId, new[] { productId }, platform, "secret-receipt", "secret-jws", false, true);
+            IAPPurchaseOrder accepted = new IAPPurchaseOrder(
+                "order",
+                "transaction",
+                new[] { ProductId },
+                "test",
+                "receipt",
+                "",
+                false,
+                true);
+            IAPPurchaseOrder conflicting = new IAPPurchaseOrder(
+                orderId,
+                transactionId,
+                new[] { productId },
+                platform,
+                "secret-receipt",
+                "secret-jws",
+                false,
+                true);
             store.PublishOrder("token", accepted);
 
             store.PublishOrder("token", conflicting);
@@ -593,8 +609,24 @@ namespace UnityArchitect.IAP.Tests
             var processor = new ControlledProcessingProcessor();
             using IAPService service = CreateService(store, processor);
             await service.InitializeAsync();
-            IAPPurchaseOrder accepted = new IAPPurchaseOrder("order", "transaction", new[] { ProductId, "other" }, "test", "", "", false, true);
-            IAPPurchaseOrder updated = new IAPPurchaseOrder("order", "transaction", new[] { "other", ProductId }, "test", "receipt", "jws", false, true);
+            IAPPurchaseOrder accepted = new IAPPurchaseOrder(
+                "order",
+                "transaction",
+                new[] { ProductId, "other" },
+                "test",
+                "",
+                "",
+                false,
+                true);
+            IAPPurchaseOrder updated = new IAPPurchaseOrder(
+                "order",
+                "transaction",
+                new[] { "other", ProductId },
+                "test",
+                "receipt",
+                "jws",
+                false,
+                true);
             store.PublishOrder("token", accepted);
             IAPPurchaseOrder processed = null;
             processor.Handler = (order, token) =>
@@ -1997,7 +2029,8 @@ namespace UnityArchitect.IAP.Tests
             await service.InitializeAsync();
             Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId);
 
-            store.PublishFailure(new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Deferred, "no identity", null, isHistorical, true));
+            store.PublishFailure(
+                new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Deferred, "no identity", null, isHistorical, true));
 
             if (isHistorical)
             {
@@ -2023,7 +2056,8 @@ namespace UnityArchitect.IAP.Tests
             Task processing = service.RetryPendingAsync();
             try
             {
-                store.PublishFailure(new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Failed, "correlated", "  transaction  ", false, true));
+                store.PublishFailure(
+                    new IAPStorePurchaseFailure(ProductId, IAPPurchaseStatus.Failed, "correlated", "  transaction  ", false, true));
                 Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Failed));
             }
             finally

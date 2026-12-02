@@ -159,7 +159,8 @@ namespace UnityArchitect.GameFlow.Editor
             IReadOnlyList<GameFlowPhase> phases = pipeline.Phases;
             if (phases == null || phases.Count == 0)
             {
-                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, "Game flow pipeline must contain at least one phase."));
+                messages.Add(
+                    new GameFlowValidationMessage(GameFlowValidationSeverity.Error, "Game flow pipeline must contain at least one phase."));
 
                 return new GameFlowPipelineValidationReport(messages, 0d, 0, 0, stepSnapshots);
             }
@@ -171,7 +172,11 @@ namespace UnityArchitect.GameFlow.Editor
                 GameFlowPhase phase = phases[phaseIndex];
                 if (phase == null)
                 {
-                    messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"Pipeline contains a null phase at index {phaseIndex}.", phaseIndex));
+                    messages.Add(
+                        new GameFlowValidationMessage(
+                            GameFlowValidationSeverity.Error,
+                            $"Pipeline contains a null phase at index {phaseIndex}.",
+                            phaseIndex));
                     continue;
                 }
 
@@ -327,7 +332,10 @@ namespace UnityArchitect.GameFlow.Editor
                 SerializedProperty phases = pipelineObject.FindProperty(GameFlowSerializedFields.Phases);
                 if (phases == null || !phases.isArray)
                 {
-                    messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, "Pipeline serialized phases array is unavailable."));
+                    messages.Add(
+                        new GameFlowValidationMessage(
+                            GameFlowValidationSeverity.Error,
+                            "Pipeline serialized phases array is unavailable."));
                     return;
                 }
 
@@ -336,8 +344,22 @@ namespace UnityArchitect.GameFlow.Editor
                     SerializedProperty phase = phases.GetArrayElementAtIndex(phaseIndex);
                     SerializedProperty name = phase.FindPropertyRelative(GameFlowSerializedFields.PhaseName);
                     string phaseLabel = $"Phase '{name?.stringValue}' [{phaseIndex}]";
-                    ValidateSerializedReference(phase.FindPropertyRelative(GameFlowSerializedFields.Condition), phaseLabel, "condition", false, messages, phaseIndex, -1);
-                    ValidateSerializedReference(phase.FindPropertyRelative(GameFlowSerializedFields.Scope), phaseLabel, "scope", false, messages, phaseIndex, -1);
+                    ValidateSerializedReference(
+                        phase.FindPropertyRelative(GameFlowSerializedFields.Condition),
+                        phaseLabel,
+                        "condition",
+                        false,
+                        messages,
+                        phaseIndex,
+                        -1);
+                    ValidateSerializedReference(
+                        phase.FindPropertyRelative(GameFlowSerializedFields.Scope),
+                        phaseLabel,
+                        "scope",
+                        false,
+                        messages,
+                        phaseIndex,
+                        -1);
 
                     SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
                     if (steps == null || !steps.isArray)
@@ -348,13 +370,27 @@ namespace UnityArchitect.GameFlow.Editor
                     for (int stepIndex = 0; stepIndex < steps.arraySize; stepIndex++)
                     {
                         SerializedProperty step = steps.GetArrayElementAtIndex(stepIndex);
-                        ValidateSerializedReference(step, $"{phaseLabel}, step [{stepIndex}]", "step", true, messages, phaseIndex, stepIndex);
+                        ValidateSerializedReference(
+                            step,
+                            $"{phaseLabel}, step [{stepIndex}]",
+                            "step",
+                            true,
+                            messages,
+                            phaseIndex,
+                            stepIndex);
                     }
                 }
             }
         }
 
-        private static void ValidateSerializedReference(SerializedProperty property, string location, string fieldName, bool required, ICollection<GameFlowValidationMessage> messages, int phaseIndex, int stepIndex)
+        private static void ValidateSerializedReference(
+            SerializedProperty property,
+            string location,
+            string fieldName,
+            bool required,
+            ICollection<GameFlowValidationMessage> messages,
+            int phaseIndex,
+            int stepIndex)
         {
             if (property == null || property.propertyType != SerializedPropertyType.ObjectReference)
             {
@@ -368,11 +404,21 @@ namespace UnityArchitect.GameFlow.Editor
 
             if (property.objectReferenceInstanceIDValue != 0)
             {
-                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"{location}: missing serialized {fieldName} reference.", phaseIndex, stepIndex));
+                messages.Add(
+                    new GameFlowValidationMessage(
+                        GameFlowValidationSeverity.Error,
+                        $"{location}: missing serialized {fieldName} reference.",
+                        phaseIndex,
+                        stepIndex));
             }
             else if (required)
             {
-                messages.Add(new GameFlowValidationMessage(GameFlowValidationSeverity.Error, $"{location}: unassigned {fieldName} reference.", phaseIndex, stepIndex));
+                messages.Add(
+                    new GameFlowValidationMessage(
+                        GameFlowValidationSeverity.Error,
+                        $"{location}: unassigned {fieldName} reference.",
+                        phaseIndex,
+                        stepIndex));
             }
         }
 

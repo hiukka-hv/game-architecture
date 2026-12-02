@@ -2,6 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Scene
 {
+    /// <summary>
+    /// What to load and how far to prepare it.
+    /// </summary>
     public sealed class SceneRequest
     {
         public string SceneId { get; }
@@ -12,17 +15,11 @@ namespace UnityArchitect.Systems.Scene
 
         public IProgress<float> Progress { get; }
 
-        public SceneRequest(
-            string sceneId,
-            bool activateOnLoad,
-            bool setActiveScene,
-            IProgress<float> progress = null)
+        public SceneRequest(string sceneId, bool activateOnLoad, bool setActiveScene, IProgress<float> progress = null)
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {
-                throw new ArgumentException(
-                    "Scene id cannot be null or whitespace.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot be null or whitespace.", nameof(sceneId));
             }
 
             if (setActiveScene && !activateOnLoad)
@@ -32,14 +29,9 @@ namespace UnityArchitect.Systems.Scene
                     nameof(setActiveScene));
             }
 
-            if (!string.Equals(
-                    sceneId,
-                    sceneId.Trim(),
-                    StringComparison.Ordinal))
+            if (!string.Equals(sceneId, sceneId.Trim(), StringComparison.Ordinal))
             {
-                throw new ArgumentException(
-                    "Scene id cannot contain leading or trailing whitespace.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot contain leading or trailing whitespace.", nameof(sceneId));
             }
 
             SceneId = sceneId;

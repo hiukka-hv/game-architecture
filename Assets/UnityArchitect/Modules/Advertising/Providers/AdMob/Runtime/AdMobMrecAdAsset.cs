@@ -13,10 +13,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         [SerializeField] private AdMobAdvertisingRetrySettings retry = new();
 
         public AdMobAdvertisingPlacementOptions CreateOptions() =>
-            AdMobAdvertisingPlacementOptions.Create(
-                retry,
-                PlacementKey,
-                position,
-                false);
+            AdMobAdvertisingPlacementOptions.Create(retry, PlacementKey, position, false);
     }
 }

@@ -136,9 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             if (_service != null)
             {
-                AttemptCleanup(
-                    () => _service.Changed -= HandleServiceChanged,
-                    ref exceptions);
+                AttemptCleanup(() => _service.Changed -= HandleServiceChanged, ref exceptions);
             }
 
             if (_lifetime != null)
@@ -190,8 +188,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
         }
 
-        protected virtual void OnPlacementChanged(
-            AdvertisingPlacementSnapshot snapshot)
+        protected virtual void OnPlacementChanged(AdvertisingPlacementSnapshot snapshot)
         {
         }
 
@@ -221,9 +218,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
             if (!IsInitialized || _disposing)
             {
-                return Operation(
-                    AdvertisingOperationStatus.NotReady,
-                    "Advertising component is not initialized.");
+                return Operation(AdvertisingOperationStatus.NotReady, "Advertising component is not initialized.");
             }
 
             // The component can be disposed before an awaited provider operation resumes.
@@ -254,9 +249,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             {
                 service.Changed += HandleChanged;
                 AdvertisingOperationResult preload =
-                    await service.PreloadAsync(
-                        placementKey,
-                        lifetimeToken);
+                    await service.PreloadAsync(placementKey, lifetimeToken);
                 lifetimeToken.ThrowIfCancellationRequested();
 
                 if (preload.Status == AdvertisingOperationStatus.Failed ||
@@ -281,8 +274,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
                 HandleChanged(current);
 
-                using (lifetimeToken.Register(
-                           () => completion.TrySetCanceled()))
+                using (lifetimeToken.Register(() => completion.TrySetCanceled()))
                 {
                     AdvertisingOperationResult result = await completion.Task;
                     lifetimeToken.ThrowIfCancellationRequested();
@@ -363,30 +355,24 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             OnRuntimeDeactivated();
         }
 
-        private void HandleServiceChanged(
-            AdvertisingServiceSnapshot snapshot)
+        private void HandleServiceChanged(AdvertisingServiceSnapshot snapshot)
         {
             if (_disposed || _disposing || snapshot == null)
             {
                 return;
             }
 
-            if (snapshot.TryGetPlacement(
-                    _placementKey,
-                    out AdvertisingPlacementSnapshot current))
+            if (snapshot.TryGetPlacement(_placementKey, out AdvertisingPlacementSnapshot current))
             {
                 OnPlacementChanged(current);
             }
         }
 
-        private AdvertisingOperationResult EvaluateReadiness(
-            AdvertisingServiceSnapshot snapshot)
+        private AdvertisingOperationResult EvaluateReadiness(AdvertisingServiceSnapshot snapshot)
         {
             if (snapshot == null)
             {
-                return Operation(
-                    AdvertisingOperationStatus.Failed,
-                    "Advertising service returned no state.");
+                return Operation(AdvertisingOperationStatus.Failed, "Advertising service returned no state.");
             }
 
             if (snapshot.State == AdvertisingServiceState.Failed ||
@@ -406,9 +392,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                     "Advertising consent does not allow ad requests.");
             }
 
-            if (!snapshot.TryGetPlacement(
-                    PlacementKey,
-                    out AdvertisingPlacementSnapshot placement))
+            if (!snapshot.TryGetPlacement(PlacementKey, out AdvertisingPlacementSnapshot placement))
             {
                 return Operation(
                     AdvertisingOperationStatus.Failed,
@@ -417,17 +401,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             if (placement.IsRemoved)
             {
-                return Operation(
-                    AdvertisingOperationStatus.Skipped,
-                    "Advertising placement is removed.");
+                return Operation(AdvertisingOperationStatus.Skipped, "Advertising placement is removed.");
             }
 
             switch (placement.Availability)
             {
                 case AdvertisingAvailability.Ready:
-                    return Operation(
-                        AdvertisingOperationStatus.Completed,
-                        string.Empty);
+                    return Operation(AdvertisingOperationStatus.Completed, string.Empty);
                 case AdvertisingAvailability.Unavailable:
                     return Operation(
                         AdvertisingOperationStatus.Failed,
@@ -435,17 +415,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                             ? "Advertising placement is unavailable."
                             : snapshot.LastError);
                 case AdvertisingAvailability.Showing:
-                    return Operation(
-                        AdvertisingOperationStatus.NotReady,
-                        "Advertising placement is already showing.");
+                    return Operation(AdvertisingOperationStatus.NotReady, "Advertising placement is already showing.");
                 default:
                     return null;
             }
         }
 
-        private AdvertisingOperationResult Operation(
-            AdvertisingOperationStatus status,
-            string message)
+        private AdvertisingOperationResult Operation(AdvertisingOperationStatus status, string message)
         {
             return new AdvertisingOperationResult(
                 string.IsNullOrWhiteSpace(_placementKey)
@@ -461,9 +437,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 ResolveConfiguredPlacementId(),
                 nameof(ConfiguredPlacementId));
 
-            if (!service.Current.TryGetPlacement(
-                    placementId,
-                    out AdvertisingPlacementSnapshot placement))
+            if (!service.Current.TryGetPlacement(placementId, out AdvertisingPlacementSnapshot placement))
             {
                 throw new InvalidOperationException(
                     $"Advertising component '{name}' placement '{placementId}' is not registered in the active catalog.");
@@ -472,7 +446,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             if (placement.Behavior != RequiredBehavior)
             {
                 throw new InvalidOperationException(
-                    $"Advertising component '{name}' requires {RequiredBehavior} behavior, but placement '{placementId}' uses {placement.Behavior}.");
+                    $"Advertising component '{name}' requires {RequiredBehavior} behavior, " +
+                    $"but placement '{placementId}' uses {placement.Behavior}.");
             }
 
             if (!string.IsNullOrEmpty(RequiredFormatKey) &&

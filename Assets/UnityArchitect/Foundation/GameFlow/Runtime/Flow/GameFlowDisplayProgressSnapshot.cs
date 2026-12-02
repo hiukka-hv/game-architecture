@@ -6,10 +6,7 @@ namespace UnityArchitect.GameFlow
         public string CurrentOperation { get; }
         public string CurrentMessage { get; }
 
-        internal GameFlowDisplayProgressSnapshot(
-            float overallProgress,
-            string currentOperation,
-            string currentMessage)
+        internal GameFlowDisplayProgressSnapshot(float overallProgress, string currentOperation, string currentMessage)
         {
             OverallProgress = overallProgress;
             CurrentOperation = currentOperation ?? string.Empty;

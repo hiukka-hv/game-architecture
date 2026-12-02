@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scheduling;
@@ -8,7 +7,7 @@ using UnityArchitect.Systems.Time;
 
 namespace UnityArchitect.Platforms.Unity.Timing
 {
-    internal sealed class UnityScheduler : IScheduler, IDisposable
+    internal sealed partial class UnityScheduler : IScheduler, IDisposable
     {
         private readonly object _gate = new object();
         private readonly IUnityLifecycle _lifecycle;
@@ -24,7 +23,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         private double _scaledTime;
         private double _unscaledTime;
-        private long _cancellationVersion;
         private bool _collectUnscaledFirst;
         private bool _disposed;
 
@@ -65,12 +63,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             Action action,
             ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
         {
-            return Add(
-                delay,
-                TimeSpan.Zero,
-                action,
-                timeMode,
-                ScheduledCallbackFailurePolicy.CancelTask);
+            return Add(delay, TimeSpan.Zero, action, timeMode, ScheduledCallbackFailurePolicy.CancelTask);
         }
 
         public IScheduledTask ScheduleRepeating(
@@ -83,25 +76,15 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             if (interval <= TimeSpan.Zero)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(interval),
-                    "Repeat interval must be positive.");
+                throw new ArgumentOutOfRangeException(nameof(interval), "Repeat interval must be positive.");
             }
 
-            if (!Enum.IsDefined(
-                    typeof(ScheduledCallbackFailurePolicy),
-                    failurePolicy))
+            if (!Enum.IsDefined(typeof(ScheduledCallbackFailurePolicy), failurePolicy))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(failurePolicy));
+                throw new ArgumentOutOfRangeException(nameof(failurePolicy));
             }
 
-            return Add(
-                initialDelay,
-                interval,
-                action,
-                timeMode,
-                failurePolicy);
+            return Add(initialDelay, interval, action, timeMode, failurePolicy);
         }
 
         public void Dispose()
@@ -114,7 +97,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 }
 
                 _disposed = true;
-                _cancellationVersion++;
                 DeactivateAll(_scaledEntries);
                 DeactivateAll(_unscaledEntries);
             }
@@ -156,8 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     timeMode,
                     now + delay.TotalSeconds,
                     interval.TotalSeconds,
-                    failurePolicy,
-                    _cancellationVersion);
+                    failurePolicy);
                 InsertSorted(GetQueue(timeMode), entry);
                 return entry;
             }
@@ -178,29 +159,13 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 int remainingBudget = _maxCallbacksPerUpdate;
                 if (_collectUnscaledFirst)
                 {
-                    remainingBudget -= CollectDue(
-                        _unscaledEntries,
-                        _unscaledTime,
-                        _dueEntries,
-                        remainingBudget);
-                    CollectDue(
-                        _scaledEntries,
-                        _scaledTime,
-                        _dueEntries,
-                        remainingBudget);
+                    remainingBudget -= CollectDue(_unscaledEntries, _unscaledTime, _dueEntries, remainingBudget);
+                    CollectDue(_scaledEntries, _scaledTime, _dueEntries, remainingBudget);
                 }
                 else
                 {
-                    remainingBudget -= CollectDue(
-                        _scaledEntries,
-                        _scaledTime,
-                        _dueEntries,
-                        remainingBudget);
-                    CollectDue(
-                        _unscaledEntries,
-                        _unscaledTime,
-                        _dueEntries,
-                        remainingBudget);
+                    remainingBudget -= CollectDue(_scaledEntries, _scaledTime, _dueEntries, remainingBudget);
+                    CollectDue(_unscaledEntries, _unscaledTime, _dueEntries, remainingBudget);
                 }
 
                 _collectUnscaledFirst = !_collectUnscaledFirst;
@@ -249,9 +214,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             try
             {
-                _log.Error(
-                    "A scheduled callback failed.",
-                    exception);
+                _log.Error("A scheduled callback failed.", exception);
             }
             catch (Exception loggingException)
             {
@@ -272,8 +235,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             lock (_gate)
             {
-                if (_disposed ||
-                    entry.CancellationVersion != _cancellationVersion)
+                if (_disposed)
                 {
                     entry.Deactivate();
                     return false;
@@ -287,9 +249,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             lock (_gate)
             {
-                return !_disposed &&
-                       entry.CancellationVersion == _cancellationVersion &&
-                       entry.IsLocallyActive;
+                return !_disposed && entry.IsLocallyActive;
             }
         }
 
@@ -300,8 +260,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 : _unscaledEntries;
         }
 
-        private static void DeactivateAll(
-            List<ScheduledEntry> entries)
+        private static void DeactivateAll(List<ScheduledEntry> entries)
         {
             for (int index = 0; index < entries.Count; index++)
             {
@@ -311,11 +270,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             entries.Clear();
         }
 
-        private static int CollectDue(
-            List<ScheduledEntry> queue,
-            double now,
-            List<ScheduledEntry> due,
-            int budget)
+        private static int CollectDue(List<ScheduledEntry> queue, double now, List<ScheduledEntry> due, int budget)
         {
             int collected = 0;
             while (queue.Count > 0 && collected < budget)
@@ -343,9 +298,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             return collected;
         }
 
-        private static void InsertSorted(
-            List<ScheduledEntry> queue,
-            ScheduledEntry entry)
+        private static void InsertSorted(List<ScheduledEntry> queue, ScheduledEntry entry)
         {
             int low = 0;
             int high = queue.Count;
@@ -372,107 +325,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
             if (_disposed)
             {
                 throw new ObjectDisposedException(nameof(UnityScheduler));
-            }
-        }
-
-        private sealed class ScheduledEntry : IScheduledTask
-        {
-            private UnityScheduler _owner;
-            private Action _action;
-            private int _active = 1;
-
-            public ScheduleTimeMode TimeMode { get; }
-            public double Interval { get; }
-            public double NextRun { get; set; }
-            public ScheduledCallbackFailurePolicy FailurePolicy { get; }
-            public long CancellationVersion { get; }
-            public bool IsActive
-            {
-                get
-                {
-                    UnityScheduler owner = Volatile.Read(ref _owner);
-                    return owner != null && owner.IsEntryActive(this);
-                }
-            }
-
-            public bool IsLocallyActive =>
-                Volatile.Read(ref _active) != 0;
-
-            public ScheduledEntry(
-                UnityScheduler owner,
-                Action action,
-                ScheduleTimeMode timeMode,
-                double nextRun,
-                double interval,
-                ScheduledCallbackFailurePolicy failurePolicy,
-                long cancellationVersion)
-            {
-                _owner = owner;
-                _action = action;
-                TimeMode = timeMode;
-                NextRun = nextRun;
-                Interval = interval;
-                FailurePolicy = failurePolicy;
-                CancellationVersion = cancellationVersion;
-            }
-
-            public void Invoke()
-            {
-                Volatile.Read(ref _action)?.Invoke();
-            }
-
-            public void CompleteInvoke()
-            {
-                if (Interval <= 0d || !IsLocallyActive)
-                {
-                    Interlocked.Exchange(ref _action, null);
-                }
-            }
-
-            public void HandleCallbackFailure()
-            {
-                if (Interval > 0d &&
-                    FailurePolicy ==
-                    ScheduledCallbackFailurePolicy.CancelTask)
-                {
-                    Dispose();
-                }
-            }
-
-            public bool TryBeginInvoke()
-            {
-                if (Interval > 0d)
-                {
-                    return IsLocallyActive;
-                }
-
-                if (Interlocked.Exchange(ref _active, 0) == 0)
-                {
-                    return false;
-                }
-
-                Interlocked.Exchange(ref _owner, null);
-                return true;
-            }
-
-            public void Dispose()
-            {
-                if (Interlocked.Exchange(ref _active, 0) == 0)
-                {
-                    return;
-                }
-
-                UnityScheduler owner =
-                    Interlocked.Exchange(ref _owner, null);
-                owner?.Cancel(this);
-                Interlocked.Exchange(ref _action, null);
-            }
-
-            public void Deactivate()
-            {
-                Interlocked.Exchange(ref _active, 0);
-                Interlocked.Exchange(ref _owner, null);
-                Interlocked.Exchange(ref _action, null);
             }
         }
     }

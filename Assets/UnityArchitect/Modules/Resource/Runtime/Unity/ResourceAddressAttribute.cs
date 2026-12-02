@@ -8,9 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
         public Type AssetType { get; }
         public string AddressPrefix { get; }
 
-        public ResourceAddressAttribute(
-            Type assetType,
-            string addressPrefix = null)
+        public ResourceAddressAttribute(Type assetType, string addressPrefix = null)
         {
             if (assetType == null ||
                 !typeof(UnityEngine.Object).IsAssignableFrom(assetType))

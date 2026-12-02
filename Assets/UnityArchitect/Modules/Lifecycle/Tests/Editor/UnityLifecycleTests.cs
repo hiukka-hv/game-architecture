@@ -355,8 +355,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle.Tests
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton<ILogService>(_log);
             builder.Services.AddSingleton<IMainThreadDispatcher>(new ControlledDispatcher(isMainThread));
-            UnityApplicationContext context = new UnityApplicationContext(
-                _host, _host.transform, isValidation);
+            UnityApplicationContext context = new UnityApplicationContext(_host, _host.transform, isValidation);
             new UnityLifecycleModule(context).ConfigureServices(builder.Services);
             IApplication application = builder.Build();
             try

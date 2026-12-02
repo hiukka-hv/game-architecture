@@ -32,8 +32,7 @@ namespace UnityArchitect.GameFlow
         {
             if (serviceProvider == null)
             {
-                throw new ArgumentNullException(
-                    nameof(serviceProvider));
+                throw new ArgumentNullException(nameof(serviceProvider));
             }
 
             if (_initialized)
@@ -63,8 +62,7 @@ namespace UnityArchitect.GameFlow
         {
             if (!_initialized)
             {
-                throw new InvalidOperationException(
-                    "Game flow runner must be initialized before startup.");
+                throw new InvalidOperationException("Game flow runner must be initialized before startup.");
             }
 
             if (_startupTask == null)

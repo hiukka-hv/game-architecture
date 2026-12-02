@@ -11,6 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
     public sealed class QualityConfig : ScriptableObject
     {
         public const int MaximumTargetFrameRate = 360;
+        public const int MaximumQualityLevelNameLength = 128;
 
         [SerializeField]
         private string defaultPresetId = "medium";
@@ -20,11 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
             new List<UnityQualityPresetConfig>
             {
                 new UnityQualityPresetConfig("low", "Low", 30, true),
-                new UnityQualityPresetConfig(
-                    "medium",
-                    "Medium",
-                    60,
-                    true),
+                new UnityQualityPresetConfig("medium", "Medium", 60, true),
                 new UnityQualityPresetConfig("high", "High", 60, true)
             };
 
@@ -38,8 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
 
             if (presets == null || presets.Count == 0)
             {
-                throw new InvalidOperationException(
-                    "Quality config requires at least one preset.");
+                throw new InvalidOperationException("Quality config requires at least one preset.");
             }
 
             HashSet<string> ids =
@@ -63,10 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
                         $"Quality preset id '{id}' is duplicated.");
                 }
 
-                containsDefault |= string.Equals(
-                    id,
-                    validDefaultId,
-                    StringComparison.OrdinalIgnoreCase);
+                containsDefault |= string.Equals(id, validDefaultId, StringComparison.OrdinalIgnoreCase);
             }
 
             if (!containsDefault)
@@ -94,89 +87,6 @@ namespace UnityArchitect.Platforms.Unity.Quality
             }
 
             return result;
-        }
-    }
-
-    [Serializable]
-    public sealed class UnityQualityPresetConfig
-    {
-        [SerializeField]
-        private string id;
-
-        [SerializeField]
-        private string qualityLevelName;
-
-        [Tooltip("Use -1 for the platform default or a positive frame rate.")]
-        [SerializeField]
-        private int targetFrameRate = -1;
-
-        [SerializeField]
-        private bool applyExpensiveChanges = true;
-
-        public string Id => id;
-        public string QualityLevelName => qualityLevelName;
-        public int TargetFrameRate => targetFrameRate;
-        public bool ApplyExpensiveChanges => applyExpensiveChanges;
-
-        public UnityQualityPresetConfig(
-            string id,
-            string qualityLevelName,
-            int targetFrameRate,
-            bool applyExpensiveChanges)
-        {
-            this.id = id;
-            this.qualityLevelName = qualityLevelName;
-            this.targetFrameRate = targetFrameRate;
-            this.applyExpensiveChanges = applyExpensiveChanges;
-        }
-
-        internal void Validate(int index)
-        {
-            QualityPresetIdValidator.Normalize(id);
-
-            if (string.IsNullOrWhiteSpace(qualityLevelName))
-            {
-                throw new InvalidOperationException(
-                    $"Quality preset at index {index} requires a Unity " +
-                    "quality level name.");
-            }
-
-            if (qualityLevelName.Length > 128)
-            {
-                throw new InvalidOperationException(
-                    $"Quality level name at index {index} cannot exceed " +
-                    "128 characters.");
-            }
-
-            if (targetFrameRate != -1 &&
-                (targetFrameRate <= 0 ||
-                 targetFrameRate > QualityConfig.MaximumTargetFrameRate))
-            {
-                throw new InvalidOperationException(
-                    $"Quality preset '{id}' target frame rate must be -1 " +
-                    $"or between 1 and " +
-                    $"{QualityConfig.MaximumTargetFrameRate}.");
-            }
-        }
-    }
-
-    internal readonly struct UnityQualityPresetDefinition
-    {
-        public string Id { get; }
-        public string QualityLevelName { get; }
-        public int TargetFrameRate { get; }
-        public bool ApplyExpensiveChanges { get; }
-
-        public UnityQualityPresetDefinition(
-            string id,
-            string qualityLevelName,
-            int targetFrameRate,
-            bool applyExpensiveChanges)
-        {
-            Id = id;
-            QualityLevelName = qualityLevelName;
-            TargetFrameRate = targetFrameRate;
-            ApplyExpensiveChanges = applyExpensiveChanges;
         }
     }
 }

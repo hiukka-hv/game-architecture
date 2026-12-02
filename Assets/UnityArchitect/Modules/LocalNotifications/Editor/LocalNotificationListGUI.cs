@@ -18,9 +18,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             "Close",
             "Collapse this notification's authoring details.");
         private static readonly GUIContent NotificationIdContent =
-            new GUIContent(
-                "Notification ID",
-                "Stable logical ID used by Game code and cancellation.");
+            new GUIContent("Notification ID", "Stable logical ID used by Game code and cancellation.");
         private static readonly GUIContent DefaultTitleContent =
             new GUIContent("Default Title");
         private static readonly GUIContent DefaultBodyContent =
@@ -31,9 +29,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             "Group (Optional)",
             "Notifications with the same stable key are grouped by the " +
             "operating system.");
-        private static readonly GUIContent GroupKeyContent = new GUIContent(
-            "Group Key",
-            "Example: daily_rewards");
+        private static readonly GUIContent GroupKeyContent = new GUIContent("Group Key", "Example: daily_rewards");
         private readonly Dictionary<int, SerializedObject> _serializedById =
             new Dictionary<int, SerializedObject>();
         private readonly HashSet<int> _editingNewGroup = new HashSet<int>();
@@ -41,8 +37,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             new Dictionary<int, RowSnapshot>();
         private readonly EditorUiList.SearchFilter<LocalNotificationTemplate>
             _searchFilter =
-                new EditorUiList.SearchFilter<LocalNotificationTemplate>(
-                    MatchesSearch);
+                new EditorUiList.SearchFilter<LocalNotificationTemplate>(MatchesSearch);
         private readonly GUIContent _badgeContent = new GUIContent();
         private string[] _groupOptions = { "None", "New Group…" };
         private string[] _groupKeysSource = Array.Empty<string>();
@@ -110,9 +105,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             _expandedTemplateId = 0;
         }
 
-        public void Select(
-            LocalNotificationTemplate template,
-            bool expand = false)
+        public void Select(LocalNotificationTemplate template, bool expand = false)
         {
             SelectedTemplate = template;
             if (template != null && expand)
@@ -138,10 +131,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 templates ?? Array.Empty<LocalNotificationTemplate>();
             EnsureGroupOptions(groupKeys);
             IReadOnlyList<int> visibleIndices =
-                _searchFilter.GetVisibleIndices(
-                    source,
-                    search,
-                    _templateVersion);
+                _searchFilter.GetVisibleIndices(source, search, _templateVersion);
 
             for (int visibleIndex = 0;
                  visibleIndex < visibleIndices.Count;
@@ -149,9 +139,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             {
                 LocalNotificationTemplate template =
                     source[visibleIndices[visibleIndex]];
-                DrawRow(
-                    template,
-                    validationById);
+                DrawRow(template, validationById);
             }
 
             if (visibleIndices.Count == 0)
@@ -168,18 +156,13 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 FindExpandedTemplate(source);
             if (expandedTemplate != null)
             {
-                changed |= DrawExpandedDetails(
-                    expandedTemplate,
-                    validationById,
-                    editorBusy);
+                changed |= DrawExpandedDetails(expandedTemplate, validationById, editorBusy);
             }
 
             return changed;
         }
 
-        private void DrawRow(
-            LocalNotificationTemplate template,
-            IReadOnlyDictionary<int, string> validationById)
+        private void DrawRow(LocalNotificationTemplate template, IReadOnlyDictionary<int, string> validationById)
         {
             int instanceId = template.GetInstanceID();
             bool expanded = _expandedTemplateId == instanceId;
@@ -189,40 +172,25 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 row = BuildRowSnapshot(template);
                 _rowById[instanceId] = row;
             }
-            EditorUiProperty.UpdateContent(
-                _badgeContent,
-                string.IsNullOrEmpty(error) ? "Valid" : "Error",
-                error);
+            EditorUiProperty.UpdateContent(_badgeContent, string.IsNullOrEmpty(error) ? "Valid" : "Error", error);
 
             float rowHeight = EditorUiList.GetRowHeight(true);
-            Rect rowBounds = GUILayoutUtility.GetRect(
-                0f,
-                float.MaxValue,
-                rowHeight,
-                rowHeight,
-                EmptyOptions);
+            Rect rowBounds = GUILayoutUtility.GetRect(0f, float.MaxValue, rowHeight, rowHeight, EmptyOptions);
             float actionWidth = Mathf.Min(RowActionWidth, rowBounds.width);
             Rect actionRect = new Rect(
                 rowBounds.x,
                 rowBounds.y +
-                Mathf.Max(
-                    0f,
-                    (rowBounds.height - EditorUiMetrics.ControlHeight) * 0.5f),
+                Mathf.Max(0f, (rowBounds.height - EditorUiMetrics.ControlHeight) * 0.5f),
                 actionWidth,
                 Mathf.Min(EditorUiMetrics.ControlHeight, rowBounds.height));
-            float contentX = Mathf.Min(
-                rowBounds.xMax,
-                actionRect.xMax + EditorUiMetrics.InnerSpacing);
+            float contentX = Mathf.Min(rowBounds.xMax, actionRect.xMax + EditorUiMetrics.InnerSpacing);
             Rect contentRect = new Rect(
                 contentX,
                 rowBounds.y,
                 Mathf.Max(0f, rowBounds.xMax - contentX),
                 rowBounds.height);
 
-            if (GUI.Button(
-                    actionRect,
-                    expanded ? CloseContent : EditContent,
-                    EditorStyles.miniButton))
+            if (GUI.Button(actionRect, expanded ? CloseContent : EditContent, EditorStyles.miniButton))
             {
                 expanded = !expanded;
                 SelectedTemplate = template;
@@ -272,9 +240,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                         EditorGUIUtility.PingObject(template);
                     }
                 }
-                if (!_serializedById.TryGetValue(
-                        instanceId,
-                        out SerializedObject serialized))
+                if (!_serializedById.TryGetValue(instanceId, out SerializedObject serialized))
                 {
                     serialized = new SerializedObject(template);
                     _serializedById[instanceId] = serialized;
@@ -307,8 +273,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
         }
 
-        private LocalNotificationTemplate FindExpandedTemplate(
-            LocalNotificationTemplate[] templates)
+        private LocalNotificationTemplate FindExpandedTemplate(LocalNotificationTemplate[] templates)
         {
             if (_expandedTemplateId == 0)
             {
@@ -343,43 +308,28 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         internal static void DrawContent(SerializedObject serialized)
         {
             EditorGUILayout.LabelField("Content", EditorStyles.boldLabel);
-            EditorGUILayout.PropertyField(
-                serialized.FindProperty("notificationId"),
-                NotificationIdContent);
-            EditorGUILayout.PropertyField(
-                serialized.FindProperty("defaultTitle"),
-                DefaultTitleContent);
-            EditorGUILayout.PropertyField(
-                serialized.FindProperty("defaultBody"),
-                DefaultBodyContent);
+            EditorGUILayout.PropertyField(serialized.FindProperty("notificationId"), NotificationIdContent);
+            EditorGUILayout.PropertyField(serialized.FindProperty("defaultTitle"), DefaultTitleContent);
+            EditorGUILayout.PropertyField(serialized.FindProperty("defaultBody"), DefaultBodyContent);
         }
 
         internal static void DrawSchedule(SerializedObject serialized)
         {
             EditorGUILayout.Space(3f);
             EditorGUILayout.LabelField("Schedule", EditorStyles.boldLabel);
-            EditorGUILayout.PropertyField(
-                serialized.FindProperty("defaultSchedule"),
-                DefaultScheduleContent);
+            EditorGUILayout.PropertyField(serialized.FindProperty("defaultSchedule"), DefaultScheduleContent);
         }
 
-        private void DrawDelivery(
-            SerializedObject serialized,
-            int instanceId)
+        private void DrawDelivery(SerializedObject serialized, int instanceId)
         {
             EditorGUILayout.Space(3f);
             EditorGUILayout.LabelField("Delivery", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(serialized.FindProperty("badge"));
-            EditorGUILayout.PropertyField(
-                serialized.FindProperty("showInForeground"));
-            DrawGroup(
-                serialized.FindProperty("group"),
-                instanceId);
+            EditorGUILayout.PropertyField(serialized.FindProperty("showInForeground"));
+            DrawGroup(serialized.FindProperty("group"), instanceId);
         }
 
-        private void DrawGroup(
-            SerializedProperty group,
-            int instanceId)
+        private void DrawGroup(SerializedProperty group, int instanceId)
         {
             string current = group.stringValue ?? string.Empty;
             bool editingNew = _editingNewGroup.Contains(instanceId);
@@ -391,10 +341,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 : existingIndex >= 0 && !editingNew
                     ? existingIndex + 1
                     : optionCount - 1;
-            int next = EditorGUILayout.Popup(
-                GroupContent,
-                selected,
-                _groupOptions);
+            int next = EditorGUILayout.Popup(GroupContent, selected, _groupOptions);
 
             if (next != selected)
             {
@@ -417,14 +364,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             if (_editingNewGroup.Contains(instanceId) ||
                 (!string.IsNullOrEmpty(current) && existingIndex < 0))
             {
-                group.stringValue = EditorGUILayout.TextField(
-                    GroupKeyContent,
-                    group.stringValue ?? string.Empty);
+                group.stringValue = EditorGUILayout.TextField(GroupKeyContent, group.stringValue ?? string.Empty);
             }
         }
 
-        private static RowSnapshot BuildRowSnapshot(
-            LocalNotificationTemplate template)
+        private static RowSnapshot BuildRowSnapshot(LocalNotificationTemplate template)
         {
             string scheduleSummary;
             try
@@ -444,15 +388,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 ? notificationId
                 : notificationId + " · " + scheduleSummary;
             return new RowSnapshot(
-                new GUIContent(
-                    template.name,
-                    AssetDatabase.GetAssetPath(template)),
+                new GUIContent(template.name, AssetDatabase.GetAssetPath(template)),
                 new GUIContent(secondary, secondary));
         }
 
-        private static bool MatchesSearch(
-            LocalNotificationTemplate template,
-            string search)
+        private static bool MatchesSearch(LocalNotificationTemplate template, string search)
         {
             if (template == null)
             {

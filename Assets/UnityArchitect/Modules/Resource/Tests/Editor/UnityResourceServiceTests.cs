@@ -82,12 +82,8 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             UnityResourceModule module = new UnityResourceModule();
 
             Assert.That(module.Dependencies, Does.Contain(typeof(ResourceModule)));
-            Assert.That(
-                module.Dependencies,
-                Does.Contain(typeof(UnityMainThreadModule)));
-            Assert.That(
-                () => module.ConfigureServices(null),
-                Throws.ArgumentNullException);
+            Assert.That(module.Dependencies, Does.Contain(typeof(UnityMainThreadModule)));
+            Assert.That(() => module.ConfigureServices(null), Throws.ArgumentNullException);
         }
 
         private sealed class RecordingUnityResourceService :

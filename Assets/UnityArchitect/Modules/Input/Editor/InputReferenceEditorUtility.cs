@@ -265,34 +265,9 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guids[assetIndex]);
                 InputActionAsset asset = selectedAsset != null ? selectedAsset :
                     AssetDatabase.LoadAssetAtPath<InputActionAsset>(path);
-                if (asset == null)
+                if (asset != null)
                 {
-                    continue;
-                }
-
-                foreach (InputActionMap map in asset.actionMaps)
-                {
-                    maps.Add(new Option(
-                        map.name,
-                        map.name,
-                        $"{asset.name}  ·  {path}"));
-
-                    foreach (InputAction action in map.actions)
-                    {
-                        if (!actionsByMap.TryGetValue(
-                                map.name,
-                                out List<Option> actionOptions))
-                        {
-                            actionOptions = new List<Option>();
-                            actionsByMap.Add(map.name, actionOptions);
-                        }
-
-                        actionOptions.Add(new Option(
-                            action.name,
-                            action.name,
-                            $"{asset.name}  ·  {map.name}  ·  " +
-                            action.type));
-                    }
+                    CollectAssetOptions(asset, path, maps, actionsByMap);
                 }
             }
 
@@ -312,6 +287,35 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             Option[] mapOptions = maps.ToArray();
             CacheMatches(mapOptions);
             return new Snapshot(mapOptions, actionOptionsByMap);
+        }
+
+        private static void CollectAssetOptions(InputActionAsset asset, string path, List<Option> maps,
+            Dictionary<string, List<Option>> actionsByMap)
+        {
+            foreach (InputActionMap map in asset.actionMaps)
+            {
+                maps.Add(new Option(
+                    map.name,
+                    map.name,
+                    $"{asset.name}  ·  {path}"));
+
+                foreach (InputAction action in map.actions)
+                {
+                    if (!actionsByMap.TryGetValue(
+                            map.name,
+                            out List<Option> actionOptions))
+                    {
+                        actionOptions = new List<Option>();
+                        actionsByMap.Add(map.name, actionOptions);
+                    }
+
+                    actionOptions.Add(new Option(
+                        action.name,
+                        action.name,
+                        $"{asset.name}  ·  {map.name}  ·  " +
+                        action.type));
+                }
+            }
         }
 
         private static void CacheMatches(Option[] options)

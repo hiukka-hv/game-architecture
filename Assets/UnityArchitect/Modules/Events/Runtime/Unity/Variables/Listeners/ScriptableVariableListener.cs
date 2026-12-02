@@ -33,11 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Events
                 throw new ArgumentNullException(nameof(handler));
             }
 
-            _subscription = variable.SubscribeChanged(
-                handler,
-                priority,
-                this,
-                GetType().Name);
+            _subscription = variable.SubscribeChanged(handler, priority, this, GetType().Name);
 
             if (invokeCurrentValueOnEnable)
             {

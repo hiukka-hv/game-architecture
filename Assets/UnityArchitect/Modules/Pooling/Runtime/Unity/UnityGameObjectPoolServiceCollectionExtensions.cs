@@ -10,9 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 {
     public static class UnityGameObjectPoolServiceCollectionExtensions
     {
-        public static ServiceCollection AddUnityGameObjectPooling(
-            this ServiceCollection services,
-            Transform root)
+        public static ServiceCollection AddUnityGameObjectPooling(this ServiceCollection services, Transform root)
         {
             if (services == null)
             {

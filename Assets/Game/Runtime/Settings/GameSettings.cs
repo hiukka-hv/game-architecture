@@ -245,6 +245,39 @@ namespace Game.Settings
             string qualityPresetId,
             string languageCode)
         {
+            GameSettingsChange changes = DetectChanges(
+                masterVolume,
+                musicVolume,
+                soundVolume,
+                vibrationEnabled,
+                qualityPresetId,
+                languageCode);
+
+            if (changes == GameSettingsChange.None)
+            {
+                return;
+            }
+
+            ValidateChange?.Invoke();
+
+            MasterVolume = masterVolume;
+            MusicVolume = musicVolume;
+            SoundVolume = soundVolume;
+            VibrationEnabled = vibrationEnabled;
+            QualityPresetId = qualityPresetId;
+            LanguageCode = languageCode;
+
+            NotifyChanged(changes);
+        }
+
+        private GameSettingsChange DetectChanges(
+            float masterVolume,
+            float musicVolume,
+            float soundVolume,
+            bool vibrationEnabled,
+            string qualityPresetId,
+            string languageCode)
+        {
             GameSettingsChange changes = GameSettingsChange.None;
 
             if (!ApproximatelyEqual(MasterVolume, masterVolume))
@@ -283,21 +316,7 @@ namespace Game.Settings
                 changes |= GameSettingsChange.Language;
             }
 
-            if (changes == GameSettingsChange.None)
-            {
-                return;
-            }
-
-            ValidateChange?.Invoke();
-
-            MasterVolume = masterVolume;
-            MusicVolume = musicVolume;
-            SoundVolume = soundVolume;
-            VibrationEnabled = vibrationEnabled;
-            QualityPresetId = qualityPresetId;
-            LanguageCode = languageCode;
-
-            NotifyChanged(changes);
+            return changes;
         }
 
         private static bool ApproximatelyEqual(

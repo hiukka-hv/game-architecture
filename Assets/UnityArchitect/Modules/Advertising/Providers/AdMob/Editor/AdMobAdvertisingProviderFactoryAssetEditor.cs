@@ -20,20 +20,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
 
         private void OnEnable()
         {
-            _tagForUnderAgeOfConsent = serializedObject.FindProperty(
-                "tagForUnderAgeOfConsent");
-            _debugGeography = serializedObject.FindProperty(
-                "debugGeography");
-            _testDeviceHashedIds = serializedObject.FindProperty(
-                "testDeviceHashedIds");
+            _tagForUnderAgeOfConsent = serializedObject.FindProperty("tagForUnderAgeOfConsent");
+            _debugGeography = serializedObject.FindProperty("debugGeography");
+            _testDeviceHashedIds = serializedObject.FindProperty("testDeviceHashedIds");
         }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
             EditorGUI.BeginChangeCheck();
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 DrawPropertiesExcluding(
                     serializedObject,
@@ -43,22 +39,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
                     "testDeviceHashedIds");
 
                 EditorGUILayout.Space();
-                EditorUiLayout.DrawSectionHeader(
-                    "Google UMP Advertising Consent");
+                EditorUiLayout.DrawSectionHeader("Google UMP Advertising Consent");
                 EditorGUILayout.HelpBox(
                     "UMP updates consent information on startup and shows a " +
                     "published form only when required. Dashboard messages " +
                     "and mediated partners still require explicit setup.",
                     MessageType.Info);
-                EditorGUILayout.PropertyField(
-                    _tagForUnderAgeOfConsent,
-                    new GUIContent("Under Age Of Consent"));
-                EditorGUILayout.PropertyField(
-                    _debugGeography,
-                    new GUIContent("Debug Geography"));
-                EditorGUILayout.PropertyField(
-                    _testDeviceHashedIds,
-                    new GUIContent("Test Device Hashed IDs"));
+                EditorGUILayout.PropertyField(_tagForUnderAgeOfConsent, new GUIContent("Under Age Of Consent"));
+                EditorGUILayout.PropertyField(_debugGeography, new GUIContent("Debug Geography"));
+                EditorGUILayout.PropertyField(_testDeviceHashedIds, new GUIContent("Test Device Hashed IDs"));
             }
 
             if (EditorGUI.EndChangeCheck())
@@ -78,15 +67,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
             {
                 ((AdMobAdvertisingProviderFactoryAsset)target)
                     .ValidateConsentConfiguration();
-                EditorGUILayout.HelpBox(
-                    "Google UMP local settings are valid.",
-                    MessageType.Info);
+                EditorGUILayout.HelpBox("Google UMP local settings are valid.", MessageType.Info);
             }
             catch (InvalidOperationException exception)
             {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
+                EditorGUILayout.HelpBox(exception.Message, MessageType.Error);
             }
 
             EditorGUILayout.Space();
@@ -103,16 +88,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
                 EditorUiStyles.CompactButton,
                 184f);
 
-            if (EditorUiLayout.PrimaryButton(
-                    "Open Google Mobile Ads Settings",
-                    actionWidth))
+            if (EditorUiLayout.PrimaryButton("Open Google Mobile Ads Settings", actionWidth))
             {
                 EditorApplication.ExecuteMenuItem(SettingsMenu);
             }
 
-            if (EditorUiLayout.CompactButton(
-                    "Open Google UMP Setup Guide",
-                    actionWidth))
+            if (EditorUiLayout.CompactButton("Open Google UMP Setup Guide", actionWidth))
             {
                 Application.OpenURL(SetupGuideUrl);
             }

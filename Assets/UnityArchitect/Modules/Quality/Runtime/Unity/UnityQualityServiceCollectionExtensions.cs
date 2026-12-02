@@ -7,18 +7,14 @@ namespace UnityArchitect.Platforms.Unity.Quality
 {
     public static class UnityQualityServiceCollectionExtensions
     {
-        public static ServiceCollection AddUnityQuality(
-            this ServiceCollection services,
-            QualityConfig config)
+        public static ServiceCollection AddUnityQuality(this ServiceCollection services, QualityConfig config)
         {
             AddUnityQualityProvider(services, config);
             new QualityModule().ConfigureServices(services);
             return services;
         }
 
-        internal static ServiceCollection AddUnityQualityProvider(
-            this ServiceCollection services,
-            QualityConfig config)
+        internal static ServiceCollection AddUnityQualityProvider(this ServiceCollection services, QualityConfig config)
         {
             if (services == null)
             {
@@ -36,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
                 provider => new UnityQualityProvider(
                     provider.GetRequiredService<IMainThreadDispatcher>(),
                     config));
-            services.AddSingleton<IQualityProvider>(
-                provider => provider.GetRequiredService<
-                    UnityQualityProvider>());
+            services.AddSingleton<IQualityProvider>(provider => provider.GetRequiredService< UnityQualityProvider>());
 
             return services;
         }

@@ -22,16 +22,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             Task first = service.InitializeAsync();
             Task second = service.InitializeAsync();
-            await AdvertisingTestFactory.WaitUntilAsync(
-                () => gateway.InitializeCalls == 1);
+            await AdvertisingTestFactory.WaitUntilAsync(() => gateway.InitializeCalls == 1);
 
             gateway.CompleteInitialization();
             await Task.WhenAll(first, second);
 
             Assert.That(gateway.InitializeCalls, Is.EqualTo(1));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Ready));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Ready));
         }
 
         [Test]
@@ -47,8 +44,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             using var cancellation = new CancellationTokenSource();
 
             Task waiting = service.InitializeAsync(cancellation.Token);
-            await AdvertisingTestFactory.WaitUntilAsync(
-                () => gateway.InitializeCalls == 1);
+            await AdvertisingTestFactory.WaitUntilAsync(() => gateway.InitializeCalls == 1);
             cancellation.Cancel();
 
             OperationCanceledException cancellationException = null;
@@ -66,15 +62,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
             }
 
             Assert.That(cancellationException, Is.Not.Null);
-            Assert.That(
-                cancellationException.CancellationToken,
-                Is.EqualTo(cancellation.Token));
+            Assert.That(cancellationException.CancellationToken, Is.EqualTo(cancellation.Token));
             await service.InitializeAsync();
 
             Assert.That(gateway.InitializeCalls, Is.EqualTo(1));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Ready));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Ready));
         }
 
         [Test]
@@ -89,20 +81,15 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 AdvertisingTestFactory.Rewarded());
 
             InvalidOperationException exception = Assert.ThrowsAsync<
-                InvalidOperationException>(
-                async () => await service.InitializeAsync());
+                InvalidOperationException>(async () => await service.InitializeAsync());
 
             StringAssert.Contains("simulated initialization failure", exception.Message);
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Failed));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Failed));
 
             await service.InitializeAsync();
 
             Assert.That(gateway.InitializeCalls, Is.EqualTo(2));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Ready));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Ready));
         }
 
         [Test]
@@ -119,9 +106,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             await service.InitializeAsync();
 
             Assert.That(notifications, Is.GreaterThanOrEqualTo(2));
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Ready));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Ready));
         }
 
         [Test]
@@ -135,11 +120,8 @@ namespace UnityArchitect.Systems.Advertising.Tests
             service.Dispose();
             service.Dispose();
 
-            Assert.That(
-                service.Current.State,
-                Is.EqualTo(AdvertisingServiceState.Disposed));
-            Assert.Throws<ObjectDisposedException>(
-                () => service.CanShow("reward"));
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Disposed));
+            Assert.Throws<ObjectDisposedException>(() => service.CanShow("reward"));
         }
 
         [Test]
@@ -295,16 +277,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
         IAdvertisingNativeOverlayGateway
         {
             private readonly TaskCompletionSource<bool> _initializationCompletion =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             private readonly TaskCompletionSource<AdvertisingShowStatus>
                 _showCompletion =
-                    new TaskCompletionSource<AdvertisingShowStatus>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    new TaskCompletionSource<AdvertisingShowStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
             private readonly Dictionary<string, AdvertisingPlacementSnapshot>
                 _placements =
-                    new Dictionary<string, AdvertisingPlacementSnapshot>(
-                        StringComparer.Ordinal);
+                    new Dictionary<string, AdvertisingPlacementSnapshot>(StringComparer.Ordinal);
 
             private IReadOnlyList<AdvertisingPlacementDefinition> _definitions =
                 Array.Empty<AdvertisingPlacementDefinition>();
@@ -357,14 +336,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 if (InitializationFailuresRemaining > 0)
                 {
                     InitializationFailuresRemaining--;
-                    throw new InvalidOperationException(
-                        "A simulated initialization failure occurred.");
+                    throw new InvalidOperationException("A simulated initialization failure occurred.");
                 }
 
                 if (HoldInitialization)
                 {
-                    using (cancellationToken.Register(
-                               () => _initializationCompletion.TrySetCanceled()))
+                    using (cancellationToken.Register(() => _initializationCompletion.TrySetCanceled()))
                     {
                         await _initializationCompletion.Task;
                     }
@@ -375,12 +352,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 for (int index = 0; index < placements.Count; index++)
                 {
                     AdvertisingPlacementDefinition placement = placements[index];
-                    _placements.Add(
-                        placement.Id,
-                        CreatePlacement(
-                            placement,
-                            AdvertisingAvailability.Ready,
-                            false));
+                    _placements.Add(placement.Id, CreatePlacement( placement, AdvertisingAvailability.Ready, false));
                 }
 
                 Publish();
@@ -401,25 +373,18 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 CancellationToken cancellationToken = default)
             {
                 ShowCalls++;
-                SetPlacement(
-                    request.PlacementId,
-                    AdvertisingAvailability.Showing,
-                    false);
+                SetPlacement(request.PlacementId, AdvertisingAvailability.Showing, false);
                 AdvertisingShowStatus status = ShowStatus;
 
                 if (HoldShow)
                 {
-                    using (cancellationToken.Register(
-                               () => _showCompletion.TrySetCanceled()))
+                    using (cancellationToken.Register(() => _showCompletion.TrySetCanceled()))
                     {
                         status = await _showCompletion.Task;
                     }
                 }
 
-                SetPlacement(
-                    request.PlacementId,
-                    AdvertisingAvailability.Ready,
-                    false);
+                SetPlacement(request.PlacementId, AdvertisingAvailability.Ready, false);
                 return new AdvertisingShowResult(
                     ReturnMismatchedShowResult ? "different-request" : request.RequestId,
                     ReturnMismatchedShowResult ? _definitions[0].Id : request.PlacementId,
@@ -483,18 +448,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
                     AdvertisingOperationStatus.Completed);
             }
 
-            private void SetPlacement(
-                string placementId,
-                AdvertisingAvailability availability,
-                bool visible)
+            private void SetPlacement(string placementId, AdvertisingAvailability availability, bool visible)
             {
                 AdvertisingPlacementDefinition definition = null;
                 for (int index = 0; index < _definitions.Count; index++)
                 {
-                    if (string.Equals(
-                            _definitions[index].Id,
-                            placementId,
-                            StringComparison.Ordinal))
+                    if (string.Equals(_definitions[index].Id, placementId, StringComparison.Ordinal))
                     {
                         definition = _definitions[index];
                         break;
@@ -508,10 +467,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                         nameof(placementId));
                 }
 
-                _placements[placementId] = CreatePlacement(
-                    definition,
-                    availability,
-                    visible);
+                _placements[placementId] = CreatePlacement(definition, availability, visible);
                 Publish();
             }
 
@@ -571,8 +527,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 return Task.FromResult<IAdvertisingPresentationLease>(this);
             }
 
-            public Task ReleaseAsync(
-                CancellationToken cancellationToken = default)
+            public Task ReleaseAsync(CancellationToken cancellationToken = default)
             {
                 ReleaseCalls++;
                 if (ThrowOnRelease)
@@ -601,14 +556,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 remove => _changed -= value;
             }
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingPlacementDefinition placement)
+            public AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement)
             {
                 return Decision();
             }
 
-            public AdvertisingAccessDecision Evaluate(
-                AdvertisingAccessContext context)
+            public AdvertisingAccessDecision Evaluate(AdvertisingAccessContext context)
             {
                 return Decision();
             }

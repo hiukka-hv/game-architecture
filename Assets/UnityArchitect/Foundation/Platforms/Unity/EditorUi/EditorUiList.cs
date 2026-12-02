@@ -10,12 +10,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
     {
         public readonly struct RowLayout
         {
-            public RowLayout(
-                Rect bounds,
-                Rect selection,
-                Rect primary,
-                Rect secondary,
-                Rect badge)
+            public RowLayout(Rect bounds, Rect selection, Rect primary, Rect secondary, Rect badge)
             {
                 Bounds = bounds;
                 Selection = selection;
@@ -59,14 +54,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             Rect selection = new Rect(
                 bounds.x + Mathf.Min(1f, width),
                 bounds.y + 1f,
-                Mathf.Min(
-                    EditorUiMetrics.ListSelectionBarWidth,
-                    Mathf.Max(0f, width - 2f)),
+                Mathf.Min(EditorUiMetrics.ListSelectionBarWidth, Mathf.Max(0f, width - 2f)),
                 Mathf.Max(0f, height - 2f));
-            float contentX = Mathf.Min(
-                bounds.xMax,
-                selection.xMax +
-                EditorUiMetrics.ListHorizontalPadding);
+            float contentX = Mathf.Min(bounds.xMax, selection.xMax + EditorUiMetrics.ListHorizontalPadding);
             float availableWidth = Mathf.Max(0f, bounds.xMax - contentX -
                 EditorUiMetrics.ListHorizontalPadding);
             float resolvedBadgeWidth = Mathf.Clamp(
@@ -84,33 +74,17 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             float badgeSpacing = resolvedBadgeWidth > 0f
                 ? EditorUiMetrics.InnerSpacing
                 : 0f;
-            float textWidth = Mathf.Max(
-                0f,
-                availableWidth - resolvedBadgeWidth - badgeSpacing);
+            float textWidth = Mathf.Max(0f, availableWidth - resolvedBadgeWidth - badgeSpacing);
             float maximumLineHeight = hasSecondary
-                ? Mathf.Max(
-                    0f,
-                    (height - EditorUiMetrics.ListVerticalPadding * 2f) /
-                    2f)
+                ? Mathf.Max(0f, (height - EditorUiMetrics.ListVerticalPadding * 2f) / 2f)
                 : height;
-            float resolvedLineHeight = Mathf.Clamp(
-                lineHeight,
-                0f,
-                maximumLineHeight);
+            float resolvedLineHeight = Mathf.Clamp(lineHeight, 0f, maximumLineHeight);
             float primaryY = hasSecondary
                 ? bounds.y + EditorUiMetrics.ListVerticalPadding
                 : bounds.y + (height - resolvedLineHeight) * 0.5f;
-            Rect primary = new Rect(
-                contentX,
-                primaryY,
-                textWidth,
-                resolvedLineHeight);
+            Rect primary = new Rect(contentX, primaryY, textWidth, resolvedLineHeight);
             Rect secondary = hasSecondary
-                ? new Rect(
-                    contentX,
-                    primary.yMax,
-                    textWidth,
-                    resolvedLineHeight)
+                ? new Rect(contentX, primary.yMax, textWidth, resolvedLineHeight)
                 : new Rect(contentX, primary.yMax, textWidth, 0f);
             Rect badge = resolvedBadgeWidth > 0f
                 ? new Rect(
@@ -120,12 +94,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                     resolvedBadgeWidth,
                     resolvedLineHeight)
                 : new Rect(bounds.xMax, bounds.y, 0f, 0f);
-            return new RowLayout(
-                bounds,
-                selection,
-                primary,
-                secondary,
-                badge);
+            return new RowLayout(bounds, selection, primary, secondary, badge);
         }
 
         public static bool SelectableRow(
@@ -139,19 +108,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 secondary != null &&
                 !string.IsNullOrWhiteSpace(secondary.text);
             float height = GetRowHeight(hasSecondary);
-            Rect position = GUILayoutUtility.GetRect(
-                0f,
-                float.MaxValue,
-                height,
-                height,
-                EmptyOptions);
-            return DrawSelectableRow(
-                position,
-                primary,
-                secondary,
-                badge,
-                isSelected,
-                isEnabled);
+            Rect position = GUILayoutUtility.GetRect(0f, float.MaxValue, height, height, EmptyOptions);
+            return DrawSelectableRow(position, primary, secondary, badge, isSelected, isEnabled);
         }
 
         public static bool DrawSelectableRow(
@@ -178,10 +136,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             // GUI.Box allocates a control ID even when it does not paint.
             // Keep that allocation identical for input and repaint events so
             // text fields drawn after the list retain their caret/selection.
-            GUI.Box(
-                layout.Bounds,
-                GUIContent.none,
-                EditorStyles.helpBox);
+            GUI.Box(layout.Bounds, GUIContent.none, EditorStyles.helpBox);
             if (Event.current.type == EventType.Repaint)
             {
                 if (isSelected)
@@ -191,25 +146,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                         layout.Bounds.y + 1f,
                         Mathf.Max(0f, layout.Bounds.width - 2f),
                         Mathf.Max(0f, layout.Bounds.height - 2f));
-                    EditorGUI.DrawRect(
-                        fill,
-                        EditorUiStyles.SelectionFillColor);
-                    EditorGUI.DrawRect(
-                        layout.Selection,
-                        EditorUiStyles.SelectionAccentColor);
+                    EditorGUI.DrawRect(fill, EditorUiStyles.SelectionFillColor);
+                    EditorGUI.DrawRect(layout.Selection, EditorUiStyles.SelectionAccentColor);
                 }
             }
 
-            GUI.Label(
-                layout.Primary,
-                primary ?? GUIContent.none,
-                EditorUiStyles.ListPrimary);
+            GUI.Label(layout.Primary, primary ?? GUIContent.none, EditorUiStyles.ListPrimary);
             if (hasSecondary)
             {
-                GUI.Label(
-                    layout.Secondary,
-                    secondary,
-                    EditorUiStyles.ListSecondary);
+                GUI.Label(layout.Secondary, secondary, EditorUiStyles.ListSecondary);
             }
 
             if (layout.Badge.width > 0f)
@@ -231,15 +176,10 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             SharedTooltip.tooltip = tooltip ?? string.Empty;
             SharedTooltip.image = null;
 
-            EditorGUIUtility.AddCursorRect(
-                layout.Bounds,
-                isEnabled ? MouseCursor.Link : MouseCursor.Arrow);
+            EditorGUIUtility.AddCursorRect(layout.Bounds, isEnabled ? MouseCursor.Link : MouseCursor.Arrow);
             using (new EditorGUI.DisabledScope(!isEnabled))
             {
-                return GUI.Button(
-                    layout.Bounds,
-                    SharedTooltip,
-                    GUIStyle.none);
+                return GUI.Button(layout.Bounds, SharedTooltip, GUIStyle.none);
             }
         }
 
@@ -267,10 +207,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             public int Generation { get; private set; }
 
-            public IReadOnlyList<int> GetVisibleIndices(
-                IReadOnlyList<T> source,
-                string search,
-                int sourceVersion = 0)
+            public IReadOnlyList<int> GetVisibleIndices(IReadOnlyList<T> source, string search, int sourceVersion = 0)
             {
                 IReadOnlyList<T> resolvedSource = source ?? EmptySource;
                 string rawSearch = search ?? string.Empty;

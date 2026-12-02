@@ -13,8 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
     {
         protected override bool RequiresAdUnitId => false;
 
-        public override IAdvertisingGateway CreateGateway(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public override IAdvertisingGateway CreateGateway(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             Validate(placements);
             return new SimulationAdvertisingGateway();

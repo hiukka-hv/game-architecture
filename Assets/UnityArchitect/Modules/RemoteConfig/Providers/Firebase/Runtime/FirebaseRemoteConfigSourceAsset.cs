@@ -5,13 +5,6 @@ using UnityArchitect.Systems.RemoteConfig;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
 {
-    public enum FirebaseRemoteConfigFetchPolicy
-    {
-        Production = 0,
-        Development = 1,
-        Custom = 2
-    }
-
     [CreateAssetMenu(
         fileName = "FirebaseRemoteConfigSource",
         menuName = "Unity Architect/Remote Config/Providers/Firebase")]
@@ -51,13 +44,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                 switch (fetchPolicy)
                 {
                     case FirebaseRemoteConfigFetchPolicy.Production:
-                        return TimeSpan.FromHours(
-                            ProductionIntervalHours);
+                        return TimeSpan.FromHours(ProductionIntervalHours);
                     case FirebaseRemoteConfigFetchPolicy.Development:
                         return TimeSpan.Zero;
                     case FirebaseRemoteConfigFetchPolicy.Custom:
-                        return TimeSpan.FromHours(
-                            customMinimumFetchIntervalHours);
+                        return TimeSpan.FromHours(customMinimumFetchIntervalHours);
                     default:
                         throw new InvalidOperationException(
                             $"Unsupported Firebase Remote Config fetch " +
@@ -66,14 +57,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
         }
 
-        public override void Validate(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        public override void Validate(IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
             base.Validate(defaults);
 
-            if (!Enum.IsDefined(
-                    typeof(FirebaseRemoteConfigFetchPolicy),
-                    fetchPolicy))
+            if (!Enum.IsDefined(typeof(FirebaseRemoteConfigFetchPolicy), fetchPolicy))
             {
                 throw new InvalidOperationException(
                     $"Unsupported Firebase Remote Config fetch policy " +
@@ -102,8 +90,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
         }
 
-        public override IRemoteConfigSource CreateSource(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        public override IRemoteConfigSource CreateSource(IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
             Validate(defaults);
 

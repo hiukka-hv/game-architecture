@@ -35,17 +35,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 CreateActive("0123456789abcdef0123456789abcdef");
 
             _store.WriteActive(active);
-            bool passed = _store.TryReadActive(
-                out UnityAutomationProtocol.ActiveState restored,
-                out string reason);
+            bool passed = _store.TryReadActive(out UnityAutomationProtocol.ActiveState restored, out string reason);
 
             Assert.That(passed, Is.True, reason);
-            Assert.That(
-                restored.Request.Token,
-                Is.EqualTo(active.Request.Token));
-            Assert.That(
-                restored.Request.SourceHash,
-                Is.EqualTo(active.Request.SourceHash));
+            Assert.That(restored.Request.Token, Is.EqualTo(active.Request.Token));
+            Assert.That(restored.Request.SourceHash, Is.EqualTo(active.Request.SourceHash));
         }
 
         [Test]
@@ -82,11 +76,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         [Test]
         public void DeleteActiveIfToken_WhenTokenDoesNotMatch_PreservesFile()
         {
-            _store.WriteActive(
-                CreateActive("0123456789abcdef0123456789abcdef"));
+            _store.WriteActive(CreateActive("0123456789abcdef0123456789abcdef"));
 
-            _store.DeleteActiveIfToken(
-                "fedcba9876543210fedcba9876543210");
+            _store.DeleteActiveIfToken("fedcba9876543210fedcba9876543210");
 
             Assert.That(_store.HasActive, Is.True);
         }
@@ -122,27 +114,20 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             Assert.That(json, Does.Contain("\"schemaVersion\": 1"));
             Assert.That(json, Does.Contain(active.Request.Token));
             Assert.That(json, Does.Contain(active.Request.SourceHash));
-            Assert.That(
-                json,
-                Does.Contain(UnityAutomationProtocol.PassedStatus));
+            Assert.That(json, Does.Contain(UnityAutomationProtocol.PassedStatus));
         }
 
-        private static UnityAutomationProtocol.ActiveState CreateActive(
-            string token)
+        private static UnityAutomationProtocol.ActiveState CreateActive(string token)
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
-                new UnityAutomationProtocol.SourceEntry(
-                    "Assets/Example.cs",
-                    false,
-                    string.Empty)
+                new UnityAutomationProtocol.SourceEntry("Assets/Example.cs", false, string.Empty)
             };
             UnityAutomationProtocol.Request request =
                 new UnityAutomationProtocol.Request(
                     token,
                     UnityAutomationProtocol.CompileOperation,
-                    UnityAutomationSourceSnapshot.ComputeAggregateHash(
-                        entries),
+                    UnityAutomationSourceSnapshot.ComputeAggregateHash(entries),
                     entries,
                     new[] { "Tests" },
                     null,

@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.Advertising.AdMob",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.AdMob",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Platforms.Unity.Advertising",
     "GoogleMobileAds"

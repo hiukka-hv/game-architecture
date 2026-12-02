@@ -4,11 +4,9 @@ using System.Collections.ObjectModel;
 
 namespace UnityArchitect.Systems.Analytics
 {
-    public interface IAnalyticsEventSource
-    {
-        event Action<AnalyticsEventRequest> Requested;
-    }
-
+    /// <summary>
+    /// Base class for typed, immutable event requests raised by gameplay code.
+    /// </summary>
     public abstract class AnalyticsEventRequest
     {
         private static readonly IReadOnlyDictionary<string, AnalyticsValue>
@@ -20,14 +18,9 @@ namespace UnityArchitect.Systems.Analytics
         public string Name { get; }
         public IReadOnlyDictionary<string, AnalyticsValue> Properties { get; }
 
-        protected AnalyticsEventRequest(
-            string name,
-            params AnalyticsParameter[] parameters)
+        protected AnalyticsEventRequest(string name, params AnalyticsParameter[] parameters)
         {
-            Name = AnalyticsOptions.RequireName(
-                name,
-                nameof(name),
-                "event name");
+            Name = AnalyticsOptions.RequireName(name, nameof(name), "event name");
             Properties = CopyParameters(parameters);
         }
 
@@ -39,9 +32,7 @@ namespace UnityArchitect.Systems.Analytics
                 return EmptyProperties;
             }
 
-            var copy = new Dictionary<string, AnalyticsValue>(
-                parameters.Length,
-                StringComparer.Ordinal);
+            var copy = new Dictionary<string, AnalyticsValue>(parameters.Length, StringComparer.Ordinal);
 
             for (int index = 0; index < parameters.Length; index++)
             {

@@ -36,12 +36,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             string cacheKey,
             IRemoteConfigSource source = null,
             IRemoteConfigSnapshotApplier snapshotApplier = null)
-            : this(
-                defaults,
-                cacheKey,
-                source,
-                snapshotApplier,
-                true)
+            : this(defaults, cacheKey, source, snapshotApplier, true)
         {
         }
 
@@ -59,20 +54,14 @@ namespace UnityArchitect.Systems.RemoteConfig
             _isCacheEnabled = isCacheEnabled;
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddRemoteConfig(
-                _defaults,
-                _cacheKey,
-                _source,
-                _snapshotApplier,
-                _isCacheEnabled);
+            services.AddRemoteConfig(_defaults, _cacheKey, _source, _snapshotApplier, _isCacheEnabled);
         }
     }
 }

@@ -4,21 +4,21 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.IAP
 {
+    /// <summary>
+    /// Verifies each order first and only then lets the inner processor grant content.
+    /// </summary>
     public sealed class IAPVerifyingPurchaseProcessor :
         IIAPPurchaseProcessor
     {
         private readonly IIAPPurchaseVerifier _verifier;
         private readonly IIAPPurchaseProcessor _fulfillmentProcessor;
 
-        public IAPVerifyingPurchaseProcessor(
-            IIAPPurchaseVerifier verifier,
-            IIAPPurchaseProcessor fulfillmentProcessor)
+        public IAPVerifyingPurchaseProcessor(IIAPPurchaseVerifier verifier, IIAPPurchaseProcessor fulfillmentProcessor)
         {
             _verifier = verifier
                 ?? throw new ArgumentNullException(nameof(verifier));
             _fulfillmentProcessor = fulfillmentProcessor
-                ?? throw new ArgumentNullException(
-                    nameof(fulfillmentProcessor));
+                ?? throw new ArgumentNullException(nameof(fulfillmentProcessor));
         }
 
         public async Task<IAPPurchaseProcessingResult> ProcessAsync(
@@ -37,8 +37,7 @@ namespace UnityArchitect.Systems.IAP
 
             if (verification == null)
             {
-                throw new InvalidOperationException(
-                    "IAP purchase verifier returned no result.");
+                throw new InvalidOperationException("IAP purchase verifier returned no result.");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -50,16 +49,13 @@ namespace UnityArchitect.Systems.IAP
                             .ProcessAsync(order, cancellationToken);
 
                     return fulfillment
-                        ?? throw new InvalidOperationException(
-                            "IAP fulfillment processor returned no result.");
+                        ?? throw new InvalidOperationException("IAP fulfillment processor returned no result.");
 
                 case IAPPurchaseVerificationDecision.Rejected:
-                    return IAPPurchaseProcessingResult.Rejected(
-                        verification.Message);
+                    return IAPPurchaseProcessingResult.Rejected(verification.Message);
 
                 default:
-                    return IAPPurchaseProcessingResult.Deferred(
-                        verification.Message);
+                    return IAPPurchaseProcessingResult.Deferred(verification.Message);
             }
         }
     }

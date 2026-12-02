@@ -2,64 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Systems.Privacy
 {
-    public sealed class CompositePrivacyConsentProviderRegistration
-    {
-        public IPrivacyConsentProvider Provider { get; }
-        public IReadOnlyList<PrivacyConsentDefinition> Purposes { get; }
-        public bool CanPresentConsentUi { get; }
-
-        public CompositePrivacyConsentProviderRegistration(
-            IPrivacyConsentProvider provider,
-            IReadOnlyList<PrivacyConsentDefinition> purposes)
-            : this(provider, purposes, true)
-        {
-        }
-
-        public CompositePrivacyConsentProviderRegistration(
-            IPrivacyConsentProvider provider,
-            IReadOnlyList<PrivacyConsentDefinition> purposes,
-            bool canPresentConsentUi)
-        {
-            Provider = provider
-                ?? throw new ArgumentNullException(nameof(provider));
-
-            if (purposes == null || purposes.Count == 0)
-            {
-                throw new ArgumentException(
-                    "A composite Privacy provider registration requires " +
-                    "at least one purpose.",
-                    nameof(purposes));
-            }
-
-            var copy = new PrivacyConsentDefinition[purposes.Count];
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-
-            for (int index = 0; index < purposes.Count; index++)
-            {
-                PrivacyConsentDefinition purpose = purposes[index]
-                    ?? throw new ArgumentException(
-                        $"Privacy purpose at index {index} is missing.",
-                        nameof(purposes));
-
-                if (!ids.Add(purpose.Id))
-                {
-                    throw new ArgumentException(
-                        $"Privacy purpose '{purpose.Id}' is duplicated in " +
-                        "one composite registration.",
-                        nameof(purposes));
-                }
-
-                copy[index] = purpose;
-            }
-
-            Purposes = Array.AsReadOnly(copy);
-            CanPresentConsentUi = canPresentConsentUi;
-        }
-    }
-
+    /// <summary>
+    /// Combines several providers, each owning a disjoint set of purposes, behind one provider. At most one of them
+    /// may present consent UI.
+    /// </summary>
     public sealed class CompositePrivacyConsentProvider :
         IPrivacyConsentProvider,
         IPrivacyConsentDecisionProvider
@@ -86,22 +36,17 @@ namespace UnityArchitect.Systems.Privacy
             }
         }
 
-        public CompositePrivacyConsentProvider(
-            IReadOnlyList<CompositePrivacyConsentProviderRegistration>
-                registrations)
+        public CompositePrivacyConsentProvider(IReadOnlyList<CompositePrivacyConsentProviderRegistration> registrations)
         {
             if (registrations == null || registrations.Count == 0)
             {
-                throw new ArgumentException(
-                    "Composite Privacy requires at least one provider.",
-                    nameof(registrations));
+                throw new ArgumentException("Composite Privacy requires at least one provider.", nameof(registrations));
             }
 
             _registrations =
                 new CompositePrivacyConsentProviderRegistration[
                     registrations.Count];
-            _registrationByPurpose = new Dictionary<string, int>(
-                StringComparer.Ordinal);
+            _registrationByPurpose = new Dictionary<string, int>(StringComparer.Ordinal);
             int interactiveRegistrationIndex = -1;
 
             for (int index = 0; index < registrations.Count; index++)
@@ -141,7 +86,6 @@ namespace UnityArchitect.Systems.Privacy
                             nameof(registrations));
                     }
                 }
-
             }
 
             for (int index = 0; index < _registrations.Length; index++)
@@ -163,45 +107,35 @@ namespace UnityArchitect.Systems.Privacy
                 cancellationToken.ThrowIfCancellationRequested();
                 CompositePrivacyConsentProviderRegistration registration =
                     _registrations[index];
-                await registration.Provider.InitializeAsync(
-                        registration.Purposes,
-                        cancellationToken)
+                await registration.Provider.InitializeAsync(registration.Purposes, cancellationToken)
                     .ConfigureAwait(false);
             }
 
             Publish(CreateAggregateSnapshot());
         }
 
-        public async Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public async Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
 
             for (int index = 0; index < _registrations.Length; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await _registrations[index].Provider.RefreshAsync(
-                        cancellationToken)
+                await _registrations[index].Provider.RefreshAsync(cancellationToken)
                     .ConfigureAwait(false);
             }
 
             Publish(CreateAggregateSnapshot());
         }
 
-        public Task RequestConsentAsync(
-            CancellationToken cancellationToken = default)
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default)
         {
-            return RunInteractiveAsync(
-                showOptions: false,
-                cancellationToken);
+            return RunInteractiveAsync(showOptions: false, cancellationToken);
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
-            return RunInteractiveAsync(
-                showOptions: true,
-                cancellationToken);
+            return RunInteractiveAsync(showOptions: true, cancellationToken);
         }
 
         public async Task SetConsentAsync(
@@ -212,9 +146,7 @@ namespace UnityArchitect.Systems.Privacy
             ThrowIfDisposed();
             string normalized = PrivacyPurposeId.Require(purposeId);
 
-            if (!_registrationByPurpose.TryGetValue(
-                    normalized,
-                    out int registrationIndex))
+            if (!_registrationByPurpose.TryGetValue(normalized, out int registrationIndex))
             {
                 throw new ArgumentException(
                     $"Privacy purpose '{normalized}' is not owned by the " +
@@ -233,10 +165,7 @@ namespace UnityArchitect.Systems.Privacy
                     "app-owned decisions.");
             }
 
-            await decisions.SetConsentAsync(
-                    normalized,
-                    status,
-                    cancellationToken)
+            await decisions.SetConsentAsync(normalized, status, cancellationToken)
                 .ConfigureAwait(false);
             Publish(CreateAggregateSnapshot());
         }
@@ -265,9 +194,7 @@ namespace UnityArchitect.Systems.Privacy
             }
         }
 
-        private async Task RunInteractiveAsync(
-            bool showOptions,
-            CancellationToken cancellationToken)
+        private async Task RunInteractiveAsync(bool showOptions, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
 
@@ -292,8 +219,7 @@ namespace UnityArchitect.Systems.Privacy
             Publish(CreateAggregateSnapshot());
         }
 
-        private void HandleProviderChanged(
-            PrivacyConsentProviderSnapshot snapshot)
+        private void HandleProviderChanged(PrivacyConsentProviderSnapshot snapshot)
         {
             if (snapshot == null)
             {
@@ -313,21 +239,17 @@ namespace UnityArchitect.Systems.Privacy
         private PrivacyConsentProviderSnapshot CreateAggregateSnapshot()
         {
             ThrowIfDisposed();
-            var records = new List<PrivacyConsentRecord>(
-                _registrationByPurpose.Count);
+            var records = new List<PrivacyConsentRecord>(_registrationByPurpose.Count);
             bool initialized = true;
             bool degraded = false;
             string lastError = string.Empty;
 
             for (int index = 0; index < _registrations.Length; index++)
             {
-                CompositePrivacyConsentProviderRegistration registration =
-                    _registrations[index];
-                PrivacyConsentProviderSnapshot child =
-                    registration.Provider.Current
+                CompositePrivacyConsentProviderRegistration registration = _registrations[index];
+                PrivacyConsentProviderSnapshot child = registration.Provider.Current
                     ?? throw new InvalidOperationException(
-                        $"Privacy provider '{registration.Provider.GetType().Name}' " +
-                        "returned no snapshot.");
+                        $"Privacy provider '{registration.Provider.GetType().Name}' returned no snapshot.");
 
                 initialized &= child.IsInitialized;
                 degraded |= child.IsDegraded;
@@ -339,71 +261,66 @@ namespace UnityArchitect.Systems.Privacy
                         : lastError + " | " + child.LastError;
                 }
 
-                if (!child.IsInitialized)
+                if (child.IsInitialized)
                 {
-                    continue;
-                }
-
-                var supplied = new Dictionary<string, PrivacyConsentRecord>(
-                    StringComparer.Ordinal);
-
-                for (int recordIndex = 0;
-                     recordIndex < child.Records.Count;
-                     recordIndex++)
-                {
-                    PrivacyConsentRecord record = child.Records[recordIndex]
-                        ?? throw new InvalidOperationException(
-                            "A child Privacy provider returned a null record.");
-
-                    if (!supplied.TryAdd(record.PurposeId, record))
-                    {
-                        throw new InvalidOperationException(
-                            $"Privacy provider returned duplicate purpose " +
-                            $"'{record.PurposeId}'.");
-                    }
-                }
-
-                for (int purposeIndex = 0;
-                     purposeIndex < registration.Purposes.Count;
-                     purposeIndex++)
-                {
-                    string id = registration.Purposes[purposeIndex].Id;
-
-                    if (!supplied.TryGetValue(
-                            id,
-                            out PrivacyConsentRecord record))
-                    {
-                        throw new InvalidOperationException(
-                            $"Privacy provider omitted purpose '{id}'.");
-                    }
-
-                    degraded |= record.Status == PrivacyConsentStatus.Unknown;
-                    records.Add(record);
-                }
-
-                if (supplied.Count != registration.Purposes.Count)
-                {
-                    throw new InvalidOperationException(
-                        $"Privacy provider '{registration.Provider.GetType().Name}' " +
-                        "returned a purpose outside its ownership scope.");
+                    degraded |= AppendOwnedRecords(registration, child, records);
                 }
             }
 
-            return new PrivacyConsentProviderSnapshot(
-                initialized,
-                degraded,
-                records,
-                lastError);
+            return new PrivacyConsentProviderSnapshot(initialized, degraded, records, lastError);
         }
 
-        private void ValidateCoverage(
-            IReadOnlyList<PrivacyConsentDefinition> purposes)
+        // Appends exactly the purposes the provider owns; returns whether any of them is still undecided.
+        private static bool AppendOwnedRecords(
+            CompositePrivacyConsentProviderRegistration registration,
+            PrivacyConsentProviderSnapshot child,
+            List<PrivacyConsentRecord> records)
+        {
+            var supplied = new Dictionary<string, PrivacyConsentRecord>(StringComparer.Ordinal);
+
+            for (int recordIndex = 0; recordIndex < child.Records.Count; recordIndex++)
+            {
+                PrivacyConsentRecord record = child.Records[recordIndex]
+                    ?? throw new InvalidOperationException("A child Privacy provider returned a null record.");
+
+                if (!supplied.TryAdd(record.PurposeId, record))
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy provider returned duplicate purpose '{record.PurposeId}'.");
+                }
+            }
+
+            bool hasUnknown = false;
+
+            for (int purposeIndex = 0; purposeIndex < registration.Purposes.Count; purposeIndex++)
+            {
+                string id = registration.Purposes[purposeIndex].Id;
+
+                if (!supplied.TryGetValue(id, out PrivacyConsentRecord record))
+                {
+                    throw new InvalidOperationException($"Privacy provider omitted purpose '{id}'.");
+                }
+
+                hasUnknown |= record.Status == PrivacyConsentStatus.Unknown;
+                records.Add(record);
+            }
+
+            if (supplied.Count != registration.Purposes.Count)
+            {
+                throw new InvalidOperationException(
+                    $"Privacy provider '{registration.Provider.GetType().Name}' " +
+                    "returned a purpose outside its ownership scope.");
+            }
+
+            return hasUnknown;
+        }
+
+        private void ValidateCoverage(IReadOnlyList<PrivacyConsentDefinition> purposes)
         {
             if (purposes == null ||
                 purposes.Count != _registrationByPurpose.Count)
             {
-                throw new InvalidOperationException(
-                    "Composite Privacy provider coverage does not match the catalog.");
+                throw new InvalidOperationException("Composite Privacy provider coverage does not match the catalog.");
             }
 
             for (int index = 0; index < purposes.Count; index++)
@@ -435,25 +352,7 @@ namespace UnityArchitect.Systems.Privacy
                 handlers = Changed;
             }
 
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<PrivacyConsentProviderSnapshot>)
-                        invocationList[index]).Invoke(snapshot);
-                }
-                catch
-                {
-                    // Observers must not corrupt provider ownership.
-                }
-            }
+            InvokeSafely(handlers, snapshot);
         }
 
         private void ThrowIfDisposed()
@@ -462,8 +361,7 @@ namespace UnityArchitect.Systems.Privacy
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(CompositePrivacyConsentProvider));
+                    throw new ObjectDisposedException(nameof(CompositePrivacyConsentProvider));
                 }
             }
         }

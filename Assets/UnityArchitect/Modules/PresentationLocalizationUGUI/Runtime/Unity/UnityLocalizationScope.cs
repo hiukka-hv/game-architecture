@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -8,6 +9,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.Localization
 {
+    /// <summary>
+    /// Renders the localized texts below it and refreshes them when the locale changes.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Localization/Localization Scope")]
     [DisallowMultipleComponent]
     public sealed class UnityLocalizationScope :
@@ -192,22 +196,48 @@ namespace UnityArchitect.Platforms.Unity.Localization
             }
         }
 
+        /// <summary>
+        /// Renders every binding even when some fail, so one broken key cannot leave the rest of the screen in
+        /// the previous language. Failures are rethrown together afterwards.
+        /// </summary>
         private void RefreshAll()
         {
-            UnityLocalizedText[] snapshot =
-                new UnityLocalizedText[_bindings.Count];
+            var snapshot = new UnityLocalizedText[_bindings.Count];
             _bindings.CopyTo(snapshot);
+            List<Exception> failures = null;
+
             for (int index = 0; index < snapshot.Length; index++)
             {
                 UnityLocalizedText binding = snapshot[index];
+
                 if (binding == null)
                 {
                     _bindings.Remove(binding);
                     continue;
                 }
 
-                binding.Render(_localization);
+                try
+                {
+                    binding.Render(_localization);
+                }
+                catch (Exception exception)
+                {
+                    failures = failures ?? new List<Exception>();
+                    failures.Add(exception);
+                }
             }
+
+            if (failures == null)
+            {
+                return;
+            }
+
+            if (failures.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(failures[0]).Throw();
+            }
+
+            throw new AggregateException($"Localization scope '{name}' failed to render {failures.Count} texts.", failures);
         }
 
         private void OnLocaleChanged(string _)

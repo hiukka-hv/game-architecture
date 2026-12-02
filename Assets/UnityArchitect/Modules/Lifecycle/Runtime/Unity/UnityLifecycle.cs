@@ -77,9 +77,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             remove => Remove(ref _quitting, value);
         }
 
-        public UnityLifecycle(
-            ILogService logging,
-            bool hasFocus)
+        public UnityLifecycle(ILogService logging, bool hasFocus)
         {
             _log = logging
                 ?.ForSource("Lifecycle")
@@ -109,10 +107,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 return;
             }
 
-            Invoke(
-                GetSnapshot(ref _focusChanged),
-                hasFocus,
-                "focus change");
+            Invoke(GetSnapshot(ref _focusChanged), hasFocus, "focus change");
         }
 
         public void RaisePauseChanged(bool paused)
@@ -122,17 +117,12 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 return;
             }
 
-            Invoke(
-                GetSnapshot(ref _pauseChanged),
-                paused,
-                "pause change");
+            Invoke(GetSnapshot(ref _pauseChanged), paused, "pause change");
         }
 
         public void RaiseLowMemory()
         {
-            Invoke(
-                GetSnapshot(ref _lowMemory),
-                "low-memory warning");
+            Invoke(GetSnapshot(ref _lowMemory), "low-memory warning");
         }
 
         public void RaiseQuitting()
@@ -142,9 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 return;
             }
 
-            Invoke(
-                GetSnapshot(ref _quitting),
-                "application quit");
+            Invoke(GetSnapshot(ref _quitting), "application quit");
         }
 
         public void Dispose()
@@ -159,27 +147,13 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 }
 
                 Volatile.Write(ref _disposed, 1);
-                Volatile.Write(
-                    ref _updated,
-                    Array.Empty<Action>());
-                Volatile.Write(
-                    ref _lateUpdated,
-                    Array.Empty<Action>());
-                Volatile.Write(
-                    ref _fixedUpdated,
-                    Array.Empty<Action>());
-                Volatile.Write(
-                    ref _focusChanged,
-                    Array.Empty<Action<bool>>());
-                Volatile.Write(
-                    ref _pauseChanged,
-                    Array.Empty<Action<bool>>());
-                Volatile.Write(
-                    ref _lowMemory,
-                    Array.Empty<Action>());
-                Volatile.Write(
-                    ref _quitting,
-                    Array.Empty<Action>());
+                Volatile.Write(ref _updated, Array.Empty<Action>());
+                Volatile.Write(ref _lateUpdated, Array.Empty<Action>());
+                Volatile.Write(ref _fixedUpdated, Array.Empty<Action>());
+                Volatile.Write(ref _focusChanged, Array.Empty<Action<bool>>());
+                Volatile.Write(ref _pauseChanged, Array.Empty<Action<bool>>());
+                Volatile.Write(ref _lowMemory, Array.Empty<Action>());
+                Volatile.Write(ref _quitting, Array.Empty<Action>());
                 disposed = Disposed;
                 Disposed = null;
             }
@@ -187,8 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             disposed?.Invoke();
         }
 
-        private TDelegate[] GetSnapshot<TDelegate>(
-            ref TDelegate[] handlers)
+        private TDelegate[] GetSnapshot<TDelegate>(ref TDelegate[] handlers)
             where TDelegate : Delegate
         {
             if (Volatile.Read(ref _disposed) != 0)
@@ -199,9 +172,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             return Volatile.Read(ref handlers);
         }
 
-        private bool TrySetState(
-            ref int state,
-            bool value)
+        private bool TrySetState(ref int state, bool value)
         {
             int next = value ? 1 : 0;
 
@@ -217,9 +188,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
         }
 
-        private void Add<TDelegate>(
-            ref TDelegate[] handlers,
-            TDelegate handler)
+        private void Add<TDelegate>(ref TDelegate[] handlers, TDelegate handler)
             where TDelegate : Delegate
         {
             if (handler == null)
@@ -238,9 +207,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
         }
 
-        private void Remove<TDelegate>(
-            ref TDelegate[] handlers,
-            TDelegate handler)
+        private void Remove<TDelegate>(ref TDelegate[] handlers, TDelegate handler)
             where TDelegate : Delegate
         {
             if (handler == null)
@@ -274,18 +241,8 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
                 TDelegate[] updated =
                     new TDelegate[handlers.Length - 1];
-                Array.Copy(
-                    handlers,
-                    0,
-                    updated,
-                    0,
-                    removedIndex);
-                Array.Copy(
-                    handlers,
-                    removedIndex + 1,
-                    updated,
-                    removedIndex,
-                    handlers.Length - removedIndex - 1);
+                Array.Copy(handlers, 0, updated, 0, removedIndex);
+                Array.Copy(handlers, removedIndex + 1, updated, removedIndex, handlers.Length - removedIndex - 1);
                 Volatile.Write(ref handlers, updated);
             }
         }
@@ -305,10 +262,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
         }
 
-        private void Invoke(
-            Action<bool>[] handlers,
-            bool value,
-            string eventName)
+        private void Invoke(Action<bool>[] handlers, bool value, string eventName)
         {
             for (int index = 0; index < handlers.Length; index++)
             {
@@ -323,9 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
         }
 
-        private void LogFailure(
-            string eventName,
-            Exception exception)
+        private void LogFailure(string eventName, Exception exception)
         {
             try
             {

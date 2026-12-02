@@ -24,11 +24,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public virtual bool SupportsAdvertisingConsent => false;
 
-        public abstract IAdvertisingGateway CreateGateway(
-            IReadOnlyList<AdvertisingPlacementAsset> placements);
+        public abstract IAdvertisingGateway CreateGateway(IReadOnlyList<AdvertisingPlacementAsset> placements);
 
-        public virtual IAdvertisingConsentService CreateConsentService(
-            IServiceProvider services)
+        public virtual IAdvertisingConsentService CreateConsentService(IServiceProvider services)
         {
             throw new InvalidOperationException(
                 $"Advertising provider '{name}' does not support Advertising consent.");
@@ -49,8 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                    AdAssetContractType.IsAssignableFrom(adAssetType);
         }
 
-        public virtual void Validate(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public virtual void Validate(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             if (placements == null || placements.Count == 0)
             {
@@ -97,35 +94,27 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                         $"Advertising provider '{name}' does not support ad asset type '{placementType.Name}'.");
                 }
 
-                AdvertisingFormatAttribute format =
-                    AdvertisingAdMetadata.GetFormat(placementType);
-
-                if (format != null &&
-                    (!string.Equals(
-                        format.Key,
-                        placement.FormatKey,
-                        StringComparison.Ordinal) ||
-                     format.Behavior != placement.Behavior))
-                {
-                    throw new InvalidOperationException(
-                        $"Advertising placement '{placement.PlacementKey}' does not match its inherited format metadata '{format.DisplayName}'.");
-                }
-
-                AddUniqueId(
-                    androidIds,
-                    binding.AndroidAdUnitId,
-                    "Android",
-                    placement.PlacementKey);
-                AddUniqueId(
-                    appleIds,
-                    binding.AppleAdUnitId,
-                    "Apple",
-                    placement.PlacementKey);
+                ValidateFormatMetadata(placement);
+                AddUniqueId(androidIds, binding.AndroidAdUnitId, "Android", placement.PlacementKey);
+                AddUniqueId(appleIds, binding.AppleAdUnitId, "Apple", placement.PlacementKey);
             }
         }
 
-        protected UnityAdvertisingProviderBinding RequireBinding(
-            AdvertisingPlacementAsset placement)
+        private static void ValidateFormatMetadata(AdvertisingPlacementAsset placement)
+        {
+            AdvertisingFormatAttribute format = AdvertisingAdMetadata.GetFormat(placement.GetType());
+
+            if (format != null &&
+                (!string.Equals(format.Key, placement.FormatKey, StringComparison.Ordinal) ||
+                 format.Behavior != placement.Behavior))
+            {
+                throw new InvalidOperationException(
+                    $"Advertising placement '{placement.PlacementKey}' does not match its inherited format " +
+                    $"metadata '{format.DisplayName}'.");
+            }
+        }
+
+        protected UnityAdvertisingProviderBinding RequireBinding(AdvertisingPlacementAsset placement)
         {
             for (int index = 0; index < Bindings.Count; index++)
             {
@@ -142,11 +131,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 $"Advertising provider '{name}' has no binding for placement '{placement?.PlacementKey}'.");
         }
 
-        private static void AddUniqueId(
-            HashSet<string> ids,
-            string value,
-            string platform,
-            string placementKey)
+        private static void AddUniqueId(HashSet<string> ids, string value, string platform, string placementKey)
         {
             if (string.IsNullOrWhiteSpace(value))
             {

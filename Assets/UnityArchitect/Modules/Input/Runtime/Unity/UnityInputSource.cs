@@ -63,47 +63,52 @@ namespace UnityArchitect.Platforms.Unity.Input
             }
             catch (Exception constructionException)
             {
-                List<Exception> exceptions =
-                    new List<Exception>
-                    {
-                        constructionException
-                    };
+                RollbackMaps(maps, constructionException, asset.name);
+                throw;
+            }
 
-                for (int index = maps.Count - 1;
-                     index >= 0;
-                     index--)
+            _maps = maps.AsReadOnly();
+        }
+
+        /// <summary>Disposes created maps and the runtime asset; throws an aggregate only when cleanup failed.</summary>
+        private void RollbackMaps(List<IInputMap> maps, Exception constructionException, string assetName)
+        {
+            List<Exception> exceptions =
+                new List<Exception>
                 {
-                    try
-                    {
-                        (maps[index] as IDisposable)?.Dispose();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        exceptions.Add(cleanupException);
-                    }
-                }
+                    constructionException
+                };
 
+            for (int index = maps.Count - 1;
+                 index >= 0;
+                 index--)
+            {
                 try
                 {
-                    DestroyRuntimeAsset();
+                    (maps[index] as IDisposable)?.Dispose();
                 }
                 catch (Exception cleanupException)
                 {
                     exceptions.Add(cleanupException);
                 }
+            }
 
-                if (exceptions.Count == 1)
-                {
-                    throw;
-                }
+            try
+            {
+                DestroyRuntimeAsset();
+            }
+            catch (Exception cleanupException)
+            {
+                exceptions.Add(cleanupException);
+            }
 
+            if (exceptions.Count > 1)
+            {
                 throw new AggregateException(
-                    $"Input asset '{asset.name}' failed to initialize and " +
+                    $"Input asset '{assetName}' failed to initialize and " +
                     "one or more runtime resources also failed to clean up.",
                     exceptions);
             }
-
-            _maps = maps.AsReadOnly();
         }
 
         public void Dispose()

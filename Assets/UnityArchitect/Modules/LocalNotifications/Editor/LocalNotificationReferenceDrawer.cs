@@ -13,10 +13,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "LocalNotificationReference has no template field.");
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             using (var contentScope =
@@ -27,10 +24,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
                 if (template == null)
                 {
-                    EditorGUI.HelpBox(
-                        contentScope.Position,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentScope.Position, SchemaErrorContent.text, MessageType.Error);
                     EditorGUI.EndProperty();
                     return;
                 }
@@ -40,15 +34,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     template.objectReferenceValue == null &&
                     !isMixed &&
                     !property.serializedObject.isEditingMultipleObjects &&
-                    !EditorApplication.isPlayingOrWillChangePlaymode &&
-                    !EditorApplication.isCompiling &&
-                    !EditorApplication.isUpdating;
+                    !EditorUiProperty.IsAuthoringBusy();
                 bool hasAction =
                     template.objectReferenceValue == null && !isMixed;
                 float actionWidth = hasAction
-                    ? EditorUiLayout.MeasureButtonWidth(
-                        CreateContent,
-                        EditorStyles.miniButton)
+                    ? EditorUiLayout.MeasureButtonWidth(CreateContent, EditorStyles.miniButton)
                     : 0f;
                 EditorUiProperty.Layout layout =
                     EditorUiProperty.CalculateLayout(
@@ -64,24 +54,16 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 }
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    EditorGUI.PropertyField(
-                        layout.Control,
-                        template,
-                        GUIContent.none);
+                    EditorGUI.PropertyField(layout.Control, template, GUIContent.none);
                 }
                 if (hasAction)
                 {
                     using (new EditorGUI.DisabledScope(!canCreate))
                     {
-                        if (GUI.Button(
-                                layout.Action,
-                                CreateContent,
-                                EditorStyles.miniButton))
+                        if (GUI.Button(layout.Action, CreateContent, EditorStyles.miniButton))
                         {
                             LocalNotificationTemplateAssetUtility
-                                .CreateAndAssign(
-                                    template,
-                                    label.text + " Notification");
+                                .CreateAndAssign(template, label.text + " Notification");
                         }
                     }
                 }
@@ -90,26 +72,20 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             EditorGUI.EndProperty();
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             SerializedProperty template =
                 property.FindPropertyRelative("template");
             float line = EditorGUIUtility.singleLineHeight;
             if (template == null)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    EditorUiProperty.GetCurrentContentWidth());
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, EditorUiProperty.GetCurrentContentWidth());
             }
 
             bool hasAction = template.objectReferenceValue == null &&
                              !template.hasMultipleDifferentValues;
             float actionWidth = hasAction
-                ? EditorUiLayout.MeasureButtonWidth(
-                    CreateContent,
-                    EditorStyles.miniButton)
+                ? EditorUiLayout.MeasureButtonWidth(CreateContent, EditorStyles.miniButton)
                 : 0f;
             return EditorUiProperty.GetHeight(
                 EditorUiProperty.GetCurrentContentWidth(),

@@ -14,7 +14,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         [TestCase(null, false)]
         public void Registry_RequiresRecommendedOrNewerStableVersion(string installed, bool expected)
         {
-            Assert.That(UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(Requirement(Package()), installed), Is.EqualTo(expected));
+            Assert.That(
+                UnityArchitectPackageVersionPolicy.IsInstalledVersionSatisfied(Requirement(Package()), installed),
+                Is.EqualTo(expected));
         }
 
         [TestCase("https://example.invalid/sdk.git", "2.1.0", true)]

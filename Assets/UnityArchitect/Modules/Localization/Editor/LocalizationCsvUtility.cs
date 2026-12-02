@@ -68,8 +68,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public int GetAddedLocaleCount()
         {
-            HashSet<string> locales = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
+            HashSet<string> locales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int index = 0; index < Changes.Count; index++)
             {
                 LocalizationCsvChange change = Changes[index];
@@ -84,11 +83,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public int GetAddedKeyCount()
         {
-            HashSet<string> existing = new HashSet<string>(
-                BaseDocument.GetAllKeys(),
-                StringComparer.Ordinal);
-            HashSet<string> added = new HashSet<string>(
-                StringComparer.Ordinal);
+            HashSet<string> existing = new HashSet<string>(BaseDocument.GetAllKeys(), StringComparer.Ordinal);
+            HashSet<string> added = new HashSet<string>(StringComparer.Ordinal);
             for (int index = 0; index < Changes.Count; index++)
             {
                 LocalizationCsvChange change = Changes[index];
@@ -176,9 +172,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         private const string Header = "key,locale,value";
 
-        public static void Export(
-            string path,
-            LocalizationEditorDocument document)
+        public static void Export(string path, LocalizationEditorDocument document)
         {
             LocalizationConfigEditorUtility.ValidateDocument(document);
             List<string> keys = document.GetAllKeys();
@@ -209,10 +203,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            File.WriteAllText(
-                path,
-                builder.ToString(),
-                new UTF8Encoding(true));
+            File.WriteAllText(path, builder.ToString(), new UTF8Encoding(true));
         }
 
         public static LocalizationCsvPreview CreateImportPreview(
@@ -222,132 +213,115 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             if (!File.Exists(path))
             {
-                throw new FileNotFoundException(
-                    "Localization CSV file was not found.",
-                    path);
+                throw new FileNotFoundException("Localization CSV file was not found.", path);
             }
 
             List<string[]> rows = Parse(File.ReadAllText(path));
-            LocalizationCsvPreview preview = new LocalizationCsvPreview
-            {
-                BaseDocument = current.Clone()
-            };
+            var preview = new LocalizationCsvPreview { BaseDocument = current.Clone() };
 
-            if (rows.Count == 0 ||
-                rows[0].Length != 3 ||
-                !string.Equals(
-                    rows[0][0],
-                    "key",
-                    StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(
-                    rows[0][1],
-                    "locale",
-                    StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(
-                    rows[0][2],
-                    "value",
-                    StringComparison.OrdinalIgnoreCase))
+            if (!HasValidHeader(rows))
             {
-                preview.Issues.Add(
-                    $"CSV header must be exactly '{Header}'.");
+                preview.Issues.Add($"CSV header must be exactly '{Header}'.");
                 return preview;
             }
 
-            HashSet<string> seen = new HashSet<string>(
-                StringComparer.Ordinal);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
 
             for (int rowIndex = 1; rowIndex < rows.Count; rowIndex++)
             {
-                string[] row = rows[rowIndex];
-                int line = rowIndex + 1;
-                if (row.Length != 3)
-                {
-                    preview.Issues.Add(
-                        $"CSV line {line} must contain three columns.");
-                    continue;
-                }
-
-                string key = row[0]?.Trim();
-                string localeName = row[1]?.Trim();
-                string value = row[2] ?? string.Empty;
-                if (string.IsNullOrEmpty(key) ||
-                    string.IsNullOrEmpty(localeName))
-                {
-                    preview.Issues.Add(
-                        $"CSV line {line} has an empty key or locale.");
-                    continue;
-                }
-
-                string identity = localeName.ToUpperInvariant() + "\n" + key;
-                if (!seen.Add(identity))
-                {
-                    preview.Issues.Add(
-                        $"CSV line {line} duplicates '{localeName}:{key}'.");
-                    continue;
-                }
-
-                LocalizationEditorLocale locale =
-                    current.FindLocale(localeName);
-                LocalizationEditorEntry entry = locale?.FindEntry(key);
-                if (entry == null)
-                {
-                    preview.Changes.Add(
-                        new LocalizationCsvChange
-                        {
-                            Kind = LocalizationCsvChangeKind.Add,
-                            Key = key,
-                            Locale = localeName,
-                            PreviousValue = string.Empty,
-                            Value = value
-                        });
-                    continue;
-                }
-
-                bool valueDiffers = !string.Equals(
-                    entry.Value,
-                    value,
-                    StringComparison.Ordinal);
-                bool existingValueIsMissing =
-                    string.IsNullOrEmpty(entry.Value);
-                if (valueDiffers &&
-                    (policy == LocalizationCsvImportPolicy.MergeAndOverwrite ||
-                     existingValueIsMissing))
-                {
-                    preview.Changes.Add(
-                        new LocalizationCsvChange
-                        {
-                            Kind = LocalizationCsvChangeKind.Update,
-                            Key = key,
-                            Locale = localeName,
-                            PreviousValue = entry.Value ?? string.Empty,
-                            Value = value
-                        });
-                }
+                AddRowChange(preview, rows[rowIndex], rowIndex + 1, current, policy, seen);
             }
 
             preview.Changes.Sort(CompareChanges);
             return preview;
         }
 
-        private static int CompareChanges(
-            LocalizationCsvChange left,
-            LocalizationCsvChange right)
+        private static bool HasValidHeader(List<string[]> rows)
+        {
+            return rows.Count > 0 &&
+                rows[0].Length == 3 &&
+                string.Equals(rows[0][0], "key", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(rows[0][1], "locale", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(rows[0][2], "value", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void AddRowChange(
+            LocalizationCsvPreview preview,
+            string[] row,
+            int line,
+            LocalizationEditorDocument current,
+            LocalizationCsvImportPolicy policy,
+            HashSet<string> seen)
+        {
+            if (row.Length != 3)
+            {
+                preview.Issues.Add($"CSV line {line} must contain three columns.");
+                return;
+            }
+
+            string key = row[0]?.Trim();
+            string localeName = row[1]?.Trim();
+            string value = row[2] ?? string.Empty;
+
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(localeName))
+            {
+                preview.Issues.Add($"CSV line {line} has an empty key or locale.");
+                return;
+            }
+
+            if (!seen.Add(localeName.ToUpperInvariant() + "\n" + key))
+            {
+                preview.Issues.Add($"CSV line {line} duplicates '{localeName}:{key}'.");
+                return;
+            }
+
+            LocalizationEditorEntry entry = current.FindLocale(localeName)?.FindEntry(key);
+
+            if (entry == null)
+            {
+                preview.Changes.Add(CreateChange(LocalizationCsvChangeKind.Add, key, localeName, string.Empty, value));
+                return;
+            }
+
+            bool valueDiffers = !string.Equals(entry.Value, value, StringComparison.Ordinal);
+            bool canReplace = policy == LocalizationCsvImportPolicy.MergeAndOverwrite ||
+                string.IsNullOrEmpty(entry.Value);
+
+            if (valueDiffers && canReplace)
+            {
+                preview.Changes.Add(
+                    CreateChange(LocalizationCsvChangeKind.Update, key, localeName, entry.Value ?? string.Empty, value));
+            }
+        }
+
+        private static LocalizationCsvChange CreateChange(
+            LocalizationCsvChangeKind kind,
+            string key,
+            string locale,
+            string previousValue,
+            string value)
+        {
+            return new LocalizationCsvChange
+            {
+                Kind = kind,
+                Key = key,
+                Locale = locale,
+                PreviousValue = previousValue,
+                Value = value
+            };
+        }
+
+        private static int CompareChanges(LocalizationCsvChange left, LocalizationCsvChange right)
         {
             int kind = right.Kind.CompareTo(left.Kind);
             if (kind != 0)
             {
                 return kind;
             }
-            int key = string.Compare(
-                left.Key,
-                right.Key,
-                StringComparison.Ordinal);
+            int key = string.Compare(left.Key, right.Key, StringComparison.Ordinal);
             return key != 0
                 ? key
-                : string.Compare(
-                    left.Locale,
-                    right.Locale,
-                    StringComparison.OrdinalIgnoreCase);
+                : string.Compare(left.Locale, right.Locale, StringComparison.OrdinalIgnoreCase);
         }
 
         private static void AppendField(StringBuilder builder, string value)
@@ -431,8 +405,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             if (quoted)
             {
-                throw new InvalidDataException(
-                    "CSV contains an unterminated quoted field.");
+                throw new InvalidDataException("CSV contains an unterminated quoted field.");
             }
 
             if (field.Length > 0 || fields.Count > 0)

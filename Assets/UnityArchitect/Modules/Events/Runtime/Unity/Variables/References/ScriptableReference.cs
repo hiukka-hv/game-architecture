@@ -3,27 +3,6 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Events
 {
-    public enum ScriptableReferenceMode
-    {
-        Constant = 0,
-        Variable = 1
-    }
-
-    [Serializable]
-    public abstract class ScriptableReferenceBase
-    {
-        [SerializeField]
-        private ScriptableReferenceMode mode =
-            ScriptableReferenceMode.Constant;
-
-        public ScriptableReferenceMode Mode => mode;
-
-        protected void SetMode(ScriptableReferenceMode value)
-        {
-            mode = value;
-        }
-    }
-
     [Serializable]
     public abstract class ScriptableReference<T, TVariable> :
         ScriptableReferenceBase
@@ -68,8 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Events
 
                 if (variable == null)
                 {
-                    throw new InvalidOperationException(
-                        "A Variable reference requires a variable asset.");
+                    throw new InvalidOperationException("A Variable reference requires a variable asset.");
                 }
 
                 return variable.Value;
@@ -84,8 +62,7 @@ namespace UnityArchitect.Platforms.Unity.Events
 
                 if (variable == null)
                 {
-                    throw new InvalidOperationException(
-                        "A Variable reference requires a variable asset.");
+                    throw new InvalidOperationException("A Variable reference requires a variable asset.");
                 }
 
                 variable.Value = value;
@@ -103,74 +80,6 @@ namespace UnityArchitect.Platforms.Unity.Events
 
             value = Value;
             return true;
-        }
-    }
-
-    [Serializable]
-    public sealed class BoolReference :
-        ScriptableReference<bool, BoolVariable>
-    {
-        public BoolReference()
-        {
-        }
-
-        public BoolReference(bool value) : base(value)
-        {
-        }
-
-        public BoolReference(BoolVariable value) : base(value)
-        {
-        }
-    }
-
-    [Serializable]
-    public sealed class IntReference :
-        ScriptableReference<int, IntVariable>
-    {
-        public IntReference()
-        {
-        }
-
-        public IntReference(int value) : base(value)
-        {
-        }
-
-        public IntReference(IntVariable value) : base(value)
-        {
-        }
-    }
-
-    [Serializable]
-    public sealed class FloatReference :
-        ScriptableReference<float, FloatVariable>
-    {
-        public FloatReference()
-        {
-        }
-
-        public FloatReference(float value) : base(value)
-        {
-        }
-
-        public FloatReference(FloatVariable value) : base(value)
-        {
-        }
-    }
-
-    [Serializable]
-    public sealed class StringReference :
-        ScriptableReference<string, StringVariable>
-    {
-        public StringReference()
-        {
-        }
-
-        public StringReference(string value) : base(value)
-        {
-        }
-
-        public StringReference(StringVariable value) : base(value)
-        {
         }
     }
 }

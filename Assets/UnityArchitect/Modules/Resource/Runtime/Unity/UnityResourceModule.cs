@@ -21,8 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {

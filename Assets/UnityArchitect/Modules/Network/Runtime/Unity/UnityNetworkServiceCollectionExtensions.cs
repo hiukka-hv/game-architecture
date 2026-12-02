@@ -8,11 +8,9 @@ namespace UnityArchitect.Platforms.Unity.Network
 {
     public static class UnityNetworkServiceCollectionExtensions
     {
-        public static ServiceCollection AddUnityNetworkStatus(
-            this ServiceCollection services)
+        public static ServiceCollection AddUnityNetworkStatus(this ServiceCollection services)
         {
-            return services.AddUnityNetworkStatus(
-                UnityNetworkStatusOptions.Default);
+            return services.AddUnityNetworkStatus(UnityNetworkStatusOptions.Default);
         }
 
         public static ServiceCollection AddUnityNetworkStatus(
@@ -30,8 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 provider => new UnityNetworkStatus(
                     provider.GetRequiredService<IUnityLifecycle>(),
                     options));
-            services.AddSingleton<INetworkStatus>(
-                provider => provider.GetRequiredService<UnityNetworkStatus>());
+            services.AddSingleton<INetworkStatus>(provider => provider.GetRequiredService<UnityNetworkStatus>());
             return services;
         }
 

@@ -14,7 +14,7 @@ using UnityArchitect.Systems.Time;
 
 namespace Game.Gameplay
 {
-    internal sealed class GameplayRouteContributor :
+    internal sealed partial class GameplayRouteContributor :
         IApplicationRouteContributor,
         IGameplayRouteHost
     {
@@ -76,116 +76,93 @@ namespace Game.Gameplay
 
             if (!AppliesTo(route))
             {
-                throw new InvalidOperationException(
-                    $"Gameplay contributor does not apply to route " +
-                    $"'{route.Id}'.");
+                throw new InvalidOperationException($"Gameplay contributor does not apply to route '{route.Id}'.");
             }
 
-            GameplayRouteBinding binding =
-                await WaitForBindingAsync(cancellationToken);
-            IResourceHandle<GameObject> preloadHandle = null;
-            IUnityResourceInstanceHandle levelHandle = null;
-            IUnityResourceInstanceHandle playerHandle = null;
-            GameplayInputReader inputReader = null;
-            GameplayPlayerMotor playerMotor = null;
-            MissionSession missionSession = null;
+            GameplayRouteBinding binding = await WaitForBindingAsync(cancellationToken);
+            var owned = new OwnedContent();
 
             try
             {
-                CheckPreparation(binding, cancellationToken);
-                preloadHandle =
-                    await _resources.LoadAsync<GameObject>(
-                        _config.LevelAddress,
-                        cancellationToken);
-
-                CheckPreparation(binding, cancellationToken);
-                levelHandle =
-                    await _unityResources.InstantiateHandleAsync(
-                        _config.LevelAddress,
-                        binding.SceneContext.LevelRoot,
-                        false,
-                        cancellationToken);
-
-                CheckPreparation(binding, cancellationToken);
-                playerHandle =
-                    await _unityResources.InstantiateHandleAsync(
-                        _config.PlayerAddress,
-                        binding.SceneContext.PlayerRoot,
-                        false,
-                        cancellationToken);
-
-                CheckPreparation(binding, cancellationToken);
-                playerMotor = playerHandle.Instance
-                    .GetComponent<GameplayPlayerMotor>();
-
-                if (playerMotor == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Gameplay player '{_config.PlayerAddress}' requires " +
-                        $"{nameof(GameplayPlayerMotor)}.");
-                }
-
-                inputReader = new GameplayInputReader(
-                    _input,
-                    _config.GameplayInputMapId,
-                    _config.MoveActionId);
-                playerMotor.Initialize(
-                    inputReader,
-                    _lifecycle,
-                    _gameClock,
-                    binding.SceneContext.MovementBounds,
-                    _config.PlayerSpeed);
-                playerMotor.ResetPosition();
-
-                missionSession = await _missionSessions.CreateAsync(
-                    binding.SceneContext,
-                    playerMotor,
-                    inputReader,
-                    cancellationToken);
-                CheckPreparation(binding, cancellationToken);
-                await missionSession.StartAsync(cancellationToken);
-                CheckPreparation(binding, cancellationToken);
-                _missionSessions.SetActive(missionSession);
-
-                IResourceHandle<GameObject> completedPreload = preloadHandle;
-                preloadHandle = null;
-                completedPreload.Release();
-                CheckPreparation(binding, cancellationToken);
-
-                GameplayRouteLease lease =
-                    new GameplayRouteLease(
-                        levelHandle,
-                        playerHandle,
-                        inputReader,
-                        playerMotor,
-                        missionSession,
-                        _missionSessions);
-                levelHandle = null;
-                playerHandle = null;
-                inputReader = null;
-                playerMotor = null;
-                missionSession = null;
-                return lease;
+                await BuildContentAsync(binding, owned, cancellationToken);
+                return owned.CreateLease(_missionSessions);
             }
             catch (Exception preparationException)
             {
-                List<Exception> failures = await ReleaseOwnedContentAsync(
-                    _missionSessions,
-                    missionSession,
-                    playerMotor,
-                    inputReader,
-                    playerHandle,
-                    levelHandle,
-                    preloadHandle);
+                List<Exception> failures = await owned.ReleaseAsync(_missionSessions);
+
                 if (failures.Count > 0)
                 {
                     failures.Insert(0, preparationException);
-                    throw new AggregateException(
-                        "Gameplay preparation and cleanup failed.",
-                        failures);
+                    throw new AggregateException("Gameplay preparation and cleanup failed.", failures);
                 }
+
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Loads the level and player, wires input and the mission, and starts it. Every acquired resource is
+        /// recorded on <paramref name="owned"/> immediately so a failure at any step can release it.
+        /// </summary>
+        private async UniTask BuildContentAsync(
+            GameplayRouteBinding binding,
+            OwnedContent owned,
+            CancellationToken cancellationToken)
+        {
+            CheckPreparation(binding, cancellationToken);
+            owned.PreloadHandle = await _resources.LoadAsync<GameObject>(_config.LevelAddress, cancellationToken);
+
+            CheckPreparation(binding, cancellationToken);
+            owned.LevelHandle = await _unityResources.InstantiateHandleAsync(
+                _config.LevelAddress,
+                binding.SceneContext.LevelRoot,
+                false,
+                cancellationToken);
+
+            CheckPreparation(binding, cancellationToken);
+            owned.PlayerHandle = await _unityResources.InstantiateHandleAsync(
+                _config.PlayerAddress,
+                binding.SceneContext.PlayerRoot,
+                false,
+                cancellationToken);
+
+            CheckPreparation(binding, cancellationToken);
+            InitializePlayer(binding, owned);
+
+            owned.MissionSession = await _missionSessions.CreateAsync(
+                binding.SceneContext,
+                owned.PlayerMotor,
+                owned.InputReader,
+                cancellationToken);
+            CheckPreparation(binding, cancellationToken);
+            await owned.MissionSession.StartAsync(cancellationToken);
+            CheckPreparation(binding, cancellationToken);
+            _missionSessions.SetActive(owned.MissionSession);
+
+            owned.ReleasePreload();
+            CheckPreparation(binding, cancellationToken);
+        }
+
+        private void InitializePlayer(GameplayRouteBinding binding, OwnedContent owned)
+        {
+            GameplayPlayerMotor playerMotor = owned.PlayerHandle.Instance.GetComponent<GameplayPlayerMotor>();
+
+            if (playerMotor == null)
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay player '{_config.PlayerAddress}' requires {nameof(GameplayPlayerMotor)}.");
+            }
+
+            owned.PlayerMotor = playerMotor;
+            owned.InputReader = new GameplayInputReader(_input, _config.GameplayInputMapId, _config.MoveActionId);
+            playerMotor.Initialize(
+                owned.InputReader,
+                _lifecycle,
+                _gameClock,
+                binding.SceneContext.MovementBounds,
+                _config.PlayerSpeed);
+            playerMotor.ResetPosition();
         }
 
         private void CheckPreparation(GameplayRouteBinding binding, CancellationToken cancellationToken)
@@ -206,36 +183,6 @@ namespace Game.Gameplay
             binding.SceneContext.ValidateConfiguration();
         }
 
-        private static async UniTask<List<Exception>> ReleaseOwnedContentAsync(
-            MissionSessionFactory missionSessions,
-            MissionSession missionSession,
-            GameplayPlayerMotor playerMotor,
-            GameplayInputReader inputReader,
-            IUnityResourceInstanceHandle playerHandle,
-            IUnityResourceInstanceHandle levelHandle,
-            IResourceHandle<GameObject> preloadHandle)
-        {
-            List<Exception> failures = new List<Exception>();
-            if (missionSession != null)
-            {
-                TryRelease(() => missionSessions.ClearActive(missionSession), failures);
-                try
-                {
-                    await missionSession.StopAsync();
-                }
-                catch (Exception exception)
-                {
-                    failures.Add(exception);
-                }
-            }
-
-            TryRelease(() => playerMotor?.Dispose(), failures);
-            TryRelease(() => inputReader?.Dispose(), failures);
-            TryRelease(() => playerHandle?.Release(), failures);
-            TryRelease(() => levelHandle?.Release(), failures);
-            TryRelease(() => preloadHandle?.Release(), failures);
-            return failures;
-        }
 
         private static void TryRelease(Action action, List<Exception> failures)
         {
@@ -325,196 +272,6 @@ namespace Game.Gameplay
             return new UniTaskCompletionSource<GameplayRouteBinding>();
         }
 
-        private sealed class GameplayRouteBinding
-        {
-            public IGameplayView View { get; }
-            public GameplaySceneContext SceneContext { get; }
 
-            public GameplayRouteBinding(
-                IGameplayView view,
-                GameplaySceneContext sceneContext)
-            {
-                View = view ?? throw new ArgumentNullException(nameof(view));
-                SceneContext = sceneContext
-                    ?? throw new ArgumentNullException(nameof(sceneContext));
-            }
-
-            public bool Matches(
-                IGameplayView view,
-                GameplaySceneContext sceneContext)
-            {
-                return ReferenceEquals(View, view) &&
-                       ReferenceEquals(SceneContext, sceneContext);
-            }
-        }
-
-        private sealed class GameplayRouteLease :
-            IApplicationRouteLease,
-            IShutdownCleanupState
-        {
-            private readonly object _releaseLock = new object();
-            private readonly List<Exception> _terminalFailures =
-                new List<Exception>();
-            private IUnityResourceInstanceHandle _level;
-            private IUnityResourceInstanceHandle _player;
-            private GameplayInputReader _inputReader;
-            private GameplayPlayerMotor _playerMotor;
-            private MissionSession _missionSession;
-            private MissionSessionFactory _missionSessions;
-            private Task _releaseTask;
-            private bool _hasPendingCleanup;
-
-            public GameplayRouteLease(
-                IUnityResourceInstanceHandle level,
-                IUnityResourceInstanceHandle player,
-                GameplayInputReader inputReader,
-                GameplayPlayerMotor playerMotor,
-                MissionSession missionSession,
-                MissionSessionFactory missionSessions)
-            {
-                _level = level
-                    ?? throw new ArgumentNullException(nameof(level));
-                _player = player
-                    ?? throw new ArgumentNullException(nameof(player));
-                _inputReader = inputReader
-                    ?? throw new ArgumentNullException(nameof(inputReader));
-                _playerMotor = playerMotor
-                    ?? throw new ArgumentNullException(nameof(playerMotor));
-                _missionSession = missionSession
-                    ?? throw new ArgumentNullException(nameof(missionSession));
-                _missionSessions = missionSessions
-                    ?? throw new ArgumentNullException(nameof(missionSessions));
-            }
-
-            public bool HasPendingCleanup =>
-                Volatile.Read(ref _hasPendingCleanup);
-
-            public UniTask ReleaseAsync(
-                CancellationToken cancellationToken = default)
-            {
-                // Cleanup owns completion; a caller cannot cancel resource release.
-                // A completed attempt is restarted only for retained retry-safe handles.
-                TaskCompletionSource<bool> completion;
-                lock (_releaseLock)
-                {
-                    if (_releaseTask != null && (!_releaseTask.IsCompleted || !HasPendingCleanup))
-                    {
-                        return _releaseTask.AsUniTask();
-                    }
-
-                    completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    _releaseTask = completion.Task;
-                }
-
-                _ = CompleteReleaseAsync(completion);
-                return completion.Task.AsUniTask();
-            }
-
-            private async Task CompleteReleaseAsync(TaskCompletionSource<bool> completion)
-            {
-                try
-                {
-                    await ReleaseCoreAsync();
-                    completion.TrySetResult(true);
-                }
-                catch (Exception exception)
-                {
-                    completion.TrySetException(exception);
-                }
-            }
-
-            private async Task ReleaseCoreAsync()
-            {
-                // Mission, motor and input cleanup are single-attempt owners.
-                // Their failures are terminal and stay reportable after a retry.
-                if (_missionSessions != null)
-                {
-                    MissionSessionFactory missionSessions = _missionSessions;
-                    MissionSession missionSession = _missionSession;
-                    GameplayPlayerMotor playerMotor = _playerMotor;
-                    GameplayInputReader inputReader = _inputReader;
-                    _missionSessions = null;
-                    _missionSession = null;
-                    _playerMotor = null;
-                    _inputReader = null;
-
-                    _terminalFailures.AddRange(
-                        await ReleaseOwnedContentAsync(
-                            missionSessions,
-                            missionSession,
-                            playerMotor,
-                            inputReader,
-                            null,
-                            null,
-                            null));
-                }
-
-                // Reverse release stops at a pending handle and conservatively retains
-                // earlier content, matching the application shutdown barrier.
-                Exception pendingFailure = null;
-                if (TryReleaseInstance(_player, out pendingFailure))
-                {
-                    _player = null;
-                    if (TryReleaseInstance(_level, out pendingFailure))
-                    {
-                        _level = null;
-                    }
-                }
-
-                Volatile.Write(ref _hasPendingCleanup, pendingFailure != null);
-                if (pendingFailure != null)
-                {
-                    List<Exception> failures =
-                        new List<Exception>(_terminalFailures);
-                    failures.Add(pendingFailure);
-                    throw new AggregateException(
-                        "Gameplay content cleanup remains pending.",
-                        failures);
-                }
-
-                if (_terminalFailures.Count > 0)
-                {
-                    throw new AggregateException(
-                        "Gameplay content cleanup failed.",
-                        _terminalFailures);
-                }
-            }
-
-            private bool TryReleaseInstance(
-                IUnityResourceInstanceHandle handle,
-                out Exception pendingFailure)
-            {
-                pendingFailure = null;
-                if (handle == null)
-                {
-                    return true;
-                }
-
-                try
-                {
-                    handle.Release();
-                }
-                catch (Exception exception)
-                {
-                    if (!handle.IsReleased)
-                    {
-                        pendingFailure = exception;
-                        return false;
-                    }
-
-                    _terminalFailures.Add(exception);
-                    return true;
-                }
-
-                if (!handle.IsReleased)
-                {
-                    pendingFailure = new InvalidOperationException(
-                        $"Gameplay resource instance '{handle.Key}' still owns cleanup.");
-                    return false;
-                }
-
-                return true;
-            }
-        }
     }
 }

@@ -4,6 +4,9 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Base class for popups shown by the popup service.
+    /// </summary>
     [RequireComponent(typeof(Canvas))]
     public class UnityUINavigationPopup : UnityUINavigationTarget
     {

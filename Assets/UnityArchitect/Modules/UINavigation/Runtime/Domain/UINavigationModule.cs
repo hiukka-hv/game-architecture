@@ -5,6 +5,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.UINavigation
 {
+    /// <summary>
+    /// Registers the screen navigator and popup service in the dependency container.
+    /// </summary>
     public sealed class UINavigationModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =
@@ -21,9 +24,7 @@ namespace UnityArchitect.Systems.UINavigation
         {
         }
 
-        public UINavigationModule(
-            string initialScreenRoute,
-            bool deferInitialization)
+        public UINavigationModule(string initialScreenRoute, bool deferInitialization)
         {
             _initialScreenRoute =
                 UINavigationRoute.Require(initialScreenRoute);
@@ -49,13 +50,9 @@ namespace UnityArchitect.Systems.UINavigation
                             IUINavigationTargetProvider>(),
                         _initialScreenRoute));
 
-            services.AddSingleton<IUIScreenNavigator>(
-                provider =>
-                    provider.GetRequiredService<UINavigationService>());
+            services.AddSingleton<IUIScreenNavigator>(provider => provider.GetRequiredService<UINavigationService>());
 
-            services.AddSingleton<IUIPopupService>(
-                provider =>
-                    provider.GetRequiredService<UINavigationService>());
+            services.AddSingleton<IUIPopupService>(provider => provider.GetRequiredService<UINavigationService>());
         }
     }
 }

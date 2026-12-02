@@ -158,7 +158,11 @@ namespace UnityArchitect.Editor.PackageManagement
             return queue;
         }
 
-        private static UnityArchitectPackageSource ResolveLegacySource(string name, string version, string identifier, IReadOnlyList<UnityArchitectModulePackages> modules)
+        private static UnityArchitectPackageSource ResolveLegacySource(
+            string name,
+            string version,
+            string identifier,
+            IReadOnlyList<UnityArchitectModulePackages> modules)
         {
             UnityArchitectPackageSource? result = null;
             foreach (UnityArchitectModulePackages module in modules)
@@ -181,10 +185,13 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
             }
 
-            return result ?? throw new InvalidOperationException($"Legacy queue source for '{name}' cannot be resolved from current requirements.");
+            return result ?? throw new InvalidOperationException(
+                $"Legacy queue source for '{name}' cannot be resolved from current requirements.");
         }
 
-        private static void ValidateCurrentRequirements(IReadOnlyList<UnityArchitectQueuedPackage> queue, IReadOnlyList<UnityArchitectModulePackages> modules)
+        private static void ValidateCurrentRequirements(
+            IReadOnlyList<UnityArchitectQueuedPackage> queue,
+            IReadOnlyList<UnityArchitectModulePackages> modules)
         {
             foreach (UnityArchitectQueuedPackage package in queue)
             {
@@ -208,7 +215,8 @@ namespace UnityArchitect.Editor.PackageManagement
 
                 if (!matched)
                 {
-                    throw new InvalidOperationException($"Queued package '{package.Name}' no longer matches current requirements. Review the new recommendation before installing.");
+                    throw new InvalidOperationException(
+                        $"Queued package '{package.Name}' no longer matches current requirements. Review the new recommendation before installing.");
                 }
             }
         }

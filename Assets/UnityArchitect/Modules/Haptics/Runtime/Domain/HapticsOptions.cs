@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Systems.Haptics
 {
+    /// <summary>Settings for the haptics service.</summary>
     public sealed class HapticsOptions
     {
         public const float DefaultMinimumIntervalSeconds = 0.05f;

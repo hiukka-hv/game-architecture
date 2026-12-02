@@ -41,9 +41,7 @@ namespace UnityArchitect.Systems.Network
 
             if (options.MaximumAttempts <= 0)
             {
-                throw new ArgumentException(
-                    "Retry options must be initialized.",
-                    nameof(options));
+                throw new ArgumentException("Retry options must be initialized.", nameof(options));
             }
 
             TimeSpan delay = options.InitialDelay;
@@ -72,10 +70,7 @@ namespace UnityArchitect.Systems.Network
                     }
 
                     TimeSpan actualDelay =
-                        ApplyJitter(
-                            delay,
-                            options.JitterFactor,
-                            options.MaximumDelay);
+                        ApplyJitter(delay, options.JitterFactor, options.MaximumDelay);
 
                     if (actualDelay > TimeSpan.Zero)
                     {
@@ -90,10 +85,7 @@ namespace UnityArchitect.Systems.Network
             }
         }
 
-        private static TimeSpan ApplyJitter(
-            TimeSpan delay,
-            double jitterFactor,
-            TimeSpan maximumDelay)
+        private static TimeSpan ApplyJitter(TimeSpan delay, double jitterFactor, TimeSpan maximumDelay)
         {
             if (delay <= TimeSpan.Zero || jitterFactor <= 0d)
             {
@@ -111,13 +103,8 @@ namespace UnityArchitect.Systems.Network
                 1d - jitterFactor +
                 sample * jitterFactor * 2d;
 
-            double milliseconds = Math.Max(
-                0d,
-                delay.TotalMilliseconds * multiplier);
-            return TimeSpan.FromMilliseconds(
-                Math.Min(
-                    maximumDelay.TotalMilliseconds,
-                    milliseconds));
+            double milliseconds = Math.Max(0d, delay.TotalMilliseconds * multiplier);
+            return TimeSpan.FromMilliseconds(Math.Min( maximumDelay.TotalMilliseconds, milliseconds));
         }
     }
 }

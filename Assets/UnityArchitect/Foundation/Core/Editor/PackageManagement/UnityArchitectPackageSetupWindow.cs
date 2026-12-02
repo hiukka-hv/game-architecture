@@ -41,7 +41,9 @@ namespace UnityArchitect.Editor.PackageManagement
         private bool IsSnapshotCurrent => _snapshot != null && _snapshot.HasInstalledSnapshot &&
             !_catalogRefreshScheduled && !_snapshotRefreshScheduled && UnityArchitectPackageInstaller.HasInstalledPackageSnapshot;
 
-        private bool CanUseSnapshot => IsSnapshotCurrent && !UnityArchitectPackageInstaller.IsBusy && UnityArchitectPackageInstaller.IsEditorAvailable;
+        private bool CanUseSnapshot => IsSnapshotCurrent
+            && !UnityArchitectPackageInstaller.IsBusy
+            && UnityArchitectPackageInstaller.IsEditorAvailable;
 
         [MenuItem("Tools/Unity Architect/Package Setup")]
         public static void Open()
@@ -299,7 +301,9 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
 
                 EditorGUILayout.Space(ModuleSpacing);
-                using (new EditorGUI.DisabledScope(!CanUseSnapshot || ready || state.HasMissingArchives || state.HasConflict || _snapshot.Issues.Count > 0))
+                using (
+                    new EditorGUI.DisabledScope(
+                        !CanUseSnapshot || ready || state.HasMissingArchives || state.HasConflict || _snapshot.Issues.Count > 0))
                 {
                     string actionLabel = !IsSnapshotCurrent ? "Checking…" : ready ? ReadyButtonLabel : InstallButtonLabel;
                     if (PrimaryButton(actionLabel, moduleActionWidth))

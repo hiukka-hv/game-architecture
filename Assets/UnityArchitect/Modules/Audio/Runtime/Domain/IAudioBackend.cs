@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Audio
 {
+    /// <summary>Platform backend that plays music and sound effects for the audio service.</summary>
     public interface IAudioBackend
     {
         Task PlayMusicAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken = default);

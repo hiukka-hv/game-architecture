@@ -17,11 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 throw new ArgumentNullException(nameof(resourceService));
             }
 
-            return resourceService.InstantiateAsync(
-                key,
-                null,
-                false,
-                cancellationToken);
+            return resourceService.InstantiateAsync(key, null, false, cancellationToken);
         }
 
         public static Task<GameObject> InstantiateAsync(
@@ -35,16 +31,10 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 throw new ArgumentNullException(nameof(resourceService));
             }
 
-            return resourceService.InstantiateAsync(
-                key,
-                parent,
-                false,
-                cancellationToken);
+            return resourceService.InstantiateAsync(key, parent, false, cancellationToken);
         }
 
-        public static void ReleaseInstance(
-            this IUnityResourceService resourceService,
-            Component component)
+        public static void ReleaseInstance(this IUnityResourceService resourceService, Component component)
         {
             if (resourceService == null)
             {
@@ -56,8 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 return;
             }
 
-            resourceService.ReleaseInstance(
-                component.gameObject);
+            resourceService.ReleaseInstance(component.gameObject);
         }
     }
 }

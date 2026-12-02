@@ -25,8 +25,7 @@ namespace UnityArchitect.Systems.Network.Tests
                     {
                         attempts++;
                         return attempts < 3
-                            ? Task.FromException<int>(
-                                new InvalidOperationException("transient"))
+                            ? Task.FromException<int>(new InvalidOperationException("transient"))
                             : Task.FromResult(42);
                     },
                     new RetryOptions(
@@ -42,9 +41,7 @@ namespace UnityArchitect.Systems.Network.Tests
         [Test]
         public void RetryOptions_WhenClassifierMissing_FailsFast()
         {
-            Assert.That(
-                () => new RetryOptions(2, TimeSpan.Zero),
-                Throws.TypeOf<ArgumentNullException>());
+            Assert.That(() => new RetryOptions(2, TimeSpan.Zero), Throws.TypeOf<ArgumentNullException>());
         }
     }
 }

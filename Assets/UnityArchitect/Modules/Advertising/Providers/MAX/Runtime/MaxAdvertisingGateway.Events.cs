@@ -92,10 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 });
         }
 
-        private void PublishRevenueEvent(
-            string adUnitId,
-            AdvertisingFormat format,
-            MaxSdkBase.AdInfo adInfo)
+        private void PublishRevenueEvent(string adUnitId, AdvertisingFormat format, MaxSdkBase.AdInfo adInfo)
         {
             double revenue = adInfo?.Revenue ?? -1d;
             string precision = adInfo?.RevenuePrecision;
@@ -120,20 +117,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                             latency,
                             out MaxAdEvent source))
                     {
-                        InvokeSafely(
-                            AdRevenuePaid,
-                            new MaxAdRevenueEvent(
-                                source,
-                                revenue,
-                                precision));
+                        InvokeSafely(AdRevenuePaid, new MaxAdRevenueEvent( source, revenue, precision));
                     }
                 });
         }
 
-        private void PublishRewardEvent(
-            string adUnitId,
-            MaxSdkBase.Reward reward,
-            MaxSdkBase.AdInfo adInfo)
+        private void PublishRewardEvent(string adUnitId, MaxSdkBase.Reward reward, MaxSdkBase.AdInfo adInfo)
         {
             string label = reward.Label;
             int amount = reward.Amount;
@@ -158,9 +147,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                             latency,
                             out MaxAdEvent source))
                     {
-                        InvokeSafely(
-                            AdReceivedReward,
-                            new MaxAdRewardEvent(source, label, amount));
+                        InvokeSafely(AdReceivedReward, new MaxAdRewardEvent(source, label, amount));
                     }
                 });
         }
@@ -178,10 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             lock (_sync)
             {
-                if (!TryGetPlacementLocked(
-                        adUnitId,
-                        format,
-                        out MaxAdvertisingPlacement placement))
+                if (!TryGetPlacementLocked(adUnitId, format, out MaxAdvertisingPlacement placement))
                 {
                     value = null;
                     return false;

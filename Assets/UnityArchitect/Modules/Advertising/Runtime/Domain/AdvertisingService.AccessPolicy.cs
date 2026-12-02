@@ -70,58 +70,9 @@ namespace UnityArchitect.Systems.Advertising
 
                 for (int index = 0; index < visibleDisplays.Length; index++)
                 {
-                    AdvertisingPlacementDefinition placement =
-                        visibleDisplays[index];
-                    AdvertisingAccessDecision policyDecision;
-                    try
+                    if (!await HideDisplayIfBlockedAsync(visibleDisplays[index]).ConfigureAwait(false))
                     {
-                        policyDecision = EvaluateAccessPolicy(placement, AdvertisingAccessOperation.Present);
-                    }
-                    catch
-                    {
-                        policyDecision = AdvertisingAccessDecision.Block("Advertising access policy evaluation failed.");
-                    }
-                    AdvertisingAccessDecision decision;
-
-                    lock (_sync)
-                    {
-                        if (_disposed)
-                        {
-                            _displayRefreshRunning = false;
-                            return;
-                        }
-
-                        decision = EvaluateBaseAccessLocked(
-                            placement,
-                            policyDecision);
-                    }
-
-                    if (decision.Allowed)
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        await SetDisplayVisibleAsync(
-                                placement.Id,
-                                false,
-                                _lifetimeToken)
-                            .ConfigureAwait(false);
-                    }
-                    catch (OperationCanceledException)
-                        when (_lifetimeToken.IsCancellationRequested)
-                    {
-                        lock (_sync)
-                        {
-                            _displayRefreshRunning = false;
-                        }
-
                         return;
-                    }
-                    catch
-                    {
-                        // A later policy change or explicit hide can retry.
                     }
                 }
 
@@ -146,6 +97,50 @@ namespace UnityArchitect.Systems.Advertising
                     }
                 }
             }
+        }
+
+        // Hides the display when access is now denied; false means the worker must stop (disposed or cancelled).
+        private async Task<bool> HideDisplayIfBlockedAsync(AdvertisingPlacementDefinition placement)
+        {
+            AdvertisingAccessDecision policyDecision =
+                EvaluateAccessPolicy(placement, AdvertisingAccessOperation.Present);
+            AdvertisingAccessDecision decision;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    _displayRefreshRunning = false;
+                    return false;
+                }
+
+                decision = EvaluateBaseAccessLocked(placement, policyDecision);
+            }
+
+            if (decision.Allowed)
+            {
+                return true;
+            }
+
+            try
+            {
+                await SetDisplayVisibleAsync(placement.Id, false, _lifetimeToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+            {
+                lock (_sync)
+                {
+                    _displayRefreshRunning = false;
+                }
+
+                return false;
+            }
+            catch
+            {
+                // A later policy change or explicit hide can retry.
+            }
+
+            return true;
         }
 
         private AdvertisingPlacementDefinition[] GetVisibleDisplaysLocked()

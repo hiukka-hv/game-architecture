@@ -27,8 +27,7 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             if (string.IsNullOrWhiteSpace(directoryName))
             {
-                throw new InvalidOperationException(
-                    "Save directory name is not configured.");
+                throw new InvalidOperationException("Save directory name is not configured.");
             }
 
             foreach (char character in directoryName)
@@ -49,9 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
         public string ResolveDirectoryPath()
         {
-            return Path.Combine(
-                Application.persistentDataPath,
-                directoryName);
+            return Path.Combine(Application.persistentDataPath, directoryName);
         }
     }
 }

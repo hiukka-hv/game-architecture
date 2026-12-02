@@ -111,50 +111,7 @@ namespace Game.Editor
                 using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromMinutes(15) })
                 {
                     client.DefaultRequestHeaders.UserAgent.ParseAdd("UnityArchitect-CloudCode-Setup/1.0");
-                    progress("Reading official " + tool + " release metadata...");
-                    string metadataPath = Path.Combine(staging, "release.json");
-                    await DownloadAsync(client, sdk ? SdkMetadata : CliMetadata, metadataPath, 8 * 1024 * 1024, token);
-                    JObject metadata = JObject.Parse(File.ReadAllText(metadataPath));
-                    string rid = PlatformRid();
-                    JObject artifact = SelectArtifact(metadata, sdk, rid);
-                    string url = (string)artifact[sdk ? "url" : "browser_download_url"];
-                    string hash = (string)artifact[sdk ? "hash" : "digest"];
-                    if (!sdk && hash != null && hash.StartsWith("sha256:", StringComparison.Ordinal))
-                    {
-                        hash = hash.Substring(7);
-                    }
-                    ValidateArtifact(url, hash, sdk);
-                    string archive = Path.Combine(staging, "download");
-                    progress("Downloading " + tool + " for " + rid + "...");
-                    await DownloadAsync(client, url, archive, MaximumDownloadBytes, token);
-                    progress("Verifying " + tool + " checksum...");
-                    await Task.Run(() => VerifyHash(archive, hash, sdk), token);
-                    token.ThrowIfCancellationRequested();
-                    string content = Path.Combine(staging, "content");
-                    Directory.CreateDirectory(content);
-                    string executable = Path.Combine(content, tool + (IsWindows ? ".exe" : string.Empty));
-                    if (sdk)
-                    {
-                        progress("Extracting .NET SDK...");
-                        if (IsWindows)
-                        {
-                            await Task.Run(() => ZipFile.ExtractToDirectory(archive, content), token);
-                        }
-                        else
-                        {
-                            await _process.RunAsync("/usr/bin/tar", new[] { "-xzf", archive, "-C", content },
-                                staging, TimeSpan.FromMinutes(5), token);
-                        }
-                    }
-                    else
-                    {
-                        File.Move(archive, executable);
-                        if (!IsWindows)
-                        {
-                            await _process.RunAsync("/bin/chmod", new[] { "u+x", executable },
-                                staging, TimeSpan.FromSeconds(30), token);
-                        }
-                    }
+                    string executable = await DownloadAndExtractAsync(client, sdk, staging, progress, token);
                     progress("Checking installed " + tool + "...");
                     if (!await IsCompatibleAsync(executable, sdk, token))
                     {
@@ -162,6 +119,7 @@ namespace Game.Editor
                             "On Apple Silicon, UGS CLI x64 requires Rosetta. Check OS prerequisites and retry.");
                     }
                     token.ThrowIfCancellationRequested();
+                    string content = Path.GetDirectoryName(executable);
                     Directory.Move(content, destination);
                     return Path.Combine(destination, Path.GetFileName(executable));
                 }
@@ -172,6 +130,62 @@ namespace Game.Editor
                 {
                     Directory.Delete(staging, true);
                 }
+            }
+        }
+
+        /// <summary>Downloads and verifies the official artifact, then unpacks it; returns the executable path.</summary>
+        private async Task<string> DownloadAndExtractAsync(
+            HttpClient client, bool sdk, string staging, Action<string> progress, CancellationToken token)
+        {
+            string tool = sdk ? "dotnet" : "ugs";
+            progress("Reading official " + tool + " release metadata...");
+            string metadataPath = Path.Combine(staging, "release.json");
+            await DownloadAsync(client, sdk ? SdkMetadata : CliMetadata, metadataPath, 8 * 1024 * 1024, token);
+            JObject metadata = JObject.Parse(File.ReadAllText(metadataPath));
+            string rid = PlatformRid();
+            JObject artifact = SelectArtifact(metadata, sdk, rid);
+            string url = (string)artifact[sdk ? "url" : "browser_download_url"];
+            string hash = (string)artifact[sdk ? "hash" : "digest"];
+            if (!sdk && hash != null && hash.StartsWith("sha256:", StringComparison.Ordinal))
+            {
+                hash = hash.Substring(7);
+            }
+            ValidateArtifact(url, hash, sdk);
+            string archive = Path.Combine(staging, "download");
+            progress("Downloading " + tool + " for " + rid + "...");
+            await DownloadAsync(client, url, archive, MaximumDownloadBytes, token);
+            progress("Verifying " + tool + " checksum...");
+            await Task.Run(() => VerifyHash(archive, hash, sdk), token);
+            token.ThrowIfCancellationRequested();
+            string content = Path.Combine(staging, "content");
+            Directory.CreateDirectory(content);
+            string executable = Path.Combine(content, tool + (IsWindows ? ".exe" : string.Empty));
+            await ExtractAsync(archive, content, executable, sdk, staging, progress, token);
+            return executable;
+        }
+
+        private async Task ExtractAsync(string archive, string content, string executable, bool sdk,
+            string staging, Action<string> progress, CancellationToken token)
+        {
+            if (sdk)
+            {
+                progress("Extracting .NET SDK...");
+                if (IsWindows)
+                {
+                    await Task.Run(() => ZipFile.ExtractToDirectory(archive, content), token);
+                }
+                else
+                {
+                    await _process.RunAsync("/usr/bin/tar", new[] { "-xzf", archive, "-C", content },
+                        staging, TimeSpan.FromMinutes(5), token);
+                }
+                return;
+            }
+            File.Move(archive, executable);
+            if (!IsWindows)
+            {
+                await _process.RunAsync("/bin/chmod", new[] { "u+x", executable },
+                    staging, TimeSpan.FromSeconds(30), token);
             }
         }
 

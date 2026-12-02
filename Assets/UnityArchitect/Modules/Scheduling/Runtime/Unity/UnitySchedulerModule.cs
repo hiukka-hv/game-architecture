@@ -11,12 +11,12 @@ namespace UnityArchitect.Platforms.Unity.Timing
     public sealed class UnitySchedulerModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[]
+            Array.AsReadOnly(new[]
             {
                 typeof(UnityLifecycleModule),
                 typeof(UnityLoggingModule),
                 typeof(UnityTimeModule)
-            };
+            });
 
         private readonly SchedulerOptions _options;
 

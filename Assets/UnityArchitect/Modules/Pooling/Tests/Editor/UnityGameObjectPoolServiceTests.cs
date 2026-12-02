@@ -242,6 +242,35 @@ namespace UnityArchitect.Platforms.Unity.Pooling.Tests
             }
         }
 
+        [Test]
+        public async Task ClearInactiveAsync_WhenInstanceIsRented_ReleasesOnlyInactiveInstances()
+        {
+            GameObject rented = await _pool.RentAsync("test/orb", maximumRetained: 2);
+            GameObject idle = await _pool.RentAsync("test/orb", maximumRetained: 2);
+            await _pool.ReturnAsync(idle);
+
+            await _pool.ClearInactiveAsync("test/orb");
+
+            Assert.That(_pool.InstanceCount, Is.EqualTo(1));
+            Assert.That(_pool.PoolCount, Is.EqualTo(1));
+            Assert.That(_resources.Handles[0].ReleaseCalls, Is.Zero);
+            Assert.That(_resources.Handles[1].ReleaseCalls, Is.EqualTo(1));
+            Assert.That(rented, Is.Not.Null);
+        }
+
+        [Test]
+        public async Task ClearInactiveAsync_WhenKeyIsUnknown_LeavesPoolsUntouched()
+        {
+            await _pool.PreloadAsync("test/orb", 1);
+
+            await _pool.ClearInactiveAsync("test/other");
+
+            Assert.That(_pool.PoolCount, Is.EqualTo(1));
+            Assert.That(_pool.InstanceCount, Is.EqualTo(1));
+            Assert.That(_resources.Handles[0].ReleaseCalls, Is.Zero);
+            await ExpectFailure<ArgumentException>(() => _pool.ClearInactiveAsync(" "));
+        }
+
         private static async Task ExpectFailure<TException>(Func<Task> operation)
             where TException : Exception
         {

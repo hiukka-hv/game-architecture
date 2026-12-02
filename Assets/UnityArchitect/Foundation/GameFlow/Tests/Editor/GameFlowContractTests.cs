@@ -354,7 +354,11 @@ namespace UnityArchitect.GameFlow.Tests
             return BuildApplication(GameFlowExecutionMode.Sequential, condition, scope, steps);
         }
 
-        private IApplication BuildApplication(GameFlowExecutionMode executionMode, GameFlowCondition condition, GameFlowPhaseScope scope, params GameFlowStep[] steps)
+        private IApplication BuildApplication(
+            GameFlowExecutionMode executionMode,
+            GameFlowCondition condition,
+            GameFlowPhaseScope scope,
+            params GameFlowStep[] steps)
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");

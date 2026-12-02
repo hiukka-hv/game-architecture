@@ -5,6 +5,7 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Audio
 {
+    /// <summary>Registers the audio service in the application module collection.</summary>
     public sealed class AudioModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies = Array.Empty<Type>();

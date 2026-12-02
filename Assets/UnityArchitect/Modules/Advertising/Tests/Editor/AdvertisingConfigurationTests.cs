@@ -27,8 +27,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
         [Test]
         public void DisabledConsentDoesNotRequirePrimaryProvider()
         {
-            AdvertisingCatalog catalog = CreateCatalog(
-                CreateProvider<NoConsentTestProvider>());
+            AdvertisingCatalog catalog = CreateCatalog(CreateProvider<NoConsentTestProvider>());
             AdvertisingConfiguration configuration =
                 CreateConfiguration(catalog, false, null);
 
@@ -38,17 +37,14 @@ namespace UnityArchitect.Systems.Advertising.Tests
         [Test]
         public void EnabledConsentRequiresPrimaryProvider()
         {
-            AdvertisingCatalog catalog = CreateCatalog(
-                CreateProvider<ConsentTestProvider>());
+            AdvertisingCatalog catalog = CreateCatalog(CreateProvider<ConsentTestProvider>());
             AdvertisingConfiguration configuration =
                 CreateConfiguration(catalog, true, null);
 
             InvalidOperationException exception = Assert.Throws<
                 InvalidOperationException>(configuration.Validate);
 
-            StringAssert.Contains(
-                "Primary Consent Provider",
-                exception.Message);
+            StringAssert.Contains("Primary Consent Provider", exception.Message);
         }
 
         [Test]
@@ -69,10 +65,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             var placement = Create<AdvertisingPlacementAsset>();
             SetField(placement, "placementKey", "test.banner");
             SetField(placement, "formatKey", "banner");
-            SetField(
-                placement,
-                "behavior",
-                AdvertisingBehavior.Display);
+            SetField(placement, "behavior", AdvertisingBehavior.Display);
 
             var binding = new UnityAdvertisingProviderBinding();
             SetField(binding, "placement", placement);
@@ -85,8 +78,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             return provider;
         }
 
-        private AdvertisingCatalog CreateCatalog(
-            TestProviderBase provider)
+        private AdvertisingCatalog CreateCatalog(TestProviderBase provider)
         {
             AdvertisingPlacementAsset placement =
                 provider.Bindings[0].Placement;
@@ -122,19 +114,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
             return value;
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
             Type type = target.GetType();
 
             while (type != null)
             {
-                FieldInfo field = type.GetField(
-                    fieldName,
-                    BindingFlags.Instance |
-                    BindingFlags.NonPublic);
+                FieldInfo field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 
                 if (field != null)
                 {
@@ -145,9 +131,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 type = type.BaseType;
             }
 
-            throw new MissingFieldException(
-                target.GetType().FullName,
-                fieldName);
+            throw new MissingFieldException(target.GetType().FullName, fieldName);
         }
     }
 
@@ -156,8 +140,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
     {
         protected override bool RequiresAdUnitId => false;
 
-        public override IAdvertisingGateway CreateGateway(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public override IAdvertisingGateway CreateGateway(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             return new RecordingAdvertisingGateway();
         }
@@ -171,8 +154,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
     {
         public override bool SupportsAdvertisingConsent => true;
 
-        public override IAdvertisingConsentService CreateConsentService(
-            IServiceProvider services)
+        public override IAdvertisingConsentService CreateConsentService(IServiceProvider services)
         {
             return new ControlledAdvertisingConsentService();
         }

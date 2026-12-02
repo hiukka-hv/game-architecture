@@ -10,9 +10,7 @@ namespace UnityArchitect.Systems.Quality
         {
             if (string.IsNullOrWhiteSpace(presetId))
             {
-                throw new ArgumentException(
-                    "Quality preset id cannot be empty.",
-                    nameof(presetId));
+                throw new ArgumentException("Quality preset id cannot be empty.", nameof(presetId));
             }
 
             string result = presetId.Trim();

@@ -64,9 +64,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 return;
             }
 
-            ValidatePositiveSeconds(
-                interfacePollIntervalSeconds,
-                "Interface poll interval");
+            ValidatePositiveSeconds(interfacePollIntervalSeconds, "Interface poll interval");
 
             if (mode == UnityNetworkMode.LocalInterface)
             {
@@ -79,57 +77,40 @@ namespace UnityArchitect.Platforms.Unity.Network
 
         internal UnityNetworkStatusOptions CreateStatusOptions()
         {
-            ValidatePositiveSeconds(
-                interfacePollIntervalSeconds,
-                "Interface poll interval");
+            ValidatePositiveSeconds(interfacePollIntervalSeconds, "Interface poll interval");
 
-            return new UnityNetworkStatusOptions(
-                TimeSpan.FromSeconds(
-                    interfacePollIntervalSeconds));
+            return new UnityNetworkStatusOptions(TimeSpan.FromSeconds( interfacePollIntervalSeconds));
         }
 
         internal UnityConnectivityProbeOptions CreateProbeOptions()
         {
-            if (!Uri.TryCreate(
-                    connectivityEndpoint,
-                    UriKind.Absolute,
-                    out Uri endpoint))
+            if (!Uri.TryCreate(connectivityEndpoint, UriKind.Absolute, out Uri endpoint))
             {
                 throw new InvalidOperationException(
                     "Backend connectivity mode requires an absolute HTTP " +
                     "or HTTPS endpoint.");
             }
 
-            ValidatePositiveSeconds(
-                connectivityTimeoutSeconds,
-                "Connectivity timeout");
+            ValidatePositiveSeconds(connectivityTimeoutSeconds, "Connectivity timeout");
 
             return new UnityConnectivityProbeOptions(
                 endpoint,
-                TimeSpan.FromSeconds(
-                    connectivityTimeoutSeconds),
+                TimeSpan.FromSeconds(connectivityTimeoutSeconds),
                 expectedStatusCode);
         }
 
         internal ConnectivityMonitorOptions CreateMonitorOptions()
         {
-            ValidatePositiveSeconds(
-                onlineCheckIntervalSeconds,
-                "Online check interval");
-            ValidatePositiveSeconds(
-                offlineRetryIntervalSeconds,
-                "Offline retry interval");
+            ValidatePositiveSeconds(onlineCheckIntervalSeconds, "Online check interval");
+            ValidatePositiveSeconds(offlineRetryIntervalSeconds, "Offline retry interval");
 
             return new ConnectivityMonitorOptions(
-                TimeSpan.FromSeconds(
-                    onlineCheckIntervalSeconds),
+                TimeSpan.FromSeconds(onlineCheckIntervalSeconds),
                 TimeSpan.FromSeconds(
                     offlineRetryIntervalSeconds));
         }
 
-        private static void ValidatePositiveSeconds(
-            float value,
-            string fieldName)
+        private static void ValidatePositiveSeconds(float value, string fieldName)
         {
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||

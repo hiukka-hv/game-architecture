@@ -65,48 +65,59 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                bool canReadOverride = !useDefaultSettings && platform.IsSupported &&
-                    !string.IsNullOrEmpty(platform.ImporterPlatformName);
-                TextureImporterPlatformSettings platformSettings =
-                    canReadOverride
-                        ? importer.GetPlatformTextureSettings(
-                            platform.ImporterPlatformName)
-                        : null;
-                bool usesOverride = platformSettings != null &&
-                                    platformSettings.overridden;
-                var record = new OptimizationAssetSnapshot.AssetRecord(
-                    path,
-                    guids[index],
-                    OptimizationModels.AssetKind.Texture,
-                    GetFileSize(path))
-                {
-                    NativeMemoryBytes = GetNativeMemorySize(texture),
-                    ImportedGraphicsFormat = texture.graphicsFormat,
-                    StateFingerprint = GetStateFingerprint(path),
-                    SettingScope = usesOverride
-                        ? OptimizationModels.ImporterSettingScope
-                            .PlatformOverride
-                        : OptimizationModels.ImporterSettingScope.Default,
-                    Width = texture.width,
-                    Height = texture.height,
-                    IsReadable = importer.isReadable,
-                    HasMipMaps = importer.mipmapEnabled,
-                    MaxTextureSize = usesOverride
-                        ? platformSettings.maxTextureSize
-                        : importer.maxTextureSize,
-                    TextureCompression = usesOverride
-                        ? platformSettings.textureCompression
-                        : importer.textureCompression,
-                    TextureType = importer.textureType,
-                    TextureCompressionQuality = usesOverride
-                        ? platformSettings.compressionQuality
-                        : importer.compressionQuality,
-                    TextureFormat = usesOverride
-                        ? platformSettings.format
-                        : TextureImporterFormat.Automatic
-                };
-                assets.Add(record);
+                assets.Add(CreateTextureRecord(
+                    path, guids[index], importer, texture, platform, useDefaultSettings));
             }
+        }
+
+        private static OptimizationAssetSnapshot.AssetRecord CreateTextureRecord(
+            string path,
+            string guid,
+            TextureImporter importer,
+            Texture2D texture,
+            OptimizationModels.PlatformDescriptor platform,
+            bool useDefaultSettings)
+        {
+            bool canReadOverride = !useDefaultSettings && platform.IsSupported &&
+                !string.IsNullOrEmpty(platform.ImporterPlatformName);
+            TextureImporterPlatformSettings platformSettings =
+                canReadOverride
+                    ? importer.GetPlatformTextureSettings(
+                        platform.ImporterPlatformName)
+                    : null;
+            bool usesOverride = platformSettings != null &&
+                                platformSettings.overridden;
+            return new OptimizationAssetSnapshot.AssetRecord(
+                path,
+                guid,
+                OptimizationModels.AssetKind.Texture,
+                GetFileSize(path))
+            {
+                NativeMemoryBytes = GetNativeMemorySize(texture),
+                ImportedGraphicsFormat = texture.graphicsFormat,
+                StateFingerprint = GetStateFingerprint(path),
+                SettingScope = usesOverride
+                    ? OptimizationModels.ImporterSettingScope
+                        .PlatformOverride
+                    : OptimizationModels.ImporterSettingScope.Default,
+                Width = texture.width,
+                Height = texture.height,
+                IsReadable = importer.isReadable,
+                HasMipMaps = importer.mipmapEnabled,
+                MaxTextureSize = usesOverride
+                    ? platformSettings.maxTextureSize
+                    : importer.maxTextureSize,
+                TextureCompression = usesOverride
+                    ? platformSettings.textureCompression
+                    : importer.textureCompression,
+                TextureType = importer.textureType,
+                TextureCompressionQuality = usesOverride
+                    ? platformSettings.compressionQuality
+                    : importer.compressionQuality,
+                TextureFormat = usesOverride
+                    ? platformSettings.format
+                    : TextureImporterFormat.Automatic
+            };
         }
 
         private static void CaptureAudio(

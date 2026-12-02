@@ -14,9 +14,7 @@ namespace UnityArchitect.Platforms.Unity.Network
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly UnityConnectivityProbeOptions _options;
 
-        public UnityWebRequestConnectivityProbe(
-            IMainThreadDispatcher dispatcher,
-            UnityConnectivityProbeOptions options)
+        public UnityWebRequestConnectivityProbe(IMainThreadDispatcher dispatcher, UnityConnectivityProbeOptions options)
         {
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
@@ -24,13 +22,11 @@ namespace UnityArchitect.Platforms.Unity.Network
                 ?? throw new ArgumentNullException(nameof(options));
         }
 
-        public Task<ConnectivityProbeResult> CheckAsync(
-            CancellationToken cancellationToken = default)
+        public Task<ConnectivityProbeResult> CheckAsync(CancellationToken cancellationToken = default)
         {
             if (cancellationToken.IsCancellationRequested)
             {
-                return Task.FromCanceled<ConnectivityProbeResult>(
-                    cancellationToken);
+                return Task.FromCanceled<ConnectivityProbeResult>(cancellationToken);
             }
 
             if (_dispatcher.IsMainThread)
@@ -38,45 +34,34 @@ namespace UnityArchitect.Platforms.Unity.Network
                 return StartRequest(cancellationToken);
             }
 
-            return StartRequestFromBackgroundAsync(
-                cancellationToken);
+            return StartRequestFromBackgroundAsync(cancellationToken);
         }
 
         private async Task<ConnectivityProbeResult>
-            StartRequestFromBackgroundAsync(
-                CancellationToken cancellationToken)
+            StartRequestFromBackgroundAsync(CancellationToken cancellationToken)
         {
             Task<ConnectivityProbeResult> requestTask =
-                await _dispatcher.InvokeAsync(
-                        () => StartRequest(cancellationToken),
-                        cancellationToken)
+                await _dispatcher.InvokeAsync(() => StartRequest(cancellationToken), cancellationToken)
                     .ConfigureAwait(false);
 
             return await requestTask.ConfigureAwait(false);
         }
 
-        private Task<ConnectivityProbeResult> StartRequest(
-            CancellationToken cancellationToken)
+        private Task<ConnectivityProbeResult> StartRequest(CancellationToken cancellationToken)
         {
             if (!_dispatcher.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "Unity connectivity requests must start on the Unity main thread.");
+                throw new InvalidOperationException("Unity connectivity requests must start on the Unity main thread.");
             }
 
             UnityWebRequest request = null;
 
             try
             {
-                request = UnityWebRequest.Get(
-                    _options.Endpoint.AbsoluteUri);
+                request = UnityWebRequest.Get(_options.Endpoint.AbsoluteUri);
                 request.timeout = _options.GetTimeoutSeconds();
 
-                return new RequestOperation(
-                        request,
-                        _options.ExpectedStatusCode,
-                        _dispatcher,
-                        cancellationToken)
+                return new RequestOperation(request, _options.ExpectedStatusCode, _dispatcher, cancellationToken)
                     .Start();
             }
             catch (Exception exception)
@@ -124,8 +109,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 if (_cancellationToken.IsCancellationRequested)
                 {
                     _request.Dispose();
-                    return Task.FromCanceled<ConnectivityProbeResult>(
-                        _cancellationToken);
+                    return Task.FromCanceled<ConnectivityProbeResult>(_cancellationToken);
                 }
 
                 UnityWebRequestAsyncOperation operation;
@@ -144,8 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 }
 
                 operation.completed += HandleCompleted;
-                _registration = _cancellationToken.Register(
-                    HandleCancellation);
+                _registration = _cancellationToken.Register(HandleCancellation);
 
                 bool finished;
                 lock (_gate)
@@ -219,9 +202,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 if (_request.result == UnityWebRequest.Result.Success &&
                     responseCode == _expectedStatusCode)
                 {
-                    return new ConnectivityProbeResult(
-                        ConnectivityProbeStatus.Online,
-                        responseCode);
+                    return new ConnectivityProbeResult(ConnectivityProbeStatus.Online, responseCode);
                 }
 
                 if (_request.result ==
@@ -246,10 +227,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 if (_request.result ==
                     UnityWebRequest.Result.DataProcessingError)
                 {
-                    return new ConnectivityProbeResult(
-                        ConnectivityProbeStatus.Failed,
-                        responseCode,
-                        _request.error);
+                    return new ConnectivityProbeResult(ConnectivityProbeStatus.Failed, responseCode, _request.error);
                 }
 
                 return new ConnectivityProbeResult(

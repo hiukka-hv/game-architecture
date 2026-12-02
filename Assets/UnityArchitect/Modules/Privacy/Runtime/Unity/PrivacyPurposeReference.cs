@@ -18,9 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         public bool IsEmpty =>
             catalog == null && string.IsNullOrWhiteSpace(purposeId);
 
-        public PrivacyPurposeReference(
-            PrivacyConsentCatalog catalog,
-            string purposeId)
+        public PrivacyPurposeReference(PrivacyConsentCatalog catalog, string purposeId)
         {
             this.catalog = catalog ??
                 throw new ArgumentNullException(nameof(catalog));
@@ -32,8 +30,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         {
             if (catalog == null)
             {
-                throw new InvalidOperationException(
-                    "Privacy purpose reference requires a Consent Catalog.");
+                throw new InvalidOperationException("Privacy purpose reference requires a Consent Catalog.");
             }
 
             catalog.Validate();

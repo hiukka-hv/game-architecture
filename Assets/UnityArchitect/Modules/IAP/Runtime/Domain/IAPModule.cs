@@ -5,6 +5,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.IAP
 {
+    /// <summary>
+    /// Registers the IAP service in the dependency container; the store and catalog come from another module.
+    /// </summary>
     public sealed class IAPModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =
@@ -39,9 +42,7 @@ namespace UnityArchitect.Systems.IAP
                         provider.GetRequiredService<IIAPProductCatalog>().Products,
                         _purchaseWaitTimeout));
 
-            services.AddSingleton<IIAPService>(
-                provider =>
-                    provider.GetRequiredService<IAPService>());
+            services.AddSingleton<IIAPService>(provider => provider.GetRequiredService<IAPService>());
         }
     }
 }

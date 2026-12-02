@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.Presentation.MVP
 {
+    /// <summary>
+    /// Runs the MVP <see cref="ViewRoot"/> inside a UI scope so presenters follow the screen lifecycle.
+    /// </summary>
     [AddComponentMenu(
         "Unity Architect/Presentation/MVP UI Scope Participant")]
     [DisallowMultipleComponent]
@@ -163,9 +166,7 @@ namespace UnityArchitect.Platforms.Unity.Presentation.MVP
             return ownedViewRoot;
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {

@@ -238,7 +238,11 @@ namespace UnityArchitect.GameFlow.Tests
         [TestCase("timeoutSeconds", "timeout", 0.001f, true)]
         [TestCase("timeoutSeconds", "timeout", float.Epsilon, false)]
         [TestCase("timeoutSeconds", "timeout", float.MaxValue, false)]
-        public void Validate_WhenTimingIsAtBoundary_EnforcesRepresentableDuration(string fieldName, string timingName, float seconds, bool isValid)
+        public void Validate_WhenTimingIsAtBoundary_EnforcesRepresentableDuration(
+            string fieldName,
+            string timingName,
+            float seconds,
+            bool isValid)
         {
             RecordingStep step = CreateAsset<RecordingStep>();
             step.name = "Timing";

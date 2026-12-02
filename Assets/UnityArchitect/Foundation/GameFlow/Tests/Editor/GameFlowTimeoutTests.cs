@@ -200,11 +200,7 @@ namespace UnityArchitect.GameFlow.Tests
             ConfigureFailurePolicy(step, GameFlowFailureMode.Abort, timeoutSeconds: 0.1f);
             InvalidOperationException callbackFailure =
                 new InvalidOperationException("timeout callback failed");
-            LogAssert.Expect(
-                LogType.Exception,
-                new Regex(
-                    "timeout callback failed",
-                    RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Exception, new Regex( "timeout callback failed", RegexOptions.Singleline));
             ExpectFailureWarning("abort", 1, 1, "CallbackFailure");
 
             using (IApplication application = BuildApplication(step))
@@ -622,18 +618,9 @@ namespace UnityArchitect.GameFlow.Tests
             int maxRetryCount = 0,
             float timeoutSeconds = 0f)
         {
-            SetField(
-                step,
-                "failureMode",
-                failureMode);
-            SetField(
-                step,
-                "maxRetryCount",
-                maxRetryCount);
-            SetField(
-                step,
-                "timeoutSeconds",
-                timeoutSeconds);
+            SetField(step, "failureMode", failureMode);
+            SetField(step, "maxRetryCount", maxRetryCount);
+            SetField(step, "timeoutSeconds", timeoutSeconds);
         }
 
         private static void AssertTimeoutFailure(GameFlowStepException failure)
@@ -736,7 +723,8 @@ namespace UnityArchitect.GameFlow.Tests
 
             private async UniTask CompleteAsync(CancellationToken cancellationToken)
             {
-                using (CancellationTokenRegistration registration = cancellationToken.Register(() => _cancellationObserved.TrySetResult(true)))
+                using (
+                    CancellationTokenRegistration registration = cancellationToken.Register(() => _cancellationObserved.TrySetResult(true)))
                 {
                     await _release.Task;
                     Completed = true;

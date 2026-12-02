@@ -1,5 +1,4 @@
 using System;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,10 +10,7 @@ namespace UnityArchitect.Systems.Save
         private readonly ISaveSerializer _serializer;
         private readonly SaveMigrationRegistry _migrations;
 
-        public VersionedSaveService(
-            ISaveStorage storage,
-            ISaveSerializer serializer,
-            SaveMigrationRegistry migrations)
+        public VersionedSaveService(ISaveStorage storage, ISaveSerializer serializer, SaveMigrationRegistry migrations)
         {
             _storage = storage
                 ?? throw new ArgumentNullException(nameof(storage));
@@ -47,16 +43,13 @@ namespace UnityArchitect.Systems.Save
                 FormatVersion = SaveEnvelopeFormat.Current,
                 SchemaVersion = schemaVersion,
                 Payload = Convert.ToBase64String(payload),
-                PayloadChecksum = ComputeChecksum(payload)
+                PayloadChecksum = SaveEnvelopeFormat.ComputeChecksum(payload)
             };
 
             byte[] envelopeData = _serializer.Serialize(envelope);
             ValidateSerializedData(envelopeData, key, "envelope");
 
-            await _storage.WriteAsync(
-                key,
-                envelopeData,
-                cancellationToken);
+            await _storage.WriteAsync(key, envelopeData, cancellationToken);
         }
 
         public async Task<VersionedSaveLoadResult<TValue>> TryLoadAsync<TValue>(
@@ -74,19 +67,13 @@ namespace UnityArchitect.Systems.Save
 
             if (storedData == null)
             {
-                return Result<TValue>(
-                    VersionedSaveLoadStatus.NotFound,
-                    default,
-                    0,
-                    targetSchemaVersion);
+                return Result<TValue>(VersionedSaveLoadStatus.NotFound, default, 0, targetSchemaVersion);
             }
 
             try
             {
                 int storedSchemaVersion;
-                byte[] payload = Unpack(
-                    storedData,
-                    out storedSchemaVersion);
+                byte[] payload = Unpack(storedData, out storedSchemaVersion);
 
                 if (storedSchemaVersion > targetSchemaVersion)
                 {
@@ -111,10 +98,7 @@ namespace UnityArchitect.Systems.Save
                 {
                     try
                     {
-                        value = _migrations.Migrate(
-                            value,
-                            storedSchemaVersion,
-                            targetSchemaVersion);
+                        value = _migrations.Migrate(value, storedSchemaVersion, targetSchemaVersion);
                     }
                     catch (SaveMigrationMissingException exception)
                     {
@@ -127,35 +111,16 @@ namespace UnityArchitect.Systems.Save
                     }
                 }
 
-                return Result(
-                    VersionedSaveLoadStatus.Succeeded,
-                    value,
-                    storedSchemaVersion,
-                    targetSchemaVersion);
+                return Result(VersionedSaveLoadStatus.Succeeded, value, storedSchemaVersion, targetSchemaVersion);
             }
             catch (OperationCanceledException)
             {
                 throw;
             }
-            catch (InvalidOperationException exception)
-            {
-                return Result<TValue>(
-                    VersionedSaveLoadStatus.Corrupted,
-                    default,
-                    0,
-                    targetSchemaVersion,
-                    exception.Message);
-            }
-            catch (ArgumentException exception)
-            {
-                return Result<TValue>(
-                    VersionedSaveLoadStatus.Corrupted,
-                    default,
-                    0,
-                    targetSchemaVersion,
-                    exception.Message);
-            }
-            catch (FormatException exception)
+            catch (Exception exception) when (
+                exception is InvalidOperationException ||
+                exception is ArgumentException ||
+                exception is FormatException)
             {
                 return Result<TValue>(
                     VersionedSaveLoadStatus.Corrupted,
@@ -166,17 +131,14 @@ namespace UnityArchitect.Systems.Save
             }
         }
 
-        private byte[] Unpack(
-            byte[] storedData,
-            out int schemaVersion)
+        private byte[] Unpack(byte[] storedData, out int schemaVersion)
         {
             SaveEnvelope envelope =
                 _serializer.Deserialize<SaveEnvelope>(storedData);
 
             if (envelope == null)
             {
-                throw new InvalidOperationException(
-                    "Serializer returned a null save envelope.");
+                throw new InvalidOperationException("Serializer returned a null save envelope.");
             }
 
             if (envelope.FormatVersion == 0 &&
@@ -187,15 +149,13 @@ namespace UnityArchitect.Systems.Save
             }
 
             bool isSupportedEnvelope =
-                SaveEnvelopeFormat.IsSupported(
-                    envelope.FormatVersion);
+                SaveEnvelopeFormat.IsSupported(envelope.FormatVersion);
 
             if (!isSupportedEnvelope ||
                 envelope.SchemaVersion < 0 ||
                 string.IsNullOrWhiteSpace(envelope.Payload))
             {
-                throw new InvalidOperationException(
-                    "Save envelope is invalid or unsupported.");
+                throw new InvalidOperationException("Save envelope is invalid or unsupported.");
             }
 
             schemaVersion = envelope.SchemaVersion;
@@ -203,43 +163,24 @@ namespace UnityArchitect.Systems.Save
 
             if (envelope.FormatVersion == SaveEnvelopeFormat.Current)
             {
-                ValidateChecksum(
-                    payload,
-                    envelope.PayloadChecksum);
+                ValidateChecksum(payload, envelope.PayloadChecksum);
             }
 
             return payload;
         }
 
-        private static string ComputeChecksum(
-            byte[] payload)
-        {
-            using (SHA256 sha256 = SHA256.Create())
-            {
-                return Convert.ToBase64String(
-                    sha256.ComputeHash(payload));
-            }
-        }
-
-        private static void ValidateChecksum(
-            byte[] payload,
-            string expectedChecksum)
+        private static void ValidateChecksum(byte[] payload, string expectedChecksum)
         {
             if (string.IsNullOrWhiteSpace(expectedChecksum))
             {
-                throw new InvalidOperationException(
-                    "Save envelope checksum is missing.");
+                throw new InvalidOperationException("Save envelope checksum is missing.");
             }
 
-            string actualChecksum = ComputeChecksum(payload);
+            string actualChecksum = SaveEnvelopeFormat.ComputeChecksum(payload);
 
-            if (!string.Equals(
-                    actualChecksum,
-                    expectedChecksum,
-                    StringComparison.Ordinal))
+            if (!string.Equals(actualChecksum, expectedChecksum, StringComparison.Ordinal))
             {
-                throw new InvalidOperationException(
-                    "Save payload checksum does not match.");
+                throw new InvalidOperationException("Save payload checksum does not match.");
             }
         }
 
@@ -250,17 +191,10 @@ namespace UnityArchitect.Systems.Save
             int targetSchemaVersion,
             string error = null)
         {
-            return new VersionedSaveLoadResult<TValue>(
-                status,
-                value,
-                storedSchemaVersion,
-                targetSchemaVersion,
-                error);
+            return new VersionedSaveLoadResult<TValue>(status, value, storedSchemaVersion, targetSchemaVersion, error);
         }
 
-        private static void ValidateKeyAndVersion(
-            string key,
-            int schemaVersion)
+        private static void ValidateKeyAndVersion(string key, int schemaVersion)
         {
             SaveKeyValidator.Validate(key);
 
@@ -270,10 +204,7 @@ namespace UnityArchitect.Systems.Save
             }
         }
 
-        private static void ValidateSerializedData(
-            byte[] data,
-            string key,
-            string contentName)
+        private static void ValidateSerializedData(byte[] data, string key, string contentName)
         {
             if (data == null || data.Length == 0)
             {

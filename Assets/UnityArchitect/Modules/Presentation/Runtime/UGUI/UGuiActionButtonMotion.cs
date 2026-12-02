@@ -5,6 +5,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Animates a button on press and release.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Action Button Motion")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
@@ -64,10 +67,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
         }
 
-        public void SetInteractionState(
-            bool isInteractable,
-            bool isBusy,
-            bool instant = false)
+        public void SetInteractionState(bool isInteractable, bool isBusy, bool instant = false)
         {
             EnsureCaptured();
             _isInteractable = isInteractable;
@@ -148,8 +148,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 float.IsNaN(unscaledDeltaTime) ||
                 float.IsInfinity(unscaledDeltaTime))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(unscaledDeltaTime));
+                throw new ArgumentOutOfRangeException(nameof(unscaledDeltaTime));
             }
 
             float duration = _releasePhase == ReleasePhase.None
@@ -158,10 +157,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             float interpolation = Mathf.Clamp01(unscaledDeltaTime / duration);
             float targetScale = ResolveTargetScale();
             Vector3 currentScale = motionTarget.localScale;
-            float nextScale = Mathf.Lerp(
-                currentScale.x,
-                targetScale,
-                interpolation);
+            float nextScale = Mathf.Lerp(currentScale.x, targetScale, interpolation);
 
             if (Mathf.Abs(nextScale - targetScale) <= ScaleEpsilon)
             {
@@ -169,18 +165,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 AdvanceReleasePhase();
             }
 
-            motionTarget.localScale = new Vector3(
-                nextScale,
-                nextScale,
-                currentScale.z);
-            background.color = Color.Lerp(
-                background.color,
-                ResolveTargetColor(),
-                interpolation);
-            canvasGroup.alpha = Mathf.MoveTowards(
-                canvasGroup.alpha,
-                ResolveTargetAlpha(),
-                interpolation);
+            motionTarget.localScale = new Vector3(nextScale, nextScale, currentScale.z);
+            background.color = Color.Lerp(background.color, ResolveTargetColor(), interpolation);
+            canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, ResolveTargetAlpha(), interpolation);
         }
 
         private void Reset()

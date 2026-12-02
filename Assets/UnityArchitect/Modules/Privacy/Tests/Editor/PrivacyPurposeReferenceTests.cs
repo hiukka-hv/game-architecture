@@ -28,9 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
         [Test]
         public void Constructor_WhenPurposeExists_StoresValidatedReference()
         {
-            var reference = new PrivacyPurposeReference(
-                _catalog,
-                "analytics");
+            var reference = new PrivacyPurposeReference(_catalog, "analytics");
 
             Assert.That(reference.IsEmpty, Is.False);
             Assert.That(reference.Catalog, Is.SameAs(_catalog));
@@ -41,8 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
         [Test]
         public void Constructor_WhenPurposeIsMissing_Throws()
         {
-            Assert.Throws<System.InvalidOperationException>(
-                () => new PrivacyPurposeReference(_catalog, "advertising"));
+            Assert.Throws<System.InvalidOperationException>(() => new PrivacyPurposeReference(_catalog, "advertising"));
         }
 
         [Test]
@@ -51,8 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
             var reference = new PrivacyPurposeReference();
 
             Assert.That(reference.IsEmpty, Is.True);
-            Assert.Throws<System.InvalidOperationException>(
-                () => reference.RequirePurposeId());
+            Assert.Throws<System.InvalidOperationException>(() => reference.RequirePurposeId());
         }
 
         // GetPropertyHeight reads the inspector width and only runs inside OnGUI, so the snapshot cache is
@@ -64,17 +60,11 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
             MethodInfo runBuilds = GetDrawerMethod("RunPendingBuilds");
 
             MethodInfo invalidate = typeof(PrivacyPurposeReferenceDrawer)
-                .GetMethod(
-                    "InvalidateAll",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("InvalidateAll", BindingFlags.Static | BindingFlags.NonPublic);
             PropertyInfo buildCount = typeof(PrivacyPurposeReferenceDrawer)
-                .GetProperty(
-                    "SnapshotBuildCount",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetProperty("SnapshotBuildCount", BindingFlags.Static | BindingFlags.NonPublic);
             MethodInfo heightForWidth = typeof(PrivacyPurposeReferenceDrawer)
-                .GetMethod(
-                    "GetHeightForWidth",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("GetHeightForWidth", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(invalidate, Is.Not.Null);
             Assert.That(buildCount, Is.Not.Null);
             Assert.That(heightForWidth, Is.Not.Null);
@@ -112,13 +102,9 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
         {
             SetPurposes(_catalog, "analytics", "analytics");
             MethodInfo invalidate = typeof(PrivacyPurposeReferenceDrawer)
-                .GetMethod(
-                    "InvalidateAll",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("InvalidateAll", BindingFlags.Static | BindingFlags.NonPublic);
             MethodInfo isAmbiguous = typeof(PrivacyPurposeReferenceDrawer)
-                .GetMethod(
-                    "IsCachedPurposeAmbiguous",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("IsCachedPurposeAmbiguous", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(invalidate, Is.Not.Null);
             Assert.That(isAmbiguous, Is.Not.Null);
 
@@ -144,9 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Tests
             return method;
         }
 
-        private static void SetPurposes(
-            PrivacyConsentCatalog catalog,
-            params string[] purposeIds)
+        private static void SetPurposes(PrivacyConsentCatalog catalog, params string[] purposeIds)
         {
             var serialized = new SerializedObject(catalog);
             SerializedProperty purposes =

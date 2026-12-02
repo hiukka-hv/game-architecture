@@ -12,32 +12,20 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
-                new UnityAutomationProtocol.SourceEntry(
-                    "Assets/B.cs",
-                    false,
-                    string.Empty),
-                new UnityAutomationProtocol.SourceEntry(
-                    "Assets/A.cs",
-                    true,
-                    new string('a', 64))
+                new UnityAutomationProtocol.SourceEntry("Assets/B.cs", false, string.Empty),
+                new UnityAutomationProtocol.SourceEntry("Assets/A.cs", true, new string('a', 64))
             };
 
             string hash =
                 UnityAutomationSourceSnapshot.ComputeAggregateHash(entries);
 
-            Assert.That(
-                hash,
-                Is.EqualTo(
-                    "843a745d669992397f89c75997a8918c0382f30683a998264faf1e65a17231d0"));
+            Assert.That(hash, Is.EqualTo( "843a745d669992397f89c75997a8918c0382f30683a998264faf1e65a17231d0"));
         }
 
         [Test]
         public void TryResolvePath_WhenPathTraversesProject_ReturnsFalse()
         {
-            bool passed = UnityAutomationSourceSnapshot.TryResolvePath(
-                "../Outside.cs",
-                out _,
-                out string reason);
+            bool passed = UnityAutomationSourceSnapshot.TryResolvePath("../Outside.cs", out _, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("invalid segment"));
@@ -46,10 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         [Test]
         public void TryResolvePath_WhenPathIsDirectory_ReturnsFalse()
         {
-            bool passed = UnityAutomationSourceSnapshot.TryResolvePath(
-                "Assets",
-                out _,
-                out string reason);
+            bool passed = UnityAutomationSourceSnapshot.TryResolvePath("Assets", out _, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("directory"));
@@ -60,13 +45,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         {
             const string relativePath =
                 "ProjectSettings/ProjectVersion.txt";
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
-            string fullPath = Path.Combine(
-                projectRoot,
-                relativePath.Replace(
-                    '/',
-                    Path.DirectorySeparatorChar));
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string fullPath = Path.Combine(projectRoot, relativePath.Replace( '/', Path.DirectorySeparatorChar));
             UnityAutomationProtocol.SourceEntry[] entries =
             {
                 new UnityAutomationProtocol.SourceEntry(
@@ -78,9 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 CreateRequest(entries);
 
             bool passed =
-                UnityAutomationSourceSnapshot.TryVerifyCurrent(
-                    request,
-                    out string reason);
+                UnityAutomationSourceSnapshot.TryVerifyCurrent(request, out string reason);
 
             Assert.That(passed, Is.True, reason);
         }
@@ -90,25 +68,19 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
-                new UnityAutomationProtocol.SourceEntry(
-                    "ProjectSettings/ProjectVersion.txt",
-                    false,
-                    string.Empty)
+                new UnityAutomationProtocol.SourceEntry("ProjectSettings/ProjectVersion.txt", false, string.Empty)
             };
             UnityAutomationProtocol.Request request =
                 CreateRequest(entries);
 
             bool passed =
-                UnityAutomationSourceSnapshot.TryVerifyCurrent(
-                    request,
-                    out string reason);
+                UnityAutomationSourceSnapshot.TryVerifyCurrent(request, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("state changed"));
         }
 
-        private static UnityAutomationProtocol.Request CreateRequest(
-            UnityAutomationProtocol.SourceEntry[] entries)
+        private static UnityAutomationProtocol.Request CreateRequest(UnityAutomationProtocol.SourceEntry[] entries)
         {
             return new UnityAutomationProtocol.Request(
                 "0123456789abcdef0123456789abcdef",

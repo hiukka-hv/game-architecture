@@ -29,10 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         public void DisabledConfigurationDoesNotRequireProvider()
         {
             PrivacyConsentCatalog catalog = CreateCatalog();
-            PrivacyConfiguration configuration = CreateConfiguration(
-                false,
-                catalog,
-                null);
+            PrivacyConfiguration configuration = CreateConfiguration(false, catalog, null);
 
             Assert.DoesNotThrow(configuration.Validate);
         }
@@ -41,10 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         public void EnabledConfigurationRequiresProvider()
         {
             PrivacyConsentCatalog catalog = CreateCatalog();
-            PrivacyConfiguration configuration = CreateConfiguration(
-                true,
-                catalog,
-                null);
+            PrivacyConfiguration configuration = CreateConfiguration(true, catalog, null);
 
             InvalidOperationException exception = Assert.Throws<
                 InvalidOperationException>(configuration.Validate);
@@ -55,15 +49,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
         public void EnabledConfigurationValidatesProviderCoverage()
         {
             PrivacyConsentCatalog catalog = CreateCatalog();
-            TestPrivacyManagerProvider provider = Track(
-                ScriptableObject.CreateInstance<
-                    TestPrivacyManagerProvider>());
+            TestPrivacyManagerProvider provider = Track(ScriptableObject.CreateInstance< TestPrivacyManagerProvider>());
             provider.PurposeId =
                 PrivacyManagerEditorUtility.DefaultAdsPurposeId;
-            PrivacyConfiguration configuration = CreateConfiguration(
-                true,
-                catalog,
-                provider);
+            PrivacyConfiguration configuration = CreateConfiguration(true, catalog, provider);
 
             Assert.DoesNotThrow(configuration.Validate);
         }
@@ -84,15 +73,12 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
             Assert.That(provider.Current.IsInitialized, Is.True);
             Assert.That(provider.Current.IsDegraded, Is.False);
             Assert.That(provider.Current.Records, Has.Count.EqualTo(1));
-            Assert.That(
-                provider.Current.Records[0].Status,
-                Is.EqualTo(PrivacyConsentStatus.NotRequired));
+            Assert.That(provider.Current.Records[0].Status, Is.EqualTo(PrivacyConsentStatus.NotRequired));
         }
 
         private PrivacyConsentCatalog CreateCatalog()
         {
-            PrivacyConsentCatalog catalog = Track(
-                ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
+            PrivacyConsentCatalog catalog = Track(ScriptableObject.CreateInstance<PrivacyConsentCatalog>());
             PrivacyManagerEditorUtility.InitializeCatalog(catalog);
             return catalog;
         }
@@ -102,8 +88,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
             PrivacyConsentCatalog catalog,
             UnityPrivacyConsentProviderFactoryAsset provider)
         {
-            PrivacyConfiguration configuration = Track(
-                ScriptableObject.CreateInstance<PrivacyConfiguration>());
+            PrivacyConfiguration configuration = Track(ScriptableObject.CreateInstance<PrivacyConfiguration>());
             var serialized = new SerializedObject(configuration);
             serialized.FindProperty("consentFlowEnabled").boolValue = enabled;
             serialized.FindProperty("catalog").objectReferenceValue = catalog;

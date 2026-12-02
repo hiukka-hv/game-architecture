@@ -49,30 +49,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 EditorUiStyles.CompactButton,
                 112f);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 DrawPopupDropField();
 
-                if (EditorUiLayout.PrimaryButton(
-                        "Create Popup...",
-                        actionWidth))
+                if (EditorUiLayout.PrimaryButton("Create Popup...", actionWidth))
                 {
-                    UINavigationPopupAuthoringWindow.Open(
-                        (UINavigationCatalog)target);
+                    UINavigationPopupAuthoringWindow.Open((UINavigationCatalog)target);
                 }
 
-                if (EditorUiLayout.CompactButton(
-                        "Add Selected Popups",
-                        actionWidth))
+                if (EditorUiLayout.CompactButton("Add Selected Popups", actionWidth))
                 {
                     AddSelectedPopups();
                 }
             }
 
-            if (EditorUiLayout.CompactButton(
-                    "Validate Catalog",
-                    actionWidth))
+            if (EditorUiLayout.CompactButton("Validate Catalog", actionWidth))
             {
                 ValidateCatalog();
             }
@@ -83,112 +75,112 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             if (_entries.arraySize == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "No popup entries. Drop a popup prefab below or create " +
-                    "one with the guided workflow.",
+                    "No popup entries. Drop a popup prefab below or create one with the guided workflow.",
                     MessageType.None);
                 return;
             }
 
-            bool canMutate =
-                !EditorApplication.isPlayingOrWillChangePlaymode;
+            bool canMutate = !EditorApplication.isPlayingOrWillChangePlaymode;
 
             for (int index = 0; index < _entries.arraySize; index++)
             {
-                SerializedProperty entry =
-                    _entries.GetArrayElementAtIndex(index);
-                SerializedProperty route =
-                    entry.FindPropertyRelative("route");
-                SerializedProperty displayName =
-                    entry.FindPropertyRelative("displayName");
-                SerializedProperty resourceKey =
-                    entry.FindPropertyRelative("resourceKey");
-                SerializedProperty loadPolicy =
-                    entry.FindPropertyRelative("loadPolicy");
-                SerializedProperty preloadMode =
-                    entry.FindPropertyRelative("preloadMode");
-
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
+                if (DrawEntry(index, canMutate))
                 {
-                    using (new EditorGUILayout.HorizontalScope())
-                    {
-                        EditorGUILayout.LabelField(
-                            string.IsNullOrWhiteSpace(
-                                displayName.stringValue)
-                                ? $"Popup {index + 1}"
-                                : displayName.stringValue,
-                            EditorStyles.boldLabel);
+                    break;
+                }
+            }
+        }
 
-                        using (new EditorGUI.DisabledScope(!canMutate))
-                        {
-                            if (EditorUiLayout.CompactButton("×", 28f))
-                            {
-                                _entries.DeleteArrayElementAtIndex(index);
-                                break;
-                            }
-                        }
+        /// <summary>Draws one entry and returns true when it was deleted, which invalidates the loop.</summary>
+        private bool DrawEntry(int index, bool canMutate)
+        {
+            SerializedProperty entry = _entries.GetArrayElementAtIndex(index);
+            SerializedProperty route = entry.FindPropertyRelative("route");
+            SerializedProperty displayName = entry.FindPropertyRelative("displayName");
+            SerializedProperty resourceKey = entry.FindPropertyRelative("resourceKey");
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                if (DrawEntryHeader(index, displayName, canMutate))
+                {
+                    return true;
+                }
+
+                using (new EditorGUI.DisabledScope(!canMutate))
+                {
+                    EditorGUILayout.PropertyField(displayName, new GUIContent("Display Name"));
+                }
+
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.ObjectField(
+                        "Addressable Prefab",
+                        UINavigationCatalogEditorUtility.LoadPrefab(resourceKey.stringValue),
+                        typeof(GameObject),
+                        false);
+                }
+
+                if (!string.IsNullOrWhiteSpace(route.stringValue))
+                {
+                    DrawRouteRow(route.stringValue, resourceKey.stringValue, canMutate);
+                }
+
+                using (new EditorGUI.DisabledScope(!canMutate))
+                {
+                    EditorGUILayout.PropertyField(entry.FindPropertyRelative("loadPolicy"), new GUIContent("Load Policy"));
+                    EditorGUILayout.PropertyField(
+                        entry.FindPropertyRelative("preloadMode"),
+                        new GUIContent("Preload Mode"));
+                }
+            }
+
+            return false;
+        }
+
+        private bool DrawEntryHeader(int index, SerializedProperty displayName, bool canMutate)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(
+                    string.IsNullOrWhiteSpace(displayName.stringValue)
+                        ? $"Popup {index + 1}"
+                        : displayName.stringValue,
+                    EditorStyles.boldLabel);
+
+                using (new EditorGUI.DisabledScope(!canMutate))
+                {
+                    if (EditorUiLayout.CompactButton("×", 28f))
+                    {
+                        _entries.DeleteArrayElementAtIndex(index);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private void DrawRouteRow(string route, string resourceKey, bool canMutate)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.Popup("Route ID", 0, new[] { route });
+                }
+
+                using (new EditorGUI.DisabledScope(!canMutate))
+                {
+                    if (!EditorUiLayout.CompactButton("Rename...", 84f))
+                    {
+                        return;
                     }
 
-                    using (new EditorGUI.DisabledScope(!canMutate))
+                    serializedObject.ApplyModifiedProperties();
+
+                    if (TryGetPopupOwner(resourceKey, route, out UINavigationCatalogEditorUtility.PopupOption owner))
                     {
-                        EditorGUILayout.PropertyField(
-                            displayName,
-                            new GUIContent("Display Name"));
-                    }
-
-                    using (new EditorGUI.DisabledScope(true))
-                    {
-                        EditorGUILayout.ObjectField(
-                            "Addressable Prefab",
-                            UINavigationCatalogEditorUtility.LoadPrefab(
-                                resourceKey.stringValue),
-                            typeof(GameObject),
-                            false);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(route.stringValue))
-                    {
-                        using (new EditorGUILayout.HorizontalScope())
-                        {
-                            using (new EditorGUI.DisabledScope(true))
-                            {
-                                EditorGUILayout.Popup(
-                                    "Route ID",
-                                    0,
-                                    new[] { route.stringValue });
-                            }
-
-                            using (new EditorGUI.DisabledScope(!canMutate))
-                            {
-                                if (EditorUiLayout.CompactButton(
-                                        "Rename...",
-                                        84f))
-                                {
-                                    serializedObject
-                                        .ApplyModifiedProperties();
-
-                                    if (TryGetPopupOwner(
-                                            resourceKey.stringValue,
-                                            route.stringValue,
-                                            out UINavigationCatalogEditorUtility
-                                                .PopupOption owner))
-                                    {
-                                        UINavigationRouteRenameWindow.Open(
-                                            owner);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    using (new EditorGUI.DisabledScope(!canMutate))
-                    {
-                        EditorGUILayout.PropertyField(
-                            loadPolicy,
-                            new GUIContent("Load Policy"));
-                        EditorGUILayout.PropertyField(
-                            preloadMode,
-                            new GUIContent("Preload Mode"));
+                        UINavigationRouteRenameWindow.Open(owner);
                     }
                 }
             }
@@ -204,9 +196,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 MessageType.None);
             UnityUINavigationPopup droppedPopup =
                 EditorGUILayout.ObjectField(
-                    new GUIContent(
-                        "Popup",
-                        "Click to choose or drag a saved popup prefab."),
+                    new GUIContent("Popup", "Click to choose or drag a saved popup prefab."),
                     null,
                     typeof(UnityUINavigationPopup),
                     false,
@@ -251,10 +241,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Add UI Popup",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Add UI Popup", exception.Message, "OK");
             }
             finally
             {
@@ -297,9 +284,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             List<string> warnings = new List<string>();
             int added =
                 UINavigationCatalogEditorUtility
-                    .AddSelectedPopups(
-                    (UINavigationCatalog)target,
-                    warnings);
+                    .AddSelectedPopups((UINavigationCatalog)target, warnings);
 
             string message = $"Added {added} popup entr" +
                              (added == 1 ? "y." : "ies.");
@@ -310,17 +295,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                            string.Join("\n- ", warnings);
             }
 
-            EditorUtility.DisplayDialog(
-                "Add Selected UI Popups",
-                message,
-                "OK");
+            EditorUtility.DisplayDialog("Add Selected UI Popups", message, "OK");
         }
 
         private void ValidateCatalog()
         {
             List<string> errors =
-                UINavigationCatalogEditorUtility.ValidateCatalog(
-                    (UINavigationCatalog)target);
+                UINavigationCatalogEditorUtility.ValidateCatalog((UINavigationCatalog)target);
 
             EditorUtility.DisplayDialog(
                 "UI Navigation Catalog Validation",

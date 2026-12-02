@@ -58,10 +58,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             SaveKeyValidator.Validate(registryKey);
             Require(androidChannelId, nameof(androidChannelId), 100);
             Require(androidChannelName, nameof(androidChannelName), 100);
-            Require(
-                androidChannelDescription,
-                nameof(androidChannelDescription),
-                300);
+            Require(androidChannelDescription, nameof(androidChannelDescription), 300);
 
             if (!alert && !badge && !sound && !vibrate)
             {
@@ -71,10 +68,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             }
         }
 
-        private static void Require(
-            string value,
-            string fieldName,
-            int maximumLength)
+        private static void Require(string value, string fieldName, int maximumLength)
         {
             if (string.IsNullOrWhiteSpace(value))
             {

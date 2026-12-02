@@ -6,12 +6,12 @@ using UnityEngine;
 using UnityEngine.Serialization;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Lifecycle;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-using Stopwatch = System.Diagnostics.Stopwatch;
-#endif
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// Scene entry point: builds the scene services, initializes presenters and runs enter and exit.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnitySceneRoot :
         MonoBehaviour,
@@ -59,8 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             if (serviceProvider == null)
             {
-                throw new ArgumentNullException(
-                    nameof(serviceProvider));
+                throw new ArgumentNullException(nameof(serviceProvider));
             }
 
             _serviceScope = DiscoverServiceScope();
@@ -68,104 +67,67 @@ namespace UnityArchitect.Platforms.Unity.Scene
             ValidateConfiguration(_serviceScope);
 
             int initializedParticipantCount = 0;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Stopwatch timing = Stopwatch.StartNew();
-            string stage = "create-provider";
-            long providerMs = 0;
-            long presentersMs = 0;
-            long failedAtMs = 0;
-            bool completed = false;
-#endif
 
-            try
+            using (SceneTimingTrace trace = SceneTimingTrace.Start($"sceneRoot name={name}", "create-provider"))
             {
-                IServiceProvider sceneProvider =
-                    await CreateSceneProviderAsync(
-                        serviceProvider,
-                        _serviceScope,
-                        cancellationToken);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                providerMs = timing.ElapsedMilliseconds;
-                stage = "initialize-participants";
-#endif
-
-                for (int index = 0;
-                     index < lifecycleParticipants.Length;
-                     index++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    initializedParticipantCount++;
-
-                    GetLifecycleParticipant(index).Initialize(
-                        sceneProvider);
-                }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                presentersMs = timing.ElapsedMilliseconds - providerMs;
-                stage = "last-frame-and-canvas";
-#endif
-
-                await UniTask.Yield(
-                    PlayerLoopTiming.LastPostLateUpdate,
-                    cancellationToken);
-
-                Canvas.ForceUpdateCanvases();
-
-                _initialized = true;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                completed = true;
-#endif
-            }
-            catch (Exception initializationException)
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                failedAtMs = timing.ElapsedMilliseconds;
-#endif
-                List<Exception> cleanupExceptions = null;
-
-                DisposeParticipantRange(
-                    initializedParticipantCount,
-                    ref cleanupExceptions);
-
                 try
                 {
-                    await ReleaseServiceScopeAsync(
-                        CancellationToken.None);
-                }
-                catch (Exception exception)
-                {
-                    AddException(
-                        ref cleanupExceptions,
-                        exception);
-                }
+                    IServiceProvider sceneProvider =
+                        await CreateSceneProviderAsync(serviceProvider, _serviceScope, cancellationToken);
 
-                if (cleanupExceptions != null)
-                {
-                    _disposed = !HasPendingCleanup;
-                    throw new AggregateException(
-                        $"Scene root '{name}' failed during initialization " +
-                        "and cleanup.",
-                        PrependException(
-                            initializationException,
-                            cleanupExceptions));
-                }
+                    trace.Stage("initialize-participants");
 
-                _disposed = !HasPendingCleanup;
-                throw;
-            }
-            finally
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[SceneTiming] sceneRoot name={name} stage={stage} " +
-                          $"completed={completed} providerMs={providerMs} " +
-                          $"presentersMs={presentersMs} failedAtMs={failedAtMs} " +
-                          $"totalMs={timing.ElapsedMilliseconds}");
-#endif
+                    for (int index = 0; index < lifecycleParticipants.Length; index++)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        initializedParticipantCount++;
+                        GetLifecycleParticipant(index).Initialize(sceneProvider);
+                    }
+
+                    trace.Stage("last-frame-and-canvas");
+                    await UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, cancellationToken);
+                    Canvas.ForceUpdateCanvases();
+
+                    _initialized = true;
+                    trace.Complete();
+                }
+                catch (Exception initializationException)
+                {
+                    trace.Stage("cleanup-after-failure");
+                    await CleanupFailedInitializationAsync(initializedParticipantCount, initializationException);
+                    throw;
+                }
             }
         }
 
-        public UniTask EnterAsync(
-            CancellationToken cancellationToken = default)
+        /// <summary>Disposes what initialization created; throws an aggregate when cleanup also fails.</summary>
+        private async UniTask CleanupFailedInitializationAsync(int initializedParticipantCount, Exception initializationException)
+        {
+            List<Exception> cleanupExceptions = null;
+
+            DisposeParticipantRange(initializedParticipantCount, ref cleanupExceptions);
+
+            try
+            {
+                await ReleaseServiceScopeAsync(CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                AddException(ref cleanupExceptions, exception);
+            }
+
+            _disposed = !HasPendingCleanup;
+
+            if (cleanupExceptions != null)
+            {
+                throw new AggregateException(
+                    $"Scene root '{name}' failed during initialization and cleanup.",
+                    PrependException(initializationException, cleanupExceptions));
+            }
+        }
+
+        public UniTask EnterAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
@@ -211,9 +173,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     }
                     catch (Exception exception)
                     {
-                        AddException(
-                            ref rollbackExceptions,
-                            exception);
+                        AddException(ref rollbackExceptions, exception);
                     }
                 }
 
@@ -231,8 +191,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        public UniTask ExitAsync(
-            CancellationToken cancellationToken = default)
+        public UniTask ExitAsync(CancellationToken cancellationToken = default)
         {
             if (_disposed || !_entered)
             {
@@ -253,9 +212,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
                 catch (Exception exception)
                 {
-                    AddException(
-                        ref exceptions,
-                        exception);
+                    AddException(ref exceptions, exception);
                 }
             }
 
@@ -272,8 +229,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             return UniTask.CompletedTask;
         }
 
-        public async UniTask ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        public async UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
             if (_disposed)
             {
@@ -313,8 +269,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             Exception scopeFailure = null;
             try
             {
-                await ReleaseServiceScopeAsync(
-                    CancellationToken.None);
+                await ReleaseServiceScopeAsync(CancellationToken.None);
             }
             catch (Exception exception)
             {
@@ -364,26 +319,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     UnitySceneServiceRegistry>();
 
             IServiceProvider parentProvider =
-                registry.CreateParentProvider(
-                    applicationProvider);
+                registry.CreateParentProvider(applicationProvider);
 
             if (serviceScope == null)
             {
                 return parentProvider;
             }
 
-            return await serviceScope.InitializeAsync(
-                parentProvider,
-                registry,
-                cancellationToken);
+            return await serviceScope.InitializeAsync(parentProvider, registry, cancellationToken);
         }
 
         private UnitySceneServiceScope DiscoverServiceScope()
         {
             UnitySceneServiceScope[] scopes =
                 transform.GetComponentsInChildren<
-                    UnitySceneServiceScope>(
-                        true);
+                    UnitySceneServiceScope>(true);
 
             if (scopes.Length > 1)
             {
@@ -397,9 +347,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 : null;
         }
 
-        private void DisposeParticipantRange(
-            int count,
-            ref List<Exception> exceptions)
+        private void DisposeParticipantRange(int count, ref List<Exception> exceptions)
         {
             _participantsShutdown = true;
             for (int index = count - 1;
@@ -412,17 +360,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
                 catch (Exception exception)
                 {
-                    AddException(
-                        ref exceptions,
-                        exception);
+                    AddException(ref exceptions, exception);
                 }
             }
 
             _initialized = false;
         }
 
-        private async UniTask ReleaseServiceScopeAsync(
-            CancellationToken cancellationToken)
+        private async UniTask ReleaseServiceScopeAsync(CancellationToken cancellationToken)
         {
             UnitySceneServiceScope scope =
                 _serviceScope;
@@ -443,8 +388,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private void ValidateConfiguration(
-            UnitySceneServiceScope serviceScope)
+        private void ValidateConfiguration(UnitySceneServiceScope serviceScope)
         {
             if (lifecycleParticipants == null)
             {
@@ -498,20 +442,17 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private IScopeLifecycleParticipant GetLifecycleParticipant(
-            int index)
+        private IScopeLifecycleParticipant GetLifecycleParticipant(int index)
         {
             return (IScopeLifecycleParticipant)
                 lifecycleParticipants[index];
         }
 
-        private void ValidateServiceInstallers(
-            UnitySceneServiceScope serviceScope)
+        private void ValidateServiceInstallers(UnitySceneServiceScope serviceScope)
         {
             UnitySceneServiceInstaller[] installers =
                 transform.GetComponentsInChildren<
-                    UnitySceneServiceInstaller>(
-                        true);
+                    UnitySceneServiceInstaller>(true);
 
             if (installers.Length == 0)
             {
@@ -543,9 +484,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {
@@ -555,13 +494,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
             exceptions.Add(exception);
         }
 
-        private static List<Exception> PrependException(
-            Exception primaryException,
-            List<Exception> secondaryExceptions)
+        private static List<Exception> PrependException(Exception primaryException, List<Exception> secondaryExceptions)
         {
             List<Exception> result =
-                new List<Exception>(
-                    secondaryExceptions.Count + 1)
+                new List<Exception>(secondaryExceptions.Count + 1)
                 {
                     primaryException
                 };

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Firebase.RemoteConfig;
 using UnityArchitect.Systems.RemoteConfig;
+using static UnityArchitect.Core.Async.TaskCancellation;
 using FirebaseRuntimeHost =
     UnityArchitect.Platforms.Unity.Firebase.FirebaseRuntime;
 
@@ -32,8 +33,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
 
             if (minimumFetchInterval < TimeSpan.Zero)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(minimumFetchInterval));
+                throw new ArgumentOutOfRangeException(nameof(minimumFetchInterval));
             }
 
             if (fetchTimeout <= TimeSpan.Zero)
@@ -45,8 +45,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             _fetchTimeout = fetchTimeout;
         }
 
-        public async Task<RemoteConfigPayload> FetchAsync(
-            CancellationToken cancellationToken = default)
+        public async Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             await FirebaseRuntimeHost.InitializeAsync(cancellationToken)
@@ -62,17 +61,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                     ToMilliseconds(_minimumFetchInterval)
             };
 
-            await WaitForCallerAsync(
-                    remoteConfig.SetConfigSettingsAsync(settings),
-                    cancellationToken);
+            await WaitForCallerAsync(remoteConfig.SetConfigSettingsAsync(settings), cancellationToken, ObserveFault);
             await UniTask.SwitchToMainThread(cancellationToken);
-            await WaitForCallerAsync(
-                    remoteConfig.SetDefaultsAsync(CreateFirebaseDefaults()),
-                    cancellationToken);
+            await WaitForCallerAsync(remoteConfig.SetDefaultsAsync(CreateFirebaseDefaults()), cancellationToken, ObserveFault);
             await UniTask.SwitchToMainThread(cancellationToken);
-            await WaitForCallerAsync(
-                    remoteConfig.FetchAndActivateAsync(),
-                    cancellationToken);
+            await WaitForCallerAsync(remoteConfig.FetchAndActivateAsync(), cancellationToken, ObserveFault);
 
             await UniTask.SwitchToMainThread(cancellationToken);
             ConfigInfo info = remoteConfig.Info;
@@ -85,20 +78,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                     $"{info.LastFetchFailureReason}.");
             }
 
-            var values = new Dictionary<string, RemoteConfigValue>(
-                _defaults.Count,
-                StringComparer.Ordinal);
+            var values = new Dictionary<string, RemoteConfigValue>(_defaults.Count, StringComparer.Ordinal);
 
             foreach (KeyValuePair<string, RemoteConfigValue> pair
                      in _defaults)
             {
                 try
                 {
-                    values.Add(
-                        pair.Key,
-                        ReadValue(
-                            remoteConfig.GetValue(pair.Key),
-                            pair.Value.Type));
+                    values.Add(pair.Key, ReadValue( remoteConfig.GetValue(pair.Key), pair.Value.Type));
                 }
                 catch (Exception exception)
                     when (!(exception is OperationCanceledException))
@@ -120,9 +107,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
 
         private Dictionary<string, object> CreateFirebaseDefaults()
         {
-            var values = new Dictionary<string, object>(
-                _defaults.Count,
-                StringComparer.Ordinal);
+            var values = new Dictionary<string, object>(_defaults.Count, StringComparer.Ordinal);
 
             foreach (KeyValuePair<string, RemoteConfigValue> pair
                      in _defaults)
@@ -159,9 +144,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
         }
 
-        private static RemoteConfigValue ReadValue(
-            ConfigValue value,
-            RemoteConfigValueType expectedType)
+        private static RemoteConfigValue ReadValue(ConfigValue value, RemoteConfigValueType expectedType)
         {
             switch (expectedType)
             {
@@ -191,43 +174,6 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
 
             return checked((ulong)Math.Round(milliseconds));
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task operation,
-            CancellationToken cancellationToken)
-        {
-            if (operation == null)
-            {
-                throw new ArgumentNullException(nameof(operation));
-            }
-
-            if (!cancellationToken.CanBeCanceled || operation.IsCompleted)
-            {
-                await operation.ConfigureAwait(false);
-                return;
-            }
-
-            var cancellation = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (operation != await Task.WhenAny(
-                        operation,
-                        cancellation.Task)
-                    .ConfigureAwait(false))
-                {
-                    ObserveFault(operation);
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await operation.ConfigureAwait(false);
         }
 
         private static void ObserveFault(Task operation)

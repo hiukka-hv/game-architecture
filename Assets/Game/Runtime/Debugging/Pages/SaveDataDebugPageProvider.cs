@@ -62,8 +62,16 @@ namespace Game.Debugging
 
         public DebugPage CreatePage()
         {
-            return new DebugPageBuilder(Id, DisplayName)
-                .OnOpen(RefreshAsync)
+            DebugPageBuilder builder = new DebugPageBuilder(Id, DisplayName).OnOpen(RefreshAsync);
+            builder = AddSelectionControls(builder);
+            builder = AddFieldControls(builder);
+            builder = AddEditControls(builder);
+            return AddStoredSnapshotControls(builder).Build();
+        }
+
+        private DebugPageBuilder AddSelectionControls(DebugPageBuilder builder)
+        {
+            return builder
                 .Control(new DebugChoice("Source", () => Sources, () => _source,
                     index => { if (CanNavigate()) { _source = index; } },
                     async (index, token) =>
@@ -81,7 +89,12 @@ namespace Game.Debugging
                 .Value("Context", () => _baseline?.ContextLabel ?? "No runtime context")
                 .Value("Access", () => CanEdit ? "Runtime owner connected. Changes stay in a draft until Apply." :
                     HasOwner ? "Read only / operation unconfirmed. Reload runtime before another write." :
-                    "Stored only / owner unavailable. Not applied to runtime. IAP is protected.")
+                    "Stored only / owner unavailable. Not applied to runtime. IAP is protected.");
+        }
+
+        private DebugPageBuilder AddFieldControls(DebugPageBuilder builder)
+        {
+            return builder
                 .Control(new DebugChoice("Field", () => _fields, () => _field, SelectField))
                 .When(() => HasOwner)
                 .Value("Current value", () => Field?.Value ?? string.Empty)
@@ -95,7 +108,12 @@ namespace Game.Debugging
                     (value, token) => { _draft = value.ToString(); return Task.CompletedTask; })
                 .When(() => CanEdit && IsBoolean)
                 .Value("Caution", () => Field?.Warning ?? string.Empty)
-                .When(() => CanEdit && !string.IsNullOrEmpty(Field?.Warning))
+                .When(() => CanEdit && !string.IsNullOrEmpty(Field?.Warning));
+        }
+
+        private DebugPageBuilder AddEditControls(DebugPageBuilder builder)
+        {
+            return builder
                 .Control(new DebugButton("Add item / create object", token => ChangeStructure(true)))
                 .When(() => CanEdit && _working.Document != null &&
                     (Field?.Kind == DebugDataValueKind.List || Field?.Kind == DebugDataValueKind.Object && Field.IsNull))
@@ -109,7 +127,12 @@ namespace Game.Debugging
                 .When(() => _baseline != null || _writeUncertain)
                 .Value("Persistence", () => "Apply does not explicitly save. A later game autosave may persist it.")
                 .When(() => CanEdit)
-                .Value("Result", () => _message)
+                .Value("Result", () => _message);
+        }
+
+        private DebugPageBuilder AddStoredSnapshotControls(DebugPageBuilder builder)
+        {
+            return builder
                 .Toggle("Show stored snapshot", () => _showStored,
                     async (value, token) =>
                     {
@@ -119,8 +142,7 @@ namespace Game.Debugging
                 .Value("Storage", () => _storageMessage)
                 .When(() => _showStored)
                 .Control(new DebugTextArea("Stored snapshot (not live runtime)", () => _stored))
-                .When(() => _showStored)
-                .Build();
+                .When(() => _showStored);
         }
 
         private async Task RefreshAsync(CancellationToken token)

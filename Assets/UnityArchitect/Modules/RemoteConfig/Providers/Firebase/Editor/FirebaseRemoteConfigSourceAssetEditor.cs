@@ -16,9 +16,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
             serializedObject.Update();
             SerializedProperty policy =
                 serializedObject.FindProperty("fetchPolicy");
-            bool locked = EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating;
+            bool locked = EditorUiProperty.IsAuthoringBusy();
 
             EditorUiLayout.DrawSectionHeader("Fetch Policy");
             using (new EditorGUI.DisabledScope(locked))
@@ -28,33 +26,25 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
                     policy.enumValueIndex ==
                     FirebaseRemoteConfigFetchPolicy.Custom)
                 {
-                    EditorGUILayout.PropertyField(
-                        serializedObject.FindProperty(
-                            "customMinimumFetchIntervalHours"));
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty( "customMinimumFetchIntervalHours"));
                 }
 
-                EditorGUILayout.PropertyField(
-                    serializedObject.FindProperty("fetchTimeoutSeconds"));
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("fetchTimeoutSeconds"));
             }
 
             serializedObject.ApplyModifiedProperties();
             EditorGUILayout.HelpBox(
-                GetPolicyDescription(
-                    (FirebaseRemoteConfigFetchPolicy)
-                    policy.enumValueIndex),
+                GetPolicyDescription((FirebaseRemoteConfigFetchPolicy) policy.enumValueIndex),
                 MessageType.Info);
 
             EditorUiLayout.DrawSectionHeader("Provider Resources");
-            if (EditorUiLayout.CompactButton(
-                    "Open Firebase Documentation",
-                    184f))
+            if (EditorUiLayout.CompactButton("Open Firebase Documentation", 184f))
             {
                 Application.OpenURL(DocumentationUrl);
             }
         }
 
-        private static string GetPolicyDescription(
-            FirebaseRemoteConfigFetchPolicy policy)
+        private static string GetPolicyDescription(FirebaseRemoteConfigFetchPolicy policy)
         {
             switch (policy)
             {

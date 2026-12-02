@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 using UnityArchitect.Systems.Save;
 
 namespace UnityArchitect.Systems.LocalNotifications
@@ -45,10 +47,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             }
         }
 
-        public LocalNotificationService(
-            ILocalNotificationProvider provider,
-            ISaveService save,
-            string registryKey)
+        public LocalNotificationService(ILocalNotificationProvider provider, ISaveService save, string registryKey)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
@@ -64,8 +63,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             _provider.Opened += HandleProviderOpened;
         }
 
-        public async Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -98,9 +96,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 _ = RunInitializationAsync(completion);
             }
 
-            await WaitForCallerAsync(
-                    initialization,
-                    cancellationToken)
+            await WaitForCallerAsync(initialization, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -129,8 +125,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             InvokeSafely(Changed, snapshot);
         }
 
-        private async Task RunInitializationAsync(
-            TaskCompletionSource<bool> completion)
+        private async Task RunInitializationAsync(TaskCompletionSource<bool> completion)
         {
             try
             {
@@ -144,8 +139,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                     await _provider.InitializeAsync(_lifetime.Token)
                         .ConfigureAwait(false);
                     LocalNotificationAuthorizationStatus authorization =
-                        await _provider.RefreshAuthorizationAsync(
-                                _lifetime.Token)
+                        await _provider.RefreshAuthorizationAsync(_lifetime.Token)
                             .ConfigureAwait(false);
 
                     LocalNotificationServiceSnapshot snapshot;
@@ -198,9 +192,7 @@ namespace UnityArchitect.Systems.LocalNotifications
         private async Task LoadRegistryAsync(CancellationToken cancellationToken)
         {
             SaveLoadResult<LocalNotificationRegistryData> result =
-                await _save.TryLoadAsync<LocalNotificationRegistryData>(
-                        _registryKey,
-                        cancellationToken)
+                await _save.TryLoadAsync<LocalNotificationRegistryData>(_registryKey, cancellationToken)
                     .ConfigureAwait(false);
 
             _entriesById.Clear();
@@ -223,8 +215,7 @@ namespace UnityArchitect.Systems.LocalNotifications
 
             if (entries == null)
             {
-                throw new InvalidOperationException(
-                    "Local notification ownership registry has no entry list.");
+                throw new InvalidOperationException("Local notification ownership registry has no entry list.");
             }
 
             for (int index = 0; index < entries.Count; index++)
@@ -238,8 +229,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 try
                 {
                     id = LocalNotificationRequest.RequireId(entry.id);
-                    group = LocalNotificationRequest.RequireOptionalGroup(
-                        entry.group);
+                    group = LocalNotificationRequest.RequireOptionalGroup(entry.group);
                 }
                 catch (ArgumentException exception)
                 {
@@ -284,13 +274,9 @@ namespace UnityArchitect.Systems.LocalNotifications
                         entry.group));
             }
 
-            data.entries.Sort(
-                (left, right) => string.CompareOrdinal(left.id, right.id));
+            data.entries.Sort((left, right) => string.CompareOrdinal(left.id, right.id));
 
-            await _save.SaveAsync(
-                    _registryKey,
-                    data,
-                    cancellationToken)
+            await _save.SaveAsync(_registryKey, data, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -300,9 +286,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             out bool previousRepeats,
             out string previousGroup)
         {
-            if (_entriesById.TryGetValue(
-                    request.Id,
-                    out LocalNotificationRegistryEntry existing))
+            if (_entriesById.TryGetValue(request.Id, out LocalNotificationRegistryEntry existing))
             {
                 previousRepeats = existing.repeats;
                 previousGroup = existing.group;
@@ -401,8 +385,7 @@ namespace UnityArchitect.Systems.LocalNotifications
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(LocalNotificationService));
+                throw new ObjectDisposedException(nameof(LocalNotificationService));
             }
         }
 
@@ -414,70 +397,9 @@ namespace UnityArchitect.Systems.LocalNotifications
             }
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
-        {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Observers must not corrupt notification ownership.
-                }
-            }
-        }
-
         private static TaskCompletionSource<bool> CreateCompletionSource()
         {
-            return new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            TaskCompletionSource<bool> cancellation =
-                CreateCompletionSource();
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(task, cancellation.Task)
-                        .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task.ConfigureAwait(false);
-        }
-
-        private static async Task<TResult> WaitForCallerAsync<TResult>(
-            Task<TResult> task,
-            CancellationToken cancellationToken)
-        {
-            await WaitForCallerAsync((Task)task, cancellationToken)
-                .ConfigureAwait(false);
-            return await task.ConfigureAwait(false);
+            return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
     }
 }

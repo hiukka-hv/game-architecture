@@ -52,7 +52,8 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         {
             string serialized = SerializeEntry().Replace("\"schemaVersion\":1", "\"schemaVersion\":999");
             Assert.That(serialized, Is.Not.EqualTo(SerializeEntry()));
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize(serialized, Catalog(), Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize(serialized, Catalog(), Array.Empty<string>()));
         }
 
         [TestCase("Unknown")]
@@ -62,7 +63,8 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         {
             string serialized = SerializeEntry().Replace("\"source\":\"Registry\"", "\"source\":\"" + source + "\"");
             Assert.That(serialized, Is.Not.EqualTo(SerializeEntry()));
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize(serialized, Catalog(), Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize(serialized, Catalog(), Array.Empty<string>()));
         }
 
         [Test]
@@ -71,7 +73,8 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             var entry = Entry();
             Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Serialize(new[] { entry, entry }));
             string legacy = string.Join("\t", entry.Name, entry.DisplayName, entry.Version, entry.Identifier);
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize(legacy + "\n" + legacy, Catalog(), Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize(legacy + "\n" + legacy, Catalog(), Array.Empty<string>()));
         }
 
         [Test]
@@ -87,7 +90,8 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         public void ChangedRecommendation_IsRejected(string version, string source, string identifier)
         {
             var modules = new[] { Module("fixture", Package(version, source, identifier)) };
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize(SerializeEntry(), modules, Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize(SerializeEntry(), modules, Array.Empty<string>()));
         }
 
         [Test]
@@ -103,13 +107,15 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             var entry = Entry();
             string legacy = string.Join("\t", entry.Name, entry.DisplayName, entry.Version, entry.Identifier);
             var modules = new[] { Module("a", Package()), Module("b", Package(source: "Git")) };
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize(legacy, modules, Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize(legacy, modules, Array.Empty<string>()));
         }
 
         [Test]
         public void MalformedLegacyRecord_IsRejected()
         {
-            Assert.Throws<InvalidOperationException>(() => UnityArchitectPackageInstallationQueue.Deserialize("invalid", Catalog(), Array.Empty<string>()));
+            Assert.Throws<InvalidOperationException>(
+                () => UnityArchitectPackageInstallationQueue.Deserialize("invalid", Catalog(), Array.Empty<string>()));
         }
 
         [Test]

@@ -17,9 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                 logging.For<LogServiceExtensionsTests>();
 
             Assert.That(scoped, Is.SameAs(logging));
-            Assert.That(
-                logging.LastSource,
-                Is.EqualTo(nameof(LogServiceExtensionsTests)));
+            Assert.That(logging.LastSource, Is.EqualTo(nameof(LogServiceExtensionsTests)));
         }
 
         [Test]
@@ -51,8 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         [TestCase(LogLevel.Warning)]
         [TestCase(LogLevel.Error)]
         [TestCase(LogLevel.Critical)]
-        public void ExceptionMethods_WhenCalled_ForwardException(
-            LogLevel level)
+        public void ExceptionMethods_WhenCalled_ForwardException(LogLevel level)
         {
             RecordingLogService logging = new RecordingLogService();
             InvalidOperationException exception =
@@ -80,8 +77,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         {
             ILogService logging = null;
 
-            Assert.Throws<ArgumentNullException>(
-                () => logging.Information("message"));
+            Assert.Throws<ArgumentNullException>(() => logging.Information("message"));
         }
 
         private sealed class RecordingLogService : ILogService
@@ -103,17 +99,12 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                 return true;
             }
 
-            public void Log(
-                LogLevel level,
-                string message)
+            public void Log(LogLevel level, string message)
             {
                 Levels.Add(level);
             }
 
-            public void Log(
-                LogLevel level,
-                string message,
-                Exception exception)
+            public void Log(LogLevel level, string message, Exception exception)
             {
                 Levels.Add(level);
                 LastException = exception;

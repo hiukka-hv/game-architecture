@@ -7,6 +7,7 @@ using UnityArchitect.Systems.Input;
 
 namespace UnityArchitect.Platforms.Unity.Input
 {
+    /// <summary>Registers the Unity input source and its services.</summary>
     public sealed class UnityInputModule :
         IModule
     {

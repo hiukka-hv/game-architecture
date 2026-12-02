@@ -22,12 +22,8 @@ namespace UnityArchitect.Core.Tests
                 TransientService transient = application.Services
                     .GetRequiredService<TransientService>();
 
-                Assert.That(
-                    application.Services.GetRequiredService<SingletonService>(),
-                    Is.SameAs(singleton));
-                Assert.That(
-                    application.Services.GetRequiredService<TransientService>(),
-                    Is.Not.SameAs(transient));
+                Assert.That(application.Services.GetRequiredService<SingletonService>(), Is.SameAs(singleton));
+                Assert.That(application.Services.GetRequiredService<TransientService>(), Is.Not.SameAs(transient));
             }
         }
 
@@ -35,18 +31,14 @@ namespace UnityArchitect.Core.Tests
         public void Resolution_WhenChildDefinesService_PrefersChildRegistration()
         {
             ServiceCollection parentServices = new ServiceCollection();
-            parentServices.AddSingleton<IHierarchyService>(
-                new ParentHierarchyService());
+            parentServices.AddSingleton<IHierarchyService>(new ParentHierarchyService());
             ServiceCollection childServices = new ServiceCollection();
-            childServices.AddSingleton<IHierarchyService>(
-                new ChildHierarchyService());
+            childServices.AddSingleton<IHierarchyService>(new ChildHierarchyService());
 
             using (IServiceResolver parent = parentServices.Build())
             using (IServiceResolver child = childServices.Build(parent))
             {
-                Assert.That(
-                    child.GetRequiredService<IHierarchyService>(),
-                    Is.TypeOf<ChildHierarchyService>());
+                Assert.That(child.GetRequiredService<IHierarchyService>(), Is.TypeOf<ChildHierarchyService>());
             }
         }
 
@@ -62,9 +54,7 @@ namespace UnityArchitect.Core.Tests
             using (IServiceResolver parent = parentServices.Build())
             using (IServiceResolver child = childServices.Build(parent))
             {
-                Assert.That(
-                    child.GetRequiredService<IHierarchyService>(),
-                    Is.SameAs(parentService));
+                Assert.That(child.GetRequiredService<IHierarchyService>(), Is.SameAs(parentService));
             }
         }
 
@@ -72,11 +62,9 @@ namespace UnityArchitect.Core.Tests
         public void Dispose_WhenChildOwnsServices_LeavesParentServicesUsable()
         {
             ServiceCollection parentServices = new ServiceCollection();
-            parentServices.AddSingleton<ParentOwnedDisposable>(
-                _ => new ParentOwnedDisposable());
+            parentServices.AddSingleton<ParentOwnedDisposable>(_ => new ParentOwnedDisposable());
             ServiceCollection childServices = new ServiceCollection();
-            childServices.AddSingleton<ChildOwnedDisposable>(
-                _ => new ChildOwnedDisposable());
+            childServices.AddSingleton<ChildOwnedDisposable>(_ => new ChildOwnedDisposable());
             IServiceResolver parent = parentServices.Build();
             IServiceResolver child = childServices.Build(parent);
             ParentOwnedDisposable parentOwned = parent
@@ -90,9 +78,7 @@ namespace UnityArchitect.Core.Tests
 
                 Assert.That(childOwned.DisposeCount, Is.EqualTo(1));
                 Assert.That(parentOwned.DisposeCount, Is.Zero);
-                Assert.That(
-                    parent.GetRequiredService<ParentOwnedDisposable>(),
-                    Is.SameAs(parentOwned));
+                Assert.That(parent.GetRequiredService<ParentOwnedDisposable>(), Is.SameAs(parentOwned));
             }
             finally
             {
@@ -123,17 +109,14 @@ namespace UnityArchitect.Core.Tests
 
             using (IServiceResolver resolver = services.Build())
             {
-                Assert.Throws<InvalidOperationException>(
-                    () => resolver.GetRequiredService<RetryableSingleton>());
+                Assert.Throws<InvalidOperationException>(() => resolver.GetRequiredService<RetryableSingleton>());
                 Assert.That(attempts, Is.EqualTo(1));
 
                 RetryableSingleton resolved = resolver
                     .GetRequiredService<RetryableSingleton>();
 
                 Assert.That(attempts, Is.EqualTo(2));
-                Assert.That(
-                    resolver.GetRequiredService<RetryableSingleton>(),
-                    Is.SameAs(resolved));
+                Assert.That(resolver.GetRequiredService<RetryableSingleton>(), Is.SameAs(resolved));
                 Assert.That(attempts, Is.EqualTo(2));
             }
         }
@@ -186,11 +169,9 @@ namespace UnityArchitect.Core.Tests
             ParentHierarchyService parentService = new ParentHierarchyService();
             ServiceCollection parentServices = new ServiceCollection();
             parentServices.AddSingleton<IHierarchyService>(parentService);
-            parentServices.AddSingleton<ParentOwnedDisposable>(
-                _ => new ParentOwnedDisposable());
+            parentServices.AddSingleton<ParentOwnedDisposable>(_ => new ParentOwnedDisposable());
             ServiceCollection scopeServices = new ServiceCollection();
-            scopeServices.AddSingleton<ChildOwnedDisposable>(
-                _ => new ChildOwnedDisposable());
+            scopeServices.AddSingleton<ChildOwnedDisposable>(_ => new ChildOwnedDisposable());
 
             using (IServiceResolver parent = parentServices.Build())
             {
@@ -200,9 +181,7 @@ namespace UnityArchitect.Core.Tests
                 ChildOwnedDisposable scopeOwned =
                     scope.GetRequiredService<ChildOwnedDisposable>();
 
-                Assert.That(
-                    scope.GetRequiredService<IHierarchyService>(),
-                    Is.SameAs(parentService));
+                Assert.That(scope.GetRequiredService<IHierarchyService>(), Is.SameAs(parentService));
 
                 scope.Dispose();
 
@@ -291,15 +270,9 @@ namespace UnityArchitect.Core.Tests
 
             Assert.That(calls, Is.EqualTo(new[] { "second", "first" }));
             Assert.That(exception.InnerExceptions.Count, Is.EqualTo(3));
-            Assert.That(
-                exception.InnerExceptions[0],
-                Is.SameAs(context.ResolutionFailure));
-            Assert.That(
-                exception.InnerExceptions[1],
-                Is.SameAs(context.SecondCleanupFailure));
-            Assert.That(
-                exception.InnerExceptions[2],
-                Is.SameAs(context.FirstCleanupFailure));
+            Assert.That(exception.InnerExceptions[0], Is.SameAs(context.ResolutionFailure));
+            Assert.That(exception.InnerExceptions[1], Is.SameAs(context.SecondCleanupFailure));
+            Assert.That(exception.InnerExceptions[2], Is.SameAs(context.FirstCleanupFailure));
         }
         [Test]
         public void Dispose_WhenOwnedServicesFail_ContinuesInReverseOrderAndAggregatesFailures()
@@ -310,12 +283,9 @@ namespace UnityArchitect.Core.Tests
             InvalidOperationException lastFailure =
                 new InvalidOperationException("last failed");
             ServiceCollection services = new ServiceCollection();
-            services.AddSingletonToCollection<DisposalProbe>(
-                _ => new DisposalProbe("first", calls, firstFailure));
-            services.AddSingletonToCollection<DisposalProbe>(
-                _ => new DisposalProbe("middle", calls));
-            services.AddSingletonToCollection<DisposalProbe>(
-                _ => new DisposalProbe("last", calls, lastFailure));
+            services.AddSingletonToCollection<DisposalProbe>(_ => new DisposalProbe("first", calls, firstFailure));
+            services.AddSingletonToCollection<DisposalProbe>(_ => new DisposalProbe("middle", calls));
+            services.AddSingletonToCollection<DisposalProbe>(_ => new DisposalProbe("last", calls, lastFailure));
             IServiceResolver resolver = services.Build();
             resolver.GetServices<DisposalProbe>();
 
@@ -334,10 +304,8 @@ namespace UnityArchitect.Core.Tests
         public void CollectionResolution_PreservesRegistrationOrder()
         {
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingletonToCollection<IOrderedService>(
-                new FirstOrderedService());
-            builder.Services.AddSingletonToCollection<IOrderedService>(
-                new SecondOrderedService());
+            builder.Services.AddSingletonToCollection<IOrderedService>(new FirstOrderedService());
+            builder.Services.AddSingletonToCollection<IOrderedService>(new SecondOrderedService());
 
             using (IApplication application = builder.Build())
             {
@@ -376,10 +344,8 @@ namespace UnityArchitect.Core.Tests
             List<string> calls = new List<string>();
             CallerOwnedDisposable callerOwned = new CallerOwnedDisposable();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<FirstDisposable>(
-                _ => new FirstDisposable(calls));
-            builder.Services.AddSingleton<SecondDisposable>(
-                _ => new SecondDisposable(calls));
+            builder.Services.AddSingleton<FirstDisposable>(_ => new FirstDisposable(calls));
+            builder.Services.AddSingleton<SecondDisposable>(_ => new SecondDisposable(calls));
             builder.Services.AddSingleton(callerOwned);
             IApplication application = builder.Build();
 
@@ -575,8 +541,7 @@ namespace UnityArchitect.Core.Tests
 
         private sealed class FailingSingletonDependentService
         {
-            public FailingSingletonDependentService(
-                GraphSingletonDisposable dependency)
+            public FailingSingletonDependentService(GraphSingletonDisposable dependency)
             {
                 throw new InvalidOperationException("construction failed");
             }
@@ -608,8 +573,7 @@ namespace UnityArchitect.Core.Tests
         {
             private readonly RollbackFailureContext _context;
 
-            public FirstRollbackFailingDisposable(
-                RollbackFailureContext context)
+            public FirstRollbackFailingDisposable(RollbackFailureContext context)
             {
                 _context = context;
             }
@@ -625,8 +589,7 @@ namespace UnityArchitect.Core.Tests
         {
             private readonly RollbackFailureContext _context;
 
-            public SecondRollbackFailingDisposable(
-                RollbackFailureContext context)
+            public SecondRollbackFailingDisposable(RollbackFailureContext context)
             {
                 _context = context;
             }
@@ -654,10 +617,7 @@ namespace UnityArchitect.Core.Tests
             private readonly List<string> _calls;
             private readonly Exception _failure;
 
-            public DisposalProbe(
-                string name,
-                List<string> calls,
-                Exception failure = null)
+            public DisposalProbe(string name, List<string> calls, Exception failure = null)
             {
                 _name = name;
                 _calls = calls;

@@ -3,14 +3,9 @@ using System.Globalization;
 
 namespace UnityArchitect.Systems.Analytics
 {
-    public enum AnalyticsValueType
-    {
-        String = 0,
-        Boolean = 1,
-        Integer = 2,
-        Number = 3
-    }
-
+    /// <summary>
+    /// A typed analytics value: string, boolean, integer or number.
+    /// </summary>
     public readonly struct AnalyticsValue : IEquatable<AnalyticsValue>
     {
         public AnalyticsValueType Type { get; }
@@ -36,49 +31,27 @@ namespace UnityArchitect.Systems.Analytics
 
         public static AnalyticsValue FromString(string value)
         {
-            return new AnalyticsValue(
-                AnalyticsValueType.String,
-                value ?? string.Empty,
-                false,
-                0L,
-                0d);
+            return new AnalyticsValue(AnalyticsValueType.String, value ?? string.Empty, false, 0L, 0d);
         }
 
         public static AnalyticsValue FromBoolean(bool value)
         {
-            return new AnalyticsValue(
-                AnalyticsValueType.Boolean,
-                null,
-                value,
-                0L,
-                0d);
+            return new AnalyticsValue(AnalyticsValueType.Boolean, null, value, 0L, 0d);
         }
 
         public static AnalyticsValue FromInteger(long value)
         {
-            return new AnalyticsValue(
-                AnalyticsValueType.Integer,
-                null,
-                false,
-                value,
-                0d);
+            return new AnalyticsValue(AnalyticsValueType.Integer, null, false, value, 0d);
         }
 
         public static AnalyticsValue FromNumber(double value)
         {
             if (double.IsNaN(value) || double.IsInfinity(value))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(value),
-                    "Analytics number must be finite.");
+                throw new ArgumentOutOfRangeException(nameof(value), "Analytics number must be finite.");
             }
 
-            return new AnalyticsValue(
-                AnalyticsValueType.Number,
-                null,
-                false,
-                0L,
-                value);
+            return new AnalyticsValue(AnalyticsValueType.Number, null, false, 0L, value);
         }
 
         public bool TryGetString(out string value)

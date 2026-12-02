@@ -74,9 +74,7 @@ namespace UnityArchitect.GameFlow.Scene
         public static Task UnloadAsync(this ISceneService sceneService, GameScene scene, CancellationToken cancellationToken = default)
         {
             return RequireService(sceneService)
-                .UnloadAsync(
-                    RequireScene(scene).Id,
-                cancellationToken);
+                .UnloadAsync(RequireScene(scene).Id, cancellationToken);
         }
 
         public static Task SetAsActiveSceneAsync(

@@ -9,8 +9,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
     {
         public virtual string DisplayName => name;
 
-        public virtual void Validate(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        public virtual void Validate(IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
             if (defaults == null)
             {
@@ -18,7 +17,6 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             }
         }
 
-        public abstract IRemoteConfigSource CreateSource(
-            IReadOnlyDictionary<string, RemoteConfigValue> defaults);
+        public abstract IRemoteConfigSource CreateSource(IReadOnlyDictionary<string, RemoteConfigValue> defaults);
     }
 }

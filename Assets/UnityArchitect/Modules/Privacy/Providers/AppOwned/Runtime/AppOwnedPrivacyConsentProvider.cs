@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.Systems.Privacy;
@@ -37,10 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             }
         }
 
-        public AppOwnedPrivacyConsentProvider(
-            string purposeId,
-            int policyVersion,
-            string storageKeyPrefix)
+        public AppOwnedPrivacyConsentProvider(string purposeId, int policyVersion, string storageKeyPrefix)
         {
             _purposeId = PrivacyPurposeId.Require(purposeId);
 
@@ -51,9 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
 
             if (string.IsNullOrWhiteSpace(storageKeyPrefix))
             {
-                throw new ArgumentException(
-                    "Privacy storage key prefix cannot be empty.",
-                    nameof(storageKeyPrefix));
+                throw new ArgumentException("Privacy storage key prefix cannot be empty.", nameof(storageKeyPrefix));
             }
 
             _policyVersion = policyVersion;
@@ -73,24 +69,21 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             Publish(ReadSnapshot());
         }
 
-        public async Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public async Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             await UniTask.SwitchToMainThread(cancellationToken);
             Publish(ReadSnapshot());
         }
 
-        public Task RequestConsentAsync(
-            CancellationToken cancellationToken = default)
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
@@ -105,10 +98,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             ThrowIfDisposed();
             string normalized = PrivacyPurposeId.Require(purposeId);
 
-            if (!string.Equals(
-                    normalized,
-                    _purposeId,
-                    StringComparison.Ordinal))
+            if (!string.Equals(normalized, _purposeId, StringComparison.Ordinal))
             {
                 throw new ArgumentException(
                     $"App-owned Privacy provider does not own purpose " +
@@ -119,9 +109,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             if (status != PrivacyConsentStatus.Granted &&
                 status != PrivacyConsentStatus.Denied)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(status),
-                    "App-owned consent must be Granted or Denied.");
+                throw new ArgumentOutOfRangeException(nameof(status), "App-owned consent must be Granted or Denied.");
             }
 
             await UniTask.SwitchToMainThread(cancellationToken);
@@ -131,10 +119,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                 DateTimeOffset.FromUnixTimeSeconds(updatedAtUnixSeconds);
             PlayerPrefs.SetInt(_statusKey, (int)status);
             PlayerPrefs.SetInt(_versionKey, _policyVersion);
-            PlayerPrefs.SetString(
-                _updatedAtKey,
-                updatedAtUnixSeconds.ToString(
-                    CultureInfo.InvariantCulture));
+            PlayerPrefs.SetString(_updatedAtKey, updatedAtUnixSeconds.ToString( CultureInfo.InvariantCulture));
             PlayerPrefs.Save();
             Publish(CreateSnapshot(status, updatedAtUtc));
         }
@@ -156,11 +141,8 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
         private PrivacyConsentProviderSnapshot ReadSnapshot()
         {
             int storedVersion = PlayerPrefs.GetInt(_versionKey, 0);
-            int rawStatus = PlayerPrefs.GetInt(
-                _statusKey,
-                (int)PrivacyConsentStatus.Unknown);
-            bool hasUpdatedAt = TryReadUpdatedAt(
-                out DateTimeOffset updatedAtUtc);
+            int rawStatus = PlayerPrefs.GetInt(_statusKey, (int)PrivacyConsentStatus.Unknown);
+            bool hasUpdatedAt = TryReadUpdatedAt(out DateTimeOffset updatedAtUtc);
             PrivacyConsentStatus status =
                 storedVersion == _policyVersion &&
                 (rawStatus == (int)PrivacyConsentStatus.Granted ||
@@ -168,14 +150,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                 hasUpdatedAt
                     ? (PrivacyConsentStatus)rawStatus
                     : PrivacyConsentStatus.Unknown;
-            return CreateSnapshot(
-                status,
-                updatedAtUtc);
+            return CreateSnapshot(status, updatedAtUtc);
         }
 
-        private PrivacyConsentProviderSnapshot CreateSnapshot(
-            PrivacyConsentStatus status,
-            DateTimeOffset updatedAtUtc)
+        private PrivacyConsentProviderSnapshot CreateSnapshot(PrivacyConsentStatus status, DateTimeOffset updatedAtUtc)
         {
             bool unknown = status == PrivacyConsentStatus.Unknown;
             return new PrivacyConsentProviderSnapshot(
@@ -183,10 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                 isDegraded: unknown,
                 records: new[]
                 {
-                    new PrivacyConsentRecord(
-                        _purposeId,
-                        status,
-                        updatedAtUtc)
+                    new PrivacyConsentRecord(_purposeId, status, updatedAtUtc)
                 },
                 lastError: unknown
                     ? $"App-owned consent for '{_purposeId}' has not been " +
@@ -194,25 +169,19 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                     : string.Empty);
         }
 
-        private bool TryReadUpdatedAt(
-            out DateTimeOffset updatedAtUtc)
+        private bool TryReadUpdatedAt(out DateTimeOffset updatedAtUtc)
         {
             updatedAtUtc = DateTimeOffset.UnixEpoch;
             string raw = PlayerPrefs.GetString(_updatedAtKey, string.Empty);
 
-            if (!long.TryParse(
-                    raw,
-                    NumberStyles.Integer,
-                    CultureInfo.InvariantCulture,
-                    out long unixSeconds))
+            if (!long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long unixSeconds))
             {
                 return false;
             }
 
             try
             {
-                updatedAtUtc = DateTimeOffset.FromUnixTimeSeconds(
-                    unixSeconds);
+                updatedAtUtc = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
                 return true;
             }
             catch (ArgumentOutOfRangeException)
@@ -221,8 +190,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             }
         }
 
-        private void ValidatePurposes(
-            IReadOnlyList<PrivacyConsentDefinition> purposes)
+        private void ValidatePurposes(IReadOnlyList<PrivacyConsentDefinition> purposes)
         {
             if (purposes == null || purposes.Count != 1 ||
                 purposes[0] == null ||
@@ -252,25 +220,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                 handlers = Changed;
             }
 
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<PrivacyConsentProviderSnapshot>)
-                        invocationList[index]).Invoke(snapshot);
-                }
-                catch
-                {
-                    // Observers must not corrupt consent persistence.
-                }
-            }
+            InvokeSafely(handlers, snapshot);
         }
 
         private void ThrowIfDisposed()
@@ -279,8 +229,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(AppOwnedPrivacyConsentProvider));
+                    throw new ObjectDisposedException(nameof(AppOwnedPrivacyConsentProvider));
                 }
             }
         }

@@ -60,12 +60,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                         provider.GetRequiredService<
                             IMainThreadDispatcher>()));
             }
-            services.AddRemoteConfig(
-                defaults,
-                _config.CacheKey,
-                source,
-                null,
-                _config.IsCacheEnabled);
+            services.AddRemoteConfig(defaults, _config.CacheKey, source, null, _config.IsCacheEnabled);
         }
     }
 }

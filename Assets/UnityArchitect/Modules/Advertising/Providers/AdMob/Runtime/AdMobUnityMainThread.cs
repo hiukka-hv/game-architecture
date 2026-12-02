@@ -12,8 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         public AdMobUnityMainThread()
         {
             _context = SynchronizationContext.Current
-                ?? throw new InvalidOperationException(
-                    "AdMob must be composed on the Unity main thread.");
+                ?? throw new InvalidOperationException("AdMob must be composed on the Unity main thread.");
             _threadId = Thread.CurrentThread.ManagedThreadId;
         }
 
@@ -36,9 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             _context.Post(_ => action(), null);
         }
 
-        public Task RunAsync(
-            Action action,
-            CancellationToken cancellationToken = default)
+        public Task RunAsync(Action action, CancellationToken cancellationToken = default)
         {
             if (action == null)
             {
@@ -55,9 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             return RunPostedAsync(action, cancellationToken);
         }
 
-        public Task<T> RunAsync<T>(
-            Func<T> action,
-            CancellationToken cancellationToken = default)
+        public Task<T> RunAsync<T>(Func<T> action, CancellationToken cancellationToken = default)
         {
             if (action == null)
             {
@@ -73,15 +68,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             return RunPostedAsync(action, cancellationToken);
         }
 
-        private Task RunPostedAsync(
-            Action action,
-            CancellationToken cancellationToken)
+        private Task RunPostedAsync(Action action, CancellationToken cancellationToken)
         {
-            var completion = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             CancellationTokenRegistration registration =
-                cancellationToken.Register(
-                    () => completion.TrySetCanceled());
+                cancellationToken.Register(() => completion.TrySetCanceled());
 
             _context.Post(
                 _ =>
@@ -107,15 +98,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             return completion.Task;
         }
 
-        private Task<T> RunPostedAsync<T>(
-            Func<T> action,
-            CancellationToken cancellationToken)
+        private Task<T> RunPostedAsync<T>(Func<T> action, CancellationToken cancellationToken)
         {
-            var completion = new TaskCompletionSource<T>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             CancellationTokenRegistration registration =
-                cancellationToken.Register(
-                    () => completion.TrySetCanceled());
+                cancellationToken.Register(() => completion.TrySetCanceled());
 
             _context.Post(
                 _ =>

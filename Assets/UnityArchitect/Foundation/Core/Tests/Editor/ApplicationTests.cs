@@ -33,8 +33,7 @@ namespace UnityArchitect.Core.Tests
         {
             BlockingHandler handler = new BlockingHandler();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
-                handler);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(handler);
             IApplication application = builder.Build();
 
             try
@@ -42,8 +41,7 @@ namespace UnityArchitect.Core.Tests
                 using (CancellationTokenSource cancellation =
                        new CancellationTokenSource())
                 {
-                    Task callerWait = application.ShutdownAsync(
-                        cancellation.Token);
+                    Task callerWait = application.ShutdownAsync(cancellation.Token);
                     await handler.Started;
                     cancellation.Cancel();
 
@@ -59,9 +57,7 @@ namespace UnityArchitect.Core.Tests
                     }
 
                     Assert.That(cancellationException, Is.Not.Null);
-                    Assert.That(
-                        cancellationException.CancellationToken,
-                        Is.EqualTo(cancellation.Token));
+                    Assert.That(cancellationException.CancellationToken, Is.EqualTo(cancellation.Token));
                 }
 
                 Assert.That(handler.ReceivedToken.CanBeCanceled, Is.False);
@@ -82,8 +78,7 @@ namespace UnityArchitect.Core.Tests
         {
             BlockingHandler handler = new BlockingHandler();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
-                handler);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(handler);
             IApplication application = builder.Build();
             Task shutdown = application.ShutdownAsync();
 
@@ -91,11 +86,8 @@ namespace UnityArchitect.Core.Tests
             {
                 await handler.Started;
                 InvalidOperationException exception =
-                    Assert.Throws<InvalidOperationException>(
-                        () => application.Dispose());
-                Assert.That(
-                    exception.Message,
-                    Does.Contain("shutdown is still running"));
+                    Assert.Throws<InvalidOperationException>(() => application.Dispose());
+                Assert.That(exception.Message, Does.Contain("shutdown is still running"));
 
                 handler.Complete();
                 await shutdown;
@@ -158,8 +150,7 @@ namespace UnityArchitect.Core.Tests
         {
             BlockingHandler handler = new BlockingHandler();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
-                handler);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(handler);
             IApplication application = builder.Build();
             Task firstCaller = null;
             Task secondCaller = null;
@@ -330,8 +321,7 @@ namespace UnityArchitect.Core.Tests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             try
             {
-                Assert.ThrowsAsync<AggregateException>(
-                    async () => await application.ShutdownAsync());
+                Assert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync());
                 pending.CanComplete = true;
                 pending.RetryCompletion = release.Task;
                 using (CancellationTokenSource cancellation = new CancellationTokenSource())
@@ -501,8 +491,7 @@ namespace UnityArchitect.Core.Tests
                 _calls = calls;
             }
 
-            public Task ShutdownAsync(
-                CancellationToken cancellationToken = default)
+            public Task ShutdownAsync(CancellationToken cancellationToken = default)
             {
                 _calls.Add(_name);
                 return Task.CompletedTask;
@@ -512,18 +501,15 @@ namespace UnityArchitect.Core.Tests
         private sealed class BlockingHandler : IApplicationShutdownHandler
         {
             private readonly TaskCompletionSource<bool> _started =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             private readonly TaskCompletionSource<bool> _completion =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public Task Started => _started.Task;
             public CancellationToken ReceivedToken { get; private set; }
             public int InvocationCount { get; private set; }
 
-            public Task ShutdownAsync(
-                CancellationToken cancellationToken = default)
+            public Task ShutdownAsync(CancellationToken cancellationToken = default)
             {
                 InvocationCount++;
                 ReceivedToken = cancellationToken;
@@ -542,18 +528,14 @@ namespace UnityArchitect.Core.Tests
             private readonly List<string> _calls;
             private readonly Exception _exception;
 
-            public FailingHandler(
-                string name,
-                List<string> calls,
-                Exception exception)
+            public FailingHandler(string name, List<string> calls, Exception exception)
             {
                 _name = name;
                 _calls = calls;
                 _exception = exception;
             }
 
-            public Task ShutdownAsync(
-                CancellationToken cancellationToken = default)
+            public Task ShutdownAsync(CancellationToken cancellationToken = default)
             {
                 _calls.Add(_name);
                 return Task.FromException(_exception);

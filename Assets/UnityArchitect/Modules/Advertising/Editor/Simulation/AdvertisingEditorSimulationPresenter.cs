@@ -8,17 +8,6 @@ using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
-    [InitializeOnLoad]
-    internal static class AdvertisingEditorSimulationBootstrap
-    {
-        static AdvertisingEditorSimulationBootstrap()
-        {
-            AdvertisingEditorSimulationBridge.RegisterFactory(
-                placements =>
-                    new AdvertisingEditorSimulationPresenter(placements));
-        }
-    }
-
     internal sealed class AdvertisingEditorSimulationPresenter :
         IAdvertisingSimulationPresentation
     {
@@ -27,16 +16,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             "/Editor/Simulation/Prefabs/";
 
         private readonly Dictionary<string, AdvertisingPlacementAsset>
-            _assets = new Dictionary<string, AdvertisingPlacementAsset>(
-                StringComparer.Ordinal);
+            _assets = new Dictionary<string, AdvertisingPlacementAsset>(StringComparer.Ordinal);
         private readonly Dictionary<string, AdvertisingPlacementDefinition>
             _definitions =
-                new Dictionary<string, AdvertisingPlacementDefinition>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, AdvertisingPlacementDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, AdvertisingSimulationView>
             _displayViews =
-                new Dictionary<string, AdvertisingSimulationView>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, AdvertisingSimulationView>(StringComparer.Ordinal);
         private readonly Dictionary<string, GameObject> _prefabs =
             new Dictionary<string, GameObject>(StringComparer.Ordinal);
         private readonly int _mainThreadId;
@@ -51,16 +37,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         public event Action<string> Clicked;
 
-        public AdvertisingEditorSimulationPresenter(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public AdvertisingEditorSimulationPresenter(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
 
             if (placements == null || placements.Count == 0)
             {
-                throw new ArgumentException(
-                    "Editor simulation requires at least one placement.",
-                    nameof(placements));
+                throw new ArgumentException("Editor simulation requires at least one placement.", nameof(placements));
             }
 
             for (int index = 0; index < placements.Count; index++)
@@ -75,8 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             LoadPrefabs();
         }
 
-        public void Initialize(
-            IReadOnlyList<AdvertisingPlacementDefinition> placements)
+        public void Initialize(IReadOnlyList<AdvertisingPlacementDefinition> placements)
         {
             EnsureMainThread();
             ThrowIfDisposed();
@@ -84,9 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (placements == null || placements.Count == 0)
             {
-                throw new ArgumentException(
-                    "Editor simulation requires placement definitions.",
-                    nameof(placements));
+                throw new ArgumentException("Editor simulation requires placement definitions.", nameof(placements));
             }
 
             for (int index = 0; index < placements.Count; index++)
@@ -125,9 +105,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (!visible)
             {
-                if (_displayViews.TryGetValue(
-                        definition.Id,
-                        out AdvertisingSimulationView existing))
+                if (_displayViews.TryGetValue(definition.Id, out AdvertisingSimulationView existing))
                 {
                     existing.SetDisplayVisible(false);
                 }
@@ -140,9 +118,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return Task.CompletedTask;
         }
 
-        public Task DestroyDisplayAsync(
-            string placementId,
-            CancellationToken cancellationToken = default)
+        public Task DestroyDisplayAsync(string placementId, CancellationToken cancellationToken = default)
         {
             EnsureMainThread();
             ThrowIfDisposed();
@@ -156,9 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     $"Simulation placement '{definition.Id}' is not Display.");
             }
 
-            if (_displayViews.TryGetValue(
-                    definition.Id,
-                    out AdvertisingSimulationView view))
+            if (_displayViews.TryGetValue(definition.Id, out AdvertisingSimulationView view))
             {
                 _displayViews.Remove(definition.Id);
                 DestroyObject(view.gameObject);
@@ -222,8 +196,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (_fullScreenCompletion != null)
             {
-                throw new InvalidOperationException(
-                    "Another simulated full-screen advertisement is active.");
+                throw new InvalidOperationException("Another simulated full-screen advertisement is active.");
             }
 
             AdvertisingSimulationView view = CreateView(definition);
@@ -237,10 +210,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             try
             {
-                view.ConfigureFullScreen(
-                    definition,
-                    () => NotifyClicked(definition.Id),
-                    CompleteFullScreen);
+                view.ConfigureFullScreen(definition, () => NotifyClicked(definition.Id), CompleteFullScreen);
             }
             catch
             {
@@ -281,8 +251,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 _fullScreenView = null;
             }
 
-            _fullScreenCompletion?.TrySetResult(
-                AdvertisingSimulationShowOutcome.Failed);
+            _fullScreenCompletion?.TrySetResult(AdvertisingSimulationShowOutcome.Failed);
             _fullScreenCompletion = null;
             _fullScreenPlacementId = null;
 
@@ -296,13 +265,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             Clicked = null;
         }
 
-        private AdvertisingSimulationView GetOrCreateDisplay(
-            AdvertisingPlacementDefinition definition)
+        private AdvertisingSimulationView GetOrCreateDisplay(AdvertisingPlacementDefinition definition)
         {
-            if (_displayViews.TryGetValue(
-                    definition.Id,
-                    out AdvertisingSimulationView existing) &&
-                existing != null)
+            if (_displayViews.TryGetValue(definition.Id, out AdvertisingSimulationView existing) && existing != null)
             {
                 return existing;
             }
@@ -312,8 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             AdvertisingSimulationViewOptions options =
                 asset is IAdvertisingSimulationViewOptionsProvider configured
                     ? configured.CreateSimulationViewOptions()
-                    : AdvertisingSimulationViewOptions.DefaultFor(
-                        definition.FormatKey);
+                    : AdvertisingSimulationViewOptions.DefaultFor(definition.FormatKey);
             _displayViews[definition.Id] = view;
 
             try
@@ -321,10 +285,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 // Register first so UI Toolkit geometry callbacks that request
                 // Native layout during activation reuse this exact instance.
                 view.gameObject.SetActive(true);
-                view.ConfigureDisplay(
-                    definition,
-                    options,
-                    () => NotifyClicked(definition.Id));
+                view.ConfigureDisplay(definition, options, () => NotifyClicked(definition.Id));
                 // Display visibility remains owned by SetDisplayVisibleAsync.
                 view.SetDisplayVisible(false);
                 return view;
@@ -338,22 +299,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
         }
 
-        private AdvertisingSimulationView CreateView(
-            AdvertisingPlacementDefinition definition)
+        private AdvertisingSimulationView CreateView(AdvertisingPlacementDefinition definition)
         {
             EnsureRoot();
 
-            if (!_prefabs.TryGetValue(
-                    definition.FormatKey,
-                    out GameObject prefab))
+            if (!_prefabs.TryGetValue(definition.FormatKey, out GameObject prefab))
             {
                 throw new InvalidOperationException(
                     $"No Editor simulation prefab supports format '{definition.FormatKey}'.");
             }
 
-            GameObject instance = UnityEngine.Object.Instantiate(
-                prefab,
-                _inactiveRoot.transform);
+            GameObject instance = UnityEngine.Object.Instantiate(prefab, _inactiveRoot.transform);
             instance.SetActive(false);
             instance.transform.SetParent(_root.transform, false);
             instance.name = $"Simulation Ad — {definition.Id}";
@@ -371,8 +327,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return view;
         }
 
-        private void CompleteFullScreen(
-            AdvertisingSimulationShowOutcome outcome)
+        private void CompleteFullScreen(AdvertisingSimulationShowOutcome outcome)
         {
             EnsureMainThread();
 
@@ -401,14 +356,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             Clicked?.Invoke(placementId);
         }
 
-        private AdvertisingPlacementDefinition RequireDefinition(
-            string placementId)
+        private AdvertisingPlacementDefinition RequireDefinition(string placementId)
         {
             string normalized = AdvertisingPlacementId.Require(placementId);
 
-            if (!_definitions.TryGetValue(
-                    normalized,
-                    out AdvertisingPlacementDefinition definition))
+            if (!_definitions.TryGetValue(normalized, out AdvertisingPlacementDefinition definition))
             {
                 throw new ArgumentException(
                     $"Simulation placement '{normalized}' is not configured.",
@@ -444,9 +396,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guids[index])
                     .Replace('\\', '/');
 
-                if (path.IndexOf(
-                        PrefabFolderSuffix,
-                        StringComparison.Ordinal) < 0)
+                if (path.IndexOf(PrefabFolderSuffix, StringComparison.Ordinal) < 0)
                 {
                     continue;
                 }
@@ -466,9 +416,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         $"Advertising simulator prefab '{path}' is missing AdvertisingSimulationView.");
                 }
 
-                if (_prefabs.TryGetValue(
-                        formatKey,
-                        out GameObject existing))
+                if (_prefabs.TryGetValue(formatKey, out GameObject existing))
                 {
                     string existingPath = AssetDatabase.GetAssetPath(existing);
                     throw new InvalidOperationException(
@@ -485,9 +433,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
         }
 
-        internal static bool TryResolveFormatKey(
-            string prefabName,
-            out string formatKey)
+        internal static bool TryResolveFormatKey(string prefabName, out string formatKey)
         {
             if (string.IsNullOrWhiteSpace(prefabName) ||
                 !prefabName.StartsWith(
@@ -499,8 +445,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return false;
             }
 
-            string formatName = prefabName.Substring(
-                PrefabNamePrefix.Length);
+            string formatName = prefabName.Substring(PrefabNamePrefix.Length);
             var characters = new List<char>(formatName.Length + 4);
 
             for (int index = 0; index < formatName.Length; index++)
@@ -563,8 +508,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(AdvertisingEditorSimulationPresenter));
+                throw new ObjectDisposedException(nameof(AdvertisingEditorSimulationPresenter));
             }
         }
 

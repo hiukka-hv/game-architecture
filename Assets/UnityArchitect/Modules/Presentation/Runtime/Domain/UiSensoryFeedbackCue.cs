@@ -1,5 +1,8 @@
 namespace UnityArchitect.Systems.Presentation
 {
+    /// <summary>
+    /// The meaning of a UI action, used to pick matching feedback.
+    /// </summary>
     public enum UiSensoryFeedbackCue
     {
         None = 0,

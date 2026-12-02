@@ -95,10 +95,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             for (int index = 0; index < Locales.Count; index++)
             {
-                if (string.Equals(
-                        Locales[index].Locale,
-                        locale,
-                        StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(Locales[index].Locale, locale, StringComparison.OrdinalIgnoreCase))
                 {
                     return Locales[index];
                 }
@@ -189,10 +186,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             for (int index = 0; index < Entries.Count; index++)
             {
-                if (string.Equals(
-                        Entries[index].Key,
-                        key,
-                        StringComparison.Ordinal))
+                if (string.Equals(Entries[index].Key, key, StringComparison.Ordinal))
                 {
                     return Entries[index];
                 }
@@ -239,14 +233,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return _firstConfig;
             }
 
-            string[] guids = AssetDatabase.FindAssets(
-                "t:LocalizationConfig");
+            string[] guids = AssetDatabase.FindAssets("t:LocalizationConfig");
             Array.Sort(guids, StringComparer.Ordinal);
 
             _firstConfig = guids.Length != 1
                 ? null
-                : AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                    AssetDatabase.GUIDToAssetPath(guids[0]));
+                : AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guids[0]));
             _firstConfigResolved = true;
             return _firstConfig;
         }
@@ -259,20 +251,16 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return _activeConfig;
             }
 
-            string activeGuid = EditorPrefs.GetString(
-                GetActiveConfigPreferenceKey(),
-                string.Empty);
+            string activeGuid = EditorPrefs.GetString(GetActiveConfigPreferenceKey(), string.Empty);
             if (EditorPrefs.HasKey(GetActiveConfigPreferenceKey()))
             {
                 _activeConfig = string.IsNullOrEmpty(activeGuid) ? null :
-                    AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                        AssetDatabase.GUIDToAssetPath(activeGuid));
+                    AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(activeGuid));
                 _activeConfigResolved = true;
                 return _activeConfig;
             }
 
-            string[] guids = AssetDatabase.FindAssets(
-                "t:LocalizationConfig");
+            string[] guids = AssetDatabase.FindAssets("t:LocalizationConfig");
             Array.Sort(guids, StringComparer.Ordinal);
             if (guids.Length == 0)
             {
@@ -289,8 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
 
             LocalizationConfig single =
-                AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                    AssetDatabase.GUIDToAssetPath(guids[0]));
+                AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guids[0]));
             SetActiveConfig(single);
             return single;
         }
@@ -374,9 +361,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 : ReadDocument(config).GetAllKeys();
         }
 
-        public static string GetFallbackValue(
-            LocalizationConfig config,
-            string key)
+        public static string GetFallbackValue(LocalizationConfig config, string key)
         {
             if (config == null || string.IsNullOrWhiteSpace(key))
             {
@@ -389,9 +374,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                        ?.Value ?? string.Empty;
         }
 
-        public static List<string> FindKeysByFallbackValue(
-            LocalizationConfig config,
-            string value)
+        public static List<string> FindKeysByFallbackValue(LocalizationConfig config, string value)
         {
             List<string> result = new List<string>();
             if (config == null || string.IsNullOrEmpty(value))
@@ -410,10 +393,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             for (int index = 0; index < fallback.Entries.Count; index++)
             {
                 LocalizationEditorEntry entry = fallback.Entries[index];
-                if (string.Equals(
-                        entry.Value,
-                        value,
-                        StringComparison.Ordinal))
+                if (string.Equals(entry.Value, value, StringComparison.Ordinal))
                 {
                     result.Add(entry.Key);
                 }
@@ -423,10 +403,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return result;
         }
 
-        public static void CreateKey(
-            LocalizationConfig config,
-            string key,
-            string fallbackValue)
+        public static void CreateKey(LocalizationConfig config, string key, string fallbackValue)
         {
             if (config == null)
             {
@@ -436,8 +413,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             string normalizedKey = key?.Trim();
             if (string.IsNullOrEmpty(normalizedKey))
             {
-                throw new InvalidOperationException(
-                    "Localization key cannot be empty.");
+                throw new InvalidOperationException("Localization key cannot be empty.");
             }
 
             LocalizationEditorDocument document = ReadDocument(config);
@@ -449,8 +425,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             LocalizationEditorLocale fallback =
                 document.FindLocale(document.FallbackLocale)
-                ?? throw new InvalidOperationException(
-                    "Localization fallback locale is not configured.");
+                ?? throw new InvalidOperationException("Localization fallback locale is not configured.");
             fallback.Entries.Add(
                 new LocalizationEditorEntry
                 {
@@ -474,9 +449,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             if (string.IsNullOrWhiteSpace(assetPath))
             {
-                throw new ArgumentException(
-                    "Localization config asset path cannot be empty.",
-                    nameof(assetPath));
+                throw new ArgumentException("Localization config asset path cannot be empty.", nameof(assetPath));
             }
 
             string directory = Path.GetDirectoryName(assetPath);
@@ -490,25 +463,18 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             LocalizationConfig config =
                 ScriptableObject.CreateInstance<LocalizationConfig>();
             AssetDatabase.CreateAsset(config, assetPath);
-            Undo.RegisterCreatedObjectUndo(
-                config,
-                "Create Localization Config");
+            Undo.RegisterCreatedObjectUndo(config, "Create Localization Config");
 
             LocalizationEditorDocument document =
                 new LocalizationEditorDocument();
             document.Locales.Add(
                 new LocalizationEditorLocale { Locale = "en" });
-            ApplyDocument(
-                config,
-                document,
-                "Initialize Localization Config",
-                true);
+            ApplyDocument(config, document, "Initialize Localization Config", true);
             Selection.activeObject = config;
             return config;
         }
 
-        public static LocalizationEditorDocument ReadDocument(
-            LocalizationConfig config)
+        public static LocalizationEditorDocument ReadDocument(LocalizationConfig config)
         {
             if (config == null)
             {
@@ -641,8 +607,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        public static void ValidateDocument(
-            LocalizationEditorDocument document)
+        public static void ValidateDocument(LocalizationEditorDocument document)
         {
             if (document == null)
             {
@@ -651,57 +616,19 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             if (document.Locales.Count == 0)
             {
-                throw new InvalidOperationException(
-                    "Localization requires at least one locale.");
+                throw new InvalidOperationException("Localization requires at least one locale.");
             }
 
-            HashSet<string> locales =
-                new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            HashSet<string> allKeys =
-                new HashSet<string>(StringComparer.Ordinal);
+            var locales = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var allKeys = new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> fallbackKeys = null;
 
-            for (int localeIndex = 0;
-                 localeIndex < document.Locales.Count;
-                 localeIndex++)
+            for (int localeIndex = 0; localeIndex < document.Locales.Count; localeIndex++)
             {
-                LocalizationEditorLocale locale =
-                    document.Locales[localeIndex];
-                string localeName = locale.Locale?.Trim();
-                if (string.IsNullOrEmpty(localeName) ||
-                    !locales.Add(localeName))
-                {
-                    throw new InvalidOperationException(
-                        $"Locale {localeIndex} is empty or duplicated.");
-                }
+                LocalizationEditorLocale locale = document.Locales[localeIndex];
+                HashSet<string> keys = NormalizeLocale(locale, localeIndex, locales, allKeys);
 
-                locale.Locale = localeName;
-                HashSet<string> keys =
-                    new HashSet<string>(StringComparer.Ordinal);
-
-                for (int entryIndex = 0;
-                     entryIndex < locale.Entries.Count;
-                     entryIndex++)
-                {
-                    LocalizationEditorEntry entry =
-                        locale.Entries[entryIndex];
-                    string key = entry.Key?.Trim();
-                    if (string.IsNullOrEmpty(key) || !keys.Add(key))
-                    {
-                        throw new InvalidOperationException(
-                            $"Locale '{localeName}' contains an empty or " +
-                            $"duplicate key at entry {entryIndex}.");
-                    }
-
-                    entry.Key = key;
-                    entry.Value = entry.Value ?? string.Empty;
-                    allKeys.Add(key);
-                }
-
-                if (string.Equals(
-                        localeName,
-                        document.FallbackLocale?.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(locale.Locale, document.FallbackLocale?.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
                     fallbackKeys = keys;
                 }
@@ -709,28 +636,65 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             document.DefaultLocale = document.DefaultLocale?.Trim();
             document.FallbackLocale = document.FallbackLocale?.Trim();
+            RequireRegistered(locales, document.DefaultLocale, "Default");
+            RequireRegistered(locales, document.FallbackLocale, "Fallback");
+            RequireFallbackCoverage(allKeys, fallbackKeys, document.FallbackLocale);
+        }
 
-            if (!locales.Contains(document.DefaultLocale ?? string.Empty))
+        /// <summary>Trims the locale and its keys in place and returns the keys it defines.</summary>
+        private static HashSet<string> NormalizeLocale(
+            LocalizationEditorLocale locale,
+            int localeIndex,
+            HashSet<string> locales,
+            HashSet<string> allKeys)
+        {
+            string localeName = locale.Locale?.Trim();
+
+            if (string.IsNullOrEmpty(localeName) || !locales.Add(localeName))
             {
-                throw new InvalidOperationException(
-                    $"Default locale '{document.DefaultLocale}' is not " +
-                    "registered.");
+                throw new InvalidOperationException($"Locale {localeIndex} is empty or duplicated.");
             }
 
-            if (!locales.Contains(document.FallbackLocale ?? string.Empty))
+            locale.Locale = localeName;
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int entryIndex = 0; entryIndex < locale.Entries.Count; entryIndex++)
             {
-                throw new InvalidOperationException(
-                    $"Fallback locale '{document.FallbackLocale}' is not " +
-                    "registered.");
+                LocalizationEditorEntry entry = locale.Entries[entryIndex];
+                string key = entry.Key?.Trim();
+
+                if (string.IsNullOrEmpty(key) || !keys.Add(key))
+                {
+                    throw new InvalidOperationException(
+                        $"Locale '{localeName}' contains an empty or duplicate key at entry {entryIndex}.");
+                }
+
+                entry.Key = key;
+                entry.Value = entry.Value ?? string.Empty;
+                allKeys.Add(key);
             }
 
+            return keys;
+        }
+
+        private static void RequireRegistered(HashSet<string> locales, string locale, string role)
+        {
+            if (!locales.Contains(locale ?? string.Empty))
+            {
+                throw new InvalidOperationException($"{role} locale '{locale}' is not registered.");
+            }
+        }
+
+        private static void RequireFallbackCoverage(
+            HashSet<string> allKeys,
+            HashSet<string> fallbackKeys,
+            string fallbackLocale)
+        {
             foreach (string key in allKeys)
             {
                 if (fallbackKeys == null || !fallbackKeys.Contains(key))
                 {
-                    throw new InvalidOperationException(
-                        $"Fallback locale '{document.FallbackLocale}' is " +
-                        $"missing key '{key}'.");
+                    throw new InvalidOperationException($"Fallback locale '{fallbackLocale}' is missing key '{key}'.");
                 }
             }
         }

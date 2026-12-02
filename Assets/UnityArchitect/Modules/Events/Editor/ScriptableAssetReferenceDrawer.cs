@@ -8,7 +8,6 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
     internal abstract class ScriptableAssetReferenceDrawer : PropertyDrawer
     {
-        private const float CreateButtonWidth = 58f;
         private static readonly GUIContent CreateContent = new GUIContent(
             "Create",
             "Create a compatible project-owned ScriptableObject asset and " +
@@ -19,10 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         private FieldInfo _resolvedField;
         private Type _resolvedAssetType;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             var contentScope = new EditorUiProperty.ContentScope(position);
@@ -32,10 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 if (property.propertyType !=
                     SerializedPropertyType.ObjectReference)
                 {
-                    EditorGUI.HelpBox(
-                        contentPosition,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                     return;
                 }
 
@@ -49,7 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                         EditorGUIUtility.singleLineHeight,
                         EditorUiProperty.GetLabelWidth(label),
                         showCreate,
-                        CreateButtonWidth);
+                        ScriptableCreateButton.Width);
                 if (layout.Label.width > 0f)
                 {
                     EditorGUI.LabelField(layout.Label, label);
@@ -57,37 +50,11 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    EditorGUI.PropertyField(
-                        layout.Control,
-                        property,
-                        GUIContent.none);
+                    EditorGUI.PropertyField(layout.Control, property, GUIContent.none);
 
                     if (showCreate)
                     {
-                        bool canCreate =
-                            ScriptableAssetCreationUtility.CanMutate(property);
-                        bool cacheReady =
-                            ScriptableAssetCreationUtility
-                                .TryHasCreatableType(
-                                    assetType,
-                                    out bool hasCreatableType);
-
-                        using (new EditorGUI.DisabledScope(
-                                   !canCreate ||
-                                   !cacheReady ||
-                                   !hasCreatableType))
-                        {
-                            if (GUI.Button(
-                                    layout.Action,
-                                    CreateContent,
-                                    EditorStyles.miniButton))
-                            {
-                                ScriptableAssetCreationUtility
-                                    .ShowCreateWorkflow(
-                                        property,
-                                        assetType);
-                            }
-                        }
+                        ScriptableCreateButton.Draw(layout.Action, property, assetType, CreateContent);
                     }
                 }
             }
@@ -98,18 +65,14 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             }
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float availableWidth =
                 EditorUiProperty.GetCurrentContentWidth();
             if (property.propertyType !=
                 SerializedPropertyType.ObjectReference)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    availableWidth);
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, availableWidth);
             }
 
             bool showCreate =
@@ -120,7 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 EditorGUIUtility.singleLineHeight,
                 EditorUiProperty.GetLabelWidth(label),
                 showCreate,
-                CreateButtonWidth);
+                ScriptableCreateButton.Width);
         }
 
         private Type GetResolvedAssetType()
@@ -132,21 +95,8 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 
             _resolvedField = fieldInfo;
             _resolvedAssetType =
-                ScriptableAssetCreationUtility.ResolveFieldAssetType(
-                    fieldInfo);
+                ScriptableAssetCreationUtility.ResolveFieldAssetType(fieldInfo);
             return _resolvedAssetType;
         }
-    }
-
-    [CustomPropertyDrawer(typeof(ScriptableEventChannelBase), true)]
-    internal sealed class ScriptableEventChannelReferenceDrawer :
-        ScriptableAssetReferenceDrawer
-    {
-    }
-
-    [CustomPropertyDrawer(typeof(ScriptableVariableBase), true)]
-    internal sealed class ScriptableVariableReferenceDrawer :
-        ScriptableAssetReferenceDrawer
-    {
     }
 }

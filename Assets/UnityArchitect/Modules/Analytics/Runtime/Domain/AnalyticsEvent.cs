@@ -4,6 +4,9 @@ using System.Collections.ObjectModel;
 
 namespace UnityArchitect.Systems.Analytics
 {
+    /// <summary>
+    /// An immutable, validated analytics event with its merged properties and UTC timestamp.
+    /// </summary>
     public sealed class AnalyticsEvent
     {
         private static readonly IReadOnlyDictionary<
@@ -38,10 +41,7 @@ namespace UnityArchitect.Systems.Analytics
             }
 
             Sequence = sequence;
-            Name = AnalyticsOptions.RequireName(
-                name,
-                nameof(name),
-                "event name");
+            Name = AnalyticsOptions.RequireName(name, nameof(name), "event name");
 
             if (Name.Length > options.MaximumStringLength)
             {
@@ -51,17 +51,12 @@ namespace UnityArchitect.Systems.Analytics
                     nameof(name));
             }
 
-            Properties = CopyProperties(
-                defaultProperties,
-                properties,
-                options);
+            Properties = CopyProperties(defaultProperties, properties, options);
             TimestampUtc = timestampUtc.ToUniversalTime();
         }
 
         internal static IReadOnlyDictionary<string, AnalyticsValue>
-            CopyDefaultProperties(
-                IReadOnlyDictionary<string, AnalyticsValue> properties,
-                AnalyticsOptions options)
+            CopyDefaultProperties(IReadOnlyDictionary<string, AnalyticsValue> properties, AnalyticsOptions options)
         {
             return CopyProperties(properties, null, options);
         }
@@ -82,16 +77,8 @@ namespace UnityArchitect.Systems.Analytics
                 (defaults?.Count ?? 0) + (properties?.Count ?? 0),
                 StringComparer.Ordinal);
 
-            AddProperties(
-                copy,
-                defaults,
-                options,
-                overwriteExisting: false);
-            AddProperties(
-                copy,
-                properties,
-                options,
-                overwriteExisting: true);
+            AddProperties(copy, defaults, options, overwriteExisting: false);
+            AddProperties(copy, properties, options, overwriteExisting: true);
 
             if (copy.Count > options.MaximumPropertiesPerEvent)
             {
@@ -117,15 +104,11 @@ namespace UnityArchitect.Systems.Analytics
                 return;
             }
 
-            var normalizedKeys = new HashSet<string>(
-                StringComparer.Ordinal);
+            var normalizedKeys = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (KeyValuePair<string, AnalyticsValue> pair in source)
             {
-                string key = AnalyticsOptions.RequireName(
-                    pair.Key,
-                    nameof(source),
-                    "property name");
+                string key = AnalyticsOptions.RequireName(pair.Key, nameof(source), "property name");
 
                 if (key.Length > options.MaximumStringLength)
                 {

@@ -3,9 +3,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using global::Firebase;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.Firebase
 {
+    /// <summary>
+    /// Initializes Firebase once; a failed attempt can be retried.
+    /// </summary>
     public static class FirebaseRuntime
     {
         private static readonly object Sync = new object();
@@ -24,11 +28,11 @@ namespace UnityArchitect.Platforms.Unity.Firebase
             }
         }
 
-        public static Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public static Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Task operation;
+            TaskCompletionSource<bool> owner = null;
 
             lock (Sync)
             {
@@ -41,82 +45,57 @@ namespace UnityArchitect.Platforms.Unity.Firebase
 
                 if (operation == null)
                 {
-                    operation = InitializeOwnedAsync();
+                    // Publish the task before running: a synchronous failure must still clear it for a retry.
+                    owner = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    operation = owner.Task;
                     _initializationTask = operation;
                 }
+            }
+
+            if (owner != null)
+            {
+                _ = RunInitializationAsync(owner);
             }
 
             return WaitForCallerAsync(operation, cancellationToken);
         }
 
-        private static async Task InitializeOwnedAsync()
+        private static async Task RunInitializationAsync(TaskCompletionSource<bool> owner)
         {
-            bool succeeded = false;
-
             try
             {
-                await UniTask.SwitchToMainThread();
-                DependencyStatus status =
-                    await FirebaseApp.CheckAndFixDependenciesAsync()
-                        .AsUniTask();
-                await UniTask.SwitchToMainThread();
-
-                if (status != DependencyStatus.Available)
-                {
-                    throw new InvalidOperationException(
-                        $"Firebase dependencies are unavailable: {status}.");
-                }
-
-                _ = FirebaseApp.DefaultInstance;
-
+                await InitializeOwnedAsync().ConfigureAwait(false);
+                owner.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
                 lock (Sync)
                 {
-                    _initialized = true;
+                    _initializationTask = null;
                 }
 
-                succeeded = true;
-            }
-            finally
-            {
-                if (!succeeded)
-                {
-                    lock (Sync)
-                    {
-                        _initializationTask = null;
-                    }
-                }
+                owner.TrySetException(exception);
+                _ = owner.Task.Exception; // Observed here; callers still receive the exception when they await.
             }
         }
 
-        private static async Task WaitForCallerAsync(
-            Task operation,
-            CancellationToken cancellationToken)
+        private static async Task InitializeOwnedAsync()
         {
-            if (!cancellationToken.CanBeCanceled || operation.IsCompleted)
+            await UniTask.SwitchToMainThread();
+            DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync().AsUniTask();
+            await UniTask.SwitchToMainThread();
+
+            if (status != DependencyStatus.Available)
             {
-                await operation.ConfigureAwait(false);
-                return;
+                throw new InvalidOperationException($"Firebase dependencies are unavailable: {status}.");
             }
 
-            var cancellation = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            _ = FirebaseApp.DefaultInstance;
 
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
+            lock (Sync)
             {
-                if (operation != await Task.WhenAny(
-                        operation,
-                        cancellation.Task)
-                    .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
+                _initialized = true;
             }
-
-            await operation.ConfigureAwait(false);
         }
     }
 }

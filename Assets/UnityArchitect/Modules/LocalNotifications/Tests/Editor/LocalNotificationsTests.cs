@@ -51,8 +51,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             _unityObjects.Add(owner);
             LocalNotificationTemplate template = CreateTemplate("test", "Title", "Body");
             EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(owner);
-            Assert.That(LocalNotificationTemplateAssetUtility.CanAssignCurrent(
-                owner, "template", snapshot), Is.True);
+            Assert.That(LocalNotificationTemplateAssetUtility.CanAssignCurrent(owner, "template", snapshot), Is.True);
             Assert.That(LocalNotificationTemplateAssetUtility.TryAssignCreatedTemplate(
                 owner, "template", template, snapshot), Is.True);
             using (SerializedObject serialized = new SerializedObject(owner))
@@ -160,19 +159,13 @@ namespace UnityArchitect.LocalNotifications.Tests
             ILocalNotificationService service = CreateService(provider);
             LocalNotificationSchedule schedule =
                 LocalNotificationSchedule.Immediate();
-            var request = new LocalNotificationRequest(
-                "welcome_back",
-                "Welcome Back",
-                "Your game is ready.",
-                schedule);
+            var request = new LocalNotificationRequest("welcome_back", "Welcome Back", "Your game is ready.", schedule);
 
             LocalNotificationOperationResult result =
                 await service.ScheduleAsync(request);
 
             Assert.That(result.Success, Is.True);
-            Assert.That(
-                schedule.Kind,
-                Is.EqualTo(LocalNotificationScheduleKind.Immediate));
+            Assert.That(schedule.Kind, Is.EqualTo(LocalNotificationScheduleKind.Immediate));
             Assert.That(schedule.Delay, Is.EqualTo(TimeSpan.FromSeconds(1)));
             Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
             Assert.That(
@@ -185,34 +178,23 @@ namespace UnityArchitect.LocalNotifications.Tests
         {
             Assert.That((int)LocalNotificationScheduleKind.Delay, Is.Zero);
             Assert.That((int)LocalNotificationScheduleKind.DateTime, Is.EqualTo(1));
-            Assert.That(
-                (int)LocalNotificationScheduleKind.DailyLocalTime,
-                Is.EqualTo(2));
-            Assert.That(
-                (int)LocalNotificationScheduleKind.Immediate,
-                Is.EqualTo(3));
+            Assert.That((int)LocalNotificationScheduleKind.DailyLocalTime, Is.EqualTo(2));
+            Assert.That((int)LocalNotificationScheduleKind.Immediate, Is.EqualTo(3));
         }
 
         [Test]
         public void Content_NormalizesReusableText()
         {
-            var content = new LocalNotificationContent(
-                "  Energy Full  ",
-                "  Your energy is ready.  ");
+            var content = new LocalNotificationContent("  Energy Full  ", "  Your energy is ready.  ");
 
             Assert.That(content.Title, Is.EqualTo("Energy Full"));
-            Assert.That(
-                content.Body,
-                Is.EqualTo("Your energy is ready."));
+            Assert.That(content.Body, Is.EqualTo("Your energy is ready."));
         }
 
         [Test]
         public void Template_CreatesRequestFromReusableDefaults()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
 
             LocalNotificationRequest request = template.CreateRequest(
                 LocalNotificationSchedule.After(TimeSpan.FromMinutes(1)),
@@ -220,9 +202,7 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             Assert.That(request.Id, Is.EqualTo("energy_full"));
             Assert.That(request.Title, Is.EqualTo("Energy Full"));
-            Assert.That(
-                request.Body,
-                Is.EqualTo("Your energy is ready."));
+            Assert.That(request.Body, Is.EqualTo("Your energy is ready."));
             Assert.That(request.Payload, Is.EqualTo("slot_a"));
         }
 
@@ -244,9 +224,7 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             LocalNotificationRequest request = template.CreateRequest();
 
-            Assert.That(
-                request.Schedule.Kind,
-                Is.EqualTo(LocalNotificationScheduleKind.DailyLocalTime));
+            Assert.That(request.Schedule.Kind, Is.EqualTo(LocalNotificationScheduleKind.DailyLocalTime));
             Assert.That(request.Schedule.Hour, Is.EqualTo(8));
             Assert.That(request.Schedule.Minute, Is.EqualTo(30));
         }
@@ -254,10 +232,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void Template_DelayPresetCreatesDelayedRequest()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
             SetSchedule(
                 template,
                 LocalNotificationSchedulePresetKind.Delay,
@@ -270,18 +245,13 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             LocalNotificationRequest request = template.CreateRequest();
 
-            Assert.That(
-                request.Schedule.Delay,
-                Is.EqualTo(new TimeSpan(1, 2, 3, 0)));
+            Assert.That(request.Schedule.Delay, Is.EqualTo(new TimeSpan(1, 2, 3, 0)));
         }
 
         [Test]
         public void Template_DelayPresetRejectsNegativeSegments()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
             SetSchedule(
                 template,
                 LocalNotificationSchedulePresetKind.Delay,
@@ -293,8 +263,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 });
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => template.CreateRequest());
+                Assert.Throws<InvalidOperationException>(() => template.CreateRequest());
 
             Assert.That(exception.Message, Does.Contain("cannot be negative"));
         }
@@ -302,10 +271,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void Template_DelayPresetRejectsOutOfRangeSegments()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
             SetSchedule(
                 template,
                 LocalNotificationSchedulePresetKind.Delay,
@@ -317,8 +283,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 });
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => template.CreateRequest());
+                Assert.Throws<InvalidOperationException>(() => template.CreateRequest());
 
             Assert.That(exception.Message, Does.Contain("cannot exceed 23"));
         }
@@ -326,10 +291,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void Template_ScheduledPresetCreatesFutureLocalRequest()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "event_start",
-                "Event Start",
-                "The event is ready.");
+            LocalNotificationTemplate template = CreateTemplate("event_start", "Event Start", "The event is ready.");
             DateTime tomorrow = DateTime.Today.AddDays(1).AddHours(10);
             SetSchedule(
                 template,
@@ -350,23 +312,17 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             LocalNotificationRequest request = template.CreateRequest();
 
-            Assert.That(
-                request.Schedule.Kind,
-                Is.EqualTo(LocalNotificationScheduleKind.DateTime));
+            Assert.That(request.Schedule.Kind, Is.EqualTo(LocalNotificationScheduleKind.DateTime));
             Assert.That(request.Schedule.FireTime, Is.GreaterThan(DateTimeOffset.Now));
         }
 
         [Test]
         public void Template_RuntimePresetRequiresExplicitSchedule()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => template.CreateRequest());
+                Assert.Throws<InvalidOperationException>(() => template.CreateRequest());
 
             Assert.That(exception.Message, Does.Contain("Supply a"));
             Assert.DoesNotThrow(
@@ -378,10 +334,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void ScheduleDrawer_InvalidCalendarDateUsesResponsiveErrorHeight()
         {
-            LocalNotificationTemplate template = CreateTemplate(
-                "event_start",
-                "Event Start",
-                "The event is ready.");
+            LocalNotificationTemplate template = CreateTemplate("event_start", "Event Start", "The event is ready.");
             var serialized = new SerializedObject(template);
             SerializedProperty schedule =
                 serialized.FindProperty("defaultSchedule");
@@ -411,39 +364,25 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void Manager_SynchronizesSelectionFromNotificationList()
         {
-            LocalNotificationTemplate previous = CreateTemplate(
-                "previous_notification",
-                "Previous",
-                "Previous body");
-            LocalNotificationTemplate selected = CreateTemplate(
-                "selected_notification",
-                "Selected",
-                "Selected body");
+            LocalNotificationTemplate previous = CreateTemplate("previous_notification", "Previous", "Previous body");
+            LocalNotificationTemplate selected = CreateTemplate("selected_notification", "Selected", "Selected body");
             LocalNotificationsManagerWindow window =
                 ScriptableObject.CreateInstance<
                     LocalNotificationsManagerWindow>();
             _unityObjects.Add(window);
 
             FieldInfo listField = typeof(LocalNotificationsManagerWindow)
-                .GetField(
-                    "_notificationListGUI",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                .GetField("_notificationListGUI", BindingFlags.Instance | BindingFlags.NonPublic);
             FieldInfo selectedField = typeof(LocalNotificationsManagerWindow)
-                .GetField(
-                    "_selectedTemplate",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                .GetField("_selectedTemplate", BindingFlags.Instance | BindingFlags.NonPublic);
             MethodInfo synchronize = typeof(LocalNotificationsManagerWindow)
-                .GetMethod(
-                    "SynchronizeSelectedTemplate",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                .GetMethod("SynchronizeSelectedTemplate", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(listField, Is.Not.Null);
             Assert.That(selectedField, Is.Not.Null);
             Assert.That(synchronize, Is.Not.Null);
 
             object list = listField.GetValue(window);
-            MethodInfo select = list.GetType().GetMethod(
-                "Select",
-                BindingFlags.Instance | BindingFlags.Public);
+            MethodInfo select = list.GetType().GetMethod("Select", BindingFlags.Instance | BindingFlags.Public);
             Assert.That(select, Is.Not.Null);
 
             selectedField.SetValue(window, previous);
@@ -456,29 +395,19 @@ namespace UnityArchitect.LocalNotifications.Tests
         [Test]
         public void NotificationList_ExpandingAnotherRowKeepsOneDetailOwner()
         {
-            LocalNotificationTemplate first = CreateTemplate(
-                "first_notification",
-                "First",
-                "First body");
-            LocalNotificationTemplate second = CreateTemplate(
-                "second_notification",
-                "Second",
-                "Second body");
+            LocalNotificationTemplate first = CreateTemplate("first_notification", "First", "First body");
+            LocalNotificationTemplate second = CreateTemplate("second_notification", "Second", "Second body");
             LocalNotificationsManagerWindow window =
                 ScriptableObject.CreateInstance<
                     LocalNotificationsManagerWindow>();
             _unityObjects.Add(window);
             FieldInfo listField = typeof(LocalNotificationsManagerWindow)
-                .GetField(
-                    "_notificationListGUI",
-                    BindingFlags.Instance | BindingFlags.NonPublic);
+                .GetField("_notificationListGUI", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(listField, Is.Not.Null);
 
             object list = listField.GetValue(window);
             Type listType = list.GetType();
-            MethodInfo select = listType.GetMethod(
-                "Select",
-                BindingFlags.Instance | BindingFlags.Public);
+            MethodInfo select = listType.GetMethod("Select", BindingFlags.Instance | BindingFlags.Public);
             PropertyInfo selectedTemplate = listType.GetProperty(
                 "SelectedTemplate",
                 BindingFlags.Instance | BindingFlags.Public);
@@ -492,9 +421,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             select.Invoke(list, new object[] { first, true });
             select.Invoke(list, new object[] { second, true });
 
-            Assert.That(
-                expandedField.GetValue(list),
-                Is.EqualTo(second.GetInstanceID()));
+            Assert.That(expandedField.GetValue(list), Is.EqualTo(second.GetInstanceID()));
             Assert.That(selectedTemplate.GetValue(list), Is.SameAs(second));
         }
 
@@ -520,8 +447,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 });
 
             LocalNotificationOperationResult result =
-                await service.ScheduleAsync(
-                    new LocalNotificationReference(template));
+                await service.ScheduleAsync(new LocalNotificationReference(template));
 
             Assert.That(result.Success, Is.True);
             Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
@@ -539,21 +465,15 @@ namespace UnityArchitect.LocalNotifications.Tests
                     LocalNotificationAuthorizationStatus.Granted
             };
             ILocalNotificationService service = CreateService(provider);
-            LocalNotificationTemplate template = CreateTemplate(
-                "energy_full",
-                "Energy Full",
-                "Your energy is ready.");
+            LocalNotificationTemplate template = CreateTemplate("energy_full", "Energy Full", "Your energy is ready.");
             var reference = new LocalNotificationReference(template);
-            var localizedContent = new LocalNotificationContent(
-                "Năng lượng đã đầy",
-                "Bạn có thể tiếp tục chơi.");
+            var localizedContent = new LocalNotificationContent("Năng lượng đã đầy", "Bạn có thể tiếp tục chơi.");
 
             LocalNotificationOperationResult scheduled =
                 await service.ScheduleAsync(
                     reference,
                     localizedContent,
-                    LocalNotificationSchedule.After(
-                        TimeSpan.FromMinutes(1)),
+                    LocalNotificationSchedule.After(TimeSpan.FromMinutes(1)),
                     "slot_a");
             LocalNotificationOperationResult cancelled =
                 await service.CancelAsync(reference);
@@ -561,15 +481,9 @@ namespace UnityArchitect.LocalNotifications.Tests
             Assert.That(scheduled.Success, Is.True);
             Assert.That(cancelled.Success, Is.True);
             Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
-            Assert.That(
-                provider.Scheduled[0].Notification.Id,
-                Is.EqualTo("energy_full"));
-            Assert.That(
-                provider.Scheduled[0].Notification.Title,
-                Is.EqualTo("Năng lượng đã đầy"));
-            Assert.That(
-                provider.Scheduled[0].Notification.Payload,
-                Is.EqualTo("slot_a"));
+            Assert.That(provider.Scheduled[0].Notification.Id, Is.EqualTo("energy_full"));
+            Assert.That(provider.Scheduled[0].Notification.Title, Is.EqualTo("Năng lượng đã đầy"));
+            Assert.That(provider.Scheduled[0].Notification.Payload, Is.EqualTo("slot_a"));
             Assert.That(provider.Cancelled, Has.Count.EqualTo(1));
         }
 
@@ -583,10 +497,7 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             Assert.That(provider.InitializeCount, Is.EqualTo(1));
             Assert.That(provider.RequestAuthorizationCount, Is.Zero);
-            Assert.That(
-                service.Current.Authorization,
-                Is.EqualTo(
-                    LocalNotificationAuthorizationStatus.NotDetermined));
+            Assert.That(service.Current.Authorization, Is.EqualTo( LocalNotificationAuthorizationStatus.NotDetermined));
         }
 
         [Test]
@@ -595,8 +506,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             var provider = new RecordingNotificationProvider();
             provider.AuthorizationCompletion =
                 new TaskCompletionSource<
-                    LocalNotificationAuthorizationStatus>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
+                    LocalNotificationAuthorizationStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
             ILocalNotificationService service = CreateService(provider);
             var observed =
                 new List<LocalNotificationAuthorizationStatus>();
@@ -605,24 +515,15 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             Task<LocalNotificationAuthorizationStatus> request =
                 service.RequestAuthorizationAsync();
-            await WaitUntilAsync(
-                () => provider.RequestAuthorizationCount == 1);
+            await WaitUntilAsync(() => provider.RequestAuthorizationCount == 1);
 
-            Assert.That(
-                observed,
-                Does.Contain(
-                    LocalNotificationAuthorizationStatus.Requesting));
+            Assert.That(observed, Does.Contain( LocalNotificationAuthorizationStatus.Requesting));
 
-            provider.AuthorizationCompletion.SetResult(
-                LocalNotificationAuthorizationStatus.Granted);
+            provider.AuthorizationCompletion.SetResult(LocalNotificationAuthorizationStatus.Granted);
             LocalNotificationAuthorizationStatus result = await request;
 
-            Assert.That(
-                result,
-                Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
-            Assert.That(
-                service.Current.Authorization,
-                Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
+            Assert.That(result, Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
+            Assert.That(service.Current.Authorization, Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
         }
 
         [Test]
@@ -637,12 +538,8 @@ namespace UnityArchitect.LocalNotifications.Tests
             LocalNotificationAuthorizationStatus result =
                 await service.RefreshAuthorizationAsync();
 
-            Assert.That(
-                result,
-                Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
-            Assert.That(
-                service.Current.Authorization,
-                Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
+            Assert.That(result, Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
+            Assert.That(service.Current.Authorization, Is.EqualTo(LocalNotificationAuthorizationStatus.Granted));
             Assert.That(provider.RefreshAuthorizationCount, Is.EqualTo(2));
         }
 
@@ -655,12 +552,8 @@ namespace UnityArchitect.LocalNotifications.Tests
                     LocalNotificationAuthorizationStatus.Granted
             };
             ILocalNotificationService service = CreateService(provider);
-            LocalNotificationRequest first = Request(
-                "energy_ready",
-                "Energy ready");
-            LocalNotificationRequest updated = Request(
-                "energy_ready",
-                "Energy full");
+            LocalNotificationRequest first = Request("energy_ready", "Energy ready");
+            LocalNotificationRequest updated = Request("energy_ready", "Energy full");
 
             LocalNotificationOperationResult firstResult =
                 await service.ScheduleAsync(first);
@@ -670,9 +563,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             Assert.That(firstResult.Success, Is.True);
             Assert.That(secondResult.Success, Is.True);
             Assert.That(provider.Scheduled, Has.Count.EqualTo(2));
-            Assert.That(
-                provider.Scheduled[1].NativeId,
-                Is.EqualTo(provider.Scheduled[0].NativeId));
+            Assert.That(provider.Scheduled[1].NativeId, Is.EqualTo(provider.Scheduled[0].NativeId));
             Assert.That(service.Current.OwnedNotificationCount, Is.EqualTo(1));
         }
 
@@ -695,9 +586,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             LocalNotificationOperationResult retried =
                 await service.ScheduleAsync(Request("energy", "Energy"));
 
-            Assert.That(
-                failed.Status,
-                Is.EqualTo(LocalNotificationOperationStatus.Failed));
+            Assert.That(failed.Status, Is.EqualTo(LocalNotificationOperationStatus.Failed));
             Assert.That(retried.Success, Is.True);
             Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
             Assert.That(service.Current.OwnedNotificationCount, Is.EqualTo(1));
@@ -713,8 +602,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             };
             var save = new InMemorySaveService();
             ILocalNotificationService service = CreateService(provider, save);
-            await service.ScheduleAsync(
-                Request("energy", "Energy", group: "engagement"));
+            await service.ScheduleAsync(Request("energy", "Energy", group: "engagement"));
             save.FailNextSave = true;
             var updated = new LocalNotificationRequest(
                 "energy",
@@ -728,9 +616,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             LocalNotificationOperationResult cancelled =
                 await service.CancelGroupAsync("engagement");
 
-            Assert.That(
-                failed.Status,
-                Is.EqualTo(LocalNotificationOperationStatus.Failed));
+            Assert.That(failed.Status, Is.EqualTo(LocalNotificationOperationStatus.Failed));
             Assert.That(cancelled.Success, Is.True);
             Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
             Assert.That(service.Current.OwnedNotificationCount, Is.Zero);
@@ -765,9 +651,7 @@ namespace UnityArchitect.LocalNotifications.Tests
 
             Assert.That(ownsEnergy, Is.True);
             Assert.That(ownsChest, Is.False);
-            Assert.That(
-                restartedProvider.RequestAuthorizationCount,
-                Is.Zero);
+            Assert.That(restartedProvider.RequestAuthorizationCount, Is.Zero);
         }
 
         [Test]
@@ -790,9 +674,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 await service.CancelAllOwnedAsync();
 
             Assert.That(result.Success, Is.True);
-            Assert.That(
-                provider.Cancelled.OrderBy(id => id).ToArray(),
-                Is.EqualTo(ownedIds));
+            Assert.That(provider.Cancelled.OrderBy(id => id).ToArray(), Is.EqualTo(ownedIds));
             Assert.That(service.Current.OwnedNotificationCount, Is.Zero);
         }
 
@@ -805,12 +687,9 @@ namespace UnityArchitect.LocalNotifications.Tests
                     LocalNotificationAuthorizationStatus.Granted
             };
             ILocalNotificationService service = CreateService(provider);
-            await service.ScheduleAsync(
-                Request("energy", "Energy", group: "engagement"));
-            await service.ScheduleAsync(
-                Request("chest", "Chest", group: "engagement"));
-            await service.ScheduleAsync(
-                Request("daily", "Daily", group: "rewards"));
+            await service.ScheduleAsync(Request("energy", "Energy", group: "engagement"));
+            await service.ScheduleAsync(Request("chest", "Chest", group: "engagement"));
+            await service.ScheduleAsync(Request("daily", "Daily", group: "rewards"));
             int[] engagementIds = provider.Scheduled
                 .Where(entry =>
                     entry.Notification.Group == "engagement")
@@ -822,9 +701,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 await service.CancelGroupAsync("engagement");
 
             Assert.That(result.Success, Is.True);
-            Assert.That(
-                provider.Cancelled.OrderBy(id => id).ToArray(),
-                Is.EqualTo(engagementIds));
+            Assert.That(provider.Cancelled.OrderBy(id => id).ToArray(), Is.EqualTo(engagementIds));
             Assert.That(service.Current.OwnedNotificationCount, Is.EqualTo(1));
         }
 
@@ -834,8 +711,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             var provider = new RecordingNotificationProvider();
             ILocalNotificationService service = CreateService(provider);
 
-            Assert.ThrowsAsync<ArgumentException>(
-                () => service.CancelGroupAsync("daily rewards"));
+            Assert.ThrowsAsync<ArgumentException>(() => service.CancelGroupAsync("daily rewards"));
 
             Assert.That(provider.InitializeCount, Is.Zero);
             Assert.That(provider.Cancelled, Is.Empty);
@@ -852,10 +728,8 @@ namespace UnityArchitect.LocalNotifications.Tests
             };
             ILocalNotificationService firstService =
                 CreateService(firstProvider, save);
-            await firstService.ScheduleAsync(
-                Request("energy", "Energy", group: "engagement"));
-            await firstService.ScheduleAsync(
-                Request("chest", "Chest", group: "engagement"));
+            await firstService.ScheduleAsync(Request("energy", "Energy", group: "engagement"));
+            await firstService.ScheduleAsync(Request("chest", "Chest", group: "engagement"));
             int[] persistedIds = firstProvider.Scheduled
                 .Select(entry => entry.NativeId)
                 .OrderBy(id => id)
@@ -874,12 +748,8 @@ namespace UnityArchitect.LocalNotifications.Tests
                 await restartedService.CancelGroupAsync("engagement");
 
             Assert.That(result.Success, Is.True);
-            Assert.That(
-                restartedProvider.Cancelled.OrderBy(id => id).ToArray(),
-                Is.EqualTo(persistedIds));
-            Assert.That(
-                restartedService.Current.OwnedNotificationCount,
-                Is.Zero);
+            Assert.That(restartedProvider.Cancelled.OrderBy(id => id).ToArray(), Is.EqualTo(persistedIds));
+            Assert.That(restartedService.Current.OwnedNotificationCount, Is.Zero);
         }
 
         [Test]
@@ -910,9 +780,7 @@ namespace UnityArchitect.LocalNotifications.Tests
                 await restartedService.CancelAsync("energy");
 
             Assert.That(result.Success, Is.True);
-            Assert.That(
-                restartedService.Current.OwnedNotificationCount,
-                Is.Zero);
+            Assert.That(restartedService.Current.OwnedNotificationCount, Is.Zero);
         }
 
         [Test]
@@ -926,14 +794,10 @@ namespace UnityArchitect.LocalNotifications.Tests
             ILocalNotificationService service = CreateService(provider);
             LocalNotificationOpened opened = null;
             service.Opened += value => opened = value;
-            await service.ScheduleAsync(
-                Request("daily_reward", "Reward", "reward_payload"));
+            await service.ScheduleAsync(Request("daily_reward", "Reward", "reward_payload"));
 
-            provider.RaiseOpened(
-                provider.Scheduled[0].NativeId,
-                "reward_payload");
-            await WaitUntilAsync(
-                () => service.Current.OwnedNotificationCount == 0);
+            provider.RaiseOpened(provider.Scheduled[0].NativeId, "reward_payload");
+            await WaitUntilAsync(() => service.Current.OwnedNotificationCount == 0);
 
             Assert.That(opened, Is.Not.Null);
             Assert.That(opened.Id, Is.EqualTo("daily_reward"));
@@ -970,10 +834,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         {
             Type serviceType = typeof(LocalNotificationModule)
                 .Assembly
-                .GetType(
-                    "UnityArchitect.Systems.LocalNotifications." +
-                    "LocalNotificationService",
-                    true);
+                .GetType("UnityArchitect.Systems.LocalNotifications." + "LocalNotificationService", true);
             var service = (ILocalNotificationService)Activator.CreateInstance(
                 serviceType,
                 provider,
@@ -983,10 +844,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             return service;
         }
 
-        private LocalNotificationTemplate CreateTemplate(
-            string id,
-            string title,
-            string body)
+        private LocalNotificationTemplate CreateTemplate(string id, string title, string body)
         {
             LocalNotificationTemplate template =
                 ScriptableObject.CreateInstance<LocalNotificationTemplate>();
@@ -999,14 +857,10 @@ namespace UnityArchitect.LocalNotifications.Tests
             return template;
         }
 
-        private static float GetScheduleDrawerHeight(
-            SerializedProperty property,
-            float width)
+        private static float GetScheduleDrawerHeight(SerializedProperty property, float width)
         {
             MethodInfo method = typeof(LocalNotificationSchedulePresetDrawer)
-                .GetMethod(
-                    "GetHeightForWidth",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("GetHeightForWidth", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
             return (float)method.Invoke(
                 null,
@@ -1026,11 +880,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static LocalNotificationRequest Request(
-            string id,
-            string title,
-            string payload = "",
-            string group = "")
+        private static LocalNotificationRequest Request(string id, string title, string payload = "", string group = "")
         {
             return new LocalNotificationRequest(
                 id,
@@ -1108,18 +958,14 @@ namespace UnityArchitect.LocalNotifications.Tests
             return Authorization;
         }
 
-        public Task ScheduleAsync(
-            LocalNotificationProviderRequest request,
-            CancellationToken cancellationToken)
+        public Task ScheduleAsync(LocalNotificationProviderRequest request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Scheduled.Add(request);
             return Task.CompletedTask;
         }
 
-        public Task CancelAsync(
-            int nativeId,
-            CancellationToken cancellationToken)
+        public Task CancelAsync(int nativeId, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             Cancelled.Add(nativeId);
@@ -1140,8 +986,7 @@ namespace UnityArchitect.LocalNotifications.Tests
 
         public void RaiseOpened(int nativeId, string payload)
         {
-            Opened?.Invoke(
-                new LocalNotificationProviderOpened(nativeId, payload));
+            Opened?.Invoke(new LocalNotificationProviderOpened(nativeId, payload));
         }
     }
 
@@ -1152,18 +997,14 @@ namespace UnityArchitect.LocalNotifications.Tests
 
         public bool FailNextSave { get; set; }
 
-        public Task SaveAsync<TValue>(
-            string key,
-            TValue value,
-            CancellationToken cancellationToken = default)
+        public Task SaveAsync<TValue>(string key, TValue value, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             if (FailNextSave)
             {
                 FailNextSave = false;
-                throw new InvalidOperationException(
-                    "Simulated notification registry save failure.");
+                throw new InvalidOperationException("Simulated notification registry save failure.");
             }
 
             _values[key] = value;
@@ -1184,9 +1025,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             }
         }
 
-        public Task<TValue> LoadAsync<TValue>(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task<TValue> LoadAsync<TValue>(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult((TValue)_values[key]);
@@ -1203,25 +1042,20 @@ namespace UnityArchitect.LocalNotifications.Tests
                     : SaveLoadResult<TValue>.NotFound());
         }
 
-        public Task<bool> ExistsAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(_values.ContainsKey(key));
         }
 
-        public Task DeleteAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _values.Remove(key);
             return Task.CompletedTask;
         }
 
-        public Task DeleteAllAsync(
-            CancellationToken cancellationToken = default)
+        public Task DeleteAllAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _values.Clear();

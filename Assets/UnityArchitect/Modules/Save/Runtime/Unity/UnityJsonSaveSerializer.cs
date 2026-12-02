@@ -8,8 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Save
     internal sealed class UnityJsonSaveSerializer :
         ISaveSerializer
     {
-        public byte[] Serialize<TValue>(
-            TValue value)
+        public byte[] Serialize<TValue>(TValue value)
         {
             if (ReferenceEquals(value, null))
             {
@@ -20,9 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             try
             {
-                json = JsonUtility.ToJson(
-                    value,
-                    false);
+                json = JsonUtility.ToJson(value, false);
             }
             catch (Exception exception)
             {
@@ -42,8 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             return Encoding.UTF8.GetBytes(json);
         }
 
-        public TValue Deserialize<TValue>(
-            byte[] data)
+        public TValue Deserialize<TValue>(byte[] data)
         {
             if (data == null)
             {
@@ -52,9 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             if (data.Length == 0)
             {
-                throw new ArgumentException(
-                    "Save data cannot be empty.",
-                    nameof(data));
+                throw new ArgumentException("Save data cannot be empty.", nameof(data));
             }
 
             string json =

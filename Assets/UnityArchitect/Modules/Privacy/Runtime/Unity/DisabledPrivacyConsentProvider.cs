@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 using UnityArchitect.Systems.Privacy;
 
 namespace UnityArchitect.Platforms.Unity.Privacy
@@ -48,38 +49,28 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                     ?? throw new ArgumentException(
                         $"Privacy purpose at index {index} is null.",
                         nameof(purposes));
-                records[index] = new PrivacyConsentRecord(
-                    purpose.Id,
-                    PrivacyConsentStatus.NotRequired,
-                    timestamp);
+                records[index] = new PrivacyConsentRecord(purpose.Id, PrivacyConsentStatus.NotRequired, timestamp);
             }
 
-            Publish(
-                new PrivacyConsentProviderSnapshot(
-                    true,
-                    false,
-                    records));
+            Publish(new PrivacyConsentProviderSnapshot( true, false, records));
             return Task.CompletedTask;
         }
 
-        public Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
             return Task.CompletedTask;
         }
 
-        public Task RequestConsentAsync(
-            CancellationToken cancellationToken = default)
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
             return Task.CompletedTask;
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfDisposed();
@@ -111,25 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                 handlers = Changed;
             }
 
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<PrivacyConsentProviderSnapshot>)
-                        invocationList[index]).Invoke(snapshot);
-                }
-                catch
-                {
-                    // Observers cannot corrupt provider ownership.
-                }
-            }
+            InvokeSafely(handlers, snapshot);
         }
 
         private void ThrowIfDisposed()
@@ -144,8 +117,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(DisabledPrivacyConsentProvider));
+                throw new ObjectDisposedException(nameof(DisabledPrivacyConsentProvider));
             }
         }
     }

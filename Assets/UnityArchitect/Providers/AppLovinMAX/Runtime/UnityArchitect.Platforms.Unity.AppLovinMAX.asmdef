@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.AppLovinMAX",
   "rootNamespace": "UnityArchitect.Platforms.Unity.AppLovinMAX",
   "references": [
+    "UnityArchitect.Core",
     "MaxSdk.Scripts",
     "UniTask"
   ],

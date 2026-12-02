@@ -32,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             return true;
         }
 
-        public bool SelectPage(
-            int pageIndex,
-            int pageCount)
+        public bool SelectPage(int pageIndex, int pageCount)
         {
             ValidatePageCount(pageCount);
 
@@ -49,27 +47,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             return changed;
         }
 
-        public bool MoveSelection(
-            int offset,
-            int pageCount)
+        public bool MoveSelection(int offset, int pageCount)
         {
-            return MoveSelection(
-                offset,
-                0,
-                pageCount,
-                pageCount);
+            return MoveSelection(offset, 0, pageCount, pageCount);
         }
 
-        public bool MoveSelection(
-            int offset,
-            int firstPageIndex,
-            int pageCount,
-            int totalPageCount)
+        public bool MoveSelection(int offset, int firstPageIndex, int pageCount, int totalPageCount)
         {
-            ValidatePageRange(
-                firstPageIndex,
-                pageCount,
-                totalPageCount);
+            ValidatePageRange(firstPageIndex, pageCount, totalPageCount);
             ClampToPageCount(totalPageCount);
 
             if (pageCount == 0 || offset == 0)
@@ -132,10 +117,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
-        private static void ValidatePageRange(
-            int firstPageIndex,
-            int pageCount,
-            int totalPageCount)
+        private static void ValidatePageRange(int firstPageIndex, int pageCount, int totalPageCount)
         {
             ValidatePageCount(pageCount);
             ValidatePageCount(totalPageCount);
@@ -144,8 +126,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 firstPageIndex > totalPageCount ||
                 pageCount > totalPageCount - firstPageIndex)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(firstPageIndex));
+                throw new ArgumentOutOfRangeException(nameof(firstPageIndex));
             }
         }
     }

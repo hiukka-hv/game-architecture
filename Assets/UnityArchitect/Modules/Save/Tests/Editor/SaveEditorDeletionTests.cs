@@ -183,8 +183,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             serialized.FindProperty("directoryName").stringValue = "../invalid";
             serialized.ApplyModifiedPropertiesWithoutUndo();
             Assert.Throws<InvalidOperationException>(() => Invoke<int>("DeleteSaveFiles", _config));
-            Assert.Throws<InvalidOperationException>(
-                () => Invoke<int>("DeleteSaveFile", _config, "profile"));
+            Assert.Throws<InvalidOperationException>(() => Invoke<int>("DeleteSaveFile", _config, "profile"));
             Assert.That(File.ReadAllText(path), Is.EqualTo("keep"));
         }
 

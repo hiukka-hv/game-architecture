@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Localization
 {
+    /// <summary>
+    /// Chooses the TMP font for each locale.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "LocalizedFontProfile",
         menuName = "Unity Architect/Localization/Localized Font Profile")]

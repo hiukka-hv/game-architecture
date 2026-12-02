@@ -24,7 +24,8 @@ namespace UnityArchitect.GameFlow
         [SerializeField]
         private float timeoutSeconds;
 
-        [Tooltip("Records why this step may run without a timeout. The pipeline inspector warns when the timeout is zero and no reason is selected.")]
+        [Tooltip(
+            "Records why this step may run without a timeout. The pipeline inspector warns when the timeout is zero and no reason is selected.")]
         [SerializeField]
         private GameFlowUntimedReason untimedReason;
 
@@ -107,12 +108,15 @@ namespace UnityArchitect.GameFlow
             }
             catch (OverflowException exception)
             {
-                throw new InvalidOperationException($"Game flow step '{name}' {fieldName} exceeds the supported TimeSpan range.", exception);
+                throw new InvalidOperationException(
+                    $"Game flow step '{name}' {fieldName} exceeds the supported TimeSpan range.",
+                    exception);
             }
 
             if (seconds > 0f && duration == TimeSpan.Zero)
             {
-                throw new InvalidOperationException($"Game flow step '{name}' {fieldName} is too small to represent as a non-zero TimeSpan.");
+                throw new InvalidOperationException(
+                    $"Game flow step '{name}' {fieldName} is too small to represent as a non-zero TimeSpan.");
             }
 
             return duration;

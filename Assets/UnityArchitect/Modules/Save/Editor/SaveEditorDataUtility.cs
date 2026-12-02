@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.Save;
 
 namespace UnityArchitect.Platforms.Unity.Save.Editor
@@ -125,9 +126,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             {
                 foreach (string extension in ArtifactExtensions)
                 {
-                    if (path.EndsWith(
-                            SaveConfig.FileExtension + extension,
-                            StringComparison.OrdinalIgnoreCase))
+                    if (path.EndsWith(SaveConfig.FileExtension + extension, StringComparison.OrdinalIgnoreCase))
                     {
                         paths.Add(path);
                         break;
@@ -162,9 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
             config.Validate();
             SaveKeyValidator.Validate(key);
-            string path = Path.Combine(
-                config.ResolveDirectoryPath(),
-                key + SaveConfig.FileExtension);
+            string path = Path.Combine(config.ResolveDirectoryPath(), key + SaveConfig.FileExtension);
             int deleted = 0;
             foreach (string extension in ArtifactExtensions)
             {
@@ -183,8 +180,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         {
             if (config == null)
             {
-                throw new InvalidOperationException(
-                    "Assign or create a SaveConfig first.");
+                throw new InvalidOperationException("Assign or create a SaveConfig first.");
             }
 
             config.Validate();
@@ -195,9 +191,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         public static bool IsEditorBusy()
         {
-            return EditorApplication.isPlayingOrWillChangePlaymode ||
-                   EditorApplication.isCompiling ||
-                   EditorApplication.isUpdating;
+            return EditorUiProperty.IsAuthoringBusy();
         }
 
         private static void EnsureDeletionAllowed()

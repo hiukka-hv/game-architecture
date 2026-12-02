@@ -3,6 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using GoogleMobileAds.Api;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
@@ -27,8 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
                 if (placement.Availability == AdvertisingAvailability.Ready)
                 {
-                    return Task.FromResult(
-                        CompletedOperation(placement, "AdMob ad is ready."));
+                    return Task.FromResult(CompletedOperation(placement, "AdMob ad is ready."));
                 }
 
                 if (placement.LoadCompletion == null ||
@@ -53,15 +54,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             placement.LoadGeneration++;
             placement.Availability = AdvertisingAvailability.Loading;
             int generation = placement.LoadGeneration;
-            _mainThread.Post(
-                () => BeginLoadMainThread(placement, generation));
+            _mainThread.Post(() => BeginLoadMainThread(placement, generation));
         }
 
-        private void BeginLoadMainThread(
-            AdMobAdvertisingPlacement placement,
-            int generation)
+        private void BeginLoadMainThread(AdMobAdvertisingPlacement placement, int generation)
         {
             var request = new AdRequest();
+            string unitId = placement.AdUnitId;
 
             try
             {
@@ -75,67 +74,30 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                         break;
                     case "interstitial":
                         InterstitialAd.Load(
-                            placement.AdUnitId,
+                            unitId,
                             request,
-                            (ad, error) => _mainThread.Post(
-                                () => HandleInterstitialLoaded(
-                                    placement,
-                                    generation,
-                                    ad,
-                                    error)));
+                            PostLoaded<InterstitialAd>(placement, generation, HandleInterstitialLoaded));
                         break;
                     case "rewarded":
                         RewardedAd.Load(
-                            placement.AdUnitId,
+                            unitId,
                             request,
-                            (ad, error) => _mainThread.Post(
-                                () => HandleRewardedLoaded(
-                                    placement,
-                                    generation,
-                                    ad,
-                                    error)));
+                            PostLoaded<RewardedAd>(placement, generation, HandleRewardedLoaded));
                         break;
                     case "rewarded_interstitial":
                         RewardedInterstitialAd.Load(
-                            placement.AdUnitId,
+                            unitId,
                             request,
-                            (ad, error) => _mainThread.Post(
-                                () => HandleRewardedInterstitialLoaded(
-                                    placement,
-                                    generation,
-                                    ad,
-                                    error)));
+                            PostLoaded<RewardedInterstitialAd>(placement, generation, HandleRewardedInterstitialLoaded));
                         break;
                     case "app_open":
                         AppOpenAd.Load(
-                            placement.AdUnitId,
+                            unitId,
                             request,
-                            (ad, error) => _mainThread.Post(
-                                () => HandleAppOpenLoaded(
-                                    placement,
-                                    generation,
-                                    ad,
-                                    error)));
+                            PostLoaded<AppOpenAd>(placement, generation, HandleAppOpenLoaded));
                         break;
                     case "native":
-#if UNITY_IOS
-                        HandleLoadFailed(
-                            placement,
-                            generation,
-                            null,
-                            "AdMob Native Overlay is supported only by the Android Next-Gen SDK.");
-#else
-                        NativeOverlayAd.Load(
-                            placement.AdUnitId,
-                            request,
-                            new NativeAdOptions(),
-                            (ad, error) => _mainThread.Post(
-                                () => HandleNativeLoaded(
-                                    placement,
-                                    generation,
-                                    ad,
-                                    error)));
-#endif
+                        LoadNative(placement, generation, request);
                         break;
                     default:
                         HandleLoadFailed(
@@ -148,12 +110,34 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
             catch (Exception exception)
             {
-                HandleLoadFailed(
-                    placement,
-                    generation,
-                    null,
-                    exception.Message);
+                HandleLoadFailed(placement, generation, null, exception.Message);
             }
+        }
+
+        // Adapts a main-thread load handler to the SDK callback, which may arrive on any thread.
+        private Action<TAd, LoadAdError> PostLoaded<TAd>(
+            AdMobAdvertisingPlacement placement,
+            int generation,
+            Action<AdMobAdvertisingPlacement, int, TAd, LoadAdError> handler)
+        {
+            return (ad, error) => _mainThread.Post(() => handler(placement, generation, ad, error));
+        }
+
+        private void LoadNative(AdMobAdvertisingPlacement placement, int generation, AdRequest request)
+        {
+#if UNITY_IOS
+            HandleLoadFailed(
+                placement,
+                generation,
+                null,
+                "AdMob Native Overlay is supported only by the Android Next-Gen SDK.");
+#else
+            NativeOverlayAd.Load(
+                placement.AdUnitId,
+                request,
+                new NativeAdOptions(),
+                PostLoaded<NativeOverlayAd>(placement, generation, HandleNativeLoaded));
+#endif
         }
 
         private void CreateBanner(
@@ -166,26 +150,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             AdSize size = mediumRectangle
                 ? AdSize.MediumRectangle
                 : placement.Options.AdaptiveBanner
-                    ? AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(
-                        AdSize.FullWidth)
+                    ? AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth)
                     : AdSize.Banner;
-            var banner = new BannerView(
-                placement.AdUnitId,
-                size,
-                ResolvePosition(placement.Options.Position));
+            var banner = new BannerView(placement.AdUnitId, size, ResolvePosition(placement.Options.Position));
             placement.Banner = banner;
             banner.OnBannerAdLoaded += () =>
-                _mainThread.Post(
-                    () => CompleteLoad(
-                        placement,
-                        generation,
-                        banner.GetResponseInfo()));
+                _mainThread.Post(() => CompleteLoad( placement, generation, banner.GetResponseInfo()));
             banner.OnBannerAdLoadFailed += error =>
-                _mainThread.Post(
-                    () => HandleLoadFailed(
-                        placement,
-                        generation,
-                        error));
+                _mainThread.Post(() => HandleLoadFailed( placement, generation, error));
             RegisterBannerEvents(placement, banner);
             banner.Hide();
             banner.LoadAd(request);
@@ -317,9 +289,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             CompleteLoad(placement, generation, ad.GetResponseInfo());
         }
 
-        private bool AcceptLoaded(
-            AdMobAdvertisingPlacement placement,
-            int generation)
+        private bool AcceptLoaded(AdMobAdvertisingPlacement placement, int generation)
         {
             lock (_sync)
             {
@@ -332,10 +302,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private void CompleteLoad(
-            AdMobAdvertisingPlacement placement,
-            int generation,
-            ResponseInfo response)
+        private void CompleteLoad(AdMobAdvertisingPlacement placement, int generation, ResponseInfo response)
         {
             TaskCompletionSource<AdvertisingOperationResult> completion;
             lock (_sync)
@@ -353,8 +320,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
             AdMobAdEvent value = CreateAdEvent(placement, response);
             InvokeSafely(AdLoaded, value);
-            completion?.TrySetResult(
-                CompletedOperation(placement, "AdMob ad loaded."));
+            completion?.TrySetResult(CompletedOperation(placement, "AdMob ad loaded."));
             NotifyChanged();
         }
 
@@ -383,16 +349,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 placement.RetryAttempt++;
                 attempt = placement.RetryAttempt;
                 retry = attempt <= placement.Options.MaximumRetryAttempts;
-                delay = Math.Min(
-                    Math.Pow(2d, Math.Max(0, attempt - 1)),
-                    placement.Options.MaximumRetryDelaySeconds);
+                delay = AdvertisingRetryBackoff.GetDelaySeconds(attempt, placement.Options.MaximumRetryDelaySeconds);
                 completion = placement.LoadCompletion;
             }
 
-            AdMobAdErrorEvent providerError = CreateErrorEvent(
-                placement,
-                error,
-                message);
+            AdMobAdErrorEvent providerError = CreateErrorEvent(placement, error, message);
             InvokeSafely(AdLoadFailed, providerError);
             ReportFailure(
                 new AdvertisingFailure(
@@ -423,9 +384,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         {
             try
             {
-                await Task.Delay(
-                    TimeSpan.FromSeconds(delaySeconds),
-                    _lifetime.Token);
+                await Task.Delay(TimeSpan.FromSeconds(delaySeconds), _lifetime.Token);
             }
             catch (OperationCanceledException)
             {
@@ -448,8 +407,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             NotifyChanged();
         }
 
-        private static AdPosition ResolvePosition(
-            AdMobAdvertisingAdViewPosition value)
+        private static AdPosition ResolvePosition(AdMobAdvertisingAdViewPosition value)
         {
             switch (value)
             {
@@ -473,17 +431,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         private static AdvertisingOperationResult CompletedOperation(
             AdMobAdvertisingPlacement placement,
             string message) =>
-            new(
-                placement.Definition.Id,
-                AdvertisingOperationStatus.Completed,
-                message);
+            new(placement.Definition.Id, AdvertisingOperationStatus.Completed, message);
 
         private static AdvertisingOperationResult FailedOperation(
             AdMobAdvertisingPlacement placement,
             string message) =>
-            new(
-                placement.Definition.Id,
-                AdvertisingOperationStatus.Failed,
-                message);
+            new(placement.Definition.Id, AdvertisingOperationStatus.Failed, message);
     }
 }

@@ -60,20 +60,49 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _refreshRequired = false;
             }
 
+            if (!DrawLocaleSource())
+            {
+                return;
+            }
+
+            serializedObject.Update();
+
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("defaultFont"));
+                DrawLocaleRows(serializedObject.FindProperty("localeFonts"));
+
+                if (CanAuthor())
+                {
+                    serializedObject.ApplyModifiedProperties();
+                }
+            }
+
+            DrawValidation();
+        }
+
+        /// <summary>Draws the config picker and its warnings; returns false when the selection changed.</summary>
+        private bool DrawLocaleSource()
+        {
             EditorGUI.BeginChangeCheck();
-            LocalizationConfig selected = (LocalizationConfig)EditorGUILayout.ObjectField(
-                "Locale Source", _config, typeof(LocalizationConfig), false);
+            var selected = (LocalizationConfig)EditorGUILayout.ObjectField(
+                "Locale Source",
+                _config,
+                typeof(LocalizationConfig),
+                false);
+
             if (EditorGUI.EndChangeCheck())
             {
                 LocalizationConfigEditorUtility.SetActiveConfig(selected);
                 Invalidate();
-                return;
+                return false;
             }
 
             EditorGUILayout.HelpBox(
                 "Locale Source is the active config shared with Localization Manager. " +
                 "It is an Editor selection; the font profile keeps only locale IDs and fonts.",
                 MessageType.None);
+
             if (_config == null)
             {
                 EditorGUILayout.HelpBox(
@@ -86,7 +115,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
             else if (_locales.ContainsKey(string.Empty))
             {
-                EditorGUILayout.HelpBox("The source contains an empty locale ID. Repair the config.",
+                EditorGUILayout.HelpBox(
+                    "The source contains an empty locale ID. Repair the config.",
                     MessageType.Warning);
             }
 
@@ -95,60 +125,72 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 Invalidate();
             }
 
-            serializedObject.Update();
-            using (EditorUiProperty.AuthoringBusyScope())
+            return true;
+        }
+
+        private void DrawLocaleRows(SerializedProperty rows)
+        {
+            for (int index = 0; index < rows.arraySize; index++)
             {
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("defaultFont"));
-                SerializedProperty rows = serializedObject.FindProperty("localeFonts");
-                for (int index = 0; index < rows.arraySize; index++)
+                if (DrawLocaleRow(rows, index))
                 {
-                    SerializedProperty row = rows.GetArrayElementAtIndex(index);
-                    SerializedProperty locale = row.FindPropertyRelative("locale");
-                    string value = locale.stringValue;
-                    string normalized = value.Trim();
-                    bool known = _locales.TryGetValue(normalized, out int count);
-                    string label = string.IsNullOrEmpty(value) ? "Select Locale" : value;
-                    if (!string.IsNullOrEmpty(value) && (!known || count != 1))
-                    {
-                        label += _config == null ? " (No locale source)" :
-                            known ? " (Ambiguous)" : " (Missing)";
-                    }
-
-                    EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                    using (new EditorGUI.DisabledScope(_config == null || _locales.Count == 0))
-                    {
-                        if (GUILayout.Button(label, EditorStyles.popup))
-                        {
-                            serializedObject.ApplyModifiedProperties();
-                            ShowLocaleMenu(index, value);
-                        }
-                    }
-
-                    EditorGUILayout.PropertyField(row.FindPropertyRelative("font"));
-                    if (GUILayout.Button("Remove Locale Font"))
-                    {
-                        rows.DeleteArrayElementAtIndex(index);
-                        EditorGUILayout.EndVertical();
-                        break;
-                    }
-
-                    EditorGUILayout.EndVertical();
-                }
-
-                if (GUILayout.Button("Add Locale Font"))
-                {
-                    int index = rows.arraySize++;
-                    SerializedProperty row = rows.GetArrayElementAtIndex(index);
-                    row.FindPropertyRelative("locale").stringValue = string.Empty;
-                    row.FindPropertyRelative("font").objectReferenceValue = null;
-                }
-
-                if (CanAuthor())
-                {
-                    serializedObject.ApplyModifiedProperties();
+                    break;
                 }
             }
 
+            if (GUILayout.Button("Add Locale Font"))
+            {
+                int index = rows.arraySize++;
+                SerializedProperty row = rows.GetArrayElementAtIndex(index);
+                row.FindPropertyRelative("locale").stringValue = string.Empty;
+                row.FindPropertyRelative("font").objectReferenceValue = null;
+            }
+        }
+
+        /// <summary>Draws one locale font row and returns true when it was removed, which invalidates the loop.</summary>
+        private bool DrawLocaleRow(SerializedProperty rows, int index)
+        {
+            SerializedProperty row = rows.GetArrayElementAtIndex(index);
+            string value = row.FindPropertyRelative("locale").stringValue;
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                using (new EditorGUI.DisabledScope(_config == null || _locales.Count == 0))
+                {
+                    if (GUILayout.Button(BuildLocaleLabel(value), EditorStyles.popup))
+                    {
+                        serializedObject.ApplyModifiedProperties();
+                        ShowLocaleMenu(index, value);
+                    }
+                }
+
+                EditorGUILayout.PropertyField(row.FindPropertyRelative("font"));
+
+                if (GUILayout.Button("Remove Locale Font"))
+                {
+                    rows.DeleteArrayElementAtIndex(index);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private string BuildLocaleLabel(string value)
+        {
+            string label = string.IsNullOrEmpty(value) ? "Select Locale" : value;
+            bool known = _locales.TryGetValue(value.Trim(), out int count);
+
+            if (!string.IsNullOrEmpty(value) && (!known || count != 1))
+            {
+                label += _config == null ? " (No locale source)" : known ? " (Ambiguous)" : " (Missing)";
+            }
+
+            return label;
+        }
+
+        private void DrawValidation()
+        {
             try
             {
                 ((LocalizedFontProfile)target).ValidateConfiguration();
@@ -272,7 +314,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         }
 
         private static bool CanAuthor() =>
-            !EditorApplication.isPlayingOrWillChangePlaymode &&
-            !EditorApplication.isCompiling && !EditorApplication.isUpdating;
+            !EditorUiProperty.IsAuthoringBusy();
     }
 }

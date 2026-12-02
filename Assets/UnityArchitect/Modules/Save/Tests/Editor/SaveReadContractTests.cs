@@ -65,8 +65,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [TestCase(false, true)]
         [TestCase(true, false)]
         [TestCase(true, true)]
-        public async Task TryLoad_WhenCanceledDuringRead_DoesNotDeserializeAndCanRetry(
-            bool versioned, bool found)
+        public async Task TryLoad_WhenCanceledDuringRead_DoesNotDeserializeAndCanRetry(bool versioned, bool found)
         {
             byte[] data = found ? Encoding.UTF8.GetBytes("{\"Value\":17}") : null;
             _storage.Data = data;

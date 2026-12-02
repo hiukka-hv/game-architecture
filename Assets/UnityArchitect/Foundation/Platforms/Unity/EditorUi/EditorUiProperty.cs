@@ -39,13 +39,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public readonly struct Layout
         {
-            public Layout(
-                Rect bounds,
-                Rect label,
-                Rect control,
-                Rect action,
-                Rect message,
-                bool isStacked)
+            public Layout(Rect bounds, Rect label, Rect control, Rect action, Rect message, bool isStacked)
             {
                 Bounds = bounds;
                 Label = label;
@@ -90,9 +84,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             float resolvedLabelWidth = hasLabel
                 ? Mathf.Clamp(
                     labelWidth,
-                    Mathf.Min(
-                        EditorUiMetrics.PropertyMinimumLabelWidth,
-                        width),
+                    Mathf.Min(EditorUiMetrics.PropertyMinimumLabelWidth, width),
                     Mathf.Min(
                         EditorUiMetrics.PropertyMaximumLabelWidth,
                         width))
@@ -113,26 +105,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 float cursor = position.x;
                 if (hasLabel)
                 {
-                    label = new Rect(
-                        cursor,
-                        position.y,
-                        resolvedLabelWidth,
-                        resolvedLineHeight);
+                    label = new Rect(cursor, position.y, resolvedLabelWidth, resolvedLineHeight);
                     cursor = label.xMax + EditorUiMetrics.InlineSpacing;
                 }
 
                 float actionSpacing = hasAction
                     ? EditorUiMetrics.InlineSpacing
                     : 0f;
-                float controlWidth = Mathf.Max(
-                    0f,
-                    position.xMax - cursor - resolvedActionWidth -
-                    actionSpacing);
-                control = new Rect(
-                    cursor,
-                    position.y,
-                    controlWidth,
-                    resolvedLineHeight);
+                float controlWidth = Mathf.Max(0f, position.xMax - cursor - resolvedActionWidth - actionSpacing);
+                control = new Rect(cursor, position.y, controlWidth, resolvedLineHeight);
 
                 if (hasAction)
                 {
@@ -150,11 +131,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 float cursorY = position.y;
                 if (hasLabel)
                 {
-                    label = new Rect(
-                        position.x,
-                        cursorY,
-                        width,
-                        resolvedLineHeight);
+                    label = new Rect(position.x, cursorY, width, resolvedLineHeight);
                     cursorY += resolvedLineHeight +
                                EditorUiMetrics.InlineSpacing;
                 }
@@ -172,9 +149,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                     control = new Rect(
                         position.x,
                         cursorY,
-                        Mathf.Max(
-                            0f,
-                            width - resolvedActionWidth - actionSpacing),
+                        Mathf.Max(0f, width - resolvedActionWidth - actionSpacing),
                         resolvedLineHeight);
                     if (hasAction)
                     {
@@ -189,27 +164,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 }
                 else
                 {
-                    control = new Rect(
-                        position.x,
-                        cursorY,
-                        width,
-                        resolvedLineHeight);
+                    control = new Rect(position.x, cursorY, width, resolvedLineHeight);
                     cursorY += resolvedLineHeight +
                                EditorUiMetrics.InlineSpacing;
-                    action = new Rect(
-                        position.x,
-                        cursorY,
-                        width,
-                        resolvedLineHeight);
+                    action = new Rect(position.x, cursorY, width, resolvedLineHeight);
                     contentBottom = cursorY + resolvedLineHeight;
                 }
             }
 
-            Rect message = new Rect(
-                position.x,
-                contentBottom,
-                width,
-                0f);
+            Rect message = new Rect(position.x, contentBottom, width, 0f);
             if (resolvedMessageHeight > 0f)
             {
                 message.y += EditorUiMetrics.InlineSpacing;
@@ -217,18 +180,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 contentBottom = message.yMax;
             }
 
-            Rect bounds = new Rect(
-                position.x,
-                position.y,
-                width,
-                Mathf.Max(0f, contentBottom - position.y));
-            return new Layout(
-                bounds,
-                label,
-                control,
-                action,
-                message,
-                !canDrawInline);
+            Rect bounds = new Rect(position.x, position.y, width, Mathf.Max(0f, contentBottom - position.y));
+            return new Layout(bounds, label, control, action, message, !canDrawInline);
         }
 
         public static float GetHeight(
@@ -269,10 +222,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 EditorUiMetrics.InspectorIndentWidth);
         }
 
-        public static float GetHelpBoxHeight(
-            GUIContent content,
-            float width,
-            float minimumLines = 2f)
+        public static float GetHelpBoxHeight(GUIContent content, float width, float minimumLines = 2f)
         {
             float lineHeight = EditorGUIUtility.singleLineHeight;
             return Mathf.Max(
@@ -318,11 +268,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return UpdateContent(content, display, tooltip);
         }
 
-        public static bool DrawSelector(
-            Rect position,
-            GUIContent content,
-            SelectorState state,
-            bool isEnabled = true)
+        public static bool DrawSelector(Rect position, GUIContent content, SelectorState state, bool isEnabled = true)
         {
             bool previousMixedValue = EditorGUI.showMixedValue;
             Color previousBackgroundColor = GUI.backgroundColor;
@@ -350,14 +296,19 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             }
         }
 
-        public static EditorGUI.DisabledScope AuthoringBusyScope(
-            bool isBusy = false)
+        /// <summary>
+        /// Gets whether authoring edits must wait: during Play Mode changes, compilation or asset import.
+        /// </summary>
+        public static bool IsAuthoringBusy()
         {
-            return new EditorGUI.DisabledScope(
-                isBusy ||
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating);
+            return EditorApplication.isPlayingOrWillChangePlaymode ||
+                   EditorApplication.isCompiling ||
+                   EditorApplication.isUpdating;
+        }
+
+        public static EditorGUI.DisabledScope AuthoringBusyScope(bool isBusy = false)
+        {
+            return new EditorGUI.DisabledScope(isBusy || IsAuthoringBusy());
         }
 
         public static int ApplyStringToTargets(
@@ -373,21 +324,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             if (string.IsNullOrWhiteSpace(propertyPath))
             {
-                throw new ArgumentException(
-                    "Serialized property path cannot be empty.",
-                    nameof(propertyPath));
+                throw new ArgumentException("Serialized property path cannot be empty.", nameof(propertyPath));
             }
 
             if (string.IsNullOrWhiteSpace(undoName))
             {
-                throw new ArgumentException(
-                    "Undo name cannot be empty.",
-                    nameof(undoName));
+                throw new ArgumentException("Undo name cannot be empty.", nameof(undoName));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (IsAuthoringBusy())
             {
                 return 0;
             }

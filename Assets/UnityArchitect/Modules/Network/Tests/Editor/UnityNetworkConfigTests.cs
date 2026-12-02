@@ -23,9 +23,7 @@ namespace UnityArchitect.Systems.Network.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Assert.DoesNotThrow(config.Validate);
-                Assert.That(
-                    new UnityNetworkModule(config).Dependencies,
-                    Is.Not.Empty);
+                Assert.That(new UnityNetworkModule(config).Dependencies, Is.Not.Empty);
             }
             finally
             {
@@ -48,9 +46,7 @@ namespace UnityArchitect.Systems.Network.Tests
                     "relative/path";
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
-                Assert.That(
-                    config.Validate,
-                    Throws.InvalidOperationException);
+                Assert.That(config.Validate, Throws.InvalidOperationException);
             }
             finally
             {

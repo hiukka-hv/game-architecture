@@ -48,18 +48,9 @@ namespace UnityArchitect.Systems.Haptics
 
         private static void ValidatePattern(HapticPattern pattern)
         {
-            switch (pattern)
+            if (!Enum.IsDefined(typeof(HapticPattern), pattern))
             {
-                case HapticPattern.Selection:
-                case HapticPattern.Light:
-                case HapticPattern.Medium:
-                case HapticPattern.Heavy:
-                case HapticPattern.Success:
-                case HapticPattern.Warning:
-                case HapticPattern.Error:
-                    return;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
+                throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
             }
         }
     }

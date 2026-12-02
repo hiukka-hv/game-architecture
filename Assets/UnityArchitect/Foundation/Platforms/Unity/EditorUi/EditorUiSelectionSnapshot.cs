@@ -14,9 +14,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         {
             if (objects == null || objects.Length == 0)
             {
-                throw new ArgumentException(
-                    "Selection requires serialized owners.",
-                    nameof(objects));
+                throw new ArgumentException("Selection requires serialized owners.", nameof(objects));
             }
 
             _objects = (UnityEngine.Object[])objects.Clone();
@@ -25,9 +23,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             {
                 if (_objects[index] == null)
                 {
-                    throw new ArgumentException(
-                        "Selection owner is missing.",
-                        nameof(objects));
+                    throw new ArgumentException("Selection owner is missing.", nameof(objects));
                 }
 
                 _json[index] = EditorJsonUtility.ToJson(_objects[index]);

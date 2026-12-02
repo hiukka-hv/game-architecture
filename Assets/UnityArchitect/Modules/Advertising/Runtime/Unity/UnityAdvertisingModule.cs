@@ -29,9 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             _configuration = configuration
                 ?? throw new ArgumentNullException(nameof(configuration));
             _catalog = configuration.Catalog
-                ?? throw new ArgumentException(
-                    "Advertising configuration requires a catalog.",
-                    nameof(configuration));
+                ?? throw new ArgumentException("Advertising configuration requires a catalog.", nameof(configuration));
             _accessPolicyFactory = configuration.AccessPolicyFactory;
             _accessPolicy = _accessPolicyFactory == null
                 ? new AllowAllAdvertisingAccessPolicy()
@@ -83,18 +81,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             IAdvertisingGateway gateway = CreateGatewayRouter();
             services.AddSingleton<IAdvertisingCatalog>(_catalog);
 
-            services.AddSingleton<IAdvertisingAccessPolicy>(
-                CreateAccessPolicy);
+            services.AddSingleton<IAdvertisingAccessPolicy>(CreateAccessPolicy);
 
             services.AddSingleton<IAdvertisingGateway>(gateway);
-            new AdvertisingModule(
-                    _presentationGuardFactory,
-                    CreateConsentService)
+            new AdvertisingModule(_presentationGuardFactory, CreateConsentService)
                 .ConfigureServices(services);
         }
 
-        private IAdvertisingConsentService CreateConsentService(
-            IServiceProvider services)
+        private IAdvertisingConsentService CreateConsentService(IServiceProvider services)
         {
 #if UNITY_EDITOR
             return new DisabledAdvertisingConsentService();
@@ -105,26 +99,21 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
 
             IAdvertisingConsentService service =
-                _configuration.PrimaryConsentProvider.CreateConsentService(
-                    services);
+                _configuration.PrimaryConsentProvider.CreateConsentService(services);
             return service
                 ?? throw new InvalidOperationException(
                     $"Primary Consent Provider '{_configuration.PrimaryConsentProvider.name}' returned no consent service.");
 #endif
         }
 
-        private IAdvertisingAccessPolicy CreateAccessPolicy(
-            IServiceProvider services)
+        private IAdvertisingAccessPolicy CreateAccessPolicy(IServiceProvider services)
         {
             IAdvertisingAccessPolicy globalPolicy =
                 _accessPolicyFactory == null
                     ? _accessPolicy
-                    : _accessPolicyFactory.CreatePolicy(
-                        services,
-                        _catalog)
+                    : _accessPolicyFactory.CreatePolicy(services, _catalog)
                     ?? throw new InvalidOperationException(
-                        $"Advertising access policy factory " +
-                        $"'{_accessPolicyFactory.name}' returned no policy.");
+                        $"Advertising access policy factory '{_accessPolicyFactory.name}' returned no policy.");
             var conditions = new Dictionary<string,
                 IReadOnlyList<CatalogAdvertisingAccessPolicy.
                     AdvertisingShowConditionRuntime>>(StringComparer.Ordinal);
@@ -133,48 +122,21 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             try
             {
-                for (int placementIndex = 0;
-                     placementIndex < _catalog.Placements.Count;
-                     placementIndex++)
+                for (int placementIndex = 0; placementIndex < _catalog.Placements.Count; placementIndex++)
                 {
-                    AdvertisingPlacementAsset placement =
-                        _catalog.Placements[placementIndex];
+                    AdvertisingPlacementAsset placement = _catalog.Placements[placementIndex];
 
-                    if (placement.ShowConditions.Count == 0)
+                    if (placement.ShowConditions.Count > 0)
                     {
-                        continue;
+                        conditions.Add(
+                            placement.PlacementKey,
+                            CreateConditionRuntimes(services, placement, createdPolicies));
                     }
-
-                    var runtimes = new CatalogAdvertisingAccessPolicy.
-                        AdvertisingShowConditionRuntime[
-                            placement.ShowConditions.Count];
-
-                    for (int conditionIndex = 0;
-                         conditionIndex < placement.ShowConditions.Count;
-                         conditionIndex++)
-                    {
-                        UnityAdvertisingShowCondition condition =
-                            placement.ShowConditions[conditionIndex];
-                        IAdvertisingAccessPolicy policy =
-                            condition.CreatePolicy(services, placement)
-                            ?? throw new InvalidOperationException(
-                                $"Advertising show condition '{condition.DisplayName}' on placement '{placement.PlacementKey}' returned no runtime policy.");
-                        createdPolicies.Add(policy);
-                        runtimes[conditionIndex] =
-                            new CatalogAdvertisingAccessPolicy.
-                                AdvertisingShowConditionRuntime(
-                                    condition.DisplayName,
-                                    policy);
-                    }
-
-                    conditions.Add(placement.PlacementKey, runtimes);
                 }
 
                 ownershipTransferred = true;
                 IAdvertisingAccessPolicy result =
-                    new CatalogAdvertisingAccessPolicy(
-                        globalPolicy,
-                        conditions);
+                    new CatalogAdvertisingAccessPolicy(globalPolicy, conditions);
                 createdPolicies.Clear();
                 return result;
             }
@@ -196,6 +158,67 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
         }
 
+        private static CatalogAdvertisingAccessPolicy.AdvertisingShowConditionRuntime[] CreateConditionRuntimes(
+            IServiceProvider services,
+            AdvertisingPlacementAsset placement,
+            List<IAdvertisingAccessPolicy> createdPolicies)
+        {
+            var runtimes = new CatalogAdvertisingAccessPolicy.AdvertisingShowConditionRuntime[
+                placement.ShowConditions.Count];
+
+            for (int conditionIndex = 0; conditionIndex < placement.ShowConditions.Count; conditionIndex++)
+            {
+                UnityAdvertisingShowCondition condition = placement.ShowConditions[conditionIndex];
+                IAdvertisingAccessPolicy policy = condition.CreatePolicy(services, placement)
+                    ?? throw new InvalidOperationException(
+                        $"Advertising show condition '{condition.DisplayName}' on placement " +
+                        $"'{placement.PlacementKey}' returned no runtime policy.");
+                createdPolicies.Add(policy);
+                runtimes[conditionIndex] =
+                    new CatalogAdvertisingAccessPolicy.AdvertisingShowConditionRuntime(condition.DisplayName, policy);
+            }
+
+            return runtimes;
+        }
+
+        private static AdvertisingPlacementDefinition[] CreateDefinitions(
+            IReadOnlyList<AdvertisingPlacementAsset> assets)
+        {
+            var definitions = new AdvertisingPlacementDefinition[assets.Count];
+
+            for (int index = 0; index < assets.Count; index++)
+            {
+                definitions[index] = assets[index].CreateDefinition();
+            }
+
+            return definitions;
+        }
+
+        private AdvertisingGatewayRoute CreateProviderRoute(UnityAdvertisingProviderFactoryAsset provider)
+        {
+            var assets = new List<AdvertisingPlacementAsset>(provider.Bindings.Count);
+
+            for (int bindingIndex = 0; bindingIndex < provider.Bindings.Count; bindingIndex++)
+            {
+                assets.Add(provider.Bindings[bindingIndex].Placement);
+            }
+
+            provider.Validate(assets);
+            IAdvertisingGateway gateway = provider.CreateGateway(assets)
+                ?? throw new InvalidOperationException(
+                    $"Advertising provider factory '{provider.name}' returned no gateway.");
+
+            if (gateway is IAdvertisingConsentOwnershipAwareGateway consentAware)
+            {
+                bool ownsConsent = _configuration != null &&
+                    _configuration.ConsentEnabled &&
+                    ReferenceEquals(_configuration.PrimaryConsentProvider, provider);
+                consentAware.ConfigureConsentOwnership(ownsConsent);
+            }
+
+            return new AdvertisingGatewayRoute(gateway, CreateDefinitions(assets));
+        }
+
         private IAdvertisingGateway CreateGatewayRouter()
         {
 #if UNITY_EDITOR
@@ -204,76 +227,23 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                     out IAdvertisingGateway simulationGateway))
             {
                 throw new InvalidOperationException(
-                    "Advertising Editor simulator is unavailable. Reimport the Advertising Editor assembly and verify its simulator prefabs.");
+                    "Advertising Editor simulator is unavailable. " +
+                    "Reimport the Advertising Editor assembly and verify its simulator prefabs.");
             }
 
-            var simulationDefinitions =
-                new AdvertisingPlacementDefinition[_catalog.Placements.Count];
-
-            for (int index = 0;
-                 index < _catalog.Placements.Count;
-                 index++)
-            {
-                simulationDefinitions[index] =
-                    _catalog.Placements[index].CreateDefinition();
-            }
+            AdvertisingPlacementDefinition[] simulationDefinitions = CreateDefinitions(_catalog.Placements);
 
             return new AdvertisingGatewayRouter(
                 new[]
                 {
-                    new AdvertisingGatewayRoute(
-                        simulationGateway,
-                        simulationDefinitions)
+                    new AdvertisingGatewayRoute(simulationGateway, simulationDefinitions)
                 });
 #else
-            var routes =
-                new AdvertisingGatewayRoute[_catalog.Providers.Count];
+            var routes = new AdvertisingGatewayRoute[_catalog.Providers.Count];
 
-            for (int providerIndex = 0;
-                 providerIndex < _catalog.Providers.Count;
-                 providerIndex++)
+            for (int providerIndex = 0; providerIndex < _catalog.Providers.Count; providerIndex++)
             {
-                UnityAdvertisingProviderFactoryAsset provider =
-                    _catalog.Providers[providerIndex];
-                var assets = new List<AdvertisingPlacementAsset>(
-                    provider.Bindings.Count);
-
-                for (int bindingIndex = 0;
-                     bindingIndex < provider.Bindings.Count;
-                     bindingIndex++)
-                {
-                    assets.Add(provider.Bindings[bindingIndex].Placement);
-                }
-
-                provider.Validate(assets);
-                IAdvertisingGateway gateway = provider.CreateGateway(assets)
-                    ?? throw new InvalidOperationException(
-                        $"Advertising provider factory '{provider.name}' returned no gateway.");
-                if (gateway is
-                    IAdvertisingConsentOwnershipAwareGateway consentAware)
-                {
-                    bool ownsConsent =
-                        _configuration != null &&
-                        _configuration.ConsentEnabled &&
-                        ReferenceEquals(
-                            _configuration.PrimaryConsentProvider,
-                            provider);
-                    consentAware.ConfigureConsentOwnership(ownsConsent);
-                }
-                var definitions =
-                    new AdvertisingPlacementDefinition[assets.Count];
-
-                for (int placementIndex = 0;
-                     placementIndex < assets.Count;
-                     placementIndex++)
-                {
-                    definitions[placementIndex] =
-                        assets[placementIndex].CreateDefinition();
-                }
-
-                routes[providerIndex] = new AdvertisingGatewayRoute(
-                    gateway,
-                    definitions);
+                routes[providerIndex] = CreateProviderRoute(_catalog.Providers[providerIndex]);
             }
 
             return new AdvertisingGatewayRouter(routes);

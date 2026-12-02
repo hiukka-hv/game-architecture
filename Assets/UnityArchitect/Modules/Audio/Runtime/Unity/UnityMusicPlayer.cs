@@ -51,74 +51,88 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
 
             await _operationGate.WaitAsync(cancellationToken);
+            var state = new PlayState();
 
-            IResourceHandle<AudioClip> pendingHandle = null;
-            IResourceHandle<AudioClip> committedHandle = null;
             try
             {
                 ThrowIfDisposed();
-                pendingHandle = await _resources.LoadAsync<AudioClip>(key, cancellationToken);
-                AudioClip clip = await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        AudioClip loadedClip = pendingHandle.Value;
-                        if (loadedClip == null)
-                        {
-                            throw new InvalidOperationException($"Audio resource '{key}' returned a null clip.");
-                        }
-
-                        return loadedClip;
-                    },
-                    cancellationToken);
+                state.Pending = await _resources.LoadAsync<AudioClip>(key, cancellationToken);
+                AudioClip clip = await _dispatcher.InvokeAsync(() => RequireClip(key, state.Pending), cancellationToken);
 
                 await StopCurrentAsync(options.FadeDuration, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
-                await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        ThrowIfDisposed();
-
-                        // Transfer ownership before source mutation so partial commits can be rolled back.
-                        committedHandle = pendingHandle;
-                        _musicHandle = committedHandle;
-                        pendingHandle = null;
-
-                        _baseVolume = options.Volume;
-                        _fadeFactor = 0f;
-                        _source.clip = clip;
-                        _source.loop = options.Loop;
-                        ApplyVolume();
-                        _source.Play();
-                    },
-                    cancellationToken);
-
+                await _dispatcher.InvokeAsync(() => CommitPlayback(state, clip, options), cancellationToken);
                 await FadeAsync(0f, 1f, options.FadeDuration, cancellationToken);
             }
             catch (Exception operationFailure)
             {
-                try
-                {
-                    if (pendingHandle != null)
-                    {
-                        await _dispatcher.InvokeAsync(pendingHandle.Release, CancellationToken.None);
-                    }
-                    else if (committedHandle != null)
-                    {
-                        await CleanupCommittedMusicAsync(committedHandle);
-                    }
-                }
-                catch (Exception cleanupFailure)
-                {
-                    throw new AggregateException("Music operation and cleanup both failed.", operationFailure, cleanupFailure);
-                }
-
+                await CleanUpFailedPlayAsync(state, operationFailure);
                 throw;
             }
             finally
             {
                 _operationGate.Release();
             }
+        }
+
+        private static AudioClip RequireClip(string key, IResourceHandle<AudioClip> handle)
+        {
+            AudioClip clip = handle.Value;
+
+            if (clip == null)
+            {
+                throw new InvalidOperationException($"Audio resource '{key}' returned a null clip.");
+            }
+
+            return clip;
+        }
+
+        /// <summary>Runs on the main thread: takes ownership of the handle and starts the clip silently.</summary>
+        private void CommitPlayback(PlayState state, AudioClip clip, MusicPlayOptions options)
+        {
+            ThrowIfDisposed();
+
+            // Transfer ownership before source mutation so partial commits can be rolled back.
+            state.Committed = state.Pending;
+            _musicHandle = state.Committed;
+            state.Pending = null;
+
+            _baseVolume = options.Volume;
+            _fadeFactor = 0f;
+            _source.clip = clip;
+            _source.loop = options.Loop;
+            ApplyVolume();
+            _source.Play();
+        }
+
+        private async Task CleanUpFailedPlayAsync(PlayState state, Exception operationFailure)
+        {
+            try
+            {
+                if (state.Pending != null)
+                {
+                    await _dispatcher.InvokeAsync(state.Pending.Release, CancellationToken.None);
+                }
+                else if (state.Committed != null)
+                {
+                    await CleanupCommittedMusicAsync(state.Committed);
+                }
+            }
+            catch (Exception cleanupFailure)
+            {
+                throw new AggregateException(
+                    "Music operation and cleanup both failed.",
+                    operationFailure,
+                    cleanupFailure);
+            }
+        }
+
+        /// <summary>Tracks which handle the failed operation still owns: pending until committed, then committed.</summary>
+        private sealed class PlayState
+        {
+            public IResourceHandle<AudioClip> Pending { get; set; }
+            public IResourceHandle<AudioClip> Committed { get; set; }
         }
 
         public async Task StopAsync(float fadeDuration, CancellationToken cancellationToken)

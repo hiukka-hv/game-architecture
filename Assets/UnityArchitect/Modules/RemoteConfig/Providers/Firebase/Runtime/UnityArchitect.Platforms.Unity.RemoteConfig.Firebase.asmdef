@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
   "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Platforms.Unity.RemoteConfig",
     "UnityArchitect.Platforms.Unity.FirebaseIntegration",

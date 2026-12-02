@@ -14,11 +14,21 @@ using Newtonsoft.Json.Linq;
 
 namespace UnityArchitect.Platforms.Unity.PlayerProgress
 {
-    internal sealed class UnityCloudSaveCandidateReader
+    internal sealed partial class UnityCloudSaveCandidateReader
     {
         internal const string CandidatePrefix = "player_progress_candidate_v1_";
         internal const int MaximumResponseBytes = 256 * 1024;
         internal const int MaximumCandidateBytes = 128 * 1024;
+        private const int MaximumPages = 32;
+        private const int MaximumKeys = 2048;
+        private const int MaximumPageSize = 100;
+        private const int MaximumCandidates = 16;
+        private const int MaximumKeyLength = 255;
+        private const int MaximumWriteLockLength = 256;
+        private const int MaximumIdentifierLength = 128;
+        private const int CandidateIdLength = 32;
+        private const int MaximumJsonDepth = 16;
+        private const int MaximumJsonTokens = 8192;
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ICloudSaveHttpTransport _transport;
         private readonly UnityCloudSaveCapacityOptions _options;
@@ -55,48 +65,19 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     session, currentGeneration, budget, elapsed, cancellationToken).ConfigureAwait(false);
 
                 List<Candidate> loaded = new List<Candidate>(candidates.Count);
-                long combinedBytes = 0;
-                foreach (KeyValuePair<string, string> candidate in candidates)
+                Status? rejected = await LoadCandidatesAsync(
+                    session, currentGeneration, candidates, loaded, elapsed, cancellationToken).ConfigureAwait(false);
+                if (rejected.HasValue)
                 {
-                    // One bounded item response at a time; never fetch unrelated player values.
-                    JObject body = await GetAsync(
-                        session, currentGeneration, "items?keys=" + Uri.EscapeDataString(candidate.Key),
-                        elapsed, cancellationToken).ConfigureAwait(false);
-                    JArray results = RequireResults(body);
-                    if (results.Count != 1 || HasNext(body) ||
-                        RequireString(results[0], "key", 255) != candidate.Key ||
-                        RequireString(results[0], "writeLock", 256) != candidate.Value)
-                    {
-                        return new Observation(Status.Incomplete);
-                    }
-                    JToken value = results[0]["value"];
-                    if (value == null || value.Type != JTokenType.String)
-                    {
-                        return new Observation(Status.InvalidResponse);
-                    }
-                    string encodedValue = value.ToString(Formatting.None);
-                    int length = StrictUtf8.GetByteCount(encodedValue);
-                    combinedBytes += length;
-                    if (length > _options.Capacity.MaximumEnvelopeBytes || combinedBytes > _options.MaximumReadBytes)
-                    {
-                        return new Observation(Status.LimitExceeded);
-                    }
-                    loaded.Add(new Candidate(candidate.Key, candidate.Value, (string)value));
+                    return new Observation(rejected.Value);
                 }
                 // A candidate can appear, disappear or change after its payload was loaded.
                 // Reuse the same operation budget and deadline for the final metadata traversal.
                 Dictionary<string, string> confirmed = await DiscoverAsync(
                     session, currentGeneration, budget, elapsed, cancellationToken).ConfigureAwait(false);
-                if (confirmed.Count != candidates.Count)
+                if (!SameCandidates(candidates, confirmed))
                 {
                     return new Observation(Status.Incomplete);
-                }
-                foreach (KeyValuePair<string, string> candidate in candidates)
-                {
-                    if (!confirmed.TryGetValue(candidate.Key, out string writeLock) || writeLock != candidate.Value)
-                    {
-                        return new Observation(Status.Incomplete);
-                    }
                 }
                 CheckSession(session, currentGeneration, cancellationToken);
                 return new Observation(loaded.Count == 0 ? Status.ObservedEmpty : Status.ObservedCandidates, loaded);
@@ -116,6 +97,61 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             }
         }
 
+        // Returns a rejection status, or null after appending every candidate payload to loaded.
+        private async Task<Status?> LoadCandidatesAsync(
+            Session session,
+            Func<long> currentGeneration,
+            Dictionary<string, string> candidates,
+            List<Candidate> loaded,
+            Stopwatch elapsed,
+            CancellationToken cancellationToken)
+        {
+            long combinedBytes = 0;
+            foreach (KeyValuePair<string, string> candidate in candidates)
+            {
+                // One bounded item response at a time; never fetch unrelated player values.
+                JObject body = await GetAsync(
+                    session, currentGeneration, "items?keys=" + Uri.EscapeDataString(candidate.Key),
+                    elapsed, cancellationToken).ConfigureAwait(false);
+                JArray results = RequireResults(body);
+                if (results.Count != 1 || HasNext(body) ||
+                    RequireString(results[0], "key", MaximumKeyLength) != candidate.Key ||
+                    RequireString(results[0], "writeLock", MaximumWriteLockLength) != candidate.Value)
+                {
+                    return Status.Incomplete;
+                }
+                JToken value = results[0]["value"];
+                if (value == null || value.Type != JTokenType.String)
+                {
+                    return Status.InvalidResponse;
+                }
+                int length = StrictUtf8.GetByteCount(value.ToString(Formatting.None));
+                combinedBytes += length;
+                if (length > _options.Capacity.MaximumEnvelopeBytes || combinedBytes > _options.MaximumReadBytes)
+                {
+                    return Status.LimitExceeded;
+                }
+                loaded.Add(new Candidate(candidate.Key, candidate.Value, (string)value));
+            }
+            return null;
+        }
+
+        private static bool SameCandidates(Dictionary<string, string> expected, Dictionary<string, string> actual)
+        {
+            if (actual.Count != expected.Count)
+            {
+                return false;
+            }
+            foreach (KeyValuePair<string, string> candidate in expected)
+            {
+                if (!actual.TryGetValue(candidate.Key, out string writeLock) || writeLock != candidate.Value)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         private async Task<Dictionary<string, string>> DiscoverAsync(
             Session session,
             Func<long> currentGeneration,
@@ -129,7 +165,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             bool hasNext = true;
             while (hasNext)
             {
-                if (budget.PageCount >= 32 || budget.KeyCount >= 2048)
+                if (budget.PageCount >= MaximumPages || budget.KeyCount >= MaximumKeys)
                 {
                     throw new ReadFailure(Status.LimitExceeded);
                 }
@@ -139,7 +175,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     (after == null ? "" : "?after=" + Uri.EscapeDataString(after)),
                     elapsed, cancellationToken).ConfigureAwait(false);
                 JArray results = RequireResults(body);
-                if (results.Count > 100)
+                if (results.Count > MaximumPageSize)
                 {
                     throw new ReadFailure(Status.InvalidResponse);
                 }
@@ -150,12 +186,12 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 }
                 foreach (JToken entry in results)
                 {
-                    string key = RequireString(entry, "key", 255);
+                    string key = RequireString(entry, "key", MaximumKeyLength);
                     if (!seenKeys.Add(key))
                     {
                         throw new ReadFailure(Status.Incomplete);
                     }
-                    if (++budget.KeyCount > 2048)
+                    if (++budget.KeyCount > MaximumKeys)
                     {
                         throw new ReadFailure(Status.LimitExceeded);
                     }
@@ -172,8 +208,8 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     {
                         throw new ReadFailure(Status.InvalidResponse);
                     }
-                    candidates.Add(key, RequireString(entry, "writeLock", 256));
-                    if (candidates.Count > 16)
+                    candidates.Add(key, RequireString(entry, "writeLock", MaximumWriteLockLength));
+                    if (candidates.Count > MaximumCandidates)
                     {
                         throw new ReadFailure(Status.LimitExceeded);
                     }
@@ -210,6 +246,14 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             {
                 throw new ReadFailure(Status.Incomplete);
             }
+            ThrowForFailure(response);
+            string json = StrictUtf8.GetString(response.Bytes);
+            ValidateJsonShape(json);
+            return LoadStrict(json);
+        }
+
+        private void ThrowForFailure(UnityCloudSaveHttpTransport.Response response)
+        {
             switch (response.Failure)
             {
                 case UnityCloudSaveHttpTransport.Error.Canceled:
@@ -231,24 +275,31 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             {
                 throw new ReadFailure(Status.LimitExceeded);
             }
-            string json = StrictUtf8.GetString(response.Bytes);
-            // Bound parser work before allocating a DOM; byte size alone does not bound container depth.
+        }
+
+        // Bound parser work before allocating a DOM; byte size alone does not bound container depth.
+        private static void ValidateJsonShape(string json)
+        {
             using (JsonTextReader reader = new JsonTextReader(new StringReader(json)))
             {
-                reader.MaxDepth = 16;
+                reader.MaxDepth = MaximumJsonDepth;
                 int tokens = 0;
                 while (reader.Read())
                 {
-                    if (++tokens > 8192 || reader.TokenType == JsonToken.Comment ||
+                    if (++tokens > MaximumJsonTokens || reader.TokenType == JsonToken.Comment ||
                         reader.TokenType == JsonToken.Undefined || reader.TokenType == JsonToken.StartConstructor)
                     {
                         throw new ReadFailure(Status.InvalidResponse);
                     }
                 }
             }
+        }
+
+        private static JObject LoadStrict(string json)
+        {
             using (JsonTextReader reader = new JsonTextReader(new StringReader(json)))
             {
-                reader.MaxDepth = 16;
+                reader.MaxDepth = MaximumJsonDepth;
                 reader.DateParseHandling = DateParseHandling.None;
                 JObject body = JObject.Load(reader, new JsonLoadSettings
                 {
@@ -305,7 +356,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
 
         private static bool IsCandidateKey(string key)
         {
-            if (key.Length != CandidatePrefix.Length + 32)
+            if (key.Length != CandidatePrefix.Length + CandidateIdLength)
             {
                 return false;
             }
@@ -318,105 +369,6 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 }
             }
             return true;
-        }
-
-        internal enum Status
-        {
-            ObservedEmpty,
-            ObservedCandidates,
-            Incomplete,
-            InvalidResponse,
-            LimitExceeded,
-            StaleSession,
-            Canceled,
-            Timeout
-        }
-
-        internal sealed class Session
-        {
-            internal Session(
-                string projectId,
-                string environmentId,
-                string subject,
-                string accessToken,
-                long generation)
-            {
-                if (!IsIdentifier(projectId) || !IsIdentifier(environmentId) || !IsIdentifier(subject) ||
-                    string.IsNullOrWhiteSpace(accessToken))
-                {
-                    throw new ArgumentException("Invalid captured Cloud Save session.");
-                }
-                ProjectId = projectId;
-                EnvironmentId = environmentId;
-                Subject = subject;
-                AccessToken = accessToken;
-                Generation = generation;
-            }
-
-            internal string ProjectId { get; }
-            internal string EnvironmentId { get; }
-            internal string Subject { get; }
-            internal string AccessToken { get; }
-            internal long Generation { get; }
-
-            private static bool IsIdentifier(string value)
-            {
-                if (string.IsNullOrEmpty(value) || value.Length > 128)
-                {
-                    return false;
-                }
-                foreach (char character in value)
-                {
-                    if (!(character >= 'a' && character <= 'z') && !(character >= 'A' && character <= 'Z') &&
-                        !(character >= '0' && character <= '9') && character != '-' && character != '_')
-                    {
-                        return false;
-                    }
-                }
-                return true;
-            }
-        }
-
-        internal sealed class Candidate
-        {
-            internal Candidate(string key, string writeLock, string payload)
-            {
-                Key = key;
-                WriteLock = writeLock;
-                Payload = payload;
-            }
-
-            internal string Key { get; }
-            internal string WriteLock { get; }
-            internal string Payload { get; }
-        }
-
-        internal sealed class Observation
-        {
-            internal Observation(Status status, List<Candidate> candidates = null)
-            {
-                State = status;
-                Candidates = (candidates ?? new List<Candidate>()).AsReadOnly();
-            }
-
-            internal Status State { get; }
-            internal ReadOnlyCollection<Candidate> Candidates { get; }
-        }
-
-        private sealed class ReadBudget
-        {
-            internal int PageCount { get; set; }
-            internal int KeyCount { get; set; }
-        }
-
-        private sealed class ReadFailure : Exception
-        {
-            internal ReadFailure(Status status)
-            {
-                Status = status;
-            }
-
-            internal Status Status { get; }
         }
     }
 }

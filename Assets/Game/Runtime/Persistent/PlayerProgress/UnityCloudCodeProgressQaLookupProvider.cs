@@ -244,10 +244,8 @@ namespace Game.Persistent
                 throw new ArgumentException("Invalid Cloud Code request.");
             }
 
-            UnityWebRequest request = null;
-            BoundedDownloadHandler handler = null;
-            Stopwatch elapsed = Stopwatch.StartNew();
-            Error stopped = Error.None;
+            var transfer = new Transfer();
+
             try
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -255,95 +253,18 @@ namespace Game.Persistent
                     throw new OperationCanceledException(cancellationToken);
                 }
 
-                await _dispatcher.InvokeAsync(() =>
-                {
-                    if (cancellationToken.IsCancellationRequested || elapsed.Elapsed >= timeout)
-                    {
-                        stopped = cancellationToken.IsCancellationRequested ? Error.Canceled : Error.Timeout;
-                        return;
-                    }
-                    handler = new BoundedDownloadHandler(maximumBytes);
-                    request = new UnityWebRequest(uri.AbsoluteUri, body == null ? "GET" : "POST", handler,
-                        body == null ? null : new UploadHandlerRaw(body));
-                    request.redirectLimit = 0;
-                    request.timeout = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
-                    request.SetRequestHeader("Authorization", "Bearer " + accessToken);
-                    // Player bearer tokens carry the UGS environment; the captured ID is local context.
-                    request.SetRequestHeader("Accept", "application/json");
-                    if (body != null)
-                    {
-                        request.SetRequestHeader("Content-Type", "application/json");
-                    }
-                    request.SendWebRequest();
-                }).ConfigureAwait(false);
+                await _dispatcher.InvokeAsync(
+                    () => StartRequest(transfer, uri, accessToken, maximumBytes, timeout, body, cancellationToken))
+                    .ConfigureAwait(false);
 
-                if (request == null)
+                if (transfer.Request == null)
                 {
-                    if (stopped == Error.Timeout)
-                    {
-                        throw new TimeoutException("Cloud Code deadline exceeded.");
-                    }
-                    throw new OperationCanceledException(cancellationToken);
+                    throw CreateStopException(transfer.Stopped, cancellationToken);
                 }
 
-                while (true)
-                {
-                    bool isDone = await _dispatcher.InvokeAsync(() =>
-                    {
-                        if (stopped == Error.None && cancellationToken.IsCancellationRequested)
-                        {
-                            stopped = Error.Canceled;
-                        }
-                        if (stopped == Error.None && elapsed.Elapsed >= timeout)
-                        {
-                            stopped = Error.Timeout;
-                        }
-                        if (stopped != Error.None && !request.isDone)
-                        {
-                            request.Abort();
-                        }
-                        // Abort can finish asynchronously. Dispose in finally without waiting another poll.
-                        return stopped != Error.None || request.isDone;
-                    }).ConfigureAwait(false);
-                    if (isDone)
-                    {
-                        break;
-                    }
-                    TimeSpan remaining = timeout - elapsed.Elapsed;
-                    if (remaining > TimeSpan.Zero && stopped == Error.None)
-                    {
-                        TimeSpan delay = remaining < _timing.PollInterval ? remaining : _timing.PollInterval;
-                        try
-                        {
-                            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                        }
-                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                        {
-                            // Wake the dispatcher loop to abort; do not complete before native cleanup.
-                        }
-                    }
-                }
-
-                return await _dispatcher.InvokeAsync(() =>
-                {
-                    if (stopped != Error.None)
-                    {
-                        if (stopped == Error.Timeout)
-                        {
-                            throw new TimeoutException("Cloud Code deadline exceeded.");
-                        }
-                        throw new OperationCanceledException(cancellationToken);
-                    }
-                    if (handler.HasOverflow)
-                    {
-                        throw new InvalidOperationException("Cloud Code response exceeded capacity.");
-                    }
-                    if (request.result != UnityWebRequest.Result.Success || request.responseCode != 200)
-                    {
-                        throw new InvalidOperationException("Cloud Code HTTP request failed.");
-                    }
-                    return handler.CopyBytes();
-                }).ConfigureAwait(false);
+                await PollUntilDoneAsync(transfer, timeout, cancellationToken);
+                return await _dispatcher.InvokeAsync(() => ReadResponse(transfer, cancellationToken))
+                    .ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -361,25 +282,157 @@ namespace Game.Persistent
             finally
             {
                 // No early cancellation completion: release native ownership before completing the task.
-                if (request != null || handler != null)
+                if (transfer.Request != null || transfer.Handler != null)
                 {
-                    await _dispatcher.InvokeAsync(() =>
-                    {
-                        if (request != null)
-                        {
-                            if (stopped == Error.None && !request.isDone)
-                            {
-                                request.Abort();
-                            }
-                            request.Dispose();
-                        }
-                        else
-                        {
-                            handler?.Dispose();
-                        }
-                    }).ConfigureAwait(false);
+                    await _dispatcher.InvokeAsync(() => ReleaseNative(transfer)).ConfigureAwait(false);
                 }
             }
+        }
+
+        /// <summary>Runs on the main thread: creates and sends the request unless the deadline already passed.</summary>
+        private static void StartRequest(
+            Transfer transfer,
+            Uri uri,
+            string accessToken,
+            int maximumBytes,
+            TimeSpan timeout,
+            byte[] body,
+            CancellationToken cancellationToken)
+        {
+            if (cancellationToken.IsCancellationRequested || transfer.Elapsed.Elapsed >= timeout)
+            {
+                transfer.Stopped = cancellationToken.IsCancellationRequested ? Error.Canceled : Error.Timeout;
+                return;
+            }
+
+            transfer.Handler = new BoundedDownloadHandler(maximumBytes);
+            UnityWebRequest request = new UnityWebRequest(
+                uri.AbsoluteUri,
+                body == null ? "GET" : "POST",
+                transfer.Handler,
+                body == null ? null : new UploadHandlerRaw(body));
+            transfer.Request = request;
+            request.redirectLimit = 0;
+            request.timeout = Math.Max(1, (int)Math.Ceiling(timeout.TotalSeconds));
+            request.SetRequestHeader("Authorization", "Bearer " + accessToken);
+            // Player bearer tokens carry the UGS environment; the captured ID is local context.
+            request.SetRequestHeader("Accept", "application/json");
+
+            if (body != null)
+            {
+                request.SetRequestHeader("Content-Type", "application/json");
+            }
+
+            request.SendWebRequest();
+        }
+
+        private async Task PollUntilDoneAsync(Transfer transfer, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            while (true)
+            {
+                bool isDone = await _dispatcher.InvokeAsync(() => CheckProgress(transfer, timeout, cancellationToken))
+                    .ConfigureAwait(false);
+
+                if (isDone)
+                {
+                    return;
+                }
+
+                TimeSpan remaining = timeout - transfer.Elapsed.Elapsed;
+
+                if (remaining <= TimeSpan.Zero || transfer.Stopped != Error.None)
+                {
+                    continue;
+                }
+
+                TimeSpan delay = remaining < _timing.PollInterval ? remaining : _timing.PollInterval;
+
+                try
+                {
+                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    // Wake the dispatcher loop to abort; do not complete before native cleanup.
+                }
+            }
+        }
+
+        /// <summary>Runs on the main thread: records cancellation or timeout, aborts, and reports completion.</summary>
+        private static bool CheckProgress(Transfer transfer, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (transfer.Stopped == Error.None && cancellationToken.IsCancellationRequested)
+            {
+                transfer.Stopped = Error.Canceled;
+            }
+
+            if (transfer.Stopped == Error.None && transfer.Elapsed.Elapsed >= timeout)
+            {
+                transfer.Stopped = Error.Timeout;
+            }
+
+            if (transfer.Stopped != Error.None && !transfer.Request.isDone)
+            {
+                transfer.Request.Abort();
+            }
+
+            // Abort can finish asynchronously. Dispose in finally without waiting another poll.
+            return transfer.Stopped != Error.None || transfer.Request.isDone;
+        }
+
+        private static byte[] ReadResponse(Transfer transfer, CancellationToken cancellationToken)
+        {
+            if (transfer.Stopped != Error.None)
+            {
+                throw CreateStopException(transfer.Stopped, cancellationToken);
+            }
+
+            if (transfer.Handler.HasOverflow)
+            {
+                throw new InvalidOperationException("Cloud Code response exceeded capacity.");
+            }
+
+            UnityWebRequest request = transfer.Request;
+
+            if (request.result != UnityWebRequest.Result.Success || request.responseCode != 200)
+            {
+                throw new InvalidOperationException("Cloud Code HTTP request failed.");
+            }
+
+            return transfer.Handler.CopyBytes();
+        }
+
+        private static Exception CreateStopException(Error stopped, CancellationToken cancellationToken)
+        {
+            return stopped == Error.Timeout
+                ? new TimeoutException("Cloud Code deadline exceeded.")
+                : (Exception)new OperationCanceledException(cancellationToken);
+        }
+
+        private static void ReleaseNative(Transfer transfer)
+        {
+            if (transfer.Request != null)
+            {
+                if (transfer.Stopped == Error.None && !transfer.Request.isDone)
+                {
+                    transfer.Request.Abort();
+                }
+
+                transfer.Request.Dispose();
+            }
+            else
+            {
+                transfer.Handler?.Dispose();
+            }
+        }
+
+        /// <summary>The native request, its bounded handler and the stop reason of one Cloud Code call.</summary>
+        private sealed class Transfer
+        {
+            public UnityWebRequest Request { get; set; }
+            public BoundedDownloadHandler Handler { get; set; }
+            public Stopwatch Elapsed { get; } = Stopwatch.StartNew();
+            public Error Stopped { get; set; }
         }
 
         private static bool IsHeaderValue(string value)

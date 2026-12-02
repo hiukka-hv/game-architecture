@@ -204,6 +204,22 @@ namespace Game.Settings
                 return;
             }
             GamePlayerAccountSnapshot snapshot = _accounts.Capture();
+            GamePlayerCloudProgressSnapshot cloud = _cloud?.Capture();
+            View.SetStatus(Text("ui.account.title") + "\n" + DescribeIdentity(snapshot) + "\n" +
+                Text(snapshot.MessageKey));
+            View.SetSignOut(Text("ui.account.sign_out"), snapshot.CanSignOut);
+            RefreshProviders(snapshot);
+            View.SetCloudAction("restore", Text("ui.account.retry_restore"), snapshot.CanRetryRestore,
+                snapshot.CanRetryRestore);
+            View.SetCloudAction("cancel", Text("ui.cloud.cancel"), snapshot.IsBusy && snapshot.Session == null, true);
+            if (cloud != null)
+            {
+                RefreshCloud(snapshot, cloud);
+            }
+        }
+
+        private string DescribeIdentity(GamePlayerAccountSnapshot snapshot)
+        {
             string identity = snapshot.Session == null ? Text("ui.account.guest") :
                 Text("ui.account.player_id") + ": " + snapshot.Session.SubjectId;
             if (snapshot.Session != null)
@@ -212,14 +228,15 @@ namespace Game.Settings
                 {
                     if (choice.ProviderId == snapshot.Session.ProviderId)
                     {
-                        identity = choice.DisplayName + " · " + identity;
-                        break;
+                        return choice.DisplayName + " · " + identity;
                     }
                 }
             }
-            GamePlayerCloudProgressSnapshot cloud = _cloud?.Capture();
-            View.SetStatus(Text("ui.account.title") + "\n" + identity + "\n" + Text(snapshot.MessageKey));
-            View.SetSignOut(Text("ui.account.sign_out"), snapshot.CanSignOut);
+            return identity;
+        }
+
+        private void RefreshProviders(GamePlayerAccountSnapshot snapshot)
+        {
             foreach (GameLoginProviderSelection.Choice choice in snapshot.Choices)
             {
                 string label = choice.DisplayName;
@@ -231,33 +248,31 @@ namespace Game.Settings
                     choice.CanSignIn && !snapshot.IsBusy && snapshot.Session == null && !snapshot.CanSignOut);
             }
             View.SetProvidersVisible(snapshot.Session == null && !snapshot.CanSignOut && !snapshot.IsRestoring);
-            View.SetCloudAction("restore", Text("ui.account.retry_restore"), snapshot.CanRetryRestore,
-                snapshot.CanRetryRestore);
-            View.SetCloudAction("cancel", Text("ui.cloud.cancel"), snapshot.IsBusy && snapshot.Session == null, true);
-            if (cloud != null)
-            {
-                bool idle = !snapshot.IsBusy && !cloud.IsBusy;
-                bool needsDecision = cloud.Status == CloudState.AwaitingLoad || cloud.Status == CloudState.Empty;
-                View.SetProgress(Text("ui.cloud.local_title") + "\n" + Text(cloud.LocalMessageKey),
-                    Text("ui.cloud.title") + "\n" + Text(cloud.MessageKey),
-                    Text(cloud.Status == CloudState.Empty ? "ui.cloud.first_save_detail" : "ui.cloud.load_detail"),
-                    needsDecision);
-                bool authenticated = snapshot.Session != null;
-                View.SetCloudAction("local", Text("ui.cloud.local"), true, idle);
-                View.SetCloudAction("save", Text("ui.cloud.save"), authenticated, idle && cloud.CanSave);
-                View.SetCloudAction("load", Text("ui.cloud.load"), authenticated &&
-                    (cloud.Status == CloudState.Deferred || cloud.Status == CloudState.Ready), idle);
-                View.SetCloudAction("confirm", Text("ui.cloud.confirm"),
-                    cloud.Status == CloudState.AwaitingLoad, idle && _routes != null);
-                View.SetCloudAction("later", Text("ui.cloud.later"), cloud.Status == CloudState.AwaitingLoad, idle);
-                View.SetCloudAction("initial", Text("ui.cloud.initial"), cloud.Status == CloudState.Empty,
-                    idle && _routes != null);
-                View.SetCloudAction("check", Text("ui.cloud.check"), authenticated &&
-                    (cloud.Status == CloudState.Unknown || cloud.Status == CloudState.Unavailable ||
-                     cloud.Status == CloudState.Conflict ||
-                     cloud.Status == CloudState.UploadLimit || cloud.Status == CloudState.ReadLimit), idle);
-                View.SetCloudAction("recover", Text("ui.cloud.retry"), cloud.Status == CloudState.Recovery, idle);
-            }
+        }
+
+        private void RefreshCloud(GamePlayerAccountSnapshot snapshot, GamePlayerCloudProgressSnapshot cloud)
+        {
+            bool idle = !snapshot.IsBusy && !cloud.IsBusy;
+            bool needsDecision = cloud.Status == CloudState.AwaitingLoad || cloud.Status == CloudState.Empty;
+            View.SetProgress(Text("ui.cloud.local_title") + "\n" + Text(cloud.LocalMessageKey),
+                Text("ui.cloud.title") + "\n" + Text(cloud.MessageKey),
+                Text(cloud.Status == CloudState.Empty ? "ui.cloud.first_save_detail" : "ui.cloud.load_detail"),
+                needsDecision);
+            bool authenticated = snapshot.Session != null;
+            View.SetCloudAction("local", Text("ui.cloud.local"), true, idle);
+            View.SetCloudAction("save", Text("ui.cloud.save"), authenticated, idle && cloud.CanSave);
+            View.SetCloudAction("load", Text("ui.cloud.load"), authenticated &&
+                (cloud.Status == CloudState.Deferred || cloud.Status == CloudState.Ready), idle);
+            View.SetCloudAction("confirm", Text("ui.cloud.confirm"),
+                cloud.Status == CloudState.AwaitingLoad, idle && _routes != null);
+            View.SetCloudAction("later", Text("ui.cloud.later"), cloud.Status == CloudState.AwaitingLoad, idle);
+            View.SetCloudAction("initial", Text("ui.cloud.initial"), cloud.Status == CloudState.Empty,
+                idle && _routes != null);
+            View.SetCloudAction("check", Text("ui.cloud.check"), authenticated &&
+                (cloud.Status == CloudState.Unknown || cloud.Status == CloudState.Unavailable ||
+                 cloud.Status == CloudState.Conflict ||
+                 cloud.Status == CloudState.UploadLimit || cloud.Status == CloudState.ReadLimit), idle);
+            View.SetCloudAction("recover", Text("ui.cloud.retry"), cloud.Status == CloudState.Recovery, idle);
         }
 
         private string Text(string key) => _localization.Get(key, key);

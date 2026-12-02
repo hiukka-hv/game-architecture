@@ -11,22 +11,13 @@ namespace UnityArchitect.Systems.LocalNotifications
                 title,
                 nameof(title),
                 LocalNotificationRequest.MaximumTitleLength);
-            Body = LocalNotificationRequest.RequireText(
-                body,
-                nameof(body),
-                LocalNotificationRequest.MaximumBodyLength);
+            Body = LocalNotificationRequest.RequireText(body, nameof(body), LocalNotificationRequest.MaximumBodyLength);
         }
 
         internal void Validate()
         {
-            LocalNotificationRequest.RequireText(
-                Title,
-                nameof(Title),
-                LocalNotificationRequest.MaximumTitleLength);
-            LocalNotificationRequest.RequireText(
-                Body,
-                nameof(Body),
-                LocalNotificationRequest.MaximumBodyLength);
+            LocalNotificationRequest.RequireText(Title, nameof(Title), LocalNotificationRequest.MaximumTitleLength);
+            LocalNotificationRequest.RequireText(Body, nameof(Body), LocalNotificationRequest.MaximumBodyLength);
         }
     }
 }

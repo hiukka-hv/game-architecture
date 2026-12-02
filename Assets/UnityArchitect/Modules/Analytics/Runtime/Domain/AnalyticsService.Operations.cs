@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.Analytics
 {
@@ -475,7 +476,10 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private async Task RunFlushAsync(TaskCompletionSource<bool> completion, CancellationToken lifetimeToken, CancellationToken collectionToken)
+        private async Task RunFlushAsync(
+            TaskCompletionSource<bool> completion,
+            CancellationToken lifetimeToken,
+            CancellationToken collectionToken)
         {
             bool completedNormally = false;
             Exception failure = null;
@@ -573,23 +577,12 @@ namespace UnityArchitect.Systems.Analytics
                     lock (_sync)
                     {
                         ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
+                        batch = PeekBatchLocked();
+                    }
 
-                        if (_pending.Count == 0)
-                        {
-                            break;
-                        }
-
-                        int count = Math.Min(_options.BatchSize, _pending.Count);
-                        batch = new AnalyticsEvent[count];
-                        int index = 0;
-                        foreach (AnalyticsEvent analyticsEvent in _pending)
-                        {
-                            batch[index++] = analyticsEvent;
-                            if (index == count)
-                            {
-                                break;
-                            }
-                        }
+                    if (batch.Length == 0)
+                    {
+                        break;
                     }
 
                     collectionToken.ThrowIfCancellationRequested();
@@ -600,19 +593,7 @@ namespace UnityArchitect.Systems.Analytics
                     {
                         ThrowIfCollectionEpochEndedLocked(lifetimeToken, collectionToken);
 
-                        int sentCount = 0;
-                        for (int index = 0; index < batch.Length && _pending.Count > 0; index++)
-                        {
-                            if (!ReferenceEquals(_pending.Peek(), batch[index]))
-                            {
-                                break;
-                            }
-
-                            _pending.Dequeue();
-                            sentCount++;
-                        }
-
-                        AddSentLocked(sentCount);
+                        AddSentLocked(DequeueSentLocked(batch));
                         snapshot = RefreshSnapshotLocked();
                     }
 
@@ -653,6 +634,45 @@ namespace UnityArchitect.Systems.Analytics
                 NotifyChanged(snapshot);
                 throw;
             }
+        }
+
+        /// <summary>Copies up to one batch from the head of the queue without removing it.</summary>
+        private AnalyticsEvent[] PeekBatchLocked()
+        {
+            int count = Math.Min(_options.BatchSize, _pending.Count);
+            var batch = new AnalyticsEvent[count];
+            int index = 0;
+
+            foreach (AnalyticsEvent analyticsEvent in _pending)
+            {
+                if (index == count)
+                {
+                    break;
+                }
+
+                batch[index++] = analyticsEvent;
+            }
+
+            return batch;
+        }
+
+        /// <summary>Removes the delivered events from the queue head and returns how many were removed.</summary>
+        private int DequeueSentLocked(AnalyticsEvent[] batch)
+        {
+            int sentCount = 0;
+
+            for (int index = 0; index < batch.Length && _pending.Count > 0; index++)
+            {
+                if (!ReferenceEquals(_pending.Peek(), batch[index]))
+                {
+                    break;
+                }
+
+                _pending.Dequeue();
+                sentCount++;
+            }
+
+            return sentCount;
         }
 
         private void AddSentLocked(int count)

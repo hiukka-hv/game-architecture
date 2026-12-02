@@ -58,8 +58,7 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
             if (_entries.Count == 0)
             {
-                throw new InvalidOperationException(
-                    "Register at least one progress section before opening a profile.");
+                throw new InvalidOperationException("Register at least one progress section before opening a profile.");
             }
             _preparer = new PlayerProgressSnapshotPreparer(_rules, MaximumPayloadBytes, _validateSnapshot);
         }

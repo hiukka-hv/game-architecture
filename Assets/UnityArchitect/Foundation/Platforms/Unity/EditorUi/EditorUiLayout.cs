@@ -16,31 +16,23 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         private static readonly GUIContent SharedContent = new GUIContent();
 
-        public static void DrawPageHeader(
-            string title,
-            string description = null)
+        public static void DrawPageHeader(string title, string description = null)
         {
             EditorGUILayout.LabelField(title, EditorUiStyles.PageTitle);
 
             if (!string.IsNullOrWhiteSpace(description))
             {
-                EditorGUILayout.LabelField(
-                    description,
-                    EditorUiStyles.Subtitle);
+                EditorGUILayout.LabelField(description, EditorUiStyles.Subtitle);
             }
         }
 
-        public static void DrawSectionHeader(
-            string title,
-            string description = null)
+        public static void DrawSectionHeader(string title, string description = null)
         {
             EditorGUILayout.LabelField(title, EditorUiStyles.SectionTitle);
 
             if (!string.IsNullOrWhiteSpace(description))
             {
-                EditorGUILayout.LabelField(
-                    description,
-                    EditorUiStyles.Subtitle);
+                EditorGUILayout.LabelField(description, EditorUiStyles.Subtitle);
             }
         }
 
@@ -53,9 +45,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return CompactButton(SharedContent, minimumWidth);
         }
 
-        public static bool CompactButton(
-            GUIContent content,
-            float minimumWidth = EditorUiMetrics.CompactActionWidth)
+        public static bool CompactButton(GUIContent content, float minimumWidth = EditorUiMetrics.CompactActionWidth)
         {
             GUIStyle style = EditorUiStyles.CompactButton;
             float width = MeasureButtonWidth(content, style, minimumWidth);
@@ -84,10 +74,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         {
             SetSharedContent(label, tooltip);
             GUIStyle style = EditorUiStyles.ToolbarButton;
-            float width = MeasureButtonWidth(
-                SharedContent,
-                style,
-                minimumWidth);
+            float width = MeasureButtonWidth(SharedContent, style, minimumWidth);
             Rect position = GUILayoutUtility.GetRect(
                 width,
                 width,
@@ -98,18 +85,13 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return GUI.Button(position, SharedContent, style);
         }
 
-        public static bool PrimaryButton(
-            string label,
-            float minimumWidth = 0f,
-            string tooltip = null)
+        public static bool PrimaryButton(string label, float minimumWidth = 0f, string tooltip = null)
         {
             SetSharedContent(label, tooltip);
             return PrimaryButton(SharedContent, minimumWidth);
         }
 
-        public static bool PrimaryButton(
-            GUIContent content,
-            float minimumWidth = 0f)
+        public static bool PrimaryButton(GUIContent content, float minimumWidth = 0f)
         {
             GUIStyle style = EditorUiStyles.PrimaryButton;
             float width = MeasureButtonWidth(content, style, minimumWidth);
@@ -123,9 +105,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return GUI.Button(position, content ?? GUIContent.none, style);
         }
 
-        public static Rect CalculateCenteredPopupAnchor(
-            Vector2 hostSize,
-            Vector2 popupSize)
+        public static Rect CalculateCenteredPopupAnchor(Vector2 hostSize, Vector2 popupSize)
         {
             float width = Mathf.Max(0f, popupSize.x);
             float height = Mathf.Max(0f, popupSize.y);
@@ -150,30 +130,20 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             ShowCenteredPopup(content, hostSize);
         }
 
-        public static void ShowCenteredPopup(
-            PopupWindowContent content,
-            Vector2 hostSize)
+        public static void ShowCenteredPopup(PopupWindowContent content, Vector2 hostSize)
         {
             if (content == null)
             {
                 throw new ArgumentNullException(nameof(content));
             }
 
-            PopupWindow.Show(
-                CalculateCenteredPopupAnchor(
-                    hostSize,
-                    content.GetWindowSize()),
-                content);
+            PopupWindow.Show(CalculateCenteredPopupAnchor( hostSize, content.GetWindowSize()), content);
         }
 
-        public static float MeasureButtonWidth(
-            GUIContent content,
-            GUIStyle style,
-            float minimumWidth = 0f)
+        public static float MeasureButtonWidth(GUIContent content, GUIStyle style, float minimumWidth = 0f)
         {
             GUIStyle resolvedStyle = style ?? GUI.skin.button;
-            Vector2 contentSize = resolvedStyle.CalcSize(
-                content ?? GUIContent.none);
+            Vector2 contentSize = resolvedStyle.CalcSize(content ?? GUIContent.none);
             float measuredWidth =
                 contentSize.x + EditorUiMetrics.ButtonHorizontalPadding;
             return Mathf.Max(Mathf.Max(0f, minimumWidth), measuredWidth);
@@ -186,12 +156,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             float minimumWidth = 0f)
         {
             SetSharedContent(label, null);
-            return Mathf.Max(
-                Mathf.Max(0f, currentWidth),
-                MeasureButtonWidth(
-                    SharedContent,
-                    style,
-                    minimumWidth));
+            return Mathf.Max(Mathf.Max(0f, currentWidth), MeasureButtonWidth( SharedContent, style, minimumWidth));
         }
 
         public static void DrawStatus(string message)
@@ -205,15 +170,11 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             }
         }
 
-        public static void DrawReadOnlyField(
-            string label,
-            string value)
+        public static void DrawReadOnlyField(string label, string value)
         {
             Rect position = EditorGUILayout.GetControlRect();
             SetSharedContent(label, null);
-            Rect valuePosition = EditorGUI.PrefixLabel(
-                position,
-                SharedContent);
+            Rect valuePosition = EditorGUI.PrefixLabel(position, SharedContent);
             EditorGUI.SelectableLabel(
                 valuePosition,
                 string.IsNullOrWhiteSpace(value) ? "—" : value,
@@ -233,19 +194,12 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             if (string.IsNullOrWhiteSpace(controlName))
             {
-                throw new ArgumentException(
-                    "Control name cannot be empty.",
-                    nameof(controlName));
+                throw new ArgumentException("Control name cannot be empty.", nameof(controlName));
             }
 
             GUI.SetNextControlName(controlName);
-            EditorGUILayout.PropertyField(
-                property,
-                label,
-                includeChildren);
-            DrawFocusOutline(
-                GUILayoutUtility.GetLastRect(),
-                controlName);
+            EditorGUILayout.PropertyField(property, label, includeChildren);
+            DrawFocusOutline(GUILayoutUtility.GetLastRect(), controlName);
         }
 
         public static void DrawFocusedTextPropertyField(
@@ -253,20 +207,14 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             GUIContent label,
             string controlName)
         {
-            ValidatePropertyType(
-                property,
-                SerializedPropertyType.String);
+            ValidatePropertyType(property, SerializedPropertyType.String);
 
             Rect position = EditorGUILayout.GetControlRect();
             EditorGUI.BeginProperty(position, label, property);
             bool previousShowMixedValue = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
             EditorGUI.BeginChangeCheck();
-            string value = DrawFocusedTextField(
-                position,
-                label,
-                property.stringValue,
-                controlName);
+            string value = DrawFocusedTextField(position, label, property.stringValue, controlName);
             if (EditorGUI.EndChangeCheck())
             {
                 property.stringValue = value;
@@ -282,25 +230,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             string controlName,
             float height)
         {
-            ValidatePropertyType(
-                property,
-                SerializedPropertyType.String);
+            ValidatePropertyType(property, SerializedPropertyType.String);
 
-            float resolvedHeight = Mathf.Max(
-                EditorGUIUtility.singleLineHeight,
-                height);
-            Rect position = EditorGUILayout.GetControlRect(
-                true,
-                resolvedHeight);
+            float resolvedHeight = Mathf.Max(EditorGUIUtility.singleLineHeight, height);
+            Rect position = EditorGUILayout.GetControlRect(true, resolvedHeight);
             EditorGUI.BeginProperty(position, label, property);
             bool previousShowMixedValue = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
             EditorGUI.BeginChangeCheck();
-            string value = DrawFocusedTextArea(
-                position,
-                label,
-                property.stringValue,
-                controlName);
+            string value = DrawFocusedTextArea(position, label, property.stringValue, controlName);
             if (EditorGUI.EndChangeCheck())
             {
                 property.stringValue = value;
@@ -315,20 +253,14 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             GUIContent label,
             string controlName)
         {
-            ValidatePropertyType(
-                property,
-                SerializedPropertyType.Float);
+            ValidatePropertyType(property, SerializedPropertyType.Float);
 
             Rect position = EditorGUILayout.GetControlRect();
             EditorGUI.BeginProperty(position, label, property);
             bool previousShowMixedValue = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
             EditorGUI.BeginChangeCheck();
-            double value = DrawFocusedDoubleField(
-                position,
-                label,
-                property.doubleValue,
-                controlName);
+            double value = DrawFocusedDoubleField(position, label, property.doubleValue, controlName);
             if (EditorGUI.EndChangeCheck())
             {
                 property.doubleValue = value;
@@ -338,55 +270,25 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             EditorGUI.EndProperty();
         }
 
-        public static string DrawFocusedTextField(
-            GUIContent label,
-            string value,
-            string controlName)
+        public static string DrawFocusedTextField(GUIContent label, string value, string controlName)
         {
             Rect position = EditorGUILayout.GetControlRect();
-            return DrawFocusedTextField(
-                position,
-                label,
-                value,
-                controlName);
+            return DrawFocusedTextField(position, label, value, controlName);
         }
 
-        public static string DrawFocusedTextArea(
-            GUIContent label,
-            string value,
-            string controlName,
-            float height)
+        public static string DrawFocusedTextArea(GUIContent label, string value, string controlName, float height)
         {
-            Rect position = EditorGUILayout.GetControlRect(
-                true,
-                Mathf.Max(
-                    EditorGUIUtility.singleLineHeight,
-                    height));
-            return DrawFocusedTextArea(
-                position,
-                label,
-                value,
-                controlName);
+            Rect position = EditorGUILayout.GetControlRect(true, Mathf.Max( EditorGUIUtility.singleLineHeight, height));
+            return DrawFocusedTextArea(position, label, value, controlName);
         }
 
-        public static double DrawFocusedDoubleField(
-            GUIContent label,
-            double value,
-            string controlName)
+        public static double DrawFocusedDoubleField(GUIContent label, double value, string controlName)
         {
             Rect position = EditorGUILayout.GetControlRect();
-            return DrawFocusedDoubleField(
-                position,
-                label,
-                value,
-                controlName);
+            return DrawFocusedDoubleField(position, label, value, controlName);
         }
 
-        private static string DrawFocusedTextField(
-            Rect position,
-            GUIContent label,
-            string value,
-            string controlName)
+        private static string DrawFocusedTextField(Rect position, GUIContent label, string value, string controlName)
         {
             ValidateControlName(controlName);
             GUI.SetNextControlName(controlName);
@@ -397,38 +299,22 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 EditorStyles.textField);
         }
 
-        private static string DrawFocusedTextArea(
-            Rect position,
-            GUIContent label,
-            string value,
-            string controlName)
+        private static string DrawFocusedTextArea(Rect position, GUIContent label, string value, string controlName)
         {
             ValidateControlName(controlName);
             Rect valuePosition = GetEditableValuePosition(position, label);
             GUI.SetNextControlName(controlName);
-            return EditorGUI.TextArea(
-                valuePosition,
-                value ?? string.Empty,
-                EditorStyles.textArea);
+            return EditorGUI.TextArea(valuePosition, value ?? string.Empty, EditorStyles.textArea);
         }
 
-        private static double DrawFocusedDoubleField(
-            Rect position,
-            GUIContent label,
-            double value,
-            string controlName)
+        private static double DrawFocusedDoubleField(Rect position, GUIContent label, double value, string controlName)
         {
             ValidateControlName(controlName);
             GUI.SetNextControlName(controlName);
-            return EditorGUI.DoubleField(
-                position,
-                label ?? GUIContent.none,
-                value);
+            return EditorGUI.DoubleField(position, label ?? GUIContent.none, value);
         }
 
-        private static Rect GetEditableValuePosition(
-            Rect position,
-            GUIContent label)
+        private static Rect GetEditableValuePosition(Rect position, GUIContent label)
         {
             return label == null ||
                    (string.IsNullOrEmpty(label.text) && label.image == null)
@@ -436,9 +322,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 : EditorGUI.PrefixLabel(position, label);
         }
 
-        private static void DrawFocusOutline(
-            Rect position,
-            string controlName)
+        private static void DrawFocusOutline(Rect position, string controlName)
         {
             if (Event.current.type != EventType.Repaint ||
                 !string.Equals(
@@ -451,39 +335,13 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             const float thickness = 1f;
             Color color = EditorUiStyles.SelectionAccentColor;
-            EditorGUI.DrawRect(
-                new Rect(
-                    position.x,
-                    position.y,
-                    position.width,
-                    thickness),
-                color);
-            EditorGUI.DrawRect(
-                new Rect(
-                    position.x,
-                    position.yMax - thickness,
-                    position.width,
-                    thickness),
-                color);
-            EditorGUI.DrawRect(
-                new Rect(
-                    position.x,
-                    position.y,
-                    thickness,
-                    position.height),
-                color);
-            EditorGUI.DrawRect(
-                new Rect(
-                    position.xMax - thickness,
-                    position.y,
-                    thickness,
-                    position.height),
-                color);
+            EditorGUI.DrawRect(new Rect( position.x, position.y, position.width, thickness), color);
+            EditorGUI.DrawRect(new Rect( position.x, position.yMax - thickness, position.width, thickness), color);
+            EditorGUI.DrawRect(new Rect( position.x, position.y, thickness, position.height), color);
+            EditorGUI.DrawRect(new Rect( position.xMax - thickness, position.y, thickness, position.height), color);
         }
 
-        private static void ValidatePropertyType(
-            SerializedProperty property,
-            SerializedPropertyType expectedType)
+        private static void ValidatePropertyType(SerializedProperty property, SerializedPropertyType expectedType)
         {
             if (property == null)
             {
@@ -502,15 +360,11 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         {
             if (string.IsNullOrWhiteSpace(controlName))
             {
-                throw new ArgumentException(
-                    "Control name cannot be empty.",
-                    nameof(controlName));
+                throw new ArgumentException("Control name cannot be empty.", nameof(controlName));
             }
         }
 
-        private static void SetSharedContent(
-            string text,
-            string tooltip)
+        private static void SetSharedContent(string text, string tooltip)
         {
             SharedContent.text = text ?? string.Empty;
             SharedContent.tooltip = tooltip ?? string.Empty;

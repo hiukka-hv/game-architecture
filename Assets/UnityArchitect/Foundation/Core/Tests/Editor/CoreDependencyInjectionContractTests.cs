@@ -16,21 +16,16 @@ namespace UnityArchitect.Core.Tests
             builder.Services.AddSingleton<ISingleton, SingletonService>();
             builder.Services.AddSingleton<ConcreteSingleton>();
             builder.Services.AddSingleton<ISingletonInstance>(callerOwned);
-            builder.Services.AddSingleton<ISingletonFactory>(
-                _ => new SingletonFactory());
+            builder.Services.AddSingleton<ISingletonFactory>(_ => new SingletonFactory());
             builder.Services.AddTransient<ITransient, TransientService>();
             builder.Services.AddTransient<ConcreteTransient>();
-            builder.Services.AddTransient<ITransientFactory>(
-                _ => new TransientFactory());
+            builder.Services.AddTransient<ITransientFactory>(_ => new TransientFactory());
 
             using (IApplication application = builder.Build())
             {
                 AssertSingleton<ISingleton>(application.Services);
                 AssertSingleton<ConcreteSingleton>(application.Services);
-                Assert.That(
-                    application.Services
-                        .GetRequiredService<ISingletonInstance>(),
-                    Is.SameAs(callerOwned));
+                Assert.That(application.Services .GetRequiredService<ISingletonInstance>(), Is.SameAs(callerOwned));
                 AssertSingleton<ISingletonFactory>(application.Services);
                 AssertTransient<ITransient>(application.Services);
                 AssertTransient<ConcreteTransient>(application.Services);
@@ -46,15 +41,12 @@ namespace UnityArchitect.Core.Tests
             builder.Services.AddSingletonToCollection<
                 ICollectionService,
                 CollectionSingleton>();
-            builder.Services.AddSingletonToCollection<ICollectionService>(
-                callerOwned);
-            builder.Services.AddSingletonToCollection<ICollectionService>(
-                _ => new CollectionFactorySingleton());
+            builder.Services.AddSingletonToCollection<ICollectionService>(callerOwned);
+            builder.Services.AddSingletonToCollection<ICollectionService>(_ => new CollectionFactorySingleton());
             builder.Services.AddTransientToCollection<
                 ICollectionService,
                 CollectionTransient>();
-            builder.Services.AddTransientToCollection<ICollectionService>(
-                _ => new CollectionFactoryTransient());
+            builder.Services.AddTransientToCollection<ICollectionService>(_ => new CollectionFactoryTransient());
 
             using (IApplication application = builder.Build())
             {
@@ -64,18 +56,12 @@ namespace UnityArchitect.Core.Tests
                     application.Services.GetServices<ICollectionService>();
 
                 Assert.That(first.Count, Is.EqualTo(5));
-                Assert.That(
-                    first,
-                    Is.TypeOf<ICollectionService[]>());
+                Assert.That(first, Is.TypeOf<ICollectionService[]>());
                 Assert.That(first[0], Is.TypeOf<CollectionSingleton>());
                 Assert.That(first[1], Is.SameAs(callerOwned));
-                Assert.That(
-                    first[2],
-                    Is.TypeOf<CollectionFactorySingleton>());
+                Assert.That(first[2], Is.TypeOf<CollectionFactorySingleton>());
                 Assert.That(first[3], Is.TypeOf<CollectionTransient>());
-                Assert.That(
-                    first[4],
-                    Is.TypeOf<CollectionFactoryTransient>());
+                Assert.That(first[4], Is.TypeOf<CollectionFactoryTransient>());
                 Assert.That(second[0], Is.SameAs(first[0]));
                 Assert.That(second[1], Is.SameAs(first[1]));
                 Assert.That(second[2], Is.SameAs(first[2]));
@@ -91,29 +77,20 @@ namespace UnityArchitect.Core.Tests
             ServiceCollection services = new ServiceCollection();
             Func<IServiceProvider, ISingleton> missingFactory = null;
 
-            Assert.Throws<ArgumentNullException>(
-                () => missingCollection.AddSingleton<ConcreteSingleton>());
-            Assert.Throws<ArgumentNullException>(
-                () => services.AddSingleton<ISingleton>(
-                    (ISingleton)null));
-            Assert.Throws<ArgumentNullException>(
-                () => services.AddSingleton<ISingleton>(missingFactory));
-            Assert.Throws<ArgumentNullException>(
-                () => services.AddTransient<ISingleton>(missingFactory));
+            Assert.Throws<ArgumentNullException>(() => missingCollection.AddSingleton<ConcreteSingleton>());
+            Assert.Throws<ArgumentNullException>(() => services.AddSingleton<ISingleton>( (ISingleton)null));
+            Assert.Throws<ArgumentNullException>(() => services.AddSingleton<ISingleton>(missingFactory));
+            Assert.Throws<ArgumentNullException>(() => services.AddTransient<ISingleton>(missingFactory));
             Assert.Throws<ArgumentNullException>(
                 () => services.AddSingletonToCollection<ISingleton>(
                     (ISingleton)null));
-            Assert.Throws<ArgumentNullException>(
-                () => services.AddTransientToCollection<ISingleton>(
-                    missingFactory));
+            Assert.Throws<ArgumentNullException>(() => services.AddTransientToCollection<ISingleton>( missingFactory));
 
             services.AddSingleton<ConcreteSingleton>();
 
             using (IServiceResolver resolver = services.Build())
             {
-                Assert.That(
-                    resolver.GetRequiredService<ConcreteSingleton>(),
-                    Is.Not.Null);
+                Assert.That(resolver.GetRequiredService<ConcreteSingleton>(), Is.Not.Null);
             }
         }
 
@@ -180,22 +157,14 @@ namespace UnityArchitect.Core.Tests
             IServiceProvider missingProvider = null;
             IServiceProvider emptyProvider = new EmptyServiceProvider();
 
-            Assert.Throws<ArgumentNullException>(
-                () => missingProvider.GetService<ISingleton>());
-            Assert.Throws<ArgumentNullException>(
-                () => missingProvider.GetRequiredService<ISingleton>());
-            Assert.Throws<ArgumentNullException>(
-                () => missingProvider.GetServices<ISingleton>());
-            Assert.Throws<ArgumentNullException>(
-                () => emptyProvider.GetRequiredService(null));
+            Assert.Throws<ArgumentNullException>(() => missingProvider.GetService<ISingleton>());
+            Assert.Throws<ArgumentNullException>(() => missingProvider.GetRequiredService<ISingleton>());
+            Assert.Throws<ArgumentNullException>(() => missingProvider.GetServices<ISingleton>());
+            Assert.Throws<ArgumentNullException>(() => emptyProvider.GetRequiredService(null));
             Assert.That(emptyProvider.GetService<ISingleton>(), Is.Null);
-            Assert.That(
-                emptyProvider.GetServices<ISingleton>(),
-                Is.Empty);
-            Assert.Throws<InvalidOperationException>(
-                () => emptyProvider.GetRequiredService<ISingleton>());
-            Assert.Throws<InvalidOperationException>(
-                () => emptyProvider.GetRequiredService(typeof(ISingleton)));
+            Assert.That(emptyProvider.GetServices<ISingleton>(), Is.Empty);
+            Assert.Throws<InvalidOperationException>(() => emptyProvider.GetRequiredService<ISingleton>());
+            Assert.Throws<InvalidOperationException>(() => emptyProvider.GetRequiredService(typeof(ISingleton)));
         }
 
         [Test]
@@ -213,11 +182,9 @@ namespace UnityArchitect.Core.Tests
             using (IServiceResolver resolver = services.Build())
             {
                 InvalidOperationException first =
-                    Assert.Throws<InvalidOperationException>(
-                        () => resolver.GetRequiredService<ISingleton>());
+                    Assert.Throws<InvalidOperationException>(() => resolver.GetRequiredService<ISingleton>());
                 InvalidOperationException second =
-                    Assert.Throws<InvalidOperationException>(
-                        () => resolver.GetRequiredService<ISingleton>());
+                    Assert.Throws<InvalidOperationException>(() => resolver.GetRequiredService<ISingleton>());
 
                 Assert.That(first.Message, Does.Contain("returned null"));
                 Assert.That(second.Message, Does.Contain("returned null"));
@@ -228,12 +195,9 @@ namespace UnityArchitect.Core.Tests
         [Test]
         public void Constructor_WhenShapeIsInvalid_ReportsActionableFailure()
         {
-            AssertResolutionFailure<NoPublicConstructor>(
-                "does not have a public constructor");
-            AssertResolutionFailure<MultiplePublicConstructors>(
-                "multiple public constructors");
-            AssertResolutionFailure<MissingDependencyConsumer>(
-                typeof(IMissingDependency).FullName);
+            AssertResolutionFailure<NoPublicConstructor>("does not have a public constructor");
+            AssertResolutionFailure<MultiplePublicConstructors>("multiple public constructors");
+            AssertResolutionFailure<MissingDependencyConsumer>(typeof(IMissingDependency).FullName);
         }
 
         [Test]
@@ -243,8 +207,7 @@ namespace UnityArchitect.Core.Tests
             builder.Services.AddSingletonToCollection<
                 ICollectionService,
                 CollectionSingleton>();
-            builder.Services.AddSingletonToCollection<ICollectionService>(
-                new CollectionInstance());
+            builder.Services.AddSingletonToCollection<ICollectionService>(new CollectionInstance());
             builder.Services.AddTransient<CollectionConsumer>();
 
             using (IApplication application = builder.Build())
@@ -255,12 +218,8 @@ namespace UnityArchitect.Core.Tests
                 Assert.That(consumer.Enumerable.Count, Is.EqualTo(2));
                 Assert.That(consumer.Collection.Count, Is.EqualTo(2));
                 Assert.That(consumer.List.Count, Is.EqualTo(2));
-                Assert.That(
-                    consumer.Enumerable[0],
-                    Is.SameAs(consumer.Collection[0]));
-                Assert.That(
-                    consumer.Collection[1],
-                    Is.SameAs(consumer.List[1]));
+                Assert.That(consumer.Enumerable[0], Is.SameAs(consumer.Collection[0]));
+                Assert.That(consumer.Collection[1], Is.SameAs(consumer.List[1]));
             }
         }
 
@@ -269,8 +228,7 @@ namespace UnityArchitect.Core.Tests
         {
             SharedProvider sharedProvider = new SharedProvider();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<ISharedServiceProvider>(
-                sharedProvider);
+            builder.Services.AddSingleton<ISharedServiceProvider>(sharedProvider);
 
             using (IApplication application = builder.Build())
             {
@@ -295,24 +253,18 @@ namespace UnityArchitect.Core.Tests
 
             resolver.Dispose();
 
-            Assert.Throws<ObjectDisposedException>(
-                () => resolver.GetService(typeof(ConcreteSingleton)));
-            Assert.Throws<ArgumentNullException>(
-                () => resolver.GetService(null));
+            Assert.Throws<ObjectDisposedException>(() => resolver.GetService(typeof(ConcreteSingleton)));
+            Assert.Throws<ArgumentNullException>(() => resolver.GetService(null));
             Assert.DoesNotThrow(() => resolver.Dispose());
         }
 
-        private static void AssertSingleton<TService>(
-            IServiceProvider provider)
+        private static void AssertSingleton<TService>(IServiceProvider provider)
             where TService : class
         {
-            Assert.That(
-                provider.GetRequiredService<TService>(),
-                Is.SameAs(provider.GetRequiredService<TService>()));
+            Assert.That(provider.GetRequiredService<TService>(), Is.SameAs(provider.GetRequiredService<TService>()));
         }
 
-        private static void AssertTransient<TService>(
-            IServiceProvider provider)
+        private static void AssertTransient<TService>(IServiceProvider provider)
             where TService : class
         {
             Assert.That(
@@ -320,8 +272,7 @@ namespace UnityArchitect.Core.Tests
                 Is.Not.SameAs(provider.GetRequiredService<TService>()));
         }
 
-        private static void AssertResolutionFailure<TService>(
-            string expectedMessage)
+        private static void AssertResolutionFailure<TService>(string expectedMessage)
             where TService : class
         {
             ServiceCollection services = new ServiceCollection();
@@ -330,12 +281,9 @@ namespace UnityArchitect.Core.Tests
             using (IServiceResolver resolver = services.Build())
             {
                 InvalidOperationException exception =
-                    Assert.Throws<InvalidOperationException>(
-                        () => resolver.GetRequiredService<TService>());
+                    Assert.Throws<InvalidOperationException>(() => resolver.GetRequiredService<TService>());
 
-                Assert.That(
-                    exception.ToString(),
-                    Does.Contain(expectedMessage));
+                Assert.That(exception.ToString(), Does.Contain(expectedMessage));
             }
         }
 

@@ -27,8 +27,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     provider.GetRequiredService<ILogService>(),
                     provider.GetRequiredService<IGameClock>(),
                     resolvedOptions));
-            services.AddSingleton<IScheduler>(
-                provider => provider.GetRequiredService<UnityScheduler>());
+            services.AddSingleton<IScheduler>(provider => provider.GetRequiredService<UnityScheduler>());
             return services;
         }
     }

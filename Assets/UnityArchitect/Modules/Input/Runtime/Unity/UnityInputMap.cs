@@ -71,40 +71,45 @@ namespace UnityArchitect.Platforms.Unity.Input
             }
             catch (Exception constructionException)
             {
-                List<Exception> exceptions =
-                    new List<Exception>
-                    {
-                        constructionException
-                    };
+                RollbackActions(actions, constructionException);
+                throw;
+            }
 
-                for (int index = actions.Count - 1;
-                     index >= 0;
-                     index--)
+            _actions = actions.AsReadOnly();
+        }
+
+        /// <summary>Disposes created actions; throws an aggregate only when the cleanup itself failed.</summary>
+        private void RollbackActions(List<IInputAction> actions, Exception constructionException)
+        {
+            List<Exception> exceptions =
+                new List<Exception>
                 {
-                    try
-                    {
-                        (actions[index] as IDisposable)?.Dispose();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        exceptions.Add(cleanupException);
-                    }
-                }
+                    constructionException
+                };
 
-                _actionLookup.Clear();
-
-                if (exceptions.Count == 1)
+            for (int index = actions.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
                 {
-                    throw;
+                    (actions[index] as IDisposable)?.Dispose();
                 }
+                catch (Exception cleanupException)
+                {
+                    exceptions.Add(cleanupException);
+                }
+            }
 
+            _actionLookup.Clear();
+
+            if (exceptions.Count > 1)
+            {
                 throw new AggregateException(
                     $"Input map '{_id}' failed to initialize and one or more " +
                     "created actions also failed to clean up.",
                     exceptions);
             }
-
-            _actions = actions.AsReadOnly();
         }
 
         private static void ValidateActions(
@@ -267,35 +272,13 @@ namespace UnityArchitect.Platforms.Unity.Input
             foreach (ValueActionRegistration registration in
                      _valueActionLookup.Values)
             {
-                try
-                {
-                    (registration.Action as IDisposable)?.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    disposeException = disposeException == null
-                        ? exception
-                        : new AggregateException(
-                            disposeException,
-                            exception);
-                }
+                DisposeCollecting(registration.Action as IDisposable, ref disposeException);
             }
 
             foreach (UnityInputAction action in
                      _actionLookup.Values)
             {
-                try
-                {
-                    action.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    disposeException = disposeException == null
-                        ? exception
-                        : new AggregateException(
-                            disposeException,
-                            exception);
-                }
+                DisposeCollecting(action, ref disposeException);
             }
 
             _valueActionLookup.Clear();
@@ -305,6 +288,22 @@ namespace UnityArchitect.Platforms.Unity.Input
             if (disposeException != null)
             {
                 throw disposeException;
+            }
+        }
+
+        private static void DisposeCollecting(IDisposable disposable, ref Exception disposeException)
+        {
+            try
+            {
+                disposable?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                disposeException = disposeException == null
+                    ? exception
+                    : new AggregateException(
+                        disposeException,
+                        exception);
             }
         }
 

@@ -10,16 +10,12 @@ namespace UnityArchitect.Systems.Network
             TimeSpan.FromSeconds(3d);
 
         public static ConnectivityMonitorOptions Default { get; } =
-            new ConnectivityMonitorOptions(
-                DefaultOnlineCheckInterval,
-                DefaultOfflineRetryInterval);
+            new ConnectivityMonitorOptions(DefaultOnlineCheckInterval, DefaultOfflineRetryInterval);
 
         public TimeSpan OnlineCheckInterval { get; }
         public TimeSpan OfflineRetryInterval { get; }
 
-        public ConnectivityMonitorOptions(
-            TimeSpan onlineCheckInterval,
-            TimeSpan offlineRetryInterval)
+        public ConnectivityMonitorOptions(TimeSpan onlineCheckInterval, TimeSpan offlineRetryInterval)
         {
             if (onlineCheckInterval <= TimeSpan.Zero)
             {

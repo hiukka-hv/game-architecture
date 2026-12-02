@@ -2,14 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Network
 {
-    public enum NetworkConnectionType
-    {
-        Unknown,
-        Unavailable,
-        Carrier,
-        LocalAreaNetwork
-    }
-
+    /// <summary>
+    /// Reports the platform's local network interface status.
+    /// </summary>
     public interface INetworkStatus
     {
         /// <summary>
@@ -23,6 +18,7 @@ namespace UnityArchitect.Systems.Network
         /// </summary>
         bool HasNetworkInterface { get; }
 
+        /// <summary>Raised when <see cref="ConnectionType"/> changes.</summary>
         event Action<NetworkConnectionType> Changed;
     }
 }

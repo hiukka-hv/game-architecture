@@ -6,6 +6,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// Registers services in the scope of its scene.
+    /// </summary>
     public abstract class UnitySceneServiceInstaller :
         MonoBehaviour,
         IModule
@@ -16,8 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
         public virtual IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
-        internal void Install(
-            ServiceCollection services)
+        internal void Install(ServiceCollection services)
         {
             if (services == null)
             {
@@ -44,12 +46,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
         {
         }
 
-        protected abstract void ConfigureServices(
-            ServiceCollection services);
+        protected abstract void ConfigureServices(ServiceCollection services);
 
-        protected static T Require<T>(
-            T value,
-            string fieldName)
+        protected static T Require<T>(T value, string fieldName)
             where T : UnityEngine.Object
         {
             if (value == null)

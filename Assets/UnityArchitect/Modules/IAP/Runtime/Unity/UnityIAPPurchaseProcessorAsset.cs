@@ -5,12 +5,14 @@ using UnityArchitect.Systems.IAP;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
+    /// <summary>
+    /// Asset base for the purchase processor used by the project.
+    /// </summary>
     public abstract class UnityIAPPurchaseProcessorAsset :
         UnityIAPPurchaseProcessorFactoryAsset,
         IIAPPurchaseProcessor
     {
-        public sealed override IIAPPurchaseProcessor CreateProcessor(
-            IServiceProvider services)
+        public sealed override IIAPPurchaseProcessor CreateProcessor(IServiceProvider services)
         {
             if (services == null)
             {

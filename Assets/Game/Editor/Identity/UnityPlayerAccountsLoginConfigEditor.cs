@@ -142,6 +142,13 @@ namespace Game.Editor
             UnityPlayerAccountsLoginConfig provider = (UnityPlayerAccountsLoginConfig)target;
             _providerId = provider.ProviderId;
             _providerName = provider.DisplayName;
+            RefreshClientStatus(provider);
+            RefreshPlatformRows(provider);
+            Repaint();
+        }
+
+        private void RefreshClientStatus(UnityPlayerAccountsLoginConfig provider)
+        {
             _clientId = string.Empty;
             _navigationError = null;
             try
@@ -175,6 +182,10 @@ namespace Game.Editor
                 _message = "Could not read or validate the local configuration. Check SDK settings and Refresh.";
                 _messageType = MessageType.Error;
             }
+        }
+
+        private void RefreshPlatformRows(UnityPlayerAccountsLoginConfig provider)
+        {
             _platformRows = Array.Empty<string>();
             _platformError = null;
             try
@@ -194,7 +205,6 @@ namespace Game.Editor
             {
                 _platformError = "Could not read provider capabilities. Refresh to try again.";
             }
-            Repaint();
         }
     }
 }

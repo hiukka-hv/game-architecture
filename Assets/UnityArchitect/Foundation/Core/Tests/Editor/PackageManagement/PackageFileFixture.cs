@@ -30,7 +30,11 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             return path;
         }
 
-        public string Archive(string relativePath, string manifest, bool includePrecedingEntry = false, string entryName = "package/package.json")
+        public string Archive(
+            string relativePath,
+            string manifest,
+            bool includePrecedingEntry = false,
+            string entryName = "package/package.json")
         {
             string path = FilePath(relativePath);
             using (var file = File.Create(path))

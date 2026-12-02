@@ -5,6 +5,7 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Systems.Input
 {
+    /// <summary>Registers the input service in the application module collection.</summary>
     public sealed class InputModule : IModule
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =

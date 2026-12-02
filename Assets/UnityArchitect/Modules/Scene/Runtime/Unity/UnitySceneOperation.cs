@@ -9,9 +9,6 @@ using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Systems.Scene;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-using Stopwatch = System.Diagnostics.Stopwatch;
-#endif
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
@@ -52,9 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {
-                throw new ArgumentException(
-                    "Scene id cannot be null or whitespace.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot be null or whitespace.", nameof(sceneId));
             }
 
             if (!loadHandle.IsValid())
@@ -77,174 +72,120 @@ namespace UnityArchitect.Platforms.Unity.Scene
             _sceneInstance = loadHandle.Result;
 
             _serviceProvider = serviceProvider
-                ?? throw new ArgumentNullException(
-                    nameof(serviceProvider));
+                ?? throw new ArgumentNullException(nameof(serviceProvider));
 
             _gate = new SemaphoreSlim(1, 1);
         }
 
-        public Task ActivateContentAsync(
-            CancellationToken cancellationToken = default)
+        public Task ActivateContentAsync(CancellationToken cancellationToken = default)
         {
-            return ActivateContentInternalAsync(
-                    cancellationToken)
+            return ActivateContentInternalAsync(cancellationToken)
                 .AsTask();
         }
 
-        public Task SetAsActiveSceneAsync(
-            CancellationToken cancellationToken = default)
+        public Task SetAsActiveSceneAsync(CancellationToken cancellationToken = default)
         {
-            return SetAsActiveSceneInternalAsync(
-                    cancellationToken)
+            return SetAsActiveSceneInternalAsync(cancellationToken)
                 .AsTask();
         }
 
-        public Task UnloadAsync(
-            CancellationToken cancellationToken = default)
+        public Task UnloadAsync(CancellationToken cancellationToken = default)
         {
-            return UnloadInternalAsync(
-                    cancellationToken)
+            return UnloadInternalAsync(cancellationToken)
                 .AsTask();
         }
 
-        public Task EnterAsync(
-            CancellationToken cancellationToken = default)
+        public Task EnterAsync(CancellationToken cancellationToken = default)
         {
             return EnterInternalAsync(cancellationToken)
                 .AsTask();
         }
 
-        public Task ExitAsync(
-            CancellationToken cancellationToken = default)
+        public Task ExitAsync(CancellationToken cancellationToken = default)
         {
             return ExitInternalAsync(cancellationToken)
                 .AsTask();
         }
 
-        private async UniTask ActivateContentInternalAsync(
-            CancellationToken cancellationToken)
+        private async UniTask ActivateContentInternalAsync(CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Stopwatch timing = Stopwatch.StartNew();
-            string stage = "waiting-gate";
-            long gateMs = 0;
-            long mainThreadMs = 0;
-            long activationMs = 0;
-            long failedAtMs = 0;
-            bool completed = false;
-#endif
-
-            try
+            using (SceneTimingTrace trace = SceneTimingTrace.Start($"sceneOperation id={SceneId} action=activate", "waiting-gate"))
             {
                 await _gate
                     .WaitAsync(cancellationToken)
                     .AsUniTask();
-            }
-            catch
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
-                          $"action=activate stage={stage} completed=false " +
-                          $"totalMs={timing.ElapsedMilliseconds}");
-#endif
-                throw;
-            }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            gateMs = timing.ElapsedMilliseconds;
-#endif
-
-            try
-            {
-                ThrowIfUnloaded();
-
-                if (IsInitialized)
-                {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    completed = true;
-                    stage = "already-initialized";
-#endif
-                    return;
-                }
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                stage = "switch-to-main-thread";
-#endif
-                await UniTask.SwitchToMainThread(
-                    cancellationToken);
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                mainThreadMs = timing.ElapsedMilliseconds - gateMs;
-                stage = "unity-activation";
-#endif
-                if (!_isContentActivated)
-                {
-                    await ActivateUnityContentAsync(
-                        cancellationToken);
-                }
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                activationMs = timing.ElapsedMilliseconds - gateMs - mainThreadMs;
-                stage = "scene-root-initialization";
-#endif
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (_sceneRoot == null)
-                {
-                    _sceneRoot =
-                        FindRequiredSceneRoot(
-                            _sceneInstance.Scene);
-                }
-
-                await InitializeSceneRootAsync(
-                    cancellationToken);
-
-                if (!_sceneRoot.IsInitialized)
-                {
-                    throw new InvalidOperationException(
-                        $"Scene root for scene '{SceneId}' " +
-                        "did not complete initialization.");
-                }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                completed = true;
-#endif
-            }
-            catch (Exception initializationException)
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                failedAtMs = timing.ElapsedMilliseconds;
-#endif
                 try
                 {
-                    await CleanupFailedInitializationAsync();
+                    await InitializeContentAsync(trace, cancellationToken);
                 }
-                catch (Exception cleanupException)
+                catch (Exception initializationException)
                 {
-                    throw new AggregateException(
-                        $"Scene '{SceneId}' failed during initialization " +
-                        "and cleanup.",
-                        initializationException,
-                        cleanupException);
+                    await CleanupAfterFailedActivationAsync(initializationException);
+                    throw;
                 }
-
-                throw;
-            }
-            finally
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
-                          $"action=activate stage={stage} completed={completed} " +
-                          $"gateMs={gateMs} mainThreadMs={mainThreadMs} " +
-                          $"activationMs={activationMs} " +
-                          $"failedAtMs={failedAtMs} totalMs={timing.ElapsedMilliseconds}");
-#endif
-                _gate.Release();
+                finally
+                {
+                    _gate.Release();
+                }
             }
         }
 
-        private async UniTask InitializeSceneRootAsync(
-            CancellationToken cancellationToken)
+        private async UniTask InitializeContentAsync(SceneTimingTrace trace, CancellationToken cancellationToken)
+        {
+            ThrowIfUnloaded();
+
+            if (IsInitialized)
+            {
+                trace.Complete();
+                return;
+            }
+
+            trace.Stage("switch-to-main-thread");
+            await UniTask.SwitchToMainThread(cancellationToken);
+
+            trace.Stage("unity-activation");
+            if (!_isContentActivated)
+            {
+                await ActivateUnityContentAsync(cancellationToken);
+            }
+
+            trace.Stage("scene-root-initialization");
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (_sceneRoot == null)
+            {
+                _sceneRoot = FindRequiredSceneRoot(_sceneInstance.Scene);
+            }
+
+            await InitializeSceneRootAsync(cancellationToken);
+
+            if (!_sceneRoot.IsInitialized)
+            {
+                throw new InvalidOperationException(
+                    $"Scene root for scene '{SceneId}' did not complete initialization.");
+            }
+
+            trace.Complete();
+        }
+
+        private async UniTask CleanupAfterFailedActivationAsync(Exception initializationException)
+        {
+            try
+            {
+                await CleanupFailedInitializationAsync();
+            }
+            catch (Exception cleanupException)
+            {
+                throw new AggregateException(
+                    $"Scene '{SceneId}' failed during initialization and cleanup.",
+                    initializationException,
+                    cleanupException);
+            }
+        }
+
+        private async UniTask InitializeSceneRootAsync(CancellationToken cancellationToken)
         {
             UnityScene targetScene =
                 _sceneInstance.Scene;
@@ -267,9 +208,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                await _sceneRoot.InitializeAsync(
-                    _serviceProvider,
-                    cancellationToken);
+                await _sceneRoot.InitializeAsync(_serviceProvider, cancellationToken);
             }
             finally
             {
@@ -285,47 +224,36 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private async UniTask EnterInternalAsync(
-            CancellationToken cancellationToken)
+        private async UniTask EnterInternalAsync(CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Stopwatch timing = Stopwatch.StartNew();
-            bool completed = false;
-#endif
-
-            await _gate
-                .WaitAsync(cancellationToken)
-                .AsUniTask();
-
-            try
+            using (SceneTimingTrace trace = SceneTimingTrace.Start($"sceneOperation id={SceneId} action=enter", "enter"))
             {
-                ThrowIfUnloaded();
+                await _gate
+                    .WaitAsync(cancellationToken)
+                    .AsUniTask();
 
-                if (!IsInitialized)
+                try
                 {
-                    throw new InvalidOperationException(
-                        $"Scene '{SceneId}' must be initialized before entering.");
-                }
+                    ThrowIfUnloaded();
 
-                await _sceneRoot.EnterAsync(cancellationToken);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                completed = true;
-#endif
-            }
-            finally
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
-                          $"action=enter completed={completed} " +
-                          $"totalMs={timing.ElapsedMilliseconds}");
-#endif
-                _gate.Release();
+                    if (!IsInitialized)
+                    {
+                        throw new InvalidOperationException(
+                            $"Scene '{SceneId}' must be initialized before entering.");
+                    }
+
+                    await _sceneRoot.EnterAsync(cancellationToken);
+                    trace.Complete();
+                }
+                finally
+                {
+                    _gate.Release();
+                }
             }
         }
 
-        private async UniTask ExitInternalAsync(
-            CancellationToken cancellationToken)
+        private async UniTask ExitInternalAsync(CancellationToken cancellationToken)
         {
             if (_isUnloaded || _sceneRoot == null)
             {
@@ -349,8 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private async UniTask ActivateUnityContentAsync(
-            CancellationToken cancellationToken)
+        private async UniTask ActivateUnityContentAsync(CancellationToken cancellationToken)
         {
             await ActivateUnityContentCoreAsync();
 
@@ -371,75 +298,57 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     $"for scene '{SceneId}'.");
             }
 
-            await activationOperation.ToUniTask(
-                cancellationToken: CancellationToken.None);
+            await activationOperation.ToUniTask(cancellationToken: CancellationToken.None);
 
             _isContentActivated = true;
         }
 
-        private async UniTask SetAsActiveSceneInternalAsync(
-            CancellationToken cancellationToken)
+        private async UniTask SetAsActiveSceneInternalAsync(CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Stopwatch timing = Stopwatch.StartNew();
-            bool completed = false;
-#endif
-
-            await _gate
-                .WaitAsync(cancellationToken)
-                .AsUniTask();
-
-            try
+            using (SceneTimingTrace trace = SceneTimingTrace.Start($"sceneOperation id={SceneId} action=set-active", "set-active"))
             {
-                ThrowIfUnloaded();
+                await _gate
+                    .WaitAsync(cancellationToken)
+                    .AsUniTask();
 
-                if (!_isContentActivated)
+                try
                 {
-                    throw new InvalidOperationException(
-                        $"Scene '{SceneId}' content has not been activated.");
+                    await SetActiveCoreAsync(cancellationToken);
+                    trace.Complete();
                 }
-
-                if (!IsInitialized)
+                finally
                 {
-                    throw new InvalidOperationException(
-                        $"Scene '{SceneId}' root has not been initialized.");
+                    _gate.Release();
                 }
-
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await UniTask.SwitchToMainThread(
-                    cancellationToken);
-
-                ValidateScene();
-
-                bool succeeded =
-                    SceneManager.SetActiveScene(
-                        _sceneInstance.Scene);
-
-                if (!succeeded)
-                {
-                    throw new InvalidOperationException(
-                        $"Unity failed to set scene '{SceneId}' " +
-                        "as the active scene.");
-                }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                completed = true;
-#endif
-            }
-            finally
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
-                          $"action=set-active completed={completed} " +
-                          $"totalMs={timing.ElapsedMilliseconds}");
-#endif
-                _gate.Release();
             }
         }
 
-        private async UniTask UnloadInternalAsync(
-            CancellationToken cancellationToken)
+        private async UniTask SetActiveCoreAsync(CancellationToken cancellationToken)
+        {
+            ThrowIfUnloaded();
+
+            if (!_isContentActivated)
+            {
+                throw new InvalidOperationException($"Scene '{SceneId}' content has not been activated.");
+            }
+
+            if (!IsInitialized)
+            {
+                throw new InvalidOperationException($"Scene '{SceneId}' root has not been initialized.");
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            await UniTask.SwitchToMainThread(cancellationToken);
+            ValidateScene();
+
+            if (!SceneManager.SetActiveScene(_sceneInstance.Scene))
+            {
+                throw new InvalidOperationException($"Unity failed to set scene '{SceneId}' as the active scene.");
+            }
+        }
+
+        private async UniTask UnloadInternalAsync(CancellationToken cancellationToken)
         {
             if (_isUnloaded)
             {
@@ -464,8 +373,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     bool hasPendingCleanup = false;
                     try
                     {
-                        await _sceneRoot.ShutdownAsync(
-                            CancellationToken.None);
+                        await _sceneRoot.ShutdownAsync(CancellationToken.None);
                     }
                     finally
                     {
@@ -504,9 +412,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 AsyncOperationHandle<SceneInstance> unloadHandle =
-                    Addressables.UnloadSceneAsync(
-                        _loadHandle,
-                        true);
+                    Addressables.UnloadSceneAsync(_loadHandle, true);
 
                 await unloadHandle.ToUniTask();
 
@@ -536,8 +442,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                await _sceneRoot.ShutdownAsync(
-                    CancellationToken.None);
+                await _sceneRoot.ShutdownAsync(CancellationToken.None);
             }
             finally
             {
@@ -559,8 +464,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                    cleanup.HasPendingCleanup;
         }
 
-        private ISceneRoot FindRequiredSceneRoot(
-            UnityScene scene)
+        private ISceneRoot FindRequiredSceneRoot(UnityScene scene)
         {
             ValidateScene();
 
@@ -575,8 +479,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             {
                 MonoBehaviour[] behaviours =
                     rootObjects[rootIndex]
-                        .GetComponentsInChildren<MonoBehaviour>(
-                            true);
+                        .GetComponentsInChildren<MonoBehaviour>(true);
 
                 for (int behaviourIndex = 0;
                      behaviourIndex < behaviours.Length;

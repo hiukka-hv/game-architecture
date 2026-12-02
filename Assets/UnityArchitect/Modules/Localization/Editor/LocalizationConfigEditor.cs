@@ -8,6 +8,9 @@ using UnityArchitect.Systems.Localization;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
+    /// <summary>
+    /// Inspector for <see cref="LocalizationConfig"/>.
+    /// </summary>
     [CustomEditor(typeof(LocalizationConfig))]
     public sealed class LocalizationConfigEditor : UnityEditor.Editor
     {
@@ -92,17 +95,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 "Validate Localization",
                 EditorUiStyles.CompactButton,
                 84f);
-            if (EditorUiLayout.PrimaryButton(
-                    "Open Localization Manager",
-                    actionWidth))
+            if (EditorUiLayout.PrimaryButton("Open Localization Manager", actionWidth))
             {
-                LocalizationManagerWindow.Open(
-                    (LocalizationConfig)target);
+                LocalizationManagerWindow.Open((LocalizationConfig)target);
             }
 
-            if (EditorUiLayout.CompactButton(
-                    "Validate Localization",
-                    actionWidth))
+            if (EditorUiLayout.CompactButton("Validate Localization", actionWidth))
             {
                 ValidateConfig();
             }
@@ -174,17 +172,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             try
             {
                 ((LocalizationConfig)target).Validate();
-                EditorUtility.DisplayDialog(
-                    "Localization",
-                    "Localization config is valid.",
-                    "OK");
+                EditorUtility.DisplayDialog("Localization", "Localization config is valid.", "OK");
             }
             catch (Exception exception)
             {
-                EditorUtility.DisplayDialog(
-                    "Localization Validation",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Localization Validation", exception.Message, "OK");
             }
         }
 

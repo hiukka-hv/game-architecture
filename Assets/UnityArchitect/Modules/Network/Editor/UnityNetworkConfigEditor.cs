@@ -23,23 +23,17 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
         {
             _mode = serializedObject.FindProperty("mode");
             _interfacePollIntervalSeconds =
-                serializedObject.FindProperty(
-                    "interfacePollIntervalSeconds");
+                serializedObject.FindProperty("interfacePollIntervalSeconds");
             _connectivityEndpoint =
-                serializedObject.FindProperty(
-                    "connectivityEndpoint");
+                serializedObject.FindProperty("connectivityEndpoint");
             _connectivityTimeoutSeconds =
-                serializedObject.FindProperty(
-                    "connectivityTimeoutSeconds");
+                serializedObject.FindProperty("connectivityTimeoutSeconds");
             _expectedStatusCode =
-                serializedObject.FindProperty(
-                    "expectedStatusCode");
+                serializedObject.FindProperty("expectedStatusCode");
             _onlineCheckIntervalSeconds =
-                serializedObject.FindProperty(
-                    "onlineCheckIntervalSeconds");
+                serializedObject.FindProperty("onlineCheckIntervalSeconds");
             _offlineRetryIntervalSeconds =
-                serializedObject.FindProperty(
-                    "offlineRetryIntervalSeconds");
+                serializedObject.FindProperty("offlineRetryIntervalSeconds");
         }
 
         public override void OnInspectorGUI()
@@ -55,9 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
                 MessageType.Info);
 
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       EditorApplication.isCompiling ||
-                       EditorApplication.isUpdating))
+                       EditorUiProperty.IsAuthoringBusy()))
             {
                 EditorGUILayout.PropertyField(_mode);
                 DrawSelectedMode();
@@ -67,9 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
 
             if (!string.IsNullOrEmpty(_validationMessage))
             {
-                EditorGUILayout.HelpBox(
-                    _validationMessage,
-                    _validationMessageType);
+                EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
             }
 
             EditorGUILayout.Space(6f);
@@ -113,23 +103,15 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
         private void DrawInterfaceOptions()
         {
             EditorUiLayout.DrawSectionHeader("Local Interface");
-            EditorGUILayout.PropertyField(
-                _interfacePollIntervalSeconds,
-                new GUIContent("Poll Interval (Seconds)"));
+            EditorGUILayout.PropertyField(_interfacePollIntervalSeconds, new GUIContent("Poll Interval (Seconds)"));
         }
 
         private void DrawBackendOptions()
         {
             EditorUiLayout.DrawSectionHeader("Backend Connectivity");
-            EditorGUILayout.PropertyField(
-                _connectivityEndpoint,
-                new GUIContent("Health Endpoint"));
-            EditorGUILayout.PropertyField(
-                _connectivityTimeoutSeconds,
-                new GUIContent("Timeout (Seconds)"));
-            EditorGUILayout.PropertyField(
-                _expectedStatusCode,
-                new GUIContent("Expected HTTP Status"));
+            EditorGUILayout.PropertyField(_connectivityEndpoint, new GUIContent("Health Endpoint"));
+            EditorGUILayout.PropertyField(_connectivityTimeoutSeconds, new GUIContent("Timeout (Seconds)"));
+            EditorGUILayout.PropertyField(_expectedStatusCode, new GUIContent("Expected HTTP Status"));
             EditorGUILayout.PropertyField(
                 _onlineCheckIntervalSeconds,
                 new GUIContent("Online Check Interval (Seconds)"));

@@ -34,9 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         {
             if (string.IsNullOrEmpty(token))
             {
-                throw new ArgumentException(
-                    "An automation request token is required.",
-                    nameof(token));
+                throw new ArgumentException("An automation request token is required.", nameof(token));
             }
 
             if (!_hasSample ||

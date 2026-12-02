@@ -120,7 +120,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         public void RepairableRegistry_PreventsReadinessWithoutConflict()
         {
             var snapshot = Capture(new[] { ModuleWithRegistry() }, installedVersion: _ => RecommendedVersion,
-                inspectRegistry: _ => new UnityArchitectScopedRegistryStatus(UnityArchitectScopedRegistryState.MissingScopes, "Missing scope"));
+                inspectRegistry: _ => new UnityArchitectScopedRegistryStatus(
+                    UnityArchitectScopedRegistryState.MissingScopes,
+                    "Missing scope"));
             var module = snapshot.Modules[0];
             Assert.That(module.Registries[0].Status.CanRepair, Is.True);
             Assert.That(module.AreRegistriesReady, Is.False);

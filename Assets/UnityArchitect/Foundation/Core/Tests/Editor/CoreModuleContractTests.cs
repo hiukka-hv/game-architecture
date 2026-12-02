@@ -18,8 +18,7 @@ namespace UnityArchitect.Core.Tests
 
             modules.Add(new RootModule());
 
-            Assert.Throws<InvalidOperationException>(
-                () => modules.Add(new RootModule()));
+            Assert.Throws<InvalidOperationException>(() => modules.Add(new RootModule()));
         }
 
         [Test]
@@ -35,12 +34,8 @@ namespace UnityArchitect.Core.Tests
                     .GetRequiredService<IModuleCatalog>();
 
                 Assert.That(catalog.Modules, Has.Count.EqualTo(2));
-                Assert.That(
-                    catalog.Modules[0].ModuleType,
-                    Is.EqualTo(typeof(SecondIndependentModule)));
-                Assert.That(
-                    catalog.Modules[1].ModuleType,
-                    Is.EqualTo(typeof(FirstIndependentModule)));
+                Assert.That(catalog.Modules[0].ModuleType, Is.EqualTo(typeof(SecondIndependentModule)));
+                Assert.That(catalog.Modules[1].ModuleType, Is.EqualTo(typeof(FirstIndependentModule)));
                 Assert.That(catalog.Modules[0].Order, Is.EqualTo(0));
                 Assert.That(catalog.Modules[1].Order, Is.EqualTo(1));
             }
@@ -58,20 +53,15 @@ namespace UnityArchitect.Core.Tests
                     .GetRequiredService<IModuleCatalog>();
 
                 Assert.That(catalog.Contains(typeof(RootModule)), Is.True);
-                Assert.That(
-                    catalog.Contains(typeof(FirstIndependentModule)),
-                    Is.False);
-                Assert.Throws<ArgumentNullException>(
-                    () => catalog.Contains(null));
+                Assert.That(catalog.Contains(typeof(FirstIndependentModule)), Is.False);
+                Assert.Throws<ArgumentNullException>(() => catalog.Contains(null));
             }
         }
 
         [Test]
         public void Build_WhenDependencyCollectionIsNull_ReportsOwner()
         {
-            AssertBuildFailure(
-                new NullDependenciesModule(),
-                "does not provide a dependency collection");
+            AssertBuildFailure(new NullDependenciesModule(), "does not provide a dependency collection");
         }
 
         [Test]
@@ -83,21 +73,16 @@ namespace UnityArchitect.Core.Tests
             builder.Modules.Add(new ThrowingDependenciesModule(failure));
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-            Assert.That(
-                exception.Message,
-                Does.Contain(typeof(ThrowingDependenciesModule).FullName));
+            Assert.That(exception.Message, Does.Contain(typeof(ThrowingDependenciesModule).FullName));
             Assert.That(exception.InnerException, Is.SameAs(failure));
         }
 
         [Test]
         public void Build_WhenDependencyEntryIsNull_ReportsIndex()
         {
-            AssertBuildFailure(
-                new NullDependencyEntryModule(),
-                "null dependency at index 0");
+            AssertBuildFailure(new NullDependencyEntryModule(), "null dependency at index 0");
         }
 
         [Test]
@@ -108,40 +93,28 @@ namespace UnityArchitect.Core.Tests
             builder.Modules.Add(new DuplicateDependencyModule());
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-            Assert.That(
-                exception.Message,
-                Does.Contain(typeof(DuplicateDependencyModule).FullName));
-            Assert.That(
-                exception.Message,
-                Does.Contain(typeof(RootModule).FullName));
+            Assert.That(exception.Message, Does.Contain(typeof(DuplicateDependencyModule).FullName));
+            Assert.That(exception.Message, Does.Contain(typeof(RootModule).FullName));
             Assert.That(exception.Message, Does.Contain("more than once"));
         }
 
         [Test]
         public void Build_WhenModuleDependsOnItself_ReportsCycle()
         {
-            AssertBuildFailure(
-                new SelfDependentModule(),
-                "SelfDependentModule -> SelfDependentModule");
+            AssertBuildFailure(new SelfDependentModule(), "SelfDependentModule -> SelfDependentModule");
         }
 
-        private static void AssertBuildFailure(
-            IModule module,
-            string expectedMessage)
+        private static void AssertBuildFailure(IModule module, string expectedMessage)
         {
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Modules.Add(module);
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-            Assert.That(
-                exception.ToString(),
-                Does.Contain(expectedMessage));
+            Assert.That(exception.ToString(), Does.Contain(expectedMessage));
         }
 
         private sealed class RootModule : IModule

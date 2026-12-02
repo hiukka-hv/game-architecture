@@ -10,13 +10,11 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
         public bool IsInitialized => _lifecycle != null;
 
-        public void Initialize(
-            UnityLifecycle lifecycle)
+        public void Initialize(UnityLifecycle lifecycle)
         {
             if (_lifecycle != null)
             {
-                throw new InvalidOperationException(
-                    "Unity lifecycle driver has already been initialized.");
+                throw new InvalidOperationException("Unity lifecycle driver has already been initialized.");
             }
 
             _lifecycle = lifecycle
@@ -40,14 +38,12 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             _lifecycle?.RaiseFixedUpdate();
         }
 
-        private void OnApplicationFocus(
-            bool hasFocus)
+        private void OnApplicationFocus(bool hasFocus)
         {
             _lifecycle?.RaiseFocusChanged(hasFocus);
         }
 
-        private void OnApplicationPause(
-            bool paused)
+        private void OnApplicationPause(bool paused)
         {
             _lifecycle?.RaisePauseChanged(paused);
         }

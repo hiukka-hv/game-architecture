@@ -88,63 +88,78 @@ namespace Game.Gameplay
                 cancellationToken.ThrowIfCancellationRequested();
                 using (GamePlayerProgressService.Operation operation = _rewards.AcquireOperation())
                 {
-                    MissionRewardData initial = _rewards.Read(operation);
-                    if (!_rewards.IsRecorded(operation, missionResult.Sequence))
-                    {
-                        return new MissionRewardClaimResult(MissionRewardClaimResult.OutcomeKind.Unavailable, initial.CoinBalance);
-                    }
-                    if (missionResult.Sequence <= initial.LastClaimedSequence)
-                    {
-                        return new MissionRewardClaimResult(
-                            MissionRewardClaimResult.OutcomeKind.AlreadyClaimed,
-                            initial.CoinBalance);
-                    }
-
-                    AdvertisingAccessDecision access =
-                        _advertising.CanShow(_placementId);
-                    if (!access.Allowed)
-                    {
-                        return new MissionRewardClaimResult(
-                            MissionRewardClaimResult.OutcomeKind.Unavailable,
-                            initial.CoinBalance,
-                            access.Reason);
-                    }
-
-                    cancellationToken.ThrowIfCancellationRequested();
-                    // Ownership transfers here. A caller may leave the popup, but
-                    // an earned provider reward must still reach its durable commit.
-                    AdvertisingShowResult showResult =
-                        await _advertising.ShowAsync(
-                            _placementId,
-                            CancellationToken.None);
-
-                    if (!showResult.RewardEarned)
-                    {
-                        MissionRewardClaimResult.OutcomeKind outcome =
-                            showResult.Status == AdvertisingShowStatus.Failed
-                                ? MissionRewardClaimResult.OutcomeKind.Failed
-                                : showResult.Status == AdvertisingShowStatus.NotReady
-                                    ? MissionRewardClaimResult.OutcomeKind.Unavailable
-                                    : MissionRewardClaimResult.OutcomeKind.NotEarned;
-                        return new MissionRewardClaimResult(
-                            outcome,
-                            _rewards.Read(operation).CoinBalance,
-                            showResult.Message);
-                    }
-
-                    int balance = await _rewards.CommitAsync(
-                        operation,
-                        missionResult.Sequence,
-                        _coinAmount,
-                        CancellationToken.None);
-                    return new MissionRewardClaimResult(
-                        MissionRewardClaimResult.OutcomeKind.Rewarded,
-                        balance);
+                    return await ClaimUnderOperationAsync(operation, missionResult, cancellationToken);
                 }
             }
             finally
             {
                 _claimGate.Release();
+            }
+        }
+
+        private async Task<MissionRewardClaimResult> ClaimUnderOperationAsync(
+            GamePlayerProgressService.Operation operation,
+            MissionResult missionResult,
+            CancellationToken cancellationToken)
+        {
+            MissionRewardData initial = _rewards.Read(operation);
+            if (!_rewards.IsRecorded(operation, missionResult.Sequence))
+            {
+                return new MissionRewardClaimResult(MissionRewardClaimResult.OutcomeKind.Unavailable, initial.CoinBalance);
+            }
+            if (missionResult.Sequence <= initial.LastClaimedSequence)
+            {
+                return new MissionRewardClaimResult(
+                    MissionRewardClaimResult.OutcomeKind.AlreadyClaimed,
+                    initial.CoinBalance);
+            }
+
+            AdvertisingAccessDecision access =
+                _advertising.CanShow(_placementId);
+            if (!access.Allowed)
+            {
+                return new MissionRewardClaimResult(
+                    MissionRewardClaimResult.OutcomeKind.Unavailable,
+                    initial.CoinBalance,
+                    access.Reason);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            // Ownership transfers here. A caller may leave the popup, but
+            // an earned provider reward must still reach its durable commit.
+            AdvertisingShowResult showResult =
+                await _advertising.ShowAsync(
+                    _placementId,
+                    CancellationToken.None);
+
+            if (!showResult.RewardEarned)
+            {
+                return new MissionRewardClaimResult(
+                    GetUnearnedOutcome(showResult.Status),
+                    _rewards.Read(operation).CoinBalance,
+                    showResult.Message);
+            }
+
+            int balance = await _rewards.CommitAsync(
+                operation,
+                missionResult.Sequence,
+                _coinAmount,
+                CancellationToken.None);
+            return new MissionRewardClaimResult(
+                MissionRewardClaimResult.OutcomeKind.Rewarded,
+                balance);
+        }
+
+        private static MissionRewardClaimResult.OutcomeKind GetUnearnedOutcome(AdvertisingShowStatus status)
+        {
+            switch (status)
+            {
+                case AdvertisingShowStatus.Failed:
+                    return MissionRewardClaimResult.OutcomeKind.Failed;
+                case AdvertisingShowStatus.NotReady:
+                    return MissionRewardClaimResult.OutcomeKind.Unavailable;
+                default:
+                    return MissionRewardClaimResult.OutcomeKind.NotEarned;
             }
         }
 

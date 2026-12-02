@@ -36,8 +36,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             _reportException = reportException;
             _entries = new Entry[providers.Count];
-            HashSet<string> providerIds = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
+            HashSet<string> providerIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             for (int index = 0; index < providers.Count; index++)
             {
@@ -60,12 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                         nameof(providers));
                 }
 
-                _entries[index] = new Entry(
-                    provider,
-                    id,
-                    displayName,
-                    group,
-                    provider.Order);
+                _entries[index] = new Entry(provider, id, displayName, group, provider.Order);
             }
 
             Array.Sort(
@@ -93,10 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
                     return displayNameComparison != 0
                         ? displayNameComparison
-                        : string.Compare(
-                            left.Id,
-                            right.Id,
-                            StringComparison.Ordinal);
+                        : string.Compare(left.Id, right.Id, StringComparison.Ordinal);
                 });
 
             _groupStarts = new int[OrderedGroups.Length];
@@ -154,17 +145,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             return _groupCounts[GetGroupIndex(group)];
         }
 
-        public int GetPageIndex(
-            DebugPageGroup group,
-            int pageIndexInGroup)
+        public int GetPageIndex(DebugPageGroup group, int pageIndexInGroup)
         {
             int groupIndex = GetGroupIndex(group);
 
             if (pageIndexInGroup < 0 ||
                 pageIndexInGroup >= _groupCounts[groupIndex])
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(pageIndexInGroup));
+                throw new ArgumentOutOfRangeException(nameof(pageIndexInGroup));
             }
 
             return _groupStarts[groupIndex] + pageIndexInGroup;
@@ -185,10 +173,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     ?? throw new InvalidOperationException(
                         $"Debug provider '{entry.Id}' returned null.");
 
-                if (!string.Equals(
-                        page.Id,
-                        entry.Id,
-                        StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(page.Id, entry.Id, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidOperationException(
                         $"Debug provider '{entry.Id}' returned page id '{page.Id}'.");
@@ -232,8 +217,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
-        private static DebugPageGroup GetProviderGroup(
-            IDebugPageProvider provider)
+        private static DebugPageGroup GetProviderGroup(IDebugPageProvider provider)
         {
             if (!(provider is IDebugPageGroupProvider groupedProvider))
             {
@@ -255,15 +239,10 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 }
             }
 
-            throw new ArgumentOutOfRangeException(
-                nameof(group),
-                group,
-                "Debug page group is not supported.");
+            throw new ArgumentOutOfRangeException(nameof(group), group, "Debug page group is not supported.");
         }
 
-        private static DebugPage CreateErrorPage(
-            Entry entry,
-            Exception exception)
+        private static DebugPage CreateErrorPage(Entry entry, Exception exception)
         {
             string capturedError = exception?.ToString();
 
@@ -278,9 +257,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 .Build();
         }
 
-        private static string RequireText(
-            string value,
-            string message)
+        private static string RequireText(string value, string message)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -299,12 +276,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             public int Order { get; }
             public DebugPage Page { get; set; }
 
-            public Entry(
-                IDebugPageProvider provider,
-                string id,
-                string displayName,
-                DebugPageGroup group,
-                int order)
+            public Entry(IDebugPageProvider provider, string id, string displayName, DebugPageGroup group, int order)
             {
                 Provider = provider;
                 Id = id;

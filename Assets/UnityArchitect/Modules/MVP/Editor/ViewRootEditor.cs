@@ -5,6 +5,9 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.MVP.Editor
 {
+    /// <summary>
+    /// Inspector for <see cref="ViewRoot"/> that finds and validates presenter binders.
+    /// </summary>
     [CustomEditor(typeof(ViewRoot))]
     public sealed class ViewRootEditor : UnityEditor.Editor
     {
@@ -168,7 +171,8 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                 }
             }
 
-            ViewRoot viewRoot = (ViewRoot)target;
+            var viewRoot = (ViewRoot)target;
+
             if (_refreshPending || _messages == null)
             {
                 EditorGUILayout.HelpBox("Updating ViewRoot validation…", MessageType.Info);
@@ -179,6 +183,11 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             }
 
             EditorGUILayout.Space(6f);
+            DrawActions(viewRoot);
+        }
+
+        private void DrawActions(ViewRoot viewRoot)
+        {
             EditorUiLayout.DrawSectionHeader("View Root Actions");
 
             float actionWidth = 0f;
@@ -194,17 +203,13 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
 
             using (EditorUiProperty.AuthoringBusyScope())
             {
-                if (EditorUiLayout.PrimaryButton(
-                        "Collect Binders From Hierarchy",
-                        actionWidth))
+                if (EditorUiLayout.PrimaryButton("Collect Binders From Hierarchy", actionWidth))
                 {
                     CollectBinders(viewRoot);
                 }
             }
 
-            if (EditorUiLayout.CompactButton(
-                    "Validate View Root",
-                    actionWidth))
+            if (EditorUiLayout.CompactButton("Validate View Root", actionWidth))
             {
                 QueueRefresh();
                 RefreshSnapshot();
@@ -222,14 +227,9 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             List<PresenterBinder> collected =
                 new List<PresenterBinder>();
 
-            CollectOwnedBinders(
-                viewRoot.transform,
-                viewRoot,
-                collected);
+            CollectOwnedBinders(viewRoot.transform, viewRoot, collected);
 
-            Undo.RecordObject(
-                viewRoot,
-                "Collect MVP Presenter Binders");
+            Undo.RecordObject(viewRoot, "Collect MVP Presenter Binders");
 
             serializedObject.Update();
             _binders.arraySize = collected.Count;
@@ -244,8 +244,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             }
 
             serializedObject.ApplyModifiedProperties();
-            PrefabUtility.RecordPrefabInstancePropertyModifications(
-                viewRoot);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(viewRoot);
             EditorUtility.SetDirty(viewRoot);
             QueueRefresh();
         }
@@ -258,10 +257,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         private static bool CanAuthor(bool isPlaying, bool isCompiling, bool isUpdating) =>
             !isPlaying && !isCompiling && !isUpdating;
 
-        private static void CollectOwnedBinders(
-            Transform current,
-            ViewRoot owner,
-            ICollection<PresenterBinder> result)
+        private static void CollectOwnedBinders(Transform current, ViewRoot owner, ICollection<PresenterBinder> result)
         {
             if (current != owner.transform &&
                 current.TryGetComponent<ViewRoot>(out _))
@@ -283,92 +279,78 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                  index < current.childCount;
                  index++)
             {
-                CollectOwnedBinders(
-                    current.GetChild(index),
-                    owner,
-                    result);
+                CollectOwnedBinders(current.GetChild(index), owner, result);
             }
         }
 
-        private static List<ValidationMessage> Validate(
-            ViewRoot viewRoot,
-            SerializedProperty binders)
+        private static List<ValidationMessage> Validate(ViewRoot viewRoot, SerializedProperty binders)
         {
-            List<ValidationMessage> messages =
-                new List<ValidationMessage>();
-            HashSet<PresenterBinder> assigned =
-                new HashSet<PresenterBinder>();
+            var messages = new List<ValidationMessage>();
+            HashSet<PresenterBinder> assigned = ValidateAssigned(viewRoot, binders, messages);
+            ReportUnregistered(viewRoot, assigned, messages);
+            return messages;
+        }
 
-            for (int index = 0;
-                 index < binders.arraySize;
-                 index++)
+        private static HashSet<PresenterBinder> ValidateAssigned(
+            ViewRoot viewRoot,
+            SerializedProperty binders,
+            List<ValidationMessage> messages)
+        {
+            var assigned = new HashSet<PresenterBinder>();
+
+            for (int index = 0; index < binders.arraySize; index++)
             {
-                PresenterBinder binder =
-                    binders
-                        .GetArrayElementAtIndex(index)
-                        .objectReferenceValue as PresenterBinder;
+                var binder = binders.GetArrayElementAtIndex(index).objectReferenceValue as PresenterBinder;
 
                 if (binder == null)
                 {
-                    messages.Add(
-                        ValidationMessage.Error(
-                            $"Binder element {index} is null."));
+                    messages.Add(ValidationMessage.Error($"Binder element {index} is null."));
                     continue;
                 }
 
                 if (!assigned.Add(binder))
                 {
-                    messages.Add(
-                        ValidationMessage.Error(
-                            $"Binder '{binder.name}' is assigned more " +
-                            "than once."));
+                    messages.Add(ValidationMessage.Error($"Binder '{binder.name}' is assigned more than once."));
                 }
 
-                ViewRoot actualOwner =
-                    FindOwningViewRoot(binder.transform);
+                ViewRoot actualOwner = FindOwningViewRoot(binder.transform);
 
                 if (actualOwner != viewRoot)
                 {
                     messages.Add(
                         ValidationMessage.Error(
-                            $"Binder '{binder.name}' belongs to " +
-                            $"ViewRoot '{GetObjectName(actualOwner)}', not " +
-                            $"'{viewRoot.name}'."));
+                            $"Binder '{binder.name}' belongs to ViewRoot '{GetObjectName(actualOwner)}', " +
+                            $"not '{viewRoot.name}'."));
                 }
             }
 
-            List<PresenterBinder> discovered =
-                new List<PresenterBinder>();
-            CollectOwnedBinders(
-                viewRoot.transform,
-                viewRoot,
-                discovered);
+            return assigned;
+        }
 
-            for (int index = 0;
-                 index < discovered.Count;
-                 index++)
+        private static void ReportUnregistered(
+            ViewRoot viewRoot,
+            HashSet<PresenterBinder> assigned,
+            List<ValidationMessage> messages)
+        {
+            var discovered = new List<PresenterBinder>();
+            CollectOwnedBinders(viewRoot.transform, viewRoot, discovered);
+
+            for (int index = 0; index < discovered.Count; index++)
             {
-                PresenterBinder binder = discovered[index];
-
-                if (!assigned.Contains(binder))
+                if (!assigned.Contains(discovered[index]))
                 {
                     messages.Add(
                         ValidationMessage.Warning(
-                            $"Binder '{binder.name}' is owned by this root " +
-                            "but is not registered."));
+                            $"Binder '{discovered[index].name}' is owned by this root but is not registered."));
                 }
             }
-
-            return messages;
         }
 
-        private static ViewRoot FindOwningViewRoot(
-            Transform current)
+        private static ViewRoot FindOwningViewRoot(Transform current)
         {
             while (current != null)
             {
-                if (current.TryGetComponent(
-                        out ViewRoot viewRoot))
+                if (current.TryGetComponent(out ViewRoot viewRoot))
                 {
                     return viewRoot;
                 }
@@ -379,50 +361,37 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             return null;
         }
 
-        private static string GetObjectName(
-            Object value)
+        private static string GetObjectName(Object value)
         {
             return value == null
                 ? "none"
                 : value.name;
         }
 
-        private static void DrawValidation(
-            IReadOnlyList<ValidationMessage> messages,
-            string overflowMessage)
+        private static void DrawValidation(IReadOnlyList<ValidationMessage> messages, string overflowMessage)
         {
             if (messages.Count == 0)
             {
-                EditorGUILayout.HelpBox(
-                    "ViewRoot configuration is valid.",
-                    MessageType.Info);
+                EditorGUILayout.HelpBox("ViewRoot configuration is valid.", MessageType.Info);
                 return;
             }
 
-            int visibleCount = Mathf.Min(
-                messages.Count,
-                MaximumInlineMessages);
+            int visibleCount = Mathf.Min(messages.Count, MaximumInlineMessages);
 
             for (int index = 0;
                  index < visibleCount;
                  index++)
             {
-                EditorGUILayout.HelpBox(
-                    messages[index].Message,
-                    messages[index].Type);
+                EditorGUILayout.HelpBox(messages[index].Message, messages[index].Type);
             }
 
             if (messages.Count > visibleCount)
             {
-                EditorGUILayout.HelpBox(
-                    overflowMessage,
-                    MessageType.Warning);
+                EditorGUILayout.HelpBox(overflowMessage, MessageType.Warning);
             }
         }
 
-        private static void ShowValidationDialog(
-            ViewRoot viewRoot,
-            IReadOnlyList<ValidationMessage> messages)
+        private static void ShowValidationDialog(ViewRoot viewRoot, IReadOnlyList<ValidationMessage> messages)
         {
             if (messages.Count == 0)
             {
@@ -446,17 +415,11 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                     report.AppendLine();
                 }
 
-                report.Append(
-                    messages[index].Type == MessageType.Error
-                        ? "Error: "
-                        : "Warning: ");
+                report.Append(messages[index].Type == MessageType.Error ? "Error: " : "Warning: ");
                 report.Append(messages[index].Message);
             }
 
-            EditorUtility.DisplayDialog(
-                "MVP ViewRoot Validation",
-                report.ToString(),
-                "OK");
+            EditorUtility.DisplayDialog("MVP ViewRoot Validation", report.ToString(), "OK");
         }
 
         private readonly struct ValidationMessage
@@ -465,28 +428,20 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
 
             public MessageType Type { get; }
 
-            private ValidationMessage(
-                string message,
-                MessageType type)
+            private ValidationMessage(string message, MessageType type)
             {
                 Message = message;
                 Type = type;
             }
 
-            public static ValidationMessage Error(
-                string message)
+            public static ValidationMessage Error(string message)
             {
-                return new ValidationMessage(
-                    message,
-                    MessageType.Error);
+                return new ValidationMessage(message, MessageType.Error);
             }
 
-            public static ValidationMessage Warning(
-                string message)
+            public static ValidationMessage Warning(string message)
             {
-                return new ValidationMessage(
-                    message,
-                    MessageType.Warning);
+                return new ValidationMessage(message, MessageType.Warning);
             }
         }
     }

@@ -10,11 +10,11 @@ namespace UnityArchitect.Platforms.Unity.Timing
     public sealed class UnityTimeModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[]
+            Array.AsReadOnly(new[]
             {
                 typeof(TimeModule),
                 typeof(UnityLifecycleModule)
-            };
+            });
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -28,8 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             services.AddSingleton<UnityGameClock>(
                 provider => new UnityGameClock(
                     provider.GetRequiredService<IUnityLifecycle>()));
-            services.AddSingleton<IGameClock>(
-                provider => provider.GetRequiredService<UnityGameClock>());
+            services.AddSingleton<IGameClock>(provider => provider.GetRequiredService<UnityGameClock>());
         }
     }
 }

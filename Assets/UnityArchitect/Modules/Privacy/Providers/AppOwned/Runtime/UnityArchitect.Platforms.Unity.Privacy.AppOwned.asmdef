@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.Privacy.AppOwned",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy.AppOwned",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Systems.Privacy",
     "UnityArchitect.Platforms.Unity.Privacy",
     "UniTask"

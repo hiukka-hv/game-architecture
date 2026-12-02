@@ -45,8 +45,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
 
                 _localizedText.gameObject.SetActive(false);
                 Undo.IncrementCurrentGroup();
-                UnityLocalizationScope nested = Undo.AddComponent<UnityLocalizationScope>(
-                    _localizedText.gameObject);
+                UnityLocalizationScope nested = Undo.AddComponent<UnityLocalizationScope>(_localizedText.gameObject);
                 yield return null;
                 yield return null;
                 InvokeScopeInspector(editor, "RefreshSnapshot");
@@ -102,8 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         [TestCase(true, false, false, false)]
         [TestCase(false, true, false, false)]
         [TestCase(false, false, true, false)]
-        public void CanAuthor_WhenEditorBusy_RejectsMutation(
-            bool playing, bool compiling, bool updating, bool expected)
+        public void CanAuthor_WhenEditorBusy_RejectsMutation(bool playing, bool compiling, bool updating, bool expected)
         {
             MethodInfo method = typeof(UnityLocalizedTextEditor).GetMethod("CanAuthor",
                 BindingFlags.NonPublic | BindingFlags.Static);
@@ -220,9 +218,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             _uiScope = _root.AddComponent<UnityUIScope>();
             _scope = _root.AddComponent<UnityLocalizationScope>();
 
-            GameObject textObject = new GameObject(
-                "LocalizedText",
-                typeof(RectTransform));
+            GameObject textObject = new GameObject("LocalizedText", typeof(RectTransform));
             textObject.transform.SetParent(_root.transform, false);
             _target = textObject.AddComponent<TextMeshProUGUI>();
             _localizedText =
@@ -234,10 +230,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             _defaultFont.name = "Default Font";
             _vietnameseFont = UnityEngine.Object.Instantiate(sourceFont);
             _vietnameseFont.name = "Vietnamese Font";
-            _fontProfile = CreateFontProfile(
-                _defaultFont,
-                ("en", _defaultFont),
-                ("vi", _vietnameseFont));
+            _fontProfile = CreateFontProfile(_defaultFont, ("en", _defaultFont), ("vi", _vietnameseFont));
 
             SerializedObject serialized =
                 new SerializedObject(_localizedText);
@@ -294,15 +287,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
 
             _localizedText.SetLocalizationKey("ui.second");
 
-            Assert.That(
-                _target.text,
-                Is.EqualTo("localized:ui.second"));
-            Assert.That(
-                _localization.GetCallCount,
-                Is.EqualTo(callsBeforeChange + 1));
-            Assert.That(
-                _localizedText.LocalizationKey,
-                Is.EqualTo("ui.second"));
+            Assert.That(_target.text, Is.EqualTo("localized:ui.second"));
+            Assert.That(_localization.GetCallCount, Is.EqualTo(callsBeforeChange + 1));
+            Assert.That(_localizedText.LocalizationKey, Is.EqualTo("ui.second"));
         }
 
         [Test]
@@ -312,9 +299,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
 
             _localizedText.SetLocalizationKey("ui.first");
 
-            Assert.That(
-                _localization.GetCallCount,
-                Is.EqualTo(callsBeforeChange));
+            Assert.That(_localization.GetCallCount, Is.EqualTo(callsBeforeChange));
         }
 
         [Test]
@@ -335,9 +320,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         {
             _localizedText.SetArguments(3, "items");
 
-            Assert.That(
-                _target.text,
-                Is.EqualTo("formatted:ui.first:3,items"));
+            Assert.That(_target.text, Is.EqualTo("formatted:ui.first:3,items"));
             Assert.That(_localizedText.ArgumentCount, Is.EqualTo(2));
         }
 
@@ -347,6 +330,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             Assert.That(_target.font, Is.SameAs(_defaultFont));
 
             _localization.RaiseLocaleChanged("vi");
+
+            Assert.That(_target.font, Is.SameAs(_vietnameseFont));
+        }
+
+        [Test]
+        public void LocaleChanged_WhenOneTextFails_StillRendersTheOtherTexts()
+        {
+            var brokenObject = new GameObject("Broken", typeof(RectTransform));
+            brokenObject.transform.SetParent(_root.transform, false);
+            var brokenTarget = brokenObject.AddComponent<TextMeshProUGUI>();
+            var broken = brokenObject.AddComponent<UnityLocalizedText>();
+            var serialized = new SerializedObject(broken);
+            serialized.FindProperty("target").objectReferenceValue = brokenTarget;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            broken.SetLocalizationKey("ui.broken");
+            _localization.FailingKey = "ui.broken";
+
+            Assert.Throws<InvalidOperationException>(() => _localization.RaiseLocaleChanged("vi"));
 
             Assert.That(_target.font, Is.SameAs(_vietnameseFont));
         }
@@ -390,8 +391,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         {
             private readonly ILocalizationService _localization;
 
-            public TestServiceProvider(
-                ILocalizationService localization)
+            public TestServiceProvider(ILocalizationService localization)
             {
                 _localization = localization;
             }
@@ -427,15 +427,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
                 return true;
             }
 
+            public string FailingKey { get; set; }
+
             public string Get(string key, string fallback = null)
             {
                 GetCallCount++;
+
+                if (key == FailingKey)
+                {
+                    throw new InvalidOperationException("Broken key.");
+                }
+
                 return $"localized:{key}";
             }
 
-            public string Format(
-                string key,
-                params object[] arguments)
+            public string Format(string key, params object[] arguments)
             {
                 GetCallCount++;
                 return $"formatted:{key}:{string.Join(",", arguments)}";

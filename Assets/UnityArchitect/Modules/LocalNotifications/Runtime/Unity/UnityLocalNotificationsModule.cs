@@ -23,8 +23,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
-        public UnityLocalNotificationsModule(
-            LocalNotificationsConfig config)
+        public UnityLocalNotificationsModule(LocalNotificationsConfig config)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));

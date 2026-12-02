@@ -1,53 +1,31 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.UINavigation
 {
+    /// <summary>
+    /// A screen or popup the navigator can show.
+    /// </summary>
     public interface IUINavigationTarget
     {
+        /// <summary>Gets the route id of the target.</summary>
         string Route { get; }
+        /// <summary>Gets whether the target is a screen or a popup.</summary>
         UINavigationLayer Layer { get; }
 
-        Task PrepareAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default);
+        /// <summary>Gets the target ready before it is shown.</summary>
+        Task PrepareAsync(UINavigationContext context, CancellationToken cancellationToken = default);
 
-        Task EnterAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default);
+        /// <summary>Shows the target.</summary>
+        Task EnterAsync(UINavigationContext context, CancellationToken cancellationToken = default);
 
-        Task ExitAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default);
+        /// <summary>Hides the target.</summary>
+        Task ExitAsync(UINavigationContext context, CancellationToken cancellationToken = default);
 
-        Task PauseAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default);
+        /// <summary>Called when another target covers this one.</summary>
+        Task PauseAsync(UINavigationContext context, CancellationToken cancellationToken = default);
 
-        Task ResumeAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default);
-    }
-
-    public interface IUINavigationTargetLease : IDisposable
-    {
-        IUINavigationTarget Target { get; }
-    }
-
-    public interface IUINavigationTargetProvider
-    {
-        void Validate(
-            string route,
-            UINavigationLayer layer);
-
-        IUINavigationTargetLease AcquireInitial(
-            string route,
-            UINavigationLayer layer);
-
-        Task<IUINavigationTargetLease> AcquireAsync(
-            string route,
-            UINavigationLayer layer,
-            CancellationToken cancellationToken = default);
+        /// <summary>Called when this target is uncovered again.</summary>
+        Task ResumeAsync(UINavigationContext context, CancellationToken cancellationToken = default);
     }
 }

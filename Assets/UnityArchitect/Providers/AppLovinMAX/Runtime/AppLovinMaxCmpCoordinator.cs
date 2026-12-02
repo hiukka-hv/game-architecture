@@ -2,17 +2,20 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Platforms.Unity.AppLovinMAX
 {
+    /// <summary>
+    /// Shows the MAX consent form to an existing user; concurrent callers share one form.
+    /// </summary>
     public static class AppLovinMaxCmpCoordinator
     {
         private static readonly object Sync = new object();
 
         private static TaskCompletionSource<MaxCmpError> _activeCompletion;
 
-        public static async Task<MaxCmpError> ShowForExistingUserAsync(
-            CancellationToken cancellationToken = default)
+        public static async Task<MaxCmpError> ShowForExistingUserAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             await UniTask.SwitchToMainThread(cancellationToken);
@@ -25,8 +28,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                 if (_activeCompletion == null)
                 {
                     _activeCompletion =
-                        new TaskCompletionSource<MaxCmpError>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
+                        new TaskCompletionSource<MaxCmpError>(TaskCreationOptions.RunContinuationsAsynchronously);
                     owner = true;
                 }
 
@@ -37,8 +39,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             {
                 try
                 {
-                    MaxSdk.CmpService.ShowCmpForExistingUser(
-                        CompleteActiveOperation);
+                    MaxSdk.CmpService.ShowCmpForExistingUser(CompleteActiveOperation);
                 }
                 catch (Exception exception)
                 {
@@ -46,9 +47,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                 }
             }
 
-            return await AppLovinMaxRuntime.WaitForCallerAsync(
-                    operation,
-                    cancellationToken)
+            return await WaitForCallerAsync(operation, cancellationToken)
                 .ConfigureAwait(false);
         }
 

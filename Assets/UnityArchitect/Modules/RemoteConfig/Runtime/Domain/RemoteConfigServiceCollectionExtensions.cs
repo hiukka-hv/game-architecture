@@ -14,12 +14,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             IRemoteConfigSource source = null,
             IRemoteConfigSnapshotApplier snapshotApplier = null)
         {
-            return services.AddRemoteConfig(
-                defaults,
-                cacheKey,
-                source,
-                snapshotApplier,
-                true);
+            return services.AddRemoteConfig(defaults, cacheKey, source, snapshotApplier, true);
         }
 
         public static ServiceCollection AddRemoteConfig(
@@ -43,8 +38,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             IReadOnlyDictionary<string, RemoteConfigValue>
                 normalizedDefaults = RemoteConfigValues.Normalize(
                     defaults ??
-                    new Dictionary<string, RemoteConfigValue>(
-                        StringComparer.Ordinal),
+                    new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal),
                     nameof(defaults));
 
             services.AddSingleton<RemoteConfigService>(

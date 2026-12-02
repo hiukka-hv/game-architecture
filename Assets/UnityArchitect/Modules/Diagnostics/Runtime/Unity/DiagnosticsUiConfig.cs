@@ -8,6 +8,15 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         menuName = "Unity Architect/Diagnostics/UI Config")]
     public sealed class DiagnosticsUiConfig : ScriptableObject
     {
+        public const int MinimumFpsFontSize = 12;
+        public const int MaximumFpsFontSize = 96;
+        public const float MinimumUiScale = 0.75f;
+        public const float MaximumUiScale = 2f;
+        public const float MinimumReferenceShortEdge = 360f;
+        public const float MaximumReferenceShortEdge = 600f;
+        public const float MinimumRefreshInterval = 0.1f;
+        public const float MaximumRefreshInterval = 2f;
+
         [SerializeField]
         private bool startOpen;
 
@@ -15,21 +24,21 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private RuntimeDebugCorner fpsCorner = RuntimeDebugCorner.TopRight;
 
         [SerializeField]
-        [Range(12, 96)]
+        [Range(MinimumFpsFontSize, MaximumFpsFontSize)]
         private int fpsFontSize = 28;
 
         [SerializeField]
         private Vector2 fpsOffset = new Vector2(16f, 16f);
 
-        [Range(0.75f, 2f)]
+        [Range(MinimumUiScale, MaximumUiScale)]
         [SerializeField]
         private float uiScale = 1f;
 
         [SerializeField]
-        [Range(360f, 600f)]
+        [Range(MinimumReferenceShortEdge, MaximumReferenceShortEdge)]
         private float referenceShortEdge = 420f;
 
-        [Range(0.1f, 2f)]
+        [Range(MinimumRefreshInterval, MaximumRefreshInterval)]
         [SerializeField]
         private float refreshInterval = 0.25f;
 
@@ -53,42 +62,48 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         public void Validate()
         {
-            if (float.IsNaN(destructiveConfirmationSeconds) ||
-                float.IsInfinity(destructiveConfirmationSeconds) || destructiveConfirmationSeconds <= 0f)
+            if (!IsFinite(destructiveConfirmationSeconds) || destructiveConfirmationSeconds <= 0f)
             {
                 throw new InvalidOperationException("Destructive confirmation duration must be finite and positive.");
             }
 
             if (!Enum.IsDefined(typeof(RuntimeDebugCorner), fpsCorner) ||
-                fpsFontSize < 12 || fpsFontSize > 96 ||
-                float.IsNaN(fpsOffset.x) || float.IsInfinity(fpsOffset.x) ||
-                float.IsNaN(fpsOffset.y) || float.IsInfinity(fpsOffset.y) ||
+                fpsFontSize < MinimumFpsFontSize || fpsFontSize > MaximumFpsFontSize ||
+                !IsFinite(fpsOffset.x) || !IsFinite(fpsOffset.y) ||
                 fpsOffset.x < 0f || fpsOffset.y < 0f)
             {
                 throw new InvalidOperationException("FPS corner, font size or offset is invalid.");
             }
-            if (float.IsNaN(referenceShortEdge) || float.IsInfinity(referenceShortEdge) ||
-                referenceShortEdge < 360f || referenceShortEdge > 600f)
-            {
-                throw new InvalidOperationException("Debug reference short edge must be between 360 and 600.");
-            }
-            if (float.IsNaN(uiScale) ||
-                float.IsInfinity(uiScale) ||
-                uiScale < 0.75f ||
-                uiScale > 2f)
+
+            if (!IsInRange(referenceShortEdge, MinimumReferenceShortEdge, MaximumReferenceShortEdge))
             {
                 throw new InvalidOperationException(
-                    "Runtime debug UI scale must be between 0.75 and 2.");
+                    $"Debug reference short edge must be between {MinimumReferenceShortEdge} and " +
+                    $"{MaximumReferenceShortEdge}.");
             }
 
-            if (float.IsNaN(refreshInterval) ||
-                float.IsInfinity(refreshInterval) ||
-                refreshInterval < 0.1f ||
-                refreshInterval > 2f)
+            if (!IsInRange(uiScale, MinimumUiScale, MaximumUiScale))
             {
                 throw new InvalidOperationException(
-                    "Runtime debug refresh interval must be between 0.1 and 2 seconds.");
+                    $"Runtime debug UI scale must be between {MinimumUiScale} and {MaximumUiScale}.");
             }
+
+            if (!IsInRange(refreshInterval, MinimumRefreshInterval, MaximumRefreshInterval))
+            {
+                throw new InvalidOperationException(
+                    $"Runtime debug refresh interval must be between {MinimumRefreshInterval} and " +
+                    $"{MaximumRefreshInterval} seconds.");
+            }
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static bool IsInRange(float value, float minimum, float maximum)
+        {
+            return IsFinite(value) && value >= minimum && value <= maximum;
         }
     }
 }

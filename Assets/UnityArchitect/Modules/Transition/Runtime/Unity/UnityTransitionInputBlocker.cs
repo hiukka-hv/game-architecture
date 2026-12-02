@@ -4,6 +4,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
+    /// <summary>
+    /// Blocks input while a transition runs.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityTransitionInputBlocker :
         MonoBehaviour
@@ -25,50 +28,44 @@ namespace UnityArchitect.Platforms.Unity.Transition
         {
             if (canvasGroup == null)
             {
-                throw new InvalidOperationException(
-                    "Transition Input Blocker requires a CanvasGroup.");
+                throw new InvalidOperationException("Transition Input Blocker requires a CanvasGroup.");
             }
 
-            bool belongsToBlocker =
-                canvasGroup.transform == transform ||
-                canvasGroup.transform.IsChildOf(transform);
-
-            if (!belongsToBlocker)
+            if (canvasGroup.transform != transform && !canvasGroup.transform.IsChildOf(transform))
             {
-                throw new InvalidOperationException(
-                    "Transition Input Blocker CanvasGroup must belong to " +
-                    "its hierarchy.");
+                throw new InvalidOperationException("Transition Input Blocker CanvasGroup must belong to its hierarchy.");
             }
 
-            Canvas canvas =
-                canvasGroup.GetComponentInParent<Canvas>();
-
-            if (canvas == null ||
-                !canvas.enabled ||
-                !canvas.gameObject.activeInHierarchy)
-            {
-                throw new InvalidOperationException(
-                    "Transition Input Blocker must belong to an active, " +
-                    "enabled Canvas.");
-            }
-
+            Canvas canvas = canvasGroup.GetComponentInParent<Canvas>();
+            ValidateCanvas(canvas);
             ValidateCanvasScale(canvas.transform.lossyScale);
+            ValidateRaycaster(canvas);
+            ValidateHasRaycastTarget();
+        }
 
-            GraphicRaycaster raycaster =
-                canvas.GetComponent<GraphicRaycaster>();
+        private static void ValidateCanvas(Canvas canvas)
+        {
+            if (canvas == null || !canvas.enabled || !canvas.gameObject.activeInHierarchy)
+            {
+                throw new InvalidOperationException("Transition Input Blocker must belong to an active, enabled Canvas.");
+            }
+        }
 
-            if (raycaster == null ||
-                !raycaster.enabled ||
-                !raycaster.gameObject.activeInHierarchy)
+        private static void ValidateRaycaster(Canvas canvas)
+        {
+            GraphicRaycaster raycaster = canvas.GetComponent<GraphicRaycaster>();
+
+            if (raycaster == null || !raycaster.enabled || !raycaster.gameObject.activeInHierarchy)
             {
                 throw new InvalidOperationException(
-                    "Transition Canvas requires an active, enabled " +
-                    "GraphicRaycaster so a covered transition can block " +
-                    "input.");
+                    "Transition Canvas requires an active, enabled GraphicRaycaster so a covered transition " +
+                    "can block input.");
             }
+        }
 
-            Graphic[] graphics =
-                canvasGroup.GetComponentsInChildren<Graphic>(true);
+        private void ValidateHasRaycastTarget()
+        {
+            Graphic[] graphics = canvasGroup.GetComponentsInChildren<Graphic>(true);
 
             for (int index = 0; index < graphics.Length; index++)
             {
@@ -84,8 +81,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
 
             throw new InvalidOperationException(
-                "Transition Input Blocker requires at least one active, " +
-                "enabled UI Graphic with Raycast Target enabled.");
+                "Transition Input Blocker requires at least one active, enabled UI Graphic with Raycast Target " +
+                "enabled.");
         }
 
         internal void SetBlocked(bool blocked)

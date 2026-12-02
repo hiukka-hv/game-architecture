@@ -7,6 +7,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
+    /// <summary>
+    /// Registers the transition service from a config, a visual and an input blocker.
+    /// </summary>
     public sealed class UnityTransitionModule :
         IModule
     {
@@ -28,22 +31,19 @@ namespace UnityArchitect.Platforms.Unity.Transition
             TransitionConfig config)
         {
             _applicationRoot = applicationRoot
-                ?? throw new ArgumentNullException(
-                    nameof(applicationRoot));
+                ?? throw new ArgumentNullException(nameof(applicationRoot));
 
             _visual = visual
                 ?? throw new ArgumentNullException(nameof(visual));
 
             _inputBlocker = inputBlocker
-                ?? throw new ArgumentNullException(
-                    nameof(inputBlocker));
+                ?? throw new ArgumentNullException(nameof(inputBlocker));
 
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -95,25 +95,6 @@ namespace UnityArchitect.Platforms.Unity.Transition
         {
             return candidate == _applicationRoot ||
                    candidate.IsChildOf(_applicationRoot);
-        }
-    }
-
-    internal sealed class TransitionCompositionValidator :
-        IApplicationCompositionValidator
-    {
-        // Resolving the service here creates it during application
-        // construction, so the boot cover or reveal state is applied to the
-        // transition visual before the first frame of startup.
-        public TransitionCompositionValidator(
-            ITransitionService transitionService)
-        {
-            _ = transitionService
-                ?? throw new ArgumentNullException(
-                    nameof(transitionService));
-        }
-
-        public void Validate()
-        {
         }
     }
 }

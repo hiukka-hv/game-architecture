@@ -1,24 +1,14 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Scene
 {
+    /// <summary>
+    /// Loads one scene and returns the operation that owns it.
+    /// </summary>
     public interface ISceneLoader
     {
-        Task<ISceneOperation> LoadAsync(
-            SceneDefinition definition,
-            CancellationToken cancellationToken = default);
-    }
-
-    /// <summary>
-    /// Optional loader capability for reporting normalized scene-load progress.
-    /// </summary>
-    public interface IProgressSceneLoader : ISceneLoader
-    {
-        Task<ISceneOperation> LoadAsync(
-            SceneDefinition definition,
-            IProgress<float> progress,
-            CancellationToken cancellationToken = default);
+        /// <summary>Loads the scene without activating it.</summary>
+        Task<ISceneOperation> LoadAsync(SceneDefinition definition, CancellationToken cancellationToken = default);
     }
 }

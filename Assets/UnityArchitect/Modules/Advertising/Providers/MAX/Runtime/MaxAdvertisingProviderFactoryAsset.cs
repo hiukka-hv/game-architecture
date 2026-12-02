@@ -48,19 +48,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         public override System.Type AdAssetContractType =>
             typeof(IMaxAdvertisingPlacement);
 
-        public override IAdvertisingConsentService CreateConsentService(
-            IServiceProvider services)
+        public override IAdvertisingConsentService CreateConsentService(IServiceProvider services)
         {
             return new MaxAdvertisingConsentService();
         }
 
-        public override IAdvertisingGateway CreateGateway(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public override IAdvertisingGateway CreateGateway(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             Validate(placements);
             var configurations =
-                new Dictionary<string, MaxAdvertisingPlacementConfiguration>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, MaxAdvertisingPlacementConfiguration>(StringComparer.Ordinal);
 
             for (int index = 0; index < placements.Count; index++)
             {

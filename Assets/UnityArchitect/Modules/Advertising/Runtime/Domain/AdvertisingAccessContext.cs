@@ -2,20 +2,12 @@ using System;
 
 namespace UnityArchitect.Systems.Advertising
 {
-    public enum AdvertisingAccessOperation
-    {
-        Preload = 0,
-        Present = 1
-    }
-
     public readonly struct AdvertisingAccessContext
     {
         public AdvertisingPlacementDefinition Placement { get; }
         public AdvertisingAccessOperation Operation { get; }
 
-        public AdvertisingAccessContext(
-            AdvertisingPlacementDefinition placement,
-            AdvertisingAccessOperation operation)
+        public AdvertisingAccessContext(AdvertisingPlacementDefinition placement, AdvertisingAccessOperation operation)
         {
             Placement = placement
                 ?? throw new ArgumentNullException(nameof(placement));
@@ -27,11 +19,5 @@ namespace UnityArchitect.Systems.Advertising
 
             Operation = operation;
         }
-    }
-
-    public interface IAdvertisingOperationAccessPolicy
-    {
-        AdvertisingAccessDecision Evaluate(
-            AdvertisingAccessContext context);
     }
 }

@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Systems.Input
 {
+    /// <summary>A single input action exposing its enabled state, phase and Started/Performed/Canceled events.</summary>
     public interface IInputAction
     {
         string Id { get; }

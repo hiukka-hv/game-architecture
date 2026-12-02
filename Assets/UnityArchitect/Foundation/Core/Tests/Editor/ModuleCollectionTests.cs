@@ -29,8 +29,7 @@ namespace UnityArchitect.Core.Tests
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Modules.Add(new MissingDependencyModule());
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
             Assert.That(exception.Message, Does.Contain("depends on missing module"));
             Assert.That(exception.Message, Does.Contain(nameof(UnregisteredModule)));
@@ -43,14 +42,9 @@ namespace UnityArchitect.Core.Tests
             builder.Modules.Add(new CircularModuleA());
             builder.Modules.Add(new CircularModuleB());
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-            Assert.That(
-                exception.Message,
-                Does.Contain(
-                    "CircularModuleA -> CircularModuleB -> " +
-                    "CircularModuleA"));
+            Assert.That(exception.Message, Does.Contain( "CircularModuleA -> CircularModuleB -> " + "CircularModuleA"));
         }
 
         [Test]
@@ -68,12 +62,8 @@ namespace UnityArchitect.Core.Tests
                     .GetRequiredService<IModuleCatalog>();
                 Assert.That(mutableModule.DependencyReadCount, Is.EqualTo(1));
                 Assert.That(catalog.Modules, Has.Count.EqualTo(2));
-                Assert.That(
-                    catalog.Modules[0].ModuleType,
-                    Is.EqualTo(typeof(CatalogRootModule)));
-                Assert.That(
-                    catalog.Modules[1].ModuleType,
-                    Is.EqualTo(typeof(MutableDependenciesModule)));
+                Assert.That(catalog.Modules[0].ModuleType, Is.EqualTo(typeof(CatalogRootModule)));
+                Assert.That(catalog.Modules[1].ModuleType, Is.EqualTo(typeof(MutableDependenciesModule)));
 
                 IList<ModuleRegistration> modules =
                     catalog.Modules as IList<ModuleRegistration>;
@@ -81,10 +71,8 @@ namespace UnityArchitect.Core.Tests
                     catalog.Modules[1].Dependencies as IList<Type>;
                 Assert.That(modules, Is.Not.Null);
                 Assert.That(dependencies, Is.Not.Null);
-                Assert.Throws<NotSupportedException>(
-                    () => modules.Add(catalog.Modules[0]));
-                Assert.Throws<NotSupportedException>(
-                    () => dependencies.Add(typeof(UnregisteredModule)));
+                Assert.Throws<NotSupportedException>(() => modules.Add(catalog.Modules[0]));
+                Assert.Throws<NotSupportedException>(() => dependencies.Add(typeof(UnregisteredModule)));
             }
         }
 

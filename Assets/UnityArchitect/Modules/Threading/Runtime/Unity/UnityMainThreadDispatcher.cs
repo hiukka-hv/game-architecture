@@ -9,7 +9,7 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Threading
 {
-    internal sealed class UnityMainThreadDispatcher :
+    internal sealed partial class UnityMainThreadDispatcher :
         IMainThreadDispatcher,
         IPlayerLoopItem,
         IDisposable
@@ -28,9 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
         public bool IsMainThread =>
             Thread.CurrentThread.ManagedThreadId == _mainThreadId;
 
-        public UnityMainThreadDispatcher(
-            ILogService logging,
-            UnityMainThreadDispatcherOptions options)
+        public UnityMainThreadDispatcher(ILogService logging, UnityMainThreadDispatcherOptions options)
         {
             _log = logging
                 ?.ForSource("MainThread")
@@ -40,8 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             if (!PlayerLoopHelper.IsMainThread)
             {
-                throw new InvalidOperationException(
-                    "The dispatcher must be created on the Unity main thread.");
+                throw new InvalidOperationException("The dispatcher must be created on the Unity main thread.");
             }
 
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
@@ -80,9 +77,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
             }
         }
 
-        public Task InvokeAsync(
-            Action action,
-            CancellationToken cancellationToken = default)
+        public Task InvokeAsync(Action action, CancellationToken cancellationToken = default)
         {
             if (action == null)
             {
@@ -97,24 +92,17 @@ namespace UnityArchitect.Platforms.Unity.Threading
             if (IsMainThread)
             {
                 return IsDisposed
-                    ? Task.FromException(
-                        new ObjectDisposedException(
-                            nameof(UnityMainThreadDispatcher)))
+                    ? Task.FromException(new ObjectDisposedException( nameof(UnityMainThreadDispatcher)))
                     : ExecuteImmediately(action);
             }
 
             ActionInvocation invocation =
-                new ActionInvocation(
-                    this,
-                    action,
-                    cancellationToken);
+                new ActionInvocation(this, action, cancellationToken);
             EnqueueInvocation(invocation);
             return invocation.Task;
         }
 
-        public Task<TResult> InvokeAsync<TResult>(
-            Func<TResult> function,
-            CancellationToken cancellationToken = default)
+        public Task<TResult> InvokeAsync<TResult>(Func<TResult> function, CancellationToken cancellationToken = default)
         {
             if (function == null)
             {
@@ -129,17 +117,12 @@ namespace UnityArchitect.Platforms.Unity.Threading
             if (IsMainThread)
             {
                 return IsDisposed
-                    ? Task.FromException<TResult>(
-                        new ObjectDisposedException(
-                            nameof(UnityMainThreadDispatcher)))
+                    ? Task.FromException<TResult>(new ObjectDisposedException( nameof(UnityMainThreadDispatcher)))
                     : ExecuteImmediately(function);
             }
 
             FunctionInvocation<TResult> invocation =
-                new FunctionInvocation<TResult>(
-                    this,
-                    function,
-                    cancellationToken);
+                new FunctionInvocation<TResult>(this, function, cancellationToken);
             EnqueueInvocation(invocation);
             return invocation.Task;
         }
@@ -231,8 +214,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
             }
         }
 
-        private void EnqueueInvocation(
-            PendingInvocation invocation)
+        private void EnqueueInvocation(PendingInvocation invocation)
         {
             try
             {
@@ -247,8 +229,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
                 if (result != EnqueueResult.Accepted &&
                     result != EnqueueResult.Completed)
                 {
-                    invocation.Fail(
-                        CreateEnqueueException(result));
+                    invocation.Fail(CreateEnqueueException(result));
                 }
             }
             catch (Exception exception)
@@ -257,8 +238,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
             }
         }
 
-        private EnqueueResult TryEnqueue(
-            DispatchWorkItem item)
+        private EnqueueResult TryEnqueue(DispatchWorkItem item)
         {
             lock (_gate)
             {
@@ -287,9 +267,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
                 try
                 {
-                    PlayerLoopHelper.AddAction(
-                        PlayerLoopTiming.Update,
-                        this);
+                    PlayerLoopHelper.AddAction(PlayerLoopTiming.Update, this);
                     _pumpScheduled = true;
                     return EnqueueResult.Accepted;
                 }
@@ -404,9 +382,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
         {
             try
             {
-                _log.Error(
-                    "A queued main-thread operation failed.",
-                    exception);
+                _log.Error("A queued main-thread operation failed.", exception);
             }
             catch (Exception loggingException)
             {
@@ -430,21 +406,18 @@ namespace UnityArchitect.Platforms.Unity.Threading
             }
         }
 
-        private Exception CreateEnqueueException(
-            EnqueueResult result)
+        private Exception CreateEnqueueException(EnqueueResult result)
         {
             switch (result)
             {
                 case EnqueueResult.Disposed:
-                    return new ObjectDisposedException(
-                        nameof(UnityMainThreadDispatcher));
+                    return new ObjectDisposedException(nameof(UnityMainThreadDispatcher));
                 case EnqueueResult.Full:
                     return new InvalidOperationException(
                         "The main-thread dispatch queue reached its capacity " +
                         $"of {_options.MaximumPendingOperations} operations.");
                 default:
-                    return new InvalidOperationException(
-                        "The main-thread operation could not be queued.");
+                    return new InvalidOperationException("The main-thread operation could not be queued.");
             }
         }
 
@@ -461,8 +434,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
             }
         }
 
-        private static Task<TResult> ExecuteImmediately<TResult>(
-            Func<TResult> function)
+        private static Task<TResult> ExecuteImmediately<TResult>(Func<TResult> function)
         {
             try
             {
@@ -471,285 +443,6 @@ namespace UnityArchitect.Platforms.Unity.Threading
             catch (Exception exception)
             {
                 return Task.FromException<TResult>(exception);
-            }
-        }
-
-        private enum EnqueueResult
-        {
-            Accepted,
-            Completed,
-            Full,
-            Disposed
-        }
-
-        private abstract class DispatchWorkItem
-        {
-            public DispatchWorkItem Previous { get; set; }
-
-            public DispatchWorkItem Next { get; set; }
-
-            public bool IsQueued { get; private set; }
-
-            public virtual bool IsCompleted => false;
-
-            public void Attach(DispatchWorkItem previous)
-            {
-                if (IsQueued)
-                {
-                    throw new InvalidOperationException(
-                        "The main-thread operation is already queued.");
-                }
-
-                Previous = previous;
-                Next = null;
-                IsQueued = true;
-            }
-
-            public void Detach()
-            {
-                Previous = null;
-                Next = null;
-                IsQueued = false;
-            }
-
-            public abstract void Execute();
-
-            public abstract void FailForDisposal();
-        }
-
-        private sealed class PostedAction : DispatchWorkItem
-        {
-            private readonly Action _action;
-
-            public PostedAction(Action action)
-            {
-                _action = action;
-            }
-
-            public override void Execute()
-            {
-                _action();
-            }
-
-            public override void FailForDisposal()
-            {
-            }
-        }
-
-        private abstract class PendingInvocation : DispatchWorkItem
-        {
-            private readonly object _registrationGate = new object();
-            private readonly UnityMainThreadDispatcher _owner;
-            private CancellationTokenRegistration _registration;
-            private bool _registrationAssigned;
-            private int _claimed;
-
-            protected CancellationToken CancellationToken { get; }
-
-            public override bool IsCompleted =>
-                Volatile.Read(ref _claimed) != 0;
-
-            protected PendingInvocation(
-                UnityMainThreadDispatcher owner,
-                CancellationToken cancellationToken)
-            {
-                _owner = owner;
-                CancellationToken = cancellationToken;
-            }
-
-            public void RegisterCancellation()
-            {
-                if (!CancellationToken.CanBeCanceled)
-                {
-                    return;
-                }
-
-                CancellationTokenRegistration registration =
-                    CancellationToken.Register(Cancel);
-                bool disposeRegistration = false;
-
-                lock (_registrationGate)
-                {
-                    if (Volatile.Read(ref _claimed) != 0)
-                    {
-                        disposeRegistration = true;
-                    }
-                    else
-                    {
-                        _registration = registration;
-                        _registrationAssigned = true;
-                    }
-                }
-
-                if (disposeRegistration)
-                {
-                    registration.Dispose();
-                }
-            }
-
-            public void Fail(Exception exception)
-            {
-                if (!TryClaim())
-                {
-                    return;
-                }
-
-                SetException(exception);
-                Finish();
-            }
-
-            public override void FailForDisposal()
-            {
-                Fail(
-                    new ObjectDisposedException(
-                        nameof(UnityMainThreadDispatcher),
-                        "The dispatcher was disposed before the operation " +
-                        "reached the Unity main thread."));
-            }
-
-            protected bool TryClaim()
-            {
-                return Interlocked.CompareExchange(
-                           ref _claimed,
-                           1,
-                           0) == 0;
-            }
-
-            protected void Finish()
-            {
-                _owner.Remove(this);
-
-                CancellationTokenRegistration registration = default;
-                bool disposeRegistration;
-
-                lock (_registrationGate)
-                {
-                    disposeRegistration = _registrationAssigned;
-                    registration = _registration;
-                    _registrationAssigned = false;
-                }
-
-                if (disposeRegistration)
-                {
-                    registration.Dispose();
-                }
-            }
-
-            protected abstract void SetCanceled();
-
-            protected abstract void SetException(Exception exception);
-
-            private void Cancel()
-            {
-                if (!TryClaim())
-                {
-                    return;
-                }
-
-                SetCanceled();
-                Finish();
-            }
-        }
-
-        private sealed class ActionInvocation : PendingInvocation
-        {
-            private readonly Action _action;
-            private readonly TaskCompletionSource<bool> _completion =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            public Task Task => _completion.Task;
-
-            public ActionInvocation(
-                UnityMainThreadDispatcher owner,
-                Action action,
-                CancellationToken cancellationToken)
-                : base(owner, cancellationToken)
-            {
-                _action = action;
-            }
-
-            public override void Execute()
-            {
-                if (!TryClaim())
-                {
-                    return;
-                }
-
-                try
-                {
-                    _action();
-                    _completion.TrySetResult(true);
-                }
-                catch (Exception exception)
-                {
-                    _completion.TrySetException(exception);
-                }
-                finally
-                {
-                    Finish();
-                }
-            }
-
-            protected override void SetCanceled()
-            {
-                _completion.TrySetCanceled(CancellationToken);
-            }
-
-            protected override void SetException(Exception exception)
-            {
-                _completion.TrySetException(exception);
-            }
-        }
-
-        private sealed class FunctionInvocation<TResult> :
-            PendingInvocation
-        {
-            private readonly Func<TResult> _function;
-            private readonly TaskCompletionSource<TResult> _completion =
-                new TaskCompletionSource<TResult>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            public Task<TResult> Task => _completion.Task;
-
-            public FunctionInvocation(
-                UnityMainThreadDispatcher owner,
-                Func<TResult> function,
-                CancellationToken cancellationToken)
-                : base(owner, cancellationToken)
-            {
-                _function = function;
-            }
-
-            public override void Execute()
-            {
-                if (!TryClaim())
-                {
-                    return;
-                }
-
-                try
-                {
-                    _completion.TrySetResult(_function());
-                }
-                catch (Exception exception)
-                {
-                    _completion.TrySetException(exception);
-                }
-                finally
-                {
-                    Finish();
-                }
-            }
-
-            protected override void SetCanceled()
-            {
-                _completion.TrySetCanceled(CancellationToken);
-            }
-
-            protected override void SetException(Exception exception)
-            {
-                _completion.TrySetException(exception);
             }
         }
     }

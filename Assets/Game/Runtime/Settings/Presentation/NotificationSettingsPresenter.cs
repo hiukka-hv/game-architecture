@@ -190,77 +190,75 @@ namespace Game.Settings
 
         private async Task EnableReminderAsync()
         {
-            bool isAlreadyOwned = await _notifications.IsOwnedAsync(
-                _config.NotificationId,
-                _lifetimeSource.Token);
+            bool isAlreadyOwned = await _notifications.IsOwnedAsync(_config.NotificationId, _lifetimeSource.Token);
+
             if (isAlreadyOwned)
             {
-                _isReminderEnabled = true;
-                _status = NotificationSettingsStatus.Enabled;
+                SetReminder(true, NotificationSettingsStatus.Enabled);
                 return;
             }
 
-            LocalNotificationAuthorizationStatus authorization =
-                await _notifications.RefreshAuthorizationAsync(
-                    _lifetimeSource.Token);
+            LocalNotificationAuthorizationStatus authorization = await ResolveAuthorizationAsync();
 
-            if (authorization ==
-                    LocalNotificationAuthorizationStatus.NotDetermined ||
-                authorization ==
-                    LocalNotificationAuthorizationStatus.Unknown)
-            {
-                authorization =
-                    await _notifications.RequestAuthorizationAsync(
-                        _lifetimeSource.Token);
-            }
-
-            if (authorization ==
-                LocalNotificationAuthorizationStatus.Blocked)
+            if (authorization == LocalNotificationAuthorizationStatus.Blocked)
             {
                 await OpenSettingsAsync();
-                _isReminderEnabled = false;
-                _status = NotificationSettingsStatus.Blocked;
-                return;
             }
 
-            if (authorization ==
-                LocalNotificationAuthorizationStatus.Denied)
+            if (authorization != LocalNotificationAuthorizationStatus.Granted)
             {
-                _isReminderEnabled = false;
-                _status = NotificationSettingsStatus.Denied;
+                SetReminder(false, GetStatusFor(authorization));
                 return;
             }
 
-            if (authorization ==
-                LocalNotificationAuthorizationStatus.Unsupported)
-            {
-                _isReminderEnabled = false;
-                _status = NotificationSettingsStatus.Unsupported;
-                return;
-            }
+            LocalNotificationOperationResult result = await _notifications.ScheduleAsync(
+                _config.CreateRequest(_localization),
+                _lifetimeSource.Token);
 
-            if (authorization !=
-                LocalNotificationAuthorizationStatus.Granted)
-            {
-                _isReminderEnabled = false;
-                _status = NotificationSettingsStatus.Failed;
-                return;
-            }
-
-            LocalNotificationOperationResult result =
-                await _notifications.ScheduleAsync(
-                    _config.CreateRequest(_localization),
-                    _lifetimeSource.Token);
             if (!result.Success)
             {
-                _isReminderEnabled = false;
-                _status = NotificationSettingsStatus.Failed;
+                SetReminder(false, NotificationSettingsStatus.Failed);
                 LogOperationFailure("Scheduling", result);
                 return;
             }
 
-            _isReminderEnabled = true;
-            _status = NotificationSettingsStatus.Enabled;
+            SetReminder(true, NotificationSettingsStatus.Enabled);
+        }
+
+        /// <summary>Reads the current permission and asks the user only when it is still undecided.</summary>
+        private async Task<LocalNotificationAuthorizationStatus> ResolveAuthorizationAsync()
+        {
+            LocalNotificationAuthorizationStatus authorization =
+                await _notifications.RefreshAuthorizationAsync(_lifetimeSource.Token);
+
+            if (authorization == LocalNotificationAuthorizationStatus.NotDetermined ||
+                authorization == LocalNotificationAuthorizationStatus.Unknown)
+            {
+                authorization = await _notifications.RequestAuthorizationAsync(_lifetimeSource.Token);
+            }
+
+            return authorization;
+        }
+
+        private static NotificationSettingsStatus GetStatusFor(LocalNotificationAuthorizationStatus authorization)
+        {
+            switch (authorization)
+            {
+                case LocalNotificationAuthorizationStatus.Blocked:
+                    return NotificationSettingsStatus.Blocked;
+                case LocalNotificationAuthorizationStatus.Denied:
+                    return NotificationSettingsStatus.Denied;
+                case LocalNotificationAuthorizationStatus.Unsupported:
+                    return NotificationSettingsStatus.Unsupported;
+                default:
+                    return NotificationSettingsStatus.Failed;
+            }
+        }
+
+        private void SetReminder(bool isEnabled, NotificationSettingsStatus status)
+        {
+            _isReminderEnabled = isEnabled;
+            _status = status;
         }
 
         private async Task DisableReminderAsync()

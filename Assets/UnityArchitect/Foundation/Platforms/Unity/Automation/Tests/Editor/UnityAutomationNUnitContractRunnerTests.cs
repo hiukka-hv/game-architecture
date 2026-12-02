@@ -12,9 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         public void TryValidateFixtureType_WhenFixtureUsesPlainNUnit_ReturnsTrue()
         {
             bool passed =
-                UnityAutomationNUnitContractRunner.TryValidateFixtureType(
-                    typeof(PlainNUnitFixture),
-                    out string reason);
+                UnityAutomationNUnitContractRunner.TryValidateFixtureType(typeof(PlainNUnitFixture), out string reason);
 
             Assert.That(passed, Is.True, reason);
         }
@@ -37,12 +35,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         [TestCase(typeof(WrongDeclarationFixture))]
         [TestCase(typeof(DuplicateDeclarationFixture))]
         [TestCase(typeof(MethodDeclarationFixture))]
-        public void TryValidateFixtureType_WhenDirectDeclarationIsInvalid_ReturnsFalse(
-            System.Type fixtureType)
+        public void TryValidateFixtureType_WhenDirectDeclarationIsInvalid_ReturnsFalse(System.Type fixtureType)
         {
-            bool passed = UnityAutomationNUnitContractRunner.TryValidateFixtureType(
-                fixtureType,
-                out string reason);
+            bool passed = UnityAutomationNUnitContractRunner.TryValidateFixtureType(fixtureType, out string reason);
 
             Assert.That(passed, Is.False);
             Assert.That(reason, Does.Contain("exactly one direct"));
@@ -64,14 +59,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         public void IsWithinFixture_WhenPrefixIsOnlyPartial_ReturnsFalse()
         {
             Assert.That(
-                UnityAutomationNUnitContractRunner.IsWithinFixture(
-                    "Example.TestsExtra.Member",
-                    "Example.Tests"),
+                UnityAutomationNUnitContractRunner.IsWithinFixture("Example.TestsExtra.Member", "Example.Tests"),
                 Is.False);
             Assert.That(
-                UnityAutomationNUnitContractRunner.IsWithinFixture(
-                    "Example.Tests.Member",
-                    "Example.Tests"),
+                UnityAutomationNUnitContractRunner.IsWithinFixture("Example.Tests.Member", "Example.Tests"),
                 Is.True);
         }
 

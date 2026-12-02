@@ -12,8 +12,7 @@ namespace UnityArchitect.GameFlow.Editor
         private void OnEnable()
         {
             _view =
-                new GameFlowPipelineAuthoringView(
-                    serializedObject);
+                new GameFlowPipelineAuthoringView(serializedObject);
         }
 
         private void OnDisable()

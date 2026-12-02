@@ -34,8 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            HashSet<string> paths = new HashSet<string>(
-                StringComparer.Ordinal);
+            HashSet<string> paths = new HashSet<string>(StringComparer.Ordinal);
             foreach (UnityAutomationProtocol.SourceEntry entry in entries)
             {
                 if (entry == null)
@@ -75,10 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             string computedHash = ComputeAggregateHash(entries);
-            if (!string.Equals(
-                    computedHash,
-                    declaredHash,
-                    StringComparison.Ordinal))
+            if (!string.Equals(computedHash, declaredHash, StringComparison.Ordinal))
             {
                 reason =
                     "The declared source hash does not match its source entries.";
@@ -89,14 +85,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return true;
         }
 
-        public static bool TryVerifyCurrent(
-            UnityAutomationProtocol.Request request,
-            out string reason)
+        public static bool TryVerifyCurrent(UnityAutomationProtocol.Request request, out string reason)
         {
-            if (!TryValidateDeclared(
-                    request.SourceEntries,
-                    request.SourceHash,
-                    out reason))
+            if (!TryValidateDeclared(request.SourceEntries, request.SourceHash, out reason))
             {
                 return false;
             }
@@ -120,10 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 }
 
                 string currentHash = FileSha256(fullPath);
-                if (!string.Equals(
-                        currentHash,
-                        entry.Sha256,
-                        StringComparison.Ordinal))
+                if (!string.Equals(currentHash, entry.Sha256, StringComparison.Ordinal))
                 {
                     reason =
                         $"Source content changed for '{entry.Path}' after the " +
@@ -136,8 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return true;
         }
 
-        public static string ComputeAggregateHash(
-            IEnumerable<UnityAutomationProtocol.SourceEntry> entries)
+        public static string ComputeAggregateHash(IEnumerable<UnityAutomationProtocol.SourceEntry> entries)
         {
             StringBuilder canonical = new StringBuilder();
             foreach (UnityAutomationProtocol.SourceEntry entry in entries
@@ -151,8 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 canonical.Append('\n');
             }
 
-            return BytesSha256(
-                Encoding.UTF8.GetBytes(canonical.ToString()));
+            return BytesSha256(Encoding.UTF8.GetBytes(canonical.ToString()));
         }
 
         public static string FileSha256(string path)
@@ -164,10 +150,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
         }
 
-        internal static bool TryResolvePath(
-            string relativePath,
-            out string fullPath,
-            out string reason)
+        internal static bool TryResolvePath(string relativePath, out string fullPath, out string reason)
         {
             fullPath = null;
             if (string.IsNullOrWhiteSpace(relativePath) ||
@@ -182,11 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             string[] segments = relativePath.Split('/');
-            if (segments.Any(
-                    segment =>
-                        string.IsNullOrEmpty(segment) ||
-                        segment == "." ||
-                        segment == ".."))
+            if (segments.Any(segment => string.IsNullOrEmpty(segment) || segment == "." || segment == ".."))
             {
                 reason =
                     $"Source path '{relativePath}' contains an invalid segment.";
@@ -200,8 +179,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            string projectRoot = Path.GetFullPath(
-                Path.Combine(Application.dataPath, ".."));
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string candidate = Path.GetFullPath(
                 Path.Combine(
                     projectRoot,

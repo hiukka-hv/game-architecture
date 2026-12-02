@@ -43,7 +43,10 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             Assert.That(UnityArchitectScopedRegistryManifest.Inspect(path, requirement).IsReady, Is.True);
             byte[] reviewed = Review(path, requirement, out string confirmation);
             Assert.That(confirmation, Is.Empty);
-            Assert.That(UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error), Is.True, error);
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error),
+                Is.True,
+                error);
             Assert.That(changed, Is.False);
             Assert.That(File.ReadAllBytes(path), Is.EqualTo(original));
         }
@@ -54,7 +57,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             using var files = new PackageFileFixture();
             string path = files.WriteText("manifest.json", EmptyManifest);
             var requirement = Requirement();
-            Assert.That(UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State, Is.EqualTo(UnityArchitectScopedRegistryState.Missing));
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State,
+                Is.EqualTo(UnityArchitectScopedRegistryState.Missing));
             byte[] reviewed = Review(path, requirement, out string confirmation);
             StringAssert.Contains(RegistryUrl, confirmation);
             Commit(path, requirement, reviewed);
@@ -72,7 +77,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
                 Entry("Existing Name", RegistryUrl + "/", "com.other.scope"),
                 Entry("Other Registry", "https://other.example.invalid", "com.other")));
             var requirement = Requirement();
-            Assert.That(UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State, Is.EqualTo(UnityArchitectScopedRegistryState.MissingScopes));
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State,
+                Is.EqualTo(UnityArchitectScopedRegistryState.MissingScopes));
             Commit(path, requirement, Review(path, requirement, out _));
             RegistryDto[] registries = JsonUtility.FromJson<ManifestDto>(File.ReadAllText(path)).scopedRegistries;
             Assert.That(registries.Length, Is.EqualTo(2));
@@ -91,8 +98,12 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
                 : Entry(RegistryName, "https://other.example.invalid", Scope);
             string path = files.WriteText("manifest.json", Manifest(Entry(RegistryName, RegistryUrl, Scope), conflict));
             var requirement = Requirement();
-            Assert.That(UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State, Is.EqualTo(UnityArchitectScopedRegistryState.Conflict));
-            Assert.That(UnityArchitectScopedRegistryManifest.TryBuildConfirmation(path, new[] { requirement }, out _, out _, out string error), Is.False);
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.Inspect(path, requirement).State,
+                Is.EqualTo(UnityArchitectScopedRegistryState.Conflict));
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.TryBuildConfirmation(path, new[] { requirement }, out _, out _, out string error),
+                Is.False);
             Assert.That(error, Is.Not.Empty);
         }
 
@@ -103,7 +114,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         {
             using var files = new PackageFileFixture();
             string path = files.WriteText("manifest.json", json);
-            Assert.That(UnityArchitectScopedRegistryManifest.Inspect(path, Requirement()).State, Is.EqualTo(UnityArchitectScopedRegistryState.InvalidManifest));
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.Inspect(path, Requirement()).State,
+                Is.EqualTo(UnityArchitectScopedRegistryState.InvalidManifest));
         }
 
         [Test]
@@ -115,7 +128,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
             byte[] reviewed = Review(path, requirement, out _);
             const string edited = "{\"dependencies\":{\"com.other.package\":\"9.0.0\"}}";
             files.WriteText("manifest.json", edited);
-            Assert.That(UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error), Is.False);
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error),
+                Is.False);
             Assert.That(changed, Is.False);
             StringAssert.Contains("changed since review", error);
             Assert.That(File.ReadAllText(path), Is.EqualTo(edited));
@@ -137,13 +152,24 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
 
         private static byte[] Review(string path, UnityArchitectScopedRegistryRequirement requirement, out string confirmation)
         {
-            Assert.That(UnityArchitectScopedRegistryManifest.TryBuildConfirmation(path, new[] { requirement }, out confirmation, out byte[] bytes, out string error), Is.True, error);
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.TryBuildConfirmation(
+                    path,
+                    new[] { requirement },
+                    out confirmation,
+                    out byte[] bytes,
+                    out string error),
+                Is.True,
+                error);
             return bytes;
         }
 
         private static void Commit(string path, UnityArchitectScopedRegistryRequirement requirement, byte[] reviewed)
         {
-            Assert.That(UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error), Is.True, error);
+            Assert.That(
+                UnityArchitectScopedRegistryManifest.TryEnsure(path, new[] { requirement }, reviewed, out bool changed, out string error),
+                Is.True,
+                error);
             Assert.That(changed, Is.True);
         }
     }

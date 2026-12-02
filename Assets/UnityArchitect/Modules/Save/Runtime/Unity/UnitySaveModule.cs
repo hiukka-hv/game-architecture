@@ -19,15 +19,13 @@ namespace UnityArchitect.Platforms.Unity.Save
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public UnitySaveModule(
-            SaveConfig config)
+        public UnitySaveModule(SaveConfig config)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
         }
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -38,19 +36,14 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             string directoryPath = _config.ResolveDirectoryPath();
 
-            services.AddSingleton<UnityJsonSaveSerializer>(
-                serviceProvider =>
-                    new UnityJsonSaveSerializer());
+            services.AddSingleton<UnityJsonSaveSerializer>(serviceProvider => new UnityJsonSaveSerializer());
 
             services.AddSingleton<ISaveSerializer>(
                 serviceProvider =>
                     serviceProvider
                         .GetRequiredService<UnityJsonSaveSerializer>());
 
-            services.AddSingleton<UnityFileSaveStorage>(
-                serviceProvider =>
-                    new UnityFileSaveStorage(
-                        directoryPath));
+            services.AddSingleton<UnityFileSaveStorage>(serviceProvider => new UnityFileSaveStorage( directoryPath));
 
             services.AddSingleton<ISaveStorage>(
                 serviceProvider =>

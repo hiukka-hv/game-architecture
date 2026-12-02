@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.Privacy
 {
@@ -23,8 +25,7 @@ namespace UnityArchitect.Systems.Privacy
         private IReadOnlyList<PrivacyConsentRecord> _records =
             Array.Empty<PrivacyConsentRecord>();
         private Dictionary<string, PrivacyConsentRecord> _recordsById =
-            new Dictionary<string, PrivacyConsentRecord>(
-                StringComparer.Ordinal);
+            new Dictionary<string, PrivacyConsentRecord>(StringComparer.Ordinal);
         private PrivacyConsentServiceSnapshot _current;
         private Task _initializationTask;
         private Task _refreshTask;
@@ -46,16 +47,12 @@ namespace UnityArchitect.Systems.Privacy
             }
         }
 
-        public PrivacyConsentService(
-            IPrivacyConsentProvider provider,
-            IReadOnlyList<PrivacyConsentDefinition> purposes)
+        public PrivacyConsentService(IPrivacyConsentProvider provider, IReadOnlyList<PrivacyConsentDefinition> purposes)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
             _purposes = CopyPurposes(purposes, out _purposesById);
-            _current = new PrivacyConsentServiceSnapshot(
-                PrivacyConsentServiceState.Uninitialized,
-                _records);
+            _current = new PrivacyConsentServiceSnapshot(PrivacyConsentServiceState.Uninitialized, _records);
             _provider.Changed += HandleProviderChanged;
         }
 
@@ -94,9 +91,7 @@ namespace UnityArchitect.Systems.Privacy
                 }
 
                 _disposed = true;
-                snapshot = SetStateLocked(
-                    PrivacyConsentServiceState.Disposed,
-                    string.Empty);
+                snapshot = SetStateLocked(PrivacyConsentServiceState.Disposed, string.Empty);
             }
 
             _provider.Changed -= HandleProviderChanged;
@@ -108,12 +103,10 @@ namespace UnityArchitect.Systems.Privacy
         private PrivacyConsentProviderSnapshot RequireProviderSnapshot()
         {
             return _provider.Current
-                ?? throw new InvalidOperationException(
-                    "Privacy consent provider returned no snapshot.");
+                ?? throw new InvalidOperationException("Privacy consent provider returned no snapshot.");
         }
 
-        private void HandleProviderChanged(
-            PrivacyConsentProviderSnapshot providerSnapshot)
+        private void HandleProviderChanged(PrivacyConsentProviderSnapshot providerSnapshot)
         {
             if (providerSnapshot == null)
             {
@@ -167,13 +160,11 @@ namespace UnityArchitect.Systems.Privacy
             }
         }
 
-        private PrivacyConsentServiceSnapshot ApplyProviderSnapshot(
-            PrivacyConsentProviderSnapshot providerSnapshot)
+        private PrivacyConsentServiceSnapshot ApplyProviderSnapshot(PrivacyConsentProviderSnapshot providerSnapshot)
         {
             if (!providerSnapshot.IsInitialized)
             {
-                throw new InvalidOperationException(
-                    "Privacy consent provider snapshot is not initialized.");
+                throw new InvalidOperationException("Privacy consent provider snapshot is not initialized.");
             }
 
             lock (_sync)
@@ -186,17 +177,14 @@ namespace UnityArchitect.Systems.Privacy
                 Dictionary<string, PrivacyConsentRecord> supplied =
                     IndexProviderRecords(providerSnapshot.Records);
                 var ordered = new PrivacyConsentRecord[_purposes.Count];
-                var indexed = new Dictionary<string, PrivacyConsentRecord>(
-                    StringComparer.Ordinal);
+                var indexed = new Dictionary<string, PrivacyConsentRecord>(StringComparer.Ordinal);
                 bool degraded = providerSnapshot.IsDegraded;
 
                 for (int index = 0; index < _purposes.Count; index++)
                 {
                     string id = _purposes[index].Id;
 
-                    if (!supplied.TryGetValue(
-                            id,
-                            out PrivacyConsentRecord record))
+                    if (!supplied.TryGetValue(id, out PrivacyConsentRecord record))
                     {
                         throw new InvalidOperationException(
                             $"Privacy consent provider omitted purpose '{id}'.");
@@ -224,17 +212,14 @@ namespace UnityArchitect.Systems.Privacy
         }
 
         private Dictionary<string, PrivacyConsentRecord>
-            IndexProviderRecords(
-                IReadOnlyList<PrivacyConsentRecord> records)
+            IndexProviderRecords(IReadOnlyList<PrivacyConsentRecord> records)
         {
             if (records == null)
             {
-                throw new InvalidOperationException(
-                    "Privacy consent provider records are missing.");
+                throw new InvalidOperationException("Privacy consent provider records are missing.");
             }
 
-            var indexed = new Dictionary<string, PrivacyConsentRecord>(
-                StringComparer.Ordinal);
+            var indexed = new Dictionary<string, PrivacyConsentRecord>(StringComparer.Ordinal);
 
             for (int index = 0; index < records.Count; index++)
             {
@@ -260,8 +245,7 @@ namespace UnityArchitect.Systems.Privacy
             return indexed;
         }
 
-        private PrivacyConsentServiceSnapshot SetFailureLocked(
-            string message)
+        private PrivacyConsentServiceSnapshot SetFailureLocked(string message)
         {
             return SetStateLocked(
                 _hasProviderSnapshot
@@ -272,14 +256,9 @@ namespace UnityArchitect.Systems.Privacy
                     : message);
         }
 
-        private PrivacyConsentServiceSnapshot SetStateLocked(
-            PrivacyConsentServiceState state,
-            string error)
+        private PrivacyConsentServiceSnapshot SetStateLocked(PrivacyConsentServiceState state, string error)
         {
-            _current = new PrivacyConsentServiceSnapshot(
-                state,
-                _records,
-                error);
+            _current = new PrivacyConsentServiceSnapshot(state, _records, error);
             return _current;
         }
 
@@ -289,8 +268,7 @@ namespace UnityArchitect.Systems.Privacy
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(PrivacyConsentService));
+                    throw new ObjectDisposedException(nameof(PrivacyConsentService));
                 }
             }
         }
@@ -311,42 +289,17 @@ namespace UnityArchitect.Systems.Privacy
             InvokeSafely(Changed, snapshot);
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
-        {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Observers must not corrupt consent ownership.
-                }
-            }
-        }
-
         private static IReadOnlyList<PrivacyConsentDefinition> CopyPurposes(
             IReadOnlyList<PrivacyConsentDefinition> purposes,
             out Dictionary<string, PrivacyConsentDefinition> byId)
         {
             if (purposes == null || purposes.Count == 0)
             {
-                throw new ArgumentException(
-                    "Privacy Consent requires at least one purpose.",
-                    nameof(purposes));
+                throw new ArgumentException("Privacy Consent requires at least one purpose.", nameof(purposes));
             }
 
             var copy = new PrivacyConsentDefinition[purposes.Count];
-            byId = new Dictionary<string, PrivacyConsentDefinition>(
-                StringComparer.Ordinal);
+            byId = new Dictionary<string, PrivacyConsentDefinition>(StringComparer.Ordinal);
 
             for (int index = 0; index < purposes.Count; index++)
             {
@@ -370,8 +323,7 @@ namespace UnityArchitect.Systems.Privacy
 
         private static TaskCompletionSource<bool> CreateCompletionSource()
         {
-            return new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
+            return new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
         private static async Task ObserveFailureAsync(Task task)
@@ -384,34 +336,6 @@ namespace UnityArchitect.Systems.Privacy
             {
                 // A caller may stop waiting while provider work continues.
             }
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            var cancellation = CreateCompletionSource();
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(task, cancellation.Task)
-                        .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task.ConfigureAwait(false);
         }
     }
 }

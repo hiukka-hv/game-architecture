@@ -1,19 +1,15 @@
 using System;
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Resource.Editor
 {
-    internal sealed class ResourceAddressPicker : PopupWindowContent
+    internal sealed class ResourceAddressPicker : EditorUiSearchPopup<ResourceAddressEditorUtility.ResourceOption>
     {
-        private readonly ResourceAddressEditorUtility.ResourceOption[] _options;
         private readonly int[] _matchCounts;
         private readonly string _current;
         private readonly Func<string, bool> _selected;
-        private readonly EditorUiList.SearchFilter<
-            ResourceAddressEditorUtility.ResourceOption> _searchFilter;
         private readonly GUIContent _primaryContent = new GUIContent();
         private readonly GUIContent _secondaryContent = new GUIContent();
         private readonly GUIContent _selectedContent =
@@ -21,103 +17,44 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         private readonly GUIContent _duplicateContent = new GUIContent(
             "Duplicate",
             "More than one Addressable entry owns this address.");
-        private string _error;
-        private string _search = string.Empty;
-        private Vector2 _scroll;
 
         public ResourceAddressPicker(
             ResourceAddressEditorUtility.ResourceOption[] options,
             string current,
             Func<string, bool> selected)
+            : base(options, MatchesOption)
         {
-            _options = options ??
-                       Array.Empty<
-                           ResourceAddressEditorUtility.ResourceOption>();
-            _matchCounts = new int[_options.Length];
-            for (int index = 0; index < _options.Length; index++)
+            ResourceAddressEditorUtility.ResourceOption[] source =
+                options ?? Array.Empty<ResourceAddressEditorUtility.ResourceOption>();
+            _matchCounts = new int[source.Length];
+            for (int index = 0; index < source.Length; index++)
             {
                 _matchCounts[index] =
-                    ResourceAddressEditorUtility.CountMatches(
-                        _options,
-                        _options[index].Address);
+                    ResourceAddressEditorUtility.CountMatches(source, source[index].Address);
             }
             _current = current ?? string.Empty;
             _selected = selected ??
                         throw new ArgumentNullException(nameof(selected));
-            _searchFilter =
-                new EditorUiList.SearchFilter<
-                    ResourceAddressEditorUtility.ResourceOption>(MatchesOption);
         }
 
-        public override Vector2 GetWindowSize() => new Vector2(470f, 440f);
+        protected override string Title => "Select Addressable Resource";
 
-        public override void OnGUI(Rect rect)
-        {
-            if (Event.current.type == EventType.KeyDown &&
-                Event.current.keyCode == KeyCode.Escape)
-            {
-                editorWindow.Close();
-                Event.current.Use();
-                return;
-            }
+        protected override string Hint => "Only entries accepted by this field are shown.";
 
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
-            EditorGUILayout.LabelField(
-                "Select Addressable Resource",
-                EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(
-                "Only entries accepted by this field are shown.",
-                EditorStyles.miniLabel);
-            if (_error != null)
-            {
-                EditorGUILayout.HelpBox(_error, MessageType.Warning);
-            }
-            using (EditorUiProperty.AuthoringBusyScope())
-            {
-                _search = EditorGUILayout.TextField(
-                    _search,
-                    EditorStyles.toolbarSearchField);
-                _scroll = EditorGUILayout.BeginScrollView(_scroll);
-
-                IReadOnlyList<int> visibleIndices =
-                    _searchFilter.GetVisibleIndices(_options, _search);
-                for (int index = 0; index < visibleIndices.Count; index++)
-                {
-                    DrawOption(visibleIndices[index]);
-                }
-
-                if (visibleIndices.Count == 0)
-                {
-                    EditorGUILayout.HelpBox(
-                        "No compatible Addressable resource matches this " +
-                        "search.",
-                        MessageType.Info);
-                }
-
-                EditorGUILayout.EndScrollView();
-            }
-        }
+        protected override string EmptyMessage =>
+            "No compatible Addressable resource matches this search.";
 
         internal static bool IsOptionSelectable(int matchCount) =>
             matchCount == 1;
 
-        private void DrawOption(int optionIndex)
+        protected override void DrawOption(
+            int index,
+            ResourceAddressEditorUtility.ResourceOption option)
         {
-            ResourceAddressEditorUtility.ResourceOption option =
-                _options[optionIndex];
-            int matchCount = _matchCounts[optionIndex];
-            bool isSelected = string.Equals(
-                option.Address,
-                _current,
-                StringComparison.Ordinal);
-            EditorUiProperty.UpdateContent(
-                _primaryContent,
-                option.Address,
-                option.Detail);
-            EditorUiProperty.UpdateContent(
-                _secondaryContent,
-                option.Display,
-                option.Detail);
+            int matchCount = _matchCounts[index];
+            bool isSelected = string.Equals(option.Address, _current, StringComparison.Ordinal);
+            EditorUiProperty.UpdateContent(_primaryContent, option.Address, option.Detail);
+            EditorUiProperty.UpdateContent(_secondaryContent, option.Display, option.Detail);
             if (EditorUiList.SelectableRow(
                     _primaryContent,
                     _secondaryContent,
@@ -129,24 +66,19 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                     isSelected,
                     IsOptionSelectable(matchCount)))
             {
-                Select(option.Address);
+                SelectAndClose(() => Accept(option.Address));
             }
         }
 
-        private void Select(string value)
+        private bool Accept(string value)
         {
-            if (IsAuthoringBusy())
+            if (_selected(value))
             {
-                return;
+                return true;
             }
 
-            if (!_selected(value))
-            {
-                _error = "Resource or target changed. Reopen the picker and select again.";
-                return;
-            }
-            editorWindow.Close();
-            GUIUtility.ExitGUI();
+            Error = "Resource or target changed. Reopen the picker and select again.";
+            return false;
         }
 
         private static bool MatchesOption(
@@ -156,10 +88,5 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 option.Display,
                 option.Detail,
                 search);
-
-        private static bool IsAuthoringBusy() =>
-            EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling ||
-            EditorApplication.isUpdating;
     }
 }

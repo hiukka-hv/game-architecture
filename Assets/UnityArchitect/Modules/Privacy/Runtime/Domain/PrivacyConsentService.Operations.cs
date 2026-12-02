@@ -1,13 +1,13 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.Privacy
 {
     internal sealed partial class PrivacyConsentService
     {
-        public async Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
@@ -28,9 +28,7 @@ namespace UnityArchitect.Systems.Privacy
                 {
                     owner = CreateCompletionSource();
                     _initializationTask = owner.Task;
-                    snapshot = SetStateLocked(
-                        PrivacyConsentServiceState.Initializing,
-                        string.Empty);
+                    snapshot = SetStateLocked(PrivacyConsentServiceState.Initializing, string.Empty);
                 }
 
                 operation = _initializationTask;
@@ -47,8 +45,7 @@ namespace UnityArchitect.Systems.Privacy
                 .ConfigureAwait(false);
         }
 
-        public async Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public async Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             await InitializeAsync(cancellationToken).ConfigureAwait(false);
@@ -78,20 +75,14 @@ namespace UnityArchitect.Systems.Privacy
                 .ConfigureAwait(false);
         }
 
-        public Task RequestConsentAsync(
-            CancellationToken cancellationToken = default)
+        public Task RequestConsentAsync(CancellationToken cancellationToken = default)
         {
-            return RunInteractiveAsync(
-                PrivacyInteractiveOperation.RequestConsent,
-                cancellationToken);
+            return RunInteractiveAsync(PrivacyInteractiveOperation.RequestConsent, cancellationToken);
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
-            return RunInteractiveAsync(
-                PrivacyInteractiveOperation.ShowPrivacyOptions,
-                cancellationToken);
+            return RunInteractiveAsync(PrivacyInteractiveOperation.ShowPrivacyOptions, cancellationToken);
         }
 
         private async Task RunInteractiveAsync(
@@ -126,10 +117,7 @@ namespace UnityArchitect.Systems.Privacy
 
             if (owner != null)
             {
-                _ = RunInteractiveOwnerAsync(
-                    owner,
-                    operationKind,
-                    cancellationToken);
+                _ = RunInteractiveOwnerAsync(owner, operationKind, cancellationToken);
                 _ = ObserveFailureAsync(operation);
             }
 
@@ -137,16 +125,11 @@ namespace UnityArchitect.Systems.Privacy
                 .ConfigureAwait(false);
         }
 
-        private async Task RunInitializationAsync(
-            TaskCompletionSource<bool> owner)
+        private async Task RunInitializationAsync(TaskCompletionSource<bool> owner)
         {
             try
             {
-                await ExecuteProviderAsync(
-                        token => _provider.InitializeAsync(
-                            _purposes,
-                            token),
-                        _lifetime.Token)
+                await ExecuteProviderAsync(token => _provider.InitializeAsync( _purposes, token), _lifetime.Token)
                     .ConfigureAwait(false);
 
                 PrivacyConsentServiceSnapshot snapshot =
@@ -162,29 +145,19 @@ namespace UnityArchitect.Systems.Privacy
             }
             catch (OperationCanceledException)
             {
-                CompleteInitializationFailure(
-                    owner,
-                    "Privacy consent initialization was cancelled.",
-                    cancelled: true);
+                CompleteInitializationFailure(owner, "Privacy consent initialization was cancelled.", cancelled: true);
             }
             catch (Exception exception)
             {
-                CompleteInitializationFailure(
-                    owner,
-                    exception.Message,
-                    cancelled: false,
-                    exception);
+                CompleteInitializationFailure(owner, exception.Message, cancelled: false, exception);
             }
         }
 
-        private async Task RunRefreshAsync(
-            TaskCompletionSource<bool> owner)
+        private async Task RunRefreshAsync(TaskCompletionSource<bool> owner)
         {
             try
             {
-                await ExecuteProviderAsync(
-                        _provider.RefreshAsync,
-                        _lifetime.Token)
+                await ExecuteProviderAsync(_provider.RefreshAsync, _lifetime.Token)
                     .ConfigureAwait(false);
 
                 PrivacyConsentServiceSnapshot snapshot =
@@ -200,18 +173,11 @@ namespace UnityArchitect.Systems.Privacy
             }
             catch (OperationCanceledException)
             {
-                CompleteRefreshFailure(
-                    owner,
-                    "Privacy consent refresh was cancelled.",
-                    cancelled: true);
+                CompleteRefreshFailure(owner, "Privacy consent refresh was cancelled.", cancelled: true);
             }
             catch (Exception exception)
             {
-                CompleteRefreshFailure(
-                    owner,
-                    exception.Message,
-                    cancelled: false,
-                    exception);
+                CompleteRefreshFailure(owner, exception.Message, cancelled: false, exception);
             }
         }
 
@@ -229,10 +195,7 @@ namespace UnityArchitect.Systems.Privacy
                         ? _provider.RequestConsentAsync
                         : _provider.ShowPrivacyOptionsAsync;
 
-                await ExecuteProviderAsync(
-                        operation,
-                        startCancellationToken,
-                        _lifetime.Token)
+                await ExecuteProviderAsync(operation, startCancellationToken, _lifetime.Token)
                     .ConfigureAwait(false);
 
                 PrivacyConsentServiceSnapshot snapshot =
@@ -253,11 +216,7 @@ namespace UnityArchitect.Systems.Privacy
             }
             catch (Exception exception)
             {
-                CompleteInteractiveFailure(
-                    owner,
-                    exception.Message,
-                    cancelled: false,
-                    exception);
+                CompleteInteractiveFailure(owner, exception.Message, cancelled: false, exception);
             }
         }
 
@@ -322,8 +281,7 @@ namespace UnityArchitect.Systems.Privacy
             NotifyChanged(snapshot);
         }
 
-        private void CompleteInteractiveCancellation(
-            TaskCompletionSource<bool> owner)
+        private void CompleteInteractiveCancellation(TaskCompletionSource<bool> owner)
         {
             lock (_sync)
             {
@@ -334,10 +292,7 @@ namespace UnityArchitect.Systems.Privacy
             owner.TrySetCanceled();
         }
 
-        private static void CompleteOwner(
-            TaskCompletionSource<bool> owner,
-            bool cancelled,
-            Exception exception)
+        private static void CompleteOwner(TaskCompletionSource<bool> owner, bool cancelled, Exception exception)
         {
             if (cancelled)
             {
@@ -353,10 +308,7 @@ namespace UnityArchitect.Systems.Privacy
             Func<CancellationToken, Task> operation,
             CancellationToken cancellationToken)
         {
-            await ExecuteProviderAsync(
-                    operation,
-                    cancellationToken,
-                    cancellationToken)
+            await ExecuteProviderAsync(operation, cancellationToken, cancellationToken)
                 .ConfigureAwait(false);
         }
 

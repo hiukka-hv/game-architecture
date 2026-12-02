@@ -183,8 +183,6 @@ namespace Game.Editor
             out string[] installers,
             out string[] scripts)
         {
-            string[] dependencies =
-                AssetDatabase.GetDependencies(scenePath, false);
             SortedSet<string> scriptTypes =
                 new SortedSet<string>(StringComparer.Ordinal);
             SortedSet<string> installerTypes =
@@ -192,34 +190,26 @@ namespace Game.Editor
             SortedSet<string> scopeTypes =
                 new SortedSet<string>(StringComparer.Ordinal);
 
-            for (int index = 0; index < dependencies.Length; index++)
+            foreach (string dependency in AssetDatabase.GetDependencies(scenePath, false))
             {
-                if (!dependencies[index].EndsWith(
-                        ".cs",
-                        StringComparison.OrdinalIgnoreCase))
+                if (!dependency.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
-                MonoScript script =
-                    AssetDatabase.LoadAssetAtPath<MonoScript>(
-                        dependencies[index]);
-                Type type = script?.GetClass();
+                Type type = AssetDatabase.LoadAssetAtPath<MonoScript>(dependency)?.GetClass();
                 if (type == null)
                 {
                     continue;
                 }
 
                 scriptTypes.Add(type.FullName);
-
-                if (typeof(UnitySceneServiceInstaller)
-                    .IsAssignableFrom(type))
+                if (typeof(UnitySceneServiceInstaller).IsAssignableFrom(type))
                 {
                     installerTypes.Add(type.FullName);
                 }
 
-                if (typeof(UnitySceneServiceScope)
-                    .IsAssignableFrom(type))
+                if (typeof(UnitySceneServiceScope).IsAssignableFrom(type))
                 {
                     scopeTypes.Add(type.FullName);
                 }
@@ -227,26 +217,22 @@ namespace Game.Editor
 
             scripts = ToArray(scriptTypes);
             installers = ToArray(installerTypes);
+            detectedScope = DescribeScope(scopeTypes);
+        }
 
+        private static string DescribeScope(SortedSet<string> scopeTypes)
+        {
             if (scopeTypes.Count == 0)
             {
-                detectedScope = "None";
+                return "None";
             }
-            else if (scopeTypes.Count == 1)
-            {
-                detectedScope = "Unknown";
 
-                foreach (string scopeType in scopeTypes)
-                {
-                    detectedScope = scopeType;
-                }
-            }
-            else
+            if (scopeTypes.Count == 1)
             {
-                detectedScope =
-                    "Multiple references: " +
-                    string.Join(", ", scopeTypes);
+                return scopeTypes.Min;
             }
+
+            return "Multiple references: " + string.Join(", ", scopeTypes);
         }
 
         private static ArchitectureGameFlowStepInfo CollectStep(
@@ -272,35 +258,10 @@ namespace Game.Editor
                 SerializedProperty progressWeight =
                     serializedStep.FindProperty("progressWeight");
 
-                List<ArchitectureSerializedParameter> parameters =
-                    new List<ArchitectureSerializedParameter>();
                 SortedSet<string> referencedSceneIds =
                     new SortedSet<string>(StringComparer.Ordinal);
-
-                SerializedProperty iterator =
-                    serializedStep.GetIterator();
-                bool enterChildren = true;
-
-                while (iterator.NextVisible(enterChildren))
-                {
-                    enterChildren = false;
-
-                    if (BaseStepProperties.Contains(
-                            iterator.propertyPath))
-                    {
-                        continue;
-                    }
-
-                    ArchitectureSerializedParameter parameter =
-                        CreateParameter(
-                            iterator,
-                            referencedSceneIds);
-
-                    if (parameter != null)
-                    {
-                        parameters.Add(parameter);
-                    }
-                }
+                List<ArchitectureSerializedParameter> parameters =
+                    CollectParameters(serializedStep, referencedSceneIds);
 
                 return new ArchitectureGameFlowStepInfo(
                     index,
@@ -315,67 +276,77 @@ namespace Game.Editor
             }
         }
 
+        private static List<ArchitectureSerializedParameter> CollectParameters(
+            SerializedObject serializedStep,
+            ISet<string> referencedSceneIds)
+        {
+            List<ArchitectureSerializedParameter> parameters =
+                new List<ArchitectureSerializedParameter>();
+            SerializedProperty iterator = serializedStep.GetIterator();
+            bool enterChildren = true;
+
+            while (iterator.NextVisible(enterChildren))
+            {
+                enterChildren = false;
+
+                if (BaseStepProperties.Contains(iterator.propertyPath))
+                {
+                    continue;
+                }
+
+                ArchitectureSerializedParameter parameter =
+                    CreateParameter(iterator, referencedSceneIds);
+                if (parameter != null)
+                {
+                    parameters.Add(parameter);
+                }
+            }
+
+            return parameters;
+        }
+
         private static ArchitectureSerializedParameter CreateParameter(
             SerializedProperty property,
             ISet<string> referencedSceneIds)
         {
-            if (IsSensitive(property.propertyPath))
+            string path = property.propertyPath;
+            if (IsSensitive(path))
             {
                 return new ArchitectureSerializedParameter(
-                    property.propertyPath,
-                    property.propertyType.ToString(),
-                    "<redacted>");
+                    path, property.propertyType.ToString(), "<redacted>");
             }
 
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
                     return new ArchitectureSerializedParameter(
-                        property.propertyPath,
-                        "Integer",
-                        property.longValue.ToString(
-                            CultureInfo.InvariantCulture));
+                        path, "Integer", property.longValue.ToString(CultureInfo.InvariantCulture));
 
                 case SerializedPropertyType.Boolean:
                     return new ArchitectureSerializedParameter(
-                        property.propertyPath,
-                        "Boolean",
-                        property.boolValue.ToString());
+                        path, "Boolean", property.boolValue.ToString());
 
                 case SerializedPropertyType.Float:
                     return new ArchitectureSerializedParameter(
-                        property.propertyPath,
-                        "Float",
-                        property.doubleValue.ToString(
-                            CultureInfo.InvariantCulture));
+                        path, "Float", property.doubleValue.ToString(CultureInfo.InvariantCulture));
 
                 case SerializedPropertyType.String:
-                    return new ArchitectureSerializedParameter(
-                        property.propertyPath,
-                        "String",
-                        property.stringValue);
+                    return new ArchitectureSerializedParameter(path, "String", property.stringValue);
 
                 case SerializedPropertyType.Enum:
-                    return new ArchitectureSerializedParameter(
-                        property.propertyPath,
-                        "Enum",
-                        GetEnumName(property));
+                    return new ArchitectureSerializedParameter(path, "Enum", GetEnumName(property));
 
                 case SerializedPropertyType.ObjectReference:
-                    UnityEngine.Object referencedAsset =
-                        property.objectReferenceValue;
-
+                    UnityEngine.Object referencedAsset = property.objectReferenceValue;
                     if (referencedAsset is GameScene scene)
                     {
                         referencedSceneIds.Add(scene.Id);
                     }
 
                     return new ArchitectureSerializedParameter(
-                        property.propertyPath,
+                        path,
                         "AssetReference",
-                        referencedAsset == null
-                            ? "<null>"
-                            : referencedAsset.name,
+                        referencedAsset == null ? "<null>" : referencedAsset.name,
                         referencedAsset);
 
                 default:

@@ -3,6 +3,9 @@ using System.Threading;
 
 namespace UnityArchitect.Systems.Presentation
 {
+    /// <summary>
+    /// Lets one asynchronous interaction run at a time; later attempts are refused until the lease is disposed.
+    /// </summary>
     public sealed class AsyncInteractionGate : IDisposable
     {
         private readonly object _syncRoot = new object();
@@ -85,9 +88,7 @@ namespace UnityArchitect.Systems.Presentation
 
             public void Dispose()
             {
-                AsyncInteractionGate owner = Interlocked.Exchange(
-                    ref _owner,
-                    null);
+                AsyncInteractionGate owner = Interlocked.Exchange(ref _owner, null);
                 owner?.Release();
             }
         }

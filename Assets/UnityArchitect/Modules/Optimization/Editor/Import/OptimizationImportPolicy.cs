@@ -15,71 +15,80 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
             List<OptimizationModels.OptimizationFinding> findings =
                 new List<OptimizationModels.OptimizationFinding>();
-            if (r.AssetKind == OptimizationModels.AssetKind.Texture &&
-                p.Manages(OptimizationModels.ManagedImportFields.TextureMaxSize))
+            if (r.AssetKind == OptimizationModels.AssetKind.Texture)
+            {
+                EvaluateTexture(findings, r, p);
+            }
+            else if (r.AssetKind == OptimizationModels.AssetKind.Audio)
+            {
+                EvaluateAudio(findings, r, p);
+            }
+            return findings.AsReadOnly();
+        }
+
+        private static void EvaluateTexture(List<OptimizationModels.OptimizationFinding> findings,
+            OptimizationAssetSnapshot.AssetRecord r, OptimizationModels.OptimizationProfile p)
+        {
+            if (p.Manages(OptimizationModels.ManagedImportFields.TextureMaxSize))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureMaxSize,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(r.MaxTextureSize),
                     OptimizationModels.OptimizationPropertyValue.FromInteger(p.MaxTextureSize));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Texture &&
-                p.Manages(OptimizationModels.ManagedImportFields.TextureCompression))
+            if (p.Manages(OptimizationModels.ManagedImportFields.TextureCompression))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureCompression,
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)r.TextureCompression),
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)p.TextureCompression));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Texture &&
-                p.Manages(OptimizationModels.ManagedImportFields.TextureCompressionQuality))
+            if (p.Manages(OptimizationModels.ManagedImportFields.TextureCompressionQuality))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureCompressionQuality,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(r.TextureCompressionQuality),
                     OptimizationModels.OptimizationPropertyValue.FromInteger(p.TextureCompressionQuality));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Texture &&
-                p.Manages(OptimizationModels.ManagedImportFields.TextureReadable))
+            if (p.Manages(OptimizationModels.ManagedImportFields.TextureReadable))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureReadable,
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(r.IsReadable),
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(p.TextureReadable));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Audio &&
-                p.Manages(OptimizationModels.ManagedImportFields.AudioLoadType))
+        }
+
+        private static void EvaluateAudio(List<OptimizationModels.OptimizationFinding> findings,
+            OptimizationAssetSnapshot.AssetRecord r, OptimizationModels.OptimizationProfile p)
+        {
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioLoadType))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.AudioLoadType,
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)r.AudioLoadType),
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)p.AudioLoadType));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Audio &&
-                p.Manages(OptimizationModels.ManagedImportFields.AudioCompressionFormat))
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioCompressionFormat))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.AudioCompressionFormat,
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)r.AudioCompressionFormat),
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)p.AudioCompressionFormat));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Audio &&
-                p.Manages(OptimizationModels.ManagedImportFields.AudioQuality))
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioQuality))
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.AudioQuality,
                     OptimizationModels.OptimizationPropertyValue.FromFloat(r.AudioQuality),
                     OptimizationModels.OptimizationPropertyValue.FromFloat(p.AudioQuality));
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Audio &&
-                p.Manages(OptimizationModels.ManagedImportFields.AudioSampleRate))
+            if (!p.Manages(OptimizationModels.ManagedImportFields.AudioSampleRate))
             {
-                Add(findings, r, p, OptimizationModels.ImporterProperty.AudioSampleRateSetting,
-                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)r.AudioSampleRateSetting),
-                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)p.AudioSampleRateSetting));
+                return;
             }
-            if (r.AssetKind == OptimizationModels.AssetKind.Audio &&
-                p.Manages(OptimizationModels.ManagedImportFields.AudioSampleRate) &&
-                p.AudioSampleRateSetting == AudioSampleRateSetting.OverrideSampleRate)
+            Add(findings, r, p, OptimizationModels.ImporterProperty.AudioSampleRateSetting,
+                OptimizationModels.OptimizationPropertyValue.FromInteger((int)r.AudioSampleRateSetting),
+                OptimizationModels.OptimizationPropertyValue.FromInteger((int)p.AudioSampleRateSetting));
+            if (p.AudioSampleRateSetting == AudioSampleRateSetting.OverrideSampleRate)
             {
                 Add(findings, r, p, OptimizationModels.ImporterProperty.AudioSampleRateOverride,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(r.AudioSampleRateOverride),
                     OptimizationModels.OptimizationPropertyValue.FromInteger(p.AudioSampleRateOverride));
             }
-            return findings.AsReadOnly();
         }
 
         private static void Add(List<OptimizationModels.OptimizationFinding> findings,
@@ -122,6 +131,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 throw new ArgumentException("Unsupported importer.", nameof(importer));
             }
             AudioImporterSampleSettings a = audio == null ? default : audio.defaultSampleSettings;
+            OptimizationAssetSnapshot.AssetRecord record = CaptureRecord(importer, t, a);
+            IReadOnlyList<OptimizationModels.OptimizationFinding> changes = Evaluate(record, profile);
+            foreach (OptimizationModels.OptimizationFinding finding in changes)
+            {
+                OptimizationModels.OptimizationPropertyValue value = finding.Proposal.DesiredValue;
+                if (!TryApplyTexture(t, finding.Proposal.Property, value) &&
+                    !TryApplyAudio(ref a, finding.Proposal.Property, value))
+                {
+                    throw new InvalidOperationException("Unsupported policy property.");
+                }
+            }
+            if (audio != null && changes.Count > 0)
+            {
+                audio.defaultSampleSettings = a;
+            }
+        }
+
+        private static OptimizationAssetSnapshot.AssetRecord CaptureRecord(
+            AssetImporter importer, TextureImporter t, AudioImporterSampleSettings a)
+        {
             OptimizationAssetSnapshot.AssetRecord record = new OptimizationAssetSnapshot.AssetRecord(
                 importer.assetPath, string.Empty, t == null ? OptimizationModels.AssetKind.Audio :
                     OptimizationModels.AssetKind.Texture, 0L);
@@ -140,46 +169,53 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 record.AudioSampleRateSetting = a.sampleRateSetting;
                 record.AudioSampleRateOverride = (int)Math.Min(a.sampleRateOverride, int.MaxValue);
             }
-            IReadOnlyList<OptimizationModels.OptimizationFinding> changes = Evaluate(record, profile);
-            foreach (OptimizationModels.OptimizationFinding finding in changes)
+            return record;
+        }
+
+        private static bool TryApplyTexture(TextureImporter t, OptimizationModels.ImporterProperty property,
+            OptimizationModels.OptimizationPropertyValue value)
+        {
+            switch (property)
             {
-                OptimizationModels.OptimizationPropertyValue value = finding.Proposal.DesiredValue;
-                switch (finding.Proposal.Property)
-                {
-                    case OptimizationModels.ImporterProperty.TextureMaxSize:
-                        t.maxTextureSize = value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.TextureCompression:
-                        t.textureCompression = (TextureImporterCompression)value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.TextureCompressionQuality:
-                        t.compressionQuality = value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.TextureReadable:
-                        t.isReadable = value.BooleanValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.AudioLoadType:
-                        a.loadType = (UnityEngine.AudioClipLoadType)value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.AudioCompressionFormat:
-                        a.compressionFormat = (UnityEngine.AudioCompressionFormat)value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.AudioQuality:
-                        a.quality = value.FloatValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.AudioSampleRateSetting:
-                        a.sampleRateSetting = (AudioSampleRateSetting)value.IntegerValue;
-                        break;
-                    case OptimizationModels.ImporterProperty.AudioSampleRateOverride:
-                        a.sampleRateOverride = (uint)value.IntegerValue;
-                        break;
-                    default:
-                        throw new InvalidOperationException("Unsupported policy property.");
-                }
+                case OptimizationModels.ImporterProperty.TextureMaxSize:
+                    t.maxTextureSize = value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.TextureCompression:
+                    t.textureCompression = (TextureImporterCompression)value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.TextureCompressionQuality:
+                    t.compressionQuality = value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.TextureReadable:
+                    t.isReadable = value.BooleanValue;
+                    return true;
+                default:
+                    return false;
             }
-            if (audio != null && changes.Count > 0)
+        }
+
+        private static bool TryApplyAudio(ref AudioImporterSampleSettings a,
+            OptimizationModels.ImporterProperty property, OptimizationModels.OptimizationPropertyValue value)
+        {
+            switch (property)
             {
-                audio.defaultSampleSettings = a;
+                case OptimizationModels.ImporterProperty.AudioLoadType:
+                    a.loadType = (UnityEngine.AudioClipLoadType)value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioCompressionFormat:
+                    a.compressionFormat = (UnityEngine.AudioCompressionFormat)value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioQuality:
+                    a.quality = value.FloatValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioSampleRateSetting:
+                    a.sampleRateSetting = (AudioSampleRateSetting)value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioSampleRateOverride:
+                    a.sampleRateOverride = (uint)value.IntegerValue;
+                    return true;
+                default:
+                    return false;
             }
         }
     }

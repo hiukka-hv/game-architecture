@@ -4,6 +4,9 @@ using UnityArchitect.Core.Diagnostics;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
+    /// <summary>
+    /// One captured Unity log message, already redacted and size-limited.
+    /// </summary>
     public sealed class UnityRuntimeLogEntry
     {
         public DateTimeOffset Time { get; }

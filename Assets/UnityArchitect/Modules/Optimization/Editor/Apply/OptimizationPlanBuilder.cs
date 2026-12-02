@@ -12,30 +12,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return null;
             }
 
-            var records = new Dictionary<string,
-                OptimizationAssetSnapshot.AssetRecord>(
-                System.StringComparer.OrdinalIgnoreCase);
-            for (int index = 0;
-                 index < analysis.Snapshot.Assets.Count;
-                 index++)
-            {
-                OptimizationAssetSnapshot.AssetRecord record =
-                    analysis.Snapshot.Assets[index];
-                if (record != null &&
-                    !string.IsNullOrEmpty(record.AssetPath))
-                {
-                    if (string.IsNullOrWhiteSpace(record.Guid) ||
-                        string.IsNullOrWhiteSpace(record.StateFingerprint))
-                    {
-                        throw new System.InvalidOperationException(
-                            "The snapshot has no stable identity for " +
-                            $"{record.AssetPath}.");
-                    }
-
-                    records[record.AssetPath] = record;
-                }
-            }
-
+            Dictionary<string, OptimizationAssetSnapshot.AssetRecord> records =
+                IndexRecords(analysis.Snapshot);
             var changesByKey = new Dictionary<string,
                 OptimizationModels.OptimizationPlanChange>(
                 System.StringComparer.OrdinalIgnoreCase);
@@ -51,53 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                OptimizationModels.OptimizationChangeProposal proposal =
-                    finding.Proposal;
-                if (proposal.ExpectedValue.Equals(proposal.DesiredValue))
-                {
-                    continue;
-                }
-
-                string key = BuildKey(
-                    record.Guid,
-                    proposal.Scope,
-                    proposal.Property);
-                var candidate =
-                    new OptimizationModels.OptimizationPlanChange(
-                    finding.AssetPath,
-                    record.Guid,
-                    record.StateFingerprint,
-                    finding.AssetKind,
-                    finding.RuleId,
-                    finding.Safety,
-                    proposal.Property,
-                    proposal.Scope,
-                    proposal.ExpectedValue,
-                    proposal.DesiredValue,
-                    finding.Title);
-
-                if (!changesByKey.TryGetValue(
-                        key,
-                        out OptimizationModels.OptimizationPlanChange
-                            existing))
-                {
-                    changesByKey.Add(key, candidate);
-                    continue;
-                }
-
-                if (!existing.ExpectedValue.Equals(
-                        candidate.ExpectedValue) ||
-                    !existing.DesiredValue.Equals(candidate.DesiredValue))
-                {
-                    throw new System.InvalidOperationException(
-                        "Conflicting optimization proposals target " +
-                        $"{finding.AssetPath} / {proposal.Property}.");
-                }
-
-                if (candidate.Safety > existing.Safety)
-                {
-                    changesByKey[key] = candidate;
-                }
+                AddProposal(changesByKey, finding, record);
             }
 
             var changes = new List<OptimizationModels.OptimizationPlanChange>(
@@ -109,6 +41,91 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 analysis.Snapshot.Platform,
                 analysis.Snapshot.CapturedAtUtc,
                 changes);
+        }
+
+        private static Dictionary<string, OptimizationAssetSnapshot.AssetRecord> IndexRecords(
+            OptimizationAssetSnapshot snapshot)
+        {
+            var records = new Dictionary<string,
+                OptimizationAssetSnapshot.AssetRecord>(
+                System.StringComparer.OrdinalIgnoreCase);
+            for (int index = 0;
+                 index < snapshot.Assets.Count;
+                 index++)
+            {
+                OptimizationAssetSnapshot.AssetRecord record =
+                    snapshot.Assets[index];
+                if (record != null &&
+                    !string.IsNullOrEmpty(record.AssetPath))
+                {
+                    if (string.IsNullOrWhiteSpace(record.Guid) ||
+                        string.IsNullOrWhiteSpace(record.StateFingerprint))
+                    {
+                        throw new System.InvalidOperationException(
+                            "The snapshot has no stable identity for " +
+                            $"{record.AssetPath}.");
+                    }
+
+                    records[record.AssetPath] = record;
+                }
+            }
+
+            return records;
+        }
+
+        /// <summary>Adds one proposal, merging duplicates and rejecting conflicting ones.</summary>
+        private static void AddProposal(
+            Dictionary<string, OptimizationModels.OptimizationPlanChange> changesByKey,
+            OptimizationModels.OptimizationFinding finding,
+            OptimizationAssetSnapshot.AssetRecord record)
+        {
+            OptimizationModels.OptimizationChangeProposal proposal =
+                finding.Proposal;
+            if (proposal.ExpectedValue.Equals(proposal.DesiredValue))
+            {
+                return;
+            }
+
+            string key = BuildKey(
+                record.Guid,
+                proposal.Scope,
+                proposal.Property);
+            var candidate =
+                new OptimizationModels.OptimizationPlanChange(
+                finding.AssetPath,
+                record.Guid,
+                record.StateFingerprint,
+                finding.AssetKind,
+                finding.RuleId,
+                finding.Safety,
+                proposal.Property,
+                proposal.Scope,
+                proposal.ExpectedValue,
+                proposal.DesiredValue,
+                finding.Title);
+
+            if (!changesByKey.TryGetValue(
+                    key,
+                    out OptimizationModels.OptimizationPlanChange
+                        existing))
+            {
+                changesByKey.Add(key, candidate);
+                return;
+            }
+
+            if (!existing.ExpectedValue.Equals(
+                    candidate.ExpectedValue) ||
+                !existing.DesiredValue.Equals(candidate.DesiredValue))
+            {
+                throw new System.InvalidOperationException(
+                    "Conflicting optimization proposals target " +
+                    $"{finding.AssetPath} / {proposal.Property}.");
+            }
+
+            if (candidate.Safety > existing.Safety)
+            {
+                changesByKey[key] = candidate;
+            }
         }
 
         private static string BuildKey(

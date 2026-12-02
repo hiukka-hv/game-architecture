@@ -17,10 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         private readonly AdMobUnityMainThread _mainThread;
 
         private AdvertisingConsentSnapshot _current =
-            new AdvertisingConsentSnapshot(
-                false,
-                false,
-                AdvertisingConsentStatus.Unknown);
+            new AdvertisingConsentSnapshot(false, false, AdvertisingConsentStatus.Unknown);
         private bool _disposed;
 
         public GoogleUmpAdvertisingConsentService(
@@ -48,8 +45,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
         public event Action<AdvertisingConsentSnapshot> Changed;
 
-        public async Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
 
@@ -64,16 +60,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             await UpdateAndShowIfRequiredAsync(cancellationToken);
         }
 
-        public Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             RequireInitialized();
             return UpdateAndShowIfRequiredAsync(cancellationToken);
         }
 
-        public async Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public async Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             RequireInitialized();
@@ -86,20 +80,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             if (!required)
             {
                 AdvertisingConsentSnapshot current =
-                    await _mainThread.RunAsync(
-                        CreateSnapshot,
-                        cancellationToken);
+                    await _mainThread.RunAsync(CreateSnapshot, cancellationToken);
                 Publish(current);
                 return;
             }
 
-            await WaitForFormAsync(
-                callback => ConsentForm.ShowPrivacyOptionsForm(callback),
-                cancellationToken);
+            await WaitForFormAsync(callback => ConsentForm.ShowPrivacyOptionsForm(callback), cancellationToken);
             AdvertisingConsentSnapshot snapshot =
-                await _mainThread.RunAsync(
-                    CreateSnapshot,
-                    cancellationToken);
+                await _mainThread.RunAsync(CreateSnapshot, cancellationToken);
             Publish(snapshot);
         }
 
@@ -117,8 +105,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             }
         }
 
-        private async Task UpdateAndShowIfRequiredAsync(
-            CancellationToken cancellationToken)
+        private async Task UpdateAndShowIfRequiredAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var request = new ConsentRequestParameters
@@ -132,17 +119,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 }
             };
 
-            await WaitForFormAsync(
-                callback => ConsentInformation.Update(request, callback),
-                cancellationToken);
+            await WaitForFormAsync(callback => ConsentInformation.Update(request, callback), cancellationToken);
             await WaitForFormAsync(
                 callback =>
                     ConsentForm.LoadAndShowConsentFormIfRequired(callback),
                 cancellationToken);
             AdvertisingConsentSnapshot snapshot =
-                await _mainThread.RunAsync(
-                    CreateSnapshot,
-                    cancellationToken);
+                await _mainThread.RunAsync(CreateSnapshot, cancellationToken);
             Publish(snapshot);
         }
 
@@ -151,9 +134,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             ConsentStatus consentStatus = ConsentInformation.ConsentStatus;
             bool canRequestAds = ConsentInformation.CanRequestAds();
             AdvertisingConsentStatus status =
-                GoogleUmpAdvertisingConsentStateResolver.Resolve(
-                    consentStatus,
-                    canRequestAds);
+                GoogleUmpAdvertisingConsentStateResolver.Resolve(consentStatus, canRequestAds);
             bool degraded =
                 !GoogleUmpAdvertisingConsentStateResolver.IsResolved(status);
             return new AdvertisingConsentSnapshot(
@@ -166,19 +147,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                     : string.Empty);
         }
 
-        private async Task WaitForFormAsync(
-            Action<Action<FormError>> start,
-            CancellationToken cancellationToken)
+        private async Task WaitForFormAsync(Action<Action<FormError>> start, CancellationToken cancellationToken)
         {
-            var completion = new TaskCompletionSource<FormError>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            using (cancellationToken.Register(
-                       () => completion.TrySetCanceled(cancellationToken)))
+            var completion = new TaskCompletionSource<FormError>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => completion.TrySetCanceled(cancellationToken)))
             {
-                await _mainThread.RunAsync(
-                    () => start(
-                        error => completion.TrySetResult(error)),
-                    cancellationToken);
+                await _mainThread.RunAsync(() => start( error => completion.TrySetResult(error)), cancellationToken);
                 FormError error = await completion.Task;
 
                 if (error != null)
@@ -233,8 +207,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             {
                 if (!_current.IsInitialized)
                 {
-                    throw new InvalidOperationException(
-                        "Google UMP advertising consent is not initialized.");
+                    throw new InvalidOperationException("Google UMP advertising consent is not initialized.");
                 }
             }
         }
@@ -245,8 +218,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(GoogleUmpAdvertisingConsentService));
+                    throw new ObjectDisposedException(nameof(GoogleUmpAdvertisingConsentService));
                 }
             }
         }

@@ -69,9 +69,13 @@ namespace UnityArchitect.Platforms.Unity.Transition
         }
 
         public UniTask CoverAsync(CancellationToken cancellationToken = default) => CoverAsync(_coverDuration, cancellationToken);
-        public UniTask CoverAsync(float duration, CancellationToken cancellationToken = default) => TransitionAsync(true, duration, cancellationToken);
+        public UniTask CoverAsync(
+            float duration,
+            CancellationToken cancellationToken = default) => TransitionAsync(true, duration, cancellationToken);
         public UniTask RevealAsync(CancellationToken cancellationToken = default) => RevealAsync(_revealDuration, cancellationToken);
-        public UniTask RevealAsync(float duration, CancellationToken cancellationToken = default) => TransitionAsync(false, duration, cancellationToken);
+        public UniTask RevealAsync(
+            float duration,
+            CancellationToken cancellationToken = default) => TransitionAsync(false, duration, cancellationToken);
         public void SetCoveredImmediate() => SetImmediate(true);
         public void SetRevealedImmediate() => SetImmediate(false);
 
@@ -96,14 +100,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 startCovered = IsCovered;
                 ownsPresentation = true;
                 _inputBlocker.SetBlocked(true);
-                if (targetCovered)
-                {
-                    await _visual.CoverAsync(duration, token);
-                }
-                else
-                {
-                    await _visual.RevealAsync(duration, token);
-                }
+                await PlayVisualAsync(targetCovered, duration, token);
 
                 await UniTask.SwitchToMainThread();
                 EnsurePresentationAvailable(token);
@@ -156,7 +153,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 ownsGate = _transitionGate.Wait(0);
                 if (!ownsGate)
                 {
-                    throw new InvalidOperationException("An immediate transition cannot run while another transition operation owns the gate.");
+                    throw new InvalidOperationException(
+                        "An immediate transition cannot run while another transition operation owns the gate.");
                 }
 
                 EnsurePresentationAvailable(token);
@@ -164,14 +162,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 startCovered = IsCovered;
                 ownsPresentation = true;
                 _inputBlocker.SetBlocked(true);
-                if (covered)
-                {
-                    _visual.SetCoveredImmediate();
-                }
-                else
-                {
-                    _visual.SetRevealedImmediate();
-                }
+                ApplyVisualImmediate(covered);
 
                 EnsurePresentationAvailable(token);
                 if (!covered)
@@ -194,6 +185,23 @@ namespace UnityArchitect.Platforms.Unity.Transition
             {
                 FinishOperation(source, ownsGate, false);
             }
+        }
+
+        private void ApplyVisualImmediate(bool covered)
+        {
+            if (covered)
+            {
+                _visual.SetCoveredImmediate();
+            }
+            else
+            {
+                _visual.SetRevealedImmediate();
+            }
+        }
+
+        private UniTask PlayVisualAsync(bool covered, float duration, CancellationToken token)
+        {
+            return covered ? _visual.CoverAsync(duration, token) : _visual.RevealAsync(duration, token);
         }
 
         private bool IsVisualAvailable => _visual != null && !_visualDestroyToken.IsCancellationRequested;
@@ -232,14 +240,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
             try
             {
-                if (covered)
-                {
-                    _visual.SetCoveredImmediate();
-                }
-                else
-                {
-                    _visual.SetRevealedImmediate();
-                }
+                ApplyVisualImmediate(covered);
             }
             catch (Exception exception)
             {
@@ -366,7 +367,10 @@ namespace UnityArchitect.Platforms.Unity.Transition
         {
             if (float.IsNaN(duration) || float.IsInfinity(duration) || duration < 0f)
             {
-                throw new ArgumentOutOfRangeException(nameof(duration), duration, "Transition duration must be finite and cannot be negative.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(duration),
+                    duration,
+                    "Transition duration must be finite and cannot be negative.");
             }
         }
 

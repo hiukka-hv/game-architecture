@@ -84,9 +84,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             }
         }
 
-        public override IPrivacyConsentProvider CreateProvider(
-            IServiceProvider services,
-            PrivacyConsentCatalog catalog)
+        public override IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)
         {
             if (services == null)
             {
@@ -97,19 +95,15 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             IReadOnlyList<PrivacyConsentDefinition> definitions =
                 catalog.GetPurposes();
             var definitionsById =
-                new Dictionary<string, PrivacyConsentDefinition>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, PrivacyConsentDefinition>(StringComparer.Ordinal);
 
             for (int index = 0; index < definitions.Count; index++)
             {
-                definitionsById.Add(
-                    definitions[index].Id,
-                    definitions[index]);
+                definitionsById.Add(definitions[index].Id, definitions[index]);
             }
 
             var registrations =
-                new List<CompositePrivacyConsentProviderRegistration>(
-                    providers.Length);
+                new List<CompositePrivacyConsentProviderRegistration>(providers.Length);
 
             try
             {
@@ -172,95 +166,98 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                     "least one child provider.");
             }
 
-            var factories =
-                new HashSet<UnityPrivacyConsentProviderFactoryAsset>();
+            var factories = new HashSet<UnityPrivacyConsentProviderFactoryAsset>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
             UnityPrivacyConsentProviderFactoryAsset interactiveProvider = null;
 
             for (int index = 0; index < providers.Length; index++)
             {
-                UnityPrivacyConsentProviderFactoryAsset provider =
-                    providers[index]
+                UnityPrivacyConsentProviderFactoryAsset provider = providers[index]
                     ?? throw new InvalidOperationException(
-                        $"Composite Privacy provider '{name}' child at " +
-                        $"index {index} is missing.");
-
-                if (ReferenceEquals(provider, this))
-                {
-                    throw new InvalidOperationException(
-                        $"Composite Privacy provider '{name}' cannot " +
-                        "contain itself.");
-                }
-
-                if (!factories.Add(provider))
-                {
-                    throw new InvalidOperationException(
-                        $"Composite Privacy provider '{name}' contains " +
-                        $"factory '{provider.name}' more than once.");
-                }
-
-                provider.Validate(catalog);
-
-                if (!Enum.IsDefined(
-                        typeof(PrivacyConsentInteractionMode),
-                        provider.InteractionMode))
-                {
-                    throw new InvalidOperationException(
-                        $"Privacy provider '{provider.name}' declares an " +
-                        "invalid consent interaction mode.");
-                }
-
-                if (provider.InteractionMode ==
-                    PrivacyConsentInteractionMode.Interactive)
-                {
-                    if (interactiveProvider != null)
-                    {
-                        throw new InvalidOperationException(
-                            $"Composite Privacy provider '{name}' cannot " +
-                            "contain more than one interactive consent " +
-                            $"provider. '{interactiveProvider.name}' and " +
-                            $"'{provider.name}' would both be allowed to " +
-                            "present consent UI.");
-                    }
-
-                    interactiveProvider = provider;
-                }
-
-                IReadOnlyList<string> childIds = provider.PurposeIds;
-
-                if (childIds == null || childIds.Count == 0)
-                {
-                    throw new InvalidOperationException(
-                        $"Privacy provider '{provider.name}' declares no " +
-                        "owned purpose.");
-                }
-
-                for (int idIndex = 0;
-                     idIndex < childIds.Count;
-                     idIndex++)
-                {
-                    string id = PrivacyPurposeId.Require(childIds[idIndex]);
-
-                    if (!catalog.Contains(id))
-                    {
-                        throw new InvalidOperationException(
-                            $"Privacy provider '{provider.name}' owns " +
-                            $"purpose '{id}', which is missing from catalog " +
-                            $"'{catalog.name}'.");
-                    }
-
-                    if (!ids.Add(id))
-                    {
-                        throw new InvalidOperationException(
-                            $"Privacy purpose '{id}' is owned by more than " +
-                            "one child provider.");
-                    }
-                }
+                        $"Composite Privacy provider '{name}' child at index {index} is missing.");
+                ValidateChild(provider, catalog, factories);
+                interactiveProvider = ValidateInteraction(provider, interactiveProvider);
+                ValidateChildPurposes(provider, catalog, ids);
             }
 
-            PrivacyConsentProviderFactoryValidation.ValidateCoverage(
-                this,
-                catalog);
+            PrivacyConsentProviderFactoryValidation.ValidateCoverage(this, catalog);
+        }
+
+        private void ValidateChild(
+            UnityPrivacyConsentProviderFactoryAsset provider,
+            PrivacyConsentCatalog catalog,
+            HashSet<UnityPrivacyConsentProviderFactoryAsset> factories)
+        {
+            if (ReferenceEquals(provider, this))
+            {
+                throw new InvalidOperationException($"Composite Privacy provider '{name}' cannot contain itself.");
+            }
+
+            if (!factories.Add(provider))
+            {
+                throw new InvalidOperationException(
+                    $"Composite Privacy provider '{name}' contains factory '{provider.name}' more than once.");
+            }
+
+            provider.Validate(catalog);
+
+            if (!Enum.IsDefined(typeof(PrivacyConsentInteractionMode), provider.InteractionMode))
+            {
+                throw new InvalidOperationException(
+                    $"Privacy provider '{provider.name}' declares an invalid consent interaction mode.");
+            }
+        }
+
+        // Returns the interactive provider seen so far; at most one child may present consent UI.
+        private UnityPrivacyConsentProviderFactoryAsset ValidateInteraction(
+            UnityPrivacyConsentProviderFactoryAsset provider,
+            UnityPrivacyConsentProviderFactoryAsset interactiveProvider)
+        {
+            if (provider.InteractionMode != PrivacyConsentInteractionMode.Interactive)
+            {
+                return interactiveProvider;
+            }
+
+            if (interactiveProvider != null)
+            {
+                throw new InvalidOperationException(
+                    $"Composite Privacy provider '{name}' cannot contain more than one interactive consent " +
+                    $"provider. '{interactiveProvider.name}' and '{provider.name}' would both be allowed to " +
+                    "present consent UI.");
+            }
+
+            return provider;
+        }
+
+        private static void ValidateChildPurposes(
+            UnityPrivacyConsentProviderFactoryAsset provider,
+            PrivacyConsentCatalog catalog,
+            HashSet<string> ids)
+        {
+            IReadOnlyList<string> childIds = provider.PurposeIds;
+
+            if (childIds == null || childIds.Count == 0)
+            {
+                throw new InvalidOperationException($"Privacy provider '{provider.name}' declares no owned purpose.");
+            }
+
+            for (int idIndex = 0; idIndex < childIds.Count; idIndex++)
+            {
+                string id = PrivacyPurposeId.Require(childIds[idIndex]);
+
+                if (!catalog.Contains(id))
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy provider '{provider.name}' owns purpose '{id}', which is missing from " +
+                        $"catalog '{catalog.name}'.");
+                }
+
+                if (!ids.Add(id))
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy purpose '{id}' is owned by more than one child provider.");
+                }
+            }
         }
     }
 }

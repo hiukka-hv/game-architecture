@@ -35,10 +35,7 @@ namespace UnityArchitect.Systems.Advertising
 
         public static AdvertisingConsentSnapshot Uninitialized()
         {
-            return new AdvertisingConsentSnapshot(
-                false,
-                false,
-                AdvertisingConsentStatus.Unknown);
+            return new AdvertisingConsentSnapshot(false, false, AdvertisingConsentStatus.Unknown);
         }
     }
 }

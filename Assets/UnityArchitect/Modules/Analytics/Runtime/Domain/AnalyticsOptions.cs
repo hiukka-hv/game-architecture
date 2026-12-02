@@ -2,6 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Analytics
 {
+    /// <summary>
+    /// Validated limits and defaults for the analytics service.
+    /// </summary>
     public sealed class AnalyticsOptions
     {
         public const int DefaultQueueCapacity = 256;
@@ -72,10 +75,7 @@ namespace UnityArchitect.Systems.Analytics
             MaximumStringLength = maximumStringLength;
         }
 
-        internal static string RequireName(
-            string value,
-            string parameterName,
-            string label)
+        internal static string RequireName(string value, string parameterName, string label)
         {
             if (string.IsNullOrWhiteSpace(value))
             {

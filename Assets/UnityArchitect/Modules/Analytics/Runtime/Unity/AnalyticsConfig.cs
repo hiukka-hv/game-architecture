@@ -5,6 +5,9 @@ using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
+    /// <summary>
+    /// Project settings for analytics: collection, queue limits and user property bindings.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "AnalyticsConfig",
         menuName = "Unity Architect/Analytics/Config")]
@@ -131,7 +134,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         {
             if (name.Length > maximumStringLength)
             {
-                throw new InvalidOperationException($"Analytics User Property '{name}' exceeds the configured length of {maximumStringLength}.");
+                throw new InvalidOperationException(
+                    $"Analytics User Property '{name}' exceeds the configured length of {maximumStringLength}.");
             }
         }
 

@@ -54,8 +54,7 @@ The host defaults to denied until composition explicitly permits it. Unity build
 type does not grant access. This game's `GameRuntimeConfig` allows Diagnostics
 only in Sandbox with EnableDiagnostics selected; Production registers neither
 the host nor page providers/QA editors. Other consumers must supply their own
-permission and gate registrations consistently. The former
-The former build-enable fields and build-derived permission method have been removed.
+permission and gate registrations consistently. The former build-enable fields and build-derived permission method have been removed.
 Destructive buttons require a second tap, but that confirmation and the local
 configuration are not authentication boundaries.
 

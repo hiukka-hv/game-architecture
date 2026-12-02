@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
@@ -7,9 +6,11 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 namespace UnityArchitect.Platforms.Unity.Quality.Editor
 {
     [CustomEditor(typeof(QualityConfig))]
-    public sealed class QualityConfigEditor : UnityEditor.Editor
+    public sealed partial class QualityConfigEditor : UnityEditor.Editor
     {
         private const double QualityNamesPollSeconds = 0.5d;
+        private const float RemoveButtonWidth = 28f;
+        private const float AddButtonWidth = 96f;
         private SerializedProperty _defaultPresetId;
         private string[] _qualityNames = Array.Empty<string>();
         private ChoiceSnapshot _defaultChoices;
@@ -25,8 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
 
         private void OnEnable()
         {
-            _defaultPresetId = serializedObject.FindProperty(
-                "defaultPresetId");
+            _defaultPresetId = serializedObject.FindProperty("defaultPresetId");
             _presets = serializedObject.FindProperty("presets");
             _isEnabled = true;
             EditorApplication.projectChanged += InvalidateSnapshot;
@@ -130,9 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                 "may remove levels that are not enabled for that platform.",
                 MessageType.Info);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       EditorApplication.isCompiling || EditorApplication.isUpdating))
+            using (new EditorGUI.DisabledScope(EditorUiProperty.IsAuthoringBusy()))
             {
                 DrawDefaultPreset();
                 EditorGUILayout.Space(6f);
@@ -146,9 +144,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
 
             if (!string.IsNullOrEmpty(_validationMessage))
             {
-                EditorGUILayout.HelpBox(
-                    _validationMessage,
-                    _validationMessageType);
+                EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
             }
 
             EditorGUILayout.Space(6f);
@@ -164,11 +160,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             DrawChoice("Default Preset", _defaultPresetId, _defaultChoices, true);
         }
 
-        private void DrawChoice(
-            string label,
-            SerializedProperty property,
-            ChoiceSnapshot snapshot,
-            bool isDefault)
+        private void DrawChoice(string label, SerializedProperty property, ChoiceSnapshot snapshot, bool isDefault)
         {
             using (new EditorGUI.DisabledScope(snapshot.Values.Length == 0))
             {
@@ -239,34 +231,26 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                 SerializedProperty applyExpensiveChanges =
                     preset.FindPropertyRelative("applyExpensiveChanges");
 
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        id.stringValue = EditorGUILayout.TextField(
-                            "Preset ID",
-                            id.stringValue);
-                        if (EditorUiLayout.CompactButton("×", 28f))
+                        id.stringValue = EditorGUILayout.TextField("Preset ID", id.stringValue);
+                        if (EditorUiLayout.CompactButton("×", RemoveButtonWidth))
                         {
                             _presets.DeleteArrayElementAtIndex(index);
                             break;
                         }
                     }
 
-                    DrawChoice(
-                        "Unity Quality Level", qualityLevelName, _levelChoices[index], false);
-                    targetFrameRate.intValue = EditorGUILayout.IntField(
-                        "Target Frame Rate",
-                        targetFrameRate.intValue);
+                    DrawChoice("Unity Quality Level", qualityLevelName, _levelChoices[index], false);
+                    targetFrameRate.intValue = EditorGUILayout.IntField("Target Frame Rate", targetFrameRate.intValue);
                     applyExpensiveChanges.boolValue =
-                        EditorGUILayout.Toggle(
-                            "Apply Expensive Changes",
-                            applyExpensiveChanges.boolValue);
+                        EditorGUILayout.Toggle("Apply Expensive Changes", applyExpensiveChanges.boolValue);
                 }
             }
 
-            if (EditorUiLayout.CompactButton("Add Preset", 96f))
+            if (EditorUiLayout.CompactButton("Add Preset", AddButtonWidth))
             {
                 int index = _presets.arraySize;
                 _presets.InsertArrayElementAtIndex(index);
@@ -305,10 +289,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                     .GetArrayElementAtIndex(index)
                     .FindPropertyRelative("id")
                     .stringValue;
-                if (string.Equals(
-                        id?.Trim(),
-                        candidate,
-                        StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(id?.Trim(), candidate, StringComparison.OrdinalIgnoreCase))
                 {
                     return true;
                 }
@@ -345,63 +326,6 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             {
                 _validationMessage = exception.Message;
                 _validationMessageType = MessageType.Error;
-            }
-        }
-
-        private sealed class ChoiceSnapshot
-        {
-            public readonly string StoredValue;
-            public readonly string[] Values;
-            public readonly string[] Labels;
-            public readonly int SelectedIndex;
-            public readonly int PlaceholderCount;
-            public bool HasUniqueSelection => PlaceholderCount == 0;
-
-            public ChoiceSnapshot(string storedValue, string[] source)
-            {
-                StoredValue = storedValue;
-                Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                foreach (string value in source)
-                {
-                    if (string.IsNullOrWhiteSpace(value))
-                    {
-                        continue;
-                    }
-
-                    string key = value.Trim();
-                    counts.TryGetValue(key, out int count);
-                    counts[key] = count + 1;
-                }
-
-                List<string> values = new List<string>();
-                int selected = -1;
-                foreach (string value in source)
-                {
-                    if (string.IsNullOrWhiteSpace(value) || counts[value.Trim()] != 1)
-                    {
-                        continue;
-                    }
-
-                    if (string.Equals(value.Trim(), storedValue?.Trim(), StringComparison.OrdinalIgnoreCase))
-                    {
-                        selected = values.Count;
-                    }
-
-                    values.Add(value);
-                }
-
-                Values = values.ToArray();
-                PlaceholderCount = selected < 0 ? 1 : 0;
-                SelectedIndex = selected < 0 ? 0 : selected;
-                Labels = new string[Values.Length + PlaceholderCount];
-                if (PlaceholderCount != 0)
-                {
-                    Labels[0] = string.IsNullOrWhiteSpace(storedValue) ? "None" :
-                        counts.TryGetValue(storedValue.Trim(), out int count) && count > 1
-                            ? "Ambiguous: " + storedValue : "Missing: " + storedValue;
-                }
-
-                Array.Copy(Values, 0, Labels, PlaceholderCount, Values.Length);
             }
         }
     }

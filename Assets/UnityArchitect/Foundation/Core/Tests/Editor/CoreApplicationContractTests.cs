@@ -32,12 +32,9 @@ namespace UnityArchitect.Core.Tests
             using (IApplication application = builder.Build())
             {
                 Assert.That(application.Services, Is.Not.Null);
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Services.AddSingleton<ProbeService>());
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Modules.Add(new OtherEmptyModule()));
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Services.AddSingleton<ProbeService>());
+                Assert.Throws<InvalidOperationException>(() => builder.Modules.Add(new OtherEmptyModule()));
             }
         }
 
@@ -50,19 +47,13 @@ namespace UnityArchitect.Core.Tests
             builder.Modules.Add(new FailingModule(failure));
 
             InvalidOperationException exception =
-                Assert.Throws<InvalidOperationException>(
-                    () => builder.Build());
+                Assert.Throws<InvalidOperationException>(() => builder.Build());
 
-            Assert.That(
-                exception.Message,
-                Does.Contain(typeof(FailingModule).FullName));
+            Assert.That(exception.Message, Does.Contain(typeof(FailingModule).FullName));
             Assert.That(exception.InnerException, Is.SameAs(failure));
-            Assert.Throws<InvalidOperationException>(
-                () => builder.Build());
-            Assert.Throws<InvalidOperationException>(
-                () => builder.Services.AddSingleton<ProbeService>());
-            Assert.Throws<InvalidOperationException>(
-                () => builder.Modules.Add(new EmptyModule()));
+            Assert.Throws<InvalidOperationException>(() => builder.Build());
+            Assert.Throws<InvalidOperationException>(() => builder.Services.AddSingleton<ProbeService>());
+            Assert.Throws<InvalidOperationException>(() => builder.Modules.Add(new EmptyModule()));
         }
 
         [Test]
@@ -88,10 +79,8 @@ namespace UnityArchitect.Core.Tests
             application.Dispose();
 
             Assert.DoesNotThrow(() => application.Dispose());
-            Assert.Throws<ObjectDisposedException>(
-                () => application.Services.GetService(typeof(ProbeService)));
-            Assert.Throws<ObjectDisposedException>(
-                () => application.ShutdownAsync());
+            Assert.Throws<ObjectDisposedException>(() => application.Services.GetService(typeof(ProbeService)));
+            Assert.Throws<ObjectDisposedException>(() => application.ShutdownAsync());
         }
 
         [Test]
@@ -100,11 +89,9 @@ namespace UnityArchitect.Core.Tests
             List<string> calls = new List<string>();
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingletonToCollection<
-                IApplicationCompositionValidator>(
-                new RecordingValidator("first", calls));
+                IApplicationCompositionValidator>(new RecordingValidator("first", calls));
             builder.Services.AddSingletonToCollection<
-                IApplicationCompositionValidator>(
-                new RecordingValidator("second", calls));
+                IApplicationCompositionValidator>(new RecordingValidator("second", calls));
 
             using (IApplication application = builder.Build())
             {
@@ -166,9 +153,7 @@ namespace UnityArchitect.Core.Tests
             private readonly string _name;
             private readonly List<string> _calls;
 
-            public RecordingValidator(
-                string name,
-                List<string> calls)
+            public RecordingValidator(string name, List<string> calls)
             {
                 _name = name;
                 _calls = calls;

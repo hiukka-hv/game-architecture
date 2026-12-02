@@ -17,9 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
         public string CurrentPresetId => _currentPresetId;
         public IReadOnlyList<QualityPreset> Presets => _presets;
 
-        public UnityQualityProvider(
-            IMainThreadDispatcher mainThread,
-            QualityConfig config)
+        public UnityQualityProvider(IMainThreadDispatcher mainThread, QualityConfig config)
         {
             _mainThread = mainThread
                 ?? throw new ArgumentNullException(nameof(mainThread));
@@ -42,30 +40,21 @@ namespace UnityArchitect.Platforms.Unity.Quality
             UnityQualityPresetDefinition[] definitions =
                 config.CreateDefinitions();
             string[] qualityNames = QualitySettings.names;
-            _bindings = new Dictionary<string, PresetBinding>(
-                definitions.Length,
-                StringComparer.OrdinalIgnoreCase);
+            _bindings = new Dictionary<string, PresetBinding>(definitions.Length, StringComparer.OrdinalIgnoreCase);
             List<QualityPreset> available =
                 new List<QualityPreset>(definitions.Length);
 
             for (int index = 0; index < definitions.Length; index++)
             {
                 UnityQualityPresetDefinition definition = definitions[index];
-                int qualityLevel = FindQualityLevel(
-                    qualityNames,
-                    definition.QualityLevelName);
+                int qualityLevel = FindQualityLevel(qualityNames, definition.QualityLevelName);
                 if (qualityLevel < 0)
                 {
                     continue;
                 }
 
-                _bindings.Add(
-                    definition.Id,
-                    new PresetBinding(definition, qualityLevel));
-                available.Add(
-                    new QualityPreset(
-                        definition.Id,
-                        definition.TargetFrameRate));
+                _bindings.Add(definition.Id, new PresetBinding(definition, qualityLevel));
+                available.Add(new QualityPreset( definition.Id, definition.TargetFrameRate));
             }
 
             if (!_bindings.ContainsKey(DefaultPresetId))
@@ -114,9 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
 
                 if (qualityChanged)
                 {
-                    QualitySettings.SetQualityLevel(
-                        binding.QualityLevel,
-                        binding.ApplyExpensiveChanges);
+                    QualitySettings.SetQualityLevel(binding.QualityLevel, binding.ApplyExpensiveChanges);
                 }
 
                 _currentPresetId = binding.Id;
@@ -124,11 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
             }
             catch
             {
-                TryRestore(
-                    previousQualityLevel,
-                    previousTargetFrameRate,
-                    qualityChanged,
-                    frameRateChanged);
+                TryRestore(previousQualityLevel, previousTargetFrameRate, qualityChanged, frameRateChanged);
                 return QualityApplyResult.Failed;
             }
         }
@@ -151,16 +134,11 @@ namespace UnityArchitect.Platforms.Unity.Quality
             return string.Empty;
         }
 
-        private static int FindQualityLevel(
-            string[] qualityNames,
-            string qualityLevelName)
+        private static int FindQualityLevel(string[] qualityNames, string qualityLevelName)
         {
             for (int index = 0; index < qualityNames.Length; index++)
             {
-                if (string.Equals(
-                        qualityNames[index],
-                        qualityLevelName,
-                        StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(qualityNames[index], qualityLevelName, StringComparison.OrdinalIgnoreCase))
                 {
                     return index;
                 }
@@ -199,9 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
             public int TargetFrameRate { get; }
             public bool ApplyExpensiveChanges { get; }
 
-            public PresetBinding(
-                UnityQualityPresetDefinition definition,
-                int qualityLevel)
+            public PresetBinding(UnityQualityPresetDefinition definition, int qualityLevel)
             {
                 Id = definition.Id;
                 QualityLevel = qualityLevel;

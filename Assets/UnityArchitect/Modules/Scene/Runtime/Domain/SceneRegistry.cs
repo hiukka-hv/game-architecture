@@ -4,6 +4,9 @@ using System.Collections.ObjectModel;
 
 namespace UnityArchitect.Systems.Scene
 {
+    /// <summary>
+    /// Looks up scene definitions by id.
+    /// </summary>
     public sealed class SceneRegistry
     {
         private readonly Dictionary<string, SceneDefinition> _definitions;
@@ -21,20 +24,17 @@ namespace UnityArchitect.Systems.Scene
         public SceneRegistry()
         {
             _definitions =
-                new Dictionary<string, SceneDefinition>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, SceneDefinition>(StringComparer.Ordinal);
             _assets = new HashSet<string>(StringComparer.Ordinal);
             _orderedDefinitions = new List<SceneDefinition>();
             _readOnlyDefinitions = _orderedDefinitions.AsReadOnly();
         }
 
-        public SceneRegistry Add(
-            SceneDefinition definition)
+        public SceneRegistry Add(SceneDefinition definition)
         {
             if (_sealed)
             {
-                throw new InvalidOperationException(
-                    "Scene registry has already been sealed.");
+                throw new InvalidOperationException("Scene registry has already been sealed.");
             }
 
             if (definition == null)
@@ -54,16 +54,13 @@ namespace UnityArchitect.Systems.Scene
                     $"Scene asset '{definition.Asset}' is already registered.");
             }
 
-            _definitions.Add(
-                definition.Id,
-                definition);
+            _definitions.Add(definition.Id, definition);
             _orderedDefinitions.Add(definition);
 
             return this;
         }
 
-        public bool Contains(
-            string sceneId)
+        public bool Contains(string sceneId)
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {
@@ -73,19 +70,14 @@ namespace UnityArchitect.Systems.Scene
             return _definitions.ContainsKey(sceneId);
         }
 
-        public SceneDefinition Get(
-            string sceneId)
+        public SceneDefinition Get(string sceneId)
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {
-                throw new ArgumentException(
-                    "Scene id cannot be null or whitespace.",
-                    nameof(sceneId));
+                throw new ArgumentException("Scene id cannot be null or whitespace.", nameof(sceneId));
             }
 
-            if (!_definitions.TryGetValue(
-                    sceneId,
-                    out SceneDefinition definition))
+            if (!_definitions.TryGetValue(sceneId, out SceneDefinition definition))
             {
                 throw new InvalidOperationException(
                     $"Scene '{sceneId}' is not registered.");
@@ -94,9 +86,7 @@ namespace UnityArchitect.Systems.Scene
             return definition;
         }
 
-        public bool TryGet(
-            string sceneId,
-            out SceneDefinition definition)
+        public bool TryGet(string sceneId, out SceneDefinition definition)
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {

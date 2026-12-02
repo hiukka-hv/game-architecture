@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Systems.IAP
 {
+    /// <summary>
+    /// Immutable view of the IAP service state, products and pending orders.
+    /// </summary>
     public sealed class IAPServiceSnapshot
     {
         private readonly IReadOnlyList<IAPProductSnapshot> _products;
@@ -31,10 +34,7 @@ namespace UnityArchitect.Systems.IAP
         {
             if (!Enum.IsDefined(typeof(IAPServiceState), state))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(state),
-                    state,
-                    "Unsupported IAP service state.");
+                throw new ArgumentOutOfRangeException(nameof(state), state, "Unsupported IAP service state.");
             }
 
             if (pendingOrderCount < 0)
@@ -57,12 +57,7 @@ namespace UnityArchitect.Systems.IAP
             IReadOnlyList<IAPProductSnapshot> products,
             int pendingOrderCount,
             string lastError)
-            : this(
-                state,
-                products,
-                state == IAPServiceState.Ready,
-                pendingOrderCount,
-                lastError)
+            : this(state, products, state == IAPServiceState.Ready, pendingOrderCount, lastError)
         {
         }
 
@@ -80,9 +75,7 @@ namespace UnityArchitect.Systems.IAP
             return false;
         }
 
-        public bool TryGetProduct(
-            string productId,
-            out IAPProductSnapshot product)
+        public bool TryGetProduct(string productId, out IAPProductSnapshot product)
         {
             string normalized = IAPProductId.Require(productId);
 
@@ -90,10 +83,7 @@ namespace UnityArchitect.Systems.IAP
             {
                 IAPProductSnapshot candidate = _products[index];
 
-                if (string.Equals(
-                        candidate.Id,
-                        normalized,
-                        StringComparison.Ordinal))
+                if (string.Equals(candidate.Id, normalized, StringComparison.Ordinal))
                 {
                     product = candidate;
                     return true;
@@ -128,8 +118,7 @@ namespace UnityArchitect.Systems.IAP
             return Array.AsReadOnly(copy);
         }
 
-        private static IReadOnlyList<IAPProductSnapshot> CopyProducts(
-            IReadOnlyList<IAPProductSnapshot> products)
+        private static IReadOnlyList<IAPProductSnapshot> CopyProducts(IReadOnlyList<IAPProductSnapshot> products)
         {
             if (products == null || products.Count == 0)
             {

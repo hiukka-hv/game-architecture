@@ -58,6 +58,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
             }
 
+            return CaptureFromStore(platform, liveData, liveError);
+        }
+
+        private OptimizationSizeSnapshot.BuildMeasurement CaptureFromStore(
+            OptimizationModels.PlatformDescriptor platform,
+            OptimizationBuildReportStore.StoredReport liveData,
+            string liveError)
+        {
             if (_store.TryRead(
                     platform.Target,
                     out OptimizationBuildReportStore.StoredReport stored,
@@ -123,65 +131,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 DateTime endedAtUtc = ToUtc(summary.buildEndedAt);
                 var packedByPath = new Dictionary<string, long>(
                     StringComparer.OrdinalIgnoreCase);
-                bool hasPackedAssetDetails = false;
-                PackedAssets[] packedAssets = report.packedAssets;
-                if (packedAssets != null && packedAssets.Length > 0)
-                {
-                    hasPackedAssetDetails = true;
-                    for (int packIndex = 0;
-                         packIndex < packedAssets.Length;
-                         packIndex++)
-                    {
-                        if (packedAssets[packIndex] == null)
-                        {
-                            hasPackedAssetDetails = false;
-                            continue;
-                        }
-
-                        PackedAssetInfo[] contents =
-                            packedAssets[packIndex].contents;
-                        if (contents == null)
-                        {
-                            hasPackedAssetDetails = false;
-                            continue;
-                        }
-
-                        for (int itemIndex = 0;
-                             itemIndex < contents.Length;
-                             itemIndex++)
-                        {
-                            PackedAssetInfo info = contents[itemIndex];
-                            string path = ResolveAssetPath(info);
-                            if (string.IsNullOrEmpty(path) ||
-                                !path.StartsWith(
-                                    "Assets/",
-                                    StringComparison.OrdinalIgnoreCase))
-                            {
-                                continue;
-                            }
-
-                            long bytes = ToLongSaturated(info.packedSize);
-                            packedByPath.TryGetValue(path, out long current);
-                            packedByPath[path] = AddSaturated(current, bytes);
-                        }
-                    }
-                }
-
-                var assets = new List<
-                    OptimizationBuildReportStore.StoredAsset>();
-                foreach (KeyValuePair<string, long> pair in packedByPath)
-                {
-                    assets.Add(new OptimizationBuildReportStore.StoredAsset
-                    {
-                        assetPath = pair.Key,
-                        packedBytes = pair.Value
-                    });
-                }
-
-                assets.Sort((left, right) => string.Compare(
-                    left.assetPath,
-                    right.assetPath,
-                    StringComparison.OrdinalIgnoreCase));
+                bool hasPackedAssetDetails = CollectPackedBytes(report, packedByPath);
                 BuildTargetGroup group =
                     BuildPipeline.GetBuildTargetGroup(summary.platform);
                 stored = new OptimizationBuildReportStore.StoredReport
@@ -196,7 +146,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     buildEndedAtUtcTicks = endedAtUtc.Ticks,
                     totalBytes = ToLongSaturated(summary.totalSize),
                     outputPath = summary.outputPath ?? string.Empty,
-                    assets = assets
+                    assets = ToSortedAssets(packedByPath)
                 };
                 return true;
             }
@@ -207,6 +157,78 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 stored = null;
                 return false;
             }
+        }
+
+        /// <summary>Sums packed bytes per project asset path; false when any packed entry could not be read.</summary>
+        private static bool CollectPackedBytes(BuildReport report, Dictionary<string, long> packedByPath)
+        {
+            PackedAssets[] packedAssets = report.packedAssets;
+            if (packedAssets == null || packedAssets.Length == 0)
+            {
+                return false;
+            }
+
+            bool hasPackedAssetDetails = true;
+            for (int packIndex = 0;
+                 packIndex < packedAssets.Length;
+                 packIndex++)
+            {
+                if (packedAssets[packIndex] == null)
+                {
+                    hasPackedAssetDetails = false;
+                    continue;
+                }
+
+                PackedAssetInfo[] contents =
+                    packedAssets[packIndex].contents;
+                if (contents == null)
+                {
+                    hasPackedAssetDetails = false;
+                    continue;
+                }
+
+                for (int itemIndex = 0;
+                     itemIndex < contents.Length;
+                     itemIndex++)
+                {
+                    PackedAssetInfo info = contents[itemIndex];
+                    string path = ResolveAssetPath(info);
+                    if (string.IsNullOrEmpty(path) ||
+                        !path.StartsWith(
+                            "Assets/",
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    long bytes = ToLongSaturated(info.packedSize);
+                    packedByPath.TryGetValue(path, out long current);
+                    packedByPath[path] = AddSaturated(current, bytes);
+                }
+            }
+
+            return hasPackedAssetDetails;
+        }
+
+        private static List<OptimizationBuildReportStore.StoredAsset> ToSortedAssets(
+            Dictionary<string, long> packedByPath)
+        {
+            var assets = new List<
+                OptimizationBuildReportStore.StoredAsset>();
+            foreach (KeyValuePair<string, long> pair in packedByPath)
+            {
+                assets.Add(new OptimizationBuildReportStore.StoredAsset
+                {
+                    assetPath = pair.Key,
+                    packedBytes = pair.Value
+                });
+            }
+
+            assets.Sort((left, right) => string.Compare(
+                left.assetPath,
+                right.assetPath,
+                StringComparison.OrdinalIgnoreCase));
+            return assets;
         }
 
         private static OptimizationSizeSnapshot.BuildMeasurement

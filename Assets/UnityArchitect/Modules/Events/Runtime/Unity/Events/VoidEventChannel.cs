@@ -10,29 +10,16 @@ namespace UnityArchitect.Platforms.Unity.Events
     public sealed class VoidEventChannel : ScriptableEventChannelBase
     {
         [NonSerialized]
-        private ScriptableSignal<byte> _signal;
+        private ScriptableSignalSession<byte> _session;
 
-        [NonSerialized]
-        private int _runtimeGeneration = int.MinValue;
+        private ScriptableSignalSession<byte> Session =>
+            _session ??= new ScriptableSignalSession<byte>();
 
-        public override int SubscriberCount
-        {
-            get
-            {
-                EnsureRuntimeSession();
-                return _signal.SubscriberCount;
-            }
-        }
+        public override int SubscriberCount =>
+            Session.Signal.SubscriberCount;
 
-        public override int SubscriptionVersion
-        {
-            get
-            {
-                EnsureRuntimeSession();
-                return unchecked(
-                    (_runtimeGeneration * 397) ^ _signal.Version);
-            }
-        }
+        public override int SubscriptionVersion =>
+            Session.GetSubscriptionVersion();
 
         public IScriptableSubscription Subscribe(
             Action handler,
@@ -45,39 +32,18 @@ namespace UnityArchitect.Platforms.Unity.Events
                 throw new ArgumentNullException(nameof(handler));
             }
 
-            EnsureRuntimeSession();
-            return _signal.Subscribe(
-                _ => handler(),
-                priority,
-                owner,
-                description,
-                handler);
+            return Session.Signal.Subscribe(_ => handler(), priority, owner, description, handler);
         }
 
         public void Raise()
         {
-            EnsureRuntimeSession();
-            _signal.Raise(0);
+            Session.Signal.Raise(0);
         }
 
         public override ScriptableSubscriberInfo[]
             GetSubscriberSnapshot()
         {
-            EnsureRuntimeSession();
-            return _signal.GetSubscriberSnapshot();
-        }
-
-        private void EnsureRuntimeSession()
-        {
-            int generation = ScriptableRuntimeSession.Generation;
-            if (_signal != null && _runtimeGeneration == generation)
-            {
-                return;
-            }
-
-            _signal?.Clear();
-            _signal = new ScriptableSignal<byte>();
-            _runtimeGeneration = generation;
+            return Session.Signal.GetSubscriberSnapshot();
         }
     }
 }

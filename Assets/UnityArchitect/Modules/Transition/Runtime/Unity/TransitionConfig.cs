@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
+    /// <summary>
+    /// Project settings for transitions: cover and reveal durations and whether the app starts covered.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "TransitionConfig",
         menuName = "Unity Architect/Transition/Transition Config")]
@@ -33,18 +36,12 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
         public void Validate()
         {
-            ValidateDuration(
-                coverDuration,
-                nameof(coverDuration));
+            ValidateDuration(coverDuration, nameof(coverDuration));
 
-            ValidateDuration(
-                revealDuration,
-                nameof(revealDuration));
+            ValidateDuration(revealDuration, nameof(revealDuration));
         }
 
-        private static void ValidateDuration(
-            float duration,
-            string fieldName)
+        private static void ValidateDuration(float duration, string fieldName)
         {
             if (float.IsNaN(duration) ||
                 float.IsInfinity(duration) ||

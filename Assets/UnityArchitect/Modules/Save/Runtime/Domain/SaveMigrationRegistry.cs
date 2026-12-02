@@ -9,15 +9,11 @@ namespace UnityArchitect.Systems.Save
         private readonly Dictionary<MigrationKey, Delegate> _migrations =
             new Dictionary<MigrationKey, Delegate>();
 
-        public void Register<TValue>(
-            int fromSchemaVersion,
-            int toSchemaVersion,
-            Func<TValue, TValue> migration)
+        public void Register<TValue>(int fromSchemaVersion, int toSchemaVersion, Func<TValue, TValue> migration)
         {
             if (fromSchemaVersion < 0 || fromSchemaVersion == int.MaxValue)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(fromSchemaVersion));
+                throw new ArgumentOutOfRangeException(nameof(fromSchemaVersion));
             }
 
             if (toSchemaVersion < 0)
@@ -53,10 +49,7 @@ namespace UnityArchitect.Systems.Save
             }
         }
 
-        internal TValue Migrate<TValue>(
-            TValue value,
-            int fromSchemaVersion,
-            int targetSchemaVersion)
+        internal TValue Migrate<TValue>(TValue value, int fromSchemaVersion, int targetSchemaVersion)
         {
             TValue currentValue = value;
 
@@ -75,10 +68,7 @@ namespace UnityArchitect.Systems.Save
 
                 if (!(migration is Func<TValue, TValue> typedMigration))
                 {
-                    throw new SaveMigrationMissingException(
-                        typeof(TValue),
-                        version,
-                        version + 1);
+                    throw new SaveMigrationMissingException(typeof(TValue), version, version + 1);
                 }
 
                 currentValue = typedMigration(currentValue);
@@ -126,19 +116,6 @@ namespace UnityArchitect.Systems.Save
                            _fromSchemaVersion;
                 }
             }
-        }
-    }
-
-    internal sealed class SaveMigrationMissingException : Exception
-    {
-        public SaveMigrationMissingException(
-            Type valueType,
-            int fromSchemaVersion,
-            int toSchemaVersion)
-            : base(
-                $"No migration is registered for '{valueType.FullName}' " +
-                $"from schema {fromSchemaVersion} to {toSchemaVersion}.")
-        {
         }
     }
 }

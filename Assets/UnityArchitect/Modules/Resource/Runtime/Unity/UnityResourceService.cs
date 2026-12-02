@@ -15,9 +15,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly UnityResourceDiagnostics _diagnostics;
 
-        public UnityResourceService(
-            IMainThreadDispatcher dispatcher,
-            UnityResourceDiagnostics diagnostics)
+        public UnityResourceService(IMainThreadDispatcher dispatcher, UnityResourceDiagnostics diagnostics)
         {
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
@@ -31,11 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
             bool instantiateInWorldSpace = false,
             CancellationToken cancellationToken = default)
         {
-            return InstantiateHandleInternalAsync(
-                    key,
-                    parent,
-                    instantiateInWorldSpace,
-                    cancellationToken)
+            return InstantiateHandleInternalAsync(key, parent, instantiateInWorldSpace, cancellationToken)
                 .AsTask();
         }
 
@@ -45,11 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
             bool instantiateInWorldSpace = false,
             CancellationToken cancellationToken = default)
         {
-            return InstantiateInternalAsync(
-                    key,
-                    parent,
-                    instantiateInWorldSpace,
-                    cancellationToken)
+            return InstantiateInternalAsync(key, parent, instantiateInWorldSpace, cancellationToken)
                 .AsTask();
         }
 
@@ -59,52 +49,19 @@ namespace UnityArchitect.Platforms.Unity.Resource
             bool instantiateInWorldSpace,
             CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Resource key cannot be null or whitespace.",
-                    nameof(key));
-            }
-
+            UnityResourceOperations.RequireKey(key);
             cancellationToken.ThrowIfCancellationRequested();
 
-            await UniTask.SwitchToMainThread(
-                cancellationToken);
+            await UniTask.SwitchToMainThread(cancellationToken);
 
             AsyncOperationHandle<GameObject> handle =
-                Addressables.InstantiateAsync(
-                    key,
-                    parent,
-                    instantiateInWorldSpace,
-                    true);
+                Addressables.InstantiateAsync(key, parent, instantiateInWorldSpace, true);
 
             GameObject instance = null;
 
             try
             {
-                try
-                {
-                    await handle.ToUniTask(
-                        cancellationToken: cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to instantiate resource '{key}'.",
-                        handle.OperationException ?? exception);
-                }
-
-                if (handle.Status !=
-                    AsyncOperationStatus.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to instantiate resource '{key}'.",
-                        handle.OperationException);
-                }
+                await UnityResourceOperations.AwaitSucceededAsync(handle, key, null, cancellationToken);
 
                 instance = handle.Result;
 
@@ -134,58 +91,25 @@ namespace UnityArchitect.Platforms.Unity.Resource
             }
         }
 
-        private async UniTask<IUnityResourceInstanceHandle>
-            InstantiateHandleInternalAsync(
-                string key,
-                Transform parent,
-                bool instantiateInWorldSpace,
-                CancellationToken cancellationToken)
+        private async UniTask<IUnityResourceInstanceHandle> InstantiateHandleInternalAsync(
+            string key,
+            Transform parent,
+            bool instantiateInWorldSpace,
+            CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Resource key cannot be null or whitespace.",
-                    nameof(key));
-            }
-
+            UnityResourceOperations.RequireKey(key);
             cancellationToken.ThrowIfCancellationRequested();
 
             await UniTask.SwitchToMainThread(cancellationToken);
 
             AsyncOperationHandle<GameObject> handle =
-                Addressables.InstantiateAsync(
-                    key,
-                    parent,
-                    instantiateInWorldSpace,
-                    false);
+                Addressables.InstantiateAsync(key, parent, instantiateInWorldSpace, false);
 
             bool ownershipTransferred = false;
 
             try
             {
-                try
-                {
-                    await handle.ToUniTask(
-                        cancellationToken: cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception exception)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to instantiate resource '{key}'.",
-                        handle.OperationException ?? exception);
-                }
-
-                if (handle.Status !=
-                    AsyncOperationStatus.Succeeded)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to instantiate resource '{key}'.",
-                        handle.OperationException);
-                }
+                await UnityResourceOperations.AwaitSucceededAsync(handle, key, null, cancellationToken);
 
                 if (handle.Result == null)
                 {
@@ -196,19 +120,14 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 cancellationToken.ThrowIfCancellationRequested();
 
                 UnityResourceInstanceHandle instanceHandle =
-                    new UnityResourceInstanceHandle(
-                        key,
-                        handle,
-                        _dispatcher,
-                        _diagnostics);
+                    new UnityResourceInstanceHandle(key, handle, _dispatcher, _diagnostics);
 
                 ownershipTransferred = true;
                 return instanceHandle;
             }
             catch
             {
-                if (!ownershipTransferred &&
-                    handle.IsValid())
+                if (!ownershipTransferred && handle.IsValid())
                 {
                     Addressables.ReleaseInstance(handle);
                 }
@@ -217,8 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
             }
         }
 
-        public void ReleaseInstance(
-            GameObject instance)
+        public void ReleaseInstance(GameObject instance)
         {
             if (instance == null)
             {
@@ -227,8 +145,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             if (!_dispatcher.IsMainThread)
             {
-                _dispatcher.Post(
-                    () => ReleaseInstance(instance));
+                _dispatcher.Post(() => ReleaseInstance(instance));
 
                 return;
             }

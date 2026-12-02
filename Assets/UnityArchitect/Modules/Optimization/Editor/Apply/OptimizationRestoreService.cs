@@ -4,7 +4,7 @@ using System.IO;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
-    internal sealed class OptimizationRestoreService
+    internal sealed partial class OptimizationRestoreService
     {
         internal const string RestoreDirectory =
             "Library/UnityArchitect/Optimization/RestorePoints";
@@ -21,46 +21,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             _gateway = gateway ??
                 throw new ArgumentNullException(nameof(gateway));
-        }
-
-        public IReadOnlyList<string> GetRestorePoints()
-        {
-            if (!Directory.Exists(RestoreDirectory))
-            {
-                return Array.Empty<string>();
-            }
-
-            string[] candidates;
-            try
-            {
-                candidates = Directory.GetFiles(
-                    RestoreDirectory,
-                    "*.json",
-                    SearchOption.TopDirectoryOnly);
-            }
-            catch (Exception)
-            {
-                return Array.Empty<string>();
-            }
-
-            Array.Sort(candidates, StringComparer.OrdinalIgnoreCase);
-            Array.Reverse(candidates);
-            var paths = new List<string>(candidates.Length);
-            for (int index = 0; index < candidates.Length; index++)
-            {
-                string path = NormalizePath(candidates[index]);
-                if (_gateway.TryReadRestorePoint(
-                        path,
-                        out OptimizationImporterGateway.RestorePointState
-                            restorePoint,
-                        out string ignoredReadError) &&
-                    !restorePoint.isRestored)
-                {
-                    paths.Add(path);
-                }
-            }
-
-            return paths;
         }
 
         public int RestoreLatest()
@@ -96,116 +56,42 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         internal OptimizationModels.OptimizationApplyResult RestoreResult(
             string restorePointPath)
         {
-            if (!_gateway.IsEditorReady(out string editorError))
+            if (!_gateway.IsEditorReady(out string rejection))
             {
-                return Result(
-                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
-                    0,
-                    restorePointPath,
-                    editorError);
+                return Rejected(restorePointPath, rejection);
             }
 
             if (!_gateway.TryReadRestorePoint(
                     restorePointPath,
-                    out OptimizationImporterGateway.RestorePointState
-                        restorePoint,
-                    out string readError))
+                    out OptimizationImporterGateway.RestorePointState restorePoint,
+                    out rejection))
             {
-                return Result(
-                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
-                    0,
-                    restorePointPath,
-                    readError);
+                return Rejected(restorePointPath, rejection);
             }
 
             if (restorePoint.isRestored)
             {
-                return Result(
-                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
-                    0,
-                    restorePointPath,
-                    "The restore or recovery point was already used.");
+                return Rejected(restorePointPath, "The restore or recovery point was already used.");
             }
 
             if (!TryPreflightRestore(
                     restorePoint,
-                    out List<OptimizationImporterGateway.AssetState>
-                        compensation,
-                    out string preflightError))
+                    out List<OptimizationImporterGateway.AssetState> compensation,
+                    out rejection))
             {
-                return Result(
-                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
-                    0,
-                    restorePointPath,
-                    preflightError);
+                return Rejected(restorePointPath, rejection);
             }
 
-            string operationError = string.Empty;
-            try
+            string operationError = WriteStoredValues(restorePoint, compensation);
+
+            if (string.IsNullOrEmpty(operationError))
             {
-                using (OptimizationAssetPostprocessor.Suppress(
-                           GetAssetPaths(compensation)))
-                {
-                    for (int index = 0;
-                         index < restorePoint.assets.Count;
-                         index++)
-                    {
-                        if (!_gateway.TryWriteAsset(
-                                restorePoint.assets[index],
-                                restorePoint.platform,
-                                OptimizationImporterGateway
-                                    .StoredValueSelection.Before,
-                                false,
-                                "Restore Optimization Import Settings",
-                                out string ignoredPath,
-                                out operationError))
-                        {
-                            break;
-                        }
-                    }
-                }
-            }
-            catch (Exception exception)
-            {
-                operationError = "Restore import failed: " +
-                                 exception.Message;
+                operationError = VerifyStoredValues(restorePoint);
             }
 
             if (string.IsNullOrEmpty(operationError))
             {
-                for (int index = 0;
-                     index < restorePoint.assets.Count;
-                     index++)
-                {
-                    OptimizationImporterGateway.AssetState asset =
-                        restorePoint.assets[index];
-                    if (!_gateway.TryVerifyAsset(
-                            asset,
-                            restorePoint.platform,
-                            OptimizationImporterGateway.StoredValueSelection
-                                .Before,
-                            false,
-                            string.Empty,
-                            out string ignoredFingerprint,
-                            out operationError))
-                    {
-                        break;
-                    }
-                }
-            }
-
-            if (string.IsNullOrEmpty(operationError))
-            {
-                restorePoint.isRestored = true;
-                restorePoint.restoredAtUtc = DateTime.UtcNow.ToString("O");
-                if (!_gateway.TryWriteRestorePointAtomically(
-                        restorePointPath,
-                        restorePoint,
-                        out operationError))
-                {
-                    restorePoint.isRestored = false;
-                    restorePoint.restoredAtUtc = string.Empty;
-                }
+                operationError = MarkRestored(restorePointPath, restorePoint);
             }
 
             if (string.IsNullOrEmpty(operationError))
@@ -217,267 +103,82 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     $"Restored {restorePoint.assets.Count} importer(s).");
             }
 
-            bool rolledBack = TryCompensate(
-                compensation,
-                restorePoint.platform,
-                out string rollbackError);
-            string message = "Restore failed: " + operationError;
-            if (!string.IsNullOrEmpty(rollbackError))
-            {
-                message += " Compensation: " + rollbackError;
-            }
-
-            return Result(
-                rolledBack
-                    ? OptimizationModels.OptimizationApplyStatus
-                        .FailedRolledBack
-                    : OptimizationModels.OptimizationApplyStatus
-                        .FailedRollbackIncomplete,
-                0,
-                restorePointPath,
-                message);
+            return CompensateAndReport(restorePointPath, restorePoint, compensation, operationError);
         }
 
-        internal bool TryCreatePreparedRestorePoint(
-            OptimizationModels.OptimizationPlan plan,
-            List<OptimizationImporterGateway.AssetState> assets,
-            out OptimizationImporterGateway.RestorePointState restorePoint,
-            out string path,
-            out string error)
+        private static OptimizationModels.OptimizationApplyResult Rejected(string restorePointPath, string message)
         {
-            restorePoint = null;
-            path = string.Empty;
-            error = string.Empty;
-            if (plan == null || plan.Platform == null || assets == null ||
-                assets.Count == 0)
-            {
-                error = "Cannot prepare an empty importer transaction.";
-                return false;
-            }
-
-            restorePoint = new OptimizationImporterGateway.RestorePointState
-            {
-                transactionId = Guid.NewGuid().ToString("N"),
-                createdAtUtc = DateTime.UtcNow.ToString("O"),
-                configGuid = plan.ConfigGuid ?? string.Empty,
-                configFingerprint = plan.ConfigFingerprint ?? string.Empty,
-                isCommitted = false,
-                isRestored = false,
-                platform = OptimizationImporterGateway.PlatformState
-                    .FromDescriptor(plan.Platform),
-                assets = assets
-            };
-            path = CreateRestorePointPath();
-            if (_gateway.TryWriteRestorePointAtomically(
-                    path,
-                    restorePoint,
-                    out error))
-            {
-                return true;
-            }
-
-            restorePoint = null;
-            path = string.Empty;
-            return false;
+            return Result(OptimizationModels.OptimizationApplyStatus.RejectedStale, 0, restorePointPath, message);
         }
 
-        internal bool TryCommitRestorePoint(
-            string path,
+        /// <summary>Writes the stored "before" values back; returns the first error, or empty on success.</summary>
+        private string WriteStoredValues(
             OptimizationImporterGateway.RestorePointState restorePoint,
-            out string error)
+            List<OptimizationImporterGateway.AssetState> compensation)
         {
-            if (restorePoint == null)
-            {
-                error = "Cannot commit a null restore point.";
-                return false;
-            }
+            string error = string.Empty;
 
-            restorePoint.isCommitted = true;
-            restorePoint.committedAtUtc = DateTime.UtcNow.ToString("O");
-            restorePoint.failureMessage = string.Empty;
-            if (_gateway.TryWriteRestorePointAtomically(
-                    path,
-                    restorePoint,
-                    out error))
-            {
-                return true;
-            }
-
-            restorePoint.isCommitted = false;
-            restorePoint.committedAtUtc = string.Empty;
-            return false;
-        }
-
-        internal void MarkRestorePointFailed(
-            string path,
-            OptimizationImporterGateway.RestorePointState restorePoint,
-            string failureMessage,
-            bool rolledBack)
-        {
-            if (restorePoint == null || string.IsNullOrEmpty(path))
-            {
-                return;
-            }
-
-            restorePoint.isCommitted = false;
-            restorePoint.committedAtUtc = string.Empty;
-            restorePoint.isRestored = rolledBack;
-            restorePoint.restoredAtUtc = rolledBack
-                ? DateTime.UtcNow.ToString("O")
-                : string.Empty;
-            restorePoint.failureMessage = failureMessage ?? string.Empty;
-            _gateway.TryWriteRestorePointAtomically(
-                path,
-                restorePoint,
-                out string ignoredError);
-        }
-
-        private bool TryPreflightRestore(
-            OptimizationImporterGateway.RestorePointState restorePoint,
-            out List<OptimizationImporterGateway.AssetState> compensation,
-            out string error)
-        {
-            compensation =
-                new List<OptimizationImporterGateway.AssetState>(
-                    restorePoint.assets.Count);
-            error = string.Empty;
-
-            for (int assetIndex = 0;
-                 assetIndex < restorePoint.assets.Count;
-                 assetIndex++)
-            {
-                OptimizationImporterGateway.AssetState storedAsset =
-                    restorePoint.assets[assetIndex];
-                if (!_gateway.TryResolveImporter(
-                        storedAsset.assetGuid,
-                        storedAsset.assetPath,
-                        false,
-                        storedAsset.AssetKind,
-                        out OptimizationImporterGateway.ResolvedImporter
-                            resolved,
-                        out error) ||
-                    !_gateway.TryGetAssetFingerprint(
-                        resolved.Path,
-                        out string currentFingerprint,
-                        out error))
-                {
-                    return false;
-                }
-
-                var currentAsset = new OptimizationImporterGateway.AssetState
-                {
-                    assetGuid = resolved.Guid,
-                    assetPath = resolved.Path,
-                    assetKind = storedAsset.assetKind,
-                    preApplyFingerprint = currentFingerprint,
-                    postApplyFingerprint = string.Empty
-                };
-
-                for (int propertyIndex = 0;
-                     propertyIndex < storedAsset.properties.Count;
-                     propertyIndex++)
-                {
-                    OptimizationImporterGateway.PropertyState storedProperty =
-                        storedAsset.properties[propertyIndex];
-                    if (!_gateway.TryReadProperty(
-                            resolved.Importer,
-                            storedProperty.Property,
-                            storedProperty.Scope,
-                            restorePoint.platform,
-                            out OptimizationModels.OptimizationPropertyValue
-                                currentValue,
-                            out error))
-                    {
-                        error = $"{resolved.Path}: {error}";
-                        return false;
-                    }
-
-                    bool isExpectedState = restorePoint.isCommitted
-                        ? storedProperty.afterValue.Matches(currentValue)
-                        : storedProperty.beforeValue.Matches(currentValue) ||
-                          storedProperty.afterValue.Matches(currentValue);
-                    if (!isExpectedState)
-                    {
-                        error = restorePoint.isCommitted
-                            ? $"Asset {resolved.Path} no longer has the " +
-                              $"expected post-apply value for " +
-                              $"{storedProperty.Property}."
-                            : $"Recovery point {resolved.Path} has an " +
-                              $"unexpected value for " +
-                              $"{storedProperty.Property}.";
-                        return false;
-                    }
-
-                    currentAsset.properties.Add(
-                        new OptimizationImporterGateway.PropertyState
-                        {
-                            property = storedProperty.property,
-                            scope = storedProperty.scope,
-                            beforeValue = OptimizationImporterGateway
-                                .ValueState.FromModel(currentValue),
-                            afterValue = OptimizationImporterGateway
-                                .ValueState.FromModel(currentValue)
-                        });
-                }
-
-                compensation.Add(currentAsset);
-            }
-
-            return true;
-        }
-
-        private bool TryCompensate(
-            IReadOnlyList<OptimizationImporterGateway.AssetState> states,
-            OptimizationImporterGateway.PlatformState platform,
-            out string error)
-        {
-            var failures = new List<string>();
             try
             {
-                using (OptimizationAssetPostprocessor.Suppress(
-                           GetAssetPaths(states)))
+                using (OptimizationAssetPostprocessor.Suppress(GetAssetPaths(compensation)))
                 {
-                    for (int index = 0; index < states.Count; index++)
+                    for (int index = 0; index < restorePoint.assets.Count; index++)
                     {
                         if (!_gateway.TryWriteAsset(
-                                states[index],
-                                platform,
-                                OptimizationImporterGateway
-                                    .StoredValueSelection.Before,
+                                restorePoint.assets[index],
+                                restorePoint.platform,
+                                OptimizationImporterGateway.StoredValueSelection.Before,
                                 false,
-                                null,
+                                "Restore Optimization Import Settings",
                                 out string ignoredPath,
-                                out string writeError))
+                                out error))
                         {
-                            failures.Add(writeError);
+                            break;
                         }
                     }
                 }
             }
             catch (Exception exception)
             {
-                failures.Add(exception.Message);
+                error = "Restore import failed: " + exception.Message;
             }
 
-            for (int index = 0; index < states.Count; index++)
+            return error;
+        }
+
+        private string VerifyStoredValues(OptimizationImporterGateway.RestorePointState restorePoint)
+        {
+            for (int index = 0; index < restorePoint.assets.Count; index++)
             {
-                OptimizationImporterGateway.AssetState state = states[index];
                 if (!_gateway.TryVerifyAsset(
-                        state,
-                        platform,
-                        OptimizationImporterGateway.StoredValueSelection
-                            .Before,
+                        restorePoint.assets[index],
+                        restorePoint.platform,
+                        OptimizationImporterGateway.StoredValueSelection.Before,
                         false,
-                        state.preApplyFingerprint,
+                        string.Empty,
                         out string ignoredFingerprint,
-                        out string verifyError))
+                        out string error))
                 {
-                    failures.Add(verifyError);
+                    return error;
                 }
             }
 
-            error = string.Join(" ", failures.ToArray());
-            return failures.Count == 0;
+            return string.Empty;
+        }
+
+        private string MarkRestored(string restorePointPath, OptimizationImporterGateway.RestorePointState restorePoint)
+        {
+            restorePoint.isRestored = true;
+            restorePoint.restoredAtUtc = DateTime.UtcNow.ToString("O");
+
+            if (_gateway.TryWriteRestorePointAtomically(restorePointPath, restorePoint, out string error))
+            {
+                return string.Empty;
+            }
+
+            restorePoint.isRestored = false;
+            restorePoint.restoredAtUtc = string.Empty;
+            return error;
         }
 
         private static IReadOnlyList<string> GetAssetPaths(
@@ -494,21 +195,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             return paths;
-        }
-
-        private static string CreateRestorePointPath()
-        {
-            string fileName =
-                $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-" +
-                $"{Guid.NewGuid():N}.json";
-            return NormalizePath(Path.Combine(RestoreDirectory, fileName));
-        }
-
-        private static string NormalizePath(string path)
-        {
-            return string.IsNullOrEmpty(path)
-                ? string.Empty
-                : path.Replace('\\', '/');
         }
 
         private static OptimizationModels.OptimizationApplyResult Result(

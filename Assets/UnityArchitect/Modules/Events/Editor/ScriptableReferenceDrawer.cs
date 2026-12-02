@@ -10,7 +10,6 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
     internal sealed class ScriptableReferenceDrawer : PropertyDrawer
     {
         private const float ModeWidth = 82f;
-        private const float CreateButtonWidth = 58f;
         private const float CompositeMinimumControlWidth =
             ModeWidth +
             EditorUiMetrics.InlineSpacing +
@@ -21,19 +20,14 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             "Create a compatible project-owned variable asset and assign " +
             "it to this reference.");
         private static readonly GUIContent MissingVariableContent =
-            new GUIContent(
-                "Variable asset is required. Create one or assign an " +
-                "existing compatible variable.");
+            new GUIContent("Variable asset is required. Create one or assign an " + "existing compatible variable.");
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "Scriptable Reference serialization is incomplete.");
 
         private FieldInfo _resolvedField;
         private Type _resolvedVariableType;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             var contentScope = new EditorUiProperty.ContentScope(position);
@@ -49,10 +43,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 
                 if (mode == null || constant == null || variable == null)
                 {
-                    EditorGUI.HelpBox(
-                        contentPosition,
-                        SchemaErrorContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                     return;
                 }
 
@@ -67,13 +58,9 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     variable.objectReferenceValue == null;
                 float valueHeight = mixedMode
                     ? EditorGUIUtility.singleLineHeight
-                    : EditorGUI.GetPropertyHeight(
-                        useVariable ? variable : constant,
-                        true);
+                    : EditorGUI.GetPropertyHeight(useVariable ? variable : constant, true);
                 float messageHeight = missingVariable
-                    ? EditorUiProperty.GetHelpBoxHeight(
-                        MissingVariableContent,
-                        contentPosition.width)
+                    ? EditorUiProperty.GetHelpBoxHeight(MissingVariableContent, contentPosition.width)
                     : 0f;
                 EditorUiProperty.Layout layout =
                     EditorUiProperty.CalculateLayout(
@@ -89,11 +76,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     EditorGUI.LabelField(layout.Label, label);
                 }
 
-                float modeWidth = Mathf.Min(
-                    ModeWidth,
-                    Mathf.Max(
-                        0f,
-                        layout.Control.width * 0.45f));
+                float modeWidth = Mathf.Min(ModeWidth, Mathf.Max( 0f, layout.Control.width * 0.45f));
                 Rect modeRect = new Rect(
                     layout.Control.x,
                     layout.Control.y,
@@ -102,18 +85,12 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 Rect valueRect = new Rect(
                     modeRect.xMax + EditorUiMetrics.InlineSpacing,
                     layout.Control.y,
-                    Mathf.Max(
-                        0f,
-                        layout.Control.width - modeWidth -
-                        EditorUiMetrics.InlineSpacing),
+                    Mathf.Max(0f, layout.Control.width - modeWidth - EditorUiMetrics.InlineSpacing),
                     valueHeight);
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    EditorGUI.PropertyField(
-                        modeRect,
-                        mode,
-                        GUIContent.none);
+                    EditorGUI.PropertyField(modeRect, mode, GUIContent.none);
 
                     if (mixedMode)
                     {
@@ -122,45 +99,28 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                             bool previousMixedValue =
                                 EditorGUI.showMixedValue;
                             EditorGUI.showMixedValue = true;
-                            EditorGUI.TextField(
-                                valueRect,
-                                GUIContent.none,
-                                string.Empty);
+                            EditorGUI.TextField(valueRect, GUIContent.none, string.Empty);
                             EditorGUI.showMixedValue = previousMixedValue;
                         }
                     }
                     else if (useVariable)
                     {
-                        EditorGUI.PropertyField(
-                            valueRect,
-                            variable,
-                            GUIContent.none,
-                            true);
+                        EditorGUI.PropertyField(valueRect, variable, GUIContent.none, true);
                     }
                     else
                     {
-                        EditorGUI.PropertyField(
-                            valueRect,
-                            constant,
-                            GUIContent.none,
-                            true);
+                        EditorGUI.PropertyField(valueRect, constant, GUIContent.none, true);
                     }
 
                     if (missingVariable)
                     {
-                        DrawCreateButton(
-                            layout.Action,
-                            variable,
-                            GetResolvedVariableType());
+                        ScriptableCreateButton.Draw(layout.Action, variable, GetResolvedVariableType(), CreateContent);
                     }
                 }
 
                 if (missingVariable)
                 {
-                    EditorGUI.HelpBox(
-                        layout.Message,
-                        MissingVariableContent.text,
-                        MessageType.Error);
+                    EditorGUI.HelpBox(layout.Message, MissingVariableContent.text, MessageType.Error);
                 }
             }
             finally
@@ -170,9 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             }
         }
 
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float availableWidth =
                 EditorUiProperty.GetCurrentContentWidth();
@@ -184,9 +142,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 property.FindPropertyRelative("variable");
             if (mode == null || constant == null || variable == null)
             {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    availableWidth);
+                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, availableWidth);
             }
 
             bool mixedMode = mode.hasMultipleDifferentValues;
@@ -203,9 +159,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 !variable.hasMultipleDifferentValues &&
                 variable.objectReferenceValue == null;
             float messageHeight = missingVariable
-                ? EditorUiProperty.GetHelpBoxHeight(
-                    MissingVariableContent,
-                    availableWidth)
+                ? EditorUiProperty.GetHelpBoxHeight(MissingVariableContent, availableWidth)
                 : 0f;
             return EditorUiProperty.GetHeight(
                 availableWidth,
@@ -222,35 +176,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             return availableWidth <
                 EditorUiMetrics.PropertyInlineMinimumWidth
                     ? availableWidth
-                    : CreateButtonWidth;
-        }
-
-        private static void DrawCreateButton(
-            Rect position,
-            SerializedProperty variable,
-            Type variableType)
-        {
-            bool canCreate =
-                ScriptableAssetCreationUtility.CanMutate(variable);
-            bool cacheReady =
-                ScriptableAssetCreationUtility.TryHasCreatableType(
-                    variableType,
-                    out bool hasCreatableType);
-            using (new EditorGUI.DisabledScope(
-                       !canCreate ||
-                       !cacheReady ||
-                       !hasCreatableType))
-            {
-                if (GUI.Button(
-                        position,
-                        CreateContent,
-                        EditorStyles.miniButton))
-                {
-                    ScriptableAssetCreationUtility.ShowCreateWorkflow(
-                        variable,
-                        variableType);
-                }
-            }
+                    : ScriptableCreateButton.Width;
         }
 
         private Type GetResolvedVariableType()
@@ -262,11 +188,9 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 
             _resolvedField = fieldInfo;
             Type referenceType =
-                ScriptableAssetCreationUtility.ResolveFieldAssetType(
-                    fieldInfo);
+                ScriptableAssetCreationUtility.ResolveFieldAssetType(fieldInfo);
             _resolvedVariableType =
-                ScriptableAssetCreationUtility.ResolveReferenceVariableType(
-                    referenceType);
+                ScriptableAssetCreationUtility.ResolveReferenceVariableType(referenceType);
             return _resolvedVariableType;
         }
     }

@@ -42,19 +42,12 @@ namespace UnityArchitect.GameFlow
             }
         }
 
-        public int Register(
-            string phaseName,
-            string stepName,
-            float weight)
+        public int Register(string phaseName, string stepName, float weight)
         {
             lock (_gate)
             {
                 int id = _entries.Count;
-                _entries.Add(
-                    new MutableEntry(
-                        phaseName,
-                        stepName,
-                        weight));
+                _entries.Add(new MutableEntry( phaseName, stepName, weight));
                 return id;
             }
         }
@@ -142,20 +135,12 @@ namespace UnityArchitect.GameFlow
 
         public void Complete(int id)
         {
-            Update(
-                id,
-                1f,
-                GameFlowProgressState.Completed,
-                null);
+            Update(id, 1f, GameFlowProgressState.Completed, null);
         }
 
         public void Skip(int id)
         {
-            Update(
-                id,
-                1f,
-                GameFlowProgressState.Skipped,
-                null);
+            Update(id, 1f, GameFlowProgressState.Skipped, null);
         }
 
         public void Fail(int id, string message)
@@ -198,7 +183,11 @@ namespace UnityArchitect.GameFlow
             {
                 GameFlowProgressEntry[] entries = new GameFlowProgressEntry[_entries.Count];
                 GameFlowDisplayProgressSnapshot display = GetDisplaySnapshotLocked(entries);
-                return new GameFlowProgressSnapshot(display.OverallProgress, display.CurrentOperation, display.CurrentMessage, Array.AsReadOnly(entries));
+                return new GameFlowProgressSnapshot(
+                    display.OverallProgress,
+                    display.CurrentOperation,
+                    display.CurrentMessage,
+                    Array.AsReadOnly(entries));
             }
         }
 
@@ -233,23 +222,14 @@ namespace UnityArchitect.GameFlow
             return new GameFlowDisplayProgressSnapshot(overall, current?.OperationName, current?.Message);
         }
 
-        private static float CalculateOverallProgress(
-            double weightedProgress,
-            double totalWeight,
-            bool allTerminal)
+        private static float CalculateOverallProgress(double weightedProgress, double totalWeight, bool allTerminal)
         {
             return totalWeight <= 0d
                 ? allTerminal ? 1f : 0f
-                : (float)Math.Max(
-                    0d,
-                    Math.Min(1d, weightedProgress / totalWeight));
+                : (float)Math.Max(0d, Math.Min(1d, weightedProgress / totalWeight));
         }
 
-        private void Update(
-            int id,
-            float progress,
-            GameFlowProgressState state,
-            string message)
+        private void Update(int id, float progress, GameFlowProgressState state, string message)
         {
             lock (_gate)
             {
@@ -317,10 +297,7 @@ namespace UnityArchitect.GameFlow
             public GameFlowProgressState State;
             public string Message = string.Empty;
 
-            public MutableEntry(
-                string phaseName,
-                string stepName,
-                float weight)
+            public MutableEntry(string phaseName, string stepName, float weight)
             {
                 PhaseName = phaseName;
                 StepName = stepName;
@@ -339,13 +316,7 @@ namespace UnityArchitect.GameFlow
 
             public GameFlowProgressEntry Snapshot()
             {
-                return new GameFlowProgressEntry(
-                    PhaseName,
-                    StepName,
-                    Weight,
-                    Progress,
-                    State,
-                    Message);
+                return new GameFlowProgressEntry(PhaseName, StepName, Weight, Progress, State, Message);
             }
         }
     }

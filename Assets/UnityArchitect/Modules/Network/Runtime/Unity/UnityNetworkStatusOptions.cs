@@ -28,8 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Network
         {
             if (PollInterval <= TimeSpan.Zero)
             {
-                throw new InvalidOperationException(
-                    "Network status options must be initialized.");
+                throw new InvalidOperationException("Network status options must be initialized.");
             }
 
             return PollInterval.TotalSeconds;

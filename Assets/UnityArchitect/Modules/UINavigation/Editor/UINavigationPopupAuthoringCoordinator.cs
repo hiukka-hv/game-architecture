@@ -10,61 +10,8 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
-    internal sealed class UINavigationPopupAuthoringDraft
-    {
-        public UINavigationPopupAuthoringMode Mode { get; }
-        public UINavigationCatalog Catalog { get; }
-        public string PopupName { get; }
-        public string Route { get; }
-        public string ScriptClassName { get; }
-        public string ScriptNamespace { get; }
-        public string ScriptPath { get; }
-        public string CodePrefix { get; }
-        public string ScriptsFolder { get; }
-        public string PrefabPath { get; }
-        public string Address { get; }
-        public AddressableAssetGroup Group { get; }
-        public Type TransitionType { get; }
-        public UINavigationLoadPolicy LoadPolicy { get; }
-        public UINavigationPreloadMode PreloadMode { get; }
-
-        public UINavigationPopupAuthoringDraft(
-            UINavigationPopupAuthoringMode mode,
-            UINavigationCatalog catalog,
-            string popupName,
-            string route,
-            string scriptClassName,
-            string scriptNamespace,
-            string scriptPath,
-            string codePrefix,
-            string scriptsFolder,
-            string prefabPath,
-            string address,
-            AddressableAssetGroup group,
-            Type transitionType,
-            UINavigationLoadPolicy loadPolicy,
-            UINavigationPreloadMode preloadMode)
-        {
-            Mode = mode;
-            Catalog = catalog;
-            PopupName = popupName;
-            Route = route;
-            ScriptClassName = scriptClassName;
-            ScriptNamespace = scriptNamespace;
-            ScriptPath = scriptPath;
-            CodePrefix = codePrefix;
-            ScriptsFolder = scriptsFolder;
-            PrefabPath = prefabPath;
-            Address = address;
-            Group = group;
-            TransitionType = transitionType;
-            LoadPolicy = loadPolicy;
-            PreloadMode = preloadMode;
-        }
-    }
-
     [InitializeOnLoad]
-    internal static class UINavigationPopupAuthoringCoordinator
+    internal static partial class UINavigationPopupAuthoringCoordinator
     {
         private const string PendingKey =
             "UnityArchitect.UINavigation.PendingPopupAuthoring.v3";
@@ -101,6 +48,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         public static void Begin(UINavigationPopupAuthoringDraft draft)
         {
+            ValidateCanBegin(draft);
+
+            if (draft.Mode == UINavigationPopupAuthoringMode.NavigationOnly)
+            {
+                CompleteWithoutGeneratedScripts(draft);
+                return;
+            }
+
+            ResolveScripts(draft, out string[] scriptClassNames, out string[] scriptPaths);
+            ValidateScriptTargets(draft, scriptClassNames);
+            ValidateNavigationPreflight(draft);
+
+            PendingData pending = CreatePending(draft, scriptClassNames, scriptPaths);
+            WritePending(pending);
+            GenerateScripts(pending, scriptPaths);
+        }
+
+        private static void ValidateCanBegin(UINavigationPopupAuthoringDraft draft)
+        {
             if (draft == null)
             {
                 throw new ArgumentNullException(nameof(draft));
@@ -113,113 +79,95 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     $"pending. Use '{RetryMenu}' or '{CancelMenu}' first.");
             }
 
-            if (!Enum.IsDefined(
-                    typeof(UINavigationPopupAuthoringMode),
-                    draft.Mode))
+            if (!Enum.IsDefined(typeof(UINavigationPopupAuthoringMode), draft.Mode))
             {
-                throw new InvalidOperationException(
-                    "Popup Architecture selection is invalid.");
+                throw new InvalidOperationException("Popup Architecture selection is invalid.");
             }
+        }
 
-            if (draft.Mode == UINavigationPopupAuthoringMode.NavigationOnly)
+        private static void ResolveScripts(
+            UINavigationPopupAuthoringDraft draft,
+            out string[] scriptClassNames,
+            out string[] scriptPaths)
+        {
+            if (draft.Mode != UINavigationPopupAuthoringMode.Mvp)
             {
-                CompleteWithoutGeneratedScripts(draft);
+                ValidateIdentifier(draft.ScriptClassName, "Target Class Name");
+                scriptClassNames = new[] { draft.ScriptClassName };
+                scriptPaths = new[] { NormalizeScriptPath(draft.ScriptPath, draft.ScriptClassName) };
                 return;
             }
 
-            string[] scriptPaths;
-            string[] scriptClassNames;
-
-            if (draft.Mode == UINavigationPopupAuthoringMode.Mvp)
+            ValidateIdentifier(draft.CodePrefix, "Code Prefix");
+            string scriptsFolder = NormalizeAssetFolder(draft.ScriptsFolder, "Scripts Folder");
+            scriptClassNames = new[]
             {
-                ValidateIdentifier(draft.CodePrefix, "Code Prefix");
-                string scriptsFolder = NormalizeAssetFolder(
-                    draft.ScriptsFolder,
-                    "Scripts Folder");
-                scriptClassNames = new[]
-                {
-                    draft.CodePrefix + "View",
-                    draft.CodePrefix + "Presenter",
-                    draft.CodePrefix + "PresenterBinder"
-                };
-                scriptPaths = new string[scriptClassNames.Length];
+                draft.CodePrefix + "View",
+                draft.CodePrefix + "Presenter",
+                draft.CodePrefix + "PresenterBinder"
+            };
+            scriptPaths = new string[scriptClassNames.Length];
 
-                for (int index = 0;
-                     index < scriptClassNames.Length;
-                     index++)
-                {
-                    scriptPaths[index] = NormalizeScriptPath(
-                        scriptsFolder + "/" +
-                        scriptClassNames[index] + ".cs",
-                        scriptClassNames[index]);
-                }
-            }
-            else
+            for (int index = 0; index < scriptClassNames.Length; index++)
             {
-                ValidateIdentifier(
-                    draft.ScriptClassName,
-                    "Target Class Name");
-                scriptClassNames = new[] { draft.ScriptClassName };
-                scriptPaths = new[]
-                {
-                    NormalizeScriptPath(
-                        draft.ScriptPath,
-                        draft.ScriptClassName)
-                };
+                scriptPaths[index] = NormalizeScriptPath(
+                    scriptsFolder + "/" + scriptClassNames[index] + ".cs",
+                    scriptClassNames[index]);
             }
+        }
 
+        private static void ValidateScriptTargets(UINavigationPopupAuthoringDraft draft, string[] scriptClassNames)
+        {
             ValidateNamespace(draft.ScriptNamespace);
 
             for (int index = 0; index < scriptClassNames.Length; index++)
             {
-                ValidateTypeIsNew(
-                    draft.ScriptNamespace,
-                    scriptClassNames[index]);
+                ValidateTypeIsNew(draft.ScriptNamespace, scriptClassNames[index]);
             }
 
-            if (draft.Mode == UINavigationPopupAuthoringMode.Mvp)
+            if (draft.Mode != UINavigationPopupAuthoringMode.Mvp)
             {
-                _ = RequireMvpType(
-                    "UnityArchitect.Platforms.Unity.MVP.IPresenterView, " +
-                    "UnityArchitect.Platforms.Unity.MVP");
-                _ = RequireMvpType(
-                    "UnityArchitect.Platforms.Unity.MVP.PresenterBinder, " +
-                    "UnityArchitect.Platforms.Unity.MVP");
-                _ = RequireMvpType(
-                    "UnityArchitect.Platforms.Unity.MVP.ViewRoot, " +
-                    "UnityArchitect.Platforms.Unity.MVP");
+                return;
             }
 
-            UINavigationPopupAuthoringRequest preflight =
-                new UINavigationPopupAuthoringRequest(
-                    UINavigationPopupAuthoringMode.NavigationOnly,
-                    draft.Catalog,
-                    draft.PopupName,
-                    draft.Route,
-                    draft.PrefabPath,
-                    draft.Address,
-                    draft.Group,
-                    typeof(UnityUINavigationPopup),
-                    null,
-                    null,
-                    draft.TransitionType,
-                    draft.LoadPolicy,
-                    draft.PreloadMode);
+            _ = RequireMvpType("UnityArchitect.Platforms.Unity.MVP.IPresenterView, UnityArchitect.Platforms.Unity.MVP");
+            _ = RequireMvpType("UnityArchitect.Platforms.Unity.MVP.PresenterBinder, UnityArchitect.Platforms.Unity.MVP");
+            _ = RequireMvpType("UnityArchitect.Platforms.Unity.MVP.ViewRoot, UnityArchitect.Platforms.Unity.MVP");
+        }
+
+        private static void ValidateNavigationPreflight(UINavigationPopupAuthoringDraft draft)
+        {
+            var preflight = new UINavigationPopupAuthoringRequest(
+                UINavigationPopupAuthoringMode.NavigationOnly,
+                draft.Catalog,
+                draft.PopupName,
+                draft.Route,
+                draft.PrefabPath,
+                draft.Address,
+                draft.Group,
+                typeof(UnityUINavigationPopup),
+                null,
+                null,
+                draft.TransitionType,
+                draft.LoadPolicy,
+                draft.PreloadMode);
             UINavigationPopupAuthoringService.Validate(preflight);
+        }
 
-            string catalogPath = AssetDatabase.GetAssetPath(draft.Catalog);
-            string groupPath = AssetDatabase.GetAssetPath(draft.Group);
-            string catalogGuid = AssetDatabase.AssetPathToGUID(catalogPath);
-            string groupGuid = AssetDatabase.AssetPathToGUID(groupPath);
+        private static PendingData CreatePending(
+            UINavigationPopupAuthoringDraft draft,
+            string[] scriptClassNames,
+            string[] scriptPaths)
+        {
+            string catalogGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(draft.Catalog));
+            string groupGuid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(draft.Group));
 
-            if (string.IsNullOrEmpty(catalogGuid) ||
-                string.IsNullOrEmpty(groupGuid))
+            if (string.IsNullOrEmpty(catalogGuid) || string.IsNullOrEmpty(groupGuid))
             {
-                throw new InvalidOperationException(
-                    "Catalog and Addressables Group must be saved assets.");
+                throw new InvalidOperationException("Catalog and Addressables Group must be saved assets.");
             }
 
-            PendingData pending = new PendingData
+            return new PendingData
             {
                 Mode = (int)draft.Mode,
                 CatalogGuid = catalogGuid,
@@ -237,17 +185,17 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 CreatedScriptFolders = Array.Empty<string>(),
                 Blocked = false
             };
+        }
 
-            WritePending(pending);
+        private static void GenerateScripts(PendingData pending, string[] scriptPaths)
+        {
             List<string> createdFolders = new List<string>();
 
             try
             {
                 for (int index = 0; index < scriptPaths.Length; index++)
                 {
-                    EnsureAssetFolder(
-                        GetFolder(scriptPaths[index]),
-                        createdFolders);
+                    EnsureAssetFolder(GetFolder(scriptPaths[index]), createdFolders);
                 }
 
                 pending.CreatedScriptFolders = createdFolders.ToArray();
@@ -256,17 +204,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
                 for (int index = 0; index < scriptPaths.Length; index++)
                 {
-                    string absolutePath =
-                        ToAbsoluteProjectPath(scriptPaths[index]);
                     File.WriteAllText(
-                        absolutePath,
+                        ToAbsoluteProjectPath(scriptPaths[index]),
                         BuildScriptSource(pending, index),
                         new UTF8Encoding(false));
-                    AssetDatabase.ImportAsset(
-                        scriptPaths[index],
-                        ImportAssetOptions.ForceSynchronousImport);
-                    pending.ScriptGuids[index] =
-                        AssetDatabase.AssetPathToGUID(scriptPaths[index]);
+                    AssetDatabase.ImportAsset(scriptPaths[index], ImportAssetOptions.ForceSynchronousImport);
+                    pending.ScriptGuids[index] = AssetDatabase.AssetPathToGUID(scriptPaths[index]);
                 }
 
                 WritePending(pending);
@@ -363,8 +306,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             for (int index = 0; index < generatedTypes.Length; index++)
             {
-                MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(
-                    pending.ScriptPaths[index]);
+                MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(pending.ScriptPaths[index]);
                 generatedTypes[index] =
                     script != null ? script.GetClass() : null;
 
@@ -395,9 +337,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static void Complete(
-            PendingData pending,
-            Type[] generatedTypes)
+        private static void Complete(PendingData pending, Type[] generatedTypes)
         {
             UINavigationPopupAuthoringMode mode =
                 (UINavigationPopupAuthoringMode)pending.Mode;
@@ -434,13 +374,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             UINavigationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(
-                    AssetDatabase.GUIDToAssetPath(pending.CatalogGuid));
+                AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(AssetDatabase.GUIDToAssetPath(pending.CatalogGuid));
             AddressableAssetGroup group =
-                AssetDatabase.LoadAssetAtPath<AddressableAssetGroup>(
-                    AssetDatabase.GUIDToAssetPath(pending.GroupGuid));
-            Type transitionType = string.IsNullOrEmpty(
-                pending.TransitionTypeName)
+                AssetDatabase.LoadAssetAtPath<AddressableAssetGroup>(AssetDatabase.GUIDToAssetPath(pending.GroupGuid));
+            Type transitionType = string.IsNullOrEmpty(pending.TransitionTypeName)
                 ? null
                 : Type.GetType(pending.TransitionTypeName, false);
 
@@ -493,66 +430,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static string NormalizeScriptPath(
-            string scriptPath,
-            string className)
-        {
-            string normalized = (scriptPath ?? string.Empty)
-                .Trim()
-                .Replace('\\', '/');
-
-            if (!normalized.EndsWith(
-                    ".cs",
-                    StringComparison.OrdinalIgnoreCase) ||
-                (!string.Equals(normalized, "Assets", StringComparison.Ordinal) &&
-                 !normalized.StartsWith("Assets/", StringComparison.Ordinal)))
-            {
-                throw new InvalidOperationException(
-                    "Script Path must be a .cs file below Assets.");
-            }
-
-            string absolutePath = ToAbsoluteProjectPath(normalized);
-            string assetsRoot = Path.GetFullPath(Application.dataPath)
-                .TrimEnd(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar) +
-                Path.DirectorySeparatorChar;
-
-            if (!absolutePath.StartsWith(
-                    assetsRoot,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    "Script Path cannot leave the project's Assets folder.");
-            }
-
-            normalized = "Assets/" + absolutePath
-                .Substring(assetsRoot.Length)
-                .Replace('\\', '/');
-
-            if (!string.Equals(
-                    Path.GetFileNameWithoutExtension(normalized),
-                    className,
-                    StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(
-                    "Script file name must match Script Class Name.");
-            }
-
-            if (File.Exists(absolutePath) ||
-                AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(normalized) !=
-                null)
-            {
-                throw new InvalidOperationException(
-                    $"An asset already exists at '{normalized}'.");
-            }
-
-            return normalized;
-        }
-
-        private static void ValidateTypeIsNew(
-            string scriptNamespace,
-            string className)
+        private static void ValidateTypeIsNew(string scriptNamespace, string className)
         {
             string expectedName = string.IsNullOrWhiteSpace(scriptNamespace)
                 ? className
@@ -560,10 +438,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             foreach (Type type in TypeCache.GetTypesDerivedFrom<object>())
             {
-                if (string.Equals(
-                        type.FullName,
-                        expectedName,
-                        StringComparison.Ordinal))
+                if (string.Equals(type.FullName, expectedName, StringComparison.Ordinal))
                 {
                     throw new InvalidOperationException(
                         $"Popup type '{expectedName}' already exists.");
@@ -584,15 +459,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             for (int index = 0; index < segments.Length; index++)
             {
-                ValidateIdentifier(
-                    segments[index],
-                    "Script Namespace segment");
+                ValidateIdentifier(segments[index], "Script Namespace segment");
             }
         }
 
-        private static void ValidateIdentifier(
-            string value,
-            string label)
+        private static void ValidateIdentifier(string value, string label)
         {
             if (string.IsNullOrWhiteSpace(value) ||
                 !string.Equals(value, value.Trim(), StringComparison.Ordinal) ||
@@ -614,180 +485,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static string BuildScriptSource(
-            PendingData pending,
-            int scriptIndex)
-        {
-            UINavigationPopupAuthoringMode mode =
-                (UINavigationPopupAuthoringMode)pending.Mode;
-
-            if (mode == UINavigationPopupAuthoringMode.CustomTarget)
-            {
-                return BuildCustomTargetSource(pending);
-            }
-
-            if (mode != UINavigationPopupAuthoringMode.Mvp ||
-                pending.ScriptClassNames == null ||
-                pending.ScriptClassNames.Length != 3)
-            {
-                throw new InvalidOperationException(
-                    "Pending popup script generation state is invalid.");
-            }
-
-            switch (scriptIndex)
-            {
-                case 0:
-                    return BuildMvpViewSource(pending);
-                case 1:
-                    return BuildMvpPresenterSource(pending);
-                case 2:
-                    return BuildMvpBinderSource(pending);
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(scriptIndex));
-            }
-        }
-
-        private static string BuildCustomTargetSource(PendingData pending)
-        {
-            StringBuilder source = new StringBuilder();
-            source.AppendLine(
-                "using UnityArchitect.Platforms.Unity.UINavigation;");
-            source.AppendLine();
-            string indent = AppendNamespaceOpen(source, pending);
-            source.Append(indent)
-                .Append("public sealed class ")
-                .Append(pending.ScriptClassNames[0])
-                .AppendLine(" : UnityUINavigationPopup");
-            source.Append(indent).AppendLine("{");
-            source.Append(indent).AppendLine("}");
-            AppendNamespaceClose(source, pending);
-            return source.ToString();
-        }
-
-        private static string BuildMvpViewSource(PendingData pending)
-        {
-            string className = pending.ScriptClassNames[0];
-            StringBuilder source = new StringBuilder();
-            source.AppendLine("using UnityEngine;");
-            source.AppendLine(
-                "using UnityArchitect.Platforms.Unity.MVP;");
-            source.AppendLine();
-            string indent = AppendNamespaceOpen(source, pending);
-            source.Append(indent)
-                .Append("public sealed class ")
-                .Append(className)
-                .AppendLine(" : MonoBehaviour, IPresenterView");
-            source.Append(indent).AppendLine("{");
-            source.Append(indent).AppendLine("}");
-            AppendNamespaceClose(source, pending);
-            return source.ToString();
-        }
-
-        private static string BuildMvpPresenterSource(PendingData pending)
-        {
-            string viewName = pending.ScriptClassNames[0];
-            string presenterName = pending.ScriptClassNames[1];
-            StringBuilder source = new StringBuilder();
-            source.AppendLine(
-                "using UnityArchitect.Platforms.Unity.MVP;");
-            source.AppendLine();
-            string indent = AppendNamespaceOpen(source, pending);
-            source.Append(indent)
-                .Append("public sealed class ")
-                .Append(presenterName)
-                .Append(" : Presenter<")
-                .Append(viewName)
-                .AppendLine(">");
-            source.Append(indent).AppendLine("{");
-            source.Append(indent).Append("    public ")
-                .Append(presenterName).AppendLine("(");
-            source.Append(indent).Append("        ")
-                .Append(viewName).AppendLine(" view) : base(view)");
-            source.Append(indent).AppendLine("    {");
-            source.Append(indent).AppendLine("    }");
-            source.AppendLine();
-            source.Append(indent).AppendLine(
-                "    protected override void OnActivate()");
-            source.Append(indent).AppendLine("    {");
-            source.Append(indent).AppendLine("    }");
-            source.AppendLine();
-            source.Append(indent).AppendLine(
-                "    protected override void OnDeactivate()");
-            source.Append(indent).AppendLine("    {");
-            source.Append(indent).AppendLine("    }");
-            source.Append(indent).AppendLine("}");
-            AppendNamespaceClose(source, pending);
-            return source.ToString();
-        }
-
-        private static string BuildMvpBinderSource(PendingData pending)
-        {
-            string viewName = pending.ScriptClassNames[0];
-            string presenterName = pending.ScriptClassNames[1];
-            string binderName = pending.ScriptClassNames[2];
-            StringBuilder source = new StringBuilder();
-            source.AppendLine("using System;");
-            source.AppendLine("using UnityEngine;");
-            source.AppendLine(
-                "using UnityArchitect.Platforms.Unity.MVP;");
-            source.AppendLine();
-            string indent = AppendNamespaceOpen(source, pending);
-            source.Append(indent).Append("public sealed class ")
-                .Append(binderName).AppendLine(" : PresenterBinder");
-            source.Append(indent).AppendLine("{");
-            source.Append(indent).AppendLine("    [SerializeField]");
-            source.Append(indent).Append("    private ")
-                .Append(viewName).AppendLine(" view;");
-            source.AppendLine();
-            source.Append(indent).AppendLine(
-                "    protected override IPresenter CreatePresenter(");
-            source.Append(indent).AppendLine(
-                "        IServiceProvider serviceProvider)");
-            source.Append(indent).AppendLine("    {");
-            source.Append(indent).AppendLine("        if (view == null)");
-            source.Append(indent).AppendLine("        {");
-            source.Append(indent).AppendLine(
-                "            throw new InvalidOperationException(");
-            source.Append(indent).AppendLine(
-                "                \"Popup View is not assigned.\");");
-            source.Append(indent).AppendLine("        }");
-            source.AppendLine();
-            source.Append(indent).Append("        return new ")
-                .Append(presenterName).AppendLine("(view);");
-            source.Append(indent).AppendLine("    }");
-            source.Append(indent).AppendLine("}");
-            AppendNamespaceClose(source, pending);
-            return source.ToString();
-        }
-
-        private static string AppendNamespaceOpen(
-            StringBuilder source,
-            PendingData pending)
-        {
-            if (string.IsNullOrEmpty(pending.ScriptNamespace))
-            {
-                return string.Empty;
-            }
-
-            source.Append("namespace ")
-                .AppendLine(pending.ScriptNamespace);
-            source.AppendLine("{");
-            return "    ";
-        }
-
-        private static void AppendNamespaceClose(
-            StringBuilder source,
-            PendingData pending)
-        {
-            if (!string.IsNullOrEmpty(pending.ScriptNamespace))
-            {
-                source.AppendLine("}");
-            }
-        }
-
-        private static void CompleteWithoutGeneratedScripts(
-            UINavigationPopupAuthoringDraft draft)
+        private static void CompleteWithoutGeneratedScripts(UINavigationPopupAuthoringDraft draft)
         {
             UINavigationPopupAuthoringResult result =
                 UINavigationPopupAuthoringService.Execute(
@@ -829,199 +527,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "MVP popup authoring requires " +
                     "com.unityarchitect.mvp. Import that package into this " +
                     "project before creating this popup.");
-        }
-
-        private static string NormalizeAssetFolder(
-            string folder,
-            string label)
-        {
-            string normalized = (folder ?? string.Empty)
-                .Trim()
-                .Replace('\\', '/')
-                .TrimEnd('/');
-
-            if (!string.Equals(
-                    normalized,
-                    "Assets",
-                    StringComparison.Ordinal) &&
-                !normalized.StartsWith(
-                    "Assets/",
-                    StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException(
-                    $"{label} must be Assets or a folder below Assets.");
-            }
-
-            string absolutePath = ToAbsoluteProjectPath(normalized);
-            string assetsRoot = Path.GetFullPath(Application.dataPath)
-                .TrimEnd(
-                    Path.DirectorySeparatorChar,
-                    Path.AltDirectorySeparatorChar);
-
-            if (!string.Equals(
-                    absolutePath,
-                    assetsRoot,
-                    StringComparison.OrdinalIgnoreCase) &&
-                !absolutePath.StartsWith(
-                    assetsRoot + Path.DirectorySeparatorChar,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException(
-                    $"{label} cannot leave the project's Assets folder.");
-            }
-
-            return normalized;
-        }
-
-        private static void EnsureAssetFolder(
-            string folder,
-            List<string> createdFolders)
-        {
-            if (createdFolders == null)
-            {
-                throw new ArgumentNullException(nameof(createdFolders));
-            }
-
-            if (AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            string[] segments = folder.Split('/');
-            string current = segments[0];
-
-            for (int index = 1; index < segments.Length; index++)
-            {
-                string next = current + "/" + segments[index];
-
-                if (!AssetDatabase.IsValidFolder(next))
-                {
-                    string guid = AssetDatabase.CreateFolder(
-                        current,
-                        segments[index]);
-
-                    if (string.IsNullOrEmpty(guid))
-                    {
-                        throw new InvalidOperationException(
-                            $"Failed to create folder '{next}'.");
-                    }
-
-                    createdFolders.Add(next);
-                }
-
-                current = next;
-            }
-        }
-
-        private static void DeleteGeneratedScripts(
-            PendingData pending,
-            bool requireMatchingGuid)
-        {
-            for (int index = 0;
-                 index < (pending.ScriptPaths?.Length ?? 0);
-                 index++)
-            {
-                string scriptPath = pending.ScriptPaths[index];
-                string currentGuid =
-                    AssetDatabase.AssetPathToGUID(scriptPath);
-                string expectedGuid =
-                    pending.ScriptGuids != null &&
-                    index < pending.ScriptGuids.Length
-                        ? pending.ScriptGuids[index]
-                        : string.Empty;
-                bool canDelete = !requireMatchingGuid ||
-                                 (!string.IsNullOrEmpty(expectedGuid) &&
-                                  string.Equals(
-                                      currentGuid,
-                                      expectedGuid,
-                                      StringComparison.Ordinal));
-
-                if (!canDelete)
-                {
-                    continue;
-                }
-
-                if (!AssetDatabase.DeleteAsset(scriptPath))
-                {
-                    string absolutePath =
-                        ToAbsoluteProjectPath(scriptPath);
-
-                    if (File.Exists(absolutePath))
-                    {
-                        File.Delete(absolutePath);
-                    }
-                }
-            }
-        }
-
-        private static void DeleteEmptyCreatedFolders(string[] folders)
-        {
-            for (int index = (folders?.Length ?? 0) - 1;
-                 index >= 0;
-                 index--)
-            {
-                string folder = folders[index];
-
-                if (!AssetDatabase.IsValidFolder(folder))
-                {
-                    continue;
-                }
-
-                string absolutePath = ToAbsoluteProjectPath(folder);
-
-                if (Directory.Exists(absolutePath) &&
-                    Directory.GetFileSystemEntries(absolutePath).Length == 0)
-                {
-                    AssetDatabase.DeleteAsset(folder);
-                }
-            }
-        }
-
-        private static string GetFolder(string assetPath)
-        {
-            int separator = assetPath.LastIndexOf('/');
-
-            if (separator <= 0)
-            {
-                throw new InvalidOperationException(
-                    "Script Path must be below the Assets folder.");
-            }
-
-            return assetPath.Substring(0, separator);
-        }
-
-        private static string ToAbsoluteProjectPath(string assetPath)
-        {
-            string projectRoot = Directory.GetParent(Application.dataPath)
-                ?.FullName ?? throw new InvalidOperationException(
-                    "Unity project root is unavailable.");
-            return Path.GetFullPath(Path.Combine(projectRoot, assetPath));
-        }
-
-        private static bool TryReadPending(out PendingData pending)
-        {
-            string json = SessionState.GetString(PendingKey, string.Empty);
-
-            if (string.IsNullOrEmpty(json))
-            {
-                pending = null;
-                return false;
-            }
-
-            pending = JsonUtility.FromJson<PendingData>(json);
-            return pending != null;
-        }
-
-        private static void WritePending(PendingData pending)
-        {
-            SessionState.SetString(
-                PendingKey,
-                JsonUtility.ToJson(pending));
-        }
-
-        private static void ClearPending()
-        {
-            SessionState.EraseString(PendingKey);
         }
 
         [Serializable]

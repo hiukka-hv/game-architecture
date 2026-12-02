@@ -7,6 +7,7 @@ using UnityArchitect.Systems.Haptics;
 
 namespace UnityArchitect.Platforms.Unity.Haptics
 {
+    /// <summary>Registers the Unity haptics provider and its services.</summary>
     public sealed class UnityHapticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =

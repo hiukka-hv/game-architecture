@@ -8,7 +8,7 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
-    public sealed class LocalNotificationsManagerWindow : EditorWindow
+    public sealed partial class LocalNotificationsManagerWindow : EditorWindow
     {
         private enum ManagerTab
         {
@@ -82,16 +82,14 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         public static void Open()
         {
             LocalNotificationsManagerWindow window =
-                GetWindow<LocalNotificationsManagerWindow>(
-                    "Local Notifications Manager");
+                GetWindow<LocalNotificationsManagerWindow>("Local Notifications Manager");
             window.minSize = new Vector2(620f, 480f);
         }
 
         public static void Open(LocalNotificationsConfig configuration)
         {
             LocalNotificationsManagerWindow window =
-                GetWindow<LocalNotificationsManagerWindow>(
-                    "Local Notifications Manager");
+                GetWindow<LocalNotificationsManagerWindow>("Local Notifications Manager");
             window.minSize = new Vector2(620f, 480f);
             window.SelectConfiguration(configuration);
         }
@@ -99,8 +97,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         public static void Open(LocalNotificationTemplate template)
         {
             LocalNotificationsManagerWindow window =
-                GetWindow<LocalNotificationsManagerWindow>(
-                    "Local Notifications Manager");
+                GetWindow<LocalNotificationsManagerWindow>("Local Notifications Manager");
             window.minSize = new Vector2(620f, 480f);
             window.RefreshNow();
             window._selectedTab = ManagerTab.Notifications;
@@ -130,10 +127,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         private void OnGUI()
         {
             DrawHeader();
-            _selectedTab = (ManagerTab)GUILayout.Toolbar(
-                (int)_selectedTab,
-                ManagerTabs,
-                ManagerToolbarOptions);
+            _selectedTab = (ManagerTab)GUILayout.Toolbar((int)_selectedTab, ManagerTabs, ManagerToolbarOptions);
             EditorGUILayout.Space(4f);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
@@ -180,8 +174,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
                 {
                     GUILayout.Label("Configuration");
                     GUILayout.FlexibleSpace();
@@ -189,8 +182,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     DrawRefreshButton();
                 }
 
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
                 {
                     DrawConfigurationSelector();
                     DrawPingConfigurationButton();
@@ -200,9 +192,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label(
-                    "Configuration",
-                    ConfigurationLabelOptions);
+                GUILayout.Label("Configuration", ConfigurationLabelOptions);
                 DrawConfigurationSelector();
                 DrawCreateConfigurationButton();
                 DrawPingConfigurationButton();
@@ -269,11 +259,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 EditorUiLayout.DrawSectionHeader("Setup Summary");
-                EditorGUILayout.LabelField(
-                    "Configuration",
-                    _configuration == null
-                        ? "Missing"
-                        : _configuration.name);
+                EditorGUILayout.LabelField("Configuration", _configuration == null ? "Missing" : _configuration.name);
                 EditorGUILayout.LabelField(
                     "Permission Policy",
                     _iosAutomaticAuthorization
@@ -284,9 +270,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     _androidRescheduleOnRestart
                         ? "Enabled"
                         : "Disabled");
-                EditorGUILayout.LabelField(
-                    "Android Icons",
-                    "Unity Mobile Notifications Settings");
+                EditorGUILayout.LabelField("Android Icons", "Unity Mobile Notifications Settings");
             }
         }
 
@@ -299,306 +283,26 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty("registryKey"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("registryKey"));
 
                 EditorGUILayout.Space(4f);
                 EditorUiLayout.DrawSectionHeader("Android Channel");
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty(
-                        "androidChannelId"));
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty(
-                        "androidChannelName"));
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty(
-                        "androidChannelDescription"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelId"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelName"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelDescription"));
 
                 EditorGUILayout.Space(4f);
                 EditorUiLayout.DrawSectionHeader("Presentation");
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty("alert"));
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty("badge"));
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty("sound"));
-                EditorGUILayout.PropertyField(
-                    _serializedConfiguration.FindProperty("vibrate"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("alert"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("badge"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("sound"));
+                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("vibrate"));
             }
 
             if (_serializedConfiguration.ApplyModifiedProperties())
             {
                 EditorUtility.SetDirty(_configuration);
                 RefreshValidation();
-            }
-        }
-
-        private void DrawUnityPackageSettings()
-        {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Unity Mobile Notifications");
-
-            if (_iosAutomaticAuthorization)
-            {
-                EditorGUILayout.HelpBox(
-                    "iOS Request Authorization on App Launch is enabled. " +
-                    "This bypasses the explicit ILocalNotificationService " +
-                    "permission flow and blocks builds.",
-                    MessageType.Error);
-
-                using (new EditorGUI.DisabledScope(IsEditorBusy()))
-                {
-                    if (EditorUiLayout.PrimaryButton(
-                            "Repair Explicit Permission Policy"))
-                    {
-                        RepairExplicitPermissionPolicy();
-                    }
-                }
-            }
-            else
-            {
-                EditorGUILayout.HelpBox(
-                    "The OS permission prompt is requested only through " +
-                    "ILocalNotificationService.RequestAuthorizationAsync().",
-                    MessageType.Info);
-            }
-
-            EditorGUI.BeginChangeCheck();
-            bool reschedule = EditorGUILayout.Toggle(
-                RescheduleContent,
-                _androidRescheduleOnRestart);
-            AndroidExactSchedulingOption exactScheduling =
-                (AndroidExactSchedulingOption)EditorGUILayout.EnumFlagsField(
-                    ExactSchedulingContent,
-                    _androidExactScheduling);
-
-            if (EditorGUI.EndChangeCheck())
-            {
-                _androidRescheduleOnRestart = reschedule;
-                _androidExactScheduling = exactScheduling;
-                _unitySettingsDirty = true;
-            }
-
-            _showAdvancedUnitySettings = EditorGUILayout.Foldout(
-                _showAdvancedUnitySettings,
-                "Advanced Android Settings",
-                true);
-
-            bool useCustomActivity = _androidUseCustomActivity;
-            string customActivity = _androidCustomActivity;
-
-            if (_showAdvancedUnitySettings)
-            {
-                EditorGUI.BeginChangeCheck();
-                EditorGUI.indentLevel++;
-                useCustomActivity = EditorGUILayout.Toggle(
-                    "Use Custom Activity",
-                    useCustomActivity);
-                using (new EditorGUI.DisabledScope(!useCustomActivity))
-                {
-                    customActivity = EditorGUILayout.TextField(
-                        "Activity Class",
-                        customActivity ?? string.Empty);
-                }
-                EditorGUI.indentLevel--;
-
-                if (EditorGUI.EndChangeCheck())
-                {
-                    _androidUseCustomActivity = useCustomActivity;
-                    _androidCustomActivity = customActivity;
-                    _unitySettingsDirty = true;
-                }
-            }
-
-            if (_androidExactScheduling !=
-                (AndroidExactSchedulingOption)0)
-            {
-                EditorGUILayout.HelpBox(
-                    "Exact alarms add Android permissions and are restricted " +
-                    "by Google Play policy. Keep this disabled unless exact " +
-                    "delivery is essential to the app.",
-                    MessageType.Warning);
-            }
-
-            if (EditorGUIUtility.currentViewWidth < 420f)
-            {
-                using (new EditorGUI.DisabledScope(
-                           !_unitySettingsDirty || IsEditorBusy()))
-                {
-                    if (EditorUiLayout.CompactButton(
-                            "Apply",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Apply Local Notifications settings to Unity."))
-                    {
-                        ApplyUnitySettings();
-                    }
-                }
-
-                if (EditorUiLayout.CompactButton(
-                        "Settings",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Open Unity Mobile Notifications settings."))
-                {
-                    SettingsService.OpenProjectSettings(UnitySettingsPath);
-                }
-            }
-            else
-            {
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    using (new EditorGUI.DisabledScope(
-                               !_unitySettingsDirty || IsEditorBusy()))
-                    {
-                        if (EditorUiLayout.CompactButton(
-                                "Apply",
-                                EditorUiMetrics.StandardActionWidth,
-                                "Apply Local Notifications settings to Unity."))
-                        {
-                            ApplyUnitySettings();
-                        }
-                    }
-
-                    if (EditorUiLayout.CompactButton(
-                            "Settings",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Open Unity Mobile Notifications settings."))
-                    {
-                        SettingsService.OpenProjectSettings(UnitySettingsPath);
-                    }
-                }
-            }
-
-            EditorGUILayout.HelpBox(
-                "Add Android Small and Large Icons in Unity's Mobile " +
-                "Notifications settings. Small icons must use a monochrome " +
-                "alpha silhouette; iOS uses the application icon.",
-                MessageType.None);
-        }
-
-        private void DrawNotifications()
-        {
-            if (EditorGUIUtility.currentViewWidth < 420f)
-            {
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
-                {
-                    GUILayout.Label(_templateCountContent);
-                    GUILayout.FlexibleSpace();
-                    DrawCreateTemplateButton();
-                    DrawRefreshButton();
-                }
-
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
-                {
-                    DrawTemplateSearch();
-                    DrawPingTemplateButton();
-                }
-            }
-            else
-            {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-            {
-                GUILayout.Label(
-                    _templateCountContent,
-                    TemplateLabelOptions);
-                DrawTemplateSearch();
-                DrawCreateTemplateButton();
-                DrawPingTemplateButton();
-                DrawRefreshButton();
-            }
-            }
-
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                EditorUiLayout.DrawSectionHeader("Notification Authoring");
-                EditorGUILayout.LabelField(
-                    "Create",
-                    "Daily, Delayed, Scheduled, or Runtime");
-                EditorGUILayout.LabelField(
-                    "Runtime Loading",
-                    "Direct references only (no catalog scan)");
-            }
-
-            bool templateChanged = _notificationListGUI.Draw(
-                _templates,
-                _templateSearch,
-                _groupKeys,
-                _templateValidationById,
-                IsEditorBusy());
-            SynchronizeSelectedTemplate();
-            if (templateChanged)
-            {
-                RefreshTemplateValidation();
-                Repaint();
-            }
-
-            DrawTemplateValidation();
-        }
-
-        private void DrawTemplateSearch()
-        {
-            _toolbarSearchStyle ??=
-                GUI.skin.FindStyle("ToolbarSearchTextField") ??
-                EditorStyles.toolbarTextField;
-            _templateSearch = GUILayout.TextField(
-                _templateSearch ?? string.Empty,
-                _toolbarSearchStyle);
-        }
-
-        private void DrawCreateTemplateButton()
-        {
-            using (new EditorGUI.DisabledScope(IsEditorBusy()))
-            {
-                if (EditorUiLayout.ToolbarButton(
-                        "Add",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Create a notification template."))
-                {
-                    CreateTemplate();
-                }
-            }
-        }
-
-        private void DrawPingTemplateButton()
-        {
-            using (new EditorGUI.DisabledScope(
-                       _notificationListGUI.SelectedTemplate == null))
-            {
-                if (EditorUiLayout.ToolbarButton(
-                        "Ping",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Reveal the selected notification template."))
-                {
-                    LocalNotificationTemplate selected =
-                        _notificationListGUI.SelectedTemplate;
-                    Selection.activeObject = selected;
-                    EditorGUIUtility.PingObject(selected);
-                }
-            }
-        }
-
-        private void DrawTemplateValidation()
-        {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Notification Validation");
-
-            if (_templateValidationMessages.Count == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "All discovered notification templates have valid, unique " +
-                    "logical IDs.",
-                    MessageType.Info);
-                return;
-            }
-
-            for (int index = 0;
-                 index < _templateValidationMessages.Count;
-                 index++)
-            {
-                EditorGUILayout.HelpBox(
-                    _templateValidationMessages[index],
-                    MessageType.Error);
             }
         }
 
@@ -621,24 +325,20 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                  index < _validationMessages.Count;
                  index++)
             {
-                EditorGUILayout.HelpBox(
-                    _validationMessages[index],
-                    MessageType.Error);
+                EditorGUILayout.HelpBox(_validationMessages[index], MessageType.Error);
             }
         }
 
         private void RefreshNow()
         {
-            string[] guids = AssetDatabase.FindAssets(
-                "t:LocalNotificationsConfig");
+            string[] guids = AssetDatabase.FindAssets("t:LocalNotificationsConfig");
             var configurations = new List<LocalNotificationsConfig>();
 
             for (int index = 0; index < guids.Length; index++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[index]);
                 LocalNotificationsConfig configuration =
-                    AssetDatabase.LoadAssetAtPath<LocalNotificationsConfig>(
-                        path);
+                    AssetDatabase.LoadAssetAtPath<LocalNotificationsConfig>(path);
 
                 if (configuration != null)
                 {
@@ -655,10 +355,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             if (_configuration == null ||
                 Array.IndexOf(_configurations, _configuration) < 0)
             {
-                SelectConfiguration(
-                    _configurations.Length == 0
-                        ? null
-                        : _configurations[0]);
+                SelectConfiguration(_configurations.Length == 0 ? null : _configurations[0]);
             }
             else
             {
@@ -666,8 +363,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     new SerializedObject(_configuration);
             }
 
-            string[] templateGuids = AssetDatabase.FindAssets(
-                "t:LocalNotificationTemplate");
+            string[] templateGuids = AssetDatabase.FindAssets("t:LocalNotificationTemplate");
             var templates = new List<LocalNotificationTemplate>();
 
             for (int index = 0; index < templateGuids.Length; index++)
@@ -675,8 +371,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 string path =
                     AssetDatabase.GUIDToAssetPath(templateGuids[index]);
                 LocalNotificationTemplate template =
-                    AssetDatabase.LoadAssetAtPath<LocalNotificationTemplate>(
-                        path);
+                    AssetDatabase.LoadAssetAtPath<LocalNotificationTemplate>(path);
 
                 if (template != null)
                 {
@@ -695,8 +390,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             if (_selectedTemplate == null ||
                 Array.IndexOf(_templates, _selectedTemplate) < 0)
             {
-                SelectTemplate(
-                    _templates.Length == 0 ? null : _templates[0]);
+                SelectTemplate(_templates.Length == 0 ? null : _templates[0]);
             }
             else
             {
@@ -709,8 +403,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             Repaint();
         }
 
-        private void SelectConfiguration(
-            LocalNotificationsConfig configuration)
+        private void SelectConfiguration(LocalNotificationsConfig configuration)
         {
             _configuration = configuration;
             _serializedConfiguration = configuration == null
@@ -718,19 +411,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 : new SerializedObject(configuration);
             RefreshValidation();
             Repaint();
-        }
-
-        private void SelectTemplate(LocalNotificationTemplate template)
-        {
-            _selectedTemplate = template;
-            _notificationListGUI.Select(template);
-            RefreshTemplateValidation();
-            Repaint();
-        }
-
-        private void SynchronizeSelectedTemplate()
-        {
-            _selectedTemplate = _notificationListGUI.SelectedTemplate;
         }
 
         private void CreateConfiguration()
@@ -773,29 +453,13 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             EditorGUIUtility.PingObject(configuration);
         }
 
-        private void CreateTemplate()
-        {
-            LocalNotificationTemplateAssetUtility.ShowCreateMenu(
-                _selectedTemplate != null
-                    ? _selectedTemplate
-                    : _configuration,
-                template =>
-                {
-                    RefreshNow();
-                    SelectTemplate(template);
-                    _notificationListGUI.Select(template, true);
-                    Selection.activeObject = template;
-                });
-        }
-
         private void RefreshValidation()
         {
             _validationMessages.Clear();
 
             if (_configuration == null)
             {
-                _validationMessages.Add(
-                    "A Local Notifications Config is required.");
+                _validationMessages.Add("A Local Notifications Config is required.");
             }
             else
             {
@@ -817,125 +481,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
         }
 
-        private void RefreshTemplateValidation()
-        {
-            _templateValidationMessages.Clear();
-            _templateValidationById.Clear();
-            var ownersById = new Dictionary<
-                string,
-                LocalNotificationTemplate>(StringComparer.Ordinal);
-            var groups = new SortedSet<string>(StringComparer.Ordinal);
-
-            for (int index = 0; index < _templates.Length; index++)
-            {
-                LocalNotificationTemplate template = _templates[index];
-                string path = AssetDatabase.GetAssetPath(template);
-                if (!string.IsNullOrWhiteSpace(template.Group))
-                {
-                    groups.Add(template.Group.Trim());
-                }
-
-                try
-                {
-                    template.Validate();
-                }
-                catch (Exception exception)
-                {
-                    string message = $"{path}: {exception.Message}";
-                    _templateValidationMessages.Add(message);
-                    _templateValidationById[template.GetInstanceID()] =
-                        exception.Message;
-                    continue;
-                }
-
-                string id = template.NotificationId;
-                if (ownersById.TryGetValue(
-                        id,
-                        out LocalNotificationTemplate owner))
-                {
-                    string message =
-                        $"Duplicate notification ID '{id}' in " +
-                        $"'{AssetDatabase.GetAssetPath(owner)}' and '{path}'. " +
-                        "Reference one shared template or assign a unique ID.";
-                    _templateValidationMessages.Add(message);
-                    _templateValidationById[template.GetInstanceID()] =
-                        $"Duplicate notification ID '{id}'.";
-                    _templateValidationById[owner.GetInstanceID()] =
-                        $"Duplicate notification ID '{id}'.";
-                }
-                else
-                {
-                    ownersById.Add(id, template);
-                }
-            }
-
-            _groupKeys = new string[groups.Count];
-            groups.CopyTo(_groupKeys);
-        }
-
-        private bool MatchesTemplateSearch(
-            LocalNotificationTemplate template)
-        {
-            if (template == null ||
-                string.IsNullOrWhiteSpace(_templateSearch))
-            {
-                return template != null;
-            }
-
-            string search = _templateSearch.Trim();
-            return template.name.IndexOf(
-                       search,
-                       StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   template.NotificationId.IndexOf(
-                       search,
-                       StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   template.DefaultTitle.IndexOf(
-                       search,
-                       StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        private void ReadUnitySettings()
-        {
-            _iosAutomaticAuthorization =
-                NotificationSettings.iOSSettings
-                    .RequestAuthorizationOnAppLaunch;
-            _androidRescheduleOnRestart =
-                NotificationSettings.AndroidSettings
-                    .RescheduleOnDeviceRestart;
-            _androidExactScheduling =
-                NotificationSettings.AndroidSettings
-                    .ExactSchedulingOption;
-            _androidUseCustomActivity =
-                NotificationSettings.AndroidSettings.UseCustomActivity;
-            _androidCustomActivity =
-                NotificationSettings.AndroidSettings.CustomActivityString;
-            _unitySettingsDirty = false;
-        }
-
-        private void ApplyUnitySettings()
-        {
-            NotificationSettings.AndroidSettings
-                .RescheduleOnDeviceRestart = _androidRescheduleOnRestart;
-            NotificationSettings.AndroidSettings
-                .ExactSchedulingOption = _androidExactScheduling;
-            NotificationSettings.AndroidSettings.UseCustomActivity =
-                _androidUseCustomActivity;
-            NotificationSettings.AndroidSettings.CustomActivityString =
-                string.IsNullOrWhiteSpace(_androidCustomActivity)
-                    ? "com.unity3d.player.UnityPlayerActivity"
-                    : _androidCustomActivity.Trim();
-            ReadUnitySettings();
-            RefreshValidation();
-        }
-
-        private void RepairExplicitPermissionPolicy()
-        {
-            NotificationSettings.iOSSettings
-                .RequestAuthorizationOnAppLaunch = false;
-            ReadUnitySettings();
-            RefreshValidation();
-        }
-
         private void OnProjectChanged()
         {
             ScheduleRefresh();
@@ -950,8 +495,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             EditorApplication.update += RefreshWhenDue;
         }
 
-        private UndoPropertyModification[] OnPostprocessModifications(
-            UndoPropertyModification[] modifications)
+        private UndoPropertyModification[] OnPostprocessModifications(UndoPropertyModification[] modifications)
         {
             if (modifications == null)
             {
@@ -986,9 +530,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private static bool IsEditorBusy()
         {
-            return EditorApplication.isPlayingOrWillChangePlaymode ||
-                   EditorApplication.isCompiling ||
-                   EditorApplication.isUpdating;
+            return EditorUiProperty.IsAuthoringBusy();
         }
     }
 }

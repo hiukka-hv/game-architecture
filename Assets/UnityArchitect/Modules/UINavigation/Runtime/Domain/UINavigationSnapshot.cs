@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Systems.UINavigation
 {
+    /// <summary>
+    /// Immutable view of the navigation stack.
+    /// </summary>
     public sealed class UINavigationSnapshot
     {
         private readonly string[] _screenRoutes;

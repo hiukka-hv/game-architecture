@@ -54,15 +54,27 @@ namespace Game.Editor
             _setup = null;
         }
 
+        private static bool IsToolingBusy =>
+            UnityCloudCodeModuleDeployment.IsBusy || UnityCloudCodeToolSetup.IsBusy;
+
         public override void OnInspectorGUI()
         {
-            EditorUiLayout.DrawPageHeader("Unity Cloud Code Lookup", "Build and deploy the C# module for the in-game QA dialog.");
+            EditorUiLayout.DrawPageHeader(
+                "Unity Cloud Code Lookup", "Build and deploy the C# module for the in-game QA dialog.");
+            DrawModuleFields();
+            DrawLocalConfiguration();
+            DrawDeployment();
+            DrawCloudAccess();
+        }
+
+        private void DrawModuleFields()
+        {
             serializedObject.Update();
             if (!PlayerProgressEditorUtility.CanEdit)
             {
                 EditorGUILayout.HelpBox("Stop Play Mode and wait for compilation/import to edit.", MessageType.Info);
             }
-            using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit || (UnityCloudCodeModuleDeployment.IsBusy || UnityCloudCodeToolSetup.IsBusy)))
+            using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit || IsToolingBusy))
             {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("moduleName"));
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("functionName"));
@@ -83,7 +95,10 @@ namespace Game.Editor
                     EditorGUIUtility.systemCopyBuffer = ((UnityCloudCodeProgressLookupConfig)target).ModuleName;
                 }
             }
+        }
 
+        private void DrawLocalConfiguration()
+        {
             EditorUiLayout.DrawSectionHeader("Local configuration");
             EditorGUILayout.LabelField("Linked project ID");
             EditorGUILayout.SelectableLabel(string.IsNullOrWhiteSpace(_setup.ProjectId)
@@ -107,8 +122,10 @@ namespace Game.Editor
             {
                 _setup.Refresh();
             }
+        }
 
-            DrawDeployment();
+        private void DrawCloudAccess()
+        {
             EditorUiLayout.DrawSectionHeader("Cloud access");
             EditorGUILayout.HelpBox(
                 "Authenticate UGS CLI using Unity Hub (ugs login --unity-hub) or an authorized service account. " +
@@ -134,7 +151,22 @@ namespace Game.Editor
             {
                 _deployCloud = _setup.Owners[0] as UnityPlayerProgressCloudConfig;
             }
-            using (new EditorGUI.DisabledScope((UnityCloudCodeModuleDeployment.IsBusy || UnityCloudCodeToolSetup.IsBusy)))
+            DrawDeploymentFields();
+            EditorGUILayout.HelpBox("Executable paths are stored on this machine only. " +
+                "The target environment comes from the chosen cloud's Authentication config. " +
+                "Build uses .NET SDK 9+; deploy requires authenticated UGS CLI 2.x.", MessageType.Info);
+            DrawDeploymentButtons();
+            if (_operation != null && EditorUiLayout.CompactButton("Cancel Operation"))
+            {
+                CancelOperation();
+            }
+            EditorGUILayout.HelpBox(_deploymentStatus, MessageType.Info);
+            EditorGUILayout.HelpBox("QA caller access is not verified by deployment.", MessageType.Info);
+        }
+
+        private void DrawDeploymentFields()
+        {
+            using (new EditorGUI.DisabledScope(IsToolingBusy))
             {
                 _deployCloud = (UnityPlayerProgressCloudConfig)EditorGUILayout.ObjectField(
                     "Cloud to deploy", _deployCloud, typeof(UnityPlayerProgressCloudConfig), false);
@@ -144,16 +176,14 @@ namespace Game.Editor
                 _timeout = EditorGUILayout.IntField("Step timeout (seconds)", _timeout);
                 if (EditorGUI.EndChangeCheck())
                 {
-                    EditorPrefs.SetString(PreferencePrefix + "Dotnet", _dotnetPath);
-                    EditorPrefs.SetString(PreferencePrefix + "Ugs", _cliPath);
-                    EditorPrefs.SetInt(PreferencePrefix + "Timeout", _timeout);
+                    SavePreferences();
                 }
             }
-            EditorGUILayout.HelpBox("Executable paths are stored on this machine only. " +
-                "The target environment comes from the chosen cloud's Authentication config. " +
-                "Build uses .NET SDK 9+; deploy requires authenticated UGS CLI 2.x.", MessageType.Info);
-            using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit ||
-                (UnityCloudCodeModuleDeployment.IsBusy || UnityCloudCodeToolSetup.IsBusy)))
+        }
+
+        private void DrawDeploymentButtons()
+        {
+            using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit || IsToolingBusy))
             {
                 if (EditorUiLayout.CompactButton("Detect Installed Tools"))
                 {
@@ -172,20 +202,36 @@ namespace Game.Editor
                     RunDeployment(true);
                 }
             }
-            if (_operation != null && EditorUiLayout.CompactButton("Cancel Operation"))
+        }
+
+        private void SavePreferences()
+        {
+            EditorPrefs.SetString(PreferencePrefix + "Dotnet", _dotnetPath);
+            EditorPrefs.SetString(PreferencePrefix + "Ugs", _cliPath);
+            EditorPrefs.SetInt(PreferencePrefix + "Timeout", _timeout);
+        }
+
+        private bool CanStartOperation()
+        {
+            return PlayerProgressEditorUtility.CanEdit && !IsToolingBusy && _operation == null;
+        }
+
+        private void FinishOperation(int generation, CancellationTokenSource cancellation)
+        {
+            if (ReferenceEquals(_operation, cancellation))
             {
-                CancelOperation();
+                _operation = null;
             }
-            EditorGUILayout.HelpBox(_deploymentStatus, MessageType.Info);
-            EditorGUILayout.HelpBox("QA caller access is not verified by deployment.", MessageType.Info);
+            cancellation?.Dispose();
+            if (IsCurrentGeneration(generation))
+            {
+                Repaint();
+            }
         }
 
         private async void SetupTools(bool install)
         {
-            if (!PlayerProgressEditorUtility.CanEdit ||
-                UnityCloudCodeModuleDeployment.IsBusy ||
-                UnityCloudCodeToolSetup.IsBusy ||
-                _operation != null)
+            if (!CanStartOperation())
             {
                 return;
             }
@@ -210,8 +256,7 @@ namespace Game.Editor
                 }
                 _dotnetPath = paths[0];
                 _cliPath = paths[1];
-                EditorPrefs.SetString(PreferencePrefix + "Dotnet", _dotnetPath);
-                EditorPrefs.SetString(PreferencePrefix + "Ugs", _cliPath);
+                SavePreferences();
                 _deploymentStatus = "Tools verified. Run Check Tools and Build next. Cloud login is separate.";
             }
             catch (OperationCanceledException)
@@ -230,24 +275,38 @@ namespace Game.Editor
             }
             finally
             {
-                if (ReferenceEquals(_operation, cancellation))
-                {
-                    _operation = null;
-                }
-                cancellation.Dispose();
-                if (IsCurrentOperation(generation, cancellation))
-                {
-                    Repaint();
-                }
+                FinishOperation(generation, cancellation);
             }
+        }
+
+        private UnityCloudCodeDeploymentOptions CreateDeploymentOptions(UnityCloudCodeProgressLookupConfig config)
+        {
+            if (_deployCloud == null || _deployCloud.LookupProvider != config)
+            {
+                throw new InvalidOperationException("Choose a Unity cloud that references this lookup asset.");
+            }
+            config.Validate(_deployCloud);
+            if (_deployCloud.Authentication == null)
+            {
+                throw new InvalidOperationException("The selected cloud needs an Authentication config.");
+            }
+            return new UnityCloudCodeDeploymentOptions(
+                _dotnetPath, _cliPath, CloudProjectSettings.projectId,
+                _deployCloud.Authentication.EnvironmentName, config.ModuleName, config.FunctionName, _timeout);
+        }
+
+        private static bool ConfirmDeployment(UnityCloudCodeDeploymentOptions options)
+        {
+            return EditorUtility.DisplayDialog("Deploy Cloud Code module",
+                "Project: " + options.ProjectId + "\nEnvironment: " + options.Environment +
+                "\nModule: " + options.Module +
+                "\nThis publishes a new live module version. Other cloud content is not deleted.",
+                "Build and Deploy", "Cancel");
         }
 
         private async void RunDeployment(bool deploy)
         {
-            if (!PlayerProgressEditorUtility.CanEdit ||
-                UnityCloudCodeModuleDeployment.IsBusy ||
-                UnityCloudCodeToolSetup.IsBusy ||
-                _operation != null)
+            if (!CanStartOperation())
             {
                 return;
             }
@@ -261,23 +320,8 @@ namespace Game.Editor
                 {
                     return;
                 }
-                if (_deployCloud == null || _deployCloud.LookupProvider != config)
-                {
-                    throw new InvalidOperationException("Choose a Unity cloud that references this lookup asset.");
-                }
-                config.Validate(_deployCloud);
-                if (_deployCloud.Authentication == null)
-                {
-                    throw new InvalidOperationException("The selected cloud needs an Authentication config.");
-                }
-                UnityCloudCodeDeploymentOptions options = new UnityCloudCodeDeploymentOptions(
-                    _dotnetPath, _cliPath, CloudProjectSettings.projectId,
-                    _deployCloud.Authentication.EnvironmentName, config.ModuleName, config.FunctionName, _timeout);
-                if (deploy && !EditorUtility.DisplayDialog("Deploy Cloud Code module",
-                    "Project: " + options.ProjectId + "\nEnvironment: " + options.Environment +
-                    "\nModule: " + options.Module +
-                    "\nThis publishes a new live module version. Other cloud content is not deleted.",
-                    "Build and Deploy", "Cancel"))
+                UnityCloudCodeDeploymentOptions options = CreateDeploymentOptions(config);
+                if (deploy && !ConfirmDeployment(options))
                 {
                     return;
                 }
@@ -309,15 +353,7 @@ namespace Game.Editor
             }
             finally
             {
-                if (ReferenceEquals(_operation, cancellation))
-                {
-                    _operation = null;
-                }
-                cancellation?.Dispose();
-                if (IsCurrentGeneration(generation))
-                {
-                    Repaint();
-                }
+                FinishOperation(generation, cancellation);
             }
         }
 

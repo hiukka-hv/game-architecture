@@ -22,8 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             _fontProfile = serializedObject.FindProperty("fontProfile");
             _localizationKey =
                 serializedObject.FindProperty("localizationKey");
-            _proposedKey = BuildSuggestedKey(
-                ((UnityLocalizedText)target).transform);
+            _proposedKey = BuildSuggestedKey(((UnityLocalizedText)target).transform);
         }
 
         public override void OnInspectorGUI()
@@ -62,120 +61,118 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawKeyStatus(UnityLocalizedText binding)
         {
-            LocalizationConfig config =
-                LocalizationConfigEditorUtility.GetActiveConfig();
+            LocalizationConfig config = LocalizationConfigEditorUtility.GetActiveConfig();
+
             if (config == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Choose the active LocalizationConfig in Localization " +
-                    "Manager before selecting or creating keys.",
-                    MessageType.Warning);
-                if (EditorUiLayout.PrimaryButton(
-                        "Open Localization Manager"))
-                {
-                    LocalizationManagerWindow.Open();
-                }
+                DrawMissingConfig();
                 return;
             }
 
-            List<string> keys =
-                LocalizationConfigEditorUtility.GetKeys(config);
             string key = _localizationKey.stringValue;
-            bool valid = !string.IsNullOrEmpty(key) && keys.Contains(key);
-            if (valid)
+
+            if (!string.IsNullOrEmpty(key) && LocalizationConfigEditorUtility.GetKeys(config).Contains(key))
             {
-                string fallback =
-                    LocalizationConfigEditorUtility.GetFallbackValue(
-                        config,
-                        key);
-                EditorGUILayout.LabelField(
-                    "Fallback Preview",
-                    fallback,
-                    EditorStyles.wordWrappedLabel);
-                DrawFontCoverageStatus(binding, config, key);
-                if (EditorUiLayout.PrimaryButton(
-                        "Edit in Localization Manager"))
-                {
-                    LocalizationManagerWindow.Open(config, key);
-                }
+                DrawValidKey(binding, config, key);
                 return;
             }
 
             if (!string.IsNullOrEmpty(key))
             {
                 EditorGUILayout.HelpBox(
-                    $"Localization key '{key}' does not exist in the active " +
-                    "config. Select another key or create it.",
+                    $"Localization key '{key}' does not exist in the active config. Select another key or create it.",
                     MessageType.Error);
             }
 
-            TMP_Text textTarget = binding.Target;
-            string fallbackValue = textTarget != null
-                ? textTarget.text ?? string.Empty
-                : string.Empty;
-            List<string> matches =
-                LocalizationConfigEditorUtility.FindKeysByFallbackValue(
-                    config,
-                    fallbackValue);
-            if (matches.Count > 0)
+            DrawKeyCreation(binding, config);
+        }
+
+        private static void DrawMissingConfig()
+        {
+            EditorGUILayout.HelpBox(
+                "Choose the active LocalizationConfig in Localization Manager before selecting or creating keys.",
+                MessageType.Warning);
+
+            if (EditorUiLayout.PrimaryButton("Open Localization Manager"))
             {
-                string existing = matches[0];
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    EditorGUILayout.HelpBox(
-                        $"The same fallback text already uses '{existing}'.",
-                        MessageType.Info);
-                    using (EditorUiProperty.AuthoringBusyScope())
-                    {
-                        if (EditorUiLayout.CompactButton("Reuse"))
-                        {
-                            AssignKey(existing);
-                        }
-                    }
-                }
+                LocalizationManagerWindow.Open();
             }
+        }
+
+        private static void DrawValidKey(UnityLocalizedText binding, LocalizationConfig config, string key)
+        {
+            EditorGUILayout.LabelField(
+                "Fallback Preview",
+                LocalizationConfigEditorUtility.GetFallbackValue(config, key),
+                EditorStyles.wordWrappedLabel);
+            DrawFontCoverageStatus(binding, config, key);
+
+            if (EditorUiLayout.PrimaryButton("Edit in Localization Manager"))
+            {
+                LocalizationManagerWindow.Open(config, key);
+            }
+        }
+
+        private void DrawKeyCreation(UnityLocalizedText binding, LocalizationConfig config)
+        {
+            TMP_Text textTarget = binding.Target;
+            string fallbackValue = textTarget != null ? textTarget.text ?? string.Empty : string.Empty;
+            DrawReuseSuggestion(config, fallbackValue);
 
             EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
-            _proposedKey = EditorGUILayout.TextField(
-                "New Key",
-                _proposedKey);
+            _proposedKey = EditorGUILayout.TextField("New Key", _proposedKey);
+
             using (new EditorGUI.DisabledScope(
                        IsAuthoringBusy() ||
                        string.IsNullOrWhiteSpace(_proposedKey) ||
                        textTarget == null ||
                        string.IsNullOrWhiteSpace(fallbackValue)))
             {
-                if (EditorUiLayout.PrimaryButton(
-                        "Create Key from Current Text"))
+                if (EditorUiLayout.PrimaryButton("Create Key from Current Text") && !IsAuthoringBusy())
                 {
-                    if (IsAuthoringBusy())
-                    {
-                        return;
-                    }
+                    CreateKey(config, fallbackValue);
+                }
+            }
+        }
 
-                    if (LocalizationManagerWindow.TryCreateKey(
-                            config,
-                            _proposedKey,
-                            fallbackValue,
-                            out string error))
+        private void DrawReuseSuggestion(LocalizationConfig config, string fallbackValue)
+        {
+            List<string> matches = LocalizationConfigEditorUtility.FindKeysByFallbackValue(config, fallbackValue);
+
+            if (matches.Count == 0)
+            {
+                return;
+            }
+
+            string existing = matches[0];
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.HelpBox($"The same fallback text already uses '{existing}'.", MessageType.Info);
+
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    if (EditorUiLayout.CompactButton("Reuse"))
                     {
-                        AssignKey(_proposedKey.Trim());
-                    }
-                    else if (!string.IsNullOrEmpty(error))
-                    {
-                        EditorUtility.DisplayDialog(
-                            "Create Localization Key",
-                            error,
-                            "OK");
+                        AssignKey(existing);
                     }
                 }
             }
         }
 
-        private static void DrawFontCoverageStatus(
-            UnityLocalizedText binding,
-            LocalizationConfig config,
-            string key)
+        private void CreateKey(LocalizationConfig config, string fallbackValue)
+        {
+            if (LocalizationManagerWindow.TryCreateKey(config, _proposedKey, fallbackValue, out string error))
+            {
+                AssignKey(_proposedKey.Trim());
+            }
+            else if (!string.IsNullOrEmpty(error))
+            {
+                EditorUtility.DisplayDialog("Create Localization Key", error, "OK");
+            }
+        }
+
+        private static void DrawFontCoverageStatus(UnityLocalizedText binding, LocalizationConfig config, string key)
         {
             LocalizationFontCoverageProfile profile =
                 LocalizationFontCoverageUtility.FindProfile(config);
@@ -206,10 +203,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             try
             {
-                if (LocalizationFontCoverageUtility.TryFindMissingForKey(
-                        profile,
-                        key,
-                        out string message))
+                if (LocalizationFontCoverageUtility.TryFindMissingForKey(profile, key, out string message))
                 {
                     EditorGUILayout.HelpBox(message, MessageType.Warning);
                 }

@@ -54,9 +54,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             base.Validate();
 
-            if (!Enum.IsDefined(
-                    typeof(MaxAdvertisingAdViewPosition),
-                    position))
+            if (!Enum.IsDefined(typeof(MaxAdvertisingAdViewPosition), position))
             {
                 throw new InvalidOperationException(
                     $"MAX placement '{Id}' has an unsupported ad view position.");

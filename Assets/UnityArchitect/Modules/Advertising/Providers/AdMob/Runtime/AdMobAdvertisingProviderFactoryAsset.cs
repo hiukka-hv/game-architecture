@@ -6,14 +6,6 @@ using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
-    public enum GoogleUmpDebugGeography
-    {
-        Disabled = 0,
-        Eea = 1,
-        RegulatedUsState = 3,
-        Other = 4
-    }
-
     [AdvertisingProvider("admob", "Google AdMob")]
     [CreateAssetMenu(
         fileName = "AdMobAdvertisingProvider",
@@ -51,23 +43,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
         public override Type AdAssetContractType =>
             typeof(IAdMobAdvertisingPlacement);
 
-        public override IAdvertisingConsentService CreateConsentService(
-            IServiceProvider services)
+        public override IAdvertisingConsentService CreateConsentService(IServiceProvider services)
         {
             ValidateConsentConfiguration();
-            return new GoogleUmpAdvertisingConsentService(
-                tagForUnderAgeOfConsent,
-                debugGeography,
-                CopyTestDeviceIds());
+            return new GoogleUmpAdvertisingConsentService(tagForUnderAgeOfConsent, debugGeography, CopyTestDeviceIds());
         }
 
-        public override IAdvertisingGateway CreateGateway(
-            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        public override IAdvertisingGateway CreateGateway(IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
             Validate(placements);
             var configurations =
-                new Dictionary<string, AdMobAdvertisingPlacementConfiguration>(
-                    StringComparer.Ordinal);
+                new Dictionary<string, AdMobAdvertisingPlacementConfiguration>(StringComparer.Ordinal);
 
             for (int index = 0; index < placements.Count; index++)
             {
@@ -91,12 +77,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
         public void ValidateConsentConfiguration()
         {
-            if (!Enum.IsDefined(
-                    typeof(GoogleUmpDebugGeography),
-                    debugGeography))
+            if (!Enum.IsDefined(typeof(GoogleUmpDebugGeography), debugGeography))
             {
-                throw new InvalidOperationException(
-                    "Google UMP debug geography is invalid.");
+                throw new InvalidOperationException("Google UMP debug geography is invalid.");
             }
 
             if (debugGeography != GoogleUmpDebugGeography.Disabled &&

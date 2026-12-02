@@ -16,12 +16,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
         public Type ProviderType =>
             typeof(AdMobAdvertisingProviderFactoryAsset);
 
-        public AdvertisingConsentProviderEditorStatus GetStatus(
-            UnityAdvertisingProviderFactoryAsset provider)
+        public AdvertisingConsentProviderEditorStatus GetStatus(UnityAdvertisingProviderFactoryAsset provider)
         {
             RequireProvider(provider);
-            UnityEngine.Object settings = AssetDatabase.LoadMainAssetAtPath(
-                SettingsAssetPath);
+            UnityEngine.Object settings = AssetDatabase.LoadMainAssetAtPath(SettingsAssetPath);
 
             if (settings == null)
             {
@@ -31,10 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
             }
 
             var serialized = new SerializedObject(settings);
-            SerializedProperty android = serialized.FindProperty(
-                "adMobAndroidAppId");
-            SerializedProperty ios = serialized.FindProperty(
-                "adMobIOSAppId");
+            SerializedProperty android = serialized.FindProperty("adMobAndroidAppId");
+            SerializedProperty ios = serialized.FindProperty("adMobIOSAppId");
 
             if (android == null || ios == null)
             {
@@ -56,13 +52,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
                     $"Google Mobile Ads: Setup required\n{missing}");
             }
 
-            return new AdvertisingConsentProviderEditorStatus(
-                true,
-                "Google Mobile Ads: App IDs configured");
+            return new AdvertisingConsentProviderEditorStatus(true, "Google Mobile Ads: App IDs configured");
         }
 
-        public void Repair(
-            UnityAdvertisingProviderFactoryAsset provider)
+        public void Repair(UnityAdvertisingProviderFactoryAsset provider)
         {
             RequireProvider(provider);
 
@@ -76,11 +69,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
 
         private static AdvertisingConsentProviderEditorStatus Missing(
             string message) =>
-            new(
-                false,
-                message,
-                true,
-                "Open Google Mobile Ads Settings");
+            new(false, message, true, "Open Google Mobile Ads Settings");
 
         private static bool IsAppId(string value)
         {

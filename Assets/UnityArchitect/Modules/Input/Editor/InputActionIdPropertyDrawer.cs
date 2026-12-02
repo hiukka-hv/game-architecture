@@ -5,6 +5,7 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Input.Editor
 {
+    /// <summary>Inspector drawer that picks an input action id from the map selected by the sibling map field.</summary>
     [CustomPropertyDrawer(typeof(InputActionIdAttribute))]
     public sealed class InputActionIdPropertyDrawer : PropertyDrawer
     {
@@ -28,140 +29,116 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         private string _schemaErrorMapPropertyName;
         private string _schemaError;
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
-            EditorUiProperty.ContentScope contentScope =
-                new EditorUiProperty.ContentScope(position);
+            var contentScope = new EditorUiProperty.ContentScope(position);
+
             try
             {
                 Rect contentPosition = contentScope.Position;
-                InputActionIdAttribute actionAttribute =
-                    (InputActionIdAttribute)attribute;
-                SerializedProperty mapProperty = FindMapProperty(
-                    property,
-                    actionAttribute.MapPropertyName);
+                var actionAttribute = (InputActionIdAttribute)attribute;
+                SerializedProperty mapProperty = FindMapProperty(property, actionAttribute.MapPropertyName);
 
                 if (property.propertyType != SerializedPropertyType.String ||
                     mapProperty == null ||
                     mapProperty.propertyType != SerializedPropertyType.String)
                 {
-                    string schemaError = GetSchemaError(
-                        actionAttribute.MapPropertyName);
                     EditorGUI.HelpBox(
                         contentPosition,
-                        schemaError,
+                        GetSchemaError(actionAttribute.MapPropertyName),
                         MessageType.Error);
                     return;
                 }
 
                 InputReferenceEditorUtility.DrawContext(ref contentPosition, ref _asset);
-
-                bool isMixed = property.hasMultipleDifferentValues;
-                bool mapIsMixed = mapProperty.hasMultipleDifferentValues;
-                string mapId = mapIsMixed
-                    ? string.Empty
-                    : mapProperty.stringValue;
-                bool canSelect = !mapIsMixed &&
-                                 !string.IsNullOrEmpty(mapId);
-                bool cacheReady = _asset != null;
-                InputReferenceEditorUtility.Option[] options =
-                    InputReferenceEditorUtility.GetScopedOptions(_asset, mapId);
-                string value = isMixed ? string.Empty : property.stringValue;
-                int matches = cacheReady && canSelect && !isMixed
-                    ? InputReferenceEditorUtility.CountMatches(options, value)
-                    : 0;
-                bool missing = cacheReady &&
-                               canSelect &&
-                               !isMixed &&
-                               !string.IsNullOrEmpty(value) &&
-                               matches == 0;
-                bool ambiguous = cacheReady &&
-                                 canSelect &&
-                                 !isMixed &&
-                                 matches > 1;
-                string warning = GetWarning(
-                    mapId,
-                    value,
-                    missing,
-                    ambiguous);
-                float messageHeight = GetMessageHeight(
-                    warning,
-                    contentPosition.width);
-                EditorUiProperty.Layout layout =
-                    EditorUiProperty.CalculateLayout(
-                        contentPosition,
-                        EditorGUIUtility.singleLineHeight,
-                        EditorUiProperty.GetLabelWidth(label),
-                        false,
-                        0f,
-                        messageHeight);
-                if (layout.Label.width > 0f)
-                {
-                    EditorGUI.LabelField(layout.Label, label);
-                }
-
-                EditorUiProperty.SelectorState state = GetState(
-                    isMixed,
-                    cacheReady,
-                    canSelect,
-                    value,
-                    missing,
-                    ambiguous);
-                GUIContent content = CreateContent(
-                    options,
-                    value,
-                    matches,
-                    isMixed,
-                    mapIsMixed,
-                    canSelect,
-                    cacheReady,
-                    state);
-                using (EditorUiProperty.AuthoringBusyScope())
-                using (new EditorGUI.DisabledScope(_asset == null))
-                {
-                    if (EditorUiProperty.DrawSelector(
-                            layout.Control,
-                            content,
-                            state,
-                            canSelect))
-                    {
-                        InputReferenceEditorUtility.Option[] pickerOptions =
-                            InputReferenceEditorUtility.GetScopedOptions(_asset, mapId, true);
-                        UnityEngine.Object[] targets =
-                            property.serializedObject.targetObjects;
-                        string propertyPath = property.propertyPath;
-                        property.serializedObject.ApplyModifiedProperties();
-                        InputActionAsset selectedAsset = _asset;
-                        string assetJson = selectedAsset.ToJson();
-                        EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
-                        string mapPath = mapProperty.propertyPath;
-                        PopupWindow.Show(
-                            layout.Control,
-                            new InputReferencePicker(
-                                $"Select Action from {mapId}",
-                                pickerOptions,
-                                value,
-                                selected => _asset == selectedAsset &&
-                                    InputReferenceEditorUtility.TryApplySelection(
-                                        targets, propertyPath, selected, selectedAsset,
-                                        assetJson, snapshot, mapPath, mapId)));
-
-                    }
-                }
-
-                DrawWarning(
-                    layout.Message,
-                    warning);
+                DrawSelector(contentPosition, property, mapProperty, label);
             }
             finally
             {
                 contentScope.Dispose();
                 EditorGUI.EndProperty();
             }
+        }
+
+        private void DrawSelector(
+            Rect contentPosition,
+            SerializedProperty property,
+            SerializedProperty mapProperty,
+            GUIContent label)
+        {
+            bool isMixed = property.hasMultipleDifferentValues;
+            bool mapIsMixed = mapProperty.hasMultipleDifferentValues;
+            string mapId = mapIsMixed ? string.Empty : mapProperty.stringValue;
+            bool canSelect = !mapIsMixed && !string.IsNullOrEmpty(mapId);
+            bool cacheReady = _asset != null;
+            InputReferenceEditorUtility.Option[] options = InputReferenceEditorUtility.GetScopedOptions(_asset, mapId);
+            string value = isMixed ? string.Empty : property.stringValue;
+            bool checkable = cacheReady && canSelect && !isMixed;
+            int matches = checkable ? InputReferenceEditorUtility.CountMatches(options, value) : 0;
+            bool missing = checkable && !string.IsNullOrEmpty(value) && matches == 0;
+            bool ambiguous = checkable && matches > 1;
+            string warning = GetWarning(mapId, value, missing, ambiguous);
+            EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
+                contentPosition,
+                EditorGUIUtility.singleLineHeight,
+                EditorUiProperty.GetLabelWidth(label),
+                false,
+                0f,
+                GetMessageHeight(warning, contentPosition.width));
+
+            if (layout.Label.width > 0f)
+            {
+                EditorGUI.LabelField(layout.Label, label);
+            }
+
+            EditorUiProperty.SelectorState state = GetState(isMixed, cacheReady, canSelect, value, missing, ambiguous);
+            GUIContent content = CreateContent(options, value, matches, isMixed, mapIsMixed, canSelect, cacheReady, state);
+
+            using (EditorUiProperty.AuthoringBusyScope())
+            using (new EditorGUI.DisabledScope(_asset == null))
+            {
+                if (EditorUiProperty.DrawSelector(layout.Control, content, state, canSelect))
+                {
+                    ShowPicker(layout.Control, property, mapProperty, mapId, value);
+                }
+            }
+
+            DrawWarning(layout.Message, warning);
+        }
+
+        private void ShowPicker(
+            Rect control,
+            SerializedProperty property,
+            SerializedProperty mapProperty,
+            string mapId,
+            string value)
+        {
+            InputReferenceEditorUtility.Option[] pickerOptions =
+                InputReferenceEditorUtility.GetScopedOptions(_asset, mapId, true);
+            UnityEngine.Object[] targets = property.serializedObject.targetObjects;
+            string propertyPath = property.propertyPath;
+            property.serializedObject.ApplyModifiedProperties();
+            InputActionAsset selectedAsset = _asset;
+            string assetJson = selectedAsset.ToJson();
+            var snapshot = new EditorUiSelectionSnapshot(targets);
+            string mapPath = mapProperty.propertyPath;
+            PopupWindow.Show(
+                control,
+                new InputReferencePicker(
+                    $"Select Action from {mapId}",
+                    pickerOptions,
+                    value,
+                    selected => _asset == selectedAsset &&
+                        InputReferenceEditorUtility.TryApplySelection(
+                            targets,
+                            propertyPath,
+                            selected,
+                            selectedAsset,
+                            assetJson,
+                            snapshot,
+                            mapPath,
+                            mapId)));
         }
 
         public override float GetPropertyHeight(

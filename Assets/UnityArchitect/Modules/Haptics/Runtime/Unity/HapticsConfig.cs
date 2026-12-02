@@ -3,6 +3,7 @@ using UnityArchitect.Systems.Haptics;
 
 namespace UnityArchitect.Platforms.Unity.Haptics
 {
+    /// <summary>ScriptableObject holding haptics settings; creates the runtime options.</summary>
     [CreateAssetMenu(fileName = "HapticsConfig", menuName = "Unity Architect/Haptics/Config")]
     public sealed class HapticsConfig : ScriptableObject
     {

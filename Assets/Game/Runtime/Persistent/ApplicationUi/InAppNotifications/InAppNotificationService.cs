@@ -5,7 +5,7 @@ using UnityArchitect.Systems.Scheduling;
 
 namespace Game.Persistent.ApplicationUi.InAppNotifications
 {
-    internal sealed class InAppNotificationService :
+    internal sealed partial class InAppNotificationService :
         IInAppNotificationService,
         IDisposable
     {
@@ -144,85 +144,6 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             Changed?.Invoke();
         }
 
-        private void ShowToast(
-            InAppNotificationRequest request,
-            long issuance)
-        {
-            int visibleIndex = FindVisibleToast(request.Id);
-            if (visibleIndex >= 0)
-            {
-                ToastEntry entry = _visibleToasts[visibleIndex];
-                entry.Update(
-                    request,
-                    issuance,
-                    ScheduleToastExpiration(entry, issuance));
-                RebuildVisibleRequests();
-                Changed?.Invoke();
-                return;
-            }
-
-            int queuedIndex = FindQueuedToast(request.Id);
-            if (queuedIndex >= 0)
-            {
-                _toastQueue[queuedIndex] =
-                    new NotificationEntry(request, issuance);
-                return;
-            }
-
-            if (_visibleToasts.Count < _config.MaximumVisibleToasts)
-            {
-                AddVisibleToast(request, issuance);
-                RebuildVisibleRequests();
-                Changed?.Invoke();
-                return;
-            }
-
-            if (_config.MaximumQueuedToasts == 0)
-            {
-                return;
-            }
-
-            if (_toastQueue.Count >= _config.MaximumQueuedToasts)
-            {
-                _toastQueue.RemoveAt(0);
-            }
-
-            _toastQueue.Add(new NotificationEntry(request, issuance));
-        }
-
-        private void AddVisibleToast(
-            InAppNotificationRequest request,
-            long issuance)
-        {
-            ToastEntry entry = new ToastEntry(request, issuance);
-            entry.Update(
-                request,
-                issuance,
-                ScheduleToastExpiration(entry, issuance));
-            _visibleToasts.Add(entry);
-        }
-
-        private IScheduledTask ScheduleToastExpiration(ToastEntry entry, long issuance)
-        {
-            return _scheduler.Schedule(
-                TimeSpan.FromSeconds(_config.ToastDurationSeconds),
-                () => ExpireToast(entry, issuance),
-                ScheduleTimeMode.Unscaled);
-        }
-
-        private void ExpireToast(ToastEntry entry, long issuance)
-        {
-            if (_disposed || entry.Issuance != issuance || !_visibleToasts.Remove(entry))
-            {
-                return;
-            }
-
-            entry.Dispose();
-            PromoteQueuedToasts();
-            RebuildVisibleRequests();
-            Changed?.Invoke();
-        }
-
         private bool Dismiss(
             InAppNotificationId id,
             long? issuance)
@@ -261,96 +182,11 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             return true;
         }
 
-        private bool RemoveToast(
-            InAppNotificationId id,
-            long? issuance)
-        {
-            int visibleIndex = FindVisibleToast(id);
-            if (visibleIndex >= 0 &&
-                (!issuance.HasValue ||
-                 _visibleToasts[visibleIndex].Issuance == issuance.Value))
-            {
-                ToastEntry entry = _visibleToasts[visibleIndex];
-                _visibleToasts.RemoveAt(visibleIndex);
-                entry.Dispose();
-                PromoteQueuedToasts();
-                return true;
-            }
-
-            int queuedIndex = FindQueuedToast(id);
-            if (queuedIndex < 0 ||
-                issuance.HasValue &&
-                _toastQueue[queuedIndex].Issuance != issuance.Value)
-            {
-                return false;
-            }
-
-            _toastQueue.RemoveAt(queuedIndex);
-            return true;
-        }
-
-        private void PromoteQueuedToasts()
-        {
-            while (_visibleToasts.Count < _config.MaximumVisibleToasts &&
-                   _toastQueue.Count > 0)
-            {
-                NotificationEntry entry = _toastQueue[0];
-                AddVisibleToast(entry.Request, entry.Issuance);
-                _toastQueue.RemoveAt(0);
-            }
-        }
-
-        private void RebuildVisibleRequests()
-        {
-            _banners.Sort(BannerEntryComparer.Instance);
-            _visibleBanners.Clear();
-
-            int bannerCount = Math.Min(
-                _banners.Count,
-                _config.MaximumVisibleBanners);
-            for (int index = 0; index < bannerCount; index++)
-            {
-                _visibleBanners.Add(_banners[index].Request);
-            }
-
-            _visibleToastRequests.Clear();
-            for (int index = 0; index < _visibleToasts.Count; index++)
-            {
-                _visibleToastRequests.Add(_visibleToasts[index].Request);
-            }
-        }
-
         private int FindBanner(InAppNotificationId id)
         {
             for (int index = 0; index < _banners.Count; index++)
             {
                 if (_banners[index].Request.Id == id)
-                {
-                    return index;
-                }
-            }
-
-            return -1;
-        }
-
-        private int FindVisibleToast(InAppNotificationId id)
-        {
-            for (int index = 0; index < _visibleToasts.Count; index++)
-            {
-                if (_visibleToasts[index].Request.Id == id)
-                {
-                    return index;
-                }
-            }
-
-            return -1;
-        }
-
-        private int FindQueuedToast(InAppNotificationId id)
-        {
-            for (int index = 0; index < _toastQueue.Count; index++)
-            {
-                if (_toastQueue[index].Request.Id == id)
                 {
                     return index;
                 }
@@ -386,111 +222,6 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             {
                 throw new ObjectDisposedException(
                     nameof(InAppNotificationService));
-            }
-        }
-
-        private sealed class NotificationHandle : IInAppNotificationHandle
-        {
-            private InAppNotificationService _owner;
-            private readonly long _issuance;
-
-            public InAppNotificationId Id { get; }
-
-            public NotificationHandle(
-                InAppNotificationService owner,
-                InAppNotificationId id,
-                long issuance)
-            {
-                _owner = owner;
-                Id = id;
-                _issuance = issuance;
-            }
-
-            public bool Dismiss()
-            {
-                InAppNotificationService owner = Interlocked.Exchange(
-                    ref _owner,
-                    null);
-                return owner != null && owner.Dismiss(Id, _issuance);
-            }
-
-            public void Dispose()
-            {
-                Dismiss();
-            }
-        }
-
-        private class NotificationEntry
-        {
-            public InAppNotificationRequest Request { get; protected set; }
-            public long Issuance { get; protected set; }
-
-            public NotificationEntry(
-                InAppNotificationRequest request,
-                long issuance)
-            {
-                Request = request;
-                Issuance = issuance;
-            }
-        }
-
-        private sealed class BannerEntry : NotificationEntry
-        {
-            public long Sequence { get; }
-
-            public BannerEntry(
-                InAppNotificationRequest request,
-                long issuance,
-                long sequence)
-                : base(request, issuance)
-            {
-                Sequence = sequence;
-            }
-        }
-
-        private sealed class BannerEntryComparer : IComparer<BannerEntry>
-        {
-            public static readonly BannerEntryComparer Instance =
-                new BannerEntryComparer();
-
-            public int Compare(BannerEntry left, BannerEntry right)
-            {
-                int severity = right.Request.Severity.CompareTo(
-                    left.Request.Severity);
-                return severity != 0
-                    ? severity
-                    : right.Sequence.CompareTo(left.Sequence);
-            }
-        }
-
-        private sealed class ToastEntry : NotificationEntry, IDisposable
-        {
-            private IScheduledTask _expiration;
-
-            public ToastEntry(
-                InAppNotificationRequest request,
-                long issuance)
-                : base(request, issuance)
-            {
-            }
-
-            public void Update(
-                InAppNotificationRequest request,
-                long issuance,
-                IScheduledTask expiration)
-            {
-                IScheduledTask previous = _expiration;
-                Request = request;
-                Issuance = issuance;
-                _expiration = expiration;
-                previous?.Dispose();
-            }
-
-            public void Dispose()
-            {
-                IScheduledTask previous = _expiration;
-                _expiration = null;
-                previous?.Dispose();
             }
         }
     }

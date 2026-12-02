@@ -24,14 +24,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
         {
             MaxAdvertisingConsentBuildSynchronizer.Synchronized +=
                 HandleSynchronizationCompleted;
-            _privacyPolicyUrl = serializedObject.FindProperty(
-                "privacyPolicyUrl");
-            _termsOfServiceUrl = serializedObject.FindProperty(
-                "termsOfServiceUrl");
-            _showTermsAlertInGdpr = serializedObject.FindProperty(
-                "showTermsAndPrivacyPolicyAlertInGdpr");
-            _debugGeography = serializedObject.FindProperty(
-                "debugGeography");
+            _privacyPolicyUrl = serializedObject.FindProperty("privacyPolicyUrl");
+            _termsOfServiceUrl = serializedObject.FindProperty("termsOfServiceUrl");
+            _showTermsAlertInGdpr = serializedObject.FindProperty("showTermsAndPrivacyPolicyAlertInGdpr");
+            _debugGeography = serializedObject.FindProperty("debugGeography");
             RefreshSynchronizationStatus();
         }
 
@@ -45,8 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
         {
             serializedObject.Update();
             EditorGUI.BeginChangeCheck();
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 DrawPropertiesExcluding(
                     serializedObject,
@@ -63,18 +58,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                     "Architect mirrors these values to MAX ProjectSettings " +
                     "when they change and immediately before a build.",
                     MessageType.Info);
-                EditorGUILayout.PropertyField(
-                    _privacyPolicyUrl,
-                    new GUIContent("Privacy Policy URL"));
-                EditorGUILayout.PropertyField(
-                    _termsOfServiceUrl,
-                    new GUIContent("Terms of Service URL"));
-                EditorGUILayout.PropertyField(
-                    _showTermsAlertInGdpr,
-                    new GUIContent("Show Terms Alert In GDPR"));
-                EditorGUILayout.PropertyField(
-                    _debugGeography,
-                    new GUIContent("Debug Geography"));
+                EditorGUILayout.PropertyField(_privacyPolicyUrl, new GUIContent("Privacy Policy URL"));
+                EditorGUILayout.PropertyField(_termsOfServiceUrl, new GUIContent("Terms of Service URL"));
+                EditorGUILayout.PropertyField(_showTermsAlertInGdpr, new GUIContent("Show Terms Alert In GDPR"));
+                EditorGUILayout.PropertyField(_debugGeography, new GUIContent("Debug Geography"));
             }
 
             if (EditorGUI.EndChangeCheck())
@@ -95,9 +82,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
             EditorGUILayout.Space();
             EditorUiLayout.DrawSectionHeader("Provider Resources");
 
-            if (EditorUiLayout.CompactButton(
-                    "Open MAX Consent Setup Guide",
-                    184f))
+            if (EditorUiLayout.CompactButton("Open MAX Consent Setup Guide", 184f))
             {
                 Application.OpenURL(SetupGuideUrl);
             }
@@ -116,11 +101,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
 
             if (!_sdkSettingsSynchronized)
             {
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode))
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (EditorUiLayout.PrimaryButton(
-                            "Repair SDK Consent Settings"))
+                    if (EditorUiLayout.PrimaryButton("Repair SDK Consent Settings"))
                     {
                         RepairSynchronization();
                     }

@@ -13,7 +13,10 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
         {
             using var files = new PackageFileFixture();
             string path = files.Archive("fixture.tgz", ValidManifest, includePrecedingEntry);
-            Assert.That(UnityArchitectArchiveIdentityReader.TryReadPackageIdentity(path, out string name, out string version, out string error), Is.True, error);
+            Assert.That(
+                UnityArchitectArchiveIdentityReader.TryReadPackageIdentity(path, out string name, out string version, out string error),
+                Is.True,
+                error);
             Assert.That(name, Is.EqualTo(PackageName));
             Assert.That(version, Is.EqualTo(RecommendedVersion));
         }
@@ -57,7 +60,9 @@ namespace UnityArchitect.Editor.PackageManagement.Tests
 
         private static void AssertRejected(string path)
         {
-            Assert.That(UnityArchitectArchiveIdentityReader.TryReadPackageIdentity(path, out string name, out string version, out string error), Is.False);
+            Assert.That(
+                UnityArchitectArchiveIdentityReader.TryReadPackageIdentity(path, out string name, out string version, out string error),
+                Is.False);
             Assert.That(name, Is.Empty);
             Assert.That(version, Is.Empty);
             Assert.That(error, Is.Not.Empty);

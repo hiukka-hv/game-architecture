@@ -48,8 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 backgroundColor);
         }
 
-        private static AdvertisingSimulationAnchor ToSimulationAnchor(
-            MaxAdvertisingAdViewPosition value)
+        private static AdvertisingSimulationAnchor ToSimulationAnchor(MaxAdvertisingAdViewPosition value)
         {
             switch (value)
             {

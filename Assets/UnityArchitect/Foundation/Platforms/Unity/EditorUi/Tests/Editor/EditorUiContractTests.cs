@@ -56,9 +56,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         {
             if (Application.isBatchMode)
             {
-                Assert.Ignore(
-                    "Native EditorWindow input dispatch requires an " +
-                    "interactive Unity Editor.");
+                Assert.Ignore("Native EditorWindow input dispatch requires an " + "interactive Unity Editor.");
             }
 
             _previousFocusedWindow = EditorWindow.focusedWindow;
@@ -85,59 +83,39 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
                 Is.True,
                 "The interaction probe did not receive a usable repaint.");
 
-            SendClick(
-                _interactionWindow,
-                _interactionWindow.TextFieldPosition);
+            SendClick(_interactionWindow, _interactionWindow.TextFieldPosition);
             _interactionWindow.Repaint();
             yield return null;
 
-            Assert.That(
-                _interactionWindow.FocusedControlName,
-                Is.EqualTo(TextFieldControlName));
+            Assert.That(_interactionWindow.FocusedControlName, Is.EqualTo(TextFieldControlName));
             string previousText = _interactionWindow.TextFieldValue;
             SendKey(_interactionWindow, 'x', KeyCode.X);
             _interactionWindow.Repaint();
             yield return null;
-            Assert.That(
-                _interactionWindow.TextFieldValue,
-                Is.Not.EqualTo(previousText));
+            Assert.That(_interactionWindow.TextFieldValue, Is.Not.EqualTo(previousText));
 
-            SendClick(
-                _interactionWindow,
-                _interactionWindow.TextAreaPosition);
+            SendClick(_interactionWindow, _interactionWindow.TextAreaPosition);
             _interactionWindow.Repaint();
             yield return null;
 
-            Assert.That(
-                _interactionWindow.FocusedControlName,
-                Is.EqualTo(TextAreaControlName));
+            Assert.That(_interactionWindow.FocusedControlName, Is.EqualTo(TextAreaControlName));
             string previousAreaText = _interactionWindow.TextAreaValue;
             SendKey(_interactionWindow, 'y', KeyCode.Y);
             _interactionWindow.Repaint();
             yield return null;
-            Assert.That(
-                _interactionWindow.TextAreaValue,
-                Is.Not.EqualTo(previousAreaText));
+            Assert.That(_interactionWindow.TextAreaValue, Is.Not.EqualTo(previousAreaText));
 
-            SendClick(
-                _interactionWindow,
-                _interactionWindow.DoubleFieldPosition);
+            SendClick(_interactionWindow, _interactionWindow.DoubleFieldPosition);
             _interactionWindow.Repaint();
             yield return null;
 
-            Assert.That(
-                _interactionWindow.FocusedControlName,
-                Is.EqualTo(DoubleFieldControlName));
+            Assert.That(_interactionWindow.FocusedControlName, Is.EqualTo(DoubleFieldControlName));
             double previousNumber = _interactionWindow.DoubleFieldValue;
             SendKey(_interactionWindow, '2', KeyCode.Alpha2);
-            SendClick(
-                _interactionWindow,
-                _interactionWindow.TextFieldPosition);
+            SendClick(_interactionWindow, _interactionWindow.TextFieldPosition);
             _interactionWindow.Repaint();
             yield return null;
-            Assert.That(
-                _interactionWindow.DoubleFieldValue,
-                Is.Not.EqualTo(previousNumber));
+            Assert.That(_interactionWindow.DoubleFieldValue, Is.Not.EqualTo(previousNumber));
         }
 
         [Test]
@@ -212,8 +190,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         }
 
         [TestCaseSource(nameof(Widths))]
-        public void PropertyLayout_ForSupportedWidth_StaysBounded(
-            float width)
+        public void PropertyLayout_ForSupportedWidth_StaysBounded(float width)
         {
             EditorUiProperty.Layout layout =
                 EditorUiProperty.CalculateLayout(
@@ -237,30 +214,17 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             AssertNoOverlap(layout.Control, layout.Message);
             AssertNoOverlap(layout.Action, layout.Message);
             Assert.That(
-                EditorUiProperty.GetHeight(
-                    width,
-                    LineHeight,
-                    LabelWidth,
-                    true,
-                    ActionWidth,
-                    MessageHeight),
+                EditorUiProperty.GetHeight(width, LineHeight, LabelWidth, true, ActionWidth, MessageHeight),
                 Is.EqualTo(layout.Height));
         }
 
         [TestCaseSource(nameof(Widths))]
-        public void ListLayout_ForSupportedWidth_StaysBounded(
-            float width)
+        public void ListLayout_ForSupportedWidth_StaysBounded(float width)
         {
             EditorUiList.RowLayout layout =
-                EditorUiList.CalculateRowLayout(
-                    new Rect(4f, 7f, width, 0f),
-                    LineHeight,
-                    true,
-                    68f);
+                EditorUiList.CalculateRowLayout(new Rect(4f, 7f, width, 0f), LineHeight, true, 68f);
 
-            Assert.That(
-                layout.Bounds.height,
-                Is.EqualTo(EditorUiMetrics.ListTwoLineHeight));
+            Assert.That(layout.Bounds.height, Is.EqualTo(EditorUiMetrics.ListTwoLineHeight));
             AssertInside(layout.Bounds, layout.Selection);
             AssertInside(layout.Bounds, layout.Primary);
             AssertInside(layout.Bounds, layout.Secondary);
@@ -274,36 +238,22 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         }
 
         [TestCaseSource(nameof(Widths))]
-        public void ListLayout_WithOversizedBadge_PreservesIdentity(
-            float width)
+        public void ListLayout_WithOversizedBadge_PreservesIdentity(float width)
         {
             EditorUiList.RowLayout layout =
-                EditorUiList.CalculateRowLayout(
-                    new Rect(4f, 7f, width, 0f),
-                    LineHeight,
-                    true,
-                    width * 2f);
+                EditorUiList.CalculateRowLayout(new Rect(4f, 7f, width, 0f), LineHeight, true, width * 2f);
 
             AssertInside(layout.Bounds, layout.Primary);
             AssertInside(layout.Bounds, layout.Badge);
             AssertNoOverlap(layout.Primary, layout.Badge);
-            Assert.That(
-                layout.Primary.width,
-                Is.GreaterThanOrEqualTo(
-                    EditorUiMetrics.ListMinimumPrimaryWidth));
+            Assert.That(layout.Primary.width, Is.GreaterThanOrEqualTo( EditorUiMetrics.ListMinimumPrimaryWidth));
         }
 
         [TestCaseSource(nameof(Widths))]
-        public void PropertyLayout_WithoutLabel_DoesNotReserveLabelSpace(
-            float width)
+        public void PropertyLayout_WithoutLabel_DoesNotReserveLabelSpace(float width)
         {
             EditorUiProperty.Layout layout =
-                EditorUiProperty.CalculateLayout(
-                    new Rect(0f, 0f, width, 0f),
-                    LineHeight,
-                    0f,
-                    false,
-                    0f);
+                EditorUiProperty.CalculateLayout(new Rect(0f, 0f, width, 0f), LineHeight, 0f, false, 0f);
 
             Assert.That(layout.Label.width, Is.EqualTo(0f));
             Assert.That(layout.Control.width, Is.EqualTo(width));
@@ -320,12 +270,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             float contentWidth = style.CalcSize(content).x +
                                  EditorUiMetrics.ButtonHorizontalPadding;
 
-            Assert.That(
-                EditorUiLayout.MeasureButtonWidth(content, style, 12f),
-                Is.GreaterThanOrEqualTo(contentWidth));
-            Assert.That(
-                EditorUiLayout.MeasureButtonWidth(content, style, 180f),
-                Is.EqualTo(180f));
+            Assert.That(EditorUiLayout.MeasureButtonWidth(content, style, 12f), Is.GreaterThanOrEqualTo(contentWidth));
+            Assert.That(EditorUiLayout.MeasureButtonWidth(content, style, 180f), Is.EqualTo(180f));
         }
 
         [Test]
@@ -343,27 +289,13 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             const string primaryLabel =
                 "Open Localization Manager";
 
-            float width = EditorUiLayout.AccumulateButtonGroupWidth(
-                0f,
-                compactLabel,
-                compactStyle,
-                64f);
-            width = EditorUiLayout.AccumulateButtonGroupWidth(
-                width,
-                primaryLabel,
-                primaryStyle);
+            float width = EditorUiLayout.AccumulateButtonGroupWidth(0f, compactLabel, compactStyle, 64f);
+            width = EditorUiLayout.AccumulateButtonGroupWidth(width, primaryLabel, primaryStyle);
 
-            float compactWidth = EditorUiLayout.MeasureButtonWidth(
-                new GUIContent(compactLabel),
-                compactStyle,
-                64f);
-            float primaryWidth = EditorUiLayout.MeasureButtonWidth(
-                new GUIContent(primaryLabel),
-                primaryStyle);
+            float compactWidth = EditorUiLayout.MeasureButtonWidth(new GUIContent(compactLabel), compactStyle, 64f);
+            float primaryWidth = EditorUiLayout.MeasureButtonWidth(new GUIContent(primaryLabel), primaryStyle);
 
-            Assert.That(
-                width,
-                Is.EqualTo(Mathf.Max(compactWidth, primaryWidth)));
+            Assert.That(width, Is.EqualTo(Mathf.Max(compactWidth, primaryWidth)));
         }
 
         [Test]
@@ -373,14 +305,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             {
                 padding = new RectOffset(4, 4, 0, 0)
             };
-            float shortWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                0f,
-                "Add",
-                style);
-            float longWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                0f,
-                "Install / Update to Recommended",
-                style);
+            float shortWidth = EditorUiLayout.AccumulateButtonGroupWidth(0f, "Add", style);
+            float longWidth = EditorUiLayout.AccumulateButtonGroupWidth(0f, "Install / Update to Recommended", style);
 
             Assert.That(longWidth, Is.GreaterThan(shortWidth));
         }
@@ -392,25 +318,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             {
                 padding = new RectOffset(4, 4, 0, 0)
             };
-            EditorUiLayout.AccumulateButtonGroupWidth(
-                0f,
-                "Open Localization Manager",
-                style);
+            EditorUiLayout.AccumulateButtonGroupWidth(0f, "Open Localization Manager", style);
 
             long allocationBefore =
                 GC.GetAllocatedBytesForCurrentThread();
             float total = 0f;
             for (int index = 0; index < 1_000; index++)
             {
-                float width = EditorUiLayout.AccumulateButtonGroupWidth(
-                    0f,
-                    "Validate",
-                    style,
-                    64f);
-                width = EditorUiLayout.AccumulateButtonGroupWidth(
-                    width,
-                    "Open Localization Manager",
-                    style);
+                float width = EditorUiLayout.AccumulateButtonGroupWidth(0f, "Validate", style, 64f);
+                width = EditorUiLayout.AccumulateButtonGroupWidth(width, "Open Localization Manager", style);
                 total += width;
             }
 
@@ -424,9 +340,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         [Test]
         public void CenteredPopupAnchor_ForLargeHost_IsCentered()
         {
-            Rect anchor = EditorUiLayout.CalculateCenteredPopupAnchor(
-                new Vector2(680f, 460f),
-                new Vector2(480f, 440f));
+            Rect anchor = EditorUiLayout.CalculateCenteredPopupAnchor(new Vector2(680f, 460f), new Vector2(480f, 440f));
 
             Assert.That(anchor.x, Is.EqualTo(100f));
             Assert.That(anchor.y, Is.EqualTo(10f));
@@ -437,9 +351,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         [Test]
         public void CenteredPopupAnchor_ForSmallHost_ClampsToOrigin()
         {
-            Rect anchor = EditorUiLayout.CalculateCenteredPopupAnchor(
-                new Vector2(240f, 200f),
-                new Vector2(480f, 440f));
+            Rect anchor = EditorUiLayout.CalculateCenteredPopupAnchor(new Vector2(240f, 200f), new Vector2(480f, 440f));
 
             Assert.That(anchor.x, Is.EqualTo(0f));
             Assert.That(anchor.y, Is.EqualTo(0f));
@@ -509,9 +421,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
 
             Assert.That(result, Is.SameAs(content));
             Assert.That(result.text, Is.EqualTo("iap.premium"));
-            Assert.That(
-                result.tooltip,
-                Is.EqualTo("Catalog refresh is pending."));
+            Assert.That(result.tooltip, Is.EqualTo("Catalog refresh is pending."));
         }
 
         [Test]
@@ -531,17 +441,11 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
 
         [TestCase(EditorUiProperty.SelectorState.Ambiguous)]
         [TestCase(EditorUiProperty.SelectorState.Error)]
-        public void SelectorContent_ForInvalidAssignedValue_PreservesIdentity(
-            EditorUiProperty.SelectorState state)
+        public void SelectorContent_ForInvalidAssignedValue_PreservesIdentity(EditorUiProperty.SelectorState state)
         {
             var content = new GUIContent();
 
-            EditorUiProperty.UpdateSelectorContent(
-                content,
-                "assigned.id",
-                "Select…",
-                state,
-                "Actionable error");
+            EditorUiProperty.UpdateSelectorContent(content, "assigned.id", "Select…", state, "Actionable error");
 
             Assert.That(content.text, Is.EqualTo("assigned.id"));
             Assert.That(content.tooltip, Is.EqualTo("Actionable error"));
@@ -557,14 +461,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
                 true,
                 ActionWidth,
                 MessageHeight);
-            EditorUiList.CalculateRowLayout(
-                new Rect(0f, 0f, 320f, 0f),
-                LineHeight,
-                true,
-                68f);
-            EditorUiLayout.CalculateCenteredPopupAnchor(
-                new Vector2(680f, 460f),
-                new Vector2(480f, 440f));
+            EditorUiList.CalculateRowLayout(new Rect(0f, 0f, 320f, 0f), LineHeight, true, 68f);
+            EditorUiLayout.CalculateCenteredPopupAnchor(new Vector2(680f, 460f), new Vector2(480f, 440f));
 
             long allocationBefore =
                 GC.GetAllocatedBytesForCurrentThread();
@@ -580,11 +478,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
                         ActionWidth,
                         MessageHeight);
                 EditorUiList.RowLayout row =
-                    EditorUiList.CalculateRowLayout(
-                        new Rect(0f, 0f, 320f, 0f),
-                        LineHeight,
-                        true,
-                        68f);
+                    EditorUiList.CalculateRowLayout(new Rect(0f, 0f, 320f, 0f), LineHeight, true, 68f);
                 Rect popup = EditorUiLayout.CalculateCenteredPopupAnchor(
                     new Vector2(680f, 460f),
                     new Vector2(480f, 440f));
@@ -604,14 +498,10 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             const float tolerance = 0.001f;
             Assert.That(child.width, Is.GreaterThanOrEqualTo(0f));
             Assert.That(child.height, Is.GreaterThanOrEqualTo(0f));
-            Assert.That(child.xMin, Is.GreaterThanOrEqualTo(
-                bounds.xMin - tolerance));
-            Assert.That(child.yMin, Is.GreaterThanOrEqualTo(
-                bounds.yMin - tolerance));
-            Assert.That(child.xMax, Is.LessThanOrEqualTo(
-                bounds.xMax + tolerance));
-            Assert.That(child.yMax, Is.LessThanOrEqualTo(
-                bounds.yMax + tolerance));
+            Assert.That(child.xMin, Is.GreaterThanOrEqualTo(bounds.xMin - tolerance));
+            Assert.That(child.yMin, Is.GreaterThanOrEqualTo(bounds.yMin - tolerance));
+            Assert.That(child.xMax, Is.LessThanOrEqualTo(bounds.xMax + tolerance));
+            Assert.That(child.yMax, Is.LessThanOrEqualTo(bounds.yMax + tolerance));
         }
 
         private static void AssertNoOverlap(Rect left, Rect right)
@@ -627,13 +517,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
             Assert.That(left.Overlaps(right), Is.False);
         }
 
-        private static void SendClick(
-            EditorWindow window,
-            Rect position)
+        private static void SendClick(EditorWindow window, Rect position)
         {
-            Vector2 mousePosition = new Vector2(
-                position.xMax - 8f,
-                position.center.y);
+            Vector2 mousePosition = new Vector2(position.xMax - 8f, position.center.y);
             window.SendEvent(
                 new Event
                 {
@@ -652,10 +538,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
                 });
         }
 
-        private static void SendKey(
-            EditorWindow window,
-            char character,
-            KeyCode keyCode)
+        private static void SendKey(EditorWindow window, char character, KeyCode keyCode)
         {
             window.SendEvent(
                 new Event

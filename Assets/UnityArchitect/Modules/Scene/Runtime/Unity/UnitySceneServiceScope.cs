@@ -9,6 +9,9 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
+    /// <summary>
+    /// Base class for the scope that owns the services of one scene.
+    /// </summary>
     [DisallowMultipleComponent]
     public abstract class UnitySceneServiceScope :
         MonoBehaviour
@@ -49,8 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             if (parentProvider == null)
             {
-                throw new ArgumentNullException(
-                    nameof(parentProvider));
+                throw new ArgumentNullException(nameof(parentProvider));
             }
 
             if (registry == null)
@@ -82,8 +84,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 _resolver = services.BuildScope(parentProvider);
                 _hasPendingCleanup = true;
                 _lifetimes = hasLocalLifetimes
-                    ? CopyLifetimes(
-                        _resolver.GetServices<ISceneServiceLifetime>())
+                    ? CopyLifetimes(_resolver.GetServices<ISceneServiceLifetime>())
                     : Array.Empty<ISceneServiceLifetime>();
 
                 for (int index = 0;
@@ -112,9 +113,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             {
                 try
                 {
-                    await ReleaseAsync(
-                        CancellationToken.None,
-                        false);
+                    await ReleaseAsync(CancellationToken.None, false);
                 }
                 catch (Exception cleanupException)
                 {
@@ -129,8 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        internal async UniTask ShutdownAsync(
-            CancellationToken cancellationToken = default)
+        internal async UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
             if (_disposed)
             {
@@ -145,12 +143,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
         private UnitySceneServiceInstaller[] DiscoverInstallers()
         {
             return transform.GetComponentsInChildren<
-                UnitySceneServiceInstaller>(
-                    true);
+                UnitySceneServiceInstaller>(true);
         }
 
-        private void ValidateConfiguration(
-            UnitySceneServiceInstaller[] installers)
+        private void ValidateConfiguration(UnitySceneServiceInstaller[] installers)
         {
             if (!isActiveAndEnabled)
             {
@@ -174,38 +170,60 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private async UniTask ReleaseAsync(
-            CancellationToken cancellationToken,
-            bool retainTerminalFailures)
+        private async UniTask ReleaseAsync(CancellationToken cancellationToken, bool retainTerminalFailures)
         {
             _shutdownStarted = true;
-            List<Exception> exceptions = null;
-            bool hasPendingLifetime = false;
+            var exceptions = new List<Exception>();
 
+            ReleaseSharedRegistration(exceptions, retainTerminalFailures);
+
+            bool hasPendingLifetime = await ShutdownLifetimesAsync(exceptions, retainTerminalFailures, cancellationToken);
+
+            if (!hasPendingLifetime)
+            {
+                DisposeResolver(exceptions, retainTerminalFailures);
+                _disposed = true;
+            }
+
+            _hasPendingCleanup = hasPendingLifetime;
+
+            if (retainTerminalFailures && _terminalShutdownFailures.Count > 0)
+            {
+                exceptions = CombineWithTerminalFailures(exceptions);
+            }
+
+            if (exceptions.Count > 0)
+            {
+                throw new AggregateException($"Scene service scope '{name}' failed during shutdown.", exceptions);
+            }
+        }
+
+        private void ReleaseSharedRegistration(List<Exception> exceptions, bool retainTerminalFailures)
+        {
             try
             {
                 _sharedRegistration?.Dispose();
             }
             catch (Exception exception)
             {
-                AddException(
-                    ref exceptions,
-                    exception);
-                if (retainTerminalFailures)
-                {
-                    _terminalShutdownFailures.Add(exception);
-                }
+                RecordFailure(exceptions, exception, retainTerminalFailures);
             }
             finally
             {
                 _sharedRegistration = null;
             }
+        }
 
-            for (int index = _initializedLifetimeCount - 1;
-                 index >= 0;
-                 index--)
+        /// <summary>Shuts lifetimes down in reverse order; returns true when one still owns cleanup.</summary>
+        private async UniTask<bool> ShutdownLifetimesAsync(
+            List<Exception> exceptions,
+            bool retainTerminalFailures,
+            CancellationToken cancellationToken)
+        {
+            for (int index = _initializedLifetimeCount - 1; index >= 0; index--)
             {
                 ISceneServiceLifetime lifetime = _lifetimes[index];
+
                 if (lifetime == null)
                 {
                     continue;
@@ -221,88 +239,70 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     failure = exception;
                 }
 
-                bool pending = lifetime is IShutdownCleanupState cleanup &&
-                               cleanup.HasPendingCleanup;
-
-                if (pending)
+                if (lifetime is IShutdownCleanupState cleanup && cleanup.HasPendingCleanup)
                 {
-                    hasPendingLifetime = true;
-                    AddException(
-                        ref exceptions,
+                    exceptions.Add(
                         failure ?? new InvalidOperationException(
-                            $"Scene service lifetime '{lifetime.GetType().FullName}' " +
-                            "still owns cleanup."));
+                            $"Scene service lifetime '{lifetime.GetType().FullName}' still owns cleanup."));
+
                     // Earlier lifetimes may still be needed by this owner.
-                    break;
+                    return true;
                 }
-                else
+
+                _lifetimes[index] = null;
+
+                if (failure != null)
                 {
-                    _lifetimes[index] = null;
-                    if (failure != null)
-                    {
-                        AddException(ref exceptions, failure);
-                        if (retainTerminalFailures)
-                        {
-                            _terminalShutdownFailures.Add(failure);
-                        }
-                    }
+                    RecordFailure(exceptions, failure, retainTerminalFailures);
                 }
             }
 
-            if (!hasPendingLifetime)
+            return false;
+        }
+
+        private void DisposeResolver(List<Exception> exceptions, bool retainTerminalFailures)
+        {
+            _initializedLifetimeCount = 0;
+            _lifetimes = Array.Empty<ISceneServiceLifetime>();
+            IServiceScope resolver = _resolver;
+            _resolver = null;
+
+            try
             {
-                _initializedLifetimeCount = 0;
-                _lifetimes = Array.Empty<ISceneServiceLifetime>();
-                IServiceScope resolver = _resolver;
-                _resolver = null;
-
-                try
-                {
-                    resolver?.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    AddException(ref exceptions, exception);
-                    if (retainTerminalFailures)
-                    {
-                        _terminalShutdownFailures.Add(exception);
-                    }
-                }
-
-                _disposed = true;
+                resolver?.Dispose();
             }
-
-            _hasPendingCleanup = hasPendingLifetime;
-
-            if (retainTerminalFailures &&
-                _terminalShutdownFailures.Count > 0)
+            catch (Exception exception)
             {
-                List<Exception> combined =
-                    new List<Exception>(_terminalShutdownFailures);
-                if (exceptions != null)
-                {
-                    for (int index = 0; index < exceptions.Count; index++)
-                    {
-                        if (!_terminalShutdownFailures.Contains(exceptions[index]))
-                        {
-                            combined.Add(exceptions[index]);
-                        }
-                    }
-                }
-
-                exceptions = combined;
-            }
-
-            if (exceptions != null)
-            {
-                throw new AggregateException(
-                    $"Scene service scope '{name}' failed during shutdown.",
-                    exceptions);
+                RecordFailure(exceptions, exception, retainTerminalFailures);
             }
         }
 
-        private static ISceneServiceLifetime[] CopyLifetimes(
-            IReadOnlyList<ISceneServiceLifetime> lifetimes)
+        private void RecordFailure(List<Exception> exceptions, Exception exception, bool retainTerminalFailures)
+        {
+            exceptions.Add(exception);
+
+            if (retainTerminalFailures)
+            {
+                _terminalShutdownFailures.Add(exception);
+            }
+        }
+
+        private List<Exception> CombineWithTerminalFailures(List<Exception> exceptions)
+        {
+            var combined = new List<Exception>(_terminalShutdownFailures);
+
+            for (int index = 0; index < exceptions.Count; index++)
+            {
+                if (!_terminalShutdownFailures.Contains(exceptions[index]))
+                {
+                    combined.Add(exceptions[index]);
+                }
+            }
+
+            return combined;
+        }
+
+        private static ISceneServiceLifetime[] CopyLifetimes(IReadOnlyList<ISceneServiceLifetime> lifetimes)
         {
             ISceneServiceLifetime[] result =
                 new ISceneServiceLifetime[lifetimes.Count];
@@ -317,18 +317,6 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             return result;
-        }
-
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
         }
 
         private void ThrowIfDisposed()

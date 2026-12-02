@@ -98,10 +98,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             catch (System.Exception exception)
             {
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    title,
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog(title, exception.Message, "OK");
             }
         }
     }

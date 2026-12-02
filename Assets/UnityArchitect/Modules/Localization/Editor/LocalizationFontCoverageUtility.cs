@@ -91,16 +91,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         private const int MaxAffectedKeysPerLocale = 12;
 
-        public static LocalizationFontCoverageProfile FindProfile(
-            LocalizationConfig config)
+        public static LocalizationFontCoverageProfile FindProfile(LocalizationConfig config)
         {
             if (config == null)
             {
                 return null;
             }
 
-            string[] guids = AssetDatabase.FindAssets(
-                "t:LocalizationFontCoverageProfile");
+            string[] guids = AssetDatabase.FindAssets("t:LocalizationFontCoverageProfile");
             Array.Sort(guids, StringComparer.Ordinal);
             for (int index = 0; index < guids.Length; index++)
             {
@@ -116,8 +114,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return null;
         }
 
-        public static LocalizationFontCoverageReport Analyze(
-            LocalizationFontCoverageProfile profile)
+        public static LocalizationFontCoverageReport Analyze(LocalizationFontCoverageProfile profile)
         {
             if (profile == null)
             {
@@ -125,13 +122,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
             if (profile.LocalizationConfig == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a LocalizationConfig to the font profile.");
+                throw new InvalidOperationException("Assign a LocalizationConfig to the font profile.");
             }
             if (profile.PrimaryFont == null)
             {
-                throw new InvalidOperationException(
-                    "Assign the TMP primary font used by localized text.");
+                throw new InvalidOperationException("Assign the TMP primary font used by localized text.");
             }
 
             IReadOnlyList<LocalizationTable> tables =
@@ -166,8 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     }
                 }
 
-                foreach (int codePoint in EnumerateCodePoints(
-                             profile.ExtraRuntimeCharacters))
+                foreach (int codePoint in EnumerateCodePoints(profile.ExtraRuntimeCharacters))
                 {
                     allCodePoints.Add(codePoint);
                     if (!HasCharacter(profile, codePoint))
@@ -184,59 +178,85 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         affectedKeys));
             }
 
-            return new LocalizationFontCoverageReport(
-                localeResults,
-                AreFallbacksApplied(profile));
+            return new LocalizationFontCoverageReport(localeResults, AreFallbacksApplied(profile));
         }
 
-        public static LocalizationFontPopulationResult
-            PopulateDynamicFonts(LocalizationFontCoverageProfile profile)
+        public static LocalizationFontPopulationResult PopulateDynamicFonts(LocalizationFontCoverageProfile profile)
+        {
+            RequireUsableProfile(profile);
+
+            SortedSet<int> uniqueCodePoints = CollectUniqueCodePoints(profile);
+            var countsBefore = new Dictionary<int, int>();
+            List<TMP_FontAsset> dynamicFonts = CollectDynamicFonts(profile, countsBefore);
+
+            if (dynamicFonts.Count == 0 || uniqueCodePoints.Count == 0)
+            {
+                return new LocalizationFontPopulationResult(uniqueCodePoints.Count, 0, Array.Empty<string>());
+            }
+
+            Undo.RegisterCompleteObjectUndo(
+                CollectDynamicUndoObjects(dynamicFonts),
+                "Populate Localization Dynamic Fonts");
+            RequestCharacters(profile, uniqueCodePoints, dynamicFonts);
+
+            var changedNames = new List<string>();
+            int totalAdded = CommitAddedCharacters(dynamicFonts, countsBefore, changedNames);
+
+            if (totalAdded > 0)
+            {
+                AssetDatabase.SaveAssets();
+            }
+
+            return new LocalizationFontPopulationResult(uniqueCodePoints.Count, totalAdded, changedNames);
+        }
+
+        private static void RequireUsableProfile(LocalizationFontCoverageProfile profile)
         {
             if (profile == null)
             {
                 throw new ArgumentNullException(nameof(profile));
             }
+
             if (profile.LocalizationConfig == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a LocalizationConfig before checking fonts.");
-            }
-            if (profile.PrimaryFont == null)
-            {
-                throw new InvalidOperationException(
-                    "Assign the TMP primary font used by localized text.");
+                throw new InvalidOperationException("Assign a LocalizationConfig before checking fonts.");
             }
 
-            SortedSet<int> uniqueCodePoints =
-                CollectUniqueCodePoints(profile);
+            if (profile.PrimaryFont == null)
+            {
+                throw new InvalidOperationException("Assign the TMP primary font used by localized text.");
+            }
+        }
+
+        private static List<TMP_FontAsset> CollectDynamicFonts(
+            LocalizationFontCoverageProfile profile,
+            Dictionary<int, int> countsBefore)
+        {
             List<TMP_FontAsset> chain = CollectProfileFontChain(profile);
-            List<TMP_FontAsset> dynamicFonts = new List<TMP_FontAsset>();
-            Dictionary<int, int> countsBefore = new Dictionary<int, int>();
+            var dynamicFonts = new List<TMP_FontAsset>();
+
             for (int index = 0; index < chain.Count; index++)
             {
                 TMP_FontAsset font = chain[index];
+
                 if (!IsDynamic(font))
                 {
                     continue;
                 }
 
                 dynamicFonts.Add(font);
-                countsBefore[font.GetInstanceID()] =
-                    font.characterTable?.Count ?? 0;
+                countsBefore[font.GetInstanceID()] = font.characterTable?.Count ?? 0;
             }
 
-            if (dynamicFonts.Count == 0 || uniqueCodePoints.Count == 0)
-            {
-                return new LocalizationFontPopulationResult(
-                    uniqueCodePoints.Count,
-                    0,
-                    Array.Empty<string>());
-            }
+            return dynamicFonts;
+        }
 
-            Undo.RegisterCompleteObjectUndo(
-                CollectDynamicUndoObjects(dynamicFonts),
-                "Populate Localization Dynamic Fonts");
-
+        /// <summary>Asks each dynamic font, in chain order, to add every character the chain cannot yet draw.</summary>
+        private static void RequestCharacters(
+            LocalizationFontCoverageProfile profile,
+            SortedSet<int> uniqueCodePoints,
+            List<TMP_FontAsset> dynamicFonts)
+        {
             foreach (int codePoint in uniqueCodePoints)
             {
                 if (HasCharacter(profile, codePoint))
@@ -245,30 +265,31 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
 
                 string value = char.ConvertFromUtf32(codePoint);
-                for (int fontIndex = 0;
-                     fontIndex < dynamicFonts.Count;
-                     fontIndex++)
+
+                for (int fontIndex = 0; fontIndex < dynamicFonts.Count; fontIndex++)
                 {
-                    TMP_FontAsset font = dynamicFonts[fontIndex];
-                    if (font.HasCharacters(
-                            value,
-                            out uint[] missing,
-                            false,
-                            true) &&
+                    if (dynamicFonts[fontIndex].HasCharacters(value, out uint[] missing, false, true) &&
                         (missing == null || missing.Length == 0))
                     {
                         break;
                     }
                 }
             }
+        }
 
+        private static int CommitAddedCharacters(
+            List<TMP_FontAsset> dynamicFonts,
+            Dictionary<int, int> countsBefore,
+            List<string> changedNames)
+        {
             int totalAdded = 0;
-            List<string> changedNames = new List<string>();
+
             for (int index = 0; index < dynamicFonts.Count; index++)
             {
                 TMP_FontAsset font = dynamicFonts[index];
                 int before = countsBefore[font.GetInstanceID()];
                 int after = font.characterTable?.Count ?? 0;
+
                 if (after <= before)
                 {
                     continue;
@@ -279,19 +300,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 MarkDynamicFontDirty(font);
             }
 
-            if (totalAdded > 0)
-            {
-                AssetDatabase.SaveAssets();
-            }
-
-            return new LocalizationFontPopulationResult(
-                uniqueCodePoints.Count,
-                totalAdded,
-                changedNames);
+            return totalAdded;
         }
 
-        public static bool HasDynamicFonts(
-            LocalizationFontCoverageProfile profile)
+        public static bool HasDynamicFonts(LocalizationFontCoverageProfile profile)
         {
             List<TMP_FontAsset> chain = CollectProfileFontChain(profile);
             for (int index = 0; index < chain.Count; index++)
@@ -318,10 +330,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 : "Static";
         }
 
-        public static bool TryFindMissingForKey(
-            LocalizationFontCoverageProfile profile,
-            string key,
-            out string message)
+        public static bool TryFindMissingForKey(LocalizationFontCoverageProfile profile, string key, out string message)
         {
             message = string.Empty;
             if (profile == null ||
@@ -337,9 +346,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 profile.LocalizationConfig.CreateTables();
             for (int tableIndex = 0; tableIndex < tables.Count; tableIndex++)
             {
-                if (!tables[tableIndex].Entries.TryGetValue(
-                        key,
-                        out string value))
+                if (!tables[tableIndex].Entries.TryGetValue(key, out string value))
                 {
                     continue;
                 }
@@ -365,8 +372,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return true;
         }
 
-        public static bool AreFallbacksApplied(
-            LocalizationFontCoverageProfile profile)
+        public static bool AreFallbacksApplied(LocalizationFontCoverageProfile profile)
         {
             if (profile?.PrimaryFont == null)
             {
@@ -387,13 +393,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return true;
         }
 
-        public static void ApplyFallbacks(
-            LocalizationFontCoverageProfile profile)
+        public static void ApplyFallbacks(LocalizationFontCoverageProfile profile)
         {
             if (profile?.PrimaryFont == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a primary TMP font before applying fallbacks.");
+                throw new InvalidOperationException("Assign a primary TMP font before applying fallbacks.");
             }
 
             TMP_FontAsset primary = profile.PrimaryFont;
@@ -420,13 +424,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             AssetDatabase.SaveAssets();
         }
 
-        public static string BuildCharacterSet(
-            LocalizationFontCoverageProfile profile)
+        public static string BuildCharacterSet(LocalizationFontCoverageProfile profile)
         {
             if (profile?.LocalizationConfig == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a LocalizationConfig before exporting characters.");
+                throw new InvalidOperationException("Assign a LocalizationConfig before exporting characters.");
             }
 
             SortedSet<int> codePoints = new SortedSet<int>();
@@ -443,8 +445,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     }
                 }
             }
-            foreach (int codePoint in EnumerateCodePoints(
-                         profile.ExtraRuntimeCharacters))
+            foreach (int codePoint in EnumerateCodePoints(profile.ExtraRuntimeCharacters))
             {
                 codePoints.Add(codePoint);
             }
@@ -457,14 +458,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return builder.ToString();
         }
 
-        public static TMP_FontAsset CreateDynamicFontAsset(
-            LocalizationFontCoverageProfile profile,
-            string path)
+        public static TMP_FontAsset CreateDynamicFontAsset(LocalizationFontCoverageProfile profile, string path)
         {
             if (profile?.DynamicSourceFont == null)
             {
-                throw new InvalidOperationException(
-                    "Assign a source Font (.ttf/.otf) first.");
+                throw new InvalidOperationException("Assign a source Font (.ttf/.otf) first.");
             }
             if (string.IsNullOrEmpty(path))
             {
@@ -511,9 +509,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return asset;
         }
 
-        public static string FormatCodePoints(
-            IEnumerable<int> codePoints,
-            int maximum)
+        public static string FormatCodePoints(IEnumerable<int> codePoints, int maximum)
         {
             List<string> values = new List<string>();
             foreach (int codePoint in codePoints)
@@ -528,9 +524,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return string.Join(", ", values);
         }
 
-        private static bool HasCharacter(
-            LocalizationFontCoverageProfile profile,
-            int codePoint)
+        private static bool HasCharacter(LocalizationFontCoverageProfile profile, int codePoint)
         {
             string value = char.ConvertFromUtf32(codePoint);
             if (HasCharacter(profile.PrimaryFont, value))
@@ -559,8 +553,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                    (missing == null || missing.Length == 0);
         }
 
-        private static SortedSet<int> CollectUniqueCodePoints(
-            LocalizationFontCoverageProfile profile)
+        private static SortedSet<int> CollectUniqueCodePoints(LocalizationFontCoverageProfile profile)
         {
             SortedSet<int> codePoints = new SortedSet<int>();
             IReadOnlyList<LocalizationTable> tables =
@@ -577,16 +570,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            foreach (int codePoint in EnumerateCodePoints(
-                         profile.ExtraRuntimeCharacters))
+            foreach (int codePoint in EnumerateCodePoints(profile.ExtraRuntimeCharacters))
             {
                 codePoints.Add(codePoint);
             }
             return codePoints;
         }
 
-        private static List<TMP_FontAsset> CollectProfileFontChain(
-            LocalizationFontCoverageProfile profile)
+        private static List<TMP_FontAsset> CollectProfileFontChain(LocalizationFontCoverageProfile profile)
         {
             List<TMP_FontAsset> result = new List<TMP_FontAsset>();
             HashSet<int> visited = new HashSet<int>();
@@ -598,10 +589,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             AddFontAndFallbacks(profile.PrimaryFont, result, visited);
             for (int index = 0; index < profile.FallbackFonts.Count; index++)
             {
-                AddFontAndFallbacks(
-                    profile.FallbackFonts[index],
-                    result,
-                    visited);
+                AddFontAndFallbacks(profile.FallbackFonts[index], result, visited);
             }
             return result;
         }
@@ -636,8 +624,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     AtlasPopulationMode.DynamicOS);
         }
 
-        private static UnityEngine.Object[] CollectDynamicUndoObjects(
-            IReadOnlyList<TMP_FontAsset> fonts)
+        private static UnityEngine.Object[] CollectDynamicUndoObjects(IReadOnlyList<TMP_FontAsset> fonts)
         {
             List<UnityEngine.Object> objects =
                 new List<UnityEngine.Object>();

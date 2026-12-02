@@ -98,8 +98,7 @@ namespace UnityArchitect.Platforms.Unity.Network
             }
 
             services.AddNetworkServices();
-            services.AddUnityNetworkStatus(
-                _config.CreateStatusOptions());
+            services.AddUnityNetworkStatus(_config.CreateStatusOptions());
 
             if (_config.Mode !=
                 UnityNetworkMode.BackendConnectivity)
@@ -107,9 +106,7 @@ namespace UnityArchitect.Platforms.Unity.Network
                 return;
             }
 
-            services.AddUnityConnectivity(
-                _config.CreateProbeOptions(),
-                _config.CreateMonitorOptions());
+            services.AddUnityConnectivity(_config.CreateProbeOptions(), _config.CreateMonitorOptions());
             services.AddSingletonToCollection<
                 IApplicationCompositionValidator,
                 ConnectivityCompositionValidator>();

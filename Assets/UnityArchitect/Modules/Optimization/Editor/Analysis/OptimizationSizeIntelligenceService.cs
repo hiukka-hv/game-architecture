@@ -67,74 +67,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             var entries = new List<OptimizationSizeSnapshot.AssetEntry>();
             var inventoryPaths = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
-            long sourceBytes = 0L;
-            long nativeBytes = 0L;
-            long estimatedBytes = 0L;
-            long mappedPackedBytes = 0L;
-            int mappedPackedAssetCount = 0;
+            var totals = new SizeTotals();
 
             for (int index = 0; index < snapshot.Assets.Count; index++)
             {
-                OptimizationAssetSnapshot.AssetRecord record =
-                    snapshot.Assets[index];
-                inventoryPaths.Add(record.AssetPath);
-                long estimated = EstimateImportedBytes(record);
-                long packedBytes = 0L;
-                bool hasPacked = build.IsAvailable &&
-                                 build.MatchesTarget &&
-                                 build.HasPackedAssetDetails &&
-                                 build.TryGetPackedBytes(
-                                     record.AssetPath,
-                                     out packedBytes);
-
-                entries.Add(new OptimizationSizeSnapshot.AssetEntry(
-                    record.AssetPath,
-                    record.Guid,
-                    record.AssetKind,
-                    record.SourceBytes,
-                    record.NativeMemoryBytes,
-                    estimated,
-                    hasPacked,
-                    packedBytes));
-                sourceBytes = AddSaturated(sourceBytes, record.SourceBytes);
-                nativeBytes = AddSaturated(
-                    nativeBytes,
-                    record.NativeMemoryBytes);
-                estimatedBytes = AddSaturated(estimatedBytes, estimated);
-                if (hasPacked)
-                {
-                    mappedPackedBytes = AddSaturated(
-                        mappedPackedBytes,
-                        packedBytes);
-                    mappedPackedAssetCount++;
-                }
+                AddInventoryEntry(snapshot.Assets[index], build, entries, inventoryPaths, totals);
             }
 
             if (build.IsAvailable && build.MatchesTarget &&
                 build.HasPackedAssetDetails)
             {
-                foreach (KeyValuePair<string, long> pair in
-                         build.PackedBytesByPath)
-                {
-                    if (inventoryPaths.Contains(pair.Key))
-                    {
-                        continue;
-                    }
-
-                    entries.Add(new OptimizationSizeSnapshot.AssetEntry(
-                        pair.Key,
-                        string.Empty,
-                        OptimizationModels.AssetKind.Unknown,
-                        0L,
-                        0L,
-                        0L,
-                        true,
-                        pair.Value));
-                    mappedPackedBytes = AddSaturated(
-                        mappedPackedBytes,
-                        pair.Value);
-                    mappedPackedAssetCount++;
-                }
+                AddUnmappedPackedEntries(build, inventoryPaths, entries, totals);
             }
 
             entries.Sort(CompareEntries);
@@ -142,13 +85,90 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 entries,
                 build,
                 budget,
-                sourceBytes,
-                nativeBytes,
-                estimatedBytes,
-                mappedPackedBytes,
-                mappedPackedAssetCount);
+                totals.SourceBytes,
+                totals.NativeBytes,
+                totals.EstimatedBytes,
+                totals.MappedPackedBytes,
+                totals.MappedPackedAssetCount);
             AddBuildAndBudgetFindings(result, findings);
             return result;
+        }
+
+        private sealed class SizeTotals
+        {
+            public long SourceBytes;
+            public long NativeBytes;
+            public long EstimatedBytes;
+            public long MappedPackedBytes;
+            public int MappedPackedAssetCount;
+
+            public void AddMapped(long packedBytes)
+            {
+                MappedPackedBytes = AddSaturated(MappedPackedBytes, packedBytes);
+                MappedPackedAssetCount++;
+            }
+        }
+
+        private static void AddInventoryEntry(
+            OptimizationAssetSnapshot.AssetRecord record,
+            OptimizationSizeSnapshot.BuildMeasurement build,
+            List<OptimizationSizeSnapshot.AssetEntry> entries,
+            HashSet<string> inventoryPaths,
+            SizeTotals totals)
+        {
+            inventoryPaths.Add(record.AssetPath);
+            long estimated = EstimateImportedBytes(record);
+            long packedBytes = 0L;
+            bool hasPacked = build.IsAvailable &&
+                             build.MatchesTarget &&
+                             build.HasPackedAssetDetails &&
+                             build.TryGetPackedBytes(
+                                 record.AssetPath,
+                                 out packedBytes);
+
+            entries.Add(new OptimizationSizeSnapshot.AssetEntry(
+                record.AssetPath,
+                record.Guid,
+                record.AssetKind,
+                record.SourceBytes,
+                record.NativeMemoryBytes,
+                estimated,
+                hasPacked,
+                packedBytes));
+            totals.SourceBytes = AddSaturated(totals.SourceBytes, record.SourceBytes);
+            totals.NativeBytes = AddSaturated(totals.NativeBytes, record.NativeMemoryBytes);
+            totals.EstimatedBytes = AddSaturated(totals.EstimatedBytes, estimated);
+            if (hasPacked)
+            {
+                totals.AddMapped(packedBytes);
+            }
+        }
+
+        private static void AddUnmappedPackedEntries(
+            OptimizationSizeSnapshot.BuildMeasurement build,
+            HashSet<string> inventoryPaths,
+            List<OptimizationSizeSnapshot.AssetEntry> entries,
+            SizeTotals totals)
+        {
+            foreach (KeyValuePair<string, long> pair in
+                     build.PackedBytesByPath)
+            {
+                if (inventoryPaths.Contains(pair.Key))
+                {
+                    continue;
+                }
+
+                entries.Add(new OptimizationSizeSnapshot.AssetEntry(
+                    pair.Key,
+                    string.Empty,
+                    OptimizationModels.AssetKind.Unknown,
+                    0L,
+                    0L,
+                    0L,
+                    true,
+                    pair.Value));
+                totals.AddMapped(pair.Value);
+            }
         }
 
         private static long EstimateImportedBytes(
@@ -234,6 +254,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
+            AddPackedBudgetFindings(snapshot, budget, findings);
+        }
+
+        private static void AddPackedBudgetFindings(
+            OptimizationSizeSnapshot snapshot,
+            OptimizationSizeSnapshot.Budget budget,
+            List<OptimizationModels.OptimizationFinding> findings)
+        {
             long textureBytes = SumPackedBytes(
                 snapshot.Assets,
                 OptimizationModels.AssetKind.Texture);

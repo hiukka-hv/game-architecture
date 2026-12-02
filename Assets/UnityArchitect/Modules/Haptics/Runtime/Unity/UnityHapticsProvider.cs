@@ -23,7 +23,12 @@ namespace UnityArchitect.Platforms.Unity.Haptics
         {
         }
 
-        internal UnityHapticsProvider(IMainThreadDispatcher mainThread, HapticsOptions options, Func<bool> supportsVibration, Func<double> readTime, Action vibrate)
+        internal UnityHapticsProvider(
+            IMainThreadDispatcher mainThread,
+            HapticsOptions options,
+            Func<bool> supportsVibration,
+            Func<double> readTime,
+            Action vibrate)
         {
             _mainThread = mainThread ?? throw new ArgumentNullException(nameof(mainThread));
             if (options == null)
@@ -80,18 +85,9 @@ namespace UnityArchitect.Platforms.Unity.Haptics
 
         private static void ValidatePattern(HapticPattern pattern)
         {
-            switch (pattern)
+            if (!Enum.IsDefined(typeof(HapticPattern), pattern))
             {
-                case HapticPattern.Selection:
-                case HapticPattern.Light:
-                case HapticPattern.Medium:
-                case HapticPattern.Heavy:
-                case HapticPattern.Success:
-                case HapticPattern.Warning:
-                case HapticPattern.Error:
-                    return;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
+                throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
             }
         }
 

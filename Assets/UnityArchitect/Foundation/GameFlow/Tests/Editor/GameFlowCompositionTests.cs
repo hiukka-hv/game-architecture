@@ -75,12 +75,9 @@ namespace UnityArchitect.GameFlow.Tests
         public void GetRequiredSharedService_WhenScopeIsNotSupplied_RejectsResolution()
         {
             TestSharedServiceProvider sharedProvider =
-                new TestSharedServiceProvider(
-                    new TestService("shared"));
+                new TestSharedServiceProvider(new TestService("shared"));
             TestServiceProvider provider =
-                new TestServiceProvider(
-                    sharedProvider,
-                    new TestService("local"));
+                new TestServiceProvider(sharedProvider, new TestService("local"));
             GameFlowContext context = new GameFlowContext(provider);
 
             InvalidOperationException failure =
@@ -162,10 +159,7 @@ namespace UnityArchitect.GameFlow.Tests
             step.name = "NoOp";
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
-            SetField(
-                phase,
-                "executionMode",
-                GameFlowExecutionMode.Sequential);
+            SetField(phase, "executionMode", GameFlowExecutionMode.Sequential);
             SetField(phase, "steps", new GameFlowStep[] { step });
 
             GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();

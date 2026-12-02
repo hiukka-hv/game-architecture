@@ -319,33 +319,17 @@ namespace Game.Persistent
                     stage = "Authentication";
                     PlayerAuthenticationResult result = await action(attempt.Token);
                     _requiresSignOut = result.Outcome == PlayerAuthenticationOutcome.RequiresSignOut;
-                    switch (result.Outcome)
+                    _messageKey = GetMessageKey(result.Outcome);
+
+                    if (result.Outcome == PlayerAuthenticationOutcome.SignedIn && _cloudProgress != null)
                     {
-                        case PlayerAuthenticationOutcome.SignedIn:
-                            _messageKey = "ui.account.signed_in";
-                            if (_cloudProgress != null)
-                            {
-                                stage = "CloudCheck";
-                                await _cloudProgress.CheckAsync(attempt.Token);
-                            }
-                            break;
-                        case PlayerAuthenticationOutcome.SignedOut:
-                            _canRetryRestore = false;
-                            _messageKey = "ui.account.signed_out";
-                            _cloudProgress?.Reset();
-                            break;
-                        case PlayerAuthenticationOutcome.Canceled:
-                            _messageKey = "ui.account.canceled";
-                            break;
-                        case PlayerAuthenticationOutcome.CleanupPending:
-                            _messageKey = "ui.account.cleanup_pending";
-                            break;
-                        case PlayerAuthenticationOutcome.RequiresSignOut:
-                            _messageKey = "ui.account.sign_out_first";
-                            break;
-                        default:
-                            _messageKey = "ui.account.failed";
-                            break;
+                        stage = "CloudCheck";
+                        await _cloudProgress.CheckAsync(attempt.Token);
+                    }
+                    else if (result.Outcome == PlayerAuthenticationOutcome.SignedOut)
+                    {
+                        _canRetryRestore = false;
+                        _cloudProgress?.Reset();
                     }
                 }
                 catch (OperationCanceledException exception)
@@ -363,6 +347,25 @@ namespace Game.Persistent
                     _isTransitioning = false;
                     _activeAttempt = null;
                 }
+            }
+        }
+
+        private static string GetMessageKey(PlayerAuthenticationOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case PlayerAuthenticationOutcome.SignedIn:
+                    return "ui.account.signed_in";
+                case PlayerAuthenticationOutcome.SignedOut:
+                    return "ui.account.signed_out";
+                case PlayerAuthenticationOutcome.Canceled:
+                    return "ui.account.canceled";
+                case PlayerAuthenticationOutcome.CleanupPending:
+                    return "ui.account.cleanup_pending";
+                case PlayerAuthenticationOutcome.RequiresSignOut:
+                    return "ui.account.sign_out_first";
+                default:
+                    return "ui.account.failed";
             }
         }
 

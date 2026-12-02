@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.Advertising.MAX",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.MAX",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Platforms.Unity.Advertising",
     "UnityArchitect.Platforms.Unity.AppLovinMAX",

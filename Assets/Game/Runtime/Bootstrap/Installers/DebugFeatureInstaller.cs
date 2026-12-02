@@ -55,33 +55,7 @@ namespace Game.Bootstrap
                 return;
             }
 
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ApplicationDebugPageProvider(
-                    CreateServiceAccessor(provider),
-                    provider.GetRequiredService<GameRuntimeOptions>()));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ServiceHealthDebugPageProvider(
-                    CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new StartupDebugPageProvider(
-                    provider.GetRequiredService<IGameFlowDiagnostics>(),
-                    provider.GetRequiredService<IGameFlowProgress>()));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new TimeDebugPageProvider(
-                    CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new SceneDebugPageProvider(
-                    CreateServiceAccessor(provider),
-                    provider.GetRequiredService<SceneCatalog>()));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new DeviceDebugPageProvider(
-                    CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new AudioDebugPageProvider(
-                    CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ResourceDebugPageProvider(
-                    CreateServiceAccessor(provider)));
+            AddRuntimePages(builder.Services);
 
             UnityRuntimeDebugHost host =
                 context.Host.GetComponent<UnityRuntimeDebugHost>();
@@ -92,14 +66,56 @@ namespace Game.Bootstrap
             }
 
             host.Configure(debugConfig, _isDiagnosticsEnabled);
+            AddDataPages(builder.Services);
+            AddLogsPage(builder, context, host);
+        }
+
+        private void AddRuntimePages(ServiceCollection services)
+        {
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ApplicationDebugPageProvider(
+                    CreateServiceAccessor(provider),
+                    provider.GetRequiredService<GameRuntimeOptions>()));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ServiceHealthDebugPageProvider(
+                    CreateServiceAccessor(provider)));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new StartupDebugPageProvider(
+                    provider.GetRequiredService<IGameFlowDiagnostics>(),
+                    provider.GetRequiredService<IGameFlowProgress>()));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new TimeDebugPageProvider(
+                    CreateServiceAccessor(provider)));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new SceneDebugPageProvider(
+                    CreateServiceAccessor(provider),
+                    provider.GetRequiredService<SceneCatalog>()));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new DeviceDebugPageProvider(
+                    CreateServiceAccessor(provider)));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new AudioDebugPageProvider(
+                    CreateServiceAccessor(provider)));
+            services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ResourceDebugPageProvider(
+                    CreateServiceAccessor(provider)));
+        }
+
+        private void AddDataPages(ServiceCollection services)
+        {
             DebugDataEditorRegistry dataEditors = new DebugDataEditorRegistry();
-            builder.Services.AddSingleton(dataEditors);
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+            services.AddSingleton(dataEditors);
+            services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SaveDataDebugPageProvider(CreateServiceAccessor(provider), dataEditors));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+            services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new PlayerProgressDebugPageProvider(CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+            services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new RemoteConfigDebugPageProvider(CreateServiceAccessor(provider)));
+        }
+
+        private static void AddLogsPage(
+            ApplicationBuilder builder, UnityApplicationContext context, UnityRuntimeDebugHost host)
+        {
             UnityRuntimeLogBuffer logs = context.Host.GetComponent<UnityRuntimeLogBuffer>();
             if (logs == null)
             {

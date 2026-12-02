@@ -12,8 +12,9 @@ namespace UnityArchitect.Platforms.Unity.Timing
         private readonly HashSet<PauseHandle> _pauseHandles =
             new HashSet<PauseHandle>();
         private readonly int _mainThreadId;
-        private readonly float _initialScale;
+        private float _externalScale;
         private float _resumeScale;
+        private int _notificationVersion;
         private float _lastAppliedScale;
         private float _observedScale;
         private bool _preserveExistingExternalPause;
@@ -33,11 +34,11 @@ namespace UnityArchitect.Platforms.Unity.Timing
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
-            _initialScale = UnityEngine.Time.timeScale;
-            _lastAppliedScale = _initialScale;
-            _observedScale = _initialScale;
-            _resumeScale = _initialScale > 0f
-                ? _initialScale
+            _externalScale = UnityEngine.Time.timeScale;
+            _lastAppliedScale = _externalScale;
+            _observedScale = _externalScale;
+            _resumeScale = _externalScale > 0f
+                ? _externalScale
                 : 1f;
             _lifecycle.Updated += ObserveTimeScale;
         }
@@ -115,7 +116,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
             if (UnityEngine.Time.timeScale == _lastAppliedScale)
             {
-                UnityEngine.Time.timeScale = _initialScale;
+                UnityEngine.Time.timeScale = _externalScale;
             }
         }
 
@@ -156,6 +157,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 return;
             }
 
+            TrackExternalScale();
             float current = UnityEngine.Time.timeScale;
 
             if (_pauseHandles.Count > 0 && current != 0f)
@@ -178,8 +180,23 @@ namespace UnityArchitect.Platforms.Unity.Timing
             NotifyIfChanged(current);
         }
 
+        // A positive value this clock did not apply belongs to an external owner and is what Dispose must restore.
+        // An external pause is never a restore target; while it lasts Dispose leaves it alone.
+        private void TrackExternalScale()
+        {
+            float current = UnityEngine.Time.timeScale;
+
+            if (current > 0f && current != _lastAppliedScale)
+            {
+                _externalScale = current;
+                _lastAppliedScale = current;
+            }
+        }
+
         private void ApplyTimeScale(float value)
         {
+            TrackExternalScale();
+
             if (UnityEngine.Time.timeScale != value)
             {
                 UnityEngine.Time.timeScale = value;
@@ -197,6 +214,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             }
 
             _observedScale = value;
+            int version = ++_notificationVersion;
             Action<float> handlers = TimeScaleChanged;
             if (handlers == null)
             {
@@ -206,6 +224,12 @@ namespace UnityArchitect.Platforms.Unity.Timing
             Delegate[] invocationList = handlers.GetInvocationList();
             for (int index = 0; index < invocationList.Length; index++)
             {
+                if (_disposed || _notificationVersion != version)
+                {
+                    // A subscriber disposed the clock or already published a newer value to everyone.
+                    return;
+                }
+
                 try
                 {
                     ((Action<float>)invocationList[index])(value);
@@ -221,8 +245,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             if (Thread.CurrentThread.ManagedThreadId != _mainThreadId)
             {
-                throw new InvalidOperationException(
-                    "Game time must be mutated on the Unity main thread.");
+                throw new InvalidOperationException("Game time must be mutated on the Unity main thread.");
             }
         }
 

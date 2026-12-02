@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.Advertising
 {
@@ -166,21 +168,7 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             var failures = new List<Exception>();
-            TryCleanup(() => _gateway.Changed -= HandleGatewayChanged, failures);
-            TryCleanup(() => _gateway.ImpressionRecorded -= HandleImpressionRecorded, failures);
-            TryCleanup(() => _gateway.ClickRecorded -= HandleClickRecorded, failures);
-            TryCleanup(() => _gateway.RevenuePaid -= HandleRevenuePaid, failures);
-            TryCleanup(() => _gateway.FailureReported -= HandleFailureReported, failures);
-            if (_consent != null)
-            {
-                TryCleanup(() => _consent.Changed -= HandleConsentChanged, failures);
-            }
-
-            if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
-            {
-                TryCleanup(() => source.Changed -= HandleAccessPolicyChanged, failures);
-            }
-
+            UnsubscribeSources(failures);
             TryCleanup(_lifetime.Cancel, failures);
             showCompletion?.TrySetResult(new AdvertisingShowResult(requestId, placementId,
                 AdvertisingShowStatus.Failed, "Advertising service was disposed."));
@@ -202,6 +190,24 @@ namespace UnityArchitect.Systems.Advertising
             if (failures.Count > 0)
             {
                 throw new AggregateException("Advertising service cleanup failed.", failures);
+            }
+        }
+
+        private void UnsubscribeSources(List<Exception> failures)
+        {
+            TryCleanup(() => _gateway.Changed -= HandleGatewayChanged, failures);
+            TryCleanup(() => _gateway.ImpressionRecorded -= HandleImpressionRecorded, failures);
+            TryCleanup(() => _gateway.ClickRecorded -= HandleClickRecorded, failures);
+            TryCleanup(() => _gateway.RevenuePaid -= HandleRevenuePaid, failures);
+            TryCleanup(() => _gateway.FailureReported -= HandleFailureReported, failures);
+            if (_consent != null)
+            {
+                TryCleanup(() => _consent.Changed -= HandleConsentChanged, failures);
+            }
+
+            if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
+            {
+                TryCleanup(() => source.Changed -= HandleAccessPolicyChanged, failures);
             }
         }
 
@@ -248,9 +254,7 @@ namespace UnityArchitect.Systems.Advertising
             }
         }
 
-        public bool TryGetProviderExtension<T>(
-            string providerKey,
-            out T extension)
+        public bool TryGetProviderExtension<T>(string providerKey, out T extension)
             where T : class
         {
             ThrowIfDisposed();
@@ -268,274 +272,14 @@ namespace UnityArchitect.Systems.Advertising
 
             if (_gateway is IAdvertisingProviderExtensionResolver resolver)
             {
-                return resolver.TryGetProviderExtension(
-                    providerKey,
-                    out extension);
+                return resolver.TryGetProviderExtension(providerKey, out extension);
             }
 
             extension = null;
             return false;
         }
 
-        private void HandleGatewayChanged(
-            AdvertisingGatewaySnapshot snapshot)
-        {
-            if (snapshot == null)
-            {
-                return;
-            }
-
-            AdvertisingServiceSnapshot serviceSnapshot;
-
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _gatewaySnapshot = snapshot;
-
-                if (_state == AdvertisingServiceState.Ready ||
-                    _state == AdvertisingServiceState.Degraded)
-                {
-                    UpdateOperationalStateLocked();
-                }
-                serviceSnapshot = CreateSnapshotLocked();
-            }
-
-            NotifyChanged(serviceSnapshot);
-        }
-
-        private void HandleConsentChanged(
-            AdvertisingConsentSnapshot snapshot)
-        {
-            if (snapshot == null)
-            {
-                return;
-            }
-
-            AdvertisingServiceSnapshot serviceSnapshot;
-            bool shouldRefreshDisplays;
-
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _consentSnapshot = snapshot;
-
-                if (_state == AdvertisingServiceState.Ready ||
-                    _state == AdvertisingServiceState.Degraded)
-                {
-                    UpdateOperationalStateLocked();
-                }
-
-                shouldRefreshDisplays = !CanRequestAdsLocked();
-                serviceSnapshot = CreateSnapshotLocked();
-            }
-
-            NotifyChanged(serviceSnapshot);
-
-            if (shouldRefreshDisplays)
-            {
-                RequestDisplayReconciliation();
-            }
-        }
-
-        private void HandleImpressionRecorded(AdvertisingImpression value)
-        {
-            if (IsKnownTelemetry(
-                    value?.PlacementId,
-                    value?.FormatKey,
-                    value?.Behavior))
-            {
-                InvokeIfAlive(ImpressionRecorded, value);
-            }
-        }
-
-        private void HandleRevenuePaid(AdvertisingRevenue value)
-        {
-            if (IsKnownTelemetry(
-                    value?.PlacementId,
-                    value?.FormatKey,
-                    value?.Behavior))
-            {
-                InvokeIfAlive(RevenuePaid, value);
-            }
-        }
-
-        private void HandleClickRecorded(AdvertisingClick value)
-        {
-            if (IsKnownTelemetry(
-                    value?.PlacementId,
-                    value?.FormatKey,
-                    value?.Behavior))
-            {
-                InvokeIfAlive(ClickRecorded, value);
-            }
-        }
-
-        private void HandleFailureReported(AdvertisingFailure value)
-        {
-            if (value == null ||
-                (value.PlacementId.Length > 0 &&
-                 !_placementById.ContainsKey(value.PlacementId)))
-            {
-                return;
-            }
-
-            InvokeIfAlive(FailureReported, value);
-        }
-
-        private bool IsKnownTelemetry(
-            string placementId,
-            string formatKey,
-            AdvertisingBehavior? behavior)
-        {
-            return placementId != null &&
-                   formatKey != null &&
-                   behavior.HasValue &&
-                   _placementById.TryGetValue(
-                       placementId,
-                       out AdvertisingPlacementDefinition placement) &&
-                   string.Equals(
-                       placement.FormatKey,
-                       formatKey,
-                       StringComparison.Ordinal) &&
-                   placement.Behavior == behavior.Value;
-        }
-
-        private AdvertisingServiceSnapshot CreateSnapshotLocked()
-        {
-            var placements =
-                new AdvertisingPlacementSnapshot[_placements.Count];
-
-            for (int index = 0; index < _placements.Count; index++)
-            {
-                AdvertisingPlacementDefinition definition =
-                    _placements[index];
-                AdvertisingPlacementSnapshot gatewayPlacement = null;
-
-                for (int snapshotIndex = 0;
-                     snapshotIndex < _gatewaySnapshot.Placements.Count;
-                     snapshotIndex++)
-                {
-                    AdvertisingPlacementSnapshot candidate =
-                        _gatewaySnapshot.Placements[snapshotIndex];
-
-                    if (string.Equals(
-                            candidate.Id,
-                            definition.Id,
-                            StringComparison.Ordinal))
-                    {
-                        gatewayPlacement = candidate;
-                        break;
-                    }
-                }
-
-                bool removed = _removedPlacementIds.Contains(definition.Id);
-                AdvertisingAvailability availability = gatewayPlacement == null
-                    ? AdvertisingAvailability.Unavailable
-                    : gatewayPlacement.Availability;
-                bool visible = gatewayPlacement != null &&
-                               gatewayPlacement.IsVisible &&
-                               !removed;
-                AdvertisingUnavailableReason reason = removed
-                    ? AdvertisingUnavailableReason.Removed
-                    : ResolveUnavailableReasonLocked(availability);
-
-                placements[index] = new AdvertisingPlacementSnapshot(
-                    definition.Id,
-                    definition.FormatKey,
-                    definition.Behavior,
-                    availability,
-                    visible,
-                    removed,
-                    reason);
-            }
-
-            return new AdvertisingServiceSnapshot(
-                _state,
-                EffectiveConsentStatusLocked(),
-                CanRequestAdsLocked(),
-                !string.IsNullOrEmpty(_activeFullScreenRequestId),
-                placements,
-                _lastError);
-        }
-
-        private AdvertisingUnavailableReason ResolveUnavailableReasonLocked(
-            AdvertisingAvailability availability)
-        {
-            if (!IsOperationalLocked())
-            {
-                return AdvertisingUnavailableReason.NotInitialized;
-            }
-
-            if (!CanRequestAdsLocked())
-            {
-                return AdvertisingUnavailableReason.ConsentBlocked;
-            }
-
-            return availability == AdvertisingAvailability.Unavailable
-                ? AdvertisingUnavailableReason.ProviderUnavailable
-                : availability == AdvertisingAvailability.Unknown ||
-                  availability == AdvertisingAvailability.Loading
-                    ? AdvertisingUnavailableReason.NotLoaded
-                    : AdvertisingUnavailableReason.None;
-        }
-
-        private void UpdateOperationalStateLocked()
-        {
-            bool consentAllowsAdvertising = ConsentAllowsAdvertisingLocked();
-            bool ready = _gatewaySnapshot.IsInitialized &&
-                         !_gatewaySnapshot.IsDegraded &&
-                         _gatewaySnapshot.CanRequestAds &&
-                         consentAllowsAdvertising;
-
-            _state = ready
-                ? AdvertisingServiceState.Ready
-                : AdvertisingServiceState.Degraded;
-            _lastError = consentAllowsAdvertising
-                ? _gatewaySnapshot.LastError
-                : ResolveConsentErrorLocked();
-        }
-
-        private bool CanRequestAdsLocked()
-        {
-            return !_disposed && ConsentAllowsAdvertisingLocked() &&
-                   _gatewaySnapshot.CanRequestAds;
-        }
-
-        private bool ConsentAllowsAdvertisingLocked()
-        {
-            return _consent == null ||
-                   (_consentSnapshot != null &&
-                    _consentSnapshot.CanInitializeAdvertising);
-        }
-
-        private AdvertisingConsentStatus EffectiveConsentStatusLocked()
-        {
-            return _consent == null
-                ? _gatewaySnapshot.ConsentStatus
-                : _consentSnapshot?.Status ??
-                  AdvertisingConsentStatus.Unknown;
-        }
-
-        private string ResolveConsentErrorLocked()
-        {
-            if (!string.IsNullOrWhiteSpace(_consentSnapshot?.LastError))
-            {
-                return _consentSnapshot.LastError;
-            }
-
-            return "Advertising consent does not allow ad requests.";
-        }
-
-        private AdvertisingPlacementDefinition RequirePlacement(
-            string placementId)
+        private AdvertisingPlacementDefinition RequirePlacement(string placementId)
         {
             string normalized = AdvertisingPlacementId.Require(placementId);
 
@@ -555,8 +299,7 @@ namespace UnityArchitect.Systems.Advertising
             {
                 if (_disposed)
                 {
-                    throw new ObjectDisposedException(
-                        nameof(AdvertisingService));
+                    throw new ObjectDisposedException(nameof(AdvertisingService));
                 }
             }
         }
@@ -586,46 +329,14 @@ namespace UnityArchitect.Systems.Advertising
                 return;
             }
 
-            foreach (Action<T> handler in handlers.GetInvocationList())
-            {
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-                }
-
-                try
-                {
-                    handler(value);
-                }
-                catch
-                {
-                    // Observers cannot interrupt owned operations.
-                }
-            }
+            InvokeSafely(handlers, value, IsDisposed);
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
+        private bool IsDisposed()
         {
-            if (handlers == null)
+            lock (_sync)
             {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Observers must not corrupt advertising ownership.
-                }
+                return _disposed;
             }
         }
 
@@ -636,15 +347,12 @@ namespace UnityArchitect.Systems.Advertising
         {
             if (placements == null || placements.Count == 0)
             {
-                throw new ArgumentException(
-                    "Advertising requires at least one placement.",
-                    nameof(placements));
+                throw new ArgumentException("Advertising requires at least one placement.", nameof(placements));
             }
 
             AdvertisingPlacementDefinition[] copy =
                 new AdvertisingPlacementDefinition[placements.Count];
-            byId = new Dictionary<string, AdvertisingPlacementDefinition>(
-                StringComparer.Ordinal);
+            byId = new Dictionary<string, AdvertisingPlacementDefinition>(StringComparer.Ordinal);
 
             for (int index = 0; index < placements.Count; index++)
             {
@@ -664,44 +372,6 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             return Array.AsReadOnly(copy);
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            var cancellation = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(task, cancellation.Task)
-                        .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task.ConfigureAwait(false);
-        }
-
-        private static async Task<T> WaitForCallerAsync<T>(
-            Task<T> task,
-            CancellationToken cancellationToken)
-        {
-            await WaitForCallerAsync((Task)task, cancellationToken)
-                .ConfigureAwait(false);
-            return await task.ConfigureAwait(false);
         }
     }
 }

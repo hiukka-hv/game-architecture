@@ -190,14 +190,18 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
             var batch = new AnalyticsEvent[events.Count];
             for (int index = 0; index < batch.Length; index++)
             {
-                batch[index] = events[index] ?? throw new ArgumentException($"Analytics event at index {index} is missing.", nameof(events));
+                batch[index] = events[index] ?? throw new ArgumentException(
+                    $"Analytics event at index {index} is missing.",
+                    nameof(events));
                 ValidateEvent(batch[index]);
             }
 
             return batch;
         }
 
-        public async Task ApplyUserPropertiesAsync(IReadOnlyList<AnalyticsUserProperty> properties, CancellationToken cancellationToken = default)
+        public async Task ApplyUserPropertiesAsync(
+            IReadOnlyList<AnalyticsUserProperty> properties,
+            CancellationToken cancellationToken = default)
         {
             AnalyticsUserProperty[] batch;
             lock (_sync)
@@ -261,7 +265,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 
             if (resultingNames.Count > MaximumUserPropertyCount)
             {
-                throw new InvalidOperationException($"Firebase Analytics supports at most {MaximumUserPropertyCount} active User Properties.");
+                throw new InvalidOperationException(
+                    $"Firebase Analytics supports at most {MaximumUserPropertyCount} active User Properties.");
             }
 
             clears.AddRange(sets);

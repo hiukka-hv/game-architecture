@@ -198,6 +198,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
+            return TryValidateAssets(report, out error);
+        }
+
+        private static bool TryValidateAssets(StoredReport report, out string error)
+        {
+            error = string.Empty;
             if (report.assets == null)
             {
                 error = "Stored BuildReport asset data is missing.";

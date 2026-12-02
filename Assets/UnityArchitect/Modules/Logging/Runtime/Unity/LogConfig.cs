@@ -10,6 +10,8 @@ namespace UnityArchitect.Platforms.Unity.Logging
         menuName = "Unity Architect/Logging/Log Config")]
     public sealed class LogConfig : ScriptableObject
     {
+        internal const string DefaultSourceTag = "UA";
+
         [Serializable]
         private sealed class LogLevelEntry
         {
@@ -33,9 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
             public Color EditorColor => editorColor;
 
-            public LogLevelEntry(
-                LogLevel level,
-                bool enabled)
+            public LogLevelEntry(LogLevel level, bool enabled)
             {
                 this.level = level;
                 this.enabled = enabled;
@@ -50,7 +50,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
         [Header("Output Format")]
         [SerializeField]
-        private string sourceTag = "UA";
+        private string sourceTag = DefaultSourceTag;
 
         [SerializeField]
         private bool enableEditorColors = true;
@@ -100,8 +100,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                    (isDevelopmentPlayer || (int)level >= (int)releaseMinimumLevel);
         }
 
-        public bool HasEnabledLevelBelow(
-            LogLevel minimumLevel)
+        public bool HasEnabledLevelBelow(LogLevel minimumLevel)
         {
             EnsureDefined(minimumLevel);
 
@@ -162,29 +161,17 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
             if (string.IsNullOrEmpty(normalizedSourceTag))
             {
-                return string.Concat(
-                    "[",
-                    levelTag,
-                    "]");
+                return string.Concat("[", levelTag, "]");
             }
 
-            return string.Concat(
-                "[",
-                normalizedSourceTag,
-                "][",
-                levelTag,
-                "]");
+            return string.Concat("[", normalizedSourceTag, "][", levelTag, "]");
         }
 
-        internal static string CreateDefaultPlainPrefix(
-            LogLevel level)
+        internal static string CreateDefaultPlainPrefix(LogLevel level)
         {
             EnsureDefined(level);
 
-            return string.Concat(
-                "[UA][",
-                CreateDefaultLevelTag(level),
-                "]");
+            return string.Concat("[" + DefaultSourceTag + "][", CreateDefaultLevelTag(level), "]");
         }
 
         private void Reset()
@@ -221,9 +208,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 if (entry == null)
                 {
                     entry =
-                        new LogLevelEntry(
-                            level,
-                            isInitialConfiguration);
+                        new LogLevelEntry(level, isInitialConfiguration);
                     changed = true;
                 }
 
@@ -263,8 +248,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
             return null;
         }
 
-        private static string CreateDefaultLevelTag(
-            LogLevel level)
+        private static string CreateDefaultLevelTag(LogLevel level)
         {
             EnsureDefined(level);
             return level
@@ -272,7 +256,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 .ToUpperInvariant();
         }
 
-        private static string SanitizeTag(string value)
+        internal static string SanitizeTag(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
@@ -290,10 +274,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
         {
             if (!Enum.IsDefined(typeof(LogLevel), level))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(level),
-                    level,
-                    "Unsupported log level.");
+                throw new ArgumentOutOfRangeException(nameof(level), level, "Unsupported log level.");
             }
         }
     }

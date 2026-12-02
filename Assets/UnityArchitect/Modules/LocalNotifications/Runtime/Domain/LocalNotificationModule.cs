@@ -18,9 +18,7 @@ namespace UnityArchitect.Systems.LocalNotifications
         public LocalNotificationModule(string registryKey)
         {
             _registryKey = string.IsNullOrWhiteSpace(registryKey)
-                ? throw new ArgumentException(
-                    "Local notification registry key is required.",
-                    nameof(registryKey))
+                ? throw new ArgumentException("Local notification registry key is required.", nameof(registryKey))
                 : registryKey.Trim();
         }
 

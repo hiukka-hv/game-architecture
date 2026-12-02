@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
@@ -6,7 +5,7 @@ using UnityArchitect.Platforms.Unity.EditorUi;
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
     [CustomPropertyDrawer(typeof(LocalNotificationSchedulePreset))]
-    public sealed class LocalNotificationSchedulePresetDrawer : PropertyDrawer
+    public sealed partial class LocalNotificationSchedulePresetDrawer : PropertyDrawer
     {
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "LocalNotificationSchedulePreset schema is incomplete.");
@@ -14,20 +13,13 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             "Multiple schedule presets are selected.");
         private static readonly GUIContent RuntimeScheduleContent = new GUIContent(
             "Game code supplies the schedule for each occurrence.");
-        private static readonly GUIContent NegativeDelayContent = new GUIContent(
-            "Delay values cannot be negative.");
-        private static readonly GUIContent DelayHoursContent = new GUIContent(
-            "Delay hours cannot exceed 23.");
-        private static readonly GUIContent DelayMinutesContent = new GUIContent(
-            "Delay minutes cannot exceed 59.");
-        private static readonly GUIContent EmptyDelayContent = new GUIContent(
-            "Delay must be at least one minute.");
-        private static readonly GUIContent OversizedDelayContent = new GUIContent(
-            "Delay is too large.");
-        private static readonly GUIContent DailyTimeContent = new GUIContent(
-            "Daily local time is invalid.");
-        private static readonly GUIContent ScheduledDateContent = new GUIContent(
-            "Scheduled local date is invalid.");
+        private static readonly GUIContent NegativeDelayContent = new GUIContent("Delay values cannot be negative.");
+        private static readonly GUIContent DelayHoursContent = new GUIContent("Delay hours cannot exceed 23.");
+        private static readonly GUIContent DelayMinutesContent = new GUIContent("Delay minutes cannot exceed 59.");
+        private static readonly GUIContent EmptyDelayContent = new GUIContent("Delay must be at least one minute.");
+        private static readonly GUIContent OversizedDelayContent = new GUIContent("Delay is too large.");
+        private static readonly GUIContent DailyTimeContent = new GUIContent("Daily local time is invalid.");
+        private static readonly GUIContent ScheduledDateContent = new GUIContent("Scheduled local date is invalid.");
         private static readonly GUIContent ScheduledDateTimeContent =
             new GUIContent("Scheduled local date or time is invalid.");
         private static readonly GUIContent UnsupportedScheduleContent =
@@ -86,10 +78,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 ScheduledMinute != null;
         }
 
-        public override void OnGUI(
-            Rect position,
-            SerializedProperty property,
-            GUIContent label)
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
             using (var contentScope =
@@ -103,19 +92,12 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             if (!properties.IsComplete)
             {
-                EditorGUI.HelpBox(
-                    contentPosition,
-                    SchemaErrorContent.text,
-                    MessageType.Error);
+                EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
                 EditorGUI.EndProperty();
                 return;
             }
 
-            Rect row = new Rect(
-                contentPosition.x,
-                contentPosition.y,
-                contentPosition.width,
-                line);
+            Rect row = new Rect(contentPosition.x, contentPosition.y, contentPosition.width, line);
             bool previousMixed = EditorGUI.showMixedValue;
             EditorGUI.showMixedValue = properties.Kind.hasMultipleDifferentValues;
             EditorGUI.BeginChangeCheck();
@@ -134,10 +116,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             if (properties.Kind.hasMultipleDifferentValues)
             {
-                DrawMessage(
-                    row,
-                    MixedScheduleContent,
-                    MessageType.Info);
+                DrawMessage(row, MixedScheduleContent, MessageType.Info);
                 EditorGUI.EndProperty();
                 return;
             }
@@ -248,352 +227,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
 
             EditorGUI.EndProperty();
-        }
-
-        public override float GetPropertyHeight(
-            SerializedProperty property,
-            GUIContent label)
-        {
-            return GetHeightForWidth(
-                property,
-                EditorUiProperty.GetCurrentContentWidth());
-        }
-
-        internal static float GetHeightForWidth(
-            SerializedProperty property,
-            float width)
-        {
-            float line = EditorGUIUtility.singleLineHeight;
-            float spacing = EditorGUIUtility.standardVerticalSpacing;
-            ScheduleProperties properties = new ScheduleProperties(property);
-            if (!properties.IsComplete)
-            {
-                return EditorUiProperty.GetHelpBoxHeight(
-                    SchemaErrorContent,
-                    width);
-            }
-
-            if (properties.Kind.hasMultipleDifferentValues)
-            {
-                return line + spacing +
-                       EditorUiProperty.GetHelpBoxHeight(
-                           MixedScheduleContent,
-                           width);
-            }
-
-            LocalNotificationSchedulePresetKind kind =
-                (LocalNotificationSchedulePresetKind)
-                properties.Kind.enumValueIndex;
-            float height = line;
-            float fieldsHeight = GetFieldsHeight(width, kind);
-            if (fieldsHeight > 0f)
-            {
-                height += spacing + fieldsHeight;
-            }
-
-            if (kind == LocalNotificationSchedulePresetKind.Runtime ||
-                GetValidationContent(properties, kind) != null)
-            {
-                GUIContent message =
-                    kind == LocalNotificationSchedulePresetKind.Runtime
-                        ? RuntimeScheduleContent
-                        : GetValidationContent(properties, kind);
-                height += spacing +
-                          EditorUiProperty.GetHelpBoxHeight(message, width);
-            }
-
-            return height;
-        }
-
-        private static float GetFieldsHeight(
-            float width,
-            LocalNotificationSchedulePresetKind kind)
-        {
-            float spacing = EditorGUIUtility.standardVerticalSpacing;
-            switch (kind)
-            {
-                case LocalNotificationSchedulePresetKind.Delay:
-                    return GetValueGroupHeight(width, 3);
-                case LocalNotificationSchedulePresetKind.Daily:
-                    return GetValueGroupHeight(width, 2);
-                case LocalNotificationSchedulePresetKind.Scheduled:
-                    return GetValueGroupHeight(width, 3) + spacing +
-                           GetValueGroupHeight(width, 2);
-                default:
-                    return 0f;
-            }
-        }
-
-        private static float GetValueGroupHeight(float width, int fieldCount)
-        {
-            float line = EditorGUIUtility.singleLineHeight;
-            float spacing = EditorGUIUtility.standardVerticalSpacing;
-            return width >= EditorUiMetrics.PropertyInlineMinimumWidth
-                ? line * 2f + spacing
-                : line * fieldCount + spacing * Mathf.Max(0, fieldCount - 1);
-        }
-
-        private static void DrawValueGroup(
-            Rect rect,
-            float width,
-            string groupLabel,
-            string firstLabel,
-            SerializedProperty first,
-            int firstMinimum,
-            int firstMaximum,
-            bool firstPreservesInvalid,
-            string secondLabel,
-            SerializedProperty second,
-            int secondMinimum,
-            int secondMaximum,
-            bool secondPreservesInvalid,
-            string thirdLabel = null,
-            SerializedProperty third = null,
-            int thirdMinimum = 0,
-            int thirdMaximum = 0,
-            bool thirdPreservesInvalid = false)
-        {
-            int count = third == null ? 2 : 3;
-            if (width < EditorUiMetrics.PropertyInlineMinimumWidth)
-            {
-                DrawStackedValue(
-                    rect,
-                    GetStackedLabel(groupLabel, firstLabel),
-                    first,
-                    firstMinimum,
-                    firstMaximum,
-                    firstPreservesInvalid);
-                rect.y += EditorGUIUtility.singleLineHeight +
-                          EditorGUIUtility.standardVerticalSpacing;
-                DrawStackedValue(
-                    rect,
-                    GetStackedLabel(groupLabel, secondLabel),
-                    second,
-                    secondMinimum,
-                    secondMaximum,
-                    secondPreservesInvalid);
-                if (third != null)
-                {
-                    rect.y += EditorGUIUtility.singleLineHeight +
-                              EditorGUIUtility.standardVerticalSpacing;
-                    DrawStackedValue(
-                        rect,
-                        GetStackedLabel(groupLabel, thirdLabel),
-                        third,
-                        thirdMinimum,
-                        thirdMaximum,
-                        thirdPreservesInvalid);
-                }
-                return;
-            }
-
-            float line = EditorGUIUtility.singleLineHeight;
-            float spacing = EditorUiMetrics.InnerSpacing;
-            Rect cells = EditorGUI.PrefixLabel(
-                new Rect(rect.x, rect.y, rect.width, line),
-                EditorGUIUtility.TrTempContent(groupLabel));
-            float cellWidth = Mathf.Max(
-                0f,
-                (cells.width - spacing * (count - 1)) / count);
-            DrawInlineValue(cells, cellWidth, 0, firstLabel, first,
-                firstMinimum, firstMaximum, firstPreservesInvalid);
-            DrawInlineValue(cells, cellWidth, 1, secondLabel, second,
-                secondMinimum, secondMaximum, secondPreservesInvalid);
-            if (third != null)
-            {
-                DrawInlineValue(cells, cellWidth, 2, thirdLabel, third,
-                    thirdMinimum, thirdMaximum, thirdPreservesInvalid);
-            }
-        }
-
-        private static void DrawInlineValue(
-            Rect captions,
-            float cellWidth,
-            int index,
-            string caption,
-            SerializedProperty property,
-            int minimum,
-            int maximum,
-            bool preserveInvalid)
-        {
-            float x = captions.x + index *
-                (cellWidth + EditorUiMetrics.InnerSpacing);
-            float line = EditorGUIUtility.singleLineHeight;
-            EditorGUI.LabelField(
-                new Rect(x, captions.y, cellWidth, line),
-                caption,
-                EditorStyles.centeredGreyMiniLabel);
-            DrawIntField(
-                new Rect(
-                    x,
-                    captions.y + line +
-                    EditorGUIUtility.standardVerticalSpacing,
-                    cellWidth,
-                    line),
-                GUIContent.none,
-                property,
-                minimum,
-                maximum,
-                preserveInvalid);
-        }
-
-        private static void DrawStackedValue(
-            Rect rect,
-            GUIContent caption,
-            SerializedProperty property,
-            int minimum,
-            int maximum,
-            bool preserveInvalid)
-        {
-            rect.height = EditorGUIUtility.singleLineHeight;
-            DrawIntField(
-                rect,
-                caption,
-                property,
-                minimum,
-                maximum,
-                preserveInvalid);
-        }
-
-        private static void DrawIntField(
-            Rect rect,
-            GUIContent label,
-            SerializedProperty property,
-            int minimum,
-            int maximum,
-            bool preserveInvalid)
-        {
-            bool previousMixed = EditorGUI.showMixedValue;
-            EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
-            int current = property.intValue;
-            EditorGUI.BeginChangeCheck();
-            int entered = EditorGUI.IntField(rect, label, current);
-            if (EditorGUI.EndChangeCheck())
-            {
-                property.intValue = preserveInvalid &&
-                                    (entered < minimum || entered > maximum)
-                    ? entered
-                    : Mathf.Clamp(entered, minimum, maximum);
-            }
-            EditorGUI.showMixedValue = previousMixed;
-        }
-
-        private static void DrawMessage(
-            Rect rect,
-            GUIContent message,
-            MessageType type)
-        {
-            rect.height = EditorUiProperty.GetHelpBoxHeight(
-                message,
-                rect.width);
-            EditorGUI.HelpBox(rect, message.text, type);
-        }
-
-        private static GUIContent GetValidationContent(
-            ScheduleProperties properties,
-            LocalNotificationSchedulePresetKind kind)
-        {
-            switch (kind)
-            {
-                case LocalNotificationSchedulePresetKind.Delay:
-                {
-                    int days = properties.DelayDays.intValue;
-                    int hours = properties.DelayHours.intValue;
-                    int minutes = properties.DelayMinutes.intValue;
-                    if (days < 0 || hours < 0 || minutes < 0)
-                    {
-                        return NegativeDelayContent;
-                    }
-                    if (hours > LocalNotificationSchedulePreset.MaximumDelayHours)
-                    {
-                        return DelayHoursContent;
-                    }
-                    if (minutes > LocalNotificationSchedulePreset.MaximumMinute)
-                    {
-                        return DelayMinutesContent;
-                    }
-                    if (days == 0 && hours == 0 && minutes == 0)
-                    {
-                        return EmptyDelayContent;
-                    }
-                    if (days > TimeSpan.MaxValue.TotalDays - 1d)
-                    {
-                        return OversizedDelayContent;
-                    }
-                    return null;
-                }
-
-                case LocalNotificationSchedulePresetKind.Daily:
-                    return IsTimeValid(
-                        properties.DailyHour.intValue,
-                        properties.DailyMinute.intValue)
-                        ? null
-                        : DailyTimeContent;
-
-                case LocalNotificationSchedulePresetKind.Scheduled:
-                {
-                    int year = properties.ScheduledYear.intValue;
-                    int month = properties.ScheduledMonth.intValue;
-                    int day = properties.ScheduledDay.intValue;
-                    if (year < LocalNotificationSchedulePreset.MinimumYear ||
-                        year > LocalNotificationSchedulePreset.MaximumYear ||
-                        month < LocalNotificationSchedulePreset.MinimumMonth ||
-                        month > LocalNotificationSchedulePreset.MaximumMonth)
-                    {
-                        return ScheduledDateContent;
-                    }
-                    int maximumDay = DateTime.DaysInMonth(year, month);
-                    if (day < LocalNotificationSchedulePreset.MinimumDay ||
-                        day > maximumDay ||
-                        !IsTimeValid(
-                            properties.ScheduledHour.intValue,
-                            properties.ScheduledMinute.intValue))
-                    {
-                        return ScheduledDateTimeContent;
-                    }
-                    return null;
-                }
-
-                case LocalNotificationSchedulePresetKind.Runtime:
-                    return null;
-                default:
-                    return UnsupportedScheduleContent;
-            }
-        }
-
-        private static GUIContent GetStackedLabel(
-            string groupLabel,
-            string fieldLabel)
-        {
-            if (groupLabel == "Delay")
-            {
-                return fieldLabel == "Days"
-                    ? DelayDaysLabel
-                    : fieldLabel == "Hours"
-                        ? DelayHoursLabel
-                        : DelayMinutesLabel;
-            }
-
-            if (groupLabel == "Local Date")
-            {
-                return fieldLabel == "Year"
-                    ? LocalDateYearLabel
-                    : fieldLabel == "Month"
-                        ? LocalDateMonthLabel
-                        : LocalDateDayLabel;
-            }
-
-            return fieldLabel == "Hour"
-                ? LocalTimeHourLabel
-                : LocalTimeMinuteLabel;
-        }
-
-        private static bool IsTimeValid(int hour, int minute)
-        {
-            return hour >= LocalNotificationSchedulePreset.MinimumHour &&
-                   hour <= LocalNotificationSchedulePreset.MaximumHour &&
-                   minute >= LocalNotificationSchedulePreset.MinimumMinute &&
-                   minute <= LocalNotificationSchedulePreset.MaximumMinute;
         }
     }
 }

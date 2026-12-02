@@ -22,8 +22,7 @@ namespace UnityArchitect.Systems.Quality
             services.AddSingleton<QualityService>(
                 provider => new QualityService(
                     provider.GetRequiredService<IQualityProvider>()));
-            services.AddSingleton<IQualityService>(
-                provider => provider.GetRequiredService<QualityService>());
+            services.AddSingleton<IQualityService>(provider => provider.GetRequiredService<QualityService>());
         }
     }
 }

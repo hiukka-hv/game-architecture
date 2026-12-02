@@ -68,6 +68,12 @@ namespace Game.Editor
 
         private static void ValidateDependencyBoundaries(List<ArchitectureValidationResult> results)
         {
+            ValidateAssemblyBoundaries(results);
+            ValidateModuleDependencies(results);
+        }
+
+        private static void ValidateAssemblyBoundaries(List<ArchitectureValidationResult> results)
+        {
             Assembly[] assemblies = CompilationPipeline.GetAssemblies();
             int checkedReferences = 0;
             int assemblyFailures = 0;
@@ -100,13 +106,15 @@ namespace Game.Editor
                 "Assembly Dependency Graph",
                 $"Checked {checkedReferences} compiled references; {assemblyFailures} violation(s).",
                 null));
+        }
 
+        private static void ValidateModuleDependencies(List<ArchitectureValidationResult> results)
+        {
             ArchitectureModuleInfo[] modules = CollectModules();
-            Dictionary<string, ArchitectureModuleInfo> discovered =
-                new Dictionary<string, ArchitectureModuleInfo>(StringComparer.Ordinal);
+            HashSet<string> discovered = new HashSet<string>(StringComparer.Ordinal);
             foreach (ArchitectureModuleInfo module in modules)
             {
-                discovered[module.TypeName] = module;
+                discovered.Add(module.TypeName);
             }
 
             int captured = 0;
@@ -131,42 +139,61 @@ namespace Game.Editor
                 }
 
                 captured++;
-                HashSet<string> distinct = new HashSet<string>(StringComparer.Ordinal);
                 List<string> edges = new List<string>();
                 graph[module.TypeName] = edges;
-                foreach (string dependency in module.Dependencies)
-                {
-                    string issue = null;
-                    if (string.IsNullOrEmpty(dependency) || dependency == "<null>")
-                    {
-                        issue = "Null module dependency.";
-                    }
-                    else if (dependency == module.TypeName)
-                    {
-                        issue = "Module depends on itself.";
-                    }
-                    else if (!distinct.Add(dependency))
-                    {
-                        issue = "Duplicate module dependency: " + dependency;
-                    }
-                    else if (!discovered.ContainsKey(dependency))
-                    {
-                        issue = "Module dependency is not compiled: " + dependency;
-                    }
-                    else
-                    {
-                        edges.Add(dependency);
-                    }
-
-                    if (issue != null)
-                    {
-                        moduleFailures++;
-                        results.Add(new ArchitectureValidationResult(false,
-                            "Module Dependency: " + module.DisplayName, issue, null));
-                    }
-                }
+                moduleFailures += CollectModuleEdges(module, discovered, edges, results);
             }
 
+            moduleFailures += ReportModuleCycles(graph, results);
+            results.Add(new ArchitectureValidationResult(moduleFailures == 0,
+                "Module Dependency Graph",
+                $"Captured {captured} module(s); {notInspectable} require runtime composition or inspection; " +
+                $"{moduleFailures} issue(s).", null));
+        }
+
+        /// <summary>Adds the valid dependencies of one module to the edge list and returns the issue count.</summary>
+        private static int CollectModuleEdges(ArchitectureModuleInfo module, HashSet<string> discovered,
+            List<string> edges, List<ArchitectureValidationResult> results)
+        {
+            int failures = 0;
+            HashSet<string> distinct = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string dependency in module.Dependencies)
+            {
+                string issue = null;
+                if (string.IsNullOrEmpty(dependency) || dependency == "<null>")
+                {
+                    issue = "Null module dependency.";
+                }
+                else if (dependency == module.TypeName)
+                {
+                    issue = "Module depends on itself.";
+                }
+                else if (!distinct.Add(dependency))
+                {
+                    issue = "Duplicate module dependency: " + dependency;
+                }
+                else if (!discovered.Contains(dependency))
+                {
+                    issue = "Module dependency is not compiled: " + dependency;
+                }
+                else
+                {
+                    edges.Add(dependency);
+                }
+
+                if (issue != null)
+                {
+                    failures++;
+                    results.Add(new ArchitectureValidationResult(false,
+                        "Module Dependency: " + module.DisplayName, issue, null));
+                }
+            }
+            return failures;
+        }
+
+        private static int ReportModuleCycles(
+            Dictionary<string, List<string>> graph, List<ArchitectureValidationResult> results)
+        {
             Dictionary<string, int> states = new Dictionary<string, int>(StringComparer.Ordinal);
             HashSet<string> cycleNodes = new HashSet<string>(StringComparer.Ordinal);
             foreach (string name in graph.Keys)
@@ -175,15 +202,10 @@ namespace Game.Editor
             }
             foreach (string name in cycleNodes)
             {
-                moduleFailures++;
                 results.Add(new ArchitectureValidationResult(false,
                     "Module Dependency: " + name, "Cyclic module dependency detected.", null));
             }
-
-            results.Add(new ArchitectureValidationResult(moduleFailures == 0,
-                "Module Dependency Graph",
-                $"Captured {captured} module(s); {notInspectable} require runtime composition or inspection; " +
-                $"{moduleFailures} issue(s).", null));
+            return cycleNodes.Count;
         }
 
         private static void VisitModuleDependencies(string name,

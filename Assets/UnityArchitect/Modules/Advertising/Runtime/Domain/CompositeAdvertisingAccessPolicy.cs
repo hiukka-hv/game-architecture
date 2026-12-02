@@ -13,8 +13,7 @@ namespace UnityArchitect.Systems.Advertising
 
         public event Action Changed;
 
-        public CompositeAdvertisingAccessPolicy(
-            IReadOnlyList<IAdvertisingAccessPolicy> policies)
+        public CompositeAdvertisingAccessPolicy(IReadOnlyList<IAdvertisingAccessPolicy> policies)
         {
             if (policies == null)
             {
@@ -74,17 +73,12 @@ namespace UnityArchitect.Systems.Advertising
             }
         }
 
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingPlacementDefinition placement)
+        public AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement)
         {
-            return Evaluate(
-                new AdvertisingAccessContext(
-                    placement,
-                    AdvertisingAccessOperation.Present));
+            return Evaluate(new AdvertisingAccessContext( placement, AdvertisingAccessOperation.Present));
         }
 
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingAccessContext context)
+        public AdvertisingAccessDecision Evaluate(AdvertisingAccessContext context)
         {
             ThrowIfDisposed();
 
@@ -157,8 +151,7 @@ namespace UnityArchitect.Systems.Advertising
         {
             if (System.Threading.Volatile.Read(ref _disposed) != 0)
             {
-                throw new ObjectDisposedException(
-                    nameof(CompositeAdvertisingAccessPolicy));
+                throw new ObjectDisposedException(nameof(CompositeAdvertisingAccessPolicy));
             }
         }
     }

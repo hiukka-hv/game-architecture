@@ -2,6 +2,9 @@ using System;
 
 namespace UnityArchitect.Systems.Analytics
 {
+    /// <summary>
+    /// Immutable view of the analytics service state, queue and delivery counters.
+    /// </summary>
     public sealed class AnalyticsServiceSnapshot
     {
         public AnalyticsServiceState State { get; }
@@ -32,26 +35,22 @@ namespace UnityArchitect.Systems.Analytics
 
             if (pendingEventCount < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(pendingEventCount));
+                throw new ArgumentOutOfRangeException(nameof(pendingEventCount));
             }
 
             if (pendingUserPropertyCount < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(pendingUserPropertyCount));
+                throw new ArgumentOutOfRangeException(nameof(pendingUserPropertyCount));
             }
 
             if (droppedEventCount < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(droppedEventCount));
+                throw new ArgumentOutOfRangeException(nameof(droppedEventCount));
             }
 
             if (sentEventCount < 0)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(sentEventCount));
+                throw new ArgumentOutOfRangeException(nameof(sentEventCount));
             }
 
             State = state;

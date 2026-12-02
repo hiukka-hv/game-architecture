@@ -42,15 +42,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
         public override PrivacyConsentInteractionMode InteractionMode =>
             PrivacyConsentInteractionMode.Passive;
 
-        public override IPrivacyConsentProvider CreateProvider(
-            IServiceProvider services,
-            PrivacyConsentCatalog catalog)
+        public override IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)
         {
             Validate(catalog);
-            return new AppOwnedPrivacyConsentProvider(
-                purposeId,
-                policyVersion,
-                storageKeyPrefix);
+            return new AppOwnedPrivacyConsentProvider(purposeId, policyVersion, storageKeyPrefix);
         }
 
         public override void Validate(PrivacyConsentCatalog catalog)
@@ -61,9 +56,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
             }
 
             catalog.Validate();
-            string normalized = PrivacyPurposeId.Require(
-                purposeId,
-                nameof(purposeId));
+            string normalized = PrivacyPurposeId.Require(purposeId, nameof(purposeId));
 
             if (!catalog.Contains(normalized))
             {
@@ -74,14 +67,12 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
 
             if (policyVersion <= 0)
             {
-                throw new InvalidOperationException(
-                    "App-owned Privacy policy version must be positive.");
+                throw new InvalidOperationException("App-owned Privacy policy version must be positive.");
             }
 
             if (string.IsNullOrWhiteSpace(storageKeyPrefix))
             {
-                throw new InvalidOperationException(
-                    "App-owned Privacy storage key prefix cannot be empty.");
+                throw new InvalidOperationException("App-owned Privacy storage key prefix cannot be empty.");
             }
         }
     }

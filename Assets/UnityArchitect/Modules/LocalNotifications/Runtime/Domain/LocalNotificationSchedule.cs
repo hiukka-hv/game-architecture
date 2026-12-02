@@ -24,31 +24,22 @@ namespace UnityArchitect.Systems.LocalNotifications
             Minute = minute;
         }
 
+        /// <summary>The shortest delay the platforms accept; immediate notifications use it too.</summary>
+        public static readonly TimeSpan MinimumDelay = TimeSpan.FromSeconds(1);
+
         public static LocalNotificationSchedule Immediate()
         {
-            return new LocalNotificationSchedule(
-                LocalNotificationScheduleKind.Immediate,
-                TimeSpan.FromSeconds(1),
-                default,
-                0,
-                0);
+            return new LocalNotificationSchedule(LocalNotificationScheduleKind.Immediate, MinimumDelay, default, 0, 0);
         }
 
         public static LocalNotificationSchedule After(TimeSpan delay)
         {
-            if (delay < TimeSpan.FromSeconds(1))
+            if (delay < MinimumDelay)
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(delay),
-                    "Notification delay must be at least one second.");
+                throw new ArgumentOutOfRangeException(nameof(delay), "Notification delay must be at least one second.");
             }
 
-            return new LocalNotificationSchedule(
-                LocalNotificationScheduleKind.Delay,
-                delay,
-                default,
-                0,
-                0);
+            return new LocalNotificationSchedule(LocalNotificationScheduleKind.Delay, delay, default, 0, 0);
         }
 
         public static LocalNotificationSchedule At(DateTimeOffset fireTime)
@@ -60,17 +51,10 @@ namespace UnityArchitect.Systems.LocalNotifications
                     "Notification fire time must be in the future.");
             }
 
-            return new LocalNotificationSchedule(
-                LocalNotificationScheduleKind.DateTime,
-                default,
-                fireTime,
-                0,
-                0);
+            return new LocalNotificationSchedule(LocalNotificationScheduleKind.DateTime, default, fireTime, 0, 0);
         }
 
-        public static LocalNotificationSchedule Daily(
-            int hour,
-            int minute)
+        public static LocalNotificationSchedule Daily(int hour, int minute)
         {
             if (hour < 0 || hour > 23)
             {
@@ -95,7 +79,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             switch (Kind)
             {
                 case LocalNotificationScheduleKind.Immediate:
-                    if (Delay != TimeSpan.FromSeconds(1))
+                    if (Delay != MinimumDelay)
                     {
                         throw new InvalidOperationException(
                             "An immediate notification must use the " +
@@ -105,10 +89,9 @@ namespace UnityArchitect.Systems.LocalNotifications
                     break;
 
                 case LocalNotificationScheduleKind.Delay:
-                    if (Delay < TimeSpan.FromSeconds(1))
+                    if (Delay < MinimumDelay)
                     {
-                        throw new InvalidOperationException(
-                            "Notification delay must be at least one second.");
+                        throw new InvalidOperationException("Notification delay must be at least one second.");
                     }
 
                     break;
@@ -116,8 +99,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 case LocalNotificationScheduleKind.DateTime:
                     if (FireTime <= DateTimeOffset.UtcNow)
                     {
-                        throw new InvalidOperationException(
-                            "Notification fire time has already passed.");
+                        throw new InvalidOperationException("Notification fire time has already passed.");
                     }
 
                     break;
@@ -125,8 +107,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 case LocalNotificationScheduleKind.DailyLocalTime:
                     if (Hour < 0 || Hour > 23 || Minute < 0 || Minute > 59)
                     {
-                        throw new InvalidOperationException(
-                            "Daily notification time is invalid.");
+                        throw new InvalidOperationException("Daily notification time is invalid.");
                     }
 
                     break;

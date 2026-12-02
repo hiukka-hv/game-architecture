@@ -14,19 +14,7 @@ namespace Game.Editor
             string directory, TimeSpan timeout, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ProcessStartInfo start = new ProcessStartInfo
-            {
-                FileName = executable,
-                Arguments = JoinArguments(arguments),
-                WorkingDirectory = directory,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                RedirectStandardInput = true
-            };
-            start.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
-            start.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
+            ProcessStartInfo start = CreateStartInfo(executable, arguments, directory);
             using (Process process = new Process { StartInfo = start })
             using (CancellationTokenSource deadline =
                 CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
@@ -40,27 +28,7 @@ namespace Game.Editor
                     process.StandardInput.Close();
                     Task<string> stdout = ReadOutputAsync(process.StandardOutput, true, deadline.Token);
                     Task<string> stderr = ReadOutputAsync(process.StandardError, false, deadline.Token);
-                    while (!process.HasExited)
-                    {
-                        deadline.Token.ThrowIfCancellationRequested();
-                        if (stdout.IsFaulted)
-                        {
-                            await stdout.ConfigureAwait(false);
-                        }
-                        if (stderr.IsFaulted)
-                        {
-                            await stderr.ConfigureAwait(false);
-                        }
-                        await Task.Delay(50, deadline.Token).ConfigureAwait(false);
-                    }
-                    Task streams = Task.WhenAll(stdout, stderr);
-                    Task expiration = Task.Delay(Timeout.Infinite, deadline.Token);
-                    if (await Task.WhenAny(streams, expiration).ConfigureAwait(false) != streams)
-                    {
-                        deadline.Token.ThrowIfCancellationRequested();
-                    }
-                    await streams.ConfigureAwait(false);
-                    deadline.Token.ThrowIfCancellationRequested();
+                    await WaitForExitAsync(process, stdout, stderr, deadline.Token).ConfigureAwait(false);
                     if (process.ExitCode != 0)
                     {
                         throw new InvalidOperationException("Tool failed (exit " + process.ExitCode +
@@ -76,21 +44,70 @@ namespace Game.Editor
                 {
                     if (started && !process.HasExited)
                     {
-                        // Prefer the runtime's recursive termination API when available.
-                        System.Reflection.MethodInfo killTree =
-                            typeof(Process).GetMethod("Kill", new[] { typeof(bool) });
-                        if (killTree != null)
-                        {
-                            killTree.Invoke(process, new object[] { true });
-                        }
-                        else
-                        {
-                            process.Kill();
-                        }
-                        await Task.Run(() => process.WaitForExit(5000)).ConfigureAwait(false);
+                        await KillProcessTreeAsync(process).ConfigureAwait(false);
                     }
                 }
             }
+        }
+
+        private static ProcessStartInfo CreateStartInfo(
+            string executable, IReadOnlyList<string> arguments, string directory)
+        {
+            ProcessStartInfo start = new ProcessStartInfo
+            {
+                FileName = executable,
+                Arguments = JoinArguments(arguments),
+                WorkingDirectory = directory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = true
+            };
+            start.EnvironmentVariables["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+            start.EnvironmentVariables["DOTNET_NOLOGO"] = "1";
+            return start;
+        }
+
+        private static async Task WaitForExitAsync(
+            Process process, Task<string> stdout, Task<string> stderr, CancellationToken token)
+        {
+            while (!process.HasExited)
+            {
+                token.ThrowIfCancellationRequested();
+                if (stdout.IsFaulted)
+                {
+                    await stdout.ConfigureAwait(false);
+                }
+                if (stderr.IsFaulted)
+                {
+                    await stderr.ConfigureAwait(false);
+                }
+                await Task.Delay(50, token).ConfigureAwait(false);
+            }
+            Task streams = Task.WhenAll(stdout, stderr);
+            Task expiration = Task.Delay(Timeout.Infinite, token);
+            if (await Task.WhenAny(streams, expiration).ConfigureAwait(false) != streams)
+            {
+                token.ThrowIfCancellationRequested();
+            }
+            await streams.ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+        }
+
+        private static async Task KillProcessTreeAsync(Process process)
+        {
+            // Prefer the runtime's recursive termination API when available.
+            System.Reflection.MethodInfo killTree = typeof(Process).GetMethod("Kill", new[] { typeof(bool) });
+            if (killTree != null)
+            {
+                killTree.Invoke(process, new object[] { true });
+            }
+            else
+            {
+                process.Kill();
+            }
+            await Task.Run(() => process.WaitForExit(5000)).ConfigureAwait(false);
         }
 
         private static async Task<string> ReadOutputAsync(StreamReader reader, bool retain,

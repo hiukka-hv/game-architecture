@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Rotates a graphic while loading.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Loading Spinner")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
@@ -35,15 +38,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 float.IsNaN(unscaledDeltaTime) ||
                 float.IsInfinity(unscaledDeltaTime))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(unscaledDeltaTime));
+                throw new ArgumentOutOfRangeException(nameof(unscaledDeltaTime));
             }
 
-            target.Rotate(
-                0f,
-                0f,
-                -degreesPerSecond * unscaledDeltaTime,
-                Space.Self);
+            target.Rotate(0f, 0f, -degreesPerSecond * unscaledDeltaTime, Space.Self);
         }
 
         private void Reset()

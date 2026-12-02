@@ -18,8 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
         {
         }
 
-        public UnityLoggingModule(
-            LogConfig config)
+        public UnityLoggingModule(LogConfig config)
         {
             _config = config;
         }
@@ -27,8 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
-        public void ConfigureServices(
-            ServiceCollection services)
+        public void ConfigureServices(ServiceCollection services)
         {
             if (services == null)
             {
@@ -40,8 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 ApplyReleaseStackTraces();
             }
 
-            services.AddSingleton<ILogService>(
-                new UnityLogger(_config));
+            services.AddSingleton<ILogService>(new UnityLogger(_config));
         }
 
         // The stack trace option is one setting shared by the Editor Console and Player Settings, so release

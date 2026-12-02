@@ -71,9 +71,7 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(
                     sceneService.Calls,
                     Is.EqualTo(new[] { "Load:Gameplay" }));
-                Assert.That(
-                    sceneService.LastLoadRequest.SceneId,
-                    Is.EqualTo("Gameplay"));
+                Assert.That(sceneService.LastLoadRequest.SceneId, Is.EqualTo("Gameplay"));
                 Assert.That(sceneService.LastLoadRequest.ActivateOnLoad, Is.True);
                 Assert.That(sceneService.LastLoadRequest.SetActiveScene, Is.True);
                 Assert.That(sceneService.LastLoadRequest.Progress, Is.SameAs(progress));
@@ -261,10 +259,7 @@ namespace UnityArchitect.GameFlow.Tests
         {
             GameFlowPhase phase = new GameFlowPhase();
             SetField(phase, "name", "Startup");
-            SetField(
-                phase,
-                "executionMode",
-                GameFlowExecutionMode.Sequential);
+            SetField(phase, "executionMode", GameFlowExecutionMode.Sequential);
             SetField(phase, "steps", steps);
 
             GameFlowPipelineConfig pipeline = CreateAsset<GameFlowPipelineConfig>();

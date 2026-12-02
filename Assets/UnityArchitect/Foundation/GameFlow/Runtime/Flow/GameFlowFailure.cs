@@ -25,7 +25,15 @@ namespace UnityArchitect.GameFlow
         {
         }
 
-        internal GameFlowFailure(string phaseName, GameFlowStep step, string stepName, Exception exception, int attempt, int maximumAttempts, bool willRetry, bool willContinue)
+        internal GameFlowFailure(
+            string phaseName,
+            GameFlowStep step,
+            string stepName,
+            Exception exception,
+            int attempt,
+            int maximumAttempts,
+            bool willRetry,
+            bool willContinue)
         {
             if (string.IsNullOrWhiteSpace(phaseName))
             {

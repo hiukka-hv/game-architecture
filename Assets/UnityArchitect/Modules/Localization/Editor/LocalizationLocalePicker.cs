@@ -52,9 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private Vector2 _scroll;
         private bool _focusSearchPending = true;
 
-        public LocalizationLocalePicker(
-            IReadOnlyList<string> excludedLocales,
-            Action<string> onSelected)
+        public LocalizationLocalePicker(IReadOnlyList<string> excludedLocales, Action<string> onSelected)
         {
             _onSelected = onSelected ??
                           throw new ArgumentNullException(nameof(onSelected));
@@ -86,87 +84,77 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         public override void OnGUI(Rect rect)
         {
             Event current = Event.current;
-            if (current.type == EventType.KeyDown &&
-                current.keyCode == KeyCode.Escape)
+
+            if (current.type == EventType.KeyDown && current.keyCode == KeyCode.Escape)
             {
                 editorWindow.Close();
                 current.Use();
                 return;
             }
 
-            if (_focusSearchPending &&
-                current.rawType == EventType.MouseDown)
+            if (_focusSearchPending && current.rawType == EventType.MouseDown)
             {
                 _focusSearchPending = false;
             }
 
             EditorGUILayout.Space(5f);
-            EditorGUILayout.LabelField(
-                "Add Language",
-                EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(
-                "Search by language name or locale code.",
-                EditorStyles.miniLabel);
+            EditorGUILayout.LabelField("Add Language", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Search by language name or locale code.", EditorStyles.miniLabel);
 
             using (EditorUiProperty.AuthoringBusyScope())
             {
-                GUI.SetNextControlName(SearchControlName);
-                _search = EditorGUILayout.TextField(
-                    _search,
-                    EditorStyles.toolbarSearchField);
-                if (GUI.enabled &&
-                    _focusSearchPending &&
-                    current.type == EventType.Repaint)
-                {
-                    EditorGUI.FocusTextInControl(SearchControlName);
-                    _focusSearchPending = false;
-                    editorWindow?.Repaint();
-                }
-
+                DrawSearchField(current);
                 EditorGUILayout.Space(3f);
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
-                bool drewCommonHeader = false;
-                bool drewAllHeader = false;
-                int visibleCount = 0;
-
-                IReadOnlyList<int> visible =
-                    _filter.GetVisibleIndices(_options, _search);
-                for (int visibleIndex = 0;
-                     visibleIndex < visible.Count;
-                     visibleIndex++)
-                {
-                    LocaleOption option = _options[visible[visibleIndex]];
-
-                    if (option.CommonOrder != int.MaxValue && !drewCommonHeader)
-                    {
-                        DrawSection("Common Languages");
-                        drewCommonHeader = true;
-                    }
-                    else if (option.CommonOrder == int.MaxValue &&
-                             !drewAllHeader)
-                    {
-                        DrawSection("All Languages");
-                        drewAllHeader = true;
-                    }
-
-                    visibleCount++;
-                    if (EditorUiList.SelectableRow(
-                            option.Primary,
-                            option.Secondary,
-                            null,
-                            false))
-                    {
-                        Select(option.Code);
-                    }
-                }
-
-                if (visibleCount == 0)
-                {
-                    EditorGUILayout.HelpBox(
-                        "No available language matches this search.",
-                        MessageType.Info);
-                }
+                DrawOptions();
                 EditorGUILayout.EndScrollView();
+            }
+        }
+
+        private void DrawSearchField(Event current)
+        {
+            GUI.SetNextControlName(SearchControlName);
+            _search = EditorGUILayout.TextField(_search, EditorStyles.toolbarSearchField);
+
+            if (GUI.enabled && _focusSearchPending && current.type == EventType.Repaint)
+            {
+                EditorGUI.FocusTextInControl(SearchControlName);
+                _focusSearchPending = false;
+                editorWindow?.Repaint();
+            }
+        }
+
+        private void DrawOptions()
+        {
+            bool drewCommonHeader = false;
+            bool drewAllHeader = false;
+            IReadOnlyList<int> visible = _filter.GetVisibleIndices(_options, _search);
+
+            for (int visibleIndex = 0; visibleIndex < visible.Count; visibleIndex++)
+            {
+                LocaleOption option = _options[visible[visibleIndex]];
+                bool common = option.CommonOrder != int.MaxValue;
+
+                if (common && !drewCommonHeader)
+                {
+                    DrawSection("Common Languages");
+                    drewCommonHeader = true;
+                }
+                else if (!common && !drewAllHeader)
+                {
+                    DrawSection("All Languages");
+                    drewAllHeader = true;
+                }
+
+                if (EditorUiList.SelectableRow(option.Primary, option.Secondary, null, false))
+                {
+                    Select(option.Code);
+                }
+            }
+
+            if (visible.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No available language matches this search.", MessageType.Info);
             }
         }
 
@@ -203,8 +191,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private static List<LocaleOption> BuildOptions()
         {
             Dictionary<string, LocaleOption> options =
-                new Dictionary<string, LocaleOption>(
-                    StringComparer.OrdinalIgnoreCase);
+                new Dictionary<string, LocaleOption>(StringComparer.OrdinalIgnoreCase);
 
             for (int index = 0; index < CommonLocaleCodes.Length; index++)
             {
@@ -214,8 +201,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 options[code] = option;
             }
 
-            CultureInfo[] cultures = CultureInfo.GetCultures(
-                CultureTypes.NeutralCultures);
+            CultureInfo[] cultures = CultureInfo.GetCultures(CultureTypes.NeutralCultures);
             for (int index = 0; index < cultures.Length; index++)
             {
                 CultureInfo culture = cultures[index];
@@ -248,10 +234,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     option.DisplayName,
                     $"{option.DisplayName} ({option.Code}) · {native}");
                 option.Secondary = new GUIContent(
-                    string.Equals(
-                        native,
-                        option.DisplayName,
-                        StringComparison.OrdinalIgnoreCase)
+                    string.Equals(native, option.DisplayName, StringComparison.OrdinalIgnoreCase)
                         ? option.Code
                         : $"{option.Code} · {native}",
                     native);
@@ -297,9 +280,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        private static int CompareOptions(
-            LocaleOption left,
-            LocaleOption right)
+        private static int CompareOptions(LocaleOption left, LocaleOption right)
         {
             int common = left.CommonOrder.CompareTo(right.CommonOrder);
             if (common != 0)
@@ -307,16 +288,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return common;
             }
 
-            int display = string.Compare(
-                left.DisplayName,
-                right.DisplayName,
-                StringComparison.OrdinalIgnoreCase);
+            int display = string.Compare(left.DisplayName, right.DisplayName, StringComparison.OrdinalIgnoreCase);
             return display != 0
                 ? display
-                : string.Compare(
-                    left.Code,
-                    right.Code,
-                    StringComparison.OrdinalIgnoreCase);
+                : string.Compare(left.Code, right.Code, StringComparison.OrdinalIgnoreCase);
         }
 
         private void Select(string value)
@@ -332,8 +307,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         }
 
         private static bool IsAuthoringBusy() =>
-            EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling ||
-            EditorApplication.isUpdating;
+            EditorUiProperty.IsAuthoringBusy();
     }
 }

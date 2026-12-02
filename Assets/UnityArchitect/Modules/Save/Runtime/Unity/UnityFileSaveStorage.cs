@@ -47,14 +47,11 @@ namespace UnityArchitect.Platforms.Unity.Save
             }, token), cancellationToken);
         }
 
-        public UnityFileSaveStorage(
-            string directoryPath)
+        public UnityFileSaveStorage(string directoryPath)
         {
             if (string.IsNullOrWhiteSpace(directoryPath))
             {
-                throw new ArgumentException(
-                    "Save directory cannot be null or whitespace.",
-                    nameof(directoryPath));
+                throw new ArgumentException("Save directory cannot be null or whitespace.", nameof(directoryPath));
             }
 
             _directoryPath =
@@ -64,10 +61,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             _shutdownSource = new CancellationTokenSource();
         }
 
-        public async Task WriteAsync(
-            string key,
-            byte[] data,
-            CancellationToken cancellationToken = default)
+        public async Task WriteAsync(string key, byte[] data, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
@@ -78,56 +72,33 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             if (data.Length == 0)
             {
-                throw new ArgumentException(
-                    "Save data cannot be empty.",
-                    nameof(data));
+                throw new ArgumentException("Save data cannot be empty.", nameof(data));
             }
 
             await ExecuteLockedAsync(
-                operationToken => Task.Run(
-                    () => WriteFile(
-                        key,
-                        data,
-                        operationToken),
-                    operationToken),
+                operationToken => Task.Run(() => WriteFile( key, data, operationToken), operationToken),
                 cancellationToken);
         }
 
-        public async Task<byte[]> ReadAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task<byte[]> ReadAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
             return await ExecuteLockedAsync(
-                operationToken => Task.Run(
-                    () => ReadFile(
-                        key,
-                        false,
-                        operationToken),
-                    operationToken),
+                operationToken => Task.Run(() => ReadFile( key, false, operationToken), operationToken),
                 cancellationToken);
         }
 
-        public async Task<byte[]> TryReadAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task<byte[]> TryReadAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
             return await ExecuteLockedAsync(
-                operationToken => Task.Run(
-                    () => ReadFile(
-                        key,
-                        true,
-                        operationToken),
-                    operationToken),
+                operationToken => Task.Run(() => ReadFile( key, true, operationToken), operationToken),
                 cancellationToken);
         }
 
-        public async Task<bool> ExistsAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
@@ -142,36 +113,25 @@ namespace UnityArchitect.Platforms.Unity.Save
 
                         RecoverInterruptedWrite(filePath);
 
-                        return File.Exists(
-                            filePath);
+                        return File.Exists(filePath);
                     },
                     operationToken),
                 cancellationToken);
         }
 
-        public async Task DeleteAsync(
-            string key,
-            CancellationToken cancellationToken = default)
+        public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
 
             await ExecuteLockedAsync(
-                operationToken => Task.Run(
-                    () => DeleteFile(
-                        key,
-                        operationToken),
-                    operationToken),
+                operationToken => Task.Run(() => DeleteFile( key, operationToken), operationToken),
                 cancellationToken);
         }
 
-        public async Task DeleteAllAsync(
-            CancellationToken cancellationToken = default)
+        public async Task DeleteAllAsync(CancellationToken cancellationToken = default)
         {
             await ExecuteLockedAsync(
-                operationToken => Task.Run(
-                    () => DeleteAllFiles(
-                        operationToken),
-                    operationToken),
+                operationToken => Task.Run(() => DeleteAllFiles( operationToken), operationToken),
                 cancellationToken);
         }
 
@@ -223,22 +183,18 @@ namespace UnityArchitect.Platforms.Unity.Save
             }
         }
 
-        private CancellationTokenSource CreateOperationSource(
-            CancellationToken cancellationToken)
+        private CancellationTokenSource CreateOperationSource(CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
 
-            return CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+            return CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownSource.Token);
         }
 
         private void ThrowIfDisposed()
         {
             if (Volatile.Read(ref _disposed) != 0)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnityFileSaveStorage));
+                throw new ObjectDisposedException(nameof(UnityFileSaveStorage));
             }
         }
 
@@ -259,15 +215,11 @@ namespace UnityArchitect.Platforms.Unity.Save
             }
         }
 
-        private void WriteFile(
-            string key,
-            byte[] data,
-            CancellationToken cancellationToken)
+        private void WriteFile(string key, byte[] data, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            Directory.CreateDirectory(
-                _directoryPath);
+            Directory.CreateDirectory(_directoryPath);
 
             string filePath =
                 GetFilePath(key);
@@ -283,16 +235,11 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             try
             {
-                WriteDurably(
-                    temporaryPath,
-                    data);
+                WriteDurably(temporaryPath, data);
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                ReplaceFile(
-                    temporaryPath,
-                    filePath,
-                    backupPath);
+                ReplaceFile(temporaryPath, filePath, backupPath);
             }
             finally
             {
@@ -305,10 +252,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             }
         }
 
-        private byte[] ReadFile(
-            string key,
-            bool returnNullWhenMissing,
-            CancellationToken cancellationToken)
+        private byte[] ReadFile(string key, bool returnNullWhenMissing, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -338,9 +282,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             return data;
         }
 
-        private void DeleteFile(
-            string key,
-            CancellationToken cancellationToken)
+        private void DeleteFile(string key, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -350,10 +292,10 @@ namespace UnityArchitect.Platforms.Unity.Save
             DeleteIfExists(filePath);
             DeleteIfExists(filePath + SaveConfig.TemporaryExtension);
             DeleteIfExists(filePath + SaveConfig.BackupExtension);
+            DeleteIfExists(filePath + SaveConfig.LegacyBackupExtension);
         }
 
-        private void DeleteAllFiles(
-            CancellationToken cancellationToken)
+        private void DeleteAllFiles(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -374,80 +316,50 @@ namespace UnityArchitect.Platforms.Unity.Save
             }
         }
 
-        private string GetFilePath(
-            string key)
+        private string GetFilePath(string key)
         {
-            return Path.Combine(
-                _directoryPath,
-                key + SaveConfig.FileExtension);
+            return Path.Combine(_directoryPath, key + SaveConfig.FileExtension);
         }
 
         // The rename must not become durable before the content it points to;
         // otherwise a power loss can leave an empty save with no backup.
-        private static void WriteDurably(
-            string path,
-            byte[] data)
+        private static void WriteDurably(string path, byte[] data)
         {
-            using (FileStream stream = new FileStream(
-                       path,
-                       FileMode.Create,
-                       FileAccess.Write,
-                       FileShare.None))
+            using (FileStream stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
             {
-                stream.Write(
-                    data,
-                    0,
-                    data.Length);
+                stream.Write(data, 0, data.Length);
                 stream.Flush(true);
             }
         }
 
-        private static void ReplaceFile(
-            string temporaryPath,
-            string destinationPath,
-            string backupPath)
+        private static void ReplaceFile(string temporaryPath, string destinationPath, string backupPath)
         {
             if (!File.Exists(destinationPath))
             {
-                File.Move(
-                    temporaryPath,
-                    destinationPath);
+                File.Move(temporaryPath, destinationPath);
 
                 return;
             }
 
             try
             {
-                File.Replace(
-                    temporaryPath,
-                    destinationPath,
-                    backupPath);
+                File.Replace(temporaryPath, destinationPath, backupPath);
             }
             catch (PlatformNotSupportedException)
             {
-                ReplaceFileFallback(
-                    temporaryPath,
-                    destinationPath,
-                    backupPath);
+                ReplaceFileFallback(temporaryPath, destinationPath, backupPath);
             }
         }
 
-        private static void ReplaceFileFallback(
-            string temporaryPath,
-            string destinationPath,
-            string backupPath)
+        private static void ReplaceFileFallback(string temporaryPath, string destinationPath, string backupPath)
         {
             DeleteIfExists(backupPath);
 
-            File.Move(
-                destinationPath,
-                backupPath);
+            File.Move(destinationPath, backupPath);
 
             try
             {
-                File.Move(
-                    temporaryPath,
-                    destinationPath);
+                File.Move(temporaryPath, destinationPath);
 
                 DeleteIfExists(backupPath);
             }
@@ -457,17 +369,14 @@ namespace UnityArchitect.Platforms.Unity.Save
 
                 if (File.Exists(backupPath))
                 {
-                    File.Move(
-                        backupPath,
-                        destinationPath);
+                    File.Move(backupPath, destinationPath);
                 }
 
                 throw;
             }
         }
 
-        private static bool IsSaveFile(
-            string filePath)
+        private static bool IsSaveFile(string filePath)
         {
             return filePath.EndsWith(
                        SaveConfig.FileExtension,
@@ -477,11 +386,13 @@ namespace UnityArchitect.Platforms.Unity.Save
                        StringComparison.OrdinalIgnoreCase) ||
                    filePath.EndsWith(
                        SaveConfig.FileExtension + SaveConfig.BackupExtension,
+                       StringComparison.OrdinalIgnoreCase) ||
+                   filePath.EndsWith(
+                       SaveConfig.FileExtension + SaveConfig.LegacyBackupExtension,
                        StringComparison.OrdinalIgnoreCase);
         }
 
-        private static void RecoverInterruptedWrite(
-            string destinationPath)
+        private static void RecoverInterruptedWrite(string destinationPath)
         {
             string temporaryPath =
                 destinationPath + SaveConfig.TemporaryExtension;
@@ -506,14 +417,12 @@ namespace UnityArchitect.Platforms.Unity.Save
             DeleteIfExists(temporaryPath);
         }
 
-        private static void DeleteIfExists(
-            string filePath)
+        private static void DeleteIfExists(string filePath)
         {
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
             }
         }
-
     }
 }

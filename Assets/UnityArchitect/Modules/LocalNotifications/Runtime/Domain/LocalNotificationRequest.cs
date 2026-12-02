@@ -28,14 +28,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             int badge = 0,
             bool showInForeground = false,
             string group = "")
-            : this(
-                id,
-                new LocalNotificationContent(title, body),
-                schedule,
-                payload,
-                badge,
-                showInForeground,
-                group)
+            : this(id, new LocalNotificationContent(title, body), schedule, payload, badge, showInForeground, group)
         {
         }
 
@@ -53,10 +46,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             Content = content;
             Schedule = schedule;
             Schedule.ValidateForScheduling();
-            Payload = RequireOptionalText(
-                payload,
-                nameof(payload),
-                MaximumPayloadLength);
+            Payload = RequireOptionalText(payload, nameof(payload), MaximumPayloadLength);
 
             if (badge < 0)
             {
@@ -72,9 +62,7 @@ namespace UnityArchitect.Systems.LocalNotifications
         {
             if (string.IsNullOrWhiteSpace(id))
             {
-                throw new ArgumentException(
-                    "Notification id is required.",
-                    nameof(id));
+                throw new ArgumentException("Notification id is required.", nameof(id));
             }
 
             string normalized = id.Trim();
@@ -107,16 +95,11 @@ namespace UnityArchitect.Systems.LocalNotifications
             return normalized;
         }
 
-        internal static string RequireText(
-            string value,
-            string parameterName,
-            int maximumLength)
+        internal static string RequireText(string value, string parameterName, int maximumLength)
         {
             if (string.IsNullOrWhiteSpace(value))
             {
-                throw new ArgumentException(
-                    "Notification text is required.",
-                    parameterName);
+                throw new ArgumentException("Notification text is required.", parameterName);
             }
 
             string normalized = value.Trim();
@@ -131,10 +114,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             return normalized;
         }
 
-        private static string RequireOptionalText(
-            string value,
-            string parameterName,
-            int maximumLength)
+        private static string RequireOptionalText(string value, string parameterName, int maximumLength)
         {
             string normalized = value ?? string.Empty;
 
@@ -153,9 +133,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             string normalized = RequireOptionalGroup(group);
             if (normalized.Length == 0)
             {
-                throw new ArgumentException(
-                    "Notification group is required.",
-                    nameof(group));
+                throw new ArgumentException("Notification group is required.", nameof(group));
             }
 
             return normalized;

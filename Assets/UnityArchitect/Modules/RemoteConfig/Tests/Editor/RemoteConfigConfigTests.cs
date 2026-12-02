@@ -76,12 +76,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
         {
             RemoteConfigConfig config = Create<RemoteConfigConfig>();
             BoolVariable output = Create<BoolVariable>();
-            AddEntry(
-                config,
-                "holiday_enabled",
-                RemoteConfigValueType.Boolean,
-                output,
-                booleanValue: true);
+            AddEntry(config, "holiday_enabled", RemoteConfigValueType.Boolean, output, booleanValue: true);
 
             config.Validate();
             config.ApplyDefaultsToOutputs();
@@ -108,12 +103,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
         {
             RemoteConfigConfig config = Create<RemoteConfigConfig>();
             IntVariable output = Create<IntVariable>();
-            AddEntry(
-                config,
-                "holiday_enabled",
-                RemoteConfigValueType.Boolean,
-                output,
-                booleanValue: true);
+            AddEntry(config, "holiday_enabled", RemoteConfigValueType.Boolean, output, booleanValue: true);
 
             InvalidOperationException exception =
                 Assert.Throws<InvalidOperationException>(config.Validate);
@@ -125,18 +115,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
         public void DuplicateKeysAreRejectedAfterNormalization()
         {
             RemoteConfigConfig config = Create<RemoteConfigConfig>();
-            AddEntry(
-                config,
-                "difficulty",
-                RemoteConfigValueType.Integer,
-                null,
-                integerValue: 1);
-            AddEntry(
-                config,
-                " difficulty ",
-                RemoteConfigValueType.Integer,
-                null,
-                integerValue: 2);
+            AddEntry(config, "difficulty", RemoteConfigValueType.Integer, null, integerValue: 1);
+            AddEntry(config, " difficulty ", RemoteConfigValueType.Integer, null, integerValue: 2);
 
             InvalidOperationException exception =
                 Assert.Throws<InvalidOperationException>(config.Validate);
@@ -169,23 +149,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
 
             for (int index = 0; index < 20; index++)
             {
-                RemoteConfigKeyCache.GetOptions(
-                    RemoteConfigValueType.Boolean,
-                    string.Empty,
-                    out _,
-                    out _,
-                    out _);
+                RemoteConfigKeyCache.GetOptions(RemoteConfigValueType.Boolean, string.Empty, out _, out _, out _);
             }
 
-            Assert.That(
-                RemoteConfigKeyCache.DiscoveryCount,
-                Is.EqualTo(discoveryCount));
+            Assert.That(RemoteConfigKeyCache.DiscoveryCount, Is.EqualTo(discoveryCount));
 
             RemoteConfigKeyCache.Invalidate();
             RemoteConfigKeyCache.RefreshForTests();
-            Assert.That(
-                RemoteConfigKeyCache.DiscoveryCount,
-                Is.EqualTo(discoveryCount + 1));
+            Assert.That(RemoteConfigKeyCache.DiscoveryCount, Is.EqualTo(discoveryCount + 1));
         }
 
         [Test]
@@ -202,8 +173,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             Assert.That(selectedIndex, Is.EqualTo(-1));
             for (int index = 0; index < keys.Length; index++)
             {
-                Assert.That(labels[index], Is.EqualTo(
-                    string.IsNullOrEmpty(keys[index]) ? "None" : keys[index]));
+                Assert.That(labels[index], Is.EqualTo(string.IsNullOrEmpty(keys[index]) ? "None" : keys[index]));
             }
 
             for (int index = 0; index < 20; index++)
@@ -258,9 +228,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             Assert.That(config.IsCacheEnabled, Is.False);
 
             var module = new UnityRemoteConfigModule(config);
-            CollectionAssert.DoesNotContain(
-                module.Dependencies,
-                typeof(SaveModule));
+            CollectionAssert.DoesNotContain(module.Dependencies, typeof(SaveModule));
         }
 
         [Test]
@@ -335,10 +303,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
                 defaults,
                 RemoteConfigProviderKeyMap.Platform.Android);
 
-            Assert.That(
-                keyMap.ProviderDefaults.ContainsKey(
-                    "android_mission_duration"),
-                Is.True);
+            Assert.That(keyMap.ProviderDefaults.ContainsKey( "android_mission_duration"), Is.True);
 
             IRemoteConfigSource source = keyMap.Wrap(
                 new TestSource(
@@ -349,30 +314,16 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
                     }));
             RemoteConfigPayload payload = await source.FetchAsync();
 
-            Assert.That(
-                payload.Values["mission_duration"].GetNumber(),
-                Is.EqualTo(30d));
-            Assert.That(
-                payload.Values.ContainsKey("android_mission_duration"),
-                Is.False);
+            Assert.That(payload.Values["mission_duration"].GetNumber(), Is.EqualTo(30d));
+            Assert.That(payload.Values.ContainsKey("android_mission_duration"), Is.False);
         }
 
         [Test]
         public void DuplicateResolvedPlatformKeysAreRejected()
         {
             RemoteConfigConfig config = Create<RemoteConfigConfig>();
-            AddEntry(
-                config,
-                "first",
-                RemoteConfigValueType.Boolean,
-                null,
-                androidKeyOverride: "shared_android_key");
-            AddEntry(
-                config,
-                "second",
-                RemoteConfigValueType.Boolean,
-                null,
-                androidKeyOverride: "shared_android_key");
+            AddEntry(config, "first", RemoteConfigValueType.Boolean, null, androidKeyOverride: "shared_android_key");
+            AddEntry(config, "second", RemoteConfigValueType.Boolean, null, androidKeyOverride: "shared_android_key");
 
             InvalidOperationException exception =
                 Assert.Throws<InvalidOperationException>(config.Validate);
@@ -460,20 +411,15 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             private readonly IReadOnlyDictionary<string, RemoteConfigValue>
                 _values;
 
-            public TestSource(
-                IReadOnlyDictionary<string, RemoteConfigValue> values)
+            public TestSource(IReadOnlyDictionary<string, RemoteConfigValue> values)
             {
                 _values = values;
             }
 
-            public Task<RemoteConfigPayload> FetchAsync(
-                CancellationToken cancellationToken = default)
+            public Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return Task.FromResult(
-                    new RemoteConfigPayload(
-                        _values,
-                        DateTimeOffset.UtcNow));
+                return Task.FromResult(new RemoteConfigPayload( _values, DateTimeOffset.UtcNow));
             }
         }
     }
@@ -493,18 +439,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             action();
         }
 
-        public Task InvokeAsync(
-            Action action,
-            CancellationToken cancellationToken = default)
+        public Task InvokeAsync(Action action, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             action();
             return Task.CompletedTask;
         }
 
-        public Task<TResult> InvokeAsync<TResult>(
-            Func<TResult> function,
-            CancellationToken cancellationToken = default)
+        public Task<TResult> InvokeAsync<TResult>(Func<TResult> function, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(function());

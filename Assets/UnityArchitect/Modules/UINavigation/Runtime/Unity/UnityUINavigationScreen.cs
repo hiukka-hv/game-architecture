@@ -3,6 +3,9 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Base class for screens shown by the screen navigator.
+    /// </summary>
     public class UnityUINavigationScreen : UnityUINavigationTarget
     {
         [SerializeField]

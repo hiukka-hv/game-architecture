@@ -12,8 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
     {
         public int callbackOrder => 0;
 
-        public void OnPreprocessBuild(
-            BuildReport report)
+        public void OnPreprocessBuild(BuildReport report)
         {
             if (EditorUserBuildSettings.development)
             {
@@ -28,11 +27,9 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                  index++)
             {
                 string path =
-                    AssetDatabase.GUIDToAssetPath(
-                        configGuids[index]);
+                    AssetDatabase.GUIDToAssetPath(configGuids[index]);
                 LogConfig config =
-                    AssetDatabase.LoadAssetAtPath<LogConfig>(
-                        path);
+                    AssetDatabase.LoadAssetAtPath<LogConfig>(path);
 
                 if (config == null ||
                     (int)config.ReleaseMinimumLevel >= (int)LogLevel.Information ||
@@ -43,7 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 }
 
                 Debug.LogWarning(
-                    $"[Unity Architect][Logging] Non-development build uses " +
+                    "[Unity Architect][Logging] Non-development build uses " +
                     $"'{path}' with a release minimum level below Information and verbose levels enabled. " +
                     "Raise Release Minimum Level unless this output is intentionally required.",
                     config);

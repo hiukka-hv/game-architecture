@@ -5,28 +5,6 @@ using Object = UnityEngine.Object;
 
 namespace UnityArchitect.Platforms.Unity.Events
 {
-    public abstract class ScriptableVariableBase : ScriptableObject
-    {
-        [SerializeField]
-        [TextArea]
-        private string description = string.Empty;
-
-        public string Description => description;
-        public abstract string InitialValueDisplay { get; }
-        public abstract string RuntimeValueDisplay { get; }
-        public abstract Type ValueType { get; }
-        public abstract object RuntimeValue { get; }
-        public abstract int SubscriberCount { get; }
-
-        public abstract IScriptableSubscription SubscribeChangedUntyped(
-            Action<object> handler,
-            int priority = 0,
-            Object owner = null,
-            string description = null);
-
-        public abstract void ResetRuntimeValue();
-    }
-
     public abstract class ScriptableVariable<T> :
         ScriptableVariableBase
     {
@@ -37,10 +15,7 @@ namespace UnityArchitect.Platforms.Unity.Events
         private T _runtimeValue;
 
         [NonSerialized]
-        private ScriptableSignal<T> _changed;
-
-        [NonSerialized]
-        private int _runtimeGeneration = int.MinValue;
+        private ScriptableSignalSession<T> _session;
 
         public T InitialValue => initialValue;
         public override Type ValueType => typeof(T);
@@ -50,7 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Events
         {
             get
             {
-                EnsureRuntimeSession();
+                GetChangedSignal();
                 return _runtimeValue;
             }
             set => SetValue(value);
@@ -63,7 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Events
         {
             get
             {
-                EnsureRuntimeSession();
+                GetChangedSignal();
                 return FormatValue(_runtimeValue);
             }
         }
@@ -72,8 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Events
         {
             get
             {
-                EnsureRuntimeSession();
-                return _changed.SubscriberCount;
+                return GetChangedSignal().SubscriberCount;
             }
         }
 
@@ -83,12 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Events
             Object owner = null,
             string description = null)
         {
-            EnsureRuntimeSession();
-            return _changed.Subscribe(
-                handler,
-                priority,
-                owner,
-                description);
+            return GetChangedSignal().Subscribe(handler, priority, owner, description);
         }
 
         public override IScriptableSubscription SubscribeChangedUntyped(
@@ -102,29 +71,21 @@ namespace UnityArchitect.Platforms.Unity.Events
                 throw new ArgumentNullException(nameof(handler));
             }
 
-            EnsureRuntimeSession();
-            return _changed.Subscribe(
-                value => handler(value),
-                priority,
-                owner,
-                description,
-                handler);
+            return GetChangedSignal().Subscribe(value => handler(value), priority, owner, description, handler);
         }
 
         public bool SetValue(T value)
         {
-            EnsureRuntimeSession();
+            ScriptableSignal<T> changed = GetChangedSignal();
             T normalized = NormalizeValue(value);
 
-            if (EqualityComparer<T>.Default.Equals(
-                    _runtimeValue,
-                    normalized))
+            if (EqualityComparer<T>.Default.Equals(_runtimeValue, normalized))
             {
                 return false;
             }
 
             _runtimeValue = normalized;
-            _changed.Raise(normalized);
+            changed.Raise(normalized);
             return true;
         }
 
@@ -149,22 +110,21 @@ namespace UnityArchitect.Platforms.Unity.Events
         {
             if (!Application.isPlaying)
             {
-                _runtimeGeneration = int.MinValue;
+                _session?.Invalidate();
             }
         }
 
-        private void EnsureRuntimeSession()
+        // Starting a new runtime session also resets the runtime value to the initial value.
+        private ScriptableSignal<T> GetChangedSignal()
         {
-            int generation = ScriptableRuntimeSession.Generation;
-            if (_changed != null && _runtimeGeneration == generation)
+            _session ??= new ScriptableSignalSession<T>();
+            ScriptableSignal<T> signal = _session.GetSignal(out bool isNewSession);
+            if (isNewSession)
             {
-                return;
+                _runtimeValue = initialValue;
             }
 
-            _changed?.Clear();
-            _changed = new ScriptableSignal<T>();
-            _runtimeValue = initialValue;
-            _runtimeGeneration = generation;
+            return signal;
         }
     }
 }

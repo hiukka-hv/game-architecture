@@ -78,9 +78,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         {
             if (_subscribers.Length == 0)
             {
-                EditorGUILayout.HelpBox(
-                    "No active subscribers.",
-                    MessageType.None);
+                EditorGUILayout.HelpBox("No active subscribers.", MessageType.None);
                 return;
             }
 
@@ -89,22 +87,17 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 ScriptableSubscriberInfo subscriber =
                     _subscribers[index];
 
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
                     string title =
                         string.IsNullOrEmpty(subscriber.Description)
                             ? subscriber.TargetType
                             : subscriber.Description;
-                    EditorGUILayout.LabelField(
-                        title,
-                        EditorUiStyles.SectionTitle);
+                    EditorGUILayout.LabelField(title, EditorUiStyles.SectionTitle);
                     EditorGUILayout.LabelField(
                         "Handler",
                         $"{subscriber.TargetType}.{subscriber.MethodName}");
-                    EditorGUILayout.LabelField(
-                        "Priority",
-                        subscriber.Priority.ToString());
+                    EditorGUILayout.LabelField("Priority", subscriber.Priority.ToString());
 
                     if (subscriber.Owner != null)
                     {
@@ -112,17 +105,12 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                         {
                             using (new EditorGUI.DisabledScope(true))
                             {
-                                EditorGUILayout.ObjectField(
-                                    "Owner",
-                                    subscriber.Owner,
-                                    typeof(Object),
-                                    true);
+                                EditorGUILayout.ObjectField("Owner", subscriber.Owner, typeof(Object), true);
                             }
 
                             if (EditorUiLayout.CompactButton("Ping", 48f))
                             {
-                                EditorGUIUtility.PingObject(
-                                    subscriber.Owner);
+                                EditorGUIUtility.PingObject(subscriber.Owner);
                                 Selection.activeObject =
                                     subscriber.Owner;
                             }
@@ -132,9 +120,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             }
         }
 
-        private void Refresh(
-            ScriptableEventChannelBase channel,
-            int version)
+        private void Refresh(ScriptableEventChannelBase channel, int version)
         {
             _subscribers = channel.GetSubscriberSnapshot();
             _cachedVersion = version;

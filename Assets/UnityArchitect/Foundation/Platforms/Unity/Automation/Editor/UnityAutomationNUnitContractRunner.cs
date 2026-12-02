@@ -26,9 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             "UnityArchitect.NUnitContract";
         private const string ContextFreeContract = "ContextFree";
 
-        public static RunResult Execute(
-            UnityAutomationProtocol.Request request,
-            string xmlPath)
+        public static RunResult Execute(UnityAutomationProtocol.Request request, string xmlPath)
         {
             try
             {
@@ -37,15 +35,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             catch (Exception exception)
             {
                 Exception failure = exception.GetBaseException();
-                return RunResult.Failure(
-                    "The NUnit contract runner failed: " +
-                    failure.Message);
+                return RunResult.Failure("The NUnit contract runner failed: " + failure.Message);
             }
         }
 
-        internal static bool TryValidateFixtureType(
-            Type fixtureType,
-            out string reason)
+        internal static bool TryValidateFixtureType(Type fixtureType, out string reason)
         {
             if (fixtureType == null)
             {
@@ -59,9 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             {
                 Type unsupportedInterface = current
                     .GetInterfaces()
-                    .FirstOrDefault(
-                        value => IsUnityTestToolsNamespace(
-                            value.Namespace));
+                    .FirstOrDefault(value => IsUnityTestToolsNamespace( value.Namespace));
                 if (unsupportedInterface != null)
                 {
                     reason =
@@ -104,9 +96,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
                     bool isNUnitTestMethod = method
                         .GetCustomAttributesData()
-                        .Any(
-                            attribute => attribute.AttributeType.Namespace ==
-                                         "NUnit.Framework");
+                        .Any(attribute => attribute.AttributeType.Namespace == "NUnit.Framework");
                     if (isNUnitTestMethod &&
                         typeof(IEnumerator).IsAssignableFrom(
                             method.ReturnType))
@@ -146,9 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return true;
         }
 
-        internal static bool IsWithinFixture(
-            string testFullName,
-            string fixtureFullName)
+        internal static bool IsWithinFixture(string testFullName, string fixtureFullName)
         {
             return testFullName != null &&
                    fixtureFullName != null &&
@@ -158,25 +146,20 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                         StringComparison.Ordinal));
         }
 
-        private static RunResult ExecuteValidated(
-            UnityAutomationProtocol.Request request,
-            string xmlPath)
+        private static RunResult ExecuteValidated(UnityAutomationProtocol.Request request, string xmlPath)
         {
             if (request == null ||
                 request.TestNames == null ||
                 request.TestNames.Length == 0)
             {
-                return RunResult.Failure(
-                    "The NUnit contract runner requires exact fixture names.");
+                return RunResult.Failure("The NUnit contract runner requires exact fixture names.");
             }
 
             if (request.TestNames.Any(
                     value => value.IndexOfAny(
                         new[] { '*', '?' }) >= 0))
             {
-                return RunResult.Failure(
-                    "The NUnit contract runner does not accept wildcard " +
-                    "fixture names.");
+                return RunResult.Failure("The NUnit contract runner does not accept wildcard " + "fixture names.");
             }
 
             Assembly[] requiredAssemblies = ResolveRequiredAssemblies(
@@ -212,12 +195,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                          value => value.Key.GetName().Name,
                          StringComparer.Ordinal))
             {
-                int remainingMilliseconds = GetRemainingMilliseconds(
-                    deadlineUtc);
+                int remainingMilliseconds = GetRemainingMilliseconds(deadlineUtc);
                 if (remainingMilliseconds <= 0)
                 {
-                    return RunResult.Failure(
-                        "The NUnit contract request expired before execution.");
+                    return RunResult.Failure("The NUnit contract request expired before execution.");
                 }
 
                 IDictionary<string, object> settings =
@@ -227,9 +208,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                         ["NumberOfTestWorkers"] = 0,
                         ["WorkDirectory"] = Directory.GetCurrentDirectory()
                     };
-                ITest loadedTest = new DefaultTestAssemblyBuilder().Build(
-                    pair.Key,
-                    settings);
+                ITest loadedTest = new DefaultTestAssemblyBuilder().Build(pair.Key, settings);
                 if (loadedTest == null)
                 {
                     return RunResult.Failure(
@@ -239,20 +218,13 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
                 List<ITest> selectedTests = EnumerateTests(loadedTest)
                     .Where(test => !test.HasChildren)
-                    .Where(
-                        test => pair.Value.Any(
-                            fixtureName => IsWithinFixture(
-                                test.FullName,
-                                fixtureName)))
+                    .Where(test => pair.Value.Any( fixtureName => IsWithinFixture( test.FullName, fixtureName)))
                     .GroupBy(test => test.FullName, StringComparer.Ordinal)
                     .Select(group => group.First())
                     .ToList();
                 foreach (string fixtureName in pair.Value)
                 {
-                    if (!selectedTests.Any(
-                            test => IsWithinFixture(
-                                test.FullName,
-                                fixtureName)))
+                    if (!selectedTests.Any(test => IsWithinFixture( test.FullName, fixtureName)))
                     {
                         return RunResult.Failure(
                             $"NUnit discovered zero tests for fixture " +
@@ -261,8 +233,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 }
 
                 ITestFilter filter = CreateFilter(selectedTests);
-                int selectedCount = selectedTests.Count(
-                    filter.Pass);
+                int selectedCount = selectedTests.Count(filter.Pass);
                 if (selectedCount <= 0 ||
                     selectedCount != selectedTests.Count)
                 {
@@ -280,9 +251,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                         "produce an executable test suite.");
                 }
 
-                CompositeWorkItem workItem = new CompositeWorkItem(
-                    suite,
-                    filter);
+                CompositeWorkItem workItem = new CompositeWorkItem(suite, filter);
                 TestExecutionContext context = new TestExecutionContext
                 {
                     Dispatcher = ImmediateWorkItemDispatcher.Instance,
@@ -300,8 +269,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 }
                 finally
                 {
-                    SynchronizationContext.SetSynchronizationContext(
-                        previousContext);
+                    SynchronizationContext.SetSynchronizationContext(previousContext);
                 }
 
                 ITestResult result = workItem.Result;
@@ -317,8 +285,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
                 if (DateTime.UtcNow > deadlineUtc)
                 {
-                    return RunResult.Failure(
-                        "The NUnit contract request timed out during execution.");
+                    return RunResult.Failure("The NUnit contract request timed out during execution.");
                 }
             }
 
@@ -383,13 +350,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             foreach (string fixtureName in request.TestNames)
             {
                 FixtureBinding[] bindings = requiredAssemblies
-                    .Select(
-                        assembly => new FixtureBinding(
-                            assembly,
-                            assembly.GetType(
-                                fixtureName,
-                                false,
-                                false)))
+                    .Select(assembly => new FixtureBinding( assembly, assembly.GetType( fixtureName, false, false)))
                     .Where(binding => binding.FixtureType != null)
                     .ToArray();
                 if (bindings.Length != 1)
@@ -413,14 +374,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     return RunResult.Failure(validationReason);
                 }
 
-                if (!fixturesByAssembly.TryGetValue(
-                        binding.Assembly,
-                        out List<string> fixtureNames))
+                if (!fixturesByAssembly.TryGetValue(binding.Assembly, out List<string> fixtureNames))
                 {
                     fixtureNames = new List<string>();
-                    fixturesByAssembly.Add(
-                        binding.Assembly,
-                        fixtureNames);
+                    fixturesByAssembly.Add(binding.Assembly, fixtureNames);
                 }
 
                 fixtureNames.Add(fixtureName);
@@ -441,8 +398,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             foreach (string name in requiredAssemblyNames)
             {
                 Assembly[] matches = loadedAssemblies
-                    .Where(
-                        assembly => assembly.GetName().Name == name)
+                    .Where(assembly => assembly.GetName().Name == name)
                     .ToArray();
                 if (matches.Length != 1)
                 {
@@ -461,9 +417,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return requiredAssemblies.ToArray();
         }
 
-        private static bool TryValidateAssembly(
-            Assembly assembly,
-            out string reason)
+        private static bool TryValidateAssembly(Assembly assembly, out string reason)
         {
             CustomAttributeData unsupportedAttribute = assembly
                 .GetCustomAttributesData()
@@ -481,15 +435,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return true;
         }
 
-        private static bool IsUnityTestToolsAttribute(
-            CustomAttributeData attribute)
+        private static bool IsUnityTestToolsAttribute(CustomAttributeData attribute)
         {
-            return IsUnityTestToolsNamespace(
-                attribute.AttributeType.Namespace);
+            return IsUnityTestToolsNamespace(attribute.AttributeType.Namespace);
         }
 
-        private static bool IsUnsupportedAttribute(
-            CustomAttributeData attribute)
+        private static bool IsUnsupportedAttribute(CustomAttributeData attribute)
         {
             if (IsUnityTestToolsAttribute(attribute))
             {
@@ -516,8 +467,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                          StringComparison.Ordinal)));
         }
 
-        private static DateTime ParseDeadlineUtc(
-            UnityAutomationProtocol.Request request)
+        private static DateTime ParseDeadlineUtc(UnityAutomationProtocol.Request request)
         {
             DateTime requestedUtc = DateTime.Parse(
                 request.RequestedUtc,
@@ -536,13 +486,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 : (int)Math.Min(int.MaxValue, Math.Ceiling(remaining));
         }
 
-        private static ITestFilter CreateFilter(
-            IReadOnlyCollection<ITest> tests)
+        private static ITestFilter CreateFilter(IReadOnlyCollection<ITest> tests)
         {
             ITestFilter[] filters = tests
-                .Select(
-                    test => (ITestFilter)new FullNameFilter(
-                        test.FullName))
+                .Select(test => (ITestFilter)new FullNameFilter( test.FullName))
                 .ToArray();
             return filters.Length == 1
                 ? filters[0]
@@ -626,32 +573,14 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         {
             TNode root = new TNode("test-run");
             root.AddAttribute("id", token);
-            root.AddAttribute(
-                "testcasecount",
-                discovered.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "total",
-                total.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "passed",
-                passed.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "failed",
-                failed.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "skipped",
-                skipped.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "inconclusive",
-                inconclusive.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "duration",
-                duration.ToString("R", CultureInfo.InvariantCulture));
-            root.AddAttribute(
-                "result",
-                failed == 0 && skipped == 0 && inconclusive == 0
-                    ? "Passed"
-                    : "Failed");
+            root.AddAttribute("testcasecount", discovered.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("total", total.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("passed", passed.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("failed", failed.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("skipped", skipped.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("inconclusive", inconclusive.ToString(CultureInfo.InvariantCulture));
+            root.AddAttribute("duration", duration.ToString("R", CultureInfo.InvariantCulture));
+            root.AddAttribute("result", failed == 0 && skipped == 0 && inconclusive == 0 ? "Passed" : "Failed");
             foreach (ITestResult result in results)
             {
                 root.ChildNodes.Add(result.ToXml(true));
@@ -719,9 +648,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         private sealed class FixtureBinding
         {
-            public FixtureBinding(
-                Assembly assembly,
-                Type fixtureType)
+            public FixtureBinding(Assembly assembly, Type fixtureType)
             {
                 Assembly = assembly;
                 FixtureType = fixtureType;

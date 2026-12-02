@@ -7,6 +7,9 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
+    /// <summary>
+    /// Shared behavior of screens and popups: visibility, input and transitions.
+    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CanvasGroup))]
     public abstract class UnityUINavigationTarget :
@@ -37,41 +40,31 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
         public abstract UINavigationLayer Layer { get; }
 
-        public Task PrepareAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default)
+        public Task PrepareAsync(UINavigationContext context, CancellationToken cancellationToken = default)
         {
             ValidateContext(context);
             return PrepareCoreAsync(context, cancellationToken);
         }
 
-        public Task EnterAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default)
+        public Task EnterAsync(UINavigationContext context, CancellationToken cancellationToken = default)
         {
             ValidateContext(context);
             return SetEnteredAsync(context, cancellationToken);
         }
 
-        public Task ExitAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default)
+        public Task ExitAsync(UINavigationContext context, CancellationToken cancellationToken = default)
         {
             ValidateContext(context);
             return SetExitedAsync(context, cancellationToken);
         }
 
-        public Task PauseAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default)
+        public Task PauseAsync(UINavigationContext context, CancellationToken cancellationToken = default)
         {
             ValidateContext(context);
             return SetPausedAsync(context, cancellationToken);
         }
 
-        public Task ResumeAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken = default)
+        public Task ResumeAsync(UINavigationContext context, CancellationToken cancellationToken = default)
         {
             ValidateContext(context);
             return SetEnteredAsync(context, cancellationToken);
@@ -103,9 +96,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             transition?.Validate();
         }
 
-        internal void BindRuntimeRoute(
-            string runtimeRoute,
-            UINavigationLayer runtimeLayer)
+        internal void BindRuntimeRoute(string runtimeRoute, UINavigationLayer runtimeLayer)
         {
             string requiredRoute =
                 new UINavigationRequest(runtimeRoute).Route;
@@ -132,9 +123,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             _runtimeRoute = requiredRoute;
         }
 
-        internal void InitializeVisualState(
-            bool visible,
-            int popupBaseSortingOrder)
+        internal void InitializeVisualState(bool visible, int popupBaseSortingOrder)
         {
             ValidateConfiguration();
             _popupBaseSortingOrder = popupBaseSortingOrder;
@@ -165,9 +154,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             NormalizeTargetRectTransform();
         }
 
-        protected virtual UniTask OnPrepareAsync(
-            object payload,
-            CancellationToken cancellationToken)
+        protected virtual UniTask OnPrepareAsync(object payload, CancellationToken cancellationToken)
         {
             return UniTask.CompletedTask;
         }
@@ -185,21 +172,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         {
         }
 
-        private async Task PrepareCoreAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken)
+        private async Task PrepareCoreAsync(UINavigationContext context, CancellationToken cancellationToken)
         {
             await UniTask.SwitchToMainThread(cancellationToken);
             ThrowIfDestroyed();
-            await OnPrepareAsync(
-                context.Request.Payload,
-                cancellationToken);
+            await OnPrepareAsync(context.Request.Payload, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        private async Task SetEnteredAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken)
+        private async Task SetEnteredAsync(UINavigationContext context, CancellationToken cancellationToken)
         {
             await UniTask.SwitchToMainThread(cancellationToken);
             ThrowIfDestroyed();
@@ -238,9 +219,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private async Task SetExitedAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken)
+        private async Task SetExitedAsync(UINavigationContext context, CancellationToken cancellationToken)
         {
             await UniTask.SwitchToMainThread(cancellationToken);
             ThrowIfDestroyed();
@@ -274,9 +253,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private async Task SetPausedAsync(
-            UINavigationContext context,
-            CancellationToken cancellationToken)
+        private async Task SetPausedAsync(UINavigationContext context, CancellationToken cancellationToken)
         {
             await UniTask.SwitchToMainThread(cancellationToken);
             ThrowIfDestroyed();
@@ -369,8 +346,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             try
             {
-                canvas.sortingOrder = checked(
-                    _popupBaseSortingOrder + order);
+                canvas.sortingOrder = checked(_popupBaseSortingOrder + order);
             }
             catch (OverflowException exception)
             {
@@ -418,8 +394,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         {
             if (!this)
             {
-                throw new ObjectDisposedException(
-                    nameof(UnityUINavigationTarget));
+                throw new ObjectDisposedException(nameof(UnityUINavigationTarget));
             }
         }
 

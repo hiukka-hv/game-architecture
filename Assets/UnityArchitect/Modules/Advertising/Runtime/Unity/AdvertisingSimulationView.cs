@@ -65,8 +65,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             BuildInterface();
         }
 
-        public void SetNativeOverlayLayout(
-            AdvertisingNativeOverlayRect viewportRect)
+        public void SetNativeOverlayLayout(AdvertisingNativeOverlayRect viewportRect)
         {
             if (_definition == null ||
                 !string.Equals(
@@ -87,8 +86,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             if (_definition == null || _fullScreen)
             {
-                throw new InvalidOperationException(
-                    "Only a configured Display simulator view can change visibility.");
+                throw new InvalidOperationException("Only a configured Display simulator view can change visibility.");
             }
 
             if (_layoutRoot == null)
@@ -245,11 +243,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return;
             }
 
-            _layoutRoot?.UnregisterCallback<GeometryChangedEvent>(
-                HandleRootGeometryChanged);
+            _layoutRoot?.UnregisterCallback<GeometryChangedEvent>(HandleRootGeometryChanged);
             _layoutRoot = root;
-            _layoutRoot?.RegisterCallback<GeometryChangedEvent>(
-                HandleRootGeometryChanged);
+            _layoutRoot?.RegisterCallback<GeometryChangedEvent>(HandleRootGeometryChanged);
         }
 
         private void HandleRootGeometryChanged(GeometryChangedEvent evt)
@@ -302,8 +298,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return;
             }
 
-            _runtimeFont = Resources.GetBuiltinResource<Font>(
-                "LegacyRuntime.ttf");
+            _runtimeFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             if (_runtimeFont == null)
             {
@@ -410,14 +405,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             RequireElement<Button>(template, "close-button").clicked +=
                 CompleteWithoutReward;
             RequireElement<Button>(template, "fail-button").clicked +=
-                () => _completed?.Invoke(
-                    AdvertisingSimulationShowOutcome.Failed);
+                () => _completed?.Invoke(AdvertisingSimulationShowOutcome.Failed);
 
             if (_definition.GrantsReward)
             {
                 RequireElement<Button>(template, "reward-button").clicked +=
-                    () => _completed?.Invoke(
-                        AdvertisingSimulationShowOutcome.RewardEarned);
+                    () => _completed?.Invoke(AdvertisingSimulationShowOutcome.RewardEarned);
                 RequireElement<Button>(
                     template,
                     "close-without-reward-button").clicked +=
@@ -445,10 +438,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return element;
         }
 
-        private static void SetOptionalText(
-            VisualElement root,
-            string elementName,
-            string value)
+        private static void SetOptionalText(VisualElement root, string elementName, string value)
         {
             Label label = root.Q<Label>(elementName);
 
@@ -473,12 +463,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             VisualElement root = _layoutRoot;
             int screenWidth = CurrentScreenWidth;
             int screenHeight = CurrentScreenHeight;
-            float panelWidth = ReadPanelDimension(
-                root.resolvedStyle.width,
-                screenWidth);
-            float panelHeight = ReadPanelDimension(
-                root.resolvedStyle.height,
-                screenHeight);
+            float panelWidth = ReadPanelDimension(root.resolvedStyle.width, screenWidth);
+            float panelHeight = ReadPanelDimension(root.resolvedStyle.height, screenHeight);
             Rect safe = ConvertSafeAreaToPanel(panelWidth, panelHeight);
 
             if (_fullScreen)
@@ -500,10 +486,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             _lastPanelHeight = panelHeight;
         }
 
-        private void ApplyDisplayLayout(
-            Rect safe,
-            float panelWidth,
-            float panelHeight)
+        private void ApplyDisplayLayout(Rect safe, float panelWidth, float panelHeight)
         {
             if (_useNativeViewportRect)
             {
@@ -601,9 +584,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                    Mathf.Abs(_lastPanelHeight - panelHeight) > 0.5f;
         }
 
-        private Rect ConvertSafeAreaToPanel(
-            float panelWidth,
-            float panelHeight)
+        private Rect ConvertSafeAreaToPanel(float panelWidth, float panelHeight)
         {
             Rect safe = CurrentSafeArea;
             int screenWidth = CurrentScreenWidth;
@@ -636,10 +617,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private bool IsMrec()
         {
             return _options.ReferenceSize.y > 120f ||
-                   string.Equals(
-                       _definition.FormatKey,
-                       "mrec",
-                       StringComparison.OrdinalIgnoreCase);
+                   string.Equals(_definition.FormatKey, "mrec", StringComparison.OrdinalIgnoreCase);
         }
 
         private static float ReadPanelDimension(float resolved, float fallback)
@@ -666,10 +644,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return color;
         }
 
-        private static void SetBorder(
-            VisualElement element,
-            Color color,
-            float width)
+        private static void SetBorder(VisualElement element, Color color, float width)
         {
             element.style.borderTopColor = color;
             element.style.borderRightColor = color;

@@ -15,10 +15,7 @@ namespace UnityArchitect.Core.Tests
             DebugHeader header = new DebugHeader("  Status  ");
             List<DebugControl> controls = new List<DebugControl> { header };
 
-            DebugPage page = new DebugPage(
-                "  health  ",
-                "  Health  ",
-                controls);
+            DebugPage page = new DebugPage("  health  ", "  Health  ", controls);
             controls.Clear();
 
             Assert.That(page.Id, Is.EqualTo("health"));
@@ -31,12 +28,9 @@ namespace UnityArchitect.Core.Tests
         [Test]
         public void Constructor_WhenInputIsInvalid_RejectsBeforeCreatingPage()
         {
-            Assert.Throws<ArgumentException>(
-                () => new DebugPage(" ", "Health", Array.Empty<DebugControl>()));
-            Assert.Throws<ArgumentException>(
-                () => new DebugPage("health", " ", Array.Empty<DebugControl>()));
-            Assert.Throws<ArgumentNullException>(
-                () => new DebugPage("health", "Health", null));
+            Assert.Throws<ArgumentException>(() => new DebugPage(" ", "Health", Array.Empty<DebugControl>()));
+            Assert.Throws<ArgumentException>(() => new DebugPage("health", " ", Array.Empty<DebugControl>()));
+            Assert.Throws<ArgumentNullException>(() => new DebugPage("health", "Health", null));
             Assert.Throws<ArgumentException>(
                 () => new DebugPage(
                     "health",
@@ -77,8 +71,7 @@ namespace UnityArchitect.Core.Tests
             }
 
             DebugButton invalidButton = new DebugButton("Invalid", _ => null);
-            Assert.Throws<InvalidOperationException>(
-                () => invalidButton.ExecuteAsync());
+            Assert.Throws<InvalidOperationException>(() => invalidButton.ExecuteAsync());
         }
 
         [Test]
@@ -100,9 +93,7 @@ namespace UnityArchitect.Core.Tests
             using (CancellationTokenSource cancellation =
                    new CancellationTokenSource())
             {
-                Task returnedTask = toggle.SetValueAsync(
-                    true,
-                    cancellation.Token);
+                Task returnedTask = toggle.SetValueAsync(true, cancellation.Token);
 
                 Assert.That(toggle.GetValue(), Is.True);
                 Assert.That(returnedTask, Is.SameAs(completedTask));
@@ -110,24 +101,15 @@ namespace UnityArchitect.Core.Tests
                 Assert.That(receivedToken, Is.EqualTo(cancellation.Token));
             }
 
-            DebugToggle invalidToggle = new DebugToggle(
-                "Invalid",
-                () => false,
-                (_, __) => null);
-            Assert.Throws<InvalidOperationException>(
-                () => invalidToggle.SetValueAsync(true));
+            DebugToggle invalidToggle = new DebugToggle("Invalid", () => false, (_, __) => null);
+            Assert.Throws<InvalidOperationException>(() => invalidToggle.SetValueAsync(true));
         }
 
         [Test]
         public void DebugSlider_WhenValueIsFinite_ClampsBeforeMutation()
         {
             List<float> receivedValues = new List<float>();
-            DebugSlider slider = new DebugSlider(
-                "Volume",
-                0f,
-                1f,
-                () => 0.25f,
-                receivedValues.Add);
+            DebugSlider slider = new DebugSlider("Volume", 0f, 1f, () => 0.25f, receivedValues.Add);
 
             slider.SetValue(-1f);
             slider.SetValue(0.5f);
@@ -143,44 +125,28 @@ namespace UnityArchitect.Core.Tests
         public void DebugSlider_WhenValueIsNotFinite_RejectsBeforeMutation()
         {
             int mutationCount = 0;
-            DebugSlider slider = new DebugSlider(
-                "Volume",
-                0f,
-                1f,
-                () => 0.5f,
-                _ => mutationCount++);
+            DebugSlider slider = new DebugSlider("Volume", 0f, 1f, () => 0.5f, _ => mutationCount++);
 
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => slider.SetValue(float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => slider.SetValue(float.PositiveInfinity));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => slider.SetValue(float.NegativeInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slider.SetValue(float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slider.SetValue(float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slider.SetValue(float.NegativeInfinity));
             Assert.That(mutationCount, Is.Zero);
         }
 
         [Test]
         public void DebugSlider_WhenRangeIsInvalid_RejectsConfiguration()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateSlider(float.NaN, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateSlider(0f, float.PositiveInfinity));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateSlider(1f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => CreateSlider(2f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CreateSlider(float.NaN, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CreateSlider(0f, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CreateSlider(1f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CreateSlider(2f, 1f));
         }
 
         [Test]
         public void DebugTextField_WhenTextIsNull_NormalizesBoundaryValues()
         {
             string receivedValue = null;
-            DebugTextField textField = new DebugTextField(
-                "Name",
-                () => null,
-                value => receivedValue = value,
-                null);
+            DebugTextField textField = new DebugTextField("Name", () => null, value => receivedValue = value, null);
 
             textField.SetValue(null);
 

@@ -19,6 +19,8 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             Disabled
         }
 
+        private const float PresetButtonWidth = 104f;
+
         private bool _showLevels = true;
         private bool _showPreview;
         private GUIStyle _previewStyle;
@@ -54,60 +56,39 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                     MessageType.Info);
             }
 
-            using (new EditorGUI.DisabledScope(
-                       IsAuthoringBusy()))
+            using (new EditorGUI.DisabledScope(IsAuthoringBusy()))
             {
-                EditorGUILayout.PropertyField(
-                    master,
-                    new GUIContent("Logging Enabled"));
+                EditorGUILayout.PropertyField(master, new GUIContent("Logging Enabled"));
 
                 EditorGUILayout.Space(5f);
                 EditorUiLayout.DrawSectionHeader("Output Format");
-                EditorGUILayout.PropertyField(
-                    sourceTag,
-                    new GUIContent("Source Tag"));
-                EditorGUILayout.PropertyField(
-                    enableColors,
-                    new GUIContent("Color Prefixes In Editor"));
+                EditorGUILayout.PropertyField(sourceTag, new GUIContent("Source Tag"));
+                EditorGUILayout.PropertyField(enableColors, new GUIContent("Color Prefixes In Editor"));
 
-                using (new EditorGUI.DisabledScope(
-                           !master.boolValue))
+                using (new EditorGUI.DisabledScope(!master.boolValue))
                 {
-                    DrawLevelEntries(
-                        levels,
-                        enableColors.boolValue);
+                    DrawLevelEntries(levels, enableColors.boolValue);
                 }
 
-                DrawPresets(
-                    master,
-                    levels);
+                DrawPresets(master, levels);
 
                 EditorGUILayout.Space(8f);
                 EditorUiLayout.DrawSectionHeader("Release Builds");
-                EditorGUILayout.PropertyField(
-                    releaseMinimum,
-                    new GUIContent("Release Minimum Level"));
+                EditorGUILayout.PropertyField(releaseMinimum, new GUIContent("Release Minimum Level"));
             }
 
             serializedObject.ApplyModifiedProperties();
 
             LogConfig config = (LogConfig)target;
-            DrawStatus(
-                config,
-                levels);
+            DrawStatus(config, levels);
             DrawPreview(config);
         }
 
-        private void DrawLevelEntries(
-            SerializedProperty levels,
-            bool showColors)
+        private void DrawLevelEntries(SerializedProperty levels, bool showColors)
         {
             EditorGUILayout.Space(5f);
             _showLevels =
-                EditorGUILayout.Foldout(
-                    _showLevels,
-                    "Levels",
-                    true);
+                EditorGUILayout.Foldout(_showLevels, "Levels", true);
 
             if (!_showLevels)
             {
@@ -130,91 +111,60 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                     entry.FindPropertyRelative("editorColor");
 
                 string levelName =
-                    Enum.GetName(
-                        typeof(LogLevel),
-                        level.intValue)
+                    Enum.GetName(typeof(LogLevel), level.intValue)
                     ?? $"Unknown ({level.intValue})";
 
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
-                    EditorGUILayout.LabelField(
-                        levelName,
-                        EditorUiStyles.SectionTitle);
-                    EditorGUILayout.PropertyField(
-                        enabled,
-                        new GUIContent("Enabled"));
-                    EditorGUILayout.PropertyField(
-                        tag,
-                        new GUIContent("Tag"));
+                    EditorGUILayout.LabelField(levelName, EditorUiStyles.SectionTitle);
+                    EditorGUILayout.PropertyField(enabled, new GUIContent("Enabled"));
+                    EditorGUILayout.PropertyField(tag, new GUIContent("Tag"));
 
                     if (showColors)
                     {
-                        EditorGUILayout.PropertyField(
-                            color,
-                            new GUIContent("Editor Color"));
+                        EditorGUILayout.PropertyField(color, new GUIContent("Editor Color"));
                     }
                 }
             }
         }
 
-        private void DrawPresets(
-            SerializedProperty master,
-            SerializedProperty levels)
+        private void DrawPresets(SerializedProperty master, SerializedProperty levels)
         {
             EditorGUILayout.Space(8f);
             EditorUiLayout.DrawSectionHeader("Presets");
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (EditorUiLayout.CompactButton(
-                        "Development",
-                        104f))
-                {
-                    ApplyPreset(
-                        LogPreset.Development,
-                        master,
-                        levels);
-                }
-
-                if (EditorUiLayout.CompactButton("Release", 104f))
-                {
-                    ApplyPreset(
-                        LogPreset.Release,
-                        master,
-                        levels);
-                }
+                DrawPresetButton("Development", LogPreset.Development, master, levels);
+                DrawPresetButton("Release", LogPreset.Release, master, levels);
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (EditorUiLayout.CompactButton("Errors Only", 104f))
-                {
-                    ApplyPreset(
-                        LogPreset.ErrorsOnly,
-                        master,
-                        levels);
-                }
-
-                if (EditorUiLayout.CompactButton("Disabled", 104f))
-                {
-                    ApplyPreset(
-                        LogPreset.Disabled,
-                        master,
-                        levels);
-                }
+                DrawPresetButton("Errors Only", LogPreset.ErrorsOnly, master, levels);
+                DrawPresetButton("Disabled", LogPreset.Disabled, master, levels);
             }
         }
 
-        private void ApplyPreset(
+        private void DrawPresetButton(
+            string label,
             LogPreset preset,
             SerializedProperty master,
             SerializedProperty levels)
+        {
+            if (EditorUiLayout.CompactButton(label, PresetButtonWidth))
+            {
+                ApplyPreset(preset, master, levels);
+            }
+        }
+
+        private void ApplyPreset(LogPreset preset, SerializedProperty master, SerializedProperty levels)
         {
             if (IsAuthoringBusy())
             {
                 return;
             }
+
             Undo.RecordObject(
                 target,
                 $"Apply {preset} Logging Preset");
@@ -233,9 +183,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                         .FindPropertyRelative("level")
                         .intValue;
                 entry.FindPropertyRelative("enabled").boolValue =
-                    IsEnabledByPreset(
-                        preset,
-                        level);
+                    IsEnabledByPreset(preset, level);
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -253,9 +201,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             return !isPlayingOrChanging && !isCompiling && !isUpdating;
         }
 
-        private static bool IsEnabledByPreset(
-            LogPreset preset,
-            LogLevel level)
+        private static bool IsEnabledByPreset(LogPreset preset, LogLevel level)
         {
             if (preset == LogPreset.Development)
             {
@@ -277,9 +223,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             return false;
         }
 
-        private static void DrawStatus(
-            LogConfig config,
-            SerializedProperty levels)
+        private static void DrawStatus(LogConfig config, SerializedProperty levels)
         {
             int enabled = 0;
             if (config.LoggingEnabled)
@@ -319,10 +263,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
         {
             EditorGUILayout.Space(5f);
             _showPreview =
-                EditorGUILayout.Foldout(
-                    _showPreview,
-                    "Output Preview",
-                    true);
+                EditorGUILayout.Foldout(_showPreview, "Output Preview", true);
 
             if (!_showPreview)
             {
@@ -344,8 +285,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 {
                     prefix = string.Concat(
                         "<color=#",
-                        ColorUtility.ToHtmlStringRGB(
-                            config.GetEditorColor(level)),
+                        ColorUtility.ToHtmlStringRGB(config.GetEditorColor(level)),
                         ">",
                         prefix,
                         "</color>");

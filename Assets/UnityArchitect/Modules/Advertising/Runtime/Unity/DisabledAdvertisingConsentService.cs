@@ -9,10 +9,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         IAdvertisingConsentService
     {
         private static readonly AdvertisingConsentSnapshot DisabledSnapshot =
-            new AdvertisingConsentSnapshot(
-                true,
-                false,
-                AdvertisingConsentStatus.NotRequired);
+            new AdvertisingConsentSnapshot(true, false, AdvertisingConsentStatus.NotRequired);
 
         private bool _disposed;
 
@@ -31,24 +28,21 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             remove { }
         }
 
-        public Task InitializeAsync(
-            CancellationToken cancellationToken = default)
+        public Task InitializeAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
 
-        public Task RefreshAsync(
-            CancellationToken cancellationToken = default)
+        public Task RefreshAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
             return Task.CompletedTask;
         }
 
-        public Task ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default)
+        public Task ShowPrivacyOptionsAsync(CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
@@ -69,8 +63,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    nameof(DisabledAdvertisingConsentService));
+                throw new ObjectDisposedException(nameof(DisabledAdvertisingConsentService));
             }
         }
     }

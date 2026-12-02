@@ -741,7 +741,8 @@ namespace UnityArchitect.GameFlow.Tests
             using (CancellationTokenSource unrelated = new CancellationTokenSource())
             {
                 unrelated.Cancel();
-                FailingFailureHandler first = new FailingFailureHandler(new OperationCanceledException("unrelated handler cancellation", unrelated.Token));
+                FailingFailureHandler first = new FailingFailureHandler(
+                    new OperationCanceledException("unrelated handler cancellation", unrelated.Token));
                 using (IApplication application = BuildApplication(new[] { step }, first, later))
                 {
                     IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
@@ -970,7 +971,8 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class GatedFailureHandler : IGameFlowFailureHandler
         {
-            private readonly TaskCompletionSource<bool> _release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly TaskCompletionSource<bool> _release = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
             public bool Entered { get; private set; }
             public bool Completed { get; private set; }

@@ -40,9 +40,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 Assert.That(result.RewardEarned, Is.True);
                 Assert.That(impressions, Is.EqualTo(1));
                 Assert.That(revenueEvents, Is.EqualTo(1));
-                Assert.That(
-                    gateway.Current.Placements[0].Availability,
-                    Is.EqualTo(AdvertisingAvailability.Ready));
+                Assert.That(gateway.Current.Placements[0].Availability, Is.EqualTo(AdvertisingAvailability.Ready));
             }
             finally
             {
@@ -73,9 +71,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                         "request-2",
                         placement.PlacementKey));
 
-                Assert.That(
-                    result.Status,
-                    Is.EqualTo(AdvertisingShowStatus.NotReady));
+                Assert.That(result.Status, Is.EqualTo(AdvertisingShowStatus.NotReady));
                 Assert.That(impressions, Is.Zero);
             }
             finally
@@ -102,9 +98,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 await gateway.PreloadAsync(placement.PlacementKey);
 
                 AdvertisingOperationResult shown =
-                    await gateway.SetDisplayVisibleAsync(
-                        placement.PlacementKey,
-                        true);
+                    await gateway.SetDisplayVisibleAsync(placement.PlacementKey, true);
                 var nativeGateway = (IAdvertisingNativeOverlayGateway)gateway;
                 AdvertisingOperationResult positioned =
                     await nativeGateway.UpdateNativeOverlayAsync(
@@ -116,16 +110,13 @@ namespace UnityArchitect.Systems.Advertising.Tests
                                 0.5f,
                                 0.25f)));
                 AdvertisingOperationResult destroyed =
-                    await gateway.DestroyDisplayAsync(
-                        placement.PlacementKey);
+                    await gateway.DestroyDisplayAsync(placement.PlacementKey);
 
                 Assert.That(shown.Succeeded, Is.True);
                 Assert.That(positioned.Succeeded, Is.True);
                 Assert.That(destroyed.Succeeded, Is.True);
                 Assert.That(gateway.Current.Placements[0].IsVisible, Is.False);
-                Assert.That(
-                    gateway.Current.Placements[0].Availability,
-                    Is.EqualTo(AdvertisingAvailability.Unknown));
+                Assert.That(gateway.Current.Placements[0].Availability, Is.EqualTo(AdvertisingAvailability.Unknown));
             }
             finally
             {
@@ -170,9 +161,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 gateway.Dispose();
                 gateway.Dispose();
 
-                Assert.That(
-                    gateway.Current.IsInitialized,
-                    Is.False);
+                Assert.That(gateway.Current.IsInitialized, Is.False);
             }
             finally
             {
@@ -260,20 +249,14 @@ namespace UnityArchitect.Systems.Advertising.Tests
             return placement;
         }
 
-        private static void SetField(
-            object target,
-            string fieldName,
-            object value)
+        private static void SetField(object target, string fieldName, object value)
         {
             Type type = target.GetType();
             FieldInfo field = null;
 
             while (type != null && field == null)
             {
-                field = type.GetField(
-                    fieldName,
-                    BindingFlags.Instance |
-                    BindingFlags.NonPublic);
+                field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
                 type = type.BaseType;
             }
 

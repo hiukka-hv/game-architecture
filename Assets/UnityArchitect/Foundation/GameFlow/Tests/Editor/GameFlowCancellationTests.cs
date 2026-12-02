@@ -121,9 +121,7 @@ namespace UnityArchitect.GameFlow.Tests
                     InvalidOperationException actual = Assert.Throws<InvalidOperationException>(disposable.Dispose);
 
                     Assert.That(actual.InnerException, Is.Not.Null);
-                    Assert.That(
-                        actual.Message,
-                        Does.Contain("remains disposed"));
+                    Assert.That(actual.Message, Does.Contain("remains disposed"));
                 }
 
                 Assert.DoesNotThrow(disposable.Dispose);
@@ -218,11 +216,7 @@ namespace UnityArchitect.GameFlow.Tests
             InvalidOperationException callbackFailure =
                 new InvalidOperationException("peer callback failed");
             ExpectFailureWarning();
-            LogAssert.Expect(
-                LogType.Exception,
-                new Regex(
-                    "peer callback failed",
-                    RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Exception, new Regex( "peer callback failed", RegexOptions.Singleline));
             IApplication application = BuildApplication(GameFlowExecutionMode.Parallel, failing, peer);
 
             try
@@ -591,7 +585,9 @@ namespace UnityArchitect.GameFlow.Tests
 
         private static void ExpectFailureWarning(string stepName = "Fail")
         {
-            LogAssert.Expect(LogType.Warning, new Regex($"Game flow phase 'Startup', step '{stepName}'.*action: abort", RegexOptions.Singleline));
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex($"Game flow phase 'Startup', step '{stepName}'.*action: abort", RegexOptions.Singleline));
         }
 
         private TAsset CreateAsset<TAsset>()
@@ -643,7 +639,11 @@ namespace UnityArchitect.GameFlow.Tests
             public Action Cancel { get; set; }
             public bool OperationCompleted { get; private set; }
 
-            public override async UniTask ExecuteAsync(Func<CancellationToken, UniTask> operation, GameFlowContext context, CancellationToken cancellationToken = default)
+            public override async UniTask ExecuteAsync(
+                Func<CancellationToken,
+                UniTask> operation,
+                GameFlowContext context,
+                CancellationToken cancellationToken = default)
             {
                 await operation(cancellationToken);
                 OperationCompleted = true;

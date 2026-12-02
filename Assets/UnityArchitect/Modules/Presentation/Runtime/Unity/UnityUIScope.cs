@@ -58,20 +58,8 @@ namespace UnityArchitect.Platforms.Unity.Presentation
             }
             catch (Exception initializationException)
             {
-                List<Exception> exceptions =
-                    new List<Exception> { initializationException };
-
-                for (int index = initializedCount - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        participants[index].Dispose();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        exceptions.Add(cleanupException);
-                    }
-                }
+                var exceptions = new List<Exception> { initializationException };
+                RunInReverse(participants, initializedCount, participant => participant.Dispose(), ref exceptions);
 
                 _participants = null;
                 _initialized = false;
@@ -119,20 +107,8 @@ namespace UnityArchitect.Platforms.Unity.Presentation
             }
             catch (Exception enterException)
             {
-                List<Exception> exceptions =
-                    new List<Exception> { enterException };
-
-                for (int index = enteredCount - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        _participants[index].Exit();
-                    }
-                    catch (Exception rollbackException)
-                    {
-                        exceptions.Add(rollbackException);
-                    }
-                }
+                var exceptions = new List<Exception> { enterException };
+                RunInReverse(_participants, enteredCount, participant => participant.Exit(), ref exceptions);
 
                 _entered = false;
 
@@ -155,18 +131,7 @@ namespace UnityArchitect.Platforms.Unity.Presentation
             }
 
             List<Exception> exceptions = null;
-
-            for (int index = _participants.Length - 1; index >= 0; index--)
-            {
-                try
-                {
-                    _participants[index].Exit();
-                }
-                catch (Exception exception)
-                {
-                    AddException(ref exceptions, exception);
-                }
-            }
+            RunInReverse(_participants, _participants.Length, participant => participant.Exit(), ref exceptions);
 
             _entered = false;
 
@@ -198,17 +163,7 @@ namespace UnityArchitect.Platforms.Unity.Presentation
 
             if (_participants != null)
             {
-                for (int index = _participants.Length - 1; index >= 0; index--)
-                {
-                    try
-                    {
-                        _participants[index].Dispose();
-                    }
-                    catch (Exception exception)
-                    {
-                        AddException(ref exceptions, exception);
-                    }
-                }
+                RunInReverse(_participants, _participants.Length, participant => participant.Dispose(), ref exceptions);
             }
 
             _participants = null;
@@ -256,9 +211,7 @@ namespace UnityArchitect.Platforms.Unity.Presentation
             return participants.ToArray();
         }
 
-        private static int CompareParticipants(
-            IUiScopeParticipant left,
-            IUiScopeParticipant right)
+        private static int CompareParticipants(IUiScopeParticipant left, IUiScopeParticipant right)
         {
             int orderComparison = left.Order.CompareTo(right.Order);
             if (orderComparison != 0)
@@ -271,9 +224,27 @@ namespace UnityArchitect.Platforms.Unity.Presentation
             return string.CompareOrdinal(leftType, rightType);
         }
 
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
+        /// <summary>Runs the action on the first <paramref name="count"/> items, last first, and collects failures.</summary>
+        private static void RunInReverse(
+            IUiScopeParticipant[] items,
+            int count,
+            Action<IUiScopeParticipant> action,
+            ref List<Exception> exceptions)
+        {
+            for (int index = count - 1; index >= 0; index--)
+            {
+                try
+                {
+                    action(items[index]);
+                }
+                catch (Exception exception)
+                {
+                    AddException(ref exceptions, exception);
+                }
+            }
+        }
+
+        private static void AddException(ref List<Exception> exceptions, Exception exception)
         {
             if (exceptions == null)
             {

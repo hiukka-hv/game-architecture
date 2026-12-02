@@ -5,8 +5,7 @@ namespace UnityArchitect.Systems.Network
 {
     public static class NetworkServiceCollectionExtensions
     {
-        public static ServiceCollection AddNetworkServices(
-            this ServiceCollection services)
+        public static ServiceCollection AddNetworkServices(this ServiceCollection services)
         {
             if (services == null)
             {

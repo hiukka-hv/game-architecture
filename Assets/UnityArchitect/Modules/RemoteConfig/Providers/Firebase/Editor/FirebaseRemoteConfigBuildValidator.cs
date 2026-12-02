@@ -45,8 +45,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
         private static IReadOnlyList<RemoteConfigConfig>
             FindConfiguredRemoteConfigs()
         {
-            string[] guids = AssetDatabase.FindAssets(
-                "t:RemoteConfigConfig");
+            string[] guids = AssetDatabase.FindAssets("t:RemoteConfigConfig");
             var configs = new List<RemoteConfigConfig>();
 
             for (int index = 0; index < guids.Length; index++)

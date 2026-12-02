@@ -144,24 +144,19 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             switch (type)
             {
                 case RemoteConfigValueType.String:
-                    ((StringVariable)outputVariable).SetValue(
-                        value.GetString(Key));
+                    ((StringVariable)outputVariable).SetValue(value.GetString(Key));
                     break;
                 case RemoteConfigValueType.Boolean:
-                    ((BoolVariable)outputVariable).SetValue(
-                        value.GetBoolean(Key));
+                    ((BoolVariable)outputVariable).SetValue(value.GetBoolean(Key));
                     break;
                 case RemoteConfigValueType.Integer:
-                    ((IntVariable)outputVariable).SetValue(
-                        checked((int)value.GetInteger(Key)));
+                    ((IntVariable)outputVariable).SetValue(checked((int)value.GetInteger(Key)));
                     break;
                 case RemoteConfigValueType.Number:
-                    ((FloatVariable)outputVariable).SetValue(
-                        checked((float)value.GetNumber(Key)));
+                    ((FloatVariable)outputVariable).SetValue(checked((float)value.GetNumber(Key)));
                     break;
                 case RemoteConfigValueType.Json:
-                    ((StringVariable)outputVariable).SetValue(
-                        value.GetJson(Key));
+                    ((StringVariable)outputVariable).SetValue(value.GetJson(Key));
                     break;
                 default:
                     throw new InvalidOperationException(
@@ -169,8 +164,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             }
         }
 
-        internal static Type GetRequiredVariableType(
-            RemoteConfigValueType valueType)
+        internal static Type GetRequiredVariableType(RemoteConfigValueType valueType)
         {
             switch (valueType)
             {
@@ -191,8 +185,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             }
         }
 
-        internal string GetProviderKey(
-            RemoteConfigProviderKeyMap.Platform platform)
+        internal string GetProviderKey(RemoteConfigProviderKeyMap.Platform platform)
         {
             switch (platform)
             {

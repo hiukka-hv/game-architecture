@@ -25,16 +25,10 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 });
 
             Assert.That(
-                router.TryGetProviderExtension<IFixtureExtension>(
-                    "admob",
-                    out IFixtureExtension extension),
+                router.TryGetProviderExtension<IFixtureExtension>("admob", out IFixtureExtension extension),
                 Is.True);
             Assert.That(extension, Is.SameAs(admob));
-            Assert.That(
-                router.TryGetProviderExtension<IFixtureExtension>(
-                    "unknown",
-                    out _),
-                Is.False);
+            Assert.That(router.TryGetProviderExtension<IFixtureExtension>( "unknown", out _), Is.False);
         }
 
         private static AdvertisingGatewayRoute Route(

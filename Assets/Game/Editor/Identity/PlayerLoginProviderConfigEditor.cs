@@ -1,5 +1,6 @@
 using Game.Persistent;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace Game.Editor
 {
@@ -9,9 +10,7 @@ namespace Game.Editor
         public override void OnInspectorGUI()
         {
             using (new EditorGUI.DisabledScope(
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating))
+                EditorUiProperty.IsAuthoringBusy()))
             {
                 DrawDefaultInspector();
             }

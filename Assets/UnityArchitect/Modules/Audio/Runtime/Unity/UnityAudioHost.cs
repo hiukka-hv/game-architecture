@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
+    /// <summary>Scene component that owns the audio sources used by the Unity audio backend.</summary>
     [AddComponentMenu("Unity Architect/Audio/Audio Host")]
     [DisallowMultipleComponent]
     public sealed class UnityAudioHost : MonoBehaviour

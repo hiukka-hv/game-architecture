@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityArchitect.Systems.LocalNotifications;
 
@@ -56,19 +55,12 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             return CreateRequest(DefaultSchedule.CreateSchedule(), payload);
         }
 
-        public LocalNotificationRequest CreateRequest(
-            LocalNotificationContent content,
-            string payload = "")
+        public LocalNotificationRequest CreateRequest(LocalNotificationContent content, string payload = "")
         {
-            return CreateRequest(
-                content,
-                DefaultSchedule.CreateSchedule(),
-                payload);
+            return CreateRequest(content, DefaultSchedule.CreateSchedule(), payload);
         }
 
-        public LocalNotificationRequest CreateRequest(
-            LocalNotificationSchedule schedule,
-            string payload = "")
+        public LocalNotificationRequest CreateRequest(LocalNotificationSchedule schedule, string payload = "")
         {
             return CreateRequest(DefaultContent, schedule, payload);
         }
@@ -90,8 +82,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
 
         public void Validate()
         {
-            CreateRequest(
-                LocalNotificationSchedule.After(TimeSpan.FromSeconds(1)));
+            CreateRequest(LocalNotificationSchedule.After(LocalNotificationSchedule.MinimumDelay));
             DefaultSchedule.Validate();
         }
     }

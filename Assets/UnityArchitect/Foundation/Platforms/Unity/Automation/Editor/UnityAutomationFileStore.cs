@@ -14,9 +14,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         public UnityAutomationFileStore(string rootDirectory = null)
         {
-            _rootDirectory = Path.GetFullPath(
-                rootDirectory ??
-                UnityAutomationProtocol.RootDirectory);
+            _rootDirectory = Path.GetFullPath(rootDirectory ?? UnityAutomationProtocol.RootDirectory);
         }
 
         public string RequestPath =>
@@ -31,22 +29,17 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public bool HasRequest => File.Exists(RequestPath);
         public bool HasActive => File.Exists(ActivePath);
 
-        public bool TryReadRequest(
-            out UnityAutomationProtocol.Request request,
-            out string reason)
+        public bool TryReadRequest(out UnityAutomationProtocol.Request request, out string reason)
         {
             return TryReadJson(RequestPath, out request, out reason);
         }
 
-        public bool TryReadActive(
-            out UnityAutomationProtocol.ActiveState active,
-            out string reason)
+        public bool TryReadActive(out UnityAutomationProtocol.ActiveState active, out string reason)
         {
             return TryReadJson(ActivePath, out active, out reason);
         }
 
-        public void WriteActive(
-            UnityAutomationProtocol.ActiveState active)
+        public void WriteActive(UnityAutomationProtocol.ActiveState active)
         {
             WriteJsonAtomic(ActivePath, active);
         }
@@ -63,10 +56,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         public void DeleteRequestIfToken(string token)
         {
-            if (!TryReadRequest(
-                    out UnityAutomationProtocol.Request request,
-                    out _) ||
-                request.Token != token)
+            if (!TryReadRequest(out UnityAutomationProtocol.Request request, out _) || request.Token != token)
             {
                 return;
             }
@@ -95,10 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 $"{token}.xml");
         }
 
-        private static bool TryReadJson<T>(
-            string path,
-            out T value,
-            out string reason)
+        private static bool TryReadJson<T>(string path, out T value, out string reason)
             where T : class
         {
             value = null;
@@ -110,8 +97,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             try
             {
-                value = JsonUtility.FromJson<T>(
-                    File.ReadAllText(path, Utf8WithoutBom));
+                value = JsonUtility.FromJson<T>(File.ReadAllText(path, Utf8WithoutBom));
             }
             catch (Exception exception)
             {

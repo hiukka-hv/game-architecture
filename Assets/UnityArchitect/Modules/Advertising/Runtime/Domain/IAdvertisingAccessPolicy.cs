@@ -2,35 +2,12 @@ using System;
 
 namespace UnityArchitect.Systems.Advertising
 {
+    /// <summary>
+    /// Decides whether a placement may be shown, based on the placement alone.
+    /// </summary>
     public interface IAdvertisingAccessPolicy : IDisposable
     {
-        AdvertisingAccessDecision Evaluate(
-            AdvertisingPlacementDefinition placement);
-    }
-
-    public interface IAdvertisingAccessPolicyChangeSource
-    {
-        event Action Changed;
-    }
-
-    public sealed class AllowAllAdvertisingAccessPolicy :
-        IAdvertisingAccessPolicy,
-        IAdvertisingOperationAccessPolicy
-    {
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingPlacementDefinition placement)
-        {
-            return AdvertisingAccessDecision.Allow();
-        }
-
-        public AdvertisingAccessDecision Evaluate(
-            AdvertisingAccessContext context)
-        {
-            return AdvertisingAccessDecision.Allow();
-        }
-
-        public void Dispose()
-        {
-        }
+        /// <summary>Returns the decision for the placement.</summary>
+        AdvertisingAccessDecision Evaluate(AdvertisingPlacementDefinition placement);
     }
 }

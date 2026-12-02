@@ -1,20 +1,16 @@
 using System;
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Input.Editor
 {
-    internal sealed class InputReferencePicker : PopupWindowContent
+    internal sealed class InputReferencePicker : EditorUiSearchPopup<InputReferenceEditorUtility.Option>
     {
         private readonly string _title;
-        private readonly InputReferenceEditorUtility.Option[] _options;
         private readonly int[] _matchCounts;
         private readonly string _current;
         private readonly Func<string, bool> _selected;
-        private readonly EditorUiList.SearchFilter<
-            InputReferenceEditorUtility.Option> _searchFilter;
         private readonly GUIContent _primaryContent = new GUIContent();
         private readonly GUIContent _secondaryContent = new GUIContent();
         private readonly GUIContent _selectedContent =
@@ -22,87 +18,45 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         private readonly GUIContent _duplicateContent = new GUIContent(
             "Duplicate",
             "More than one imported input entry owns this value.");
-        private string _error;
-        private string _search = string.Empty;
-        private Vector2 _scroll;
 
         public InputReferencePicker(
             string title,
             InputReferenceEditorUtility.Option[] options,
             string current,
             Func<string, bool> selected)
+            : base(options, MatchesOption)
         {
             _title = title;
-            _options = options ??
-                       Array.Empty<InputReferenceEditorUtility.Option>();
-            _matchCounts = new int[_options.Length];
-            for (int index = 0; index < _options.Length; index++)
+            InputReferenceEditorUtility.Option[] source =
+                options ?? Array.Empty<InputReferenceEditorUtility.Option>();
+            _matchCounts = new int[source.Length];
+            for (int index = 0; index < source.Length; index++)
             {
                 _matchCounts[index] = InputReferenceEditorUtility.CountMatches(
-                    _options,
-                    _options[index].Value);
+                    source,
+                    source[index].Value);
             }
             _current = current ?? string.Empty;
             _selected = selected ??
                         throw new ArgumentNullException(nameof(selected));
-            _searchFilter =
-                new EditorUiList.SearchFilter<
-                    InputReferenceEditorUtility.Option>(MatchesOption);
         }
 
-        public override Vector2 GetWindowSize() => new Vector2(470f, 440f);
+        protected override string Title => _title;
 
-        public override void OnGUI(Rect rect)
-        {
-            if (Event.current.type == EventType.KeyDown &&
-                Event.current.keyCode == KeyCode.Escape)
-            {
-                editorWindow.Close();
-                Event.current.Use();
-                return;
-            }
+        protected override string Hint =>
+            "Values come from the selected Input Asset Context.";
 
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
-            EditorGUILayout.LabelField(_title, EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(
-                "Values come from the selected Input Asset Context.",
-                EditorStyles.miniLabel);
-            if (_error != null)
-            {
-                EditorGUILayout.HelpBox(_error, MessageType.Warning);
-            }
-            using (EditorUiProperty.AuthoringBusyScope())
-            {
-                _search = EditorGUILayout.TextField(
-                    _search,
-                    EditorStyles.toolbarSearchField);
-                _scroll = EditorGUILayout.BeginScrollView(_scroll);
-
-                IReadOnlyList<int> visibleIndices =
-                    _searchFilter.GetVisibleIndices(_options, _search);
-                for (int index = 0; index < visibleIndices.Count; index++)
-                {
-                    DrawOption(visibleIndices[index]);
-                }
-
-                if (visibleIndices.Count == 0)
-                {
-                    EditorGUILayout.HelpBox(
-                        "No input reference matches this search.",
-                        MessageType.Info);
-                }
-
-                EditorGUILayout.EndScrollView();
-            }
-        }
+        protected override string EmptyMessage =>
+            "No input reference matches this search.";
 
         internal static bool IsOptionSelectable(int matchCount) =>
             matchCount == 1;
 
-        private void DrawOption(int optionIndex)
+        protected override void DrawOption(
+            int index,
+            InputReferenceEditorUtility.Option option)
         {
-            InputReferenceEditorUtility.Option option = _options[optionIndex];
-            int matchCount = _matchCounts[optionIndex];
+            int matchCount = _matchCounts[index];
             bool isSelected = string.Equals(
                 option.Value,
                 _current,
@@ -126,24 +80,19 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     isSelected,
                     IsOptionSelectable(matchCount)))
             {
-                Select(option.Value);
+                SelectAndClose(() => Accept(option.Value));
             }
         }
 
-        private void Select(string value)
+        private bool Accept(string value)
         {
-            if (IsAuthoringBusy())
+            if (_selected(value))
             {
-                return;
+                return true;
             }
 
-            if (!_selected(value))
-            {
-                _error = "Input source or target changed. Reopen the picker and select again.";
-                return;
-            }
-            editorWindow.Close();
-            GUIUtility.ExitGUI();
+            Error = "Input source or target changed. Reopen the picker and select again.";
+            return false;
         }
 
         private static bool MatchesOption(
@@ -153,10 +102,5 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                 option.Display,
                 option.Detail,
                 search);
-
-        private static bool IsAuthoringBusy() =>
-            EditorApplication.isPlayingOrWillChangePlaymode ||
-            EditorApplication.isCompiling ||
-            EditorApplication.isUpdating;
     }
 }

@@ -11,8 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public const ImportAssetOptions SourceImportOptions =
             ImportAssetOptions.ForceUpdate;
 
-        public static string[] GetSourcePaths(
-            UnityAutomationProtocol.Request request)
+        public static string[] GetSourcePaths(UnityAutomationProtocol.Request request)
         {
             if (request == null)
             {

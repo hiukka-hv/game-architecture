@@ -78,8 +78,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         public void RouteContext_ScreensBelongToSelectedInstallerRoot()
         {
             UnityUINavigationInstaller installer = CreateInstaller();
-            UnityUINavigationScreen local = CreateScreen(
-                "Local", "shared", _sceneRootObject.transform);
+            UnityUINavigationScreen local = CreateScreen("Local", "shared", _sceneRootObject.transform);
             _additionalTargetObject = new GameObject("Other Root");
             _additionalTargetObject.AddComponent<UnitySceneRoot>();
             UnityUINavigationInstaller other =
@@ -207,11 +206,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             "UnityArchitect.Platforms.Unity.UINavigation.Editor";
         private const string PopupDrawerTypeName =
             "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
-            "PopupRoutePropertyDrawer, " +
+            "UINavigationRouteDrawerSupport, " +
             "UnityArchitect.Platforms.Unity.UINavigation.Editor";
         private const string ScreenDrawerTypeName =
             "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
-            "ScreenRoutePropertyDrawer, " +
+            "UINavigationRouteDrawerSupport, " +
             "UnityArchitect.Platforms.Unity.UINavigation.Editor";
 
         private static readonly Type UtilityType =
@@ -221,34 +220,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             Type.GetType(CatalogUtilityTypeName, true);
 
         private static readonly MethodInfo GetAssignedOptionsMethod =
-            UtilityType.GetMethod(
-                "GetAssignedScreenOptions",
-                BindingFlags.Public | BindingFlags.Static);
+            UtilityType.GetMethod("GetAssignedScreenOptions", BindingFlags.Public | BindingFlags.Static);
 
         private static readonly MethodInfo GetLoadedScreensMethod =
-            UtilityType.GetMethod(
-                "GetLoadedScreens",
-                BindingFlags.NonPublic | BindingFlags.Static);
+            UtilityType.GetMethod("GetLoadedScreens", BindingFlags.NonPublic | BindingFlags.Static);
 
         private static readonly MethodInfo InvalidateCacheMethod =
-            UtilityType.GetMethod(
-                "InvalidateSceneCache",
-                BindingFlags.NonPublic | BindingFlags.Static);
+            UtilityType.GetMethod("InvalidateSceneCache", BindingFlags.NonPublic | BindingFlags.Static);
 
         private static readonly MethodInfo RefreshCacheMethod =
-            UtilityType.GetMethod(
-                "RefreshSceneCache",
-                BindingFlags.NonPublic | BindingFlags.Static);
+            UtilityType.GetMethod("RefreshSceneCache", BindingFlags.NonPublic | BindingFlags.Static);
 
         private static readonly FieldInfo ScreenRouteField =
-            typeof(UnityUINavigationScreen).GetField(
-                "route",
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            typeof(UnityUINavigationScreen).GetField("route", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static readonly MethodInfo PickerMatchesMethod =
-            Type.GetType(PickerTypeName, true).GetMethod(
-                "MatchesSearch",
-                BindingFlags.NonPublic | BindingFlags.Static);
+            Type.GetType(PickerTypeName, true).GetMethod("MatchesSearch", BindingFlags.NonPublic | BindingFlags.Static);
 
         private static readonly MethodInfo PickerOptionSelectableMethod =
             Type.GetType(PickerTypeName, true).GetMethod(
@@ -256,9 +243,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 BindingFlags.NonPublic | BindingFlags.Static);
 
         private static readonly MethodInfo InvalidateCatalogCacheMethod =
-            CatalogUtilityType.GetMethod(
-                "InvalidateCache",
-                BindingFlags.Public | BindingFlags.Static);
+            CatalogUtilityType.GetMethod("InvalidateCache", BindingFlags.Public | BindingFlags.Static);
 
         private static readonly MethodInfo GetPopupSnapshotGenerationMethod =
             CatalogUtilityType.GetMethod(
@@ -273,8 +258,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         {
             if (_additionalTargetObject != null)
             {
-                UnityEngine.Object.DestroyImmediate(
-                    _additionalTargetObject);
+                UnityEngine.Object.DestroyImmediate(_additionalTargetObject);
                 _additionalTargetObject = null;
             }
 
@@ -291,14 +275,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         public void AssignedOptions_MergeAdditionalAndDiscoveredScreensOnce()
         {
             UnityUINavigationInstaller installer = CreateInstaller();
-            UnityUINavigationScreen menu = CreateScreen(
-                "Menu Screen",
-                "screens/menu",
-                _sceneRootObject.transform);
-            CreateScreen(
-                "Credits Screen",
-                "screens/credits",
-                _sceneRootObject.transform);
+            UnityUINavigationScreen menu = CreateScreen("Menu Screen", "screens/menu", _sceneRootObject.transform);
+            CreateScreen("Credits Screen", "screens/credits", _sceneRootObject.transform);
             _additionalTargetObject = new GameObject("Legacy Screen");
             UnityUINavigationScreen legacy = CreateScreen(
                 "Legacy Screen",
@@ -321,25 +299,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 new object[] { targets });
 
             Assert.That(options, Has.Length.EqualTo(3));
-            Assert.That(
-                GetRoute(options, 0),
-                Is.EqualTo("screens/credits"));
-            Assert.That(
-                GetRoute(options, 1),
-                Is.EqualTo("screens/legacy"));
-            Assert.That(
-                GetRoute(options, 2),
-                Is.EqualTo("screens/menu"));
+            Assert.That(GetRoute(options, 0), Is.EqualTo("screens/credits"));
+            Assert.That(GetRoute(options, 1), Is.EqualTo("screens/legacy"));
+            Assert.That(GetRoute(options, 2), Is.EqualTo("screens/menu"));
         }
 
         [Test]
         public void LoadedScreenDiscovery_IsCachedUntilInvalidated()
         {
             CreateInstaller();
-            CreateScreen(
-                "Menu Screen",
-                "screens/menu",
-                _sceneRootObject.transform);
+            CreateScreen("Menu Screen", "screens/menu", _sceneRootObject.transform);
             InvalidateCacheMethod.Invoke(null, null);
             RefreshCacheMethod.Invoke(null, null);
 
@@ -385,9 +354,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 
         [TestCase(1, true)]
         [TestCase(2, false)]
-        public void RoutePicker_WhenMatchCountIsNotUnique_DisablesOption(
-            int matchCount,
-            bool expected)
+        public void RoutePicker_WhenMatchCountIsNotUnique_DisablesOption(int matchCount, bool expected)
         {
             Assert.That(
                 PickerOptionSelectableMethod.Invoke(
@@ -400,19 +367,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         public void PopupCatalog_WhenReadRepeatedly_ReusesSnapshotUntilInvalidated()
         {
             InvalidateCatalogCacheMethod.Invoke(null, null);
-            int first = (int)GetPopupSnapshotGenerationMethod.Invoke(
-                null,
-                null);
-            int repeated = (int)GetPopupSnapshotGenerationMethod.Invoke(
-                null,
-                null);
+            int first = (int)GetPopupSnapshotGenerationMethod.Invoke(null, null);
+            int repeated = (int)GetPopupSnapshotGenerationMethod.Invoke(null, null);
 
             Assert.That(repeated, Is.EqualTo(first));
 
             InvalidateCatalogCacheMethod.Invoke(null, null);
-            int refreshed = (int)GetPopupSnapshotGenerationMethod.Invoke(
-                null,
-                null);
+            int refreshed = (int)GetPopupSnapshotGenerationMethod.Invoke(null, null);
             Assert.That(refreshed, Is.EqualTo(first + 1));
         }
 
@@ -434,9 +395,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             string expected)
         {
             MethodInfo getState = Type.GetType(drawerTypeName, true)
-                .GetMethod(
-                    "GetState",
-                    BindingFlags.Static | BindingFlags.NonPublic);
+                .GetMethod("GetState", BindingFlags.Static | BindingFlags.NonPublic);
 
             object state = getState.Invoke(
                 null,
@@ -458,17 +417,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             _sceneRootObject.AddComponent<UnitySceneRoot>();
 
             GameObject scopeObject = new GameObject("Local Scope");
-            scopeObject.transform.SetParent(
-                _sceneRootObject.transform,
-                false);
+            scopeObject.transform.SetParent(_sceneRootObject.transform, false);
             scopeObject.AddComponent<UnityLocalSceneServiceScope>();
             return scopeObject.AddComponent<UnityUINavigationInstaller>();
         }
 
-        private static UnityUINavigationScreen CreateScreen(
-            string name,
-            string route,
-            Transform parent)
+        private static UnityUINavigationScreen CreateScreen(string name, string route, Transform parent)
         {
             GameObject screenObject = new GameObject(name);
             screenObject.transform.SetParent(parent, false);

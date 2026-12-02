@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
+using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.Analytics
 {
@@ -506,7 +508,10 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private bool IsCollectionEpochRevoked(CancellationToken lifetimeToken, CancellationToken collectionToken, bool allowWhileEnabling = false)
+        private bool IsCollectionEpochRevoked(
+            CancellationToken lifetimeToken,
+            CancellationToken collectionToken,
+            bool allowWhileEnabling = false)
         {
             lock (_sync)
             {
@@ -608,61 +613,10 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private static void InvokeSafely<T>(Action<T> handlers, T value)
-        {
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<T>)invocationList[index]).Invoke(value);
-                }
-                catch
-                {
-                    // Observers must not corrupt analytics ownership.
-                }
-            }
-        }
-
         private static TaskCompletionSource<bool> CreateCompletionSource()
         {
             return new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
-        }
-
-        private static async Task WaitForCallerAsync(
-            Task task,
-            CancellationToken cancellationToken)
-        {
-            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
-            {
-                await task.ConfigureAwait(false);
-                return;
-            }
-
-            TaskCompletionSource<bool> cancellation =
-                CreateCompletionSource();
-
-            using (cancellationToken.Register(
-                       state =>
-                           ((TaskCompletionSource<bool>)state)
-                           .TrySetResult(true),
-                       cancellation))
-            {
-                if (task != await Task.WhenAny(task, cancellation.Task)
-                        .ConfigureAwait(false))
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-
-            await task.ConfigureAwait(false);
         }
     }
 }

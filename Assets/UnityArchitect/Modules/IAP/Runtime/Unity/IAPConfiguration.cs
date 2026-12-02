@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
+    /// <summary>
+    /// Project settings for IAP: catalog, timeouts, processor and verification assets.
+    /// </summary>
     [CreateAssetMenu(
         fileName = "IAPConfiguration",
         menuName = "Unity Architect/IAP/Configuration")]
@@ -103,9 +106,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 serverVerification.Validate();
             }
 
-            ValidateTimeout(
-                initializationTimeoutSeconds,
-                "initialization");
+            ValidateTimeout(initializationTimeoutSeconds, "initialization");
             ValidateTimeout(callbackTimeoutSeconds, "callback");
 
             if (enablePurchaseWaitTimeout)

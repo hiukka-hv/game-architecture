@@ -71,37 +71,54 @@ namespace Game.Editor
                 DrawConfiguration();
                 EditorGUILayout.HelpBox(_cache.Summary, MessageType.Info);
                 EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-                EditorUiLayout.DrawSectionHeader("Cloud backend");
-                PlayerProgressCloudConfig next = (PlayerProgressCloudConfig)EditorGUILayout.ObjectField(
-                    cloud, typeof(PlayerProgressCloudConfig), false);
-                if (next != cloud)
-                {
-                    AssignCloud(next);
-                }
-                if (EditorUiLayout.CompactButton("Create cloud…"))
-                {
-                    GenericMenu menu = new GenericMenu();
-                    foreach (Type type in _cache.CloudTypes)
-                    {
-                        Type selectedType = type;
-                        menu.AddItem(new GUIContent(type.FullName), false, () => CreateCloud(selectedType));
-                    }
-                    if (_cache.CloudTypes.Length == 0)
-                    {
-                        menu.AddDisabledItem(new GUIContent("No cloud implementations available"));
-                    }
-                    menu.ShowAsContext();
-                }
-                if (cloud != null)
-                {
-                    if (EditorUiLayout.CompactButton("Open cloud Inspector"))
-                    {
-                        Selection.activeObject = cloud;
-                    }
-                    _cloudEditor?.OnInspectorGUI();
-                }
+                DrawCloudBackend();
             }
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            DrawValidationAndSetup();
+            EditorGUILayout.EndScrollView();
+            EditorUiLayout.DrawStatus(PlayerProgressEditorUtility.CanEdit ? "Ready" : "Read-only");
+        }
+
+        private void DrawCloudBackend()
+        {
+            EditorUiLayout.DrawSectionHeader("Cloud backend");
+            PlayerProgressCloudConfig next = (PlayerProgressCloudConfig)EditorGUILayout.ObjectField(
+                cloud, typeof(PlayerProgressCloudConfig), false);
+            if (next != cloud)
+            {
+                AssignCloud(next);
+            }
+            if (EditorUiLayout.CompactButton("Create cloud…"))
+            {
+                ShowCreateCloudMenu();
+            }
+            if (cloud != null)
+            {
+                if (EditorUiLayout.CompactButton("Open cloud Inspector"))
+                {
+                    Selection.activeObject = cloud;
+                }
+                _cloudEditor?.OnInspectorGUI();
+            }
+        }
+
+        private void ShowCreateCloudMenu()
+        {
+            GenericMenu menu = new GenericMenu();
+            foreach (Type type in _cache.CloudTypes)
+            {
+                Type selectedType = type;
+                menu.AddItem(new GUIContent(type.FullName), false, () => CreateCloud(selectedType));
+            }
+            if (_cache.CloudTypes.Length == 0)
+            {
+                menu.AddDisabledItem(new GUIContent("No cloud implementations available"));
+            }
+            menu.ShowAsContext();
+        }
+
+        private void DrawValidationAndSetup()
+        {
             EditorUiLayout.DrawSectionHeader("Validation and runtime setup");
             if (!string.IsNullOrEmpty(_cache.ValidationError))
             {
@@ -118,8 +135,6 @@ namespace Game.Editor
             {
                 SaveManagerWindow.Open();
             }
-            EditorGUILayout.EndScrollView();
-            EditorUiLayout.DrawStatus(PlayerProgressEditorUtility.CanEdit ? "Ready" : "Read-only");
         }
 
         private void DrawConfiguration()

@@ -96,9 +96,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
                 if (!_catalogAssetExists)
                 {
-                    using (new EditorGUI.DisabledScope(
-                               EditorApplication
-                                   .isPlayingOrWillChangePlaymode))
+                    using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
                     {
                         if (EditorUiLayout.CompactButton(
                                 "Create…",
@@ -126,9 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (_catalog == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Assign or create a SceneCatalog asset.",
-                    MessageType.Warning);
+                EditorGUILayout.HelpBox("Assign or create a SceneCatalog asset.", MessageType.Warning);
                 return;
             }
 
@@ -154,9 +150,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (visibleCount == 0)
             {
-                EditorGUILayout.HelpBox(
-                    "No catalog scene matches the current search.",
-                    MessageType.None);
+                EditorGUILayout.HelpBox("No catalog scene matches the current search.", MessageType.None);
             }
 
             EditorGUILayout.EndScrollView();
@@ -180,10 +174,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Create Scene Catalog",
-                    exception.Message,
-                    "OK");
+                EditorUtility.DisplayDialog("Create Scene Catalog", exception.Message, "OK");
             }
         }
 
@@ -209,30 +200,19 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             EditorGUILayout.Space(5f);
         }
 
-        private static void DrawAuthoringActions(
-            SceneCatalog catalog)
+        private static void DrawAuthoringActions(SceneCatalog catalog)
         {
             using (new EditorGUILayout.HorizontalScope())
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication
-                           .isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
             {
-                if (EditorUiLayout.CompactButton(
-                        "Create",
-                        96f,
-                        "Create and register a new scene."))
+                if (EditorUiLayout.CompactButton("Create", 96f, "Create and register a new scene."))
                 {
-                    SceneAuthoringWizard.OpenCreate(
-                        catalog);
+                    SceneAuthoringWizard.OpenCreate(catalog);
                 }
 
-                if (EditorUiLayout.CompactButton(
-                        "Register",
-                        96f,
-                        "Register an existing scene."))
+                if (EditorUiLayout.CompactButton("Register", 96f, "Register an existing scene."))
                 {
-                    SceneAuthoringWizard.OpenRegister(
-                        catalog);
+                    SceneAuthoringWizard.OpenRegister(catalog);
                 }
             }
 
@@ -266,19 +246,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
             catch (Exception exception)
             {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
+                EditorGUILayout.HelpBox(exception.Message, MessageType.Error);
             }
         }
 
-        private static void DrawScene(
-            SceneCatalog catalog,
-            GameScene scene,
-            int index)
+        private static void DrawScene(SceneCatalog catalog, GameScene scene, int index)
         {
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 if (scene == null)
                 {
@@ -291,9 +265,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 EditorGUILayout.LabelField(
                     $"{scene.Id}  {(scene.Persistent ? "[Persistent]" : string.Empty)}",
                     EditorStyles.boldLabel);
-                EditorGUILayout.LabelField(
-                    "Address",
-                    scene.Address);
+                EditorGUILayout.LabelField("Address", scene.Address);
 
                 bool resolved =
                     SceneCatalogEditorUtility.TryResolveScene(
@@ -305,26 +277,15 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
                 if (resolved)
                 {
-                    EditorGUILayout.ObjectField(
-                        "Scene Asset",
-                        sceneAsset,
-                        typeof(SceneAsset),
-                        false);
-                    EditorGUILayout.LabelField(
-                        "Addressable Group",
-                        groupName);
-                    EditorGUILayout.LabelField(
-                        "Path",
-                        scenePath,
-                        EditorStyles.miniLabel);
+                    EditorGUILayout.ObjectField("Scene Asset", sceneAsset, typeof(SceneAsset), false);
+                    EditorGUILayout.LabelField("Addressable Group", groupName);
+                    EditorGUILayout.LabelField("Path", scenePath, EditorStyles.miniLabel);
                 }
                 else
                 {
                     EditorGUILayout.HelpBox(error, MessageType.Error);
 
-                    using (new EditorGUI.DisabledScope(
-                               EditorApplication
-                                   .isPlayingOrWillChangePlaymode))
+                    using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
                     {
                         if (EditorUiLayout.PrimaryButton(
                                 "Repair…",
@@ -332,9 +293,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                                     "Repair this scene's catalog and " +
                                     "Addressables setup."))
                         {
-                            SceneAuthoringWizard.OpenRepair(
-                                catalog,
-                                scene);
+                            SceneAuthoringWizard.OpenRepair(catalog, scene);
                         }
                     }
                 }
@@ -344,10 +303,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     GUI.enabled = resolved &&
                                   !EditorApplication.isPlayingOrWillChangePlaymode;
 
-                    if (EditorUiLayout.CompactButton(
-                            "Open",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Open this scene."))
+                    if (EditorUiLayout.CompactButton("Open", EditorUiMetrics.CompactActionWidth, "Open this scene."))
                     {
                         SceneCatalogEditorUtility.OpenScene(scene);
                     }
@@ -395,37 +351,4 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                        StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
-
-    [CustomEditor(typeof(SceneCatalog))]
-    internal sealed class SceneCatalogInspector : UnityEditor.Editor
-    {
-        public override void OnInspectorGUI()
-        {
-            serializedObject.Update();
-            DrawDefaultInspector();
-            serializedObject.ApplyModifiedProperties();
-
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            if (EditorUiLayout.PrimaryButton("Open Scene Catalog"))
-            {
-                SceneCatalogWindow.Open();
-            }
-
-            SceneCatalog catalog = (SceneCatalog)target;
-            try
-            {
-                catalog.Validate();
-                EditorGUILayout.HelpBox(
-                    "Catalog runtime data is valid.",
-                    MessageType.Info);
-            }
-            catch (Exception exception)
-            {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
-            }
-        }
-    }
-
 }

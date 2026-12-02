@@ -6,6 +6,9 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// uGUI dropdown that implements <see cref="IOptionSelectorView"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Dropdown View")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(TMP_Dropdown))]

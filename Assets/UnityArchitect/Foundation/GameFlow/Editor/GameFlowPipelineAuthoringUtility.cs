@@ -179,7 +179,11 @@ namespace UnityArchitect.GameFlow.Editor
             InsertSteps(pipelineObject, phaseIndex, insertIndex, new[] { step });
         }
 
-        public static void InsertSteps(SerializedObject pipelineObject, int phaseIndex, int insertIndex, IReadOnlyList<GameFlowStep> incoming)
+        public static void InsertSteps(
+            SerializedObject pipelineObject,
+            int phaseIndex,
+            int insertIndex,
+            IReadOnlyList<GameFlowStep> incoming)
         {
             if (incoming == null || incoming.Count == 0)
             {
@@ -189,7 +193,8 @@ namespace UnityArchitect.GameFlow.Editor
             SerializedProperty phase = GetArrayElement(GetPhases(pipelineObject), phaseIndex, "phase");
             SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
             ValidateInsertionIndex(steps, insertIndex);
-            bool parallel = phase.FindPropertyRelative(GameFlowSerializedFields.ExecutionMode).intValue == (int)GameFlowExecutionMode.Parallel;
+            bool parallel = phase.FindPropertyRelative(
+                GameFlowSerializedFields.ExecutionMode).intValue == (int)GameFlowExecutionMode.Parallel;
             HashSet<GameFlowStep> added = parallel ? new HashSet<GameFlowStep>() : null;
 
             for (int index = 0; index < incoming.Count; index++)

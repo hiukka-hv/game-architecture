@@ -37,7 +37,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
 
             Assert.That(_bootstrapEditor, Is.TypeOf<UnityArchitect.Platforms.Unity.Bootstrap.Editor.UnityApplicationBootstrapEditor>());
 
-            MethodInfo inspectorMethod = _bootstrapEditor.GetType().GetMethod(nameof(UnityEditor.Editor.OnInspectorGUI), BindingFlags.Instance | BindingFlags.Public);
+            MethodInfo inspectorMethod = _bootstrapEditor.GetType().GetMethod(
+                nameof(UnityEditor.Editor.OnInspectorGUI),
+                BindingFlags.Instance | BindingFlags.Public);
 
             Assert.That(inspectorMethod, Is.Not.Null);
             Assert.That(inspectorMethod.DeclaringType, Is.EqualTo(_bootstrapEditor.GetType()));

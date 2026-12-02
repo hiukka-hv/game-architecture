@@ -6,6 +6,9 @@ using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
+    /// <summary>
+    /// Animated on/off switch that implements <see cref="IToggleView"/>.
+    /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Switch View")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Toggle))]
@@ -138,8 +141,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 return;
             }
 
-            _transition = StartCoroutine(
-                AnimateVisualState(targetPosition));
+            _transition = StartCoroutine(AnimateVisualState(targetPosition));
         }
 
         private IEnumerator AnimateVisualState(Vector2 targetPosition)
@@ -150,13 +152,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             while (elapsed < transitionDuration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float progress = Mathf.Clamp01(
-                    elapsed / transitionDuration);
+                float progress = Mathf.Clamp01(elapsed / transitionDuration);
                 float eased = progress * progress * (3f - 2f * progress);
-                handle.anchoredPosition = Vector2.Lerp(
-                    initialPosition,
-                    targetPosition,
-                    eased);
+                handle.anchoredPosition = Vector2.Lerp(initialPosition, targetPosition, eased);
                 yield return null;
             }
 

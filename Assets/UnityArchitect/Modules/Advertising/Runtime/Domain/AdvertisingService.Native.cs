@@ -42,17 +42,13 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             AdvertisingAccessDecision policyDecision =
-                EvaluateAccessPolicy(
-                    placement,
-                    AdvertisingAccessOperation.Present);
+                EvaluateAccessPolicy(placement, AdvertisingAccessOperation.Present);
             AdvertisingAccessDecision decision;
             bool notReady;
 
             lock (_sync)
             {
-                decision = EvaluateBaseAccessLocked(
-                    placement,
-                    policyDecision);
+                decision = EvaluateBaseAccessLocked(placement, policyDecision);
                 notReady = !IsOperationalLocked() ||
                            !CanRequestAdsLocked();
             }
@@ -66,9 +62,7 @@ namespace UnityArchitect.Systems.Advertising
 
             using CancellationTokenSource operation = LinkOperation(cancellationToken);
             AdvertisingOperationResult result =
-                await nativeGateway.UpdateNativeOverlayAsync(
-                        request,
-                        operation.Token)
+                await nativeGateway.UpdateNativeOverlayAsync(request, operation.Token)
                     .ConfigureAwait(false);
             operation.Token.ThrowIfCancellationRequested();
             return ValidateOperationResult(placement.Id, result);

@@ -35,8 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         public void RunStarted(ITestAdaptor testsToRun)
         {
-            if (!TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active))
+            if (!TryReadActive(out UnityAutomationProtocol.ActiveState active))
             {
                 return;
             }
@@ -49,21 +48,16 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     .ToArray();
             string[] missingTestAssemblies =
                 active.Request.RequiredAssemblies
-                    .Except(
-                        discoveredTestAssemblies,
-                        StringComparer.Ordinal)
+                    .Except(discoveredTestAssemblies, StringComparer.Ordinal)
                     .ToArray();
-            active.SetTestDiscovery(
-                testsToRun?.TestCaseCount ?? 0,
-                missingTestAssemblies);
+            active.SetTestDiscovery(testsToRun?.TestCaseCount ?? 0, missingTestAssemblies);
             _store.WriteActive(active);
             Debug.Log($"Unity automation RunStarted {_token}: {active.DiscoveredTestCount} tests.");
         }
 
         public void RunFinished(ITestResultAdaptor result)
         {
-            if (!TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active))
+            if (!TryReadActive(out UnityAutomationProtocol.ActiveState active))
             {
                 Dispose();
                 return;
@@ -77,11 +71,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 out string sourceReason);
             try
             {
-                Directory.CreateDirectory(
-                    _store.TestResultsDirectory);
-                TestRunnerApi.SaveResultToFile(
-                    result,
-                    xmlProjectPath);
+                Directory.CreateDirectory(_store.TestResultsDirectory);
+                TestRunnerApi.SaveResultToFile(result, xmlProjectPath);
             }
             catch (Exception exception)
             {
@@ -245,8 +236,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             _completed?.Invoke();
         }
 
-        private bool TryReadActive(
-            out UnityAutomationProtocol.ActiveState active)
+        private bool TryReadActive(out UnityAutomationProtocol.ActiveState active)
         {
             return _store.TryReadActive(out active, out _) &&
                    active.Request != null &&
@@ -254,8 +244,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                    active.Stage == UnityAutomationProtocol.TestingStage;
         }
 
-        private static IEnumerable<ITestAdaptor> EnumerateTests(
-            ITestAdaptor root)
+        private static IEnumerable<ITestAdaptor> EnumerateTests(ITestAdaptor root)
         {
             if (root == null)
             {
@@ -281,9 +270,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         private static string NormalizeAssemblyName(string name)
         {
             return name != null &&
-                   name.EndsWith(
-                       ".dll",
-                       StringComparison.OrdinalIgnoreCase)
+                   name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
                 ? name.Substring(0, name.Length - 4)
                 : name;
         }

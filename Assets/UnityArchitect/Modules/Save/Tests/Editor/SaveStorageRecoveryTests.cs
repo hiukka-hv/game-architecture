@@ -134,6 +134,23 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             Assert.That(Directory.GetFiles(_directory), Is.EqualTo(new[] { unrelated }));
         }
 
+        [Test]
+        public async Task Delete_WhenLegacyBackupExists_RemovesItWithTheSave()
+        {
+            Seed("profile", string.Empty, 1);
+            Seed("profile", SaveConfig.LegacyBackupExtension, 2);
+            Seed("other", SaveConfig.LegacyBackupExtension, 3);
+
+            await _storage.DeleteAsync("profile");
+
+            Assert.That(File.Exists(FilePath("profile") + SaveConfig.LegacyBackupExtension), Is.False);
+            Assert.That(File.Exists(FilePath("other") + SaveConfig.LegacyBackupExtension), Is.True);
+
+            await _storage.DeleteAllAsync();
+
+            Assert.That(File.Exists(FilePath("other") + SaveConfig.LegacyBackupExtension), Is.False);
+        }
+
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]

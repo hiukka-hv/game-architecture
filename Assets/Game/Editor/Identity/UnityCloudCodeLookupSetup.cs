@@ -66,19 +66,7 @@ namespace Game.Editor
                 Invalidate();
                 return;
             }
-            ProjectId = _projectId();
-            HasScript = File.Exists(ScriptPath);
-            HasGuide = File.Exists(GuidePath);
-            ScriptError = null;
-            try
-            {
-                UnityCloudCodeProgressLookupConfig.ValidateRoute(_config.ModuleName, _config.FunctionName);
-            }
-            catch (InvalidOperationException error)
-            {
-                ScriptError = error.Message;
-            }
-            HasLocalErrors = ScriptError != null || string.IsNullOrWhiteSpace(ProjectId);
+            ReadLocalFiles();
             List<PlayerProgressCloudConfig> owners = new List<PlayerProgressCloudConfig>();
             List<string> details = new List<string>();
             foreach (PlayerProgressCloudConfig cloud in _discover())
@@ -88,39 +76,7 @@ namespace Game.Editor
                     continue;
                 }
                 owners.Add(cloud);
-                string detail;
-                if (cloud is UnityPlayerProgressCloudConfig unity)
-                {
-                    string environment = unity.Authentication == null ? null : unity.Authentication.EnvironmentName;
-                    detail = "Environment: " + (string.IsNullOrWhiteSpace(environment) ? "Missing" : environment);
-                    try
-                    {
-                        _config.Validate(cloud);
-                        if (unity.Authentication == null)
-                        {
-                            throw new InvalidOperationException("Assign an Authentication config on this cloud.");
-                        }
-                        string error = unity.Authentication.GetUnavailableReason();
-                        if (!string.IsNullOrEmpty(error))
-                        {
-                            throw new InvalidOperationException(error);
-                        }
-                        unity.CaptureCapacity();
-                        unity.CaptureTiming();
-                        detail += "\nLocal lookup settings are valid.";
-                    }
-                    catch (Exception error)
-                    {
-                        HasLocalErrors = true;
-                        detail += "\n" + error.Message;
-                    }
-                }
-                else
-                {
-                    HasLocalErrors = true;
-                    detail = "Incompatible cloud. This lookup requires Unity Cloud.";
-                }
-                details.Add(detail);
+                details.Add(DescribeOwner(cloud));
             }
             Owners = owners.ToArray();
             OwnerDetails = details.ToArray();
@@ -134,6 +90,61 @@ namespace Game.Editor
                 Summary = HasLocalErrors ? "Local setup needs attention." : "Local setup is valid.";
             }
             Changed?.Invoke();
+        }
+
+        private void ReadLocalFiles()
+        {
+            ProjectId = _projectId();
+            HasScript = File.Exists(ScriptPath);
+            HasGuide = File.Exists(GuidePath);
+            ScriptError = null;
+            try
+            {
+                UnityCloudCodeProgressLookupConfig.ValidateRoute(_config.ModuleName, _config.FunctionName);
+            }
+            catch (InvalidOperationException error)
+            {
+                ScriptError = error.Message;
+            }
+            HasLocalErrors = ScriptError != null || string.IsNullOrWhiteSpace(ProjectId);
+        }
+
+        /// <summary>Builds the Inspector detail text for one owning cloud and flags local errors.</summary>
+        private string DescribeOwner(PlayerProgressCloudConfig cloud)
+        {
+            if (!(cloud is UnityPlayerProgressCloudConfig unity))
+            {
+                HasLocalErrors = true;
+                return "Incompatible cloud. This lookup requires Unity Cloud.";
+            }
+            string environment = unity.Authentication == null ? null : unity.Authentication.EnvironmentName;
+            string detail = "Environment: " + (string.IsNullOrWhiteSpace(environment) ? "Missing" : environment);
+            try
+            {
+                ValidateOwner(unity);
+                return detail + "\nLocal lookup settings are valid.";
+            }
+            catch (Exception error)
+            {
+                HasLocalErrors = true;
+                return detail + "\n" + error.Message;
+            }
+        }
+
+        private void ValidateOwner(UnityPlayerProgressCloudConfig unity)
+        {
+            _config.Validate(unity);
+            if (unity.Authentication == null)
+            {
+                throw new InvalidOperationException("Assign an Authentication config on this cloud.");
+            }
+            string error = unity.Authentication.GetUnavailableReason();
+            if (!string.IsNullOrEmpty(error))
+            {
+                throw new InvalidOperationException(error);
+            }
+            unity.CaptureCapacity();
+            unity.CaptureTiming();
         }
 
         public void Dispose()

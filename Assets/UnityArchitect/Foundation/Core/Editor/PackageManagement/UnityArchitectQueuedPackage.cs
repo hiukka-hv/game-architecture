@@ -10,7 +10,12 @@ namespace UnityArchitect.Editor.PackageManagement
         public string Identifier { get; }
         public UnityArchitectPackageSource Source { get; }
 
-        public UnityArchitectQueuedPackage(string name, string displayName, string version, string identifier, UnityArchitectPackageSource source)
+        public UnityArchitectQueuedPackage(
+            string name,
+            string displayName,
+            string version,
+            string identifier,
+            UnityArchitectPackageSource source)
         {
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(displayName) ||
                 string.IsNullOrWhiteSpace(version) || string.IsNullOrWhiteSpace(identifier))
