@@ -49,3 +49,16 @@ These values are validated before module registration and captured at applicatio
 construction. Editing the component does not reconfigure a running dispatcher.
 The defaults remain 1024 queued operations, 64 operations and 1 ms per Update;
 these are starting values, not target-device performance evidence.
+
+## Example
+
+```csharp
+// From a worker thread: run a short Unity call and await its result.
+string name = await dispatcher.InvokeAsync(() => Application.productName, cancellationToken);
+
+// Fire-and-forget without throwing when the queue is full or shutting down.
+if (!dispatcher.TryPost(() => view.Refresh()))
+{
+    // Coalesce or drop replaceable state instead of retrying in a loop.
+}
+```

@@ -9,6 +9,11 @@ namespace UnityArchitect.Systems.Pooling
     {
         public const int DefaultMaximumSize = 100;
 
+        /// <summary>Creates a pool.</summary>
+        /// <param name="create">
+        /// Builds a new item. The pool calls it while holding its internal lock, so it must be quick and must not
+        /// block on other threads.
+        /// </param>
         IObjectPool<T> Create<T>(
             Func<T> create,
             Action<T> onRent = null,

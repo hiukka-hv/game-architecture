@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Time;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.Timing
 {
@@ -221,24 +222,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 return;
             }
 
-            Delegate[] invocationList = handlers.GetInvocationList();
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                if (_disposed || _notificationVersion != version)
-                {
-                    // A subscriber disposed the clock or already published a newer value to everyone.
-                    return;
-                }
-
-                try
-                {
-                    ((Action<float>)invocationList[index])(value);
-                }
-                catch (Exception exception)
-                {
-                    UnityEngine.Debug.LogException(exception);
-                }
-            }
+            // A subscriber may dispose the clock or already publish a newer value to everyone.
+            InvokeSafely(handlers, value, () => _disposed || _notificationVersion != version);
         }
 
         private void EnsureMainThread()

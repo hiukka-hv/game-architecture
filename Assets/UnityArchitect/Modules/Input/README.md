@@ -120,3 +120,32 @@ allocate.
 Compilation does not prove device behavior. Validate focus/pause ownership,
 touch bindings, callback ordering, and steady-state allocation in a Development
 Build with the consuming project's actual `InputActionAsset`.
+
+## Callback failures
+
+`IInputAction` events (`Started`, `Performed`, `Canceled`) and `ValueChanged`
+are raised directly from Input System callbacks so they do not allocate. A
+subscriber that throws stops the subscribers after it and the exception reaches
+Unity's callback handler, which logs it. Subscribers should catch their own
+failures.
+
+## Example
+
+```csharp
+IInputMapHandle gameplay = input.AcquireMap("Gameplay");          // main thread
+IInputValueAction<System.Numerics.Vector2> move =
+    input.GetMap("Gameplay").GetValueAction<System.Numerics.Vector2>("Move");
+System.Numerics.Vector2 direction = move.Value;                                    // read each frame without allocation
+input.GetMap("Gameplay").GetAction("Jump").Performed += OnJump;
+
+using (input.AcquireSuspension())   // for example while a transition commits
+{
+    // every map is disabled; owners are restored when the last suspension is disposed
+}
+
+input.GetMap("Gameplay").GetAction("Jump").Performed -= OnJump;
+gameplay.Dispose();
+```
+
+`System.Numerics.Vector2` is the contract type; convert it to `UnityEngine.Vector2`
+at the boundary if needed.

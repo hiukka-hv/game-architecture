@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Diagnostics.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Diagnostics.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Platforms.Unity.Diagnostics"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

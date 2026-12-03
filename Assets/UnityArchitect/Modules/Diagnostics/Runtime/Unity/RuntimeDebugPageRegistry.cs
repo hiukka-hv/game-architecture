@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityArchitect.Core.Diagnostics;
 
-[assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Diagnostics.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {

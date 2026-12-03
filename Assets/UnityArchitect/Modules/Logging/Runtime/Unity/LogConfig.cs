@@ -67,9 +67,6 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
         public bool LoggingEnabled => loggingEnabled;
 
-        // Kept for source compatibility with projects that used the old name.
-        public bool EnableAllLogs => loggingEnabled;
-
         /// <summary>
         /// Gets the application-wide tag that precedes optional consumer
         /// sources in Unity output.

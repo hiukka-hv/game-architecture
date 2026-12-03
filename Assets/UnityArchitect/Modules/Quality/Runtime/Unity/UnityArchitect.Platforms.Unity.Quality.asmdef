@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Quality",
+    "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Threading"
   ],

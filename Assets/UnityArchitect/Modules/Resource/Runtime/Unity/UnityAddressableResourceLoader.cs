@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceLocations;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Threading;
 
@@ -21,6 +23,36 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 ?? throw new ArgumentNullException(nameof(dispatcher));
             _diagnostics = diagnostics
                 ?? throw new ArgumentNullException(nameof(diagnostics));
+        }
+
+        public Task<bool> ExistsAsync<TResource>(
+            string key,
+            CancellationToken cancellationToken = default)
+        {
+            return ExistsInternalAsync<TResource>(key, cancellationToken).AsTask();
+        }
+
+        private static async UniTask<bool> ExistsInternalAsync<TResource>(string key, CancellationToken cancellationToken)
+        {
+            UnityResourceOperations.RequireKey(key);
+            cancellationToken.ThrowIfCancellationRequested();
+            await UniTask.SwitchToMainThread(cancellationToken);
+
+            AsyncOperationHandle<IList<IResourceLocation>> handle =
+                Addressables.LoadResourceLocationsAsync(key, typeof(TResource));
+
+            try
+            {
+                await UnityResourceOperations.AwaitSucceededAsync(handle, key, typeof(TResource), cancellationToken);
+                return handle.Result != null && handle.Result.Count > 0;
+            }
+            finally
+            {
+                if (handle.IsValid())
+                {
+                    Addressables.Release(handle);
+                }
+            }
         }
 
         public Task<IResourceHandle<TResource>> LoadAsync<TResource>(

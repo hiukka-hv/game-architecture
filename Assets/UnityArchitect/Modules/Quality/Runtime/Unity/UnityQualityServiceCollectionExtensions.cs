@@ -1,5 +1,6 @@
 using System;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Quality;
 using UnityArchitect.Systems.Threading;
 
@@ -31,7 +32,8 @@ namespace UnityArchitect.Platforms.Unity.Quality
             services.AddSingleton<UnityQualityProvider>(
                 provider => new UnityQualityProvider(
                     provider.GetRequiredService<IMainThreadDispatcher>(),
-                    config));
+                    config,
+                    provider.GetService(typeof(ILogService)) as ILogService));
             services.AddSingleton<IQualityProvider>(provider => provider.GetRequiredService< UnityQualityProvider>());
 
             return services;

@@ -97,6 +97,20 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
+        // Most messages carry no marker: checking the whole text first avoids splitting and rebuilding it.
+        private static bool ContainsSensitiveMarker(string text)
+        {
+            foreach (string marker in SensitiveMarkers)
+            {
+                if (text.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static string Limit(string text, int limit)
         {
             return string.IsNullOrEmpty(text) ? string.Empty :
@@ -105,6 +119,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private static string Redact(string text)
         {
+            if (!ContainsSensitiveMarker(text))
+            {
+                return text;
+            }
+
             StringBuilder result = new StringBuilder(text.Length);
             foreach (string line in text.Split('\n'))
             {

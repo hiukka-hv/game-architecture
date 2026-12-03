@@ -77,3 +77,29 @@ validation results are cleared when their inputs change.
 and missing/ambiguous identities. Native Inspector mouse/keyboard interaction and
 measured repaint cost remain separate verification; target-build quality availability
 still requires player validation.
+
+## Example
+
+```csharp
+// After settings load (ApplyQualityGameFlowStep does this for the saved preset).
+foreach (QualityPreset preset in quality.Presets)
+{
+    // Offer only presets available in this build.
+}
+
+switch (quality.TryApply(settings.QualityPresetId))   // main thread only
+{
+    case QualityApplyResult.Applied:
+    case QualityApplyResult.Unchanged:
+        break;
+    case QualityApplyResult.PresetNotFound:
+        quality.TryApply(quality.DefaultPresetId);     // saved id not in this build
+        break;
+    default:
+        // WrongThread or Failed: the failure is logged; settings keep the previous preset.
+        break;
+}
+```
+
+When `ILogService` is registered, apply and restore failures go through it
+(source `Quality`); otherwise they go to the Unity console.

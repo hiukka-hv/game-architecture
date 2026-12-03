@@ -45,9 +45,24 @@ by project and Addressables modification events rather than repeated on repaint.
 - Do not call `Object.Destroy` for an instance owned by a resource instance
   handle. Releasing the handle destroys the object through Addressables.
 
-`InstantiateAsync()` and `ReleaseInstance()` remain available for migrating
-older consumers. New code should use the owned handle API so an instance cannot
-be separated from the operation that must release it.
+```csharp
+if (!await resources.ExistsAsync<AudioClip>(address, token))
+{
+    throw new InvalidOperationException($"Address '{address}' is not an AudioClip entry.");
+}
+
+using (IResourceHandle<AudioClip> clip = await resources.LoadAsync<AudioClip>(address, token))
+{
+    Play(clip.Value);
+}
+
+IUnityResourceInstanceHandle popup = await unityResources.InstantiateHandleAsync(popupAddress, parent, false, token);
+// ... later, at the ownership boundary:
+popup.Release();
+```
+
+`ExistsAsync<T>(key)` checks that the key resolves to an asset of that type without loading it, so a feature can
+validate its addresses at startup and report a clear message.
 
 ## Releasing memory
 

@@ -10,6 +10,7 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Systems.Logging;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
@@ -48,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             new Dictionary<DebugTextArea, Vector2>();
         private readonly HashSet<object> _reportedFailures = new HashSet<object>();
         private CancellationTokenSource _shutdownSource;
+        private ILogService _log;
         private Task _activeOperation = Task.CompletedTask;
         private bool _stopped;
 
@@ -141,10 +143,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return;
             }
 
+            _log = serviceProvider.GetService(typeof(ILogService)) as ILogService;
             IReadOnlyList<IDebugPageProvider> providers =
                 serviceProvider.GetServices<IDebugPageProvider>();
 
-            _pageRegistry = new RuntimeDebugPageRegistry(providers, Debug.LogException);
+            _pageRegistry = new RuntimeDebugPageRegistry(providers, ReportException);
             _navigation.ClampToPageCount(_pageRegistry.Count);
 
             _shutdownSource = new CancellationTokenSource();
@@ -174,6 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _textScroll.Clear();
             _reportedFailures.Clear();
             _showErrors = null;
+            _log = null;
         }
 
         private void StopAcceptingOperations()
@@ -208,12 +212,25 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                ReportException(exception);
             }
             finally
             {
                 shutdownSource.Dispose();
             }
+        }
+
+        // Failures reach the shared log service when composition registered one; the console is the fallback.
+        private void ReportException(Exception exception)
+        {
+            ILogService log = _log;
+            if (log != null)
+            {
+                log.Log(LogLevel.Error, "Runtime debug host failure.", exception);
+                return;
+            }
+
+            Debug.LogException(exception);
         }
 
         private void Update()
@@ -361,7 +378,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             {
                 _operationFailed = true;
                 _status = $"{operationName}: {exception.Message}";
-                Debug.LogException(exception);
+                ReportException(exception);
             }
             finally
             {

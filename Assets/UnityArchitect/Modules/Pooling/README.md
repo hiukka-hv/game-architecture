@@ -107,3 +107,30 @@ Default retention values are owned by `IObjectPoolFactory.DefaultMaximumSize`
 (100) and `IUnityGameObjectPoolService.DefaultMaximumRetained` (32). Interface
 and implementation optional parameters use these same constants. Callers can
 override capacity; these defaults are not concurrent-rental limits.
+
+## Examples
+
+```csharp
+// Engine-independent pool.
+IObjectPool<StringBuilder> builders = poolFactory.Create(
+    create: () => new StringBuilder(256),
+    onReturn: builder => builder.Clear(),
+    maximumSize: 16);
+StringBuilder item = builders.Rent();
+try { item.Append("text"); }
+finally { builders.Return(item); }
+
+// Addressable GameObjects: configure while inactive, then activate.
+GameObject bullet = await pool.RentInactiveAsync("Bullets/Basic", parent, cancellationToken: ct);
+bullet.transform.SetPositionAndRotation(position, rotation);
+bullet.SetActive(true);
+// ...later, by the same owner:
+await pool.ReturnAsync(bullet, ct);
+
+// Preload behind a loading visual, then use the synchronous fast path.
+await pool.PreloadAsync("Bullets/Basic", 16, cancellationToken: ct);
+if (pool.TryRent("Bullets/Basic", out GameObject fast)) { /* ... */ }
+```
+
+When `ILogService` is registered, low-memory release failures go through it
+(source `Pooling`); otherwise they go to the Unity console.

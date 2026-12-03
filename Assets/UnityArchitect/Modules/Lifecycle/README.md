@@ -34,14 +34,14 @@ The [Application Flow](../../../../Documentation/ApplicationFlow.md#7-background
 standard requires every owner of a rebuildable cache to release it on
 `LowMemory`, because mobile operating systems terminate apps that keep memory
 after the warning. Lifecycle only delivers the signal; each owner decides what
-it can drop. As of 2026-11-28 only Analytics subscribes (it flushes). Resource
-(loaded Addressables), Pooling (idle instances) and Audio (cached clips) do not
-yet release anything; their architecture-refactor batches carry this as an
-acceptance criterion.
+it can drop. Today Analytics (flushes), Pooling (idle instances), Resource
+(`UnityLowMemoryAssetUnloader`) and UINavigation subscribe; Audio's cached clips
+are not released yet (tracked in the Audio audit sheet).
 
 ## Subscription and delivery
 
-Adding and removing handlers is thread-safe. All callbacks originate from the
+Adding and removing handlers is thread-safe. After disposal, adding a handler throws
+`ObjectDisposedException` and removing one is ignored. All callbacks originate from the
 Unity driver and are delivered on the Unity main thread. A failure in one
 subscriber is logged and does not prevent later subscribers from running.
 
@@ -65,3 +65,15 @@ diagnostics page reads the lifecycle state directly. Consumers only need to
 register the module, resolve `IUnityLifecycle` where callbacks are required,
 unsubscribe lifecycle-bound handlers during disposal, and validate focus,
 pause, low-memory, and quitting behavior on target devices.
+
+## Example
+
+```csharp
+lifecycle.LowMemory += ReleaseCaches;
+lifecycle.FocusChanged += OnFocusChanged;   // only when the value changes
+if (lifecycle.IsPaused) { /* state is readable before subscribing */ }
+
+// Unsubscribe at the owning lifecycle boundary.
+lifecycle.LowMemory -= ReleaseCaches;
+lifecycle.FocusChanged -= OnFocusChanged;
+```

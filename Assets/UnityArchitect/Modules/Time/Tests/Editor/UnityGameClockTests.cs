@@ -1,9 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using UnityArchitect.Core.Async;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityArchitect.Core.Application;
@@ -118,9 +118,21 @@ namespace UnityArchitect.Platforms.Unity.Time.Tests
             float observed = 0f;
             _clock.TimeScaleChanged += value => throw new InvalidOperationException("controlled subscriber");
             _clock.TimeScaleChanged += value => observed = value;
-            LogAssert.Expect(LogType.Exception, new Regex("controlled subscriber"));
-            _clock.SetTimeScale(2f);
+            Exception reported = null;
+            Action<Exception> previous = SafeEventInvoker.DefaultErrorReporter;
+            SafeEventInvoker.DefaultErrorReporter = exception => reported = exception;
+            try
+            {
+                _clock.SetTimeScale(2f);
+            }
+            finally
+            {
+                SafeEventInvoker.DefaultErrorReporter = previous;
+            }
+
             Assert.That(observed, Is.EqualTo(2f));
+            Assert.That(reported, Is.InstanceOf<InvalidOperationException>());
+            Assert.That(reported.Message, Does.Contain("controlled subscriber"));
         }
 
         [TestCase(0f)]

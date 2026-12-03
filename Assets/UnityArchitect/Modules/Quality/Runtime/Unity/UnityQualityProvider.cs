@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Quality;
 using UnityArchitect.Systems.Threading;
 
@@ -9,6 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
     internal sealed class UnityQualityProvider : IQualityProvider
     {
         private readonly IMainThreadDispatcher _mainThread;
+        private readonly ILogService _log;
         private readonly Dictionary<string, PresetBinding> _bindings;
         private readonly IReadOnlyList<QualityPreset> _presets;
         private string _currentPresetId;
@@ -17,8 +19,10 @@ namespace UnityArchitect.Platforms.Unity.Quality
         public string CurrentPresetId => _currentPresetId;
         public IReadOnlyList<QualityPreset> Presets => _presets;
 
-        public UnityQualityProvider(IMainThreadDispatcher mainThread, QualityConfig config)
+        /// <param name="log">Optional; failures fall back to the Unity console when absent.</param>
+        public UnityQualityProvider(IMainThreadDispatcher mainThread, QualityConfig config, ILogService log = null)
         {
+            _log = log?.ForSource("Quality");
             _mainThread = mainThread
                 ?? throw new ArgumentNullException(nameof(mainThread));
 
@@ -111,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                ReportFailure("Applying a quality preset failed.", exception);
                 TryRestore(previousQualityLevel, previousTargetFrameRate, qualityChanged, frameRateChanged);
                 return QualityApplyResult.Failed;
             }
@@ -148,7 +152,18 @@ namespace UnityArchitect.Platforms.Unity.Quality
             return -1;
         }
 
-        private static void TryRestore(
+        private void ReportFailure(string message, Exception exception)
+        {
+            if (_log != null)
+            {
+                _log.Error(message, exception);
+                return;
+            }
+
+            Debug.LogException(exception);
+        }
+
+        private void TryRestore(
             int qualityLevel,
             int targetFrameRate,
             bool restoreQuality,
@@ -168,7 +183,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                ReportFailure("Restoring the previous quality settings failed.", exception);
             }
         }
 

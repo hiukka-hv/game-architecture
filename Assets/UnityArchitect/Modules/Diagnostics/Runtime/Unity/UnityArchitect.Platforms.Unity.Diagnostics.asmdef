@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Diagnostics",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UniTask",
     "Unity.InputSystem"

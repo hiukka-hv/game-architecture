@@ -25,14 +25,9 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
         private bool _showPreview;
         private GUIStyle _previewStyle;
 
-        private void OnEnable()
-        {
-            _previewStyle =
-                new GUIStyle(EditorStyles.label)
-                {
-                    richText = true
-                };
-        }
+        // EditorStyles is not ready when the Inspector is created, so the style is built on first draw.
+        private GUIStyle PreviewStyle =>
+            _previewStyle ?? (_previewStyle = new GUIStyle(EditorStyles.label) { richText = true });
 
         public override void OnInspectorGUI()
         {
@@ -293,7 +288,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
                 EditorGUILayout.LabelField(
                     $"{prefix} Example message",
-                    _previewStyle);
+                    PreviewStyle);
             }
         }
     }

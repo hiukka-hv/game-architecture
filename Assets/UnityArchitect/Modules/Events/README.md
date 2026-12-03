@@ -82,3 +82,29 @@ subscriber snapshots allocate only when explicitly requested by diagnostics.
 The custom inspectors do not poll `AssetDatabase` or scan project content.
 Compatible custom asset types are discovered through `TypeCache` once per
 domain reload and reused by subsequent Inspector draws.
+
+## Error handling
+
+`Raise` attempts every subscriber and then throws one `AggregateException` to
+the publisher; the publisher decides whether a failing subscriber is fatal. This
+differs on purpose from services that publish through Core's `SafeEventInvoker`,
+which reports observer failures to the error reporter and never throws to the
+publisher. Catch around `Raise` when a signal must not affect the raiser.
+
+## Example
+
+```csharp
+// Publisher (ScriptableObject asset assigned in the Inspector).
+[SerializeField] private IntEventChannel scoreChanged;
+scoreChanged.Raise(score);
+
+// Code subscriber: keep the subscription and dispose it with the owner.
+private IScriptableSubscription _subscription;
+void OnEnable()  => _subscription = scoreChanged.Subscribe(OnScore, priority: 10, owner: this);
+void OnDisable() { _subscription?.Dispose(); _subscription = null; }
+
+// Shared variable with change notification.
+[SerializeField] private IntVariable lives;
+lives.Value -= 1;                            // raises only when the value changes
+using IScriptableSubscription watch = lives.SubscribeChanged(value => Refresh(value));
+```

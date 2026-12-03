@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 
-using System;
-
 namespace UnityArchitect.Systems.Quality
 {
     /// <summary>

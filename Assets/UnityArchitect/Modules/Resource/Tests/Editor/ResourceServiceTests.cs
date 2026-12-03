@@ -21,6 +21,27 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
         }
 
         [Test]
+        public async Task ExistsAsync_ForwardsKeyToLoaderAndReturnsItsAnswer()
+        {
+            StubResourceLoader loader = new StubResourceLoader(null) { Exists = true };
+            IResourceService service = CreateService(loader);
+
+            Assert.That(await service.ExistsAsync<string>("catalog/item"), Is.True);
+            Assert.That(loader.LastExistsKey, Is.EqualTo("catalog/item"));
+
+            loader.Exists = false;
+            Assert.That(await service.ExistsAsync<string>("catalog/missing"), Is.False);
+        }
+
+        [Test]
+        public void ExistsAsync_WhenKeyIsBlank_Throws()
+        {
+            IResourceService service = CreateService(new StubResourceLoader(null));
+
+            Assert.That(() => service.ExistsAsync<string>(" "), Throws.ArgumentException);
+        }
+
+        [Test]
         public async Task LoadAsync_WhenLoaderReturnsOwnedHandle_ReturnsSameHandle()
         {
             StubResourceHandle<string> handle =
@@ -113,6 +134,16 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
 
         private sealed class StubResourceLoader : IResourceLoader
         {
+            public bool Exists { get; set; }
+
+            public string LastExistsKey { get; private set; }
+
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+            {
+                LastExistsKey = key;
+                return Task.FromResult(Exists);
+            }
+
             public StubResourceLoader(object nextHandle)
             {
                 NextHandle = nextHandle;

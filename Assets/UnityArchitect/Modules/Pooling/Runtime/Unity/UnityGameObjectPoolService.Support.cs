@@ -9,6 +9,7 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Threading;
+using static UnityArchitect.Core.Async.ExceptionCollector;
 
 namespace UnityArchitect.Platforms.Unity.Pooling
 {
@@ -142,14 +143,5 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             }
         }
 
-        private static void AddException(ref List<Exception> exceptions, Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
-        }
     }
 }

@@ -33,64 +33,6 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 .AsTask();
         }
 
-        public Task<GameObject> InstantiateAsync(
-            string key,
-            Transform parent = null,
-            bool instantiateInWorldSpace = false,
-            CancellationToken cancellationToken = default)
-        {
-            return InstantiateInternalAsync(key, parent, instantiateInWorldSpace, cancellationToken)
-                .AsTask();
-        }
-
-        private async UniTask<GameObject> InstantiateInternalAsync(
-            string key,
-            Transform parent,
-            bool instantiateInWorldSpace,
-            CancellationToken cancellationToken)
-        {
-            UnityResourceOperations.RequireKey(key);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            await UniTask.SwitchToMainThread(cancellationToken);
-
-            AsyncOperationHandle<GameObject> handle =
-                Addressables.InstantiateAsync(key, parent, instantiateInWorldSpace, true);
-
-            GameObject instance = null;
-
-            try
-            {
-                await UnityResourceOperations.AwaitSucceededAsync(handle, key, null, cancellationToken);
-
-                instance = handle.Result;
-
-                if (instance == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Addressables returned a null instance for '{key}'.");
-                }
-
-                cancellationToken.ThrowIfCancellationRequested();
-
-                _diagnostics.TrackInstanceAcquired();
-                return instance;
-            }
-            catch
-            {
-                if (instance != null)
-                {
-                    Addressables.ReleaseInstance(instance);
-                }
-                else if (handle.IsValid())
-                {
-                    Addressables.Release(handle);
-                }
-
-                throw;
-            }
-        }
-
         private async UniTask<IUnityResourceInstanceHandle> InstantiateHandleInternalAsync(
             string key,
             Transform parent,
@@ -134,33 +76,6 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
                 throw;
             }
-        }
-
-        public void ReleaseInstance(GameObject instance)
-        {
-            if (instance == null)
-            {
-                return;
-            }
-
-            if (!_dispatcher.IsMainThread)
-            {
-                _dispatcher.Post(() => ReleaseInstance(instance));
-
-                return;
-            }
-
-            bool released =
-                Addressables.ReleaseInstance(instance);
-
-            if (!released)
-            {
-                throw new InvalidOperationException(
-                    $"GameObject '{instance.name}' is not tracked by Addressables " +
-                    "or has already been released.");
-            }
-
-            _diagnostics.TrackInstanceReleased();
         }
     }
 }

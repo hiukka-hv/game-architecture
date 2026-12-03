@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Pooling",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Threading",
     "UnityArchitect.Platforms.Unity.Lifecycle",

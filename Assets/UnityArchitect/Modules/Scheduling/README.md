@@ -95,3 +95,27 @@ application scheduler through `Max Callbacks Per Update`. The Persistent scene
 one does not reconfigure the other; resolve the scheduler from the intended
 service scope. Both capture their budget when the scope is built, so edits take
 effect on the next scope construction, not during an existing session.
+
+## Example
+
+```csharp
+public sealed class CountdownPresenter : IDisposable
+{
+    private readonly IScheduledTask _tick;
+    private readonly IScheduledTask _timeout;
+
+    public CountdownPresenter(IScheduler scheduler)
+    {
+        _tick = scheduler.ScheduleRepeating(
+            TimeSpan.Zero, TimeSpan.FromSeconds(1), Refresh, ScheduleTimeMode.Scaled,
+            ScheduledCallbackFailurePolicy.Continue);
+        _timeout = scheduler.Schedule(TimeSpan.FromSeconds(30), OnTimeout);
+    }
+
+    public void Dispose()
+    {
+        _tick.Dispose();      // the feature that scheduled owns the handle
+        _timeout.Dispose();
+    }
+}
+```

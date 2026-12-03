@@ -379,27 +379,6 @@ namespace UnityArchitect.Platforms.Unity.Pooling.Tests
                     ? Task.FromResult<IUnityResourceInstanceHandle>(handle)
                     : Pending.Task;
             }
-
-            public async Task<GameObject> InstantiateAsync(
-                string key, Transform parent = null, bool instantiateInWorldSpace = false,
-                CancellationToken cancellationToken = default)
-            {
-                return (await InstantiateHandleAsync(
-                    key, parent, instantiateInWorldSpace, cancellationToken)).Instance;
-            }
-
-            public void ReleaseInstance(GameObject instance)
-            {
-                foreach (RecordingHandle handle in Handles)
-                {
-                    if (ReferenceEquals(handle.Instance, instance))
-                    {
-                        handle.Release();
-                        return;
-                    }
-                }
-                throw new InvalidOperationException("Unknown controlled resource instance.");
-            }
         }
 
         private sealed class RecordingHandle : IUnityResourceInstanceHandle

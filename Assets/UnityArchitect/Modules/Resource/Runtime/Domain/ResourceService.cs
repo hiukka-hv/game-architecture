@@ -14,6 +14,18 @@ namespace UnityArchitect.Systems.Resource
                 ?? throw new ArgumentNullException(nameof(loader));
         }
 
+        public Task<bool> ExistsAsync<TResource>(
+            string key,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException("Resource key cannot be null or whitespace.", nameof(key));
+            }
+
+            return _loader.ExistsAsync<TResource>(key, cancellationToken);
+        }
+
         public async Task<IResourceHandle<TResource>> LoadAsync<TResource>(
             string key,
             CancellationToken cancellationToken = default)

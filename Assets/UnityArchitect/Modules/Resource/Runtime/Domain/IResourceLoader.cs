@@ -11,5 +11,9 @@ namespace UnityArchitect.Systems.Resource
         Task<IResourceHandle<TResource>> LoadAsync<TResource>(
             string key,
             CancellationToken cancellationToken = default);
+
+        Task<bool> ExistsAsync<TResource>(
+            string key,
+            CancellationToken cancellationToken = default);
     }
 }

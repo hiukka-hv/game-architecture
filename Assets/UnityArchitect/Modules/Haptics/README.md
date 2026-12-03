@@ -52,9 +52,8 @@ the pattern and provider result are forwarded unchanged. A concurrent
 disable does not cancel a request that already passed the enable check.
 Device access and rate limiting remain provider-owned.
 
-Domain and composition regression tests are included for R09. They use
-a fake provider or resolve the Unity provider without playing vibration.
-The tests have not run.
+Domain and composition tests use a fake provider or resolve the Unity provider
+without playing vibration.
 
 ## Unity provider contract
 
@@ -77,7 +76,24 @@ with an unverified capability.
 The internal constructor accepts capability, clock and vibration delegates
 for deterministic Editor tests. Production uses Unity APIs and introduces
 no per-request delegate allocation. Tests do not invoke native vibration.
-The provider tests have not run; Test Runner remains deferred to R09.
+
+## Usage
+
+```csharp
+// Registration: application composition (modules) or scene scope (extension).
+modules.Add(new HapticsModule());
+modules.Add(new UnityHapticsModule(hapticsConfig));
+
+// Playing: a result is returned, never an exception for device conditions.
+HapticPlayResult result = haptics.TryPlay(HapticPattern.Light);
+if (result == HapticPlayResult.Played) { /* optional feedback */ }
+
+// Settings policy: the game owns when haptics are enabled.
+haptics.SetEnabled(settings.VibrationEnabled);
+```
+
+To use a native SDK, implement `IHapticsProvider` (`Capabilities`, `TryPlay`) and
+register it instead of `UnityHapticsModule`; gameplay calls stay unchanged.
 
 ## Runtime behavior
 
@@ -102,6 +118,6 @@ The Systems assembly references Core only and has no Unity engine dependency.
 The Unity adapter uses the Threading contracts and Unity threading composition.
 Keep the declared UniTask package requirement for compatible Threading installation.
 Validation at the service and provider entry points intentionally protects both
-contracts. No public API or serialized asset migration is needed. Editor regression
-cases are authored, not executed; compile, Test Runner, mobile device behavior and
-profiling remain separate verification gates.
+contracts. Editor tests cover the service, provider and composition without invoking
+native vibration; mobile device behavior and profiling remain separate verification
+gates.

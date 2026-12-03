@@ -67,3 +67,29 @@ This zero-configuration infrastructure intentionally has no custom Editor tool.
 The existing Runtime Debug Time page is project-owned because its rendering and
 registration depend on the consuming game's debug shell; it is an optional
 operational example rather than part of the reusable Time package.
+
+## Example
+
+```csharp
+public sealed class PauseMenuPresenter : IDisposable
+{
+    private readonly IGameClock _clock;
+    private IGamePauseHandle _pause;
+
+    public PauseMenuPresenter(IGameClock clock) => _clock = clock;
+
+    public void Open() => _pause ??= _clock.AcquirePause();   // main thread only
+
+    public void Dispose()
+    {
+        _pause?.Dispose();   // idempotent; time resumes when every owner released
+        _pause = null;
+    }
+}
+
+// Wall clock for persisted timestamps; Elapsed only for in-process measurements.
+long savedAt = clock.UnixTimeMilliseconds;
+```
+
+A `TimeScaleChanged` subscriber that throws does not stop later subscribers; the
+failure goes to the Core default error reporter.
