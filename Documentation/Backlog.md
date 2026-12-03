@@ -6,7 +6,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Đang làm
 
 - **Logging:** lỗi từ người nghe sự kiện đi qua `ILogService` (đã viết, chưa commit). Logging.Tests 26/26. Chạy cả bộ
-  `UnityArchitect.Game.Tests` bị treo, chưa rõ test nào và có phải do thay đổi này.
+  `UnityArchitect.Game.Tests` bị treo cả khi tạm bỏ thay đổi này, nên không phải do nó.
+- **Game.Tests treo (batch mode):** 1304/1304 đạt lúc 16:42 ngày 2026-12-03, ba lượt sau đó đều đứng sau
+  `StartupTransitionSettlementTests` (chạy riêng lớp này đạt 12/12). Chưa rõ test nào.
 - **IAP, đã duyệt:** thêm dịch vụ đọc quyền lợi (`GameIAPEntitlementRepository.IsGrantedAsync` chưa có nơi gọi), dùng
   mẫu ở Shop.
 - **Đã duyệt, sửa nhỏ:** chú thích cho `catch` rỗng trong `GamePlayerAccountService.RecordFailure`;
@@ -18,9 +20,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   PlayerProgress, phần lớn Features/Gameplay, Editor, phần sau `ApplicationRouteNavigator.RouteState`,
   `ApplicationRoutingConfig`.
 - Foundation: `UnityArchitectPackageSetupWindow`, EditorUi.
-- Module: `AdvertisingGatewayRouter`, consent/khởi tạo trong `AdvertisingService`, `UnityAdvertisingComponent`; MAX
-  `.Native`, `.Events`, `ConsentEditorIntegration`; UINavigation target provider, target, bridge, Screens/Popups; phần
-  Unity của RemoteConfig; Editor của Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.
+- Module: UINavigation target provider, target, bridge, Screens/Popups; phần Unity của RemoteConfig; Editor của
+  Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.
 
 ## Công cụ
 
