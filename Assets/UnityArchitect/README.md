@@ -70,31 +70,12 @@ must not become part of the workflow. Publish `1.0.0` only after the package
 boundaries, dependencies, lifecycle behavior, and required device validation
 are stable.
 
-The Core package also owns the consumer project's root agent contract. Its
-Editor-only installer synchronizes the package `AGENTS.md` after import, creates
-the file when absent, and backs up local edits before replacing them (first
-`AGENTS.md.pre-unityarchitect`, then timestamped copies). It also creates a
-`CLAUDE.md` that loads `AGENTS.md` when one is missing. This keeps any future coding agent in
-a consumer aligned with the framework's approval gate, dependency direction,
-package ownership, and validation rules. Optional module packages must not
-write competing root instructions; project-specific additions belong in nested
-`AGENTS.md` files closer to game-owned code.
-
-Agent-instruction synchronization registers for Unity Package Manager's
-post-registration event and retries for a bounded number of idle Editor
-updates. A consumer can rerun the same idempotent operation through
-`Tools > Unity Architect > Synchronize Agent Instructions`; unavailable package
-registration and file failures must produce actionable Console errors instead
-of silently leaving stale instructions.
-
 `com.unityarchitect.platforms.unity.bootstrap` is exported independently from
 the Core package. It declares the Core beta as its UPM dependency and records
 the pinned UniTask Git package as an explicit project-level prerequisite. It
 contains the Unity bootstrap runtime plus an Editor-only Inspector action that
 builds and disposes a validation application to check installers, module
 dependencies, registrations, and composition validators before Play Mode.
-Bootstrap does not install or replace root agent instructions; that ownership
-remains exclusive to `com.unityarchitect.core`.
 
 ## Assembly graph
 

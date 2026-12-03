@@ -15,7 +15,7 @@ specific component.
 | `Assets/UnityArchitect/Modules` | Reusable capabilities with domain, Unity, Editor and provider code as applicable. |
 | `Assets/UnityArchitect/Providers` | Shared SDK integration, including Firebase and AppLovin MAX. |
 | `Assets/Game` | Reference game composition, configuration, presentation, content and gameplay. |
-| `Tools` | Existing automation, packaging, documentation, API inventory and validation tools. Their current usability has not been established. |
+| `Tools` | Packaging (starter and package export), Editor automation bridge, public API inventory and source checks. Python tests pass (`Tools/UnityArchitect.Validation/check_source.py`); PublicApi snapshot drift and a clean-consumer import have not been checked in this pass. |
 
 The project version file currently specifies Unity `6000.3.10f1`. This is a
 configuration observation, not an import or compilation result.
@@ -27,7 +27,6 @@ treated as fresh results.
 ## Remaining review
 
 Review each module's public contracts, consumers, configuration, serialized
-assets, lifecycle and tests before declaring it complete. Reconcile the existing
-documentation and validation tools with the deleted agent infrastructure before
-depending on their reports. Review packaging, clean consumer setup and target
-device behavior separately.
+assets, lifecycle and tests before declaring it complete. Per-module audit sheets
+and status are in `Documentation/Audit`. Review packaging, clean consumer setup
+and target device behavior separately.
