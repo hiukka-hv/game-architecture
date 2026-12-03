@@ -104,3 +104,46 @@ Measure target-device frame time and allocations before claiming performance.
 
 Genre templates and extension points follow demonstrated consumer needs after
 the platform is stable; they are not required layers or evidence of reuse.
+
+## Architecture decisions (2026-12-02)
+
+Recorded after a system-level review. Module audits apply these decisions.
+
+Changes to make:
+
+1. Done: Unity Lifecycle and Pooling do not depend on Bootstrap. Their modules
+   take the host object or root transform instead of the bootstrap context.
+2. Unity RemoteConfig depends on the Save contracts (`Systems.Save`) only, not
+   on the Unity Save adapter.
+3. ScriptableObject event bridges of Analytics and RemoteConfig move to
+   optional assemblies, so those modules do not require Events.
+4. One Play Mode integration test covers Bootstrap, GameFlow, the initial
+   route and shutdown.
+5. Publishing a scene service scope reports a scene service that hides a
+   shared service of the same type.
+
+Conventions:
+
+- **Ordering.** Module `Dependencies` order service registration. Installer
+  `InstallAfter` orders only builder side effects (for example configuration
+  an installer applies before others install). Both stay; do not use one for
+  the other's job.
+- **Events.** Modules communicate through C# events and service calls.
+  ScriptableObject event channels are a designer-facing bridge only and live
+  in Game or in optional bridge assemblies, never in a module's required path.
+- **Event thread.** Service events reach observers on the Unity main thread
+  unless the interface documents otherwise.
+- **Observer failures.** C# events are raised so that one failing observer
+  cannot stop the others, and the failure is logged (`SafeEventInvoker`).
+- **File size.** Split a class by responsibility, not by line count. A
+  cohesive class may exceed 500 lines (up to about 800) instead of being cut
+  into partial files that each show part of one behavior. Methods still aim
+  for about 60 lines.
+- **Module registration.** Every reusable module exposes one documented way to
+  install it. A Unity module registers everything it needs and never declares
+  a dependency on a module it registers itself. A guide for adding a service or feature end to end is to be
+  written with the first module audit.
+
+Deferred: crash reporting, deep links, forced app update, Addressables catalog
+updates, build environment configuration; sharing one fade primitive between
+Transition and UINavigation; folding PresentationMVP into MVP.

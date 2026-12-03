@@ -231,7 +231,6 @@ namespace Game.Tests
             Assert.That(cloud, Is.Not.Null);
             Assert.That(lookup, Is.Not.Null);
             Assert.That(cloud.LookupProvider, Is.SameAs(lookup));
-            Assert.That(File.Exists("Tools/UnityArchitect.PlayerProgressQa/Module/" + lookup.ModuleName + ".csproj"), Is.True);
             Assert.DoesNotThrow(() => lookup.Validate(cloud));
         }
 

@@ -5,7 +5,6 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
-    "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Logging",
     "UnityArchitect.Platforms.Unity.Threading"
   ],

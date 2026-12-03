@@ -163,6 +163,29 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             Assert.DoesNotThrow(() => presenter.Dispose());
         }
 
+        [Test]
+        public void Dispose_WhenCalled_CancelsLifetimeTokenAfterCleanup()
+        {
+            RecordingPresenter presenter = new RecordingPresenter(new RecordingView());
+            presenter.Initialize();
+            Assert.That(presenter.Lifetime.IsCancellationRequested, Is.False);
+
+            presenter.Dispose();
+
+            Assert.That(presenter.CancelledDuringDispose, Is.False);
+            Assert.That(presenter.Lifetime.IsCancellationRequested, Is.True);
+        }
+
+        [Test]
+        public void Initialize_WhenInitializationFails_CancelsLifetimeToken()
+        {
+            RecordingPresenter presenter = new RecordingPresenter(new RecordingView()) { ThrowOnInitialize = true };
+
+            Assert.Throws<InvalidOperationException>(() => presenter.Initialize());
+
+            Assert.That(presenter.Lifetime.IsCancellationRequested, Is.True);
+        }
+
         private sealed class RecordingView : IPresenterView
         {
         }
@@ -170,6 +193,8 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
         private sealed class RecordingPresenter : Presenter<RecordingView>
         {
             public RecordingView OwnedView => View;
+            public System.Threading.CancellationToken Lifetime => LifetimeToken;
+            public bool CancelledDuringDispose { get; private set; }
 
             public bool ThrowOnInitialize { get; set; }
             public bool ThrowOnActivate { get; set; }
@@ -216,6 +241,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             protected override void OnDispose()
             {
                 DisposeCount++;
+                CancelledDuringDispose = LifetimeToken.IsCancellationRequested;
                 if (ThrowOnDispose)
                 {
                     throw new InvalidOperationException("dispose failed");

@@ -9,6 +9,9 @@ using UnityEngine;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
+    /// <summary>
+    /// Inspects and atomically updates the scopedRegistries section of the project's Packages/manifest.json.
+    /// </summary>
     internal static class UnityArchitectScopedRegistryManifest
     {
         private const string ManifestRelativePath = "Packages/manifest.json";
@@ -73,7 +76,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 if (requiresWrite)
                 {
                     string after = manifest["scopedRegistries"].ToString(Formatting.Indented);
-                    confirmation = $"Package Setup will update {ManifestRelativePath}.\n\nBefore:\n{before}\n\nAfter:\n{after}\n\nExisting dependencies are preserved.";
+                    confirmation = $"Package Setup will update {ManifestRelativePath}.\n\nBefore:\n{before}\n\n" +
+                        $"After:\n{after}\n\nExisting dependencies are preserved.";
                 }
 
                 return true;
@@ -184,7 +188,27 @@ namespace UnityArchitect.Editor.PackageManagement
                     requirement.Scopes);
             }
 
-            JObject matchingUrl = null;
+            UnityArchitectScopedRegistryStatus? entryError = FindRegistryByUrl(registries, requirement, out JObject matchingUrl);
+            if (entryError.HasValue)
+            {
+                return entryError.Value;
+            }
+
+            if (matchingUrl == null)
+            {
+                return new UnityArchitectScopedRegistryStatus(
+                    UnityArchitectScopedRegistryState.Missing,
+                    $"Registry '{requirement.Name}' is not configured.",
+                    requirement.Scopes);
+            }
+
+            return InspectScopes(matchingUrl, requirement);
+        }
+
+        private static UnityArchitectScopedRegistryStatus? FindRegistryByUrl(JArray registries,
+            UnityArchitectScopedRegistryRequirement requirement, out JObject matchingUrl)
+        {
+            matchingUrl = null;
             var urls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (JToken entry in registries)
@@ -231,14 +255,12 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
             }
 
-            if (matchingUrl == null)
-            {
-                return new UnityArchitectScopedRegistryStatus(
-                    UnityArchitectScopedRegistryState.Missing,
-                    $"Registry '{requirement.Name}' is not configured.",
-                    requirement.Scopes);
-            }
+            return null;
+        }
 
+        private static UnityArchitectScopedRegistryStatus InspectScopes(JObject matchingUrl,
+            UnityArchitectScopedRegistryRequirement requirement)
+        {
             JToken scopesToken = matchingUrl["scopes"];
             if (!(scopesToken is JArray scopes))
             {
@@ -395,7 +417,8 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 string cleanupError = ownsTemporary ? TryDeleteTransactionFile(temporaryPath) : string.Empty;
                 string recovery = replacementAttempted
-                    ? $" Manifest replacement outcome is unconfirmed. Inspect '{manifestPath}' and preserve any backup at '{backupPath}' before retrying."
+                    ? $" Manifest replacement outcome is unconfirmed. Inspect '{manifestPath}' and preserve any backup " +
+                      $"at '{backupPath}' before retrying."
                     : string.Empty;
                 throw new IOException(exception.Message + recovery + cleanupError, exception);
             }

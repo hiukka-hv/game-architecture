@@ -54,6 +54,34 @@ namespace Game.Tests.Persistent.Analytics
 
         [UnityTest]
         [Timeout(5000)]
+        public IEnumerator Grant_WhenObserverThrows_StillCompletes()
+        {
+            return UniTask.ToCoroutine(async () =>
+            {
+                var privacy = new FakePrivacyConsentService();
+                var requirement = new AnalyticsConsentRequirement("analytics", privacy, privacy);
+                await requirement.InitializeAsync();
+
+                UniTask waitTask = requirement.EnsureDecisionAsync();
+                requirement.Changed += () => throw new InvalidOperationException("controlled observer");
+                LogAssert.ignoreFailingMessages = true;
+                try
+                {
+                    await requirement.GrantAsync();
+                    await waitTask;
+                }
+                finally
+                {
+                    LogAssert.ignoreFailingMessages = false;
+                }
+
+                Assert.That(requirement.IsVisible, Is.False);
+                await requirement.ShutdownAsync();
+            });
+        }
+
+        [UnityTest]
+        [Timeout(5000)]
         public IEnumerator Deny_WhenDecisionIsUnknown_CompletesAndHides()
         {
             return UniTask.ToCoroutine(async () =>

@@ -16,7 +16,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Automation.Editor
 {
-    internal static class UnityAutomationNUnitContractRunner
+    internal static partial class UnityAutomationNUnitContractRunner
     {
         private const string UnityEngineTestToolsNamespace =
             "UnityEngine.TestTools";
@@ -51,65 +51,92 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                  current != null && current != typeof(object);
                  current = current.BaseType)
             {
-                Type unsupportedInterface = current
-                    .GetInterfaces()
-                    .FirstOrDefault(value => IsUnityTestToolsNamespace( value.Namespace));
-                if (unsupportedInterface != null)
+                if (!TryValidateFixtureLevel(fixtureType, current, out reason))
                 {
-                    reason =
-                        $"Fixture '{fixtureType.FullName}' uses unsupported " +
-                        $"Unity test interface " +
-                        $"'{unsupportedInterface.FullName}'.";
                     return false;
-                }
-
-                CustomAttributeData unsupportedTypeAttribute = current
-                    .GetCustomAttributesData()
-                    .FirstOrDefault(IsUnsupportedAttribute);
-                if (unsupportedTypeAttribute != null)
-                {
-                    reason =
-                        $"Fixture '{fixtureType.FullName}' uses unsupported " +
-                        $"Unity test attribute " +
-                        $"'{unsupportedTypeAttribute.AttributeType.FullName}'.";
-                    return false;
-                }
-
-                foreach (MethodInfo method in current.GetMethods(
-                             BindingFlags.DeclaredOnly |
-                             BindingFlags.Instance |
-                             BindingFlags.Static |
-                             BindingFlags.Public |
-                             BindingFlags.NonPublic))
-                {
-                    CustomAttributeData unsupportedMethodAttribute = method
-                        .GetCustomAttributesData()
-                        .FirstOrDefault(IsUnsupportedAttribute);
-                    if (unsupportedMethodAttribute != null)
-                    {
-                        reason =
-                            $"Method '{current.FullName}.{method.Name}' uses " +
-                            $"unsupported Unity test attribute " +
-                            $"'{unsupportedMethodAttribute.AttributeType.FullName}'.";
-                        return false;
-                    }
-
-                    bool isNUnitTestMethod = method
-                        .GetCustomAttributesData()
-                        .Any(attribute => attribute.AttributeType.Namespace == "NUnit.Framework");
-                    if (isNUnitTestMethod &&
-                        typeof(IEnumerator).IsAssignableFrom(
-                            method.ReturnType))
-                    {
-                        reason =
-                            $"Method '{current.FullName}.{method.Name}' " +
-                            "returns IEnumerator and requires Unity Test " +
-                            "Runner lifecycle support.";
-                        return false;
-                    }
                 }
             }
 
+            return TryValidateContextDeclaration(fixtureType, out reason);
+        }
+
+        private static bool TryValidateFixtureLevel(Type fixtureType, Type current, out string reason)
+        {
+            Type unsupportedInterface = current
+                .GetInterfaces()
+                .FirstOrDefault(value => IsUnityTestToolsNamespace( value.Namespace));
+            if (unsupportedInterface != null)
+            {
+                reason =
+                    $"Fixture '{fixtureType.FullName}' uses unsupported " +
+                    $"Unity test interface " +
+                    $"'{unsupportedInterface.FullName}'.";
+                return false;
+            }
+
+            CustomAttributeData unsupportedTypeAttribute = current
+                .GetCustomAttributesData()
+                .FirstOrDefault(IsUnsupportedAttribute);
+            if (unsupportedTypeAttribute != null)
+            {
+                reason =
+                    $"Fixture '{fixtureType.FullName}' uses unsupported " +
+                    $"Unity test attribute " +
+                    $"'{unsupportedTypeAttribute.AttributeType.FullName}'.";
+                return false;
+            }
+
+            foreach (MethodInfo method in current.GetMethods(
+                         BindingFlags.DeclaredOnly |
+                         BindingFlags.Instance |
+                         BindingFlags.Static |
+                         BindingFlags.Public |
+                         BindingFlags.NonPublic))
+            {
+                if (!TryValidateFixtureMethod(current, method, out reason))
+                {
+                    return false;
+                }
+            }
+
+            reason = null;
+            return true;
+        }
+
+        private static bool TryValidateFixtureMethod(Type current, MethodInfo method, out string reason)
+        {
+            CustomAttributeData unsupportedMethodAttribute = method
+                .GetCustomAttributesData()
+                .FirstOrDefault(IsUnsupportedAttribute);
+            if (unsupportedMethodAttribute != null)
+            {
+                reason =
+                    $"Method '{current.FullName}.{method.Name}' uses " +
+                    $"unsupported Unity test attribute " +
+                    $"'{unsupportedMethodAttribute.AttributeType.FullName}'.";
+                return false;
+            }
+
+            bool isNUnitTestMethod = method
+                .GetCustomAttributesData()
+                .Any(attribute => attribute.AttributeType.Namespace == "NUnit.Framework");
+            if (isNUnitTestMethod &&
+                typeof(IEnumerator).IsAssignableFrom(
+                    method.ReturnType))
+            {
+                reason =
+                    $"Method '{current.FullName}.{method.Name}' " +
+                    "returns IEnumerator and requires Unity Test " +
+                    "Runner lifecycle support.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        private static bool TryValidateContextDeclaration(Type fixtureType, out string reason)
+        {
             // A plain NUnit signature cannot reveal context requirements in
             // called code. Require a reviewed declaration on this exact fixture,
             // not an inherited or assembly-wide opt-in.
@@ -180,15 +207,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             DateTime deadlineUtc = ParseDeadlineUtc(request);
-            List<ITestResult> assemblyResults = new();
-            List<UnityAutomationProtocol.TestFailure> failures = new();
-            int discovered = 0;
-            int total = 0;
-            int passed = 0;
-            int failed = 0;
-            int skipped = 0;
-            int inconclusive = 0;
-            double duration = 0d;
+            RunTotals totals = new();
 
             foreach (KeyValuePair<Assembly, List<string>> pair in
                      fixturesByAssembly.OrderBy(
@@ -201,87 +220,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     return RunResult.Failure("The NUnit contract request expired before execution.");
                 }
 
-                IDictionary<string, object> settings =
-                    new Dictionary<string, object>
-                    {
-                        ["DefaultTimeout"] = remainingMilliseconds,
-                        ["NumberOfTestWorkers"] = 0,
-                        ["WorkDirectory"] = Directory.GetCurrentDirectory()
-                    };
-                ITest loadedTest = new DefaultTestAssemblyBuilder().Build(pair.Key, settings);
-                if (loadedTest == null)
+                RunResult assemblyFailure = ExecuteAssembly(pair.Key, pair.Value, remainingMilliseconds, totals);
+                if (assemblyFailure != null)
                 {
-                    return RunResult.Failure(
-                        $"NUnit could not load assembly " +
-                        $"'{pair.Key.GetName().Name}'.");
+                    return assemblyFailure;
                 }
-
-                List<ITest> selectedTests = EnumerateTests(loadedTest)
-                    .Where(test => !test.HasChildren)
-                    .Where(test => pair.Value.Any( fixtureName => IsWithinFixture( test.FullName, fixtureName)))
-                    .GroupBy(test => test.FullName, StringComparer.Ordinal)
-                    .Select(group => group.First())
-                    .ToList();
-                foreach (string fixtureName in pair.Value)
-                {
-                    if (!selectedTests.Any(test => IsWithinFixture( test.FullName, fixtureName)))
-                    {
-                        return RunResult.Failure(
-                            $"NUnit discovered zero tests for fixture " +
-                            $"'{fixtureName}'.");
-                    }
-                }
-
-                ITestFilter filter = CreateFilter(selectedTests);
-                int selectedCount = selectedTests.Count(filter.Pass);
-                if (selectedCount <= 0 ||
-                    selectedCount != selectedTests.Count)
-                {
-                    return RunResult.Failure(
-                        $"NUnit discovery for assembly " +
-                        $"'{pair.Key.GetName().Name}' was incomplete: " +
-                        $"selected {selectedCount} of " +
-                        $"{selectedTests.Count} exact tests.");
-                }
-
-                if (!(loadedTest is TestSuite suite))
-                {
-                    return RunResult.Failure(
-                        $"NUnit assembly '{pair.Key.GetName().Name}' did not " +
-                        "produce an executable test suite.");
-                }
-
-                CompositeWorkItem workItem = new CompositeWorkItem(suite, filter);
-                TestExecutionContext context = new TestExecutionContext
-                {
-                    Dispatcher = ImmediateWorkItemDispatcher.Instance,
-                    IsSingleThreaded = true,
-                    TestCaseTimeout = remainingMilliseconds,
-                    WorkDirectory = Directory.GetCurrentDirectory()
-                };
-                workItem.InitializeContext(context);
-                SynchronizationContext previousContext =
-                    SynchronizationContext.Current;
-                try
-                {
-                    SynchronizationContext.SetSynchronizationContext(null);
-                    workItem.Execute();
-                }
-                finally
-                {
-                    SynchronizationContext.SetSynchronizationContext(previousContext);
-                }
-
-                ITestResult result = workItem.Result;
-                assemblyResults.Add(result);
-                discovered += selectedCount;
-                total += ResultTotal(result);
-                passed += result.PassCount;
-                failed += result.FailCount;
-                skipped += result.SkipCount;
-                inconclusive += result.InconclusiveCount;
-                duration += result.Duration;
-                failures.AddRange(CollectFailures(result));
 
                 if (DateTime.UtcNow > deadlineUtc)
                 {
@@ -289,33 +232,115 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 }
             }
 
+            return CreateRunResult(request.Token, xmlPath, totals);
+        }
+
+        private static RunResult ExecuteAssembly(
+            Assembly assembly,
+            List<string> fixtureNames,
+            int remainingMilliseconds,
+            RunTotals totals)
+        {
+            IDictionary<string, object> settings =
+                new Dictionary<string, object>
+                {
+                    ["DefaultTimeout"] = remainingMilliseconds,
+                    ["NumberOfTestWorkers"] = 0,
+                    ["WorkDirectory"] = Directory.GetCurrentDirectory()
+                };
+            ITest loadedTest = new DefaultTestAssemblyBuilder().Build(assembly, settings);
+            if (loadedTest == null)
+            {
+                return RunResult.Failure(
+                    $"NUnit could not load assembly " +
+                    $"'{assembly.GetName().Name}'.");
+            }
+
+            List<ITest> selectedTests = EnumerateTests(loadedTest)
+                .Where(test => !test.HasChildren)
+                .Where(test => fixtureNames.Any( fixtureName => IsWithinFixture( test.FullName, fixtureName)))
+                .GroupBy(test => test.FullName, StringComparer.Ordinal)
+                .Select(group => group.First())
+                .ToList();
+            foreach (string fixtureName in fixtureNames)
+            {
+                if (!selectedTests.Any(test => IsWithinFixture( test.FullName, fixtureName)))
+                {
+                    return RunResult.Failure(
+                        $"NUnit discovered zero tests for fixture " +
+                        $"'{fixtureName}'.");
+                }
+            }
+
+            ITestFilter filter = CreateFilter(selectedTests);
+            int selectedCount = selectedTests.Count(filter.Pass);
+            if (selectedCount <= 0 ||
+                selectedCount != selectedTests.Count)
+            {
+                return RunResult.Failure(
+                    $"NUnit discovery for assembly " +
+                    $"'{assembly.GetName().Name}' was incomplete: " +
+                    $"selected {selectedCount} of " +
+                    $"{selectedTests.Count} exact tests.");
+            }
+
+            if (!(loadedTest is TestSuite suite))
+            {
+                return RunResult.Failure(
+                    $"NUnit assembly '{assembly.GetName().Name}' did not " +
+                    "produce an executable test suite.");
+            }
+
+            ITestResult result = ExecuteSuite(suite, filter, remainingMilliseconds);
+            totals.Add(result, selectedCount);
+            return null;
+        }
+
+        private static ITestResult ExecuteSuite(TestSuite suite, ITestFilter filter, int remainingMilliseconds)
+        {
+            CompositeWorkItem workItem = new CompositeWorkItem(suite, filter);
+            TestExecutionContext context = new TestExecutionContext
+            {
+                Dispatcher = ImmediateWorkItemDispatcher.Instance,
+                IsSingleThreaded = true,
+                TestCaseTimeout = remainingMilliseconds,
+                WorkDirectory = Directory.GetCurrentDirectory()
+            };
+            workItem.InitializeContext(context);
+            SynchronizationContext previousContext =
+                SynchronizationContext.Current;
+            try
+            {
+                SynchronizationContext.SetSynchronizationContext(null);
+                workItem.Execute();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+
+            return workItem.Result;
+        }
+
+        private static RunResult CreateRunResult(string token, string xmlPath, RunTotals totals)
+        {
             bool succeeded =
-                discovered > 0 &&
-                total == discovered &&
-                passed == total &&
-                failed == 0 &&
-                skipped == 0 &&
-                inconclusive == 0;
+                totals.Discovered > 0 &&
+                totals.Total == totals.Discovered &&
+                totals.Passed == totals.Total &&
+                totals.Failed == 0 &&
+                totals.Skipped == 0 &&
+                totals.Inconclusive == 0;
             string reason = succeeded
                 ? "Focused NUnit contract tests passed."
-                : $"NUnit contract tests reported {failed} failed, " +
-                  $"{skipped} skipped, and {inconclusive} inconclusive " +
-                  $"tests from {discovered} discovered tests.";
+                : $"NUnit contract tests reported {totals.Failed} failed, " +
+                  $"{totals.Skipped} skipped, and {totals.Inconclusive} inconclusive " +
+                  $"tests from {totals.Discovered} discovered tests.";
 
             string projectXmlPath;
             try
             {
-                WriteXml(
-                    request.Token,
-                    assemblyResults,
-                    discovered,
-                    total,
-                    passed,
-                    failed,
-                    skipped,
-                    inconclusive,
-                    duration,
-                    xmlPath);
+                WriteXml(token, totals, xmlPath);
                 projectXmlPath = UnityAutomationProtocol.ToProjectRelativePath(xmlPath);
             }
             catch (Exception exception)
@@ -330,14 +355,14 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             return new RunResult(
                 succeeded,
                 reason,
-                discovered,
-                total,
-                passed,
-                failed,
-                skipped,
-                inconclusive,
-                duration,
-                failures.Take(UnityAutomationProtocol.MaximumTestFailures).ToArray(),
+                totals.Discovered,
+                totals.Total,
+                totals.Passed,
+                totals.Failed,
+                totals.Skipped,
+                totals.Inconclusive,
+                totals.Duration,
+                totals.Failures.Take(UnityAutomationProtocol.MaximumTestFailures).ToArray(),
                 projectXmlPath);
         }
 
@@ -433,245 +458,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             reason = null;
             return true;
-        }
-
-        private static bool IsUnityTestToolsAttribute(CustomAttributeData attribute)
-        {
-            return IsUnityTestToolsNamespace(attribute.AttributeType.Namespace);
-        }
-
-        private static bool IsUnsupportedAttribute(CustomAttributeData attribute)
-        {
-            if (IsUnityTestToolsAttribute(attribute))
-            {
-                return true;
-            }
-
-            string fullName = attribute.AttributeType.FullName;
-            return fullName == "NUnit.Framework.ApartmentAttribute" ||
-                   fullName == "NUnit.Framework.LevelOfParallelismAttribute" ||
-                   fullName == "NUnit.Framework.ParallelizableAttribute" ||
-                   fullName == "NUnit.Framework.RequiresThreadAttribute";
-        }
-
-        private static bool IsUnityTestToolsNamespace(string value)
-        {
-            return value == UnityEngineTestToolsNamespace ||
-                   value == UnityEditorTestToolsNamespace ||
-                   (value != null &&
-                    (value.StartsWith(
-                         UnityEngineTestToolsNamespace + ".",
-                         StringComparison.Ordinal) ||
-                     value.StartsWith(
-                         UnityEditorTestToolsNamespace + ".",
-                         StringComparison.Ordinal)));
-        }
-
-        private static DateTime ParseDeadlineUtc(UnityAutomationProtocol.Request request)
-        {
-            DateTime requestedUtc = DateTime.Parse(
-                request.RequestedUtc,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal |
-                DateTimeStyles.AdjustToUniversal);
-            return requestedUtc.AddSeconds(request.TimeoutSeconds);
-        }
-
-        private static int GetRemainingMilliseconds(DateTime deadlineUtc)
-        {
-            double remaining =
-                (deadlineUtc - DateTime.UtcNow).TotalMilliseconds;
-            return remaining <= 0d
-                ? 0
-                : (int)Math.Min(int.MaxValue, Math.Ceiling(remaining));
-        }
-
-        private static ITestFilter CreateFilter(IReadOnlyCollection<ITest> tests)
-        {
-            ITestFilter[] filters = tests
-                .Select(test => (ITestFilter)new FullNameFilter( test.FullName))
-                .ToArray();
-            return filters.Length == 1
-                ? filters[0]
-                : new OrFilter(filters);
-        }
-
-        private static IEnumerable<ITest> EnumerateTests(ITest root)
-        {
-            if (root == null)
-            {
-                yield break;
-            }
-
-            yield return root;
-            if (!root.HasChildren)
-            {
-                yield break;
-            }
-
-            foreach (ITest child in root.Tests)
-            {
-                foreach (ITest descendant in EnumerateTests(child))
-                {
-                    yield return descendant;
-                }
-            }
-        }
-
-        private static int ResultTotal(ITestResult result)
-        {
-            return result.PassCount +
-                   result.FailCount +
-                   result.SkipCount +
-                   result.InconclusiveCount;
-        }
-
-        private static IEnumerable<UnityAutomationProtocol.TestFailure>
-            CollectFailures(ITestResult root)
-        {
-            if (root == null)
-            {
-                yield break;
-            }
-
-            if (!root.HasChildren &&
-                root.ResultState.Status != TestStatus.Passed)
-            {
-                yield return new UnityAutomationProtocol.TestFailure(
-                    root.FullName,
-                    root.ResultState.ToString(),
-                    root.Message,
-                    root.StackTrace);
-            }
-
-            if (!root.HasChildren)
-            {
-                yield break;
-            }
-
-            foreach (ITestResult child in root.Children)
-            {
-                foreach (UnityAutomationProtocol.TestFailure failure in
-                         CollectFailures(child))
-                {
-                    yield return failure;
-                }
-            }
-        }
-
-        private static void WriteXml(
-            string token,
-            IEnumerable<ITestResult> results,
-            int discovered,
-            int total,
-            int passed,
-            int failed,
-            int skipped,
-            int inconclusive,
-            double duration,
-            string path)
-        {
-            TNode root = new TNode("test-run");
-            root.AddAttribute("id", token);
-            root.AddAttribute("testcasecount", discovered.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("total", total.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("passed", passed.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("failed", failed.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("skipped", skipped.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("inconclusive", inconclusive.ToString(CultureInfo.InvariantCulture));
-            root.AddAttribute("duration", duration.ToString("R", CultureInfo.InvariantCulture));
-            root.AddAttribute("result", failed == 0 && skipped == 0 && inconclusive == 0 ? "Passed" : "Failed");
-            foreach (ITestResult result in results)
-            {
-                root.ChildNodes.Add(result.ToXml(true));
-            }
-
-            UnityAutomationFileStore.WriteTextAtomic(path, root.OuterXml + "\n");
-        }
-
-        internal sealed class RunResult
-        {
-            public RunResult(
-                bool succeeded,
-                string reason,
-                int discovered,
-                int total,
-                int passed,
-                int failed,
-                int skipped,
-                int inconclusive,
-                double duration,
-                UnityAutomationProtocol.TestFailure[] failures,
-                string xmlPath)
-            {
-                Succeeded = succeeded;
-                Reason = reason;
-                Discovered = discovered;
-                Total = total;
-                Passed = passed;
-                Failed = failed;
-                Skipped = skipped;
-                Inconclusive = inconclusive;
-                Duration = duration;
-                Failures = failures;
-                XmlPath = xmlPath;
-            }
-
-            public bool Succeeded { get; }
-            public string Reason { get; }
-            public int Discovered { get; }
-            public int Total { get; }
-            public int Passed { get; }
-            public int Failed { get; }
-            public int Skipped { get; }
-            public int Inconclusive { get; }
-            public double Duration { get; }
-            public UnityAutomationProtocol.TestFailure[] Failures { get; }
-            public string XmlPath { get; }
-
-            public static RunResult Failure(string reason)
-            {
-                return new RunResult(
-                    false,
-                    reason,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0,
-                    0d,
-                    Array.Empty<UnityAutomationProtocol.TestFailure>(),
-                    null);
-            }
-        }
-
-        private sealed class FixtureBinding
-        {
-            public FixtureBinding(Assembly assembly, Type fixtureType)
-            {
-                Assembly = assembly;
-                FixtureType = fixtureType;
-            }
-
-            public Assembly Assembly { get; }
-            public Type FixtureType { get; }
-        }
-
-        private sealed class ImmediateWorkItemDispatcher :
-            IWorkItemDispatcher
-        {
-            public static readonly ImmediateWorkItemDispatcher Instance =
-                new();
-
-            public void Dispatch(WorkItem workItem)
-            {
-                workItem.Execute();
-            }
-
-            public void CancelRun(bool force)
-            {
-            }
         }
     }
 }

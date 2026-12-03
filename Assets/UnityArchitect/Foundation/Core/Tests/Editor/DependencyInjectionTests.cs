@@ -160,7 +160,8 @@ namespace UnityArchitect.Core.Tests
                 resolver.Dispose();
             }
 
-            Assert.That(created[0].DisposeCount, Is.Zero);
+            // The rejected instance is disposed once on rejection and never again by the resolver.
+            Assert.That(created[0].DisposeCount, Is.EqualTo(1));
         }
 
         [Test]

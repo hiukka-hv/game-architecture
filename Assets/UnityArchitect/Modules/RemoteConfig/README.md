@@ -56,7 +56,9 @@ boundary. Payloads are reconciled against the declared defaults schema: unknown
 keys are ignored, missing keys retain defaults, invalid remote types fail the
 refresh, and stale cache types fall back to current defaults.
 
-- Caller cancellation before commit leaves the observable snapshot unchanged.
+- Caller cancellation before commit leaves the observable snapshot unchanged,
+  except that a cache loaded while the service still ran on defaults is
+  committed, with `LastError` set, before the cancellation is reported.
 - Disposal cancels queued and active refreshes and prevents later state writes.
 - A normal provider failure commits the best available fallback, then reports
   the failure so GameFlow can apply its configured failure policy.

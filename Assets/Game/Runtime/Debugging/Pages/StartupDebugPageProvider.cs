@@ -140,7 +140,8 @@ namespace Game.Debugging
             return performance.HasMainThreadSamples
                 ? $"{performance.FramesOverTargetBudget} / " +
                   $"{performance.FramesOverHitchBudget} " +
-                  $"of {performance.MainThreadSampleCount}"
+                  $"of {performance.MainThreadSampleCount} " +
+                  $"(budget {performance.TargetFrameMilliseconds:0.0} ms)"
                 : "Unavailable in this build";
         }
 

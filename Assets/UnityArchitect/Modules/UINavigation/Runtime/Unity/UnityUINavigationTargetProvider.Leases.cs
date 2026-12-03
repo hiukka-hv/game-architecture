@@ -8,7 +8,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
     internal sealed partial class UnityUINavigationTargetProvider
     {
 
-        private sealed class ResidentLease : IUINavigationTargetLease
+        private sealed class ResidentLease : IUINavigationScopedTargetLease
         {
             private ResidentTarget _owner;
             private readonly IUINavigationTarget _target;
@@ -20,6 +20,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 _owner = owner
                     ?? throw new ArgumentNullException(nameof(owner));
                 _target = owner.Target;
+            }
+
+            public void EnterScope()
+            {
+                Volatile.Read(ref _owner)?.EnterScope();
             }
 
             public void Dispose()
@@ -111,16 +116,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                             $"'{Target.name}' has not been initialized.");
                     }
 
-                    ResidentLease lease = new ResidentLease(this);
-
-                    if (_leaseCount == 0)
-                    {
-                        _bridge?.EnterScope();
-                    }
-
                     _leaseCount++;
-                    return lease;
+                    return new ResidentLease(this);
                 }
+            }
+
+            // Runs presenter code, so it must not hold the gate.
+            public void EnterScope()
+            {
+                UnityUINavigationScopeLifecycleBridge bridge;
+
+                lock (_gate)
+                {
+                    bridge = _disposed || _leaseCount == 0 ? null : _bridge;
+                }
+
+                bridge?.EnterScope();
             }
 
             public void Release()
@@ -163,7 +174,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private sealed class DynamicLease : IUINavigationTargetLease
+        private sealed class DynamicLease : IUINavigationScopedTargetLease
         {
             private UnityUINavigationTargetProvider _owner;
             private readonly TargetKey _key;
@@ -185,6 +196,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 _loadedTarget = loadedTarget
                     ?? throw new ArgumentNullException(nameof(loadedTarget));
                 _loadPolicy = loadPolicy;
+            }
+
+            public void EnterScope()
+            {
+                if (Volatile.Read(ref _owner) != null)
+                {
+                    _loadedTarget.EnterScope();
+                }
             }
 
             public void Dispose()

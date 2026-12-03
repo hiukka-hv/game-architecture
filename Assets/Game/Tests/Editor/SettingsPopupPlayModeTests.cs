@@ -138,9 +138,14 @@ namespace Game.Tests
                 Is.Not.Null);
             Assert.That(accountPanel.Find("AccountViewport/AccountContent/CloudSection/LoadConfirmation")
                 .gameObject.activeSelf, Is.False);
-            Task capture = CaptureAccountScreenshotAsync().AsTask();
-            yield return WaitForTask(capture, "capturing the rendered account panel");
-            capture.GetAwaiter().GetResult();
+            if (!Application.isBatchMode)
+            {
+                // A batch run renders no frames, so the visual capture is only taken in an interactive Editor.
+                Task capture = CaptureAccountScreenshotAsync().AsTask();
+                yield return WaitForTask(capture, "capturing the rendered account panel");
+                capture.GetAwaiter().GetResult();
+            }
+
             RectTransform localAction = (RectTransform)accountPanel.Find(
                 "AccountViewport/AccountContent/LocalSection/LocalActions/Action_local");
             Assert.That(localAction.rect.height, Is.GreaterThanOrEqualTo(48f),
@@ -261,6 +266,18 @@ namespace Game.Tests
             yield return WaitForSettingsViewState(false);
 
             GamePlayerProgressService progress = sharedServices.GetRequiredService<GamePlayerProgressService>();
+            // Closing Settings schedules a debounced save; settle it so it cannot overlap the checkpoint save.
+            Task settle = sharedServices.GetRequiredService<GameSettingsPersistence>().FlushAsync();
+            yield return WaitForTask(settle, "flushing the scheduled settings save");
+            settle.GetAwaiter().GetResult();
+            // Closing Settings may still be persisting; a checkpoint save needs the session idle.
+            float idleDeadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while (!progress.CanEditData && Time.realtimeSinceStartup < idleDeadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(progress.CanEditData, Is.True, "The progress session did not become idle.");
             Task saveGame = progress.SaveAsync();
             yield return WaitForTask(saveGame, "saving the complete game checkpoint");
             saveGame.GetAwaiter().GetResult();

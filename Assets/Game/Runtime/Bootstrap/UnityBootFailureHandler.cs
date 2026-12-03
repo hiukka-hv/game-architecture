@@ -137,14 +137,31 @@ namespace Game.Bootstrap
         private const int WindowId = 18473;
 
         private string _message;
+        private string _title = "Startup Error";
+        private Action _retry;
         private bool _visible;
         private GUIStyle _windowStyle;
         private GUIStyle _messageStyle;
         private GUIStyle _buttonStyle;
 
+        public void ShowRecoverable(string title, string message, Action retry)
+        {
+            Show(message);
+            _title = title;
+            _retry = retry ?? throw new ArgumentNullException(nameof(retry));
+        }
+
+        public void Hide()
+        {
+            _visible = false;
+            _retry = null;
+            enabled = false;
+        }
+
         public void Show(
             string message)
         {
+            _retry = null;
             _message = string.IsNullOrWhiteSpace(message)
                 ? "Unable to start the game."
                 : message;
@@ -190,7 +207,7 @@ namespace Game.Bootstrap
                 WindowId,
                 windowRect,
                 DrawWindow,
-                "Startup Error",
+                _title,
                 _windowStyle);
         }
 
@@ -205,6 +222,15 @@ namespace Game.Bootstrap
                 GUILayout.ExpandHeight(true));
 
             GUILayout.Space(20f);
+
+            if (_retry != null &&
+                GUILayout.Button("Try again", _buttonStyle, GUILayout.Height(48f)))
+            {
+                Action retry = _retry;
+                Hide();
+                retry();
+                return;
+            }
 
             if (GUILayout.Button(
                     "Quit",

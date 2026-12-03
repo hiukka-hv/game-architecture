@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.EditorUi
 {
+    /// <summary>Headers, buttons, popups and focused fields for editor windows.</summary>
     public static class EditorUiLayout
     {
         private static readonly GUILayoutOption[] EmptyOptions =
@@ -137,7 +138,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 throw new ArgumentNullException(nameof(content));
             }
 
-            PopupWindow.Show(CalculateCenteredPopupAnchor( hostSize, content.GetWindowSize()), content);
+            PopupWindow.Show(CalculateCenteredPopupAnchor(hostSize, content.GetWindowSize()), content);
         }
 
         public static float MeasureButtonWidth(GUIContent content, GUIStyle style, float minimumWidth = 0f)
@@ -156,7 +157,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             float minimumWidth = 0f)
         {
             SetSharedContent(label, null);
-            return Mathf.Max(Mathf.Max(0f, currentWidth), MeasureButtonWidth( SharedContent, style, minimumWidth));
+            return Mathf.Max(Mathf.Max(0f, currentWidth), MeasureButtonWidth(SharedContent, style, minimumWidth));
         }
 
         public static void DrawStatus(string message)
@@ -278,7 +279,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public static string DrawFocusedTextArea(GUIContent label, string value, string controlName, float height)
         {
-            Rect position = EditorGUILayout.GetControlRect(true, Mathf.Max( EditorGUIUtility.singleLineHeight, height));
+            Rect position = EditorGUILayout.GetControlRect(true, Mathf.Max(EditorGUIUtility.singleLineHeight, height));
             return DrawFocusedTextArea(position, label, value, controlName);
         }
 
@@ -335,10 +336,10 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             const float thickness = 1f;
             Color color = EditorUiStyles.SelectionAccentColor;
-            EditorGUI.DrawRect(new Rect( position.x, position.y, position.width, thickness), color);
-            EditorGUI.DrawRect(new Rect( position.x, position.yMax - thickness, position.width, thickness), color);
-            EditorGUI.DrawRect(new Rect( position.x, position.y, thickness, position.height), color);
-            EditorGUI.DrawRect(new Rect( position.xMax - thickness, position.y, thickness, position.height), color);
+            EditorGUI.DrawRect(new Rect(position.x, position.y, position.width, thickness), color);
+            EditorGUI.DrawRect(new Rect(position.x, position.yMax - thickness, position.width, thickness), color);
+            EditorGUI.DrawRect(new Rect(position.x, position.y, thickness, position.height), color);
+            EditorGUI.DrawRect(new Rect(position.xMax - thickness, position.y, thickness, position.height), color);
         }
 
         private static void ValidatePropertyType(SerializedProperty property, SerializedPropertyType expectedType)

@@ -121,6 +121,22 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             }
         }
 
+        // Awaits the task instead of blocking the main thread, which its continuation may need.
+        private static async Task<TException> ExpectAsync<TException>(Task task) where TException : Exception
+        {
+            try
+            {
+                await task;
+            }
+            catch (TException exception)
+            {
+                return exception;
+            }
+
+            Assert.Fail("Expected " + typeof(TException).Name);
+            return null;
+        }
+
         [Test]
         public void Awake_WhenStartupOwnerIsMissing_RejectsComposition()
         {
@@ -358,10 +374,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                     Task shutdownObserver = bootstrap.ShutdownAsync(observer.Token).AsTask();
                     observer.Cancel();
 
-                    OperationCanceledException startupWaitCancellation = Assert.CatchAsync<OperationCanceledException>(
-                        async () => await startupObserver);
-                    OperationCanceledException shutdownWaitCancellation = Assert.CatchAsync<OperationCanceledException>(
-                        async () => await shutdownObserver);
+                    OperationCanceledException startupWaitCancellation = await ExpectAsync<OperationCanceledException>(startupObserver);
+                    OperationCanceledException shutdownWaitCancellation = await ExpectAsync<OperationCanceledException>(shutdownObserver);
                     Assert.That(startupWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
                     Assert.That(shutdownWaitCancellation.CancellationToken, Is.EqualTo(observer.Token));
                     Assert.That(startupToken.IsCancellationRequested, Is.True);
@@ -375,18 +389,18 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                     release.TrySetResult(true);
                     if (lateFailure)
                     {
-                        InvalidOperationException actual = Assert.ThrowsAsync<InvalidOperationException>(async () => await startup);
+                        InvalidOperationException actual = await ExpectAsync<InvalidOperationException>(startup);
                         Assert.That(actual.InnerException, Is.SameAs(failure));
-                        InvalidOperationException repeated = Assert.ThrowsAsync<InvalidOperationException>(
-                            async () => await bootstrap.WaitForStartupAsync().AsTask());
+                        InvalidOperationException repeated = await ExpectAsync<InvalidOperationException>(
+                            bootstrap.WaitForStartupAsync().AsTask());
                         Assert.That(repeated, Is.SameAs(actual));
                     }
                     else
                     {
-                        OperationCanceledException actual = Assert.CatchAsync<OperationCanceledException>(async () => await startup);
+                        OperationCanceledException actual = await ExpectAsync<OperationCanceledException>(startup);
                         Assert.That(actual.CancellationToken, Is.EqualTo(startupToken));
-                        OperationCanceledException repeated = Assert.CatchAsync<OperationCanceledException>(
-                            async () => await bootstrap.WaitForStartupAsync().AsTask());
+                        OperationCanceledException repeated = await ExpectAsync<OperationCanceledException>(
+                            bootstrap.WaitForStartupAsync().AsTask());
                         Assert.That(repeated.CancellationToken, Is.EqualTo(startupToken));
                     }
 
@@ -454,7 +468,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             owner.Complete();
             await bootstrap.WaitForStartupAsync().AsTask();
 
-            AggregateException failure = Assert.ThrowsAsync<AggregateException>(async () => await bootstrap.ShutdownAsync().AsTask());
+            AggregateException failure = await ExpectAsync<AggregateException>(bootstrap.ShutdownAsync().AsTask());
             Assert.That(handler.IsExpectedFailure(failure), Is.True);
             _observedTerminalFailure = failure;
             Assert.That(bootstrap.Application, Is.Null);
@@ -463,7 +477,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             Assert.That(onDestroy, Is.Not.Null);
             onDestroy.Invoke(bootstrap, null);
 
-            AggregateException repeated = Assert.ThrowsAsync<AggregateException>(async () => await bootstrap.ShutdownAsync().AsTask());
+            AggregateException repeated = await ExpectAsync<AggregateException>(bootstrap.ShutdownAsync().AsTask());
             Assert.That(repeated, Is.SameAs(failure));
             Assert.That(handler.ShutdownCount, Is.EqualTo(1));
             LogAssert.NoUnexpectedReceived();
@@ -472,6 +486,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         [Test]
         public async Task ShutdownAsync_WhenPreparationPending_WaitsBeforeNeutralSceneAndHandlers()
         {
+            // Shutdown creates its neutral scene with SceneManager.CreateScene, which Unity allows only in Play Mode.
+            Assume.That(Application.isPlaying, Is.True, "Needs Play Mode: SceneManager.CreateScene is unavailable in Edit Mode.");
+
             const string neutralSceneName = "__UnityArchitectShutdown";
             Scene previousActive = SceneManager.GetActiveScene();
             Scene existingNeutral = SceneManager.GetSceneByName(neutralSceneName);
@@ -748,7 +765,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             Assert.That(owner.StartCount, Is.Zero);
             Assert.That(handler.ShutdownCount, Is.EqualTo(1));
             Assert.That(bootstrap.Application, Is.Null);
-            Assert.CatchAsync<OperationCanceledException>(async () => await bootstrap.WaitForStartupAsync().AsTask());
+            await ExpectAsync<OperationCanceledException>(bootstrap.WaitForStartupAsync().AsTask());
         }
 
         [Test]
@@ -807,7 +824,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
 
                 release.TrySetResult(true);
                 await shutdown;
-                Assert.CatchAsync<OperationCanceledException>(async () => await bootstrap.WaitForStartupAsync().AsTask());
+                await ExpectAsync<OperationCanceledException>(bootstrap.WaitForStartupAsync().AsTask());
                 Assert.That(handler.ShutdownCount, Is.EqualTo(1));
                 Assert.That(bootstrap.Application, Is.Null);
             }
@@ -825,8 +842,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler, true);
 
             InvalidOperationException original = Assert.Throws<InvalidOperationException>(() => InvokeAwake(bootstrap));
-            InvalidOperationException observed = Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await bootstrap.WaitForStartupAsync().AsTask());
+            InvalidOperationException observed = await ExpectAsync<InvalidOperationException>(bootstrap.WaitForStartupAsync().AsTask());
             await bootstrap.ShutdownAsync().AsTask();
 
             Assert.That(observed, Is.SameAs(original));
@@ -854,7 +870,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             Assert.That(later.InitializeCount, Is.Zero);
             Assert.That(owner.StartCount, Is.Zero);
             Assert.That(handler.ShutdownCount, Is.EqualTo(1));
-            Assert.CatchAsync<OperationCanceledException>(async () => await bootstrap.WaitForStartupAsync().AsTask());
+            await ExpectAsync<OperationCanceledException>(bootstrap.WaitForStartupAsync().AsTask());
         }
 
         [Test]
@@ -936,7 +952,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             ReplacementHost replacement = CreateReplacementHost();
             try
             {
-                Assert.ThrowsAsync<AggregateException>(async () => await first.ShutdownAsync().AsTask());
+                await ExpectAsync<AggregateException>(first.ShutdownAsync().AsTask());
                 AssertReplacementRejected(replacement.Bootstrap);
                 Assert.That(first.Application, Is.Not.Null);
             }
@@ -993,7 +1009,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             ReplacementHost replacement = CreateReplacementHost();
             try
             {
-                Assert.ThrowsAsync<AggregateException>(async () => await first.ShutdownAsync().AsTask());
+                await ExpectAsync<AggregateException>(first.ShutdownAsync().AsTask());
                 AssertReplacementRejected(replacement.Bootstrap);
             }
             finally
@@ -1018,7 +1034,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             owner.Complete();
             await first.WaitForStartupAsync().AsTask();
 
-            AggregateException failure = Assert.ThrowsAsync<AggregateException>(async () => await first.ShutdownAsync().AsTask());
+            AggregateException failure = await ExpectAsync<AggregateException>(first.ShutdownAsync().AsTask());
             Assert.That(handler.IsExpectedFailure(failure), Is.True);
             _observedTerminalFailure = failure;
             Assert.That(first.Application, Is.Null);

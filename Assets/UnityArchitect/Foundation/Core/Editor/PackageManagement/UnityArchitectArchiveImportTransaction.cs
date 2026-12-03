@@ -19,29 +19,7 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 foreach (UnityArchitectPackageRequirement requirement in requirements)
                 {
-                    string destination = requirement.LocalArchiveFullPath;
-                    string directory = Path.GetDirectoryName(destination);
-                    if (string.IsNullOrEmpty(directory))
-                    {
-                        throw new InvalidOperationException($"Archive destination '{destination}' has no parent directory.");
-                    }
-
-                    Directory.CreateDirectory(directory);
-                    if (File.Exists(destination))
-                    {
-                        throw new IOException($"Archive '{destination}' appeared during import. Existing files are never overwritten.");
-                    }
-
-                    string staged = destination + ".unityarchitect-import-" + Guid.NewGuid().ToString("N") + ".tmp";
-                    using (var source = File.OpenRead(sources[Path.GetFileName(destination)]))
-                    using (var target = new FileStream(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    {
-                        // Track only files created by this transaction, before copying bytes.
-                        stagedPaths.Add(staged);
-                        source.CopyTo(target);
-                    }
-
-                    ValidateStagedArchive(staged, requirement);
+                    StageArchive(requirement, sources, stagedPaths);
                 }
 
                 for (int index = 0; index < requirements.Count; index++)
@@ -74,6 +52,34 @@ namespace UnityArchitect.Editor.PackageManagement
                       string.Join(Environment.NewLine, cleanupErrors);
                 return false;
             }
+        }
+
+        private static void StageArchive(UnityArchitectPackageRequirement requirement,
+            IReadOnlyDictionary<string, string> sources, List<string> stagedPaths)
+        {
+            string destination = requirement.LocalArchiveFullPath;
+            string directory = Path.GetDirectoryName(destination);
+            if (string.IsNullOrEmpty(directory))
+            {
+                throw new InvalidOperationException($"Archive destination '{destination}' has no parent directory.");
+            }
+
+            Directory.CreateDirectory(directory);
+            if (File.Exists(destination))
+            {
+                throw new IOException($"Archive '{destination}' appeared during import. Existing files are never overwritten.");
+            }
+
+            string staged = destination + ".unityarchitect-import-" + Guid.NewGuid().ToString("N") + ".tmp";
+            using (var source = File.OpenRead(sources[Path.GetFileName(destination)]))
+            using (var target = new FileStream(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                // Track only files created by this transaction, before copying bytes.
+                stagedPaths.Add(staged);
+                source.CopyTo(target);
+            }
+
+            ValidateStagedArchive(staged, requirement);
         }
 
         private static void ValidateStagedArchive(string path, UnityArchitectPackageRequirement requirement)

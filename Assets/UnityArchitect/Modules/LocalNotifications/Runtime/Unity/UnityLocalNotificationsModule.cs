@@ -14,7 +14,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[]
             {
-                typeof(LocalNotificationModule),
                 typeof(SaveModule),
                 typeof(UnityMainThreadModule)
             };

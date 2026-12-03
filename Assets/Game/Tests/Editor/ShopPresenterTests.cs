@@ -362,6 +362,11 @@ namespace Game.Tests
                 throw new NotSupportedException();
             }
 
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default)
+            {
+                return DismissAsync(cancellationToken);
+            }
+
             public Task<bool> DismissAsync(
                 CancellationToken cancellationToken = default)
             {

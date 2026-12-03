@@ -24,8 +24,6 @@ namespace Game.Menu
         private readonly string _inputMapId;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private IInputMapHandle _inputMapHandle;
 
@@ -123,8 +121,6 @@ namespace Game.Menu
             }
 
             ReleaseInputMap();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
             View.SetStartBusy(false);
             View.SetSettingsBusy(false);
@@ -147,14 +143,14 @@ namespace Game.Menu
                 {
                     if (_popupService.Depth > 0)
                     {
-                        await _popupService.DismissAsync(_lifetimeSource.Token);
+                        await _popupService.DismissAsync(LifetimeToken);
                         return;
                     }
 
                     _moveToBackground();
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -178,10 +174,10 @@ namespace Game.Menu
                     View.SetStartBusy(true);
                     await _routeNavigator.NavigateAsync(
                         _startRoute,
-                        _lifetimeSource.Token);
+                        LifetimeToken);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -215,10 +211,10 @@ namespace Game.Menu
                     await _popupService.PresentAsync(
                         _settingsRequest,
                         UIPopupPresentationMode.Enqueue,
-                        _lifetimeSource.Token);
+                        LifetimeToken);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -252,10 +248,10 @@ namespace Game.Menu
                     await _popupService.PresentAsync(
                         _shopRequest,
                         UIPopupPresentationMode.Enqueue,
-                        _lifetimeSource.Token);
+                        LifetimeToken);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)

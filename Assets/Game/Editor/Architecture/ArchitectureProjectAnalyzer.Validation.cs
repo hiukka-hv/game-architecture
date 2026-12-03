@@ -22,7 +22,6 @@ namespace Game.Editor
             new KeyValuePair<Type, string>(typeof(Game.Persistent.SchedulerServiceInstaller), "Scheduler"),
             new KeyValuePair<Type, string>(typeof(Game.Persistent.NetworkServiceInstaller), "Network"),
             new KeyValuePair<Type, string>(typeof(Game.Persistent.LocalizationServiceInstaller), "Localization"),
-            new KeyValuePair<Type, string>(typeof(Game.Persistent.GameObjectPoolServiceInstaller), "GameObject Pool"),
             new KeyValuePair<Type, string>(typeof(Game.Persistent.AudioServiceInstaller), "Audio")
         };
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,7 +13,10 @@ using UnityArchitect.Systems.Network;
 
 namespace Game.Persistent
 {
-    /// <summary>Retries advertising startup after it failed, for example on an offline launch.</summary>
+    /// <summary>
+    /// Retries advertising startup after it failed, for example on an offline launch, and reloads automatic
+    /// placements whose provider gave up retrying.
+    /// </summary>
     /// <remarks>
     /// Startup initializes advertising once and only logs a failure. This
     /// coordinator retries when the connection comes back or the app returns
@@ -29,6 +33,8 @@ namespace Game.Persistent
         private readonly object _sync = new object();
         private readonly Func<AdvertisingServiceState> _state;
         private readonly Func<CancellationToken, Task> _initialize;
+        private readonly Func<CancellationToken, Task> _reloadUnavailable;
+        private readonly Func<bool> _hasUnavailable;
         private readonly IConnectivityGate _connectivity;
         private readonly IUnityLifecycle _lifecycle;
         private readonly Func<double> _now;
@@ -42,6 +48,7 @@ namespace Game.Persistent
 
         public AdvertisingRecoveryCoordinator(
             IAdvertisingService advertising,
+            IAdvertisingCatalog catalog,
             IConnectivityGate connectivity,
             IUnityLifecycle lifecycle,
             ILogService logging)
@@ -49,6 +56,8 @@ namespace Game.Persistent
                 () => RequireService(advertising).Current.State,
                 cancellationToken => RequireService(advertising)
                     .InitializeAsync(cancellationToken),
+                () => FindUnavailable(advertising, catalog).Count > 0,
+                cancellationToken => ReloadAsync(advertising, catalog, cancellationToken),
                 connectivity,
                 lifecycle,
                 () => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency,
@@ -59,6 +68,8 @@ namespace Game.Persistent
         internal AdvertisingRecoveryCoordinator(
             Func<AdvertisingServiceState> state,
             Func<CancellationToken, Task> initialize,
+            Func<bool> hasUnavailable,
+            Func<CancellationToken, Task> reloadUnavailable,
             IConnectivityGate connectivity,
             IUnityLifecycle lifecycle,
             Func<double> now,
@@ -66,6 +77,8 @@ namespace Game.Persistent
         {
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _initialize = initialize ?? throw new ArgumentNullException(nameof(initialize));
+            _hasUnavailable = hasUnavailable ?? throw new ArgumentNullException(nameof(hasUnavailable));
+            _reloadUnavailable = reloadUnavailable ?? throw new ArgumentNullException(nameof(reloadUnavailable));
             _connectivity = connectivity ?? throw new ArgumentNullException(nameof(connectivity));
             _lifecycle = lifecycle;
             _now = now ?? throw new ArgumentNullException(nameof(now));
@@ -76,6 +89,35 @@ namespace Game.Persistent
         private static IAdvertisingService RequireService(
             IAdvertisingService advertising) =>
             advertising ?? throw new ArgumentNullException(nameof(advertising));
+
+        internal static List<string> FindUnavailable(IAdvertisingService advertising, IAdvertisingCatalog catalog)
+        {
+            AdvertisingServiceSnapshot current = RequireService(advertising).Current;
+            var result = new List<string>();
+            foreach (AdvertisingPlacementDefinition placement in catalog.Placements)
+            {
+                if (placement.AutoPreload &&
+                    current.TryGetPlacement(placement.Id, out AdvertisingPlacementSnapshot snapshot) &&
+                    !snapshot.IsRemoved &&
+                    snapshot.Availability == AdvertisingAvailability.Unavailable)
+                {
+                    result.Add(placement.Id);
+                }
+            }
+
+            return result;
+        }
+
+        private static async Task ReloadAsync(
+            IAdvertisingService advertising,
+            IAdvertisingCatalog catalog,
+            CancellationToken cancellationToken)
+        {
+            foreach (string placementId in FindUnavailable(advertising, catalog))
+            {
+                await advertising.PreloadAsync(placementId, cancellationToken);
+            }
+        }
 
         public UniTask InitializeAsync(CancellationToken cancellationToken = default)
         {
@@ -185,7 +227,10 @@ namespace Game.Persistent
 
         private void TryRetry()
         {
-            if (_state() != AdvertisingServiceState.Failed)
+            AdvertisingServiceState state = _state();
+            bool isFailed = state == AdvertisingServiceState.Failed;
+            bool isRunning = state == AdvertisingServiceState.Ready || state == AdvertisingServiceState.Degraded;
+            if (!isFailed && !(isRunning && _hasUnavailable()))
             {
                 return;
             }
@@ -203,17 +248,24 @@ namespace Game.Persistent
 
                 _lastAttempt = now;
                 token = _lifetime.Token;
-                _retry = RetryAsync(token);
+                _retry = RetryAsync(isFailed, token);
             }
         }
 
-        private async Task RetryAsync(CancellationToken cancellationToken)
+        private async Task RetryAsync(bool initialize, CancellationToken cancellationToken)
         {
             await Task.Yield();
             try
             {
-                await _initialize(cancellationToken);
-                _log.Information("Advertising recovered after a failed start.");
+                if (initialize)
+                {
+                    await _initialize(cancellationToken);
+                    _log.Information("Advertising recovered after a failed start.");
+                }
+                else
+                {
+                    await _reloadUnavailable(cancellationToken);
+                }
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)

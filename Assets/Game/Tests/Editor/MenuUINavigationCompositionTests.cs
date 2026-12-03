@@ -412,25 +412,41 @@ namespace Game.Tests
 
         private sealed class TestInputMap : IInputMap
         {
-            private readonly IInputAction _action = new TestInputAction();
+            private readonly IInputAction[] _actions =
+            {
+                new TestInputAction("Start"),
+                new TestInputAction("Back")
+            };
 
             public string Id => "Menu";
             public bool IsEnabled { get; private set; }
-            public IReadOnlyList<IInputAction> Actions =>
-                new[] { _action };
+            public IReadOnlyList<IInputAction> Actions => _actions;
 
             public void Enable() => IsEnabled = true;
             public void Disable() => IsEnabled = false;
 
             public bool ContainsAction(string actionId) =>
-                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+                Find(actionId) != null;
 
             public bool TryGetAction(
                 string actionId,
                 out IInputAction action)
             {
-                action = ContainsAction(actionId) ? _action : null;
+                action = Find(actionId);
                 return action != null;
+            }
+
+            private IInputAction Find(string actionId)
+            {
+                for (int index = 0; index < _actions.Length; index++)
+                {
+                    if (string.Equals(actionId, _actions[index].Id, StringComparison.Ordinal))
+                    {
+                        return _actions[index];
+                    }
+                }
+
+                return null;
             }
 
             public IInputAction GetAction(string actionId)
@@ -462,7 +478,13 @@ namespace Game.Tests
 
         private sealed class TestInputAction : IInputAction
         {
-            public string Id => "Start";
+            public string Id { get; }
+
+            public TestInputAction(string id)
+            {
+                Id = id;
+            }
+
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
 

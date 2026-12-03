@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Systems.IAP",
   "rootNamespace": "UnityArchitect.Systems.IAP",
   "references": [
-    "UnityArchitect.Core"
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Threading"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

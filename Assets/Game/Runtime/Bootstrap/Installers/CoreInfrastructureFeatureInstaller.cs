@@ -82,7 +82,7 @@ namespace Game.Bootstrap
                 new UnityLoggingModule(_logConfig));
 
             builder.Modules.Add(
-                new UnityLifecycleModule(context));
+                new UnityLifecycleModule(context.Host, context.IsValidation));
 
             builder.Modules.Add(
                 new TimeModule());
@@ -103,7 +103,7 @@ namespace Game.Bootstrap
                 new UnityResourceModule());
 
             builder.Modules.Add(
-                new UnityGameObjectPoolModule(context));
+                new UnityGameObjectPoolModule(context.Host.transform));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationCompositionValidator,

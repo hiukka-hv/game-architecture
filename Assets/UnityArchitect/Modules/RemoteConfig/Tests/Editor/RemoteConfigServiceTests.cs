@@ -382,6 +382,30 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         }
 
         [Test]
+        public async Task Refresh_WhenFetchIsCanceled_UsesLoadedCache()
+        {
+            BoundarySaveService save = new BoundarySaveService();
+            using (RemoteConfigService writer = CreateBoundaryService(save, ReadySource(), new RecordingApplier()))
+            {
+                await writer.RefreshAsync();
+            }
+
+            RecordingApplier applier = new RecordingApplier();
+            using RemoteConfigService service = CreateBoundaryService(save, new NeverCompletingSource(), applier);
+            using CancellationTokenSource cancellation = new CancellationTokenSource();
+            int notifications = 0;
+            service.Changed += _ => notifications++;
+            Task refresh = service.RefreshAsync(cancellation.Token);
+            cancellation.Cancel();
+            await ExpectCancellationAsync(() => refresh);
+            Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Cache));
+            Assert.That(service.Current.GetInteger("lives"), Is.EqualTo(5));
+            Assert.That(service.LastError, Is.Not.Null);
+            Assert.That(applier.ApplyCount, Is.EqualTo(1));
+            Assert.That(notifications, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task Refresh_WhenProviderReturnsAfterCancellation_DoesNotCommit()
         {
             GatedSource provider = new GatedSource();

@@ -452,6 +452,17 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             {
                 _lease = lease
                     ?? throw new ArgumentNullException(nameof(lease));
+
+                // The navigator enters the scope after preparation; these tests enter it directly.
+                try
+                {
+                    ((UnityArchitect.Systems.UINavigation.IUINavigationScopedTargetLease)lease).EnterScope();
+                }
+                catch
+                {
+                    Dispose();
+                    throw;
+                }
             }
 
             public void Dispose()

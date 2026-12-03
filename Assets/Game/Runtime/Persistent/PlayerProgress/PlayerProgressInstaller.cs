@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using Game.Debugging;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent
@@ -56,6 +58,11 @@ namespace Game.Persistent
                 provider.GetRequiredService<GamePlayerProgressLoadFlow>()));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 provider.GetRequiredService<GamePlayerProgressQaSessionService>());
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new ProgressRestartRecoveryPrompt(
+                provider.GetRequiredService<GamePlayerProgressLoadFlow>(),
+                provider.GetRequiredService<GamePlayerProgressQaSessionService>(),
+                provider.GetService<UnityApplicationContext>()?.Host,
+                provider.GetRequiredService<ILogService>()));
             services.AddSingleton<GamePlayerProgressQaLookupService>(provider =>
                 new GamePlayerProgressQaLookupService());
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>

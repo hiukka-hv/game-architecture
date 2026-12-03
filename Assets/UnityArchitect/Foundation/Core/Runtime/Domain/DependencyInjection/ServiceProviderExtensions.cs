@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
+    /// <summary>Typed resolution helpers; the Required forms throw when a service is not registered.</summary>
     public static class ServiceProviderExtensions
     {
         public static TService GetService<TService>(this IServiceProvider provider)

@@ -31,6 +31,13 @@ namespace UnityArchitect.Systems.UINavigation
         /// <summary>Dismisses the top popup; returns false when none is shown.</summary>
         Task<bool> DismissAsync(CancellationToken cancellationToken = default);
 
+        /// <summary>
+        /// Dismisses the popup of <paramref name="route"/> when it is on top. Returns false without closing anything when
+        /// another popup, or none, is on top, so a repeated or late request cannot close the wrong popup.
+        /// A null or empty <paramref name="route"/> (for example <see cref="CurrentRoute"/> when nothing is shown) matches nothing.
+        /// </summary>
+        Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default);
+
         /// <summary>Dismisses every popup, optionally keeping the queue.</summary>
         Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default);
 

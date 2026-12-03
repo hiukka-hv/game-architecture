@@ -93,7 +93,7 @@ namespace Game.Tests
 
         [TestCase(
             "Assets/Game/Scenes/Application/Bootstrap.unity",
-            "Application/TransitionCanvas")]
+            "BootstrapSceneRoot/ScenePresentation/TransitionCanvas")]
         [TestCase(
             "Assets/Game/Scenes/Application/Splash.unity",
             "SplashSceneRoot/PresentationRoot/SplashCanvas")]

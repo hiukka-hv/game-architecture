@@ -33,8 +33,6 @@ namespace Game.Settings
         private readonly ILogService _logging;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private NotificationSettingsStatus _status =
             NotificationSettingsStatus.Loading;
@@ -88,8 +86,6 @@ namespace Game.Settings
             _isListening = false;
             View.ReminderChanged -= HandleReminderChanged;
             _localization.LocaleChanged -= HandleLocaleChanged;
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
             View.SetInteractable(false);
         }
@@ -110,16 +106,16 @@ namespace Game.Settings
 
             try
             {
-                await _notifications.InitializeAsync(_lifetimeSource.Token);
+                await _notifications.InitializeAsync(LifetimeToken);
                 _isReminderEnabled = await _notifications.IsOwnedAsync(
                     _config.NotificationId,
-                    _lifetimeSource.Token);
+                    LifetimeToken);
                 _status = ResolveStatus(
                     _notifications.Current,
                     _isReminderEnabled);
             }
             catch (OperationCanceledException)
-                when (_lifetimeSource.IsCancellationRequested)
+                when (LifetimeToken.IsCancellationRequested)
             {
             }
             catch (Exception exception)
@@ -157,7 +153,7 @@ namespace Game.Settings
 
             try
             {
-                await _notifications.InitializeAsync(_lifetimeSource.Token);
+                await _notifications.InitializeAsync(LifetimeToken);
 
                 if (isEnabled)
                 {
@@ -169,7 +165,7 @@ namespace Game.Settings
                 }
             }
             catch (OperationCanceledException)
-                when (_lifetimeSource.IsCancellationRequested)
+                when (LifetimeToken.IsCancellationRequested)
             {
                 _isReminderEnabled = previousEnabled;
             }
@@ -190,7 +186,7 @@ namespace Game.Settings
 
         private async Task EnableReminderAsync()
         {
-            bool isAlreadyOwned = await _notifications.IsOwnedAsync(_config.NotificationId, _lifetimeSource.Token);
+            bool isAlreadyOwned = await _notifications.IsOwnedAsync(_config.NotificationId, LifetimeToken);
 
             if (isAlreadyOwned)
             {
@@ -213,7 +209,7 @@ namespace Game.Settings
 
             LocalNotificationOperationResult result = await _notifications.ScheduleAsync(
                 _config.CreateRequest(_localization),
-                _lifetimeSource.Token);
+                LifetimeToken);
 
             if (!result.Success)
             {
@@ -229,12 +225,12 @@ namespace Game.Settings
         private async Task<LocalNotificationAuthorizationStatus> ResolveAuthorizationAsync()
         {
             LocalNotificationAuthorizationStatus authorization =
-                await _notifications.RefreshAuthorizationAsync(_lifetimeSource.Token);
+                await _notifications.RefreshAuthorizationAsync(LifetimeToken);
 
             if (authorization == LocalNotificationAuthorizationStatus.NotDetermined ||
                 authorization == LocalNotificationAuthorizationStatus.Unknown)
             {
-                authorization = await _notifications.RequestAuthorizationAsync(_lifetimeSource.Token);
+                authorization = await _notifications.RequestAuthorizationAsync(LifetimeToken);
             }
 
             return authorization;
@@ -266,7 +262,7 @@ namespace Game.Settings
             LocalNotificationOperationResult result =
                 await _notifications.CancelAsync(
                     _config.NotificationId,
-                    _lifetimeSource.Token);
+                    LifetimeToken);
 
             if (result.Success ||
                 result.Status == LocalNotificationOperationStatus.NotFound)
@@ -278,7 +274,7 @@ namespace Game.Settings
 
             _isReminderEnabled = await _notifications.IsOwnedAsync(
                 _config.NotificationId,
-                _lifetimeSource.Token);
+                LifetimeToken);
             _status = result.Status ==
                 LocalNotificationOperationStatus.Unsupported
                 ? NotificationSettingsStatus.Unsupported
@@ -290,7 +286,7 @@ namespace Game.Settings
         {
             LocalNotificationOperationResult result =
                 await _notifications.OpenSettingsAsync(
-                    _lifetimeSource.Token);
+                    LifetimeToken);
             if (!result.Success)
             {
                 LogOperationFailure("Opening notification settings", result);

@@ -58,6 +58,7 @@ namespace Game.Identity.Tests
         }
 
         [UnityTest]
+        [Category("LiveSandbox")]
         [Explicit("External UGS writes: authorized sandbox probe only; may create two test accounts.")]
         public IEnumerator Authentication_WhenSandboxAuthorized_RestoresAndSeparatesTestProfiles()
         {

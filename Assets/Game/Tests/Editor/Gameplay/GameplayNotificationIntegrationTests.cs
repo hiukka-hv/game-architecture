@@ -421,6 +421,11 @@ namespace Game.Tests.Gameplay
                 return Throw ? Task.FromException(new InvalidOperationException("popup failed")) : Task.CompletedTask;
             }
 
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default)
+            {
+                return DismissAsync(cancellationToken);
+            }
+
             public Task<bool> DismissAsync(
                 CancellationToken cancellationToken = default) =>
                 Task.FromResult(true);

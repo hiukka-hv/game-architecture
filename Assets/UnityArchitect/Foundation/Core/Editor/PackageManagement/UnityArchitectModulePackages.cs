@@ -29,8 +29,8 @@ namespace UnityArchitect.Editor.PackageManagement
                     $"unsupported schema {source.schemaVersion}.");
             }
 
-            Id = RequireText(source.moduleId, "moduleId", manifestPath);
-            Name = RequireText(source.displayName, "displayName", manifestPath);
+            Id = UnityArchitectPackageRequirement.RequireText(source.moduleId, "moduleId", manifestPath);
+            Name = UnityArchitectPackageRequirement.RequireText(source.displayName, "displayName", manifestPath);
             Description = source.description?.Trim() ?? string.Empty;
             ManifestPath = manifestPath;
 
@@ -82,16 +82,6 @@ namespace UnityArchitect.Editor.PackageManagement
 
                 ScopedRegistries[index] = registry;
             }
-        }
-
-        private static string RequireText(string value, string field, string manifestPath)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                throw new InvalidOperationException($"Package requirements manifest '{manifestPath}' has an empty '{field}'.");
-            }
-
-            return value.Trim();
         }
     }
 }

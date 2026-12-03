@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 
 namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
+    /// <summary>The single consumer that runs application startup; the initial composition must contain exactly one.</summary>
     public interface IUnityApplicationStartConsumer : IUnityApplicationConsumer
     {
         /// <summary>

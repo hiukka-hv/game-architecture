@@ -21,8 +21,6 @@ namespace Game.Settings
         private readonly ILogService _logging;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         public SettingsPresenter(
             ISettingsView view,
@@ -86,8 +84,6 @@ namespace Game.Settings
         protected override void OnDispose()
         {
             Unsubscribe();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
             View.SetSaveBusy(false);
             View.SetCloseBusy(false);
@@ -173,7 +169,7 @@ namespace Game.Settings
                 async token =>
                 {
                     bool dismissed =
-                        await _popupService.DismissAsync(token);
+                        await _popupService.DismissAsync(_popupService.CurrentRoute, token);
                     if (!dismissed)
                     {
                         throw new InvalidOperationException(
@@ -207,10 +203,10 @@ namespace Game.Settings
                         View.SetCloseBusy(true);
                     }
 
-                    await operation(_lifetimeSource.Token);
+                    await operation(LifetimeToken);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)

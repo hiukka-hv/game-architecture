@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.IAP",
+    "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.IAP",
     "UnityArchitect.Platforms.Unity.IAP.Editor",
     "UnityArchitect.Platforms.Unity.EditorUi"

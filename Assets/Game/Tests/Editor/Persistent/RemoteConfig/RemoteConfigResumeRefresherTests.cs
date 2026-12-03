@@ -19,7 +19,7 @@ namespace Game.Tests.Persistent.RemoteConfig
         private RemoteConfigResumeRefresher _refresher;
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
             _now = new DateTime(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc);
             _safe = true;
@@ -31,13 +31,13 @@ namespace Game.Tests.Persistent.RemoteConfig
                 () => _safe,
                 new NullLog(),
                 () => _now);
-            _refresher.InitializeAsync().GetAwaiter().GetResult();
+            await _refresher.InitializeAsync();
         }
 
         [TearDown]
-        public void TearDown()
+        public async Task TearDown()
         {
-            _refresher.ShutdownAsync().GetAwaiter().GetResult();
+            await _refresher.ShutdownAsync();
         }
 
         [Test]
@@ -81,13 +81,13 @@ namespace Game.Tests.Persistent.RemoteConfig
         }
 
         [Test]
-        public void Shutdown_ClearsPendingRefreshAndPolling()
+        public async Task Shutdown_ClearsPendingRefreshAndPolling()
         {
             _safe = false;
             _now = _now.AddDays(2);
             _lifecycle.Resume();
 
-            _refresher.ShutdownAsync().GetAwaiter().GetResult();
+            await _refresher.ShutdownAsync();
 
             Assert.That(_lifecycle.UpdatedSubscribers, Is.Zero);
             Assert.That(_lifecycle.PauseSubscribers, Is.Zero);

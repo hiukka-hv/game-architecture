@@ -17,8 +17,6 @@ namespace Game.Gameplay
         private readonly ApplicationRoute _returnRoute;
         private readonly MissionRewardedAdClaimService _rewardClaims;
         private readonly ILogService _logging;
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private MissionResult? _currentResult;
         private MissionRewardClaimResult? _currentRewardState;
@@ -93,8 +91,6 @@ namespace Game.Gameplay
         protected override void OnDispose()
         {
             Unsubscribe();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
         }
 
         private async void OnReturnToMenuRequested()
@@ -105,7 +101,7 @@ namespace Game.Gameplay
             }
 
             _navigationRequestActive = true;
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             try
             {
                 View.SetReturnToMenuBusy(true);
@@ -145,7 +141,7 @@ namespace Game.Gameplay
 
             MissionResult result = _currentResult.Value;
             int version = _activationVersion;
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             _rewardRequestActive = true;
             _rewardReadVersion++;
             View.SetRewardBusy(true);
@@ -244,7 +240,7 @@ namespace Game.Gameplay
                 return;
             }
 
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             try
             {
                 MissionRewardClaimResult rewardState =

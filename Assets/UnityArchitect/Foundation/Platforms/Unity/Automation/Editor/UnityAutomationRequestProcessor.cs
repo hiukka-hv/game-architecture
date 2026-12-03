@@ -10,7 +10,7 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.Automation.Editor
 {
     [InitializeOnLoad]
-    internal static class UnityAutomationRequestProcessor
+    internal static partial class UnityAutomationRequestProcessor
     {
         private const double PollIntervalSeconds = 0.25d;
         private const double ImportSettleSeconds = 0.75d;
@@ -168,18 +168,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             if (UnityAutomationProtocol.IsExpired(active.Request, DateTime.UtcNow))
             {
-                if (!string.IsNullOrEmpty(active.TestRunId))
-                {
-                    TestRunnerApi.CancelTestRun(active.TestRunId);
-                }
-
-                _testCallback?.Dispose();
-                _testCallback = null;
-                Complete(
-                    active,
-                    UnityAutomationProtocol.FailedStatus,
-                    "The Unity automation request timed out.",
-                    GetDiscoveredAssemblies());
+                CompleteExpired(active);
                 return;
             }
 
@@ -218,6 +207,22 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                         GetDiscoveredAssemblies());
                     break;
             }
+        }
+
+        private static void CompleteExpired(UnityAutomationProtocol.ActiveState active)
+        {
+            if (!string.IsNullOrEmpty(active.TestRunId))
+            {
+                TestRunnerApi.CancelTestRun(active.TestRunId);
+            }
+
+            _testCallback?.Dispose();
+            _testCallback = null;
+            Complete(
+                active,
+                UnityAutomationProtocol.FailedStatus,
+                "The Unity automation request timed out.",
+                GetDiscoveredAssemblies());
         }
 
         private static bool HasSettled(UnityAutomationProtocol.ActiveState active)
@@ -385,6 +390,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 if (Store.TryReadActive(
                         out UnityAutomationProtocol.ActiveState current,
                         out _) &&
+                    current.Request != null &&
                     current.Request.Token == active.Request.Token &&
                     current.Stage == UnityAutomationProtocol.TestingStage)
                 {
@@ -403,74 +409,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     exception.Message,
                     discoveredAssemblies);
             }
-        }
-
-        private static void OnCompilationStarted(object context)
-        {
-            if (!Store.TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active,
-                    out _) ||
-                active.Request == null ||
-                (active.Stage != UnityAutomationProtocol.ImportingStage &&
-                 active.Stage !=
-                 UnityAutomationProtocol.AwaitingCompilationStage))
-            {
-                return;
-            }
-
-            active.MarkCompilationStarted();
-            Store.WriteActive(active);
-        }
-
-        private static void OnAssemblyCompilationFinished(string assemblyPath, CompilerMessage[] messages)
-        {
-            if (!Store.TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active,
-                    out _) ||
-                active.Request == null ||
-                active.Stage != UnityAutomationProtocol.CompilingStage)
-            {
-                return;
-            }
-
-            string assembly =
-                Path.GetFileNameWithoutExtension(assemblyPath);
-            active.AddDiagnostics(
-                messages.Select(
-                    message =>
-                        new UnityAutomationProtocol.CompilerDiagnostic(
-                            assembly,
-                            message.type.ToString(),
-                            NormalizeDiagnosticPath(message.file),
-                            message.line,
-                            message.column,
-                            message.message)));
-            Store.WriteActive(active);
-        }
-
-        private static void OnCompilationFinished(object context)
-        {
-            if (!Store.TryReadActive(
-                    out UnityAutomationProtocol.ActiveState active,
-                    out _) ||
-                active.Request == null ||
-                active.Stage != UnityAutomationProtocol.CompilingStage)
-            {
-                return;
-            }
-
-            active.MarkAwaitingReload();
-            Store.WriteActive(active);
-        }
-
-        private static string NormalizeDiagnosticPath(string path)
-        {
-            if (string.IsNullOrEmpty(path))
-            {
-                return string.Empty;
-            }
-
-            return path.Replace('\\', '/');
         }
 
         private static string[] GetDiscoveredAssemblies()

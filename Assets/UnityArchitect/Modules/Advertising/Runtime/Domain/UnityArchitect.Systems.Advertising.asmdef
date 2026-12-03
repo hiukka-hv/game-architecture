@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Systems.Advertising",
   "rootNamespace": "UnityArchitect.Systems.Advertising",
   "references": [
-    "UnityArchitect.Core"
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Threading"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

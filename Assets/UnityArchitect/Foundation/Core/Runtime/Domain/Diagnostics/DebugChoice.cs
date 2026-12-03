@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Lets the user pick one of a list of options; the selection can be applied synchronously or asynchronously.</summary>
     public sealed class DebugChoice : DebugControl
     {
         public Func<IReadOnlyList<string>> Options { get; }

@@ -29,8 +29,6 @@ namespace Game.Gameplay
         private readonly string _inputMapId;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private IInputMapHandle _inputMapHandle;
         private IDisposable _snapshotSubscription;
@@ -162,8 +160,6 @@ namespace Game.Gameplay
             _notifications.Dispose();
             ReleaseInputMap();
             _routeHost.Detach(View, _sceneContext);
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
             View.SetReturnToMenuBusy(false);
             View.SetPauseBusy(false);
@@ -177,7 +173,7 @@ namespace Game.Gameplay
             }
 
             int version = _activationVersion;
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             using (lease)
             {
                 try
@@ -248,7 +244,7 @@ namespace Game.Gameplay
             }
 
             int version = _activationVersion;
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             using (lease)
             {
                 try

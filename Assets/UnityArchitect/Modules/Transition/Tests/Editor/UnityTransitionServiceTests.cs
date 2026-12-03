@@ -280,7 +280,11 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
                 UnityEngine.Object.DestroyImmediate(destroyVisual ? _visual.gameObject : _blocker.gameObject);
                 Assert.That(run.IsCompleted, Is.False);
                 completion.TrySetResult();
-                Assert.That(await CaptureFailureAsync(run), Is.InstanceOf<OperationCanceledException>());
+                // Play Mode cancels through the destroy token; Edit Mode has no OnDestroy callback, so the
+                // availability check rejects the operation instead. Either way nothing is committed.
+                Assert.That(
+                    await CaptureFailureAsync(run),
+                    Is.InstanceOf<OperationCanceledException>().Or.InstanceOf<InvalidOperationException>());
                 Assert.That(_service.IsCovered, Is.True);
                 Assert.That(_service.IsTransitioning, Is.False);
                 if (destroyVisual)

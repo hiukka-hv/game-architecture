@@ -134,7 +134,10 @@ namespace Game.PlayerProgress.Tests
         {
             await _context.SeedAsync(7);
             _routes.FailEntry = true;
+            int recoveryRequests = 0;
+            _flow.RecoveryRequired += () => recoveryRequests++;
             await ExpectFailure<InvalidOperationException>(_flow.LoadSavedAsync(_routes));
+            Assert.That(recoveryRequests, Is.EqualTo(1));
             PlayerProgressSession reopened = _context.Owner.Session;
             Assert.That(_context.Owner.CanEditData, Is.False);
             Assert.That(_flow.HasPendingReload, Is.True);
@@ -142,6 +145,7 @@ namespace Game.PlayerProgress.Tests
             _routes.FailEntry = false;
             await _flow.RetryAsync();
             Assert.That(_context.Owner.Session, Is.SameAs(reopened));
+            Assert.That(recoveryRequests, Is.EqualTo(1));
             Assert.That(_routes.ReplaceCount, Is.EqualTo(1));
             Assert.That(_context.Save.WriteCount, Is.EqualTo(writes));
             Assert.That(_context.Owner.CanEditData, Is.True);

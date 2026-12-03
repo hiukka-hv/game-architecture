@@ -1,4 +1,5 @@
 using System;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Network;
 
@@ -99,7 +100,7 @@ namespace UnityArchitect.Platforms.Unity.Network
             }
 
             ConnectionType = current;
-            Changed?.Invoke(current);
+            SafeEventInvoker.InvokeSafely(Changed, current, null, UnityEngine.Debug.LogException);
         }
 
         private static NetworkConnectionType ReadConnectionType()

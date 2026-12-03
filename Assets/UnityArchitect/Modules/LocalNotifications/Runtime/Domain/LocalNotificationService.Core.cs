@@ -48,10 +48,20 @@ namespace UnityArchitect.Systems.LocalNotifications
                     throw;
                 }
 
-                await _provider.ScheduleAsync(
-                        new LocalNotificationProviderRequest(entry.nativeId, request),
-                        _lifetime.Token)
-                    .ConfigureAwait(false);
+                try
+                {
+                    await _provider.ScheduleAsync(
+                            new LocalNotificationProviderRequest(entry.nativeId, request),
+                            _lifetime.Token)
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    RollbackEntryMutation(entry, created, previousRepeats, previousGroup);
+                    await TryPersistScheduleRollbackAsync(entry.nativeId, created).ConfigureAwait(false);
+                    throw;
+                }
+
                 PublishReady(authorization);
                 return Result(LocalNotificationOperationStatus.Succeeded, request.Id);
             }
@@ -63,6 +73,25 @@ namespace UnityArchitect.Systems.LocalNotifications
             finally
             {
                 _operationGate.Release();
+            }
+        }
+
+        // Best effort: the caller reports the schedule failure. A new id is cancelled first, because the platform
+        // may have accepted it before failing and it must not outlive its ownership.
+        private async Task TryPersistScheduleRollbackAsync(int nativeId, bool created)
+        {
+            try
+            {
+                if (created)
+                {
+                    await _provider.CancelAsync(nativeId, _lifetime.Token).ConfigureAwait(false);
+                }
+
+                await SaveRegistryAsync(_lifetime.Token).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The persisted mapping may stay stale; memory already reports the notification as not owned.
             }
         }
 

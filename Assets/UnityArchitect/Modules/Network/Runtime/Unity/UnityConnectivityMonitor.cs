@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Threading;
@@ -157,7 +158,7 @@ namespace UnityArchitect.Platforms.Unity.Network
 
             if (changed)
             {
-                Changed?.Invoke(snapshot);
+                SafeEventInvoker.InvokeSafely(Changed, snapshot, null, UnityEngine.Debug.LogException);
             }
         }
 

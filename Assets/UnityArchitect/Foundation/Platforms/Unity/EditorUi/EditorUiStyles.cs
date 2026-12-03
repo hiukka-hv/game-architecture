@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.EditorUi
 {
+    /// <summary>Shared editor styles, created on first use, and selection colors.</summary>
     public static class EditorUiStyles
     {
         private static GUIStyle _pageTitle;

@@ -14,6 +14,7 @@ namespace UnityArchitect.Core.Modules
         bool Contains(Type moduleType);
     }
 
+    /// <summary>One module in a catalog: its position in resolved order, its type and a copy of its declared dependencies.</summary>
     public sealed class ModuleRegistration
     {
         public int Order { get; }

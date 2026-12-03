@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Base of every debug page control: a non-empty label and an optional visibility condition.</summary>
     public abstract class DebugControl
     {
         public string Label { get; }

@@ -1,6 +1,7 @@
 {
   "name": "UnityArchitect.Systems.Advertising.Tests",
   "references": [
+    "UnityArchitect.Systems.Threading",
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Platforms.Unity.Advertising",
     "UnityArchitect.Platforms.Unity.EditorUi",

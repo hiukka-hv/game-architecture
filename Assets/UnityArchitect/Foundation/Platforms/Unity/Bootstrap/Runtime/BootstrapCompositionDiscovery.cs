@@ -111,7 +111,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
 
             throw new InvalidOperationException(
-                $"The initial application composition must contain exactly one {nameof(IUnityApplicationStartConsumer)}; found {consumers.Count}.");
+                "The initial application composition must contain exactly one " +
+                $"{nameof(IUnityApplicationStartConsumer)}; found {consumers.Count}.");
         }
 
         private static IEnumerable<MonoBehaviour> DiscoverSceneConsumers(UnityScene scene, HashSet<MonoBehaviour> discovered)

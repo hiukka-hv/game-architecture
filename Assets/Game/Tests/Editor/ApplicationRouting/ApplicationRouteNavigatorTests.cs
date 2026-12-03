@@ -618,6 +618,8 @@ namespace Game.Tests.ApplicationRouting
                 scenes.WasPreparedWhileCovered(gameplayRoute.Scene.Id),
                 Is.True);
             Assert.That(_transitionService.IsCovered, Is.False);
+            Assert.That(_gameClock.AcquireCount, Is.EqualTo(1));
+            Assert.That(_gameClock.IsPaused, Is.False);
         }
 
         [Test]
@@ -2116,6 +2118,7 @@ namespace Game.Tests.ApplicationRouting
         private sealed class RecordingGameClock : IGameClock
         {
             private int _pauses;
+            internal int AcquireCount { get; private set; }
             public float DeltaTime => IsPaused ? 0f : 0.016f;
             public float UnscaledDeltaTime => 0.016f;
             public float FixedDeltaTime => 0.02f;
@@ -2127,6 +2130,7 @@ namespace Game.Tests.ApplicationRouting
             public IGamePauseHandle AcquirePause()
             {
                 _pauses++;
+                AcquireCount++;
                 return new Pause(this);
             }
 

@@ -183,6 +183,11 @@ namespace Game.Tests.Gameplay
             public event Action Changed { add { } remove { } }
             public Task PresentAsync(UINavigationRequest request, UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
                 CancellationToken cancellationToken = default) => Task.CompletedTask;
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default)
+            {
+                return DismissAsync(cancellationToken);
+            }
+
             public Task<bool> DismissAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
             public Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default)
             {

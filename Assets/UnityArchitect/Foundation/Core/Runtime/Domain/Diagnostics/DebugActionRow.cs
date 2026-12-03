@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>A labelled row of buttons shown side by side on a debug page.</summary>
     public sealed class DebugActionRow : DebugControl
     {
         public IReadOnlyList<DebugButton> Buttons { get; }

@@ -6,8 +6,8 @@ namespace UnityArchitect.GameFlow
 {
     internal sealed class GameFlowDiagnostics : IGameFlowDiagnostics
     {
-        private const long TargetFrameNanoseconds = 16666667L;
-        private const long HitchFrameNanoseconds = 33333333L;
+        private const long DefaultTargetFrameNanoseconds = 16666667L;
+        private const long DefaultHitchFrameNanoseconds = 33333333L;
 
         private readonly object _gate = new object();
         private readonly List<MutableStep> _steps = new List<MutableStep>();
@@ -25,6 +25,8 @@ namespace UnityArchitect.GameFlow
         private long _gcSampleCount;
         private long _totalGcAllocatedBytes;
         private long _maximumGcAllocatedBytes;
+        private long _targetFrameNanoseconds = DefaultTargetFrameNanoseconds;
+        private long _hitchFrameNanoseconds = DefaultHitchFrameNanoseconds;
 
         public void BeginRun()
         {
@@ -48,6 +50,21 @@ namespace UnityArchitect.GameFlow
             }
         }
 
+        /// <summary>Sets the frame rate budgets count against; a hitch lasts longer than two budgets.</summary>
+        public void SetTargetFrameRate(double framesPerSecond)
+        {
+            if (double.IsNaN(framesPerSecond) || double.IsInfinity(framesPerSecond) || framesPerSecond <= 0d)
+            {
+                throw new ArgumentOutOfRangeException(nameof(framesPerSecond));
+            }
+
+            lock (_gate)
+            {
+                _targetFrameNanoseconds = (long)Math.Round(1000000000d / framesPerSecond);
+                _hitchFrameNanoseconds = (long)Math.Round(2000000000d / framesPerSecond);
+            }
+        }
+
         public void RecordPerformanceFrame(
             bool hasMainThreadSample,
             long mainThreadNanoseconds,
@@ -65,12 +82,12 @@ namespace UnityArchitect.GameFlow
                     _mainThreadSampleCount++;
                     _maximumMainThreadNanoseconds = Math.Max(_maximumMainThreadNanoseconds, duration);
 
-                    if (duration > TargetFrameNanoseconds)
+                    if (duration > _targetFrameNanoseconds)
                     {
                         _framesOverTargetBudget++;
                     }
 
-                    if (duration > HitchFrameNanoseconds)
+                    if (duration > _hitchFrameNanoseconds)
                     {
                         _framesOverHitchBudget++;
                     }
@@ -164,7 +181,8 @@ namespace UnityArchitect.GameFlow
                         _framesOverHitchBudget,
                         _gcSampleCount,
                         _totalGcAllocatedBytes,
-                        _maximumGcAllocatedBytes);
+                        _maximumGcAllocatedBytes,
+                        _targetFrameNanoseconds / 1000000d);
 
                 return new GameFlowDiagnosticsSnapshot(
                     _state,

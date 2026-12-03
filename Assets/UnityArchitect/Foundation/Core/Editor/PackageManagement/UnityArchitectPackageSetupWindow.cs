@@ -6,7 +6,10 @@ using UnityEngine;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
-    public sealed class UnityArchitectPackageSetupWindow : EditorWindow
+    /// <summary>
+    /// Editor window that lists module package requirements and lets the user import archives, install, and check updates.
+    /// </summary>
+    public sealed partial class UnityArchitectPackageSetupWindow : EditorWindow
     {
         private const float OuterPadding = 8f;
         private const float SectionSpacing = 6f;
@@ -22,14 +25,6 @@ namespace UnityArchitect.Editor.PackageManagement
         private const float ModuleSpacing = 4f;
         private const string ReadyButtonLabel = "Requirements Ready";
         private const string InstallButtonLabel = "Install / Update to Recommended";
-
-        private static readonly GUILayoutOption[] EmptyOptions = Array.Empty<GUILayoutOption>();
-        private static readonly GUIContent SharedButtonContent = new GUIContent();
-
-        private static GUIStyle _pageTitleStyle;
-        private static GUIStyle _sectionTitleStyle;
-        private static GUIStyle _compactButtonStyle;
-        private static GUIStyle _primaryButtonStyle;
 
         private Vector2 _scroll;
         [SerializeField]
@@ -162,26 +157,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     ? MessageType.Info
                     : MessageType.None);
 
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                GUILayout.FlexibleSpace();
-
-                using (new EditorGUI.DisabledScope(!CanUseSnapshot || _snapshot.Issues.Count > 0 || !_snapshot.AreRegistriesReady))
-                {
-                    if (CompactButton("Updates", ToolbarButtonWidth, "Check installed packages for compatible updates."))
-                    {
-                        UnityArchitectPackageInstaller.CheckForUpdates(_snapshot.CatalogModules);
-                    }
-                }
-
-                using (new EditorGUI.DisabledScope(!UnityArchitectPackageInstaller.CanRefresh))
-                {
-                    if (CompactButton("Refresh", ToolbarButtonWidth, "Refresh package requirements and installed state."))
-                    {
-                        RefreshAll();
-                    }
-                }
-            }
+            DrawToolbar();
 
             if (_snapshot == null)
             {
@@ -216,6 +192,30 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawToolbar()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.FlexibleSpace();
+
+                using (new EditorGUI.DisabledScope(!CanUseSnapshot || _snapshot.Issues.Count > 0 || !_snapshot.AreRegistriesReady))
+                {
+                    if (CompactButton("Updates", ToolbarButtonWidth, "Check installed packages for compatible updates."))
+                    {
+                        UnityArchitectPackageInstaller.CheckForUpdates(_snapshot.CatalogModules);
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(!UnityArchitectPackageInstaller.CanRefresh))
+                {
+                    if (CompactButton("Refresh", ToolbarButtonWidth, "Refresh package requirements and installed state."))
+                    {
+                        RefreshAll();
+                    }
+                }
+            }
         }
 
         private void DrawLocalArchiveImport(UnityArchitectPackageSetupSnapshot snapshot)
@@ -328,30 +328,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 string expected = $"Recommended · {requirement.Version}";
                 EditorGUILayout.LabelField(expected, EditorStyles.miniLabel, GUILayout.Width(VersionColumnWidth));
 
-                string status;
-                if (conflict)
-                {
-                    status = "Conflict";
-                }
-                else if (!snapshotAvailable || !state.HasInstalledSnapshot)
-                {
-                    status = "Checking…";
-                }
-                else if (archiveMissing)
-                {
-                    status = "Archive missing";
-                }
-                else if (!string.IsNullOrEmpty(state.InstalledVersion))
-                {
-                    status = satisfied
-                        ? $"Ready · {state.InstalledVersion}"
-                        : $"Installed · {state.InstalledVersion}";
-                }
-                else
-                {
-                    status = "Not installed";
-                }
-
+                string status = DescribeRequirementStatus(state, snapshotAvailable, satisfied, archiveMissing, conflict);
                 EditorGUILayout.LabelField(
                     status,
                     satisfied && !conflict
@@ -360,6 +337,54 @@ namespace UnityArchitect.Editor.PackageManagement
                     GUILayout.Width(VersionColumnWidth));
             }
 
+            DrawRequirementSource(state);
+
+            if (archiveMissing)
+            {
+                EditorGUILayout.HelpBox($"Add '{requirement.LocalArchivePath}' before installing this module.", MessageType.Error);
+            }
+
+            if (conflict)
+            {
+                EditorGUILayout.HelpBox(
+                    $"'{requirement.PackageName}' conflicts with another " +
+                    "module manifest. Align the recommended version and " +
+                    "install identifier before installing.",
+                    MessageType.Error);
+            }
+        }
+
+        private static string DescribeRequirementStatus(UnityArchitectPackageSetupSnapshot.RequirementState state,
+            bool snapshotAvailable, bool satisfied, bool archiveMissing, bool conflict)
+        {
+            if (conflict)
+            {
+                return "Conflict";
+            }
+
+            if (!snapshotAvailable || !state.HasInstalledSnapshot)
+            {
+                return "Checking…";
+            }
+
+            if (archiveMissing)
+            {
+                return "Archive missing";
+            }
+
+            if (!string.IsNullOrEmpty(state.InstalledVersion))
+            {
+                return satisfied
+                    ? $"Ready · {state.InstalledVersion}"
+                    : $"Installed · {state.InstalledVersion}";
+            }
+
+            return "Not installed";
+        }
+
+        private static void DrawRequirementSource(UnityArchitectPackageSetupSnapshot.RequirementState state)
+        {
+            UnityArchitectPackageRequirement requirement = state.Requirement;
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Space(NameColumnWidth);
@@ -378,20 +403,6 @@ namespace UnityArchitect.Editor.PackageManagement
                 {
                     Application.OpenURL(requirement.ReleasePageUrl);
                 }
-            }
-
-            if (archiveMissing)
-            {
-                EditorGUILayout.HelpBox($"Add '{requirement.LocalArchivePath}' before installing this module.", MessageType.Error);
-            }
-
-            if (conflict)
-            {
-                EditorGUILayout.HelpBox(
-                    $"'{requirement.PackageName}' conflicts with another " +
-                    "module manifest. Align the recommended version and " +
-                    "install identifier before installing.",
-                    MessageType.Error);
             }
         }
 
@@ -431,82 +442,5 @@ namespace UnityArchitect.Editor.PackageManagement
                 EditorGUILayout.HelpBox(issues[index], MessageType.Error);
             }
         }
-
-        private static void DrawPageHeader(string title, string description)
-        {
-            EditorGUILayout.LabelField(title, PageTitleStyle);
-            EditorGUILayout.LabelField(description, EditorStyles.wordWrappedMiniLabel);
-        }
-
-        private static bool CompactButton(string label, float minimumWidth, string tooltip = null)
-        {
-            SetButtonContent(label, tooltip);
-            GUIStyle style = CompactButtonStyle;
-            float width = MeasureButtonWidth(SharedButtonContent, style, minimumWidth);
-            Rect position = GUILayoutUtility.GetRect(width, width, ControlHeight, ControlHeight, style, EmptyOptions);
-            return GUI.Button(position, SharedButtonContent, style);
-        }
-
-        private static bool PrimaryButton(string label, float width = 0f)
-        {
-            SetButtonContent(label, null);
-            GUIStyle style = PrimaryButtonStyle;
-            float resolvedWidth = MeasureButtonWidth(SharedButtonContent, style, width);
-            Rect position = GUILayoutUtility.GetRect(
-                resolvedWidth,
-                resolvedWidth,
-                PrimaryActionHeight,
-                PrimaryActionHeight,
-                style,
-                EmptyOptions);
-            return GUI.Button(position, SharedButtonContent, style);
-        }
-
-        private static float MeasureButtonWidth(GUIContent content, GUIStyle style, float minimumWidth)
-        {
-            return Mathf.Max(Mathf.Max(0f, minimumWidth), style.CalcSize(content).x + ButtonHorizontalPadding);
-        }
-
-        private static float AccumulateButtonGroupWidth(float currentWidth, string label, GUIStyle style, float minimumWidth = 0f)
-        {
-            SetButtonContent(label, null);
-            return Mathf.Max(currentWidth, MeasureButtonWidth(SharedButtonContent, style, minimumWidth));
-        }
-
-        private static void SetButtonContent(string label, string tooltip)
-        {
-            SharedButtonContent.text = label ?? string.Empty;
-            SharedButtonContent.tooltip = tooltip ?? string.Empty;
-            SharedButtonContent.image = null;
-        }
-
-        private static GUIStyle PageTitleStyle =>
-            _pageTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 14,
-                margin = new RectOffset(0, 0, 0, 1)
-            };
-
-        private static GUIStyle SectionTitleStyle =>
-            _sectionTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)
-            {
-                margin = new RectOffset(0, 0, 1, 2)
-            };
-
-        private static GUIStyle CompactButtonStyle =>
-            _compactButtonStyle ??= new GUIStyle(EditorStyles.miniButton)
-            {
-                fixedHeight = ControlHeight,
-                stretchWidth = false,
-                stretchHeight = false
-            };
-
-        private static GUIStyle PrimaryButtonStyle =>
-            _primaryButtonStyle ??= new GUIStyle(GUI.skin.button)
-            {
-                fixedHeight = PrimaryActionHeight,
-                stretchWidth = false,
-                stretchHeight = false
-            };
     }
 }

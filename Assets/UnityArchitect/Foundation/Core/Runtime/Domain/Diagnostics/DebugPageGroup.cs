@@ -1,5 +1,6 @@
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Section of the debug hub a page is listed under, in ascending order.</summary>
     public enum DebugPageGroup
     {
         Overview = 0,

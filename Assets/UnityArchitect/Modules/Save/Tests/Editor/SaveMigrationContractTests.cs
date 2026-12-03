@@ -104,13 +104,26 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         }
 
         [Test]
-        public async Task Load_WhenMigrationReturnsNull_ReportsCorruptionWithoutWriting()
+        public async Task Load_WhenMigrationThrows_ReportsFailureAndStoredSchema()
+        {
+            await Seed(0);
+            byte[] original = _storage.Data;
+            _migrations.Register<Value>(0, 1, value => throw new NullReferenceException("controlled"));
+            VersionedSaveLoadResult<Value> result = await _save.TryLoadAsync<Value>("profile", 1);
+            Assert.That(result.Status, Is.EqualTo(VersionedSaveLoadStatus.MigrationFailed));
+            Assert.That(result.StoredSchemaVersion, Is.Zero);
+            Assert.That(_storage.Data, Is.SameAs(original));
+            Assert.That(_storage.Writes, Is.Zero);
+        }
+
+        [Test]
+        public async Task Load_WhenMigrationReturnsNull_ReportsFailureWithoutWriting()
         {
             await Seed(0);
             byte[] original = _storage.Data;
             _migrations.Register<Value>(0, 1, value => null);
             Assert.That((await _save.TryLoadAsync<Value>("profile", 1)).Status,
-                Is.EqualTo(VersionedSaveLoadStatus.Corrupted));
+                Is.EqualTo(VersionedSaveLoadStatus.MigrationFailed));
             Assert.That(_storage.Data, Is.SameAs(original));
             Assert.That(_storage.Writes, Is.Zero);
         }

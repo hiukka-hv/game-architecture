@@ -2,7 +2,7 @@
 
 The Lifecycle module exposes Unity application callbacks through one shared
 service without requiring feature services to own `MonoBehaviour` components.
-Add `UnityLifecycleModule(context)` after `UnityLoggingModule` and
+Add `UnityLifecycleModule(host, isValidation)` after `UnityLoggingModule` and
 `UnityMainThreadModule` in application composition. Its declared dependencies
 preserve that ordering, and its module-owned composition validator resolves the
 shared service during application construction. A fresh consumer therefore

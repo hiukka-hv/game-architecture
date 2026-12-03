@@ -51,7 +51,8 @@ namespace UnityArchitect.Editor.PackageManagement
                    string.Equals(left.PackageName, right.PackageName, StringComparison.Ordinal) &&
                    string.Equals(left.Version, right.Version, StringComparison.Ordinal) &&
                    string.Equals(left.InstallIdentifier, right.InstallIdentifier, StringComparison.Ordinal) &&
-                   (!left.RequiresLocalArchive || string.Equals(left.LocalArchiveFullPath, right.LocalArchiveFullPath, StringComparison.Ordinal));
+                   (!left.RequiresLocalArchive ||
+                    string.Equals(left.LocalArchiveFullPath, right.LocalArchiveFullPath, StringComparison.Ordinal));
         }
 
         internal static bool IsInstalledVersionSatisfied(UnityArchitectPackageRequirement requirement, string installedVersion)

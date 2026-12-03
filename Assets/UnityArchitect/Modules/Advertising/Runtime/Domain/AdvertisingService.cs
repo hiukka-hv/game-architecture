@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.Threading;
 using static UnityArchitect.Core.Async.SafeEventInvoker;
 using static UnityArchitect.Core.Async.TaskCancellation;
 
@@ -28,6 +29,7 @@ namespace UnityArchitect.Systems.Advertising
         private readonly HashSet<string> _removedPlacementIds =
             new HashSet<string>(StringComparer.Ordinal);
         private readonly IAdvertisingClock _clock;
+        private readonly IMainThreadDispatcher _dispatcher;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
 
@@ -105,8 +107,10 @@ namespace UnityArchitect.Systems.Advertising
             IAdvertisingAccessPolicy accessPolicy,
             IAdvertisingConsentService consent,
             IAdvertisingPresentationGuard presentationGuard,
-            IAdvertisingClock clock)
+            IAdvertisingClock clock,
+            IMainThreadDispatcher dispatcher = null)
         {
+            _dispatcher = dispatcher;
             _gateway = gateway
                 ?? throw new ArgumentNullException(nameof(gateway));
             _accessPolicy = accessPolicy
@@ -306,12 +310,22 @@ namespace UnityArchitect.Systems.Advertising
 
         private void NotifyChanged(AdvertisingServiceSnapshot snapshot)
         {
-            InvokeIfAlive(Changed, snapshot);
+            // A queued notification carries the state at delivery, never an older one.
+            RaiseOnMainThread(() => InvokeIfAlive(Changed, snapshot), () => InvokeIfAlive(Changed, Current));
         }
 
         private void NotifyShowCompleted(AdvertisingShowResult result)
         {
-            InvokeIfAlive(ShowCompleted, result);
+            Action raise = () => InvokeIfAlive(ShowCompleted, result);
+            RaiseOnMainThread(raise, raise);
+        }
+
+        private void RaiseOnMainThread(Action raiseNow, Action raiseQueued)
+        {
+            if (_dispatcher == null || _dispatcher.IsMainThread || !_dispatcher.TryPost(raiseQueued))
+            {
+                raiseNow();
+            }
         }
 
         private void InvokeIfAlive<T>(Action<T> handlers, T value)

@@ -2,6 +2,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Privacy;
 
@@ -114,7 +116,7 @@ namespace Game.Persistent.Analytics.Consent
             Task completionTask = _completion.Task;
             _cancellationRegistration = cancellationToken.Register(
                 CancelFromCaller);
-            Changed?.Invoke();
+            RaiseChanged();
 
             CompleteIfResolved(_privacy.Current);
             await completionTask.AsUniTask();
@@ -138,7 +140,7 @@ namespace Game.Persistent.Analytics.Consent
             }
 
             _isSubmitting = true;
-            Changed?.Invoke();
+            RaiseChanged();
 
             try
             {
@@ -153,7 +155,7 @@ namespace Game.Persistent.Analytics.Consent
                 if (_completion != null)
                 {
                     _isSubmitting = false;
-                    Changed?.Invoke();
+                    RaiseChanged();
                 }
             }
         }
@@ -174,6 +176,7 @@ namespace Game.Persistent.Analytics.Consent
             TaskCompletionSource<bool> completion = _completion;
             ClearActiveRequirement();
             completion.TrySetResult(true);
+            RaiseChanged();
         }
 
         private bool HasResolvedDecision(
@@ -197,6 +200,7 @@ namespace Game.Persistent.Analytics.Consent
             TaskCompletionSource<bool> completion = _completion;
             ClearActiveRequirement();
             completion?.TrySetCanceled();
+            RaiseChangedIf(completion);
         }
 
         private void CancelFromCaller()
@@ -204,6 +208,7 @@ namespace Game.Persistent.Analytics.Consent
             TaskCompletionSource<bool> completion = _completion;
             ClearActiveRequirement(false);
             completion?.TrySetCanceled();
+            RaiseChangedIf(completion);
         }
 
         private void ClearActiveRequirement(
@@ -223,7 +228,20 @@ namespace Game.Persistent.Analytics.Consent
             }
 
             _cancellationRegistration = default;
-            Changed?.Invoke();
+        }
+
+        private void RaiseChangedIf(TaskCompletionSource<bool> completion)
+        {
+            if (completion != null)
+            {
+                RaiseChanged();
+            }
+        }
+
+        // Observers are isolated: a failing view must not keep startup waiting for the decision.
+        private void RaiseChanged()
+        {
+            SafeEventInvoker.InvokeSafely(Changed, Debug.LogException);
         }
     }
 }

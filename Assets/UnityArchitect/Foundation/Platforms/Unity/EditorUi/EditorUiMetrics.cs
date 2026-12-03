@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.EditorUi
 {
+    /// <summary>Shared spacing, sizes and widths for editor UI, in pixels.</summary>
     public static class EditorUiMetrics
     {
         public const float OuterPadding = 8f;

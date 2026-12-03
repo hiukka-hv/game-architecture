@@ -198,6 +198,7 @@ namespace Game.Tests
             UniTaskCompletionSource completion = new UniTaskCompletionSource();
             _presentation.Enter = token => completion.Task;
             Task enter = _flow.PlayEnterAsync().AsTask();
+            await WaitForEnterStartedAsync(_presentation);
             RecordingPresentation replacement = reuseInstance ? _presentation : new RecordingPresentation();
             try
             {
@@ -244,6 +245,7 @@ namespace Game.Tests
             UniTaskCompletionSource completion = new UniTaskCompletionSource();
             _presentation.Enter = token => completion.Task;
             Task enter = _flow.PlayEnterAsync().AsTask();
+            await WaitForEnterStartedAsync(_presentation);
             Task exit = _flow.PlayExitAsync().AsTask();
             try
             {
@@ -281,6 +283,7 @@ namespace Game.Tests
                 return completion.Task;
             };
             Task enter = _flow.PlayEnterAsync().AsTask();
+            await WaitForEnterStartedAsync(_presentation);
             try
             {
                 AggregateException actual = Assert.Throws<AggregateException>(() => _flow.Dispose());
@@ -319,6 +322,7 @@ namespace Game.Tests
                 return completion.Task;
             };
             Task enter = _flow.PlayEnterAsync().AsTask();
+            await WaitForEnterStartedAsync(_presentation);
             try
             {
                 _flow.Dispose();
@@ -360,6 +364,18 @@ namespace Game.Tests
         {
             Assert.Throws<ObjectDisposedException>(() => { _ = gate.AvailableWaitHandle; });
             Assert.Throws<ObjectDisposedException>(() => { _ = shutdown.Token; });
+        }
+
+        // The flow starts the animation after its gate admits the call, which may take a few editor ticks.
+        private static async Task WaitForEnterStartedAsync(RecordingPresentation presentation)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (presentation.EnterCount == 0 && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.That(presentation.EnterCount, Is.EqualTo(1), "The enter animation did not start.");
         }
 
         private static async Task ObserveCompletionAsync(Task task)

@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Read-only labelled value, read again each time the page draws.</summary>
     public sealed class DebugValue : DebugControl
     {
         private readonly Func<string> _value;

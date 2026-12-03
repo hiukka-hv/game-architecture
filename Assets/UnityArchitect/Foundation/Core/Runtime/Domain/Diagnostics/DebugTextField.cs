@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Edits a single line of text; null values read and write as empty.</summary>
     public sealed class DebugTextField : DebugControl
     {
         private readonly Func<string> _getValue;

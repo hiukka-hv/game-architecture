@@ -55,6 +55,11 @@ namespace Game.Persistent
 
         internal async Task SaveAsync(CancellationToken cancellationToken)
         {
+            if (_captureError != null)
+            {
+                throw new InvalidOperationException(_captureError);
+            }
+
             PlayerProgressCommitResult result = await _progress.SaveAsync(cancellationToken);
             if (!result.Success)
             {
@@ -84,11 +89,8 @@ namespace Game.Persistent
 
         private void Capture(PlayerProgressDraft draft)
         {
-            if (_captureError != null)
-            {
-                throw new InvalidOperationException(_captureError);
-            }
-            if (_isLoaded)
+            // The stored settings section stays as it is; other data, such as rewards, must still commit.
+            if (_captureError == null && _isLoaded)
             {
                 draft.Set(GameSettingsProgressDefinition.Definition,
                     new GameSettingsProgressDefinition { HasValue = true, Value = _settings.CreateData() });

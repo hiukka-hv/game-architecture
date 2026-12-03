@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Read-only multi-line text, read again each time the page draws.</summary>
     public sealed class DebugTextArea : DebugControl
     {
         public Func<string> Read { get; }

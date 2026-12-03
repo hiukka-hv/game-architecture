@@ -344,6 +344,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             var serialized = new SerializedObject(broken);
             serialized.FindProperty("target").objectReferenceValue = brokenTarget;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            // Edit Mode does not send OnEnable to a component added after the scope was initialized.
+            typeof(UnityLocalizedText)
+                .GetMethod("OnEnable", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(broken, null);
             broken.SetLocalizationKey("ui.broken");
             _localization.FailingKey = "ui.broken";
 

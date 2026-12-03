@@ -28,6 +28,11 @@ namespace UnityArchitect.Systems.UINavigation
                 Order = order;
             }
 
+            public void EnterScope()
+            {
+                (_lease as IUINavigationScopedTargetLease)?.EnterScope();
+            }
+
             public UINavigationContext CreateContext(
                 UINavigationOperation operation)
             {

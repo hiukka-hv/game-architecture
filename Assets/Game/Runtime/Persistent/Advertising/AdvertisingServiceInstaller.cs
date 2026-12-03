@@ -46,6 +46,7 @@ namespace Game.Persistent
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => new AdvertisingRecoveryCoordinator(
                     provider.GetRequiredService<IAdvertisingService>(),
+                    provider.GetRequiredService<IAdvertisingCatalog>(),
                     provider.GetRequiredService<IConnectivityGate>(),
                     provider.GetService<IUnityLifecycle>(),
                     provider.GetRequiredService<ILogService>()));

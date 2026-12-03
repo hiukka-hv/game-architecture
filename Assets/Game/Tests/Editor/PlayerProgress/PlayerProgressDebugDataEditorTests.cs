@@ -214,8 +214,9 @@ namespace Game.PlayerProgress.Tests
                 await _owner.ShutdownAsync();
                 Assert.Fail("A dirty profile must not silently close after a failed save.");
             }
-            catch (IOException)
+            catch (AggregateException failure)
             {
+                Assert.That(failure.InnerExceptions, Has.Some.TypeOf<IOException>());
                 Assert.That(_editors.Find("player.inventory"), Is.Null);
             }
             save.FailWrites = false;
@@ -266,6 +267,9 @@ namespace Game.PlayerProgress.Tests
         public async Task CommitAsync_WhenObserverThrows_StillPublishesAndNotifiesOtherObservers()
         {
             int notifications = 0;
+            UnityEngine.TestTools.LogAssert.Expect(
+                UnityEngine.LogType.Exception,
+                new System.Text.RegularExpressions.Regex("Expected observer failure"));
             _owner.Changed += () => throw new InvalidOperationException("Expected observer failure.");
             _owner.Changed += () => notifications++;
             PlayerProgressDraft transaction = _owner.Session.BeginEdit();

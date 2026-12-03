@@ -68,7 +68,9 @@ failed activation through `OnDeactivate`. Therefore:
 - `OnDeactivate` must tolerate partial activation;
 - subscription and host attachment created in `OnInitialize` must be released
   in `OnDispose`;
-- active-only work created in `OnActivate` must be released in `OnDeactivate`.
+- active-only work created in `OnActivate` must be released in `OnDeactivate`;
+- async work should take `LifetimeToken`, which is cancelled after `OnDispose`
+  returns (also when initialization fails) and can still be checked afterwards.
 
 Collections initialize and activate in authoring order, then roll back,
 deactivate, and dispose in reverse order. Cleanup continues after individual

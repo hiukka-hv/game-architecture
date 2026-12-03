@@ -216,7 +216,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 if (!matched)
                 {
                     throw new InvalidOperationException(
-                        $"Queued package '{package.Name}' no longer matches current requirements. Review the new recommendation before installing.");
+                        $"Queued package '{package.Name}' no longer matches current requirements. " +
+                        "Review the new recommendation before installing.");
                 }
             }
         }

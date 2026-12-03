@@ -155,12 +155,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "No Review Required importer changes are approved.");
         }
 
-        internal OptimizationModels.OptimizationApplyResult Apply(
-            OptimizationModels.OptimizationPlan plan)
-        {
-            return ApplySafe(plan);
-        }
-
         private OptimizationModels.OptimizationApplyResult ApplyChanges(
             OptimizationModels.OptimizationPlan plan,
             IReadOnlyList<OptimizationModels.OptimizationPlanChange> changes,

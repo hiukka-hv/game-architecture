@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
+    /// <summary>Registration helpers by implementation type, instance or factory, as singletons or transients.</summary>
     public static class ServiceCollectionExtensions
     {
         public static ServiceCollection AddSingleton<TService, TImplementation>(this ServiceCollection services)

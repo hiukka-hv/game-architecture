@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Shows and changes a boolean; the change is applied asynchronously.</summary>
     public sealed class DebugToggle : DebugControl
     {
         private readonly Func<bool> _getValue;

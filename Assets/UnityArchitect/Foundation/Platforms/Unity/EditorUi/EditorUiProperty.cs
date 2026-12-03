@@ -5,8 +5,10 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.EditorUi
 {
+    /// <summary>Layout, selector and authoring helpers for serialized property drawers.</summary>
     public static class EditorUiProperty
     {
+        /// <summary>Visual state of a selector button.</summary>
         public enum SelectorState
         {
             Normal,
@@ -18,6 +20,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             Mixed
         }
 
+        /// <summary>Indents a rectangle once and resets the indent level until disposed.</summary>
         public readonly struct ContentScope : IDisposable
         {
             private readonly int _previousIndent;
@@ -37,6 +40,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             }
         }
 
+        /// <summary>Rectangles of one property row; IsStacked is true when the row wraps onto several lines.</summary>
         public readonly struct Layout
         {
             public Layout(Rect bounds, Rect label, Rect control, Rect action, Rect message, bool isStacked)
@@ -98,79 +102,11 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             Rect label = new Rect(position.x, position.y, 0f, 0f);
             Rect control = new Rect(position.x, position.y, width, resolvedLineHeight);
             Rect action = new Rect(position.xMax, position.y, 0f, 0f);
-            float contentBottom;
-
-            if (canDrawInline)
-            {
-                float cursor = position.x;
-                if (hasLabel)
-                {
-                    label = new Rect(cursor, position.y, resolvedLabelWidth, resolvedLineHeight);
-                    cursor = label.xMax + EditorUiMetrics.InlineSpacing;
-                }
-
-                float actionSpacing = hasAction
-                    ? EditorUiMetrics.InlineSpacing
-                    : 0f;
-                float controlWidth = Mathf.Max(0f, position.xMax - cursor - resolvedActionWidth - actionSpacing);
-                control = new Rect(cursor, position.y, controlWidth, resolvedLineHeight);
-
-                if (hasAction)
-                {
-                    action = new Rect(
-                        control.xMax + actionSpacing,
-                        position.y,
-                        resolvedActionWidth,
-                        resolvedLineHeight);
-                }
-
-                contentBottom = position.y + resolvedLineHeight;
-            }
-            else
-            {
-                float cursorY = position.y;
-                if (hasLabel)
-                {
-                    label = new Rect(position.x, cursorY, width, resolvedLineHeight);
-                    cursorY += resolvedLineHeight +
-                               EditorUiMetrics.InlineSpacing;
-                }
-
-                bool actionFitsBesideControl =
-                    !hasAction ||
-                    width - resolvedActionWidth -
-                    EditorUiMetrics.InlineSpacing >=
-                    Mathf.Max(0f, minimumControlWidth);
-                if (actionFitsBesideControl)
-                {
-                    float actionSpacing = hasAction
-                        ? EditorUiMetrics.InlineSpacing
-                        : 0f;
-                    control = new Rect(
-                        position.x,
-                        cursorY,
-                        Mathf.Max(0f, width - resolvedActionWidth - actionSpacing),
-                        resolvedLineHeight);
-                    if (hasAction)
-                    {
-                        action = new Rect(
-                            control.xMax + actionSpacing,
-                            cursorY,
-                            resolvedActionWidth,
-                            resolvedLineHeight);
-                    }
-
-                    contentBottom = cursorY + resolvedLineHeight;
-                }
-                else
-                {
-                    control = new Rect(position.x, cursorY, width, resolvedLineHeight);
-                    cursorY += resolvedLineHeight +
-                               EditorUiMetrics.InlineSpacing;
-                    action = new Rect(position.x, cursorY, width, resolvedLineHeight);
-                    contentBottom = cursorY + resolvedLineHeight;
-                }
-            }
+            float contentBottom = canDrawInline
+                ? PlaceInline(position, resolvedLineHeight, hasLabel, resolvedLabelWidth, hasAction,
+                    resolvedActionWidth, ref label, ref control, ref action)
+                : PlaceStacked(position, width, resolvedLineHeight, hasLabel, hasAction, resolvedActionWidth,
+                    minimumControlWidth, ref label, ref control, ref action);
 
             Rect message = new Rect(position.x, contentBottom, width, 0f);
             if (resolvedMessageHeight > 0f)
@@ -182,6 +118,98 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             Rect bounds = new Rect(position.x, position.y, width, Mathf.Max(0f, contentBottom - position.y));
             return new Layout(bounds, label, control, action, message, !canDrawInline);
+        }
+
+        private static float PlaceInline(
+            Rect position,
+            float resolvedLineHeight,
+            bool hasLabel,
+            float resolvedLabelWidth,
+            bool hasAction,
+            float resolvedActionWidth,
+            ref Rect label,
+            ref Rect control,
+            ref Rect action)
+        {
+            float cursor = position.x;
+            if (hasLabel)
+            {
+                label = new Rect(cursor, position.y, resolvedLabelWidth, resolvedLineHeight);
+                cursor = label.xMax + EditorUiMetrics.InlineSpacing;
+            }
+
+            float actionSpacing = hasAction
+                ? EditorUiMetrics.InlineSpacing
+                : 0f;
+            float controlWidth = Mathf.Max(0f, position.xMax - cursor - resolvedActionWidth - actionSpacing);
+            control = new Rect(cursor, position.y, controlWidth, resolvedLineHeight);
+
+            if (hasAction)
+            {
+                action = new Rect(
+                    control.xMax + actionSpacing,
+                    position.y,
+                    resolvedActionWidth,
+                    resolvedLineHeight);
+            }
+
+            return position.y + resolvedLineHeight;
+        }
+
+        private static float PlaceStacked(
+            Rect position,
+            float width,
+            float resolvedLineHeight,
+            bool hasLabel,
+            bool hasAction,
+            float resolvedActionWidth,
+            float minimumControlWidth,
+            ref Rect label,
+            ref Rect control,
+            ref Rect action)
+        {
+            float cursorY = position.y;
+            if (hasLabel)
+            {
+                label = new Rect(position.x, cursorY, width, resolvedLineHeight);
+                cursorY += resolvedLineHeight +
+                           EditorUiMetrics.InlineSpacing;
+            }
+
+            bool actionFitsBesideControl =
+                !hasAction ||
+                width - resolvedActionWidth -
+                EditorUiMetrics.InlineSpacing >=
+                Mathf.Max(0f, minimumControlWidth);
+            if (actionFitsBesideControl)
+            {
+                float actionSpacing = hasAction
+                    ? EditorUiMetrics.InlineSpacing
+                    : 0f;
+                control = new Rect(
+                    position.x,
+                    cursorY,
+                    Mathf.Max(0f, width - resolvedActionWidth - actionSpacing),
+                    resolvedLineHeight);
+                if (hasAction)
+                {
+                    action = new Rect(
+                        control.xMax + actionSpacing,
+                        cursorY,
+                        resolvedActionWidth,
+                        resolvedLineHeight);
+                }
+
+                return cursorY + resolvedLineHeight;
+            }
+            else
+            {
+                control = new Rect(position.x, cursorY, width, resolvedLineHeight);
+                cursorY += resolvedLineHeight +
+                           EditorUiMetrics.InlineSpacing;
+                action = new Rect(position.x, cursorY, width, resolvedLineHeight);
+                return cursorY + resolvedLineHeight;
+            }
         }
 
         public static float GetHeight(
@@ -344,36 +372,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             var changedObjects = new List<SerializedObject>(targets.Length);
             try
             {
-                for (int index = 0; index < targets.Length; index++)
-                {
-                    UnityEngine.Object target = targets[index];
-                    if (target == null || changedTargets.Contains(target))
-                    {
-                        continue;
-                    }
-
-                    var serializedObject = new SerializedObject(target);
-                    ownedObjects.Add(serializedObject);
-                    serializedObject.UpdateIfRequiredOrScript();
-                    using SerializedProperty property = serializedObject.FindProperty(propertyPath);
-                    if (property == null)
-                    {
-                        throw new ArgumentException($"Property '{propertyPath}' was not found on '{target.name}'.", nameof(propertyPath));
-                    }
-
-                    if (property.propertyType != SerializedPropertyType.String)
-                    {
-                        throw new ArgumentException($"Property '{propertyPath}' on '{target.name}' is not a string.", nameof(propertyPath));
-                    }
-
-                    if (string.Equals(property.stringValue, resolvedValue, StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-
-                    changedTargets.Add(target);
-                    changedObjects.Add(serializedObject);
-                }
+                CollectChangedTargets(targets, propertyPath, resolvedValue, changedTargets, ownedObjects, changedObjects);
 
                 if (changedTargets.Count == 0)
                 {
@@ -398,6 +397,47 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 {
                     ownedObject.Dispose();
                 }
+            }
+        }
+
+        // Every SerializedObject created here is added to ownedObjects so the caller disposes it.
+        private static void CollectChangedTargets(
+            UnityEngine.Object[] targets,
+            string propertyPath,
+            string resolvedValue,
+            List<UnityEngine.Object> changedTargets,
+            List<SerializedObject> ownedObjects,
+            List<SerializedObject> changedObjects)
+        {
+            for (int index = 0; index < targets.Length; index++)
+            {
+                UnityEngine.Object target = targets[index];
+                if (target == null || changedTargets.Contains(target))
+                {
+                    continue;
+                }
+
+                var serializedObject = new SerializedObject(target);
+                ownedObjects.Add(serializedObject);
+                serializedObject.UpdateIfRequiredOrScript();
+                using SerializedProperty property = serializedObject.FindProperty(propertyPath);
+                if (property == null)
+                {
+                    throw new ArgumentException($"Property '{propertyPath}' was not found on '{target.name}'.", nameof(propertyPath));
+                }
+
+                if (property.propertyType != SerializedPropertyType.String)
+                {
+                    throw new ArgumentException($"Property '{propertyPath}' on '{target.name}' is not a string.", nameof(propertyPath));
+                }
+
+                if (string.Equals(property.stringValue, resolvedValue, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                changedTargets.Add(target);
+                changedObjects.Add(serializedObject);
             }
         }
     }

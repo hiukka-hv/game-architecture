@@ -15,6 +15,7 @@ namespace UnityArchitect.GameFlow.Tests
     public sealed class GameFlowContractTests
     {
         private readonly List<UnityEngine.Object> _createdObjects = new List<UnityEngine.Object>();
+        private RecordingFailureHandler _failureHandler;
 
         [TearDown]
         public void TearDown()
@@ -31,6 +32,32 @@ namespace UnityArchitect.GameFlow.Tests
             }
 
             _createdObjects.Clear();
+            _failureHandler = null;
+        }
+
+        [Test]
+        public async Task RunAsync_WhenConditionFails_ReportsPhaseFailureOnce()
+        {
+            RecordingCondition condition = CreateAsset<RecordingCondition>();
+            condition.Failure = new InvalidOperationException("condition failed");
+            _failureHandler = new RecordingFailureHandler();
+
+            using (IApplication application = BuildApplication(
+                condition, CreateAsset<RecordingScope>(), CreateAsset<RecordingStep>()))
+            {
+                try
+                {
+                    await application.Services.GetRequiredService<IGameFlow>().RunAsync().AsTask();
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }
+
+            Assert.That(_failureHandler.Failures, Has.Count.EqualTo(1));
+            Assert.That(_failureHandler.Failures[0].Step, Is.Null);
+            Assert.That(_failureHandler.Failures[0].PhaseName, Is.EqualTo("Startup"));
+            Assert.That(_failureHandler.Failures[0].WillContinue, Is.False);
         }
 
         [Test]
@@ -372,8 +399,24 @@ namespace UnityArchitect.GameFlow.Tests
 
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton(pipeline);
+            if (_failureHandler != null)
+            {
+                builder.Services.AddSingletonToCollection<IGameFlowFailureHandler>(_failureHandler);
+            }
+
             builder.Modules.Add(new GameFlowModule());
             return builder.Build();
+        }
+
+        private sealed class RecordingFailureHandler : IGameFlowFailureHandler
+        {
+            public List<GameFlowFailure> Failures { get; } = new List<GameFlowFailure>();
+
+            public UniTask HandleAsync(GameFlowFailure failure, CancellationToken cancellationToken = default)
+            {
+                Failures.Add(failure);
+                return UniTask.CompletedTask;
+            }
         }
 
         private TAsset CreateAsset<TAsset>()

@@ -2,6 +2,7 @@ using System;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Edits a number between finite bounds; values written through it are clamped to the bounds.</summary>
     public sealed class DebugSlider : DebugControl
     {
         private readonly Func<float> _getValue;

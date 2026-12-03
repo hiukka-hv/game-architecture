@@ -26,7 +26,8 @@ namespace UnityArchitect.Core.Tests
                 Task wait = TaskCancellation.WaitForCallerAsync(source.Task, cancellation.Token);
                 cancellation.Cancel();
 
-                Assert.ThrowsAsync<OperationCanceledException>(async () => await wait);
+                // Awaiting a cancelled task rethrows TaskCanceledException, a subclass.
+                Assert.CatchAsync<OperationCanceledException>(async () => await wait);
                 Assert.IsFalse(source.Task.IsCompleted);
             }
         }

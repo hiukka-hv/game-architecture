@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>Fluent builder for a <see cref="DebugPage"/>; <see cref="When"/> applies to the control added last.</summary>
     public sealed class DebugPageBuilder
     {
         private readonly string _id;

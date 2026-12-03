@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
+    /// <summary>Bootstrap host, root for created objects and whether this is a validation build.</summary>
     public sealed class UnityApplicationContext
     {
         public GameObject Host { get; }

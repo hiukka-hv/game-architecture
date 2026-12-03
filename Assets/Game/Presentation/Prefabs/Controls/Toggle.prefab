@@ -82,7 +82,7 @@ MonoBehaviour:
   m_Interactable: 1
   m_TargetGraphic: {fileID: 114200}
   toggleTransition: 0
-  graphic: {fileID: 0}
+  graphic: {fileID: 114300}
   m_Group: {fileID: 0}
   onValueChanged:
     m_PersistentCalls:

@@ -35,6 +35,7 @@ namespace Game.PlayerProgress.Tests
         private Task _pending;
 
         [UnityTest]
+        [Category("LiveSandbox")]
         [Explicit("Authorized live QA lookup and local copy only. Requires an opt-in configuration and backup.")]
         public IEnumerator Lookup_WhenExistingPlayerAuthorized_RestoresAllSectionsThroughInitAndReturns()
         {

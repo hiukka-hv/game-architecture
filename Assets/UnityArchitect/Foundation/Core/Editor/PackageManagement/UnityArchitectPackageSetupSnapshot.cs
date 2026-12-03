@@ -15,7 +15,8 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private UnityArchitectPackageSetupSnapshot(IReadOnlyList<UnityArchitectModulePackages> catalogModules, IReadOnlyList<string> issues,
             bool hasInstalledSnapshot, Func<string, string> installedVersion, Func<string, string> latestVersion,
-            Func<string, bool> archiveExists, Func<UnityArchitectScopedRegistryRequirement, UnityArchitectScopedRegistryStatus> inspectRegistry)
+            Func<string, bool> archiveExists,
+            Func<UnityArchitectScopedRegistryRequirement, UnityArchitectScopedRegistryStatus> inspectRegistry)
         {
             HasInstalledSnapshot = hasInstalledSnapshot;
             CatalogModules = new List<UnityArchitectModulePackages>(catalogModules).AsReadOnly();

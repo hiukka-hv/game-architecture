@@ -89,7 +89,7 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.DoesNotThrow(disposable.Dispose);
                 Assert.DoesNotThrow(disposable.Dispose);
 
-                Assert.CatchAsync<OperationCanceledException>(async () => await run);
+                await ExpectAsync<OperationCanceledException>(run);
                 Assert.That(step.CleanupCompleted, Is.True);
                 AssertCancellationEvidence(application);
             }
@@ -125,7 +125,7 @@ namespace UnityArchitect.GameFlow.Tests
                 }
 
                 Assert.DoesNotThrow(disposable.Dispose);
-                Assert.CatchAsync<OperationCanceledException>(async () => await run);
+                await ExpectAsync<OperationCanceledException>(run);
                 Assert.That(step.CleanupCompleted, Is.True);
                 AssertCancellationEvidence(application);
             }
@@ -561,6 +561,23 @@ namespace UnityArchitect.GameFlow.Tests
 
             builder.Modules.Add(new GameFlowModule());
             return builder.Build();
+        }
+
+        // Awaits the task instead of blocking the main thread, which its continuation may need.
+        private static async Task<TException> ExpectAsync<TException>(Task task)
+            where TException : Exception
+        {
+            try
+            {
+                await task;
+            }
+            catch (TException exception)
+            {
+                return exception;
+            }
+
+            Assert.Fail("Expected " + typeof(TException).Name);
+            return null;
         }
 
         private static void AssertCancellationEvidence(IApplication application)

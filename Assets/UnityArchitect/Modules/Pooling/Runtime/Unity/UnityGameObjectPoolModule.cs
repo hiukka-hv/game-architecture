@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
-using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
 
@@ -18,14 +18,14 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 typeof(UnityMainThreadModule)
             };
 
-        private readonly UnityApplicationContext _context;
+        private readonly Transform _root;
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
-        public UnityGameObjectPoolModule(UnityApplicationContext context)
+        /// <summary>Creates the module; pooled instances live under <paramref name="root"/> while inactive.</summary>
+        public UnityGameObjectPoolModule(Transform root)
         {
-            _context = context
-                ?? throw new ArgumentNullException(nameof(context));
+            _root = root != null ? root : throw new ArgumentNullException(nameof(root));
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -35,7 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddUnityGameObjectPooling(_context.Host.transform);
+            services.AddUnityGameObjectPooling(_root);
             services.AddSingletonToCollection<IApplicationShutdownHandler>(
                 provider => provider.GetRequiredService<UnityGameObjectPoolService>());
         }

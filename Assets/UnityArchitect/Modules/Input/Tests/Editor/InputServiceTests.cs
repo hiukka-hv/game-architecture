@@ -84,6 +84,26 @@ namespace UnityArchitect.Platforms.Unity.Input.Tests
         }
 
         [Test]
+        public void AcquireSuspension_WhenDisableRunsSubscriber_MapStaysDisabledUntilResume()
+        {
+            StubInputMap gameplay = new StubInputMap("Gameplay");
+            StubInputMap menu = new StubInputMap("Menu");
+            IInputService service = CreateService(gameplay, menu);
+            service.EnableMap("Gameplay");
+            IInputMapHandle acquired = null;
+            gameplay.Disabled = () => acquired = service.AcquireMap("Menu");
+
+            IInputSuspensionHandle suspension = service.AcquireSuspension();
+
+            Assert.That(service.IsSuspended, Is.True);
+            Assert.That(menu.IsEnabled, Is.False);
+            gameplay.Disabled = null;
+            suspension.Dispose();
+            Assert.That(menu.IsEnabled, Is.True);
+            acquired.Dispose();
+        }
+
+        [Test]
         public void AcquireMap_WhenEnableFails_RollsBackOwnershipForRetry()
         {
             StubInputMap gameplay = new StubInputMap("Gameplay")
@@ -192,6 +212,8 @@ namespace UnityArchitect.Platforms.Unity.Input.Tests
 
             public Exception DisableException { get; set; }
 
+            public Action Disabled { get; set; }
+
             public void Enable()
             {
                 EnableCount++;
@@ -212,6 +234,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Tests
                 }
 
                 IsEnabled = false;
+                Disabled?.Invoke();
             }
 
             public bool ContainsAction(string actionId) => false;

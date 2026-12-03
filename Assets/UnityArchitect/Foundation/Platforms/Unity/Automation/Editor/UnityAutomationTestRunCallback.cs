@@ -65,22 +65,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             string xmlPath = _store.GetTestResultPath(_token);
             string xmlProjectPath = UnityAutomationProtocol.ToProjectRelativePath(xmlPath);
-            string xmlFailure = null;
             bool isSourceCurrent = UnityAutomationSourceSnapshot.TryVerifyCurrent(
                 active.Request,
                 out string sourceReason);
-            try
-            {
-                Directory.CreateDirectory(_store.TestResultsDirectory);
-                TestRunnerApi.SaveResultToFile(result, xmlProjectPath);
-            }
-            catch (Exception exception)
-            {
-                xmlFailure =
-                    "The NUnit XML result could not be saved: " +
-                    exception.Message;
-                xmlProjectPath = null;
-            }
+            string xmlFailure = TrySaveXml(result, ref xmlProjectPath);
 
             int total =
                 result.PassCount +
@@ -96,6 +84,36 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 sourceReason,
                 out string reason);
 
+            WriteTerminal(active, result, total, passed, reason, xmlProjectPath);
+            LogOutcome(result, total, passed, reason);
+            Dispose();
+        }
+
+        private string TrySaveXml(ITestResultAdaptor result, ref string xmlProjectPath)
+        {
+            try
+            {
+                Directory.CreateDirectory(_store.TestResultsDirectory);
+                TestRunnerApi.SaveResultToFile(result, xmlProjectPath);
+                return null;
+            }
+            catch (Exception exception)
+            {
+                xmlProjectPath = null;
+                return
+                    "The NUnit XML result could not be saved: " +
+                    exception.Message;
+            }
+        }
+
+        private void WriteTerminal(
+            UnityAutomationProtocol.ActiveState active,
+            ITestResultAdaptor result,
+            int total,
+            bool passed,
+            string reason,
+            string xmlProjectPath)
+        {
             UnityAutomationProtocol.Result terminal =
                 new UnityAutomationProtocol.Result(
                     active,
@@ -116,7 +134,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             _store.WriteResult(terminal);
             _store.DeleteActiveIfToken(_token);
             _store.DeleteRequestIfToken(_token);
+        }
 
+        private void LogOutcome(ITestResultAdaptor result, int total, bool passed, string reason)
+        {
             if (passed)
             {
                 Debug.Log(
@@ -129,8 +150,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     $"Unity automation tests failed for token {_token}: " +
                     reason);
             }
-
-            Dispose();
         }
 
         private static bool TryEvaluate(

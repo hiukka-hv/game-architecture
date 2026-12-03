@@ -202,6 +202,7 @@ namespace UnityArchitect.GameFlow
             {
                 bool hasMainThreadSample = _ownsMainThreadRecorder && _mainThreadRecorder.Valid && _mainThreadRecorder.Count > 0;
                 bool hasGcSample = _ownsGcAllocatedRecorder && _gcAllocatedRecorder.Valid && _gcAllocatedRecorder.Count > 0;
+                diagnostics.SetTargetFrameRate(ResolveTargetFrameRate());
                 diagnostics.RecordPerformanceFrame(
                     hasMainThreadSample,
                     hasMainThreadSample ? _mainThreadRecorder.LastValue : 0L,
@@ -229,6 +230,30 @@ namespace UnityArchitect.GameFlow
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Mobile ignores vSyncCount and runs at 30 FPS without a target; on desktop vSync overrides the target.
+        private static double ResolveTargetFrameRate()
+        {
+            double refreshRate = Screen.currentResolution.refreshRateRatio.value;
+            bool isMobile = UnityEngine.Application.isMobilePlatform;
+
+            if (!isMobile && QualitySettings.vSyncCount > 0 && refreshRate > 0d)
+            {
+                return refreshRate / QualitySettings.vSyncCount;
+            }
+
+            if (UnityEngine.Application.targetFrameRate > 0)
+            {
+                return UnityEngine.Application.targetFrameRate;
+            }
+
+            if (isMobile)
+            {
+                return 30d;
+            }
+
+            return refreshRate > 0d ? refreshRate : 60d;
+        }
+
         private static ProfilerRecorder TryStartRecorder(ProfilerCategory category, string counterName, out bool owned)
         {
             owned = false;

@@ -19,8 +19,6 @@ namespace Game.Shop
         private readonly string _productId;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private bool _initializationActive;
         private bool _interactionActive;
@@ -81,18 +79,17 @@ namespace Game.Shop
         {
             _viewActive = false;
             Unsubscribe();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
             ResetBusyState();
         }
 
         private async void EnsureInitialized()
         {
-            IAPServiceState state = _iap.Current.State;
+            IAPServiceSnapshot current = _iap.Current;
+            IAPServiceState state = current.State;
             if (_initializationActive ||
                 state == IAPServiceState.Ready ||
-                state == IAPServiceState.Degraded ||
+                (state == IAPServiceState.Degraded && current.CanPurchase) ||
                 state == IAPServiceState.Initializing)
             {
                 return;
@@ -102,11 +99,11 @@ namespace Game.Shop
             Render(_iap.Current);
             try
             {
-                await _iap.InitializeAsync(_lifetimeSource.Token);
-                await _iap.RetryPendingAsync(_lifetimeSource.Token);
+                await _iap.InitializeAsync(LifetimeToken);
+                await _iap.RetryPendingAsync(LifetimeToken);
             }
             catch (OperationCanceledException)
-                when (_lifetimeSource.IsCancellationRequested)
+                when (LifetimeToken.IsCancellationRequested)
             {
             }
             catch (Exception exception)
@@ -190,10 +187,10 @@ namespace Game.Shop
                 Render(_iap.Current);
                 try
                 {
-                    await operation(_lifetimeSource.Token);
+                    await operation(LifetimeToken);
                 }
                 catch (OperationCanceledException)
-                    when (_lifetimeSource.IsCancellationRequested)
+                    when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)

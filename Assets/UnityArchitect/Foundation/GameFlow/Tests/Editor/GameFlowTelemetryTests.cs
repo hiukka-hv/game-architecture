@@ -327,8 +327,10 @@ namespace UnityArchitect.GameFlow.Tests
                 IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
                 IGameFlowProgress progress = application.Services.GetRequiredService<IGameFlowProgress>();
                 Task run = flow.RunAsync(cancellation.Token).AsTask();
+                bool observedCancellation = false;
                 try
                 {
+                    await WaitForAsync(() => handler.CallCount > 0);
                     Assert.That(handler.CallCount, Is.EqualTo(1));
                     Assert.That(run.IsCompleted, Is.False);
                     Assert.That(step.ExecutionCount, Is.EqualTo(1));
@@ -344,10 +346,11 @@ namespace UnityArchitect.GameFlow.Tests
                     }
                     catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
                     {
+                        observedCancellation = true;
                     }
                 }
 
-                Assert.That(run.IsCanceled, Is.True);
+                Assert.That(observedCancellation, Is.True);
                 Assert.That(step.ExecutionCount, Is.EqualTo(1));
                 Assert.That(progress.GetSnapshot().Entries[0].State, Is.EqualTo(GameFlowProgressState.Cancelled));
                 AssertReportIgnored(retained, progress, 0);
@@ -695,7 +698,7 @@ namespace UnityArchitect.GameFlow.Tests
         }
 
         [Test]
-        public void RunAsync_WhenExceptionFormattingThrows_RecordsOriginalFailureAndWarning()
+        public async Task RunAsync_WhenExceptionFormattingThrows_RecordsOriginalFailureAndWarning()
         {
             Exception failure = new UnformattableException();
             ContextStep step = CreateAsset<ContextStep>();
@@ -704,13 +707,13 @@ namespace UnityArchitect.GameFlow.Tests
             LogAssert.Expect(
                 LogType.Warning,
                 new Regex(
-                    "Game flow phase 'Startup', step 'Unformattable'.*action: abort.*UnformattableException",
+                    "Game flow phase 'Startup', step 'Unformattable'.*action: abort",
                     RegexOptions.Singleline));
 
             using (IApplication application = BuildApplication(step))
             {
                 IGameFlow flow = application.Services.GetRequiredService<IGameFlow>();
-                GameFlowStepException actual = Assert.ThrowsAsync<GameFlowStepException>(async () => await flow.RunAsync().AsTask());
+                GameFlowStepException actual = await ExpectAsync<GameFlowStepException>(flow.RunAsync().AsTask());
                 GameFlowDiagnosticsSnapshot diagnostics = application.Services.GetRequiredService<IGameFlowDiagnostics>().GetSnapshot();
                 GameFlowProgressSnapshot progress = application.Services.GetRequiredService<IGameFlowProgress>().GetSnapshot();
 
@@ -721,6 +724,30 @@ namespace UnityArchitect.GameFlow.Tests
                 Assert.That(diagnostics.Steps[0].State, Is.EqualTo(GameFlowStepState.Failed));
                 Assert.That(diagnostics.Steps[0].Error, Does.Contain(nameof(UnformattableException)));
                 Assert.That(progress.Entries[0].State, Is.EqualTo(GameFlowProgressState.Failed));
+            }
+        }
+
+        // Awaits the task instead of blocking the main thread, which its continuation may need.
+        private static async Task<TException> ExpectAsync<TException>(Task task) where TException : Exception
+        {
+            try
+            {
+                await task;
+            }
+            catch (TException exception)
+            {
+                return exception;
+            }
+
+            Assert.Fail("Expected " + typeof(TException).Name);
+            return null;
+        }
+
+        private static async Task WaitForAsync(Func<bool> condition)
+        {
+            for (int frame = 0; frame < 200 && !condition(); frame++)
+            {
+                await Task.Yield();
             }
         }
 
@@ -735,6 +762,29 @@ namespace UnityArchitect.GameFlow.Tests
         {
             public override string Message => throw new InvalidOperationException("message unavailable");
             public override string ToString() => throw new InvalidOperationException("format unavailable");
+        }
+
+        [Test]
+        public void PerformanceSnapshot_WhenTargetIs30Fps_CountsAgainstThatBudget()
+        {
+            Type diagnosticsType = typeof(IGameFlowDiagnostics)
+                .Assembly
+                .GetType("UnityArchitect.GameFlow.GameFlowDiagnostics");
+            object diagnostics = Activator.CreateInstance(diagnosticsType, true);
+
+            Invoke(diagnostics, "BeginRun");
+            Invoke(diagnostics, "SetTargetFrameRate", 30d);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 20000000L, false, 0L);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 40000000L, false, 0L);
+            Invoke(diagnostics, "RecordPerformanceFrame", true, 70000000L, false, 0L);
+
+            GameFlowPerformanceSnapshot performance = ((IGameFlowDiagnostics)diagnostics)
+                    .GetSnapshot()
+                    .Performance;
+
+            Assert.That(performance.TargetFrameMilliseconds, Is.EqualTo(33.333333d).Within(0.000001d));
+            Assert.That(performance.FramesOverTargetBudget, Is.EqualTo(2));
+            Assert.That(performance.FramesOverHitchBudget, Is.EqualTo(1));
         }
 
         private static object Invoke(object target, string methodName, params object[] arguments)

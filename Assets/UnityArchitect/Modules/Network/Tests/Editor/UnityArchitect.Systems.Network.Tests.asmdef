@@ -4,7 +4,9 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Network",
-    "UnityArchitect.Platforms.Unity.Network"
+    "UnityArchitect.Platforms.Unity.Network",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

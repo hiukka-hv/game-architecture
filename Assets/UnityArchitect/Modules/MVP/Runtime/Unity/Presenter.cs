@@ -1,18 +1,25 @@
 using System;
 using System.Runtime.ExceptionServices;
+using System.Threading;
 
 namespace UnityArchitect.Platforms.Unity.MVP
 {
     /// <summary>
     /// Provides an idempotent presenter lifecycle with rollback and
     /// best-effort cleanup for initialization, activation, and disposal.
+    /// <see cref="LifetimeToken"/> is cancelled once disposal has run, so async work started by a presenter stops with it.
     /// </summary>
     /// <typeparam name="TView">The presenter-owned view contract.</typeparam>
     public abstract class Presenter<TView> :
         IPresenter
         where TView : class, IPresenterView
     {
+        private readonly CancellationTokenSource _lifetimeSource = new CancellationTokenSource();
+
         protected TView View { get; }
+
+        /// <summary>Cancelled after <see cref="OnDispose"/> returns; stays valid for checking after disposal.</summary>
+        protected CancellationToken LifetimeToken { get; }
 
         public bool IsInitialized { get; private set; }
 
@@ -25,6 +32,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
         {
             View = view
                 ?? throw new ArgumentNullException(nameof(view));
+            LifetimeToken = _lifetimeSource.Token;
         }
 
         public void Initialize()
@@ -59,6 +67,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
                     IsInitialized = false;
                     IsActive = false;
                     IsDisposed = true;
+                    ReleaseLifetime();
                 }
 
                 ExceptionDispatchInfo
@@ -174,6 +183,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 IsInitialized = false;
                 IsActive = false;
                 IsDisposed = true;
+                ReleaseLifetime();
             }
 
             if (lifecycleException != null)
@@ -211,6 +221,12 @@ namespace UnityArchitect.Platforms.Unity.MVP
         /// </summary>
         protected virtual void OnDispose()
         {
+        }
+
+        private void ReleaseLifetime()
+        {
+            _lifetimeSource.Cancel();
+            _lifetimeSource.Dispose();
         }
 
         private void ThrowIfDisposed()

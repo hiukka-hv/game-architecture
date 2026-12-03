@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Async;
 
 namespace UnityArchitect.Systems.UINavigation
 {
@@ -263,9 +263,7 @@ namespace UnityArchitect.Systems.UINavigation
             }
             catch (Exception exception)
             {
-                Trace.TraceError(
-                    "UI Navigation target lease release failed: {0}",
-                    exception);
+                SafeEventInvoker.DefaultErrorReporter?.Invoke(exception);
             }
         }
 
@@ -319,9 +317,7 @@ namespace UnityArchitect.Systems.UINavigation
                 }
                 catch (Exception exception)
                 {
-                    Trace.TraceError(
-                        "UI Navigation Changed subscriber failed: {0}",
-                        exception);
+                    SafeEventInvoker.DefaultErrorReporter?.Invoke(exception);
                 }
             }
         }

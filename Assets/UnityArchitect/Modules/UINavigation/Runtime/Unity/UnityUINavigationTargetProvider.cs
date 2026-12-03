@@ -347,7 +347,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     {
                         try
                         {
-                            cachedTarget.EnterScope();
                             return new DynamicLease(
                                 this,
                                 key,
@@ -382,7 +381,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         instanceHandle,
                         entry);
                     instanceHandle = null;
-                    loadedTarget.EnterScope();
                     ownershipTransferred = true;
 
                     return new DynamicLease(

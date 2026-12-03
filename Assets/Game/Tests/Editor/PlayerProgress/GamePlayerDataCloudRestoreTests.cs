@@ -189,6 +189,22 @@ namespace Game.PlayerProgress.Tests
         }
 
         [Test]
+        public async Task BlockedSettingsCapture_DoesNotBlockOtherProgressSaves()
+        {
+            SetPreferences();
+            await _synchronizer.SaveAsync(default);
+            _synchronizer.BlockCapture("incompatible schema");
+            _settings.SetLanguageCode("ja");
+
+            PlayerProgressCommitResult result = await _fixture.Context.Owner.SaveAsync(default);
+
+            Assert.That(result.Success, Is.True);
+            Assert.That(_fixture.Context.Owner.Session.Read(GameSettingsProgressDefinition.Definition)
+                .Value.LanguageCode, Is.EqualTo("vi"));
+            Assert.CatchAsync<InvalidOperationException>(() => _synchronizer.SaveAsync(default));
+        }
+
+        [Test]
         public async Task SettingsDraft_WhenProfileChangesWithSameValues_RejectsOldContext()
         {
             using (GameSettingsPersistence persistence = new GameSettingsPersistence(

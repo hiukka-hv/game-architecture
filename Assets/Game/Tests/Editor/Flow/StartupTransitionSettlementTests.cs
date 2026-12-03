@@ -237,7 +237,7 @@ namespace Game.Flow.Tests
                     Assert.That(fixture.Calls, Is.EqualTo(new[] { "ready", "exit", "cover" }));
                     Assert.That(run.IsCompleted, Is.False);
                     cover.TrySetResult();
-                    await run;
+                    await AwaitWithEditorFramesAsync(run);
                     Assert.That(fixture.Calls, Is.EqualTo(new[] { "ready", "exit", "cover", "activate", "show", "unload", "reveal" }));
                 }
                 finally
@@ -286,6 +286,18 @@ namespace Game.Flow.Tests
                 await fixture.EnterLoading.ExecuteAsync(fixture.Context).AsTask();
                 Assert.That(fixture.Calls, Is.EqualTo(new[] { "ready", "cover", "activate", "show", "reveal" }));
             }
+        }
+
+        // The step waits one frame; Edit Mode has no frames unless the player loop is queued.
+        private static async Task AwaitWithEditorFramesAsync(Task task)
+        {
+            while (!task.IsCompleted)
+            {
+                UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+                await Task.Delay(10);
+            }
+
+            await task;
         }
 
         private static async Task ObserveCompletionAsync(Task task)

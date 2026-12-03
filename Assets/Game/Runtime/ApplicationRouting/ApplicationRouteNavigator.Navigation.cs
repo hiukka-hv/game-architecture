@@ -41,7 +41,9 @@ namespace Game.ApplicationRouting
                 _isNavigating = true;
                 try
                 {
+                    // Gameplay starts during preparation; its time must not pass before the player can see and move.
                     using (IInputSuspensionHandle suspension = _input.AcquireSuspension())
+                    using (IGamePauseHandle pause = _gameClock.AcquirePause())
                     {
                         token.ThrowIfCancellationRequested();
                         await NavigateCoreAsync(registeredRoute, token);

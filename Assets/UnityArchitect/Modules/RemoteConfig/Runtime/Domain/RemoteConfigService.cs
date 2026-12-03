@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Systems.Save;
 
 [assembly: InternalsVisibleTo("UnityArchitect.RemoteConfig.Tests")]
@@ -149,6 +150,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
             catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
             {
+                await TryCommitCachedFallbackAsync(fallback, operationToken).ConfigureAwait(false);
                 throw;
             }
             catch (Exception exception)
@@ -156,6 +158,30 @@ namespace UnityArchitect.Systems.RemoteConfig
                 await CommitSnapshotAsync(fallback, exception.Message, operationToken, false)
                     .ConfigureAwait(false);
                 throw new InvalidOperationException("Remote Config provider failed to fetch values.", exception);
+            }
+        }
+
+        // A cancelled fetch (for example a startup timeout) must not discard a valid cache: commit it when the service
+        // still runs on defaults. A failure here never replaces the cancellation; CommitSnapshotAsync records it.
+        private async Task TryCommitCachedFallbackAsync(RemoteConfigSnapshot fallback, CancellationToken operationToken)
+        {
+            if (ReferenceEquals(fallback, BaseSnapshot) || Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await CommitSnapshotAsync(
+                        fallback,
+                        "Remote Config fetch was canceled; cached values are in use.",
+                        operationToken,
+                        true)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Disposal won the race, or outputs failed and LastError already says so.
             }
         }
 
@@ -274,7 +300,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             {
                 // A committed snapshot may still be awaiting successful output application.
                 _lastNotifiedSnapshot = snapshot;
-                Changed?.Invoke(snapshot);
+                SafeEventInvoker.InvokeSafely(Changed, snapshot);
             }
             return snapshot;
         }

@@ -219,6 +219,7 @@ namespace UnityArchitect.Systems.UINavigation
                     UINavigationLayer.Screen,
                     0);
                 lease = null;
+                entry.EnterScope();
 
                 lock (_stateGate)
                 {
@@ -389,6 +390,25 @@ namespace UnityArchitect.Systems.UINavigation
                 token => DismissPopupCoreAsync(
                     true,
                     token),
+                cancellationToken);
+        }
+
+        public Task<bool> DismissAsync(
+            string route,
+            CancellationToken cancellationToken = default)
+        {
+            // CurrentRoute is null when no popup is shown, so a null route simply matches nothing.
+            if (string.IsNullOrWhiteSpace(route))
+            {
+                return Task.FromResult(false);
+            }
+
+            string requiredRoute = new UINavigationRequest(route).Route;
+            return ExecuteSerializedAsync(
+                token => DismissPopupCoreAsync(
+                    true,
+                    token,
+                    requiredRoute),
                 cancellationToken);
         }
 

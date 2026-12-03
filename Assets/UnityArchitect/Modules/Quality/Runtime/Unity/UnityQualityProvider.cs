@@ -109,8 +109,9 @@ namespace UnityArchitect.Platforms.Unity.Quality
                 _currentPresetId = binding.Id;
                 return QualityApplyResult.Applied;
             }
-            catch
+            catch (Exception exception)
             {
+                Debug.LogException(exception);
                 TryRestore(previousQualityLevel, previousTargetFrameRate, qualityChanged, frameRateChanged);
                 return QualityApplyResult.Failed;
             }
@@ -165,8 +166,9 @@ namespace UnityArchitect.Platforms.Unity.Quality
                     Application.targetFrameRate = targetFrameRate;
                 }
             }
-            catch
+            catch (Exception exception)
             {
+                Debug.LogException(exception);
             }
         }
 

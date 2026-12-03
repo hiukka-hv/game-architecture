@@ -9,7 +9,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
     public sealed class UnityAdvertisingModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(AdvertisingModule) };
+            Array.Empty<Type>();
 
         private readonly AdvertisingCatalog _catalog;
         private readonly AdvertisingConfiguration _configuration;

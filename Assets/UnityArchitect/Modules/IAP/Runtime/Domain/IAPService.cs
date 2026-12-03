@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Async;
+using UnityArchitect.Systems.Threading;
 using static UnityArchitect.Core.Async.TaskCancellation;
 
 [assembly: InternalsVisibleTo("UnityArchitect.IAP.Tests")]
@@ -19,6 +20,7 @@ namespace UnityArchitect.Systems.IAP
         private readonly IIAPPurchaseProcessor _processor;
         private readonly IReadOnlyList<IAPProductDefinition> _definitions;
         private readonly TimeSpan? _purchaseWaitTimeout;
+        private readonly IMainThreadDispatcher _dispatcher;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly Dictionary<
@@ -73,8 +75,13 @@ namespace UnityArchitect.Systems.IAP
         }
 
         public IAPService(
-            IIAPStore store, IIAPPurchaseProcessor processor, IReadOnlyList<IAPProductDefinition> definitions, TimeSpan? purchaseWaitTimeout)
+            IIAPStore store,
+            IIAPPurchaseProcessor processor,
+            IReadOnlyList<IAPProductDefinition> definitions,
+            TimeSpan? purchaseWaitTimeout,
+            IMainThreadDispatcher dispatcher = null)
         {
+            _dispatcher = dispatcher;
             ValidatePurchaseWaitTimeout(purchaseWaitTimeout);
             _purchaseWaitTimeout = purchaseWaitTimeout;
             _store = store
@@ -262,8 +269,11 @@ namespace UnityArchitect.Systems.IAP
             NotifyChanged(snapshot);
         }
 
+        // The store also reports unidentified or conflicting orders here, so only the store decides whether
+        // purchases are still possible.
         private void HandleDisconnected(string message)
         {
+            bool canPurchase = _store.CanPurchase;
             IAPServiceSnapshot snapshot;
 
             lock (_sync)
@@ -278,7 +288,7 @@ namespace UnityArchitect.Systems.IAP
                     _state = IAPServiceState.Degraded;
                 }
 
-                _canPurchase = false;
+                _canPurchase = canPurchase;
                 _lastError = string.IsNullOrWhiteSpace(message)
                     ? "IAP store disconnected."
                     : message;
@@ -309,7 +319,11 @@ namespace UnityArchitect.Systems.IAP
 
         private void NotifyChanged(IAPServiceSnapshot snapshot)
         {
-            InvokeSafely(Changed, snapshot, snapshot.State == IAPServiceState.Disposed);
+            bool isDisposed = snapshot.State == IAPServiceState.Disposed;
+            // A queued notification carries the state at delivery, never an older one.
+            RaiseOnMainThread(
+                () => InvokeSafely(Changed, snapshot, isDisposed),
+                () => InvokeSafely(Changed, isDisposed ? snapshot : Current, isDisposed));
         }
 
         private void NotifyPurchaseStateChanged()
@@ -330,7 +344,16 @@ namespace UnityArchitect.Systems.IAP
 
         private void NotifyPurchaseCompleted(IAPPurchaseResult result)
         {
-            InvokeSafely(PurchaseCompleted, result);
+            Action raise = () => InvokeSafely(PurchaseCompleted, result);
+            RaiseOnMainThread(raise, raise);
+        }
+
+        private void RaiseOnMainThread(Action raiseNow, Action raiseQueued)
+        {
+            if (_dispatcher == null || _dispatcher.IsMainThread || !_dispatcher.TryPost(raiseQueued))
+            {
+                raiseNow();
+            }
         }
 
         private void InvokeSafely<T>(Action<T> handlers, T value, bool allowDisposed = false)

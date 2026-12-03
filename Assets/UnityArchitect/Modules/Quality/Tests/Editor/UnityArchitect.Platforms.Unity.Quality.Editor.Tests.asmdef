@@ -2,6 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Quality.Editor.Tests",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Quality.Tests",
   "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Quality",
     "UnityArchitect.Platforms.Unity.Quality",
     "UnityArchitect.Platforms.Unity.Quality.Editor"
   ],

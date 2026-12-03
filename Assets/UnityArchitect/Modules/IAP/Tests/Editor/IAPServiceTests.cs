@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.IAP.Tests
 {
@@ -32,6 +33,44 @@ namespace UnityArchitect.IAP.Tests
                     Is.EqualTo(IAPServiceState.Degraded));
                 Assert.That(service.Current.CanPurchase, Is.False);
                 Assert.That(service.Current.LastError, Is.EqualTo("offline"));
+            }
+        }
+
+        [Test]
+        public async Task StoreProblem_WhenStoreStillAcceptsPurchases_KeepsPurchasing()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            using (IAPService service = CreateService(store))
+            {
+                await service.InitializeAsync();
+
+                store.ReportProblem("unidentified order");
+
+                Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Degraded));
+                Assert.That(service.Current.CanPurchase, Is.True);
+            }
+        }
+
+        [Test]
+        public async Task Changed_WhenRaisedOffMainThread_IsPostedWithCurrentState()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            var dispatcher = new QueueDispatcher();
+            using (var service = new IAPService(
+                store,
+                new RecordingProcessor(),
+                new[] { new IAPProductDefinition(ProductId, IAPProductType.Consumable) },
+                null,
+                dispatcher))
+            {
+                IAPServiceSnapshot observed = null;
+                service.Changed += snapshot => observed = snapshot;
+
+                await service.InitializeAsync();
+                Assert.That(observed, Is.Null);
+
+                dispatcher.Drain();
+                Assert.That(observed.State, Is.EqualTo(IAPServiceState.Ready));
             }
         }
 
@@ -284,6 +323,11 @@ namespace UnityArchitect.IAP.Tests
                     new IAPStoreOrder(order.OrderId, order));
             }
 
+            public void ReportProblem(string message)
+            {
+                Disconnected?.Invoke(message);
+            }
+
             public void Disconnect(string message)
             {
                 CanPurchaseValue = false;
@@ -308,6 +352,47 @@ namespace UnityArchitect.IAP.Tests
             {
                 ProcessedOrderIds.Add(order.OrderId);
                 return Task.FromResult(Result);
+            }
+        }
+
+        private sealed class QueueDispatcher : IMainThreadDispatcher
+        {
+            private readonly Queue<Action> _queue = new Queue<Action>();
+            public bool IsMainThread => false;
+
+            public bool TryPost(Action action)
+            {
+                lock (_queue)
+                {
+                    _queue.Enqueue(action);
+                }
+
+                return true;
+            }
+
+            public void Drain()
+            {
+                lock (_queue)
+                {
+                    while (_queue.Count > 0)
+                    {
+                        _queue.Dequeue()();
+                    }
+                }
+            }
+
+            public void Post(Action action) => TryPost(action);
+
+            public Task InvokeAsync(Action action, CancellationToken cancellationToken = default)
+            {
+                throw new NotSupportedException();
+            }
+
+            public Task<TResult> InvokeAsync<TResult>(
+                Func<TResult> function,
+                CancellationToken cancellationToken = default)
+            {
+                throw new NotSupportedException();
             }
         }
 

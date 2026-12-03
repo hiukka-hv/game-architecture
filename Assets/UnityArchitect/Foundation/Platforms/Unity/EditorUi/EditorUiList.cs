@@ -6,8 +6,10 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.EditorUi
 {
+    /// <summary>Selectable list rows and a cached search filter for editor lists.</summary>
     public static class EditorUiList
     {
+        /// <summary>Rectangles of one list row.</summary>
         public readonly struct RowLayout
         {
             public RowLayout(Rect bounds, Rect selection, Rect primary, Rect secondary, Rect badge)
@@ -137,18 +139,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             // Keep that allocation identical for input and repaint events so
             // text fields drawn after the list retain their caret/selection.
             GUI.Box(layout.Bounds, GUIContent.none, EditorStyles.helpBox);
-            if (Event.current.type == EventType.Repaint)
+            if (Event.current.type == EventType.Repaint && isSelected)
             {
-                if (isSelected)
-                {
-                    Rect fill = new Rect(
-                        layout.Bounds.x + 1f,
-                        layout.Bounds.y + 1f,
-                        Mathf.Max(0f, layout.Bounds.width - 2f),
-                        Mathf.Max(0f, layout.Bounds.height - 2f));
-                    EditorGUI.DrawRect(fill, EditorUiStyles.SelectionFillColor);
-                    EditorGUI.DrawRect(layout.Selection, EditorUiStyles.SelectionAccentColor);
-                }
+                DrawSelection(layout);
             }
 
             GUI.Label(layout.Primary, primary ?? GUIContent.none, EditorUiStyles.ListPrimary);
@@ -162,18 +155,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 GUI.Label(layout.Badge, badge, EditorUiStyles.ListBadge);
             }
 
-            string tooltip = primary?.tooltip;
-            if (string.IsNullOrWhiteSpace(tooltip))
-            {
-                tooltip = secondary?.tooltip;
-            }
-            if (string.IsNullOrWhiteSpace(tooltip))
-            {
-                tooltip = badge?.tooltip;
-            }
-
             SharedTooltip.text = string.Empty;
-            SharedTooltip.tooltip = tooltip ?? string.Empty;
+            SharedTooltip.tooltip = ResolveTooltip(primary, secondary, badge);
             SharedTooltip.image = null;
 
             EditorGUIUtility.AddCursorRect(layout.Bounds, isEnabled ? MouseCursor.Link : MouseCursor.Arrow);
@@ -183,6 +166,35 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             }
         }
 
+        private static void DrawSelection(RowLayout layout)
+        {
+            Rect fill = new Rect(
+                layout.Bounds.x + 1f,
+                layout.Bounds.y + 1f,
+                Mathf.Max(0f, layout.Bounds.width - 2f),
+                Mathf.Max(0f, layout.Bounds.height - 2f));
+            EditorGUI.DrawRect(fill, EditorUiStyles.SelectionFillColor);
+            EditorGUI.DrawRect(layout.Selection, EditorUiStyles.SelectionAccentColor);
+        }
+
+        // The first non-empty tooltip of primary, secondary and badge.
+        private static string ResolveTooltip(GUIContent primary, GUIContent secondary, GUIContent badge)
+        {
+            string tooltip = primary?.tooltip;
+            if (string.IsNullOrWhiteSpace(tooltip))
+            {
+                tooltip = secondary?.tooltip;
+            }
+
+            if (string.IsNullOrWhiteSpace(tooltip))
+            {
+                tooltip = badge?.tooltip;
+            }
+
+            return tooltip ?? string.Empty;
+        }
+
+        /// <summary>Caches the indices of matching items until the source, its version or the search text changes.</summary>
         public sealed class SearchFilter<T>
         {
             private static readonly IReadOnlyList<T> EmptySource =

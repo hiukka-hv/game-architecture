@@ -18,7 +18,6 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[]
             {
-                typeof(IAPModule),
                 typeof(UnityMainThreadModule)
             };
 

@@ -12,12 +12,23 @@ namespace UnityArchitect.Systems.Input
             InputSuspensionHandle handle =
                 new InputSuspensionHandle(this);
 
-            if (_activeSuspensions.Count == 0)
+            // Registered first: disabling a map runs subscribers, and they must already see input as suspended.
+            _activeSuspensions.Add(handle);
+
+            if (_activeSuspensions.Count == 1)
             {
-                SuspendMapsCore();
+                try
+                {
+                    SuspendMapsCore();
+                }
+                catch
+                {
+                    _activeSuspensions.Remove(handle);
+                    handle.Deactivate();
+                    throw;
+                }
             }
 
-            _activeSuspensions.Add(handle);
             return handle;
         }
 

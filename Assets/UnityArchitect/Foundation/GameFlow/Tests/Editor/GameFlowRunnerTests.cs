@@ -294,16 +294,15 @@ namespace UnityArchitect.GameFlow.Tests
                     release.TrySetResult(true);
                     if (cleanupFails)
                     {
-                        InvalidOperationException ownerFailure = Assert.ThrowsAsync<InvalidOperationException>(async () => await owner);
-                        InvalidOperationException observerFailure = Assert.ThrowsAsync<InvalidOperationException>(
-                            async () => await observer);
+                        InvalidOperationException ownerFailure = await ExpectAsync<InvalidOperationException>(owner);
+                        InvalidOperationException observerFailure = await ExpectAsync<InvalidOperationException>(observer);
                         Assert.That(ownerFailure, Is.SameAs(failure));
                         Assert.That(observerFailure, Is.SameAs(failure));
                     }
                     else
                     {
-                        Assert.CatchAsync<OperationCanceledException>(async () => await owner);
-                        Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                        await ExpectAsync<OperationCanceledException>(owner);
+                        await ExpectAsync<OperationCanceledException>(observer);
                     }
 
                     Assert.That(gameFlow.RunCount, Is.EqualTo(1));
@@ -371,11 +370,11 @@ namespace UnityArchitect.GameFlow.Tests
                     ownerCancellation.Cancel();
                     observerCancellation.Cancel();
 
-                    Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                    await ExpectAsync<OperationCanceledException>(observer);
                     Assert.That(owner.IsCompleted, Is.False);
 
                     release.TrySetResult(true);
-                    Assert.CatchAsync<OperationCanceledException>(async () => await owner);
+                    await ExpectAsync<OperationCanceledException>(owner);
                     Assert.That(gameFlow.RunCount, Is.EqualTo(1));
                 }
                 finally
@@ -449,15 +448,15 @@ namespace UnityArchitect.GameFlow.Tests
                 try
                 {
                     observerCancellation.Cancel();
-                    OperationCanceledException cancellation = Assert.CatchAsync<OperationCanceledException>(async () => await observer);
+                    OperationCanceledException cancellation = await ExpectAsync<OperationCanceledException>(observer);
                     Assert.That(cancellation.CancellationToken, Is.EqualTo(observerCancellation.Token));
                     Assert.That(owner.IsCompleted, Is.False);
                     Assert.That(remaining.IsCompleted, Is.False);
                     Assert.That(gameFlow.RunCount, Is.EqualTo(1));
 
                     release.TrySetResult(true);
-                    GameFlowStepException ownerFailure = Assert.ThrowsAsync<GameFlowStepException>(async () => await owner);
-                    GameFlowStepException observerFailure = Assert.ThrowsAsync<GameFlowStepException>(async () => await remaining);
+                    GameFlowStepException ownerFailure = await ExpectAsync<GameFlowStepException>(owner);
+                    GameFlowStepException observerFailure = await ExpectAsync<GameFlowStepException>(remaining);
                     Assert.That(ownerFailure, Is.SameAs(failure));
                     Assert.That(observerFailure, Is.SameAs(failure));
                     Assert.That(((GameFlowStepTimeoutException)ownerFailure.InnerException).AttemptAbandoned, Is.True);
@@ -500,6 +499,23 @@ namespace UnityArchitect.GameFlow.Tests
             }
             Assert.That(gameFlow.RunCount, Is.EqualTo(1));
             Assert.That(GetField<bool>(runner, "_isSamplingPerformance"), Is.False);
+        }
+
+        // Awaits the task instead of blocking the main thread, which its continuation may need.
+        private static async Task<TException> ExpectAsync<TException>(Task task)
+            where TException : Exception
+        {
+            try
+            {
+                await task;
+            }
+            catch (TException exception)
+            {
+                return exception;
+            }
+
+            Assert.Fail("Expected " + typeof(TException).Name);
+            return null;
         }
 
         private static async UniTask FinishAfterCleanupAsync(Task cleanup, CancellationToken cancellationToken, Exception failure = null)

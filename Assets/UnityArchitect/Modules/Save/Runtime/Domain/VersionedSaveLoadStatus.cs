@@ -10,6 +10,9 @@ namespace UnityArchitect.Systems.Save
         NotFound = 1,
         Corrupted = 2,
         NewerSchema = 3,
-        MigrationMissing = 4
+        MigrationMissing = 4,
+
+        /// <summary>A registered migration threw or returned null; the stored data was read and is intact.</summary>
+        MigrationFailed = 5
     }
 }

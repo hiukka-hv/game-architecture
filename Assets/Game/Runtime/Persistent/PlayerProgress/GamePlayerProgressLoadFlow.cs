@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Persistent
@@ -17,6 +18,9 @@ namespace Game.Persistent
         {
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
         }
+
+        /// <summary>Raised when a load stopped after the old routes were released, so only a retry can continue.</summary>
+        internal event Action RecoveryRequired;
 
         public bool IsBusy { get; private set; }
         public bool HasPendingReload => _reload != null;
@@ -94,6 +98,15 @@ namespace Game.Persistent
             finally
             {
                 IsBusy = false;
+                NotifyIfRecoveryRequired();
+            }
+        }
+
+        private void NotifyIfRecoveryRequired()
+        {
+            if (_reload != null && _routes.IsRestartPending)
+            {
+                SafeEventInvoker.InvokeSafely(RecoveryRequired, null);
             }
         }
 
@@ -137,6 +150,7 @@ namespace Game.Persistent
             finally
             {
                 IsBusy = false;
+                NotifyIfRecoveryRequired();
             }
         }
     }

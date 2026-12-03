@@ -10,6 +10,7 @@ namespace UnityArchitect.GameFlow
         public long GcSampleCount { get; }
         public long TotalGcAllocatedBytes { get; }
         public long MaximumGcAllocatedBytes { get; }
+        public double TargetFrameMilliseconds { get; }
 
         public bool HasMainThreadSamples =>
             MainThreadSampleCount > 0;
@@ -25,7 +26,8 @@ namespace UnityArchitect.GameFlow
             long framesOverHitchBudget,
             long gcSampleCount,
             long totalGcAllocatedBytes,
-            long maximumGcAllocatedBytes)
+            long maximumGcAllocatedBytes,
+            double targetFrameMilliseconds)
         {
             SampledFrameCount = sampledFrameCount;
             MainThreadSampleCount = mainThreadSampleCount;
@@ -36,6 +38,7 @@ namespace UnityArchitect.GameFlow
             GcSampleCount = gcSampleCount;
             TotalGcAllocatedBytes = totalGcAllocatedBytes;
             MaximumGcAllocatedBytes = maximumGcAllocatedBytes;
+            TargetFrameMilliseconds = targetFrameMilliseconds;
         }
     }
 }

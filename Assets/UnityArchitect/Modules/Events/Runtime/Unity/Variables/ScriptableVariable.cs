@@ -17,6 +17,12 @@ namespace UnityArchitect.Platforms.Unity.Events
         [NonSerialized]
         private ScriptableSignalSession<T> _session;
 
+        [NonSerialized]
+        private int _changeVersion;
+
+        [NonSerialized]
+        private Func<int, bool> _isCurrentChange;
+
         public T InitialValue => initialValue;
         public override Type ValueType => typeof(T);
         public override object RuntimeValue => Value;
@@ -85,7 +91,9 @@ namespace UnityArchitect.Platforms.Unity.Events
             }
 
             _runtimeValue = normalized;
-            changed.Raise(normalized);
+            int version = ++_changeVersion;
+            _isCurrentChange ??= candidate => candidate == _changeVersion;
+            changed.Raise(normalized, _isCurrentChange, version);
             return true;
         }
 

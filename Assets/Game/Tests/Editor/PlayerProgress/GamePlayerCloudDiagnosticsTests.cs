@@ -547,7 +547,7 @@ namespace Game.PlayerProgress.Tests
         }
 
         [Test]
-        public async Task Close_WhenReadIsPending_DrainsAndReportsShutdownWithoutBlamingAuthentication()
+        public async Task Close_WhenReadIsPending_DrainsWithoutBlamingAuthentication()
         {
             _fixture.Remote.ReadGate = new TaskCompletionSource<bool>();
             Task checking = _fixture.Service.CheckAsync();
@@ -556,7 +556,9 @@ namespace Game.PlayerProgress.Tests
             _fixture.Remote.ReadGate.TrySetResult(true);
             await checking;
             await closing;
-            AssertDiagnostic(Operation.Check, Stage.ValidateState, Kind.InvalidState);
+            // Closing drains the read; the shutdown itself is not reported as a failure.
+            Assert.That(_fixture.Service.LastDiagnostic, Is.Null);
+            Assert.That(_fixture.Service.IsBusy, Is.False);
             Assert.That(_fixture.Remote.ClosedReads, Is.EqualTo(1));
             GamePlayerCloudDiagnostic diagnostic = _fixture.Service.LastDiagnostic;
             await _fixture.Service.CheckAsync();

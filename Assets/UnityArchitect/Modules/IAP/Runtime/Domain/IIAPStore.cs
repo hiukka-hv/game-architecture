@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 namespace UnityArchitect.Systems.IAP
 {
     /// <summary>
-    /// Adapter over one store SDK. The service owns it and disposes it.
+    /// Adapter over one store SDK. The service borrows it; the container that created it disposes it.
     /// </summary>
     public interface IIAPStore : IDisposable
     {

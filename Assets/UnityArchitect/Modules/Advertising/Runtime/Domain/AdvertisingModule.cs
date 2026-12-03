@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Systems.Threading;
 
 [assembly: InternalsVisibleTo(
     "UnityArchitect.Systems.Advertising.Tests")]
@@ -51,7 +52,9 @@ namespace UnityArchitect.Systems.Advertising
                         provider.GetRequiredService<
                             IAdvertisingConsentService>(),
                         _presentationGuardFactory?.Invoke(provider) ??
-                        NoOpAdvertisingPresentationGuard.Instance));
+                        NoOpAdvertisingPresentationGuard.Instance,
+                        new SystemAdvertisingClock(),
+                        provider.GetService<IMainThreadDispatcher>()));
 
             services.AddSingleton<IAdvertisingService>(provider => provider.GetRequiredService<AdvertisingService>());
         }

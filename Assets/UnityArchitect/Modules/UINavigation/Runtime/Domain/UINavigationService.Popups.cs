@@ -50,6 +50,7 @@ namespace UnityArchitect.Systems.UINavigation
                 await next.Target.PrepareAsync(
                     context,
                     cancellationToken);
+                next.EnterScope();
 
                 switch (mode)
                 {
@@ -253,7 +254,8 @@ namespace UnityArchitect.Systems.UINavigation
 
         private async Task<bool> DismissPopupCoreAsync(
             bool processQueue,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            string requiredRoute = null)
         {
             Entry current;
             Entry previous;
@@ -266,6 +268,13 @@ namespace UnityArchitect.Systems.UINavigation
                 }
 
                 current = _popups[_popups.Count - 1];
+
+                if (requiredRoute != null &&
+                    !string.Equals(current.Request.Route, requiredRoute, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
                 previous = _popups.Count > 1
                     ? _popups[_popups.Count - 2]
                     : null;

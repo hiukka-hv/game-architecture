@@ -230,6 +230,7 @@ namespace Game.Persistent
                     return;
 
                 case VersionedSaveLoadStatus.MigrationMissing:
+                case VersionedSaveLoadStatus.MigrationFailed:
                     _logging.Warning(
                         $"Settings cannot migrate from schema " +
                         $"{result.StoredSchemaVersion} to " +

@@ -23,7 +23,17 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             var modules = new List<UnityArchitectModulePackages>();
             var issues = new List<string>();
-            var moduleIds = new HashSet<string>(StringComparer.Ordinal);
+            LoadModules(CollectManifestPaths(), modules, issues);
+            modules.Sort((left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
+            UnityArchitectPackageVersionPolicy.ResolveSharedVersions(modules);
+            UnityArchitectPackageVersionPolicy.ValidateCompatibility(modules, issues);
+            ValidateScopedRegistries(modules, issues);
+            _modules = modules.ToArray();
+            _issues = issues.ToArray();
+        }
+
+        private static SortedSet<string> CollectManifestPaths()
+        {
             var manifestPaths = new SortedSet<string>(StringComparer.Ordinal);
             string[] guids = AssetDatabase.IsValidFolder(SourceRoot)
                 ? AssetDatabase.FindAssets(
@@ -61,6 +71,12 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
             }
 
+            return manifestPaths;
+        }
+
+        private static void LoadModules(SortedSet<string> manifestPaths, List<UnityArchitectModulePackages> modules, List<string> issues)
+        {
+            var moduleIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (string path in manifestPaths)
             {
                 try
@@ -86,13 +102,6 @@ namespace UnityArchitect.Editor.PackageManagement
                     issues.Add(exception.Message);
                 }
             }
-
-            modules.Sort((left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
-            UnityArchitectPackageVersionPolicy.ResolveSharedVersions(modules);
-            UnityArchitectPackageVersionPolicy.ValidateCompatibility(modules, issues);
-            ValidateScopedRegistries(modules, issues);
-            _modules = modules.ToArray();
-            _issues = issues.ToArray();
         }
 
         public static bool HasConflict(UnityArchitectPackageRequirement requirement)

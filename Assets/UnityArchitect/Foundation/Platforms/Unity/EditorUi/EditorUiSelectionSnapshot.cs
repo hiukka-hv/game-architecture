@@ -32,9 +32,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public bool IsCurrent()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (EditorUiProperty.IsAuthoringBusy())
             {
                 return false;
             }

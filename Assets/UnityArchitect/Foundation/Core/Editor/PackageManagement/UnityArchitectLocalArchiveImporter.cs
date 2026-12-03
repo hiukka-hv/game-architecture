@@ -6,6 +6,9 @@ using UnityEditor;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
+    /// <summary>
+    /// Finds, validates, and copies missing local SDK archives declared by module requirements from a user-selected folder.
+    /// </summary>
     internal static class UnityArchitectLocalArchiveImporter
     {
         private const int MaximumArchiveCount = 4096;
@@ -40,6 +43,34 @@ namespace UnityArchitect.Editor.PackageManagement
 
             var importRequirements = new List<UnityArchitectPackageRequirement>();
             var stillMissing = new List<string>();
+            PartitionBySource(requirements, sources, importRequirements, stillMissing);
+            if (!TryBuildPreview(importRequirements, sources, stillMissing, out string preview, out message))
+            {
+                return false;
+            }
+
+            if (!EditorUtility.DisplayDialog("Import SDK Archives", preview, "Import Archives", "Cancel"))
+            {
+                message = string.Empty;
+                return false;
+            }
+
+            if (!UnityArchitectArchiveImportTransaction.TryCopyArchives(importRequirements, sources, out string copyError))
+            {
+                EditorUtility.DisplayDialog("SDK Archive Import Failed", copyError, "Close");
+                message = copyError;
+                return false;
+            }
+
+            message = importRequirements.Count == 1
+                ? "Imported 1 SDK archive."
+                : $"Imported {importRequirements.Count} SDK archives.";
+            return true;
+        }
+
+        private static void PartitionBySource(List<UnityArchitectPackageRequirement> requirements,
+            Dictionary<string, string> sources, List<UnityArchitectPackageRequirement> importRequirements, List<string> stillMissing)
+        {
             for (int index = 0; index < requirements.Count; index++)
             {
                 UnityArchitectPackageRequirement requirement = requirements[index];
@@ -53,7 +84,13 @@ namespace UnityArchitect.Editor.PackageManagement
                     stillMissing.Add(fileName);
                 }
             }
+        }
 
+        private static bool TryBuildPreview(List<UnityArchitectPackageRequirement> importRequirements,
+            Dictionary<string, string> sources, List<string> stillMissing, out string previewText, out string message)
+        {
+            previewText = string.Empty;
+            message = string.Empty;
             var preview = new StringBuilder();
             preview.AppendLine("Package Setup will copy these verified archives into the project:");
             preview.AppendLine();
@@ -108,22 +145,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 preview.AppendLine();
             }
 
-            if (!EditorUtility.DisplayDialog("Import SDK Archives", preview.ToString(), "Import Archives", "Cancel"))
-            {
-                message = string.Empty;
-                return false;
-            }
-
-            if (!UnityArchitectArchiveImportTransaction.TryCopyArchives(importRequirements, sources, out string copyError))
-            {
-                EditorUtility.DisplayDialog("SDK Archive Import Failed", copyError, "Close");
-                message = copyError;
-                return false;
-            }
-
-            message = importRequirements.Count == 1
-                ? "Imported 1 SDK archive."
-                : $"Imported {importRequirements.Count} SDK archives.";
+            previewText = preview.ToString();
             return true;
         }
 
@@ -143,7 +165,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 UnityArchitectPackageRequirement[] moduleRequirements = modules[moduleIndex].Requirements;
                 for (int index = 0; index < moduleRequirements.Length; index++)
                 {
-                        UnityArchitectPackageRequirement requirement = moduleRequirements[index];
+                    UnityArchitectPackageRequirement requirement = moduleRequirements[index];
                     if (!requirement.RequiresLocalArchive ||
                         UnityArchitectPackageInstaller.IsSatisfied(requirement) ||
                         File.Exists(requirement.LocalArchiveFullPath) ||

@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
-using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Logging;
@@ -21,15 +20,19 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 typeof(UnityMainThreadModule)
             };
 
-        private readonly UnityApplicationContext _context;
+        private readonly GameObject _host;
+        private readonly bool _isValidation;
 
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
-        public UnityLifecycleModule(UnityApplicationContext context)
+        /// <summary>Creates the module.</summary>
+        /// <param name="host">Persistent object that receives the lifecycle driver.</param>
+        /// <param name="isValidation">True when composition is only validated and nothing may be added to the host.</param>
+        public UnityLifecycleModule(GameObject host, bool isValidation = false)
         {
-            _context = context
-                ?? throw new ArgumentNullException(nameof(context));
+            _host = host != null ? host : throw new ArgumentNullException(nameof(host));
+            _isValidation = isValidation;
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -63,20 +66,20 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
 
             UnityLifecycleDriver existingDriver =
-                _context.Host.GetComponent<UnityLifecycleDriver>();
+                _host.GetComponent<UnityLifecycleDriver>();
 
             if (existingDriver != null &&
                 existingDriver.IsInitialized)
             {
                 throw new InvalidOperationException(
-                    $"GameObject '{_context.Host.name}' already contains a " +
+                    $"GameObject '{_host.name}' already contains a " +
                     $"{nameof(UnityLifecycleDriver)}.");
             }
 
             UnityLifecycle lifecycle =
                 new UnityLifecycle(serviceProvider.GetRequiredService<ILogService>(), Application.isFocused);
 
-            if (_context.IsValidation)
+            if (_isValidation)
             {
                 return lifecycle;
             }
@@ -84,7 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             UnityLifecycleDriver driver =
                 existingDriver != null
                     ? existingDriver
-                    : _context.Host.AddComponent<UnityLifecycleDriver>();
+                    : _host.AddComponent<UnityLifecycleDriver>();
 
             driver.Initialize(lifecycle);
 

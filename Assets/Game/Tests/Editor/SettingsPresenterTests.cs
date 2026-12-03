@@ -510,6 +510,11 @@ namespace Game.Tests
                 return Task.CompletedTask;
             }
 
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default)
+            {
+                return DismissAsync(cancellationToken);
+            }
+
             public Task<bool> DismissAsync(
                 CancellationToken cancellationToken = default)
             {

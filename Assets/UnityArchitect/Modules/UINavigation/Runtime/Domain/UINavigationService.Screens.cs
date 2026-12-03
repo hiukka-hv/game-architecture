@@ -40,6 +40,7 @@ namespace UnityArchitect.Systems.UINavigation
                 await next.Target.PrepareAsync(
                     enterContext,
                     cancellationToken);
+                next.EnterScope();
 
                 bool currentPaused = false;
                 bool nextEnterAttempted = false;
@@ -125,6 +126,7 @@ namespace UnityArchitect.Systems.UINavigation
                 await next.Target.PrepareAsync(
                     enterContext,
                     cancellationToken);
+                next.EnterScope();
 
                 bool currentExitAttempted = false;
                 bool nextEnterAttempted = false;

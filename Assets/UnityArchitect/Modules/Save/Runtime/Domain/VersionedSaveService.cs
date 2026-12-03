@@ -109,6 +109,15 @@ namespace UnityArchitect.Systems.Save
                             targetSchemaVersion,
                             exception.Message);
                     }
+                    catch (Exception exception) when (!(exception is OperationCanceledException))
+                    {
+                        return Result<TValue>(
+                            VersionedSaveLoadStatus.MigrationFailed,
+                            default,
+                            storedSchemaVersion,
+                            targetSchemaVersion,
+                            exception.Message);
+                    }
                 }
 
                 return Result(VersionedSaveLoadStatus.Succeeded, value, storedSchemaVersion, targetSchemaVersion);

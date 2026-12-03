@@ -593,6 +593,26 @@ namespace UnityArchitect.LocalNotifications.Tests
         }
 
         [Test]
+        public async Task Schedule_WhenNativeScheduleFails_ReleasesOwnership()
+        {
+            var provider = new RecordingNotificationProvider
+            {
+                Authorization = LocalNotificationAuthorizationStatus.Granted,
+                FailNextSchedule = true
+            };
+            var save = new InMemorySaveService();
+            ILocalNotificationService service = CreateService(provider, save);
+
+            LocalNotificationOperationResult failed = await service.ScheduleAsync(Request("energy", "Energy"));
+
+            Assert.That(failed.Status, Is.EqualTo(LocalNotificationOperationStatus.Failed));
+            Assert.That(await service.IsOwnedAsync("energy"), Is.False);
+            Assert.That(provider.Cancelled, Has.Count.EqualTo(1));
+            Assert.That((await service.ScheduleAsync(Request("energy", "Energy"))).Success, Is.True);
+            Assert.That(await service.IsOwnedAsync("energy"), Is.True);
+        }
+
+        [Test]
         public async Task Schedule_WhenMetadataSaveFails_RestoresPreviousGroup()
         {
             var provider = new RecordingNotificationProvider
@@ -913,6 +933,7 @@ namespace UnityArchitect.LocalNotifications.Tests
         public bool IsSupported { get; set; } = true;
         public LocalNotificationAuthorizationStatus Authorization { get; set; } =
             LocalNotificationAuthorizationStatus.NotDetermined;
+        public bool FailNextSchedule { get; set; }
         public int InitializeCount { get; private set; }
         public int RefreshAuthorizationCount { get; private set; }
         public int RequestAuthorizationCount { get; private set; }
@@ -961,6 +982,12 @@ namespace UnityArchitect.LocalNotifications.Tests
         public Task ScheduleAsync(LocalNotificationProviderRequest request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (FailNextSchedule)
+            {
+                FailNextSchedule = false;
+                throw new InvalidOperationException("Simulated native schedule failure.");
+            }
+
             Scheduled.Add(request);
             return Task.CompletedTask;
         }

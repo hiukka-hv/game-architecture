@@ -103,7 +103,10 @@ namespace UnityArchitect.Editor.PackageManagement
             Source = source.Source;
         }
 
-        private static string RequireText(string value, string field, string manifestPath)
+        /// <summary>
+        /// Returns the trimmed value, or throws when a required manifest field is empty.
+        /// </summary>
+        internal static string RequireText(string value, string field, string manifestPath)
         {
             if (string.IsNullOrWhiteSpace(value))
             {

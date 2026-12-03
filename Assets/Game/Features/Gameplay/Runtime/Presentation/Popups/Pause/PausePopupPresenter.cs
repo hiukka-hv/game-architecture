@@ -18,8 +18,6 @@ namespace Game.Gameplay
         private readonly ILogService _logging;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
-        private readonly CancellationTokenSource _lifetimeSource =
-            new CancellationTokenSource();
 
         private MissionSession _pausedSession;
         private bool _observing;
@@ -86,8 +84,6 @@ namespace Game.Gameplay
         {
             Unsubscribe();
             ReleasePause();
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
             _interactionGate.Dispose();
         }
 
@@ -95,7 +91,7 @@ namespace Game.Gameplay
         {
             await RunAsync(
                 true,
-                token => _popups.DismissAsync(token),
+                token => _popups.DismissAsync(_popups.CurrentRoute, token),
                 "Resuming the mission failed.");
         }
 
@@ -123,7 +119,7 @@ namespace Game.Gameplay
             }
 
             int version = _activationVersion;
-            CancellationToken token = _lifetimeSource.Token;
+            CancellationToken token = LifetimeToken;
             using (lease)
             {
                 try

@@ -2,9 +2,12 @@ using System;
 
 namespace UnityArchitect.GameFlow
 {
+    /// <summary>One failure of a startup flow, as given to <see cref="IGameFlowFailureHandler"/>.</summary>
     public sealed class GameFlowFailure
     {
         public string PhaseName { get; }
+
+        /// <summary>Gets the failed step, or null when the phase itself (condition, scope or a lost reference) failed.</summary>
         public GameFlowStep Step { get; }
         internal string StepName { get; }
         public Exception Exception { get; }
@@ -23,6 +26,20 @@ namespace UnityArchitect.GameFlow
             bool willContinue)
             : this(phaseName, step, null, exception, attempt, maximumAttempts, willRetry, willContinue)
         {
+        }
+
+        internal static GameFlowFailure ForPhase(string phaseName, Exception exception)
+        {
+            return new GameFlowFailure(phaseName, exception);
+        }
+
+        private GameFlowFailure(string phaseName, Exception exception)
+        {
+            PhaseName = phaseName;
+            StepName = "(phase)";
+            Exception = exception ?? throw new ArgumentNullException(nameof(exception));
+            Attempt = 1;
+            MaximumAttempts = 1;
         }
 
         internal GameFlowFailure(

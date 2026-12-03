@@ -9,7 +9,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
     public sealed class UnityPrivacyModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(PrivacyModule) };
+            Array.Empty<Type>();
 
         private readonly PrivacyConsentCatalog _catalog;
         private readonly UnityPrivacyConsentProviderFactoryAsset

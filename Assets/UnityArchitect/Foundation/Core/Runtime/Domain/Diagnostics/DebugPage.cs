@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Core.Diagnostics
 {
+    /// <summary>An immutable debug page: id, display name, controls and an optional action run when the page opens.</summary>
     public sealed class DebugPage
     {
         public string Id { get; }

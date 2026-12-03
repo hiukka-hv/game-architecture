@@ -68,6 +68,12 @@ namespace UnityArchitect.Platforms.Unity.Events
 
         public void Raise(T value)
         {
+            Raise(value, null, 0);
+        }
+
+        // Stops before the next subscriber when isCurrent reports that version was superseded.
+        internal void Raise(T value, Func<int, bool> isCurrent, int version)
+        {
             Subscription[] snapshot;
 
             lock (_gate)
@@ -79,6 +85,11 @@ namespace UnityArchitect.Platforms.Unity.Events
 
             for (int index = 0; index < snapshot.Length; index++)
             {
+                if (isCurrent != null && !isCurrent(version))
+                {
+                    break;
+                }
+
                 try
                 {
                     snapshot[index].Invoke(value);

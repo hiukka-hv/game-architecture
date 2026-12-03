@@ -32,6 +32,34 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
         }
 
         [Test]
+        public void SetValue_WhenSubscriberChangesValue_LaterSubscriberEndsWithNewestValue()
+        {
+            IntVariable variable = CreateIntVariable(0);
+            var observed = new System.Collections.Generic.List<int>();
+
+            try
+            {
+                variable.SubscribeChanged(value =>
+                {
+                    if (value == 1)
+                    {
+                        variable.SetValue(2);
+                    }
+                });
+                variable.SubscribeChanged(value => observed.Add(value));
+
+                variable.SetValue(1);
+
+                Assert.That(observed, Is.EqualTo(new[] { 2 }));
+                Assert.That(variable.Value, Is.EqualTo(2));
+            }
+            finally
+            {
+                Object.DestroyImmediate(variable);
+            }
+        }
+
+        [Test]
         public void ChangedRaisesOnlyWhenRuntimeValueChanges()
         {
             IntVariable variable = CreateIntVariable(3);

@@ -14,6 +14,8 @@ namespace Game.Tests.Persistent.Advertising
     {
         private AdvertisingServiceState _state;
         private int _initializeCalls;
+        private int _reloadCalls;
+        private bool _hasUnavailable;
         private double _now;
         private FakeGate _gate;
         private AdvertisingRecoveryCoordinator _coordinator;
@@ -23,6 +25,8 @@ namespace Game.Tests.Persistent.Advertising
         {
             _state = AdvertisingServiceState.Failed;
             _initializeCalls = 0;
+            _reloadCalls = 0;
+            _hasUnavailable = false;
             _now = 100d;
             _gate = new FakeGate(Offline());
             _coordinator = new AdvertisingRecoveryCoordinator(
@@ -30,6 +34,12 @@ namespace Game.Tests.Persistent.Advertising
                 _ =>
                 {
                     _initializeCalls++;
+                    return Task.CompletedTask;
+                },
+                () => _hasUnavailable,
+                _ =>
+                {
+                    _reloadCalls++;
                     return Task.CompletedTask;
                 },
                 _gate,
@@ -52,6 +62,17 @@ namespace Game.Tests.Persistent.Advertising
             await WaitUntilAsync(() => _initializeCalls == 1);
 
             Assert.That(_initializeCalls, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Reconnect_WhenPlacementGaveUpLoading_ReloadsIt()
+        {
+            _state = AdvertisingServiceState.Ready;
+            _hasUnavailable = true;
+            _gate.Publish(Online());
+            await WaitUntilAsync(() => _reloadCalls == 1);
+
+            Assert.That(_initializeCalls, Is.Zero);
         }
 
         [Test]

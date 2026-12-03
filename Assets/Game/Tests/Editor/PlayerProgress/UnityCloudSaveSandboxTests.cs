@@ -87,6 +87,7 @@ namespace Game.PlayerProgress.Tests
         }
 
         [UnityTest]
+        [Category("LiveSandbox")]
         [Explicit("External UGS writes: two synthetic Cloud Save keys on the existing sandbox test account A.")]
         public IEnumerator CloudSave_WhenSandboxAuthorized_VerifiesLocksAndCreationBoundary()
         {
@@ -109,6 +110,7 @@ namespace Game.PlayerProgress.Tests
         }
 
         [UnityTest]
+        [Category("LiveSandbox")]
         [Explicit("External UGS writes: two new synthetic candidate keys on existing sandbox account A.")]
         public IEnumerator CloudSave_WhenCandidatesCompete_PreservesBothAndReconcilesReadBack()
         {
@@ -132,6 +134,7 @@ namespace Game.PlayerProgress.Tests
         }
 
         [UnityTest]
+        [Category("LiveSandbox")]
         [Explicit("Real sandbox Game save/load acceptance; retains this run's new candidate on account A.")]
         public IEnumerator CloudSave_WhenGameDataRestored_VerifiesWholeSnapshotAndAccountIsolation()
         {
