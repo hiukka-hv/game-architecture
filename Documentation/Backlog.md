@@ -12,10 +12,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Module: UINavigation target provider, target, bridge, Screens/Popups; phần Unity của RemoteConfig; Editor của
   Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.
 
-## Công cụ
-
-- Chạy `dotnet run --project Tools/UnityArchitect.PublicApi -- --check` (phạm vi ghi 100 assembly, đếm tay được 101).
-
 ## Sửa nhỏ
 
 - `using` thừa trong các partial của `ApplicationRouteNavigator`.

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "expectedPrimaryModuleCount": 30,
-  "expectedAssemblyCount": 100,
+  "expectedAssemblyCount": 99,
   "includeRoots": [
     "Assets/UnityArchitect/Foundation/Core",
     "Assets/UnityArchitect/Foundation/GameFlow",

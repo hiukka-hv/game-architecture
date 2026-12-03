@@ -32,8 +32,11 @@ The tool reads imported assemblies from `Library/ScriptAssemblies`. An optional
 assembly disabled by an explicit asmdef define constraint uses a Roslyn source
 declaration fallback and remains visibly classified as `source-fallback`.
 Missing required assemblies fail closed. Generation also requires a current
-Unity architecture manifest at `Library/UnityArchitect/Architecture/manifest.json`;
-the repository's current ability to generate that manifest is not verified.
+Unity architecture manifest at `Library/UnityArchitect/Architecture/manifest.json`.
+Refresh it with the Editor closed through Unity's
+`-batchmode -quit -executeMethod Game.Editor.ArchitectureManifestExporter.ExportForAutomation`.
+Run the command above once before `--check`: without a snapshot it reports
+`snapshot-missing`.
 Override the default files using `--output` and `--evidence-output`.
 
 The evidence map discovers compiled Unity test assemblies and the Game-owned
