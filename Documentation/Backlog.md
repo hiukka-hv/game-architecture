@@ -3,17 +3,6 @@
 Chỉ ghi việc chưa xong và quyết định còn hiệu lực. Làm xong mục nào thì xóa mục đó; hết mục thì xóa file.
 Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được trong git tại commit `19e122d` (`Documentation/Audit/`).
 
-## Đang làm
-
-- **Logging:** lỗi từ người nghe sự kiện đi qua `ILogService` (đã viết, chưa commit). Logging.Tests 26/26. Chạy cả bộ
-  `UnityArchitect.Game.Tests` bị treo cả khi tạm bỏ thay đổi này, nên không phải do nó.
-- **Game.Tests treo (batch mode):** 1304/1304 đạt lúc 16:42 ngày 2026-12-03, ba lượt sau đó đều đứng sau
-  `StartupTransitionSettlementTests` (chạy riêng lớp này đạt 12/12). Chưa rõ test nào.
-- **IAP, đã duyệt:** thêm dịch vụ đọc quyền lợi (`GameIAPEntitlementRepository.IsGrantedAsync` chưa có nơi gọi), dùng
-  mẫu ở Shop.
-- **Đã duyệt, sửa nhỏ:** chú thích cho `catch` rỗng trong `GamePlayerAccountService.RecordFailure`;
-  `SaveDataDebugPageProvider.Decode` giải mã envelope trước khi cắt phần hiển thị.
-
 ## Chưa đọc mã
 
 - Game: các trang Debugging còn lại, `SettingsPresenter`, `AccountSettings*`, Menu, Loading, Splash, Identity còn lại,
@@ -26,9 +15,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Công cụ
 
 - Chạy `dotnet run --project Tools/UnityArchitect.PublicApi -- --check` (phạm vi ghi 100 assembly, đếm tay được 101).
-- `Tools/UnityArchitect.Packaging/Proof/ConsumerCustomizationProof.cs` và `StarterAuthoringRecoveryProof.cs` không được
-  script hay README nào nhắc tới: ghi cách chạy hoặc xóa.
-- `bin/` và `obj/` của `Tools/UnityArchitect.PublicApi` đang bị git theo dõi.
 
 ## Sửa nhỏ
 
@@ -50,6 +36,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Chưa kiểm được trong batch mode
 
+- Lưu ý khi chạy: cả bộ `UnityArchitect.Game.Tests` (1307 ca) mất khoảng 8 phút; trường `duration` của `test-run`
+  trong file kết quả không phải thời gian đó.
 - Cần Editor có giao diện: các cửa sổ, inspector, drawer, picker của mọi module; ca
   `ScheduleDrawer_InvalidCalendarDateUsesResponsiveErrorHeight` của LocalNotifications (lỗi `EditorStyles`);
   `ShutdownAsync_WhenPreparationPending_WaitsBeforeNeutralSceneAndHandlers` cần Play Mode.
