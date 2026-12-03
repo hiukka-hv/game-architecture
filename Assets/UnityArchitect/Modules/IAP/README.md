@@ -428,40 +428,16 @@ removes ads.
 
 ## Validation boundary
 
-The local Campaign 5C1 contract group verifies configuration, DI-aware and
-legacy composition, initialization ownership and retry, purchase and pending
-order coordination, restore delegation, verification decisions, immutable
-value contracts, fail-closed Editor generation, and disposal. Current-source
-request `3c83ed9af58f40848a32a4c4ec6c5c63` passed all 48 selected tests with
-zero compiler diagnostics at source hash
-`fedc31254790e1fdfc18a0bd59cd4b5ec66d92d48e608782caf7ee87a33f3516`.
+Edit Mode tests cover configuration, DI-aware and legacy composition, initialization
+ownership and retry, purchase and pending-order coordination, restore delegation,
+verification decisions, immutable value contracts, fail-closed Editor generation and
+disposal. The reference game adds tests for its non-consumable entitlement processor
+(duplicate, overlapping, restored-after-restart, cancelled and failed-save orders), its
+catalog and Persistent installer composition, and the Shop popup.
 
-Campaign 5C2 adds a Game-owned non-consumable entitlement consumer. Its
-processor factory resolves `IVersionedSaveService`, rejects orders outside the
-configured product, and persists the grant plus stable order identity before
-returning `Fulfilled`. Duplicate, overlapping, restored-after-restart,
-cancellation, invalid-save, and failed-save retry behavior passed 9/9 focused
-tests with zero compiler diagnostics in request
-`92e91b42d30e4e1a83baea788af7babb` at source hash
-`91967632773031efa9a5af1f5bf79699d3dbadaaa5cb72ecc3cebdd276002d45`.
-
-Campaign 5C3 adds the real Game Catalog, Configuration, Persistent installer,
-startup step, localized Shop/Restore popup, Menu route, and Addressable
-composition. Current-source contract and composition request
-`23c829bf322a4047a2d8f16bb0169d97` passed 15/15 tests; Unity lifecycle request
-`c67d6f15a13848bd995c262019038210` passed 7/7 tests. Both used source hash
-`0444c702dcd9388fc57a2986d631ec03d54df5ad1764e285b7fcb94a7d35a9dd`
-with zero compiler errors or warnings. The exact Shop PlayMode fixture also
-passed 1/1 through Bootstrap startup, popup reuse, and shutdown; its bridge
-callback timed out after writing a fresh passing NUnit XML, so that result is
-composite test evidence rather than a passing bridge terminal result.
-Bounded authoring and governance checks pass, and the fresh schema-4
-architecture manifest passes Doctor 9/9 and evaluation 6/6. Both affected
-Unity-generated projects build sequentially with zero errors or warnings.
-
-Store sandbox callbacks, real receipt verification, interrupted native
-purchases, provider-side Restore delivery, and target-device behavior and
-frame-time impact remain separate provider and device checkpoints.
+These tests use a fake store. Store sandbox callbacks, real receipt verification,
+interrupted native purchases, provider-side Restore delivery and target-device behavior
+remain separate provider and device checks.
 
 ## Product ID picker context
 

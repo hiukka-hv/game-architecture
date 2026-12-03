@@ -47,7 +47,7 @@ namespace UnityArchitect.GameFlow
             lock (_gate)
             {
                 int id = _entries.Count;
-                _entries.Add(new MutableEntry( phaseName, stepName, weight));
+                _entries.Add(new MutableEntry(phaseName, stepName, weight));
                 return id;
             }
         }

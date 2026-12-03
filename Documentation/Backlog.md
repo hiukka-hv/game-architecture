@@ -14,14 +14,11 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Sửa nhỏ
 
-- `using` thừa trong các partial của `ApplicationRouteNavigator`.
-- `GameFlowRunner`: `[Conditional]` và `#if` cùng điều kiện; `UnityArchitectPackageInstallationQueue` còn đọc định dạng
-  hàng đợi cũ; thừa dấu cách ở `new MutableEntry(` trong `GameFlowProgress`.
+- `UnityArchitectPackageInstallationQueue` còn đọc định dạng hàng đợi cũ.
 - `PlayerCloudRuntime` chưa chuyển tiếp `SessionChanged`.
 - `Debug.Log*` trực tiếp còn lại ở những nơi nhận được `ILogService`.
 - Localization Manager chưa có ô nhập `displayName`; chưa có test áp dụng bản dịch, thêm/xóa/sắp xếp ngôn ngữ, kiểm phủ
   glyph.
-- README IAP còn mã và số test của các đợt kiểm cũ ("Campaign 5C1/5C2/5C3"), cần viết lại thành mô tả hiện trạng.
 
 ## Tách file (làm cuối cùng)
 
