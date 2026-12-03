@@ -8,6 +8,7 @@ using Unity.Services.Core;
 using Unity.Services.Core.Environments;
 using Unity.Services.Core.Internal;
 using UnityEngine;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Systems.Authentication;
 using UnityArchitect.Systems.Threading;
 
@@ -15,7 +16,8 @@ namespace UnityArchitect.Platforms.Unity.Authentication
 {
     /// <summary>Retains SDK initialization and command ownership until shutdown really settles.</summary>
     public sealed class UnityPlayerAuthenticationRuntime : IPlayerAuthenticationService,
-        IPlayerAuthenticationSessionRestorer
+        IPlayerAuthenticationSessionRestorer,
+        IPlayerAuthenticationSessionObserver
     {
         private readonly IHost _host;
         private readonly IMainThreadDispatcher _dispatcher;
@@ -50,6 +52,8 @@ namespace UnityArchitect.Platforms.Unity.Authentication
             }
             _environmentName = config?.EnvironmentName;
         }
+
+        public event Action SessionChanged;
 
         public string UnavailableReason { get; private set; }
         public bool IsReady => !_isClosing && _service != null && string.IsNullOrEmpty(UnavailableReason);
@@ -111,6 +115,8 @@ namespace UnityArchitect.Platforms.Unity.Authentication
             return _command;
         }
 
+        private void ForwardSessionChanged() => SafeEventInvoker.InvokeSafely(SessionChanged, null);
+
         private async Task<PlayerAuthenticationResult> RestoreCoreAsync(CancellationToken token)
         {
             if (!(_service is IPlayerAuthenticationSessionRestorer restorer))
@@ -167,6 +173,11 @@ namespace UnityArchitect.Platforms.Unity.Authentication
                 if (_service == null)
                 {
                     throw new InvalidOperationException("No authentication command owner was created.");
+                }
+
+                if (_service is IPlayerAuthenticationSessionObserver observer)
+                {
+                    observer.SessionChanged += ForwardSessionChanged;
                 }
             }
             catch (Exception)

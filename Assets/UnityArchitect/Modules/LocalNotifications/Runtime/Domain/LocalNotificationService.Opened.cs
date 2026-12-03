@@ -43,8 +43,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                         }
                         catch
                         {
-                            _entriesById[entry.id] = entry;
-                            _entriesByNativeId[entry.nativeId] = entry;
+                            RestoreEntry(entry);
                             throw;
                         }
                     }

@@ -209,8 +209,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                     for (int index = 0; index < entries.Count; index++)
                     {
                         LocalNotificationRegistryEntry entry = entries[index];
-                        _entriesById[entry.id] = entry;
-                        _entriesByNativeId[entry.nativeId] = entry;
+                        RestoreEntry(entry);
                     }
 
                     throw;
@@ -252,8 +251,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                         .ConfigureAwait(false);
                 }
 
-                _entriesById.Clear();
-                _entriesByNativeId.Clear();
+                ClearEntries();
 
                 try
                 {
@@ -265,8 +263,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                     for (int index = 0; index < entries.Count; index++)
                     {
                         LocalNotificationRegistryEntry entry = entries[index];
-                        _entriesById[entry.id] = entry;
-                        _entriesByNativeId[entry.nativeId] = entry;
+                        RestoreEntry(entry);
                     }
 
                     throw;

@@ -1,5 +1,25 @@
 # PlayerProgress
 
+## Quick start
+
+```csharp
+// Composition (once per active profile): definitions + registry + session.
+var registry = new PlayerProgressRegistry(serializer, maximumPayloadBytes, crossSectionValidator);
+registry.Register(inventoryDefinition);
+var progress = new PlayerProgressSession(registry, versionedSave, profile);
+
+await progress.OpenAsync(initializeIfMissing: true);   // only for a genuinely new player
+
+PlayerProgressDraft draft = progress.BeginEdit();
+InventoryData inventory = draft.Read(inventoryDefinition);
+inventory.Coins += reward;
+draft.Set(inventoryDefinition, inventory);
+await progress.CommitAsync(draft, persistBeforePublish: true);
+
+await progress.CloseAsync();                            // before switching profiles
+```
+
+
 PlayerProgress owns typed local sessions, durable checkpoints and pending upload
 journals. Game integrates guest startup, account switching, whole-game cloud
 save/load (including settings), route-init restoration and provider-owned QA
@@ -259,67 +279,18 @@ account generation; new captures receive the fresh token while existing requests
 their exact captured token. Authorization failures remain reader outcomes, never a
 reason for an automatic write or resend.
 
-This boundary has no Game registration or login UI yet. Initialization context binding,
-provider login behavior, account coordination, cloud writes and external-candidate
-loading still require their own consumer implementation and workflow verification.
+Registration, login UI, account coordination and the choice of which candidate to load belong
+to the consuming game (the reference game does this in `Assets/Game/Runtime/Persistent`).
 
-## Verification boundary
+## Tests
 
-The captured-authentication slice passes 75/75 Unity Edit Mode cases: 24 owner/source
-and 51 reader cases. The source is exercised through a synthetic implementation of
-the installed Authentication interface; it does not initialize UGS or contact a provider.
-The affected assemblies compile and Unity reports zero compiler diagnostics. The plan
-records the request and source hash; real login and Game integration remain open.
-
-The envelope codec passes 60/60 focused Unity Edit Mode cases, including journal
-prepare/reopen hash agreement. The preceding combined run also passed all 51 reader
-and 54 journal cases. One new codec test initially reused a closed session; it was
-corrected to create a fresh owner and all 60 codec cases were rerun successfully.
-The affected assemblies compile with zero Unity compiler diagnostics. The plan records
-both request identities, the final source hash and remaining integration gates.
-
-The October 3 schema-2 journal slice passes 116/116 focused Unity Edit Mode cases:
-54 journal, 39 typed-session, and 23 existing Game save/load/profile-handoff cases.
-All five affected assemblies compile; Unity reports zero compiler diagnostics.
-The first run exposed ordinary Game reopen failures with optional inline records;
-validated zero-or-one arrays fixed those production-serializer regressions.
-The ledger records the final request identity and current-source hash.
-
-A subsequent production-serializer run passes 30/30 Game cases: 11 integration,
-7 local Load and 12 profile handoff. Seven new cases use UnitySaveModule's real
-serializer and isolated physical files to verify nonempty pending creation in all
-three durable states, a pending update with its complete expected reference,
-failed local acknowledgment, and schema-1 compatibility with/without cloud history.
-Exact UTF-8 bytes including Vietnamese/emoji, hashes, identities and newer local
-progress survive close/reopen. Restoring never grants another send capability;
-opening valid schema-1 data alone leaves the file bytes unchanged. Test directories
-are cleaned and the ledger records source-bound evidence.
-
-This closes the pending-record Unity serializer/file round-trip gap. Reopening a
-session in the Editor does not prove process-kill recovery, power-loss durability,
-authenticated cloud operations, automatic recovery or physical-device behavior.
-
-Historical local-foundation evidence follows; it does not replace the current slice:
-
-
-The typed-session fixture and existing journal/preparation fixtures passed 58/58
-on a standalone CLR NUnit host (24 session cases). A later current-source Unity
-request ran those fixtures and the existing Game reward fixture: 77/77 passed,
-with all four affected assemblies present and zero compiler errors or warnings.
-This includes the real Save module's envelope/checksum implementation, but
-storage remains in-memory and the serializer is test Newtonsoft JSON. It does
-not establish a Game scene, device, cloud or production serializer workflow.
-The API ledger preserves request identities and remaining acceptance boundaries.
-
-The focused fixture uses the actual Save module with in-memory storage and a
-test JSON serializer. It covers profile isolation, close/drain, cancellation,
-byte ownership, unchanged saves, revision acknowledgments, reopen, checksum/schema
-rejection and unknown section preservation. It does not certify Unity JsonUtility,
-physical-disk recovery, real process termination, IL2CPP, cloud or device behavior.
-
-See `Documentation/History/PlayerProgressPlan.md` and the public API ledger for current
-evidence and remaining work.
-
+Domain and journal tests are in `Tests/Editor` (assembly `UnityArchitect.Systems.PlayerProgress.Tests`);
+the Unity Cloud Save codec and HTTP transport tests are in `Tests/EditorUnity`
+(`UnityArchitect.Platforms.Unity.PlayerProgress.Tests`). They use in-memory storage, test
+serializers and synthetic authentication; they do not log in, contact a provider or prove
+device, power-loss or IL2CPP behavior. The reader, writer, session-owner and progress-session
+adapters are exercised together with the reference game's fixtures in `Assets/Game/Tests`.
+Historical verification notes: `Documentation/Audit/history/PlayerProgress-README-before-rewrite.md`.
 
 ## Replaceable cloud read sessions
 
@@ -369,10 +340,9 @@ they do not expose REST keys or access tokens. Parent/selection history keeps th
 existing bounded, same-profile, non-self semantics. Game-owned schema validation
 and explicit route loading still follow a successful observation.
 
-This slice covers read/session replacement only. Authentication commands, cloud
-writes, Game registration/UI, real custom-server behavior and account migration
-remain separate integration work. Synthetic adapter tests establish the contract
-seam, not a deployed backend or a real login/save/load workflow.
+Authentication commands, game registration/UI, custom-server behavior and account migration
+are the consumer's work; synthetic adapter tests establish the contract seam, not a deployed
+backend.
 
 ### Confirmed cloud load and guarded writes
 
@@ -389,10 +359,10 @@ old data, quiesce consumers, verify the authenticated profile/selected version a
 finish route recovery after acceptance. Import refuses unresolved uploads and
 corrupt existing journals. Do not use it for implicit sign-in or account linking.
 
-The Game integration asks before applying, saves a unique local backup and restarts
-the configured InitialRoute. Later preserves local play and blocks cloud writes.
-Auto-save uses the same guarded coordinator and defaults off. New-provider
-implementations must supply both read and write lifetimes before exposing saving.
+New provider implementations must supply both read and write lifetimes before exposing
+saving. `ImportAsync` itself does not require an opened session (it can restore into a fresh
+one); every other data operation does. The reference game's confirmation, backup and
+restart flow is described in `Assets/Game/Runtime/Persistent/PlayerProgress/README.md`.
 
 ### Unity Cloud Save timing
 
@@ -403,9 +373,7 @@ Each observation is a main-thread dispatch that allocates, so the default stays 
 100 ms (changed from 10 ms on 2026-11-28): the added latency is negligible against
 the deadlines and it avoids steady allocation during uploads in gameplay.
 The session overload accepting capacity and timing options supports explicit composition.
-In Game, edit **Unity Player Progress Cloud Config > Timing**. The config captures
-immutable options when its runtime is created; later edits apply to newly created runtimes.
-Missing timing configuration uses the same defaults.
+The reference game exposes these fields in its cloud config asset (see the Game README).
 
 Timeout fields use positive integer seconds; polling uses positive integer milliseconds
 and cannot exceed either deadline. Integer representability follows the underlying native

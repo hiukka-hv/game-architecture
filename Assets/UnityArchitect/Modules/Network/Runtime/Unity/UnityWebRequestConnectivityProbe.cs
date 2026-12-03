@@ -75,6 +75,39 @@ namespace UnityArchitect.Platforms.Unity.Network
             }
         }
 
+        internal static ConnectivityProbeResult Classify(
+            UnityWebRequest.Result result,
+            long rawResponseCode,
+            string error,
+            long expectedStatusCode)
+        {
+            long responseCode = rawResponseCode > 0L ? rawResponseCode : 0L;
+            if (result == UnityWebRequest.Result.Success && responseCode == expectedStatusCode)
+            {
+                return new ConnectivityProbeResult(ConnectivityProbeStatus.Online, responseCode);
+            }
+
+            if (result == UnityWebRequest.Result.ConnectionError)
+            {
+                return new ConnectivityProbeResult(ConnectivityProbeStatus.InternetUnreachable, responseCode, error);
+            }
+
+            if (result == UnityWebRequest.Result.ProtocolError && responseCode >= 500L)
+            {
+                return new ConnectivityProbeResult(ConnectivityProbeStatus.ServiceUnavailable, responseCode, error);
+            }
+
+            if (result == UnityWebRequest.Result.DataProcessingError)
+            {
+                return new ConnectivityProbeResult(ConnectivityProbeStatus.Failed, responseCode, error);
+            }
+
+            return new ConnectivityProbeResult(
+                ConnectivityProbeStatus.UnexpectedResponse,
+                responseCode,
+                $"Expected HTTP {expectedStatusCode} but received {responseCode}. {error}".Trim());
+        }
+
         private sealed class RequestOperation
         {
             private readonly object _gate = new object();
@@ -194,47 +227,7 @@ namespace UnityArchitect.Platforms.Unity.Network
 
             private ConnectivityProbeResult ClassifyResponse()
             {
-                long responseCode =
-                    _request.responseCode > 0L
-                        ? _request.responseCode
-                        : 0L;
-
-                if (_request.result == UnityWebRequest.Result.Success &&
-                    responseCode == _expectedStatusCode)
-                {
-                    return new ConnectivityProbeResult(ConnectivityProbeStatus.Online, responseCode);
-                }
-
-                if (_request.result ==
-                    UnityWebRequest.Result.ConnectionError)
-                {
-                    return new ConnectivityProbeResult(
-                        ConnectivityProbeStatus.InternetUnreachable,
-                        responseCode,
-                        _request.error);
-                }
-
-                if (_request.result ==
-                        UnityWebRequest.Result.ProtocolError &&
-                    responseCode >= 500L)
-                {
-                    return new ConnectivityProbeResult(
-                        ConnectivityProbeStatus.ServiceUnavailable,
-                        responseCode,
-                        _request.error);
-                }
-
-                if (_request.result ==
-                    UnityWebRequest.Result.DataProcessingError)
-                {
-                    return new ConnectivityProbeResult(ConnectivityProbeStatus.Failed, responseCode, _request.error);
-                }
-
-                return new ConnectivityProbeResult(
-                    ConnectivityProbeStatus.UnexpectedResponse,
-                    responseCode,
-                    $"Expected HTTP {_expectedStatusCode} but received " +
-                    $"{responseCode}. {_request.error}".Trim());
+                return Classify(_request.result, _request.responseCode, _request.error, _expectedStatusCode);
             }
         }
     }

@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.PlayerProgress.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.PlayerProgress.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.PlayerProgress",
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.PlayerProgress"
+  ],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["Newtonsoft.Json.dll", "nunit.framework.dll"],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

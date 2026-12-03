@@ -11,6 +11,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.PlayerProgress.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.PlayerProgress
 {

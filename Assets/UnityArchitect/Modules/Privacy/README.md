@@ -59,8 +59,11 @@ silently treating the other operation as successful.
 4. With the App-Owned provider, project UI records completed choices through
    `IPrivacyConsentDecisionService`; the reusable provider owns persistence
    and policy-version invalidation, not presentation.
-5. Add `InitializePrivacyConsentGameFlowStep` after the provider's storage or
-   account prerequisites and before Analytics or other optional collection.
+5. Add a GameFlow step that calls `IPrivacyConsentService.InitializeAsync`,
+   after the provider's storage or account prerequisites and before Analytics
+   or other optional collection. The module does not ship this step because it
+   must not depend on GameFlow; the reference game has one (see
+   "GameFlow step" below).
 6. If a decision is required, invoke `RequestConsentAsync` while a valid visual
    owner is active. The GameFlow initialization step itself never assumes or
    hard-codes a consent UI.
@@ -76,9 +79,50 @@ loading screen.
 Keep a valid loading visual active and keep collection disabled until the
 required purpose becomes collectable.
 
+## GameFlow step
+
+`InitializePrivacyConsentGameFlowStep` lives in the Game assembly
+(`Assets/Game/Runtime/Flow/Steps`), not in this module. A project writes an
+equivalent step:
+
+```csharp
+public sealed class InitializePrivacyConsentGameFlowStep : GameFlowStep
+{
+    public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+    {
+        var service = context.GetRequiredSharedService<IPrivacyConsentService>();
+        await service.InitializeAsync(cancellationToken).AsUniTask();
+    }
+}
+```
+
+Declare its untimed reason from the provider (see Startup composition):
+`LocalOperation` for App-Owned or Disabled, `WaitsForPlayer` when the provider
+shows native UI during initialization, `BoundedInternally` for a provider that
+bounds its own network calls.
+
+## Using the gate
+
+```csharp
+// Registration (Persistent installer in Game): one configuration is the source of truth.
+modules.Add(new UnityPrivacyModule(privacyConfiguration));
+
+// Gate optional collection; false while uninitialized, degraded, unknown or denied.
+if (privacy.CanCollect("analytics")) { /* collect */ }
+
+// App-Owned provider: project UI records a completed choice.
+await decisions.SetConsentAsync("analytics", PrivacyConsentStatus.Granted);
+
+// Re-evaluate when the decision changes.
+privacy.Changed += snapshot => RefreshCollection(snapshot);
+```
+
+Resolve `IPrivacyConsentService` for reads and `IPrivacyConsentDecisionService`
+for writes; both are backed by the same service instance.
+
 ## Composite and app-owned decisions
 
-`CompositePrivacyProvider` routes disjoint purpose sets to child providers and
+`CompositePrivacyConsentProvider` routes disjoint purpose sets to child providers and
 publishes one atomic normalized snapshot. It validates duplicate ownership,
 missing coverage, extra records, disposal, and decision routing. Child order
 is configuration order, not scene hierarchy or Inspector component order.

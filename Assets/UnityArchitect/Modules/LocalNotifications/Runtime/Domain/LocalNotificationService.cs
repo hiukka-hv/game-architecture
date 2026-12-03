@@ -30,6 +30,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             new CancellationTokenSource();
 
         private LocalNotificationServiceSnapshot _current;
+        private int _ownedCount;
         private Task _initializationTask;
         private bool _disposed;
 
@@ -195,8 +196,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 await _save.TryLoadAsync<LocalNotificationRegistryData>(_registryKey, cancellationToken)
                     .ConfigureAwait(false);
 
-            _entriesById.Clear();
-            _entriesByNativeId.Clear();
+            ClearEntries();
 
             if (result.Status == SaveLoadStatus.NotFound)
             {
@@ -257,6 +257,8 @@ namespace UnityArchitect.Systems.LocalNotifications
                         $"mapping for '{id}'.");
                 }
             }
+
+            PublishOwnedCount();
         }
 
         private async Task SaveRegistryAsync(CancellationToken cancellationToken)
@@ -307,6 +309,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 request.Group);
             _entriesById.Add(entry.id, entry);
             _entriesByNativeId.Add(entry.nativeId, entry);
+            PublishOwnedCount();
             created = true;
             previousRepeats = false;
             previousGroup = string.Empty;
@@ -362,6 +365,28 @@ namespace UnityArchitect.Systems.LocalNotifications
         {
             _entriesById.Remove(entry.id);
             _entriesByNativeId.Remove(entry.nativeId);
+            PublishOwnedCount();
+        }
+
+        private void RestoreEntry(LocalNotificationRegistryEntry entry)
+        {
+            _entriesById[entry.id] = entry;
+            _entriesByNativeId[entry.nativeId] = entry;
+            PublishOwnedCount();
+        }
+
+        private void ClearEntries()
+        {
+            _entriesById.Clear();
+            _entriesByNativeId.Clear();
+            PublishOwnedCount();
+        }
+
+        // The registry is mutated under the operation gate, but snapshots are built under _sync; the count crosses
+        // that boundary through a volatile field instead of reading the dictionary.
+        private void PublishOwnedCount()
+        {
+            Volatile.Write(ref _ownedCount, _entriesById.Count);
         }
 
         private LocalNotificationServiceSnapshot SetSnapshotLocked(
@@ -375,7 +400,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 state,
                 isSupported,
                 authorization,
-                _entriesById.Count,
+                Volatile.Read(ref _ownedCount),
                 lastOpened ?? _current?.LastOpened,
                 error);
             return _current;

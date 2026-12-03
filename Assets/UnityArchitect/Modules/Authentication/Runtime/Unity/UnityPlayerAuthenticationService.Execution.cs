@@ -252,6 +252,7 @@ namespace UnityArchitect.Platforms.Unity.Authentication
             _attempt = null;
             attempt.Cancellation.Dispose();
             attempt.Completion.TrySetResult(result);
+            NotifySessionChanged();
         }
 
         private async Task CloseCoreAsync(Task<PlayerAuthenticationResult> pending)

@@ -118,7 +118,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             return values;
         }
 
-        private static object ToFirebaseValue(RemoteConfigValue value)
+        internal static object ToFirebaseValue(RemoteConfigValue value)
         {
             switch (value.Type)
             {
@@ -165,7 +165,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
         }
 
-        private static ulong ToMilliseconds(TimeSpan value)
+        internal static ulong ToMilliseconds(TimeSpan value)
         {
             double milliseconds = value.TotalMilliseconds;
             if (milliseconds < 0d || milliseconds > ulong.MaxValue)

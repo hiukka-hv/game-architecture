@@ -2,6 +2,7 @@
     "name": "UnityArchitect.Platforms.Unity.Authentication",
     "rootNamespace": "UnityArchitect.Platforms.Unity.Authentication",
     "references": [
+        "UnityArchitect.Core",
         "UnityArchitect.Systems.Authentication",
         "UnityArchitect.Systems.Threading",
         "Unity.Services.Authentication",

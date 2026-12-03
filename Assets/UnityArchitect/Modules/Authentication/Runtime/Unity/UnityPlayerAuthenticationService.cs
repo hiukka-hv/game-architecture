@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Systems.Authentication;
 using UnityArchitect.Systems.Threading;
 
@@ -14,7 +15,8 @@ namespace UnityArchitect.Platforms.Unity.Authentication
     /// Composition must drain cloud/progress consumers before requesting an identity change.
     /// </summary>
     public sealed partial class UnityPlayerAuthenticationService : IPlayerAuthenticationService,
-        IPlayerAuthenticationSessionRestorer
+        IPlayerAuthenticationSessionRestorer,
+        IPlayerAuthenticationSessionObserver
     {
         private const int MaximumRouteIdLength = 128;
         private readonly IAuthenticationService _authentication;
@@ -87,6 +89,8 @@ namespace UnityArchitect.Platforms.Unity.Authentication
             _authentication.Expired += Invalidate;
             _authentication.PlayerIdChanged += OnPlayerChanged;
         }
+
+        public event Action SessionChanged;
 
         public IReadOnlyList<string> ProviderIds { get; }
         public bool IsBusy => _attempt != null;
@@ -250,7 +254,22 @@ namespace UnityArchitect.Platforms.Unity.Authentication
             !_authentication.IsExpired && !string.IsNullOrWhiteSpace(_authentication.PlayerId) &&
             !string.IsNullOrWhiteSpace(_authentication.AccessToken);
 
-        private void Invalidate() => _session = null;
+        private void Invalidate()
+        {
+            _session = null;
+            NotifySessionChanged();
+        }
+
+        private void NotifySessionChanged()
+        {
+            if (_dispatcher.IsMainThread)
+            {
+                SafeEventInvoker.InvokeSafely(SessionChanged, null);
+                return;
+            }
+
+            _dispatcher.Post(() => SafeEventInvoker.InvokeSafely(SessionChanged, null));
+        }
         private void OnPlayerChanged(string subject) => Invalidate();
 
         private void RequireMainThread()
