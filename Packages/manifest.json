@@ -19,7 +19,7 @@
   ],
   "dependencies": {
     "com.applovin.mediation.ads": "8.6.4",
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
     "com.google.firebase.analytics": "file:../GooglePackages/com.google.firebase.analytics-13.15.0.tgz",
     "com.google.firebase.app": "file:../GooglePackages/com.google.firebase.app-13.15.0.tgz",
     "com.google.firebase.remote-config": "file:../GooglePackages/com.google.firebase.remote-config-13.15.0.tgz",
