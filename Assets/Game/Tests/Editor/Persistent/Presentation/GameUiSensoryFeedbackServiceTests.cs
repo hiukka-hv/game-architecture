@@ -181,6 +181,7 @@ namespace Game.Tests.Persistent.Presentation
         {
             public int PlaySfxCallCount { get; private set; }
             public string LastSfxKey { get; private set; }
+            public string CurrentMusicKey => null;
 
             public Task PlayMusicAsync(
                 string key,

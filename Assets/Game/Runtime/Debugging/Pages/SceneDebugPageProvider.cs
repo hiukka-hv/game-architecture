@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
@@ -26,7 +25,7 @@ namespace Game.Debugging
         public DebugPage CreatePage()
         {
             DebugPageBuilder builder = new DebugPageBuilder(Id, DisplayName)
-                .Value("Unity active scene", () => SceneManager.GetActiveScene().name)
+                .Value("Active scene", () => Service.ActiveSceneId ?? "None")
                 .Toggle("Technical details", () => _showDetails, (value, token) =>
                 {
                     _showDetails = value;
@@ -57,31 +56,25 @@ namespace Game.Debugging
 
         private string DescribeCount()
         {
-            int count = 0;
-            ISceneService service = Service;
-            foreach (GameScene scene in _catalog.Scenes)
-            {
-                if (service.IsLoaded(scene.Id))
-                {
-                    count++;
-                }
-            }
-            return count == 0 ? "No catalog scenes loaded." : count.ToString();
+            int count = Service.LoadedSceneIds.Count;
+            return count == 0 ? "No scenes loaded." : count.ToString();
         }
 
         private string DescribeState(GameScene scene)
         {
-            ISceneService service = Service;
-            if (service.IsEntered(scene.Id))
+            switch (Service.GetState(scene.Id))
             {
-                return "Entered";
+                case SceneState.Entered:
+                    return "Entered";
+                case SceneState.Initialized:
+                    return "Initialized · not entered";
+                case SceneState.ContentActivated:
+                    return "Activated · not initialized";
+                case SceneState.Loaded:
+                    return "Loaded · not activated";
+                default:
+                    return "Unloaded";
             }
-            if (service.IsInitialized(scene.Id))
-            {
-                return "Initialized · not entered";
-            }
-            return service.IsContentActivated(scene.Id)
-                ? "Activated · not initialized" : "Loaded · not activated";
         }
     }
 }

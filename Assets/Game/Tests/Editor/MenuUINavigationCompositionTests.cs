@@ -329,25 +329,13 @@ namespace Game.Tests
                     new InvalidOperationException(
                         "The composition test does not instantiate popups."));
             }
-
-            public Task<GameObject> InstantiateAsync(
-                string key,
-                Transform parent = null,
-                bool instantiateInWorldSpace = false,
-                CancellationToken cancellationToken = default)
-            {
-                return Task.FromException<GameObject>(
-                    new InvalidOperationException(
-                        "The composition test does not instantiate popups."));
-            }
-
-            public void ReleaseInstance(GameObject instance)
-            {
-            }
         }
 
         private sealed class NoopResourceService : IResourceService
         {
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(false);
+
             public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
                 string key,
                 CancellationToken cancellationToken = default)

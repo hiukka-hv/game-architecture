@@ -481,6 +481,9 @@ namespace Game.Tests.Gameplay
 
         private sealed class RecordingResourceService : IResourceService
         {
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(false);
+
             public string LoadedKey { get; private set; }
             public int ReleaseCount { get; private set; }
             public Exception ReleaseException { get; set; }
@@ -576,29 +579,6 @@ namespace Game.Tests.Gameplay
                 ActiveInstanceCount++;
                 return Task.FromResult<IUnityResourceInstanceHandle>(
                     new RecordingInstanceHandle(this, key, instance));
-            }
-
-            public async Task<GameObject> InstantiateAsync(
-                string key,
-                Transform parent = null,
-                bool instantiateInWorldSpace = false,
-                CancellationToken cancellationToken = default)
-            {
-                IUnityResourceInstanceHandle handle =
-                    await InstantiateHandleAsync(
-                        key,
-                        parent,
-                        instantiateInWorldSpace,
-                        cancellationToken);
-                return handle.Instance;
-            }
-
-            public void ReleaseInstance(GameObject instance)
-            {
-                if (instance != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(instance);
-                }
             }
 
             private static GameObject CreatePlayer()

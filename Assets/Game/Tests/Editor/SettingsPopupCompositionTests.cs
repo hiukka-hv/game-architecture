@@ -602,29 +602,6 @@ namespace Game.Tests
                     new RecordingInstanceHandle(this, key, instance));
             }
 
-            public async Task<GameObject> InstantiateAsync(
-                string key,
-                Transform parent = null,
-                bool instantiateInWorldSpace = false,
-                CancellationToken cancellationToken = default)
-            {
-                IUnityResourceInstanceHandle handle =
-                    await InstantiateHandleAsync(
-                        key,
-                        parent,
-                        instantiateInWorldSpace,
-                        cancellationToken);
-                return handle.Instance;
-            }
-
-            public void ReleaseInstance(GameObject instance)
-            {
-                if (instance != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(instance);
-                }
-            }
-
             private sealed class RecordingInstanceHandle :
                 IUnityResourceInstanceHandle
             {
@@ -672,6 +649,9 @@ namespace Game.Tests
 
         private sealed class NoopResourceService : IResourceService
         {
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(false);
+
             public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
                 string key,
                 CancellationToken cancellationToken = default)

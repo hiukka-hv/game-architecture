@@ -103,13 +103,6 @@ namespace Game.ApplicationRouting
             _config.Validate();
         }
 
-        // Runs in the covered cleanup stage, after the exited route scene is
-        // released and before reveal: its assets can stay in memory while their
-        // bundle remains open, and the unload hitch is hidden by the cover.
-
-        // Callers may hold a bundle copy of a registered route; everything after this point (route states,
-        // contributors, CurrentRoute) compares by reference against the registered instance.
-
         private static IApplicationRouteContributor[]
             CopyAndSortContributors(IReadOnlyList<IApplicationRouteContributor> contributors)
         {

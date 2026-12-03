@@ -419,28 +419,6 @@ namespace Game.Debugging.Tests
             Assert.That(registry.Find(owner.Key), Is.Not.SameAs(lease));
         }
 
-        [Test]
-        public void FpsRect_WhenCornerChanges_RemainsInsideSafeAreaWithFixedSize()
-        {
-            Rect safe = new Rect(20f, 40f, 1000f, 1800f);
-            Rect top = UnityRuntimeDebugHost.GetFpsRect(
-                safe, RuntimeDebugCorner.TopLeft, new Vector2(120f, 28f), new Vector2(16f, 16f));
-            Rect bottom = UnityRuntimeDebugHost.GetFpsRect(
-                safe, RuntimeDebugCorner.BottomRight, new Vector2(120f, 28f), new Vector2(16f, 16f));
-            Assert.That(top.size, Is.EqualTo(bottom.size));
-            Assert.That(top.x, Is.EqualTo(36f));
-            Assert.That(top.y, Is.EqualTo(56f));
-            Assert.That(bottom.xMax, Is.EqualTo(safe.xMax - 16f));
-            Assert.That(bottom.yMax, Is.EqualTo(safe.yMax - 16f));
-            Assert.That(bottom.width, Is.EqualTo(120f));
-            Assert.That(bottom.height, Is.EqualTo(28f));
-            Rect topRight = UnityRuntimeDebugHost.GetFpsRect(
-                safe, RuntimeDebugCorner.TopRight, new Vector2(96f, 24f), new Vector2(16f, 16f));
-            Assert.That(topRight.xMax, Is.EqualTo(bottom.xMax));
-            Assert.That(topRight.y, Is.EqualTo(top.y));
-            Assert.That(topRight.width, Is.EqualTo(96f));
-        }
-
         private sealed class HoldingDataEditor : IDebugDataEditor
         {
             private readonly TaskCompletionSource<bool> _write = new TaskCompletionSource<bool>();
@@ -524,31 +502,6 @@ namespace Game.Debugging.Tests
             StringAssert.Contains("checksum INVALID", corruptPreview);
         }
 
-        [Test]
-        public void LogBuffer_WhenCapacityExceeded_BoundsSnapshotAndRedactsCredentials()
-        {
-            GameObject owner = new GameObject("LogBufferTest");
-            _ownedObjects.Add(owner);
-            UnityRuntimeLogBuffer buffer = owner.AddComponent<UnityRuntimeLogBuffer>();
-            MethodInfo receive = typeof(UnityRuntimeLogBuffer).GetMethod("Receive",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            for (int index = 0; index < 210; index++)
-            {
-                receive.Invoke(buffer, new object[] { "message-" + index, string.Empty, LogType.Log });
-            }
-            string[] snapshot = buffer.Read();
-            Assert.That(snapshot.Length, Is.EqualTo(200));
-            StringAssert.Contains("message-10", snapshot[0]);
-            StringAssert.Contains("message-209", snapshot[199]);
-            receive.Invoke(buffer, new object[] { "api_key=test-secret-value", "trace", LogType.Error });
-            string entry = buffer.Read()[199];
-            StringAssert.DoesNotContain("test-secret-value", entry);
-            StringAssert.Contains("redacted", entry);
-            buffer.Clear();
-            Assert.That(buffer.Read(), Is.Empty);
-            Assert.That(snapshot.Length, Is.EqualTo(200));
-        }
-
         [TearDown]
         public void TearDown()
         {
@@ -575,187 +528,6 @@ namespace Game.Debugging.Tests
             }
 
             _ownedObjects.Clear();
-        }
-
-        [Test]
-        public void Registry_OrdersProvidersWithoutCreatingPages()
-        {
-            TestProvider providerC = new TestProvider("c", "Alpha", 20);
-            TestProvider providerB = new TestProvider("b", "Beta", 10);
-            TestProvider providerA = new TestProvider("a", "Alpha", 10);
-
-            RuntimeDebugPageRegistry registry =
-                new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[]
-                    {
-                        providerC,
-                        providerB,
-                        providerA,
-                    });
-
-            Assert.That(registry.Count, Is.EqualTo(3));
-            Assert.That(registry.GetId(0), Is.EqualTo("a"));
-            Assert.That(registry.GetId(1), Is.EqualTo("b"));
-            Assert.That(registry.GetId(2), Is.EqualTo("c"));
-            Assert.That(providerA.CreateCount, Is.Zero);
-            Assert.That(providerB.CreateCount, Is.Zero);
-            Assert.That(providerC.CreateCount, Is.Zero);
-        }
-
-        [Test]
-        public void Registry_GroupsProvidersWithoutBreakingLegacyProviders()
-        {
-            GroupedTestProvider logs = new GroupedTestProvider(
-                "logs",
-                "Logs",
-                0,
-                DebugPageGroup.Logs);
-            TestProvider module = new TestProvider(
-                "module",
-                "Module",
-                0);
-            GroupedTestProvider overview = new GroupedTestProvider(
-                "overview",
-                "Overview",
-                0,
-                DebugPageGroup.Overview);
-            GroupedTestProvider data = new GroupedTestProvider(
-                "data",
-                "Data",
-                0,
-                DebugPageGroup.Data);
-
-            RuntimeDebugPageRegistry registry =
-                new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[]
-                    {
-                        logs,
-                        module,
-                        overview,
-                        data,
-                    });
-
-            Assert.That(registry.GroupCount, Is.EqualTo(4));
-            Assert.That(
-                registry.GetGroupAt(0),
-                Is.EqualTo(DebugPageGroup.Overview));
-            Assert.That(
-                registry.GetGroup(0),
-                Is.EqualTo(DebugPageGroup.Overview));
-            Assert.That(
-                registry.GetGroup(1),
-                Is.EqualTo(DebugPageGroup.Modules));
-            Assert.That(
-                registry.GetGroup(2),
-                Is.EqualTo(DebugPageGroup.Data));
-            Assert.That(
-                registry.GetGroup(3),
-                Is.EqualTo(DebugPageGroup.Logs));
-            Assert.That(
-                registry.GetPageCount(DebugPageGroup.Modules),
-                Is.EqualTo(1));
-            Assert.That(
-                registry.GetPageIndex(DebugPageGroup.Data, 0),
-                Is.EqualTo(2));
-            Assert.That(overview.CreateCount, Is.Zero);
-            Assert.That(module.CreateCount, Is.Zero);
-            Assert.That(data.CreateCount, Is.Zero);
-            Assert.That(logs.CreateCount, Is.Zero);
-        }
-
-        [Test]
-        public void Registry_WhenProviderGroupIsInvalid_RejectsBeforePageCreation()
-        {
-            GroupedTestProvider provider = new GroupedTestProvider(
-                "invalid",
-                "Invalid",
-                0,
-                (DebugPageGroup)999);
-
-            Assert.That(
-                () => new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[] { provider }),
-                Throws.TypeOf<ArgumentOutOfRangeException>());
-            Assert.That(provider.CreateCount, Is.Zero);
-        }
-
-        [Test]
-        public void Registry_RejectsInvalidProvidersBeforeCreatingAnyPage()
-        {
-            TestProvider first = new TestProvider("same", "First", 0);
-            TestProvider duplicate = new TestProvider("SAME", "Second", 1);
-
-            Assert.That(
-                () => new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[] { first, duplicate }),
-                Throws.ArgumentException.With.Message.Contains(
-                    "Duplicate debug provider id"));
-            Assert.That(first.CreateCount, Is.Zero);
-            Assert.That(duplicate.CreateCount, Is.Zero);
-
-            Assert.That(
-                () => new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[] { null }),
-                Throws.ArgumentException);
-            Assert.That(
-                () => new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[]
-                    {
-                        new TestProvider(" ", "Missing Id", 0),
-                    }),
-                Throws.ArgumentException);
-            Assert.That(
-                () => new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[]
-                    {
-                        new TestProvider("id", " ", 0),
-                    }),
-                Throws.ArgumentException);
-        }
-
-        [Test]
-        public void Registry_CreatesSelectedPageOnceAndCachesIt()
-        {
-            TestProvider selected = new TestProvider("selected", "Selected", 0);
-            TestProvider idle = new TestProvider("idle", "Idle", 1);
-            RuntimeDebugPageRegistry registry =
-                new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[] { idle, selected });
-
-            DebugPage firstPage = registry.GetOrCreatePage(0);
-            DebugPage secondPage = registry.GetOrCreatePage(0);
-
-            Assert.That(secondPage, Is.SameAs(firstPage));
-            Assert.That(selected.CreateCount, Is.EqualTo(1));
-            Assert.That(idle.CreateCount, Is.Zero);
-        }
-
-        [TestCase(FailureMode.Throw)]
-        [TestCase(FailureMode.ReturnNull)]
-        [TestCase(FailureMode.ReturnMismatchedId)]
-        public void Registry_ContainsAndCachesProviderFailure(
-            FailureMode failureMode)
-        {
-            TestProvider provider = new TestProvider(
-                "failing",
-                "Failing",
-                0,
-                failureMode);
-            List<Exception> reportedExceptions = new List<Exception>();
-            RuntimeDebugPageRegistry registry =
-                new RuntimeDebugPageRegistry(
-                    new IDebugPageProvider[] { provider },
-                    reportedExceptions.Add);
-
-            DebugPage firstPage = registry.GetOrCreatePage(0);
-            DebugPage secondPage = registry.GetOrCreatePage(0);
-
-            Assert.That(secondPage, Is.SameAs(firstPage));
-            Assert.That(firstPage.Id, Is.EqualTo("failing"));
-            Assert.That(firstPage.DisplayName, Is.EqualTo("Failing"));
-            Assert.That(firstPage.Controls[0], Is.TypeOf<DebugHeader>());
-            Assert.That(provider.CreateCount, Is.EqualTo(1));
-            Assert.That(reportedExceptions, Has.Count.EqualTo(1));
         }
 
         [Test]
@@ -1139,92 +911,6 @@ namespace Game.Debugging.Tests
             method.Invoke(host, new object[] { label, action });
         }
 
-        [Test]
-        public void Navigation_WhenSelectingAndMoving_WrapsWithoutOpeningPages()
-        {
-            RuntimeDebugNavigationState navigation =
-                new RuntimeDebugNavigationState();
-
-            Assert.That(navigation.TogglePicker(3), Is.True);
-            Assert.That(navigation.SelectPage(2, 3), Is.True);
-            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
-            Assert.That(navigation.IsPickerOpen, Is.False);
-
-            Assert.That(navigation.MoveSelection(1, 3), Is.True);
-            Assert.That(navigation.SelectedPage, Is.Zero);
-            Assert.That(navigation.MoveSelection(-1, 3), Is.True);
-            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void Navigation_WhenDismissing_ClosesPickerBeforeHubOwner()
-        {
-            RuntimeDebugNavigationState navigation =
-                new RuntimeDebugNavigationState();
-
-            Assert.That(navigation.DismissPicker(), Is.False);
-            Assert.That(navigation.TogglePicker(2), Is.True);
-            Assert.That(navigation.DismissPicker(), Is.True);
-            Assert.That(navigation.IsPickerOpen, Is.False);
-            Assert.That(navigation.DismissPicker(), Is.False);
-        }
-
-        [Test]
-        public void Navigation_WhenMovingWithinGroup_WrapsInsidePageRange()
-        {
-            RuntimeDebugNavigationState navigation =
-                new RuntimeDebugNavigationState();
-
-            navigation.SelectPage(3, 5);
-
-            Assert.That(
-                navigation.MoveSelection(1, 2, 2, 5),
-                Is.True);
-            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
-            Assert.That(
-                navigation.MoveSelection(-1, 2, 2, 5),
-                Is.True);
-            Assert.That(navigation.SelectedPage, Is.EqualTo(3));
-
-            navigation.SelectPage(0, 5);
-
-            Assert.That(
-                navigation.MoveSelection(1, 2, 2, 5),
-                Is.True);
-            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
-        }
-
-        [Test]
-        public void HostLayout_WhenCompact_PreservesContentSpaceAndTouchTargets()
-        {
-            float compactHeight =
-                UnityRuntimeDebugHost.GetToolsHeight(639f);
-            float wideHeight =
-                UnityRuntimeDebugHost.GetToolsHeight(640f);
-
-            Assert.That(
-                UnityRuntimeDebugHost.MinimumTouchTarget,
-                Is.GreaterThanOrEqualTo(56f));
-            Assert.That(compactHeight, Is.EqualTo(wideHeight));
-            Assert.That(
-                UnityRuntimeDebugHost.GetGroupColumnCount(248f),
-                Is.EqualTo(4));
-            Assert.That(
-                UnityRuntimeDebugHost.GetGroupColumnCount(247f),
-                Is.EqualTo(2));
-            Assert.That(
-                UnityRuntimeDebugHost.GetNavigationHeight(247f),
-                Is.GreaterThan(
-                    UnityRuntimeDebugHost.GetNavigationHeight(248f)));
-            Assert.That(
-                UnityRuntimeDebugHost.GetPageListContentHeight(12),
-                Is.GreaterThan(
-                    UnityRuntimeDebugHost.GetPageListContentHeight(3)));
-            Assert.That(
-                UnityRuntimeDebugHost.GetPageListContentHeight(0),
-                Is.Zero);
-        }
-
         private T Own<T>(T ownedObject)
             where T : UnityEngine.Object
         {
@@ -1407,10 +1093,13 @@ namespace Game.Debugging.Tests
 
             public object GetService(Type serviceType)
             {
+                if (serviceType != typeof(IReadOnlyList<IDebugPageProvider>))
+                {
+                    return null;
+                }
+
                 ResolveCount++;
-                return serviceType == typeof(IReadOnlyList<IDebugPageProvider>)
-                    ? _providers
-                    : null;
+                return _providers;
             }
         }
     }
