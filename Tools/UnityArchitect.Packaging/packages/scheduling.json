@@ -26,7 +26,6 @@
     "com.unityarchitect.time": "0.1.0-beta.1"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-CHANGELOG.md"

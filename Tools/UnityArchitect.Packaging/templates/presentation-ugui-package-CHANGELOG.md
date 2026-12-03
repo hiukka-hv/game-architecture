@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Declares the Logging dependency required by the UGUI Presentation assembly.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.

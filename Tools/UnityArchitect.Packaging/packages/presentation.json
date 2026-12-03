@@ -23,7 +23,6 @@
     "com.unityarchitect.core": "0.1.0-beta.15"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/presentation-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/presentation-package-CHANGELOG.md"

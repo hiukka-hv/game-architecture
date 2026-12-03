@@ -59,7 +59,7 @@ def build_plan(name: str, unity=False, editor=False, tests=False, provider=None)
               "description": f"{name} capability; document concrete adoption before release.",
               "unity": "6000.3", "contentMappings": mappings, "rootFiles": [],
               "outputDirectory": f"Build/UnityArchitectPackages/{package_name}",
-              "dependencies": {}, "consumerDependencies": {}, "managesAgentInstructions": False,
+              "dependencies": {}, "consumerDependencies": {},
               "documentation": {"readmeSource": f"Tools/UnityArchitect.Packaging/templates/{slug}-package-README.md",
                                 "changelogSource":
                                 f"Tools/UnityArchitect.Packaging/templates/{slug}-package-CHANGELOG.md"}}

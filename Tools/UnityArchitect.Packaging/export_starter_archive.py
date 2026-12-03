@@ -41,7 +41,7 @@ def collect(project: Path) -> list[Path]:
     # Project settings are authored in the clean consumer, never copied from the source title.
     files.extend(path for path in (project / "ProjectSettings").glob("*") if path.is_file())
     for relative in ("Packages/manifest.json", "Packages/packages-lock.json", "README.md",
-                     "AGENTS.md", "FoundationRelease.json", ".gitignore", ".gitattributes"):
+                     "FoundationRelease.json", ".gitignore", ".gitattributes"):
         path = project / relative
         if path.exists():
             files.append(path)

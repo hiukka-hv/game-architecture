@@ -138,12 +138,6 @@ def validate_definition(
             f"'consumerDependencies' must be a string map in {config_path}."
         )
 
-    manages_agent_instructions = definition.get("managesAgentInstructions", False)
-    if not isinstance(manages_agent_instructions, bool):
-        raise ExportError(
-            f"'managesAgentInstructions' must be a boolean in {config_path}."
-        )
-
     raw_documentation = definition.get("documentation")
     if not isinstance(raw_documentation, dict):
         raise ExportError(f"'documentation' must be an object in {config_path}.")
@@ -275,14 +269,6 @@ def validate_definition(
         root_targets.add(target)
         root_files.append({"source": source, "target": target, "importer": importer})
 
-    has_agent_instructions = "AGENTS.md" in root_targets
-    if manages_agent_instructions != has_agent_instructions:
-        expectation = "include" if manages_agent_instructions else "not include"
-        raise ExportError(
-            f"Package '{package_name}' must {expectation} a root AGENTS.md to "
-            "match managesAgentInstructions."
-        )
-
     return {
         "name": package_name,
         "version": version,
@@ -295,7 +281,6 @@ def validate_definition(
         "outputRoot": output_root,
         "dependencies": dict(sorted(dependencies.items())),
         "consumerDependencies": dict(sorted(consumer_dependencies.items())),
-        "managesAgentInstructions": manages_agent_instructions,
         "documentation": documentation,
     }
 

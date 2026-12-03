@@ -21,7 +21,6 @@
     "com.unityarchitect.threading": "0.1.0-beta.1"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-CHANGELOG.md"

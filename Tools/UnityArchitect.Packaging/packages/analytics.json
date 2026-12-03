@@ -31,7 +31,6 @@
     "com.unityarchitect.events": "0.1.0-beta.3"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/analytics-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/analytics-package-CHANGELOG.md"

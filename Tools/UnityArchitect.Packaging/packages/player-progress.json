@@ -18,7 +18,6 @@
     "com.unityarchitect.save": "0.1.0-beta.2"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/player-progress-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/player-progress-package-CHANGELOG.md"

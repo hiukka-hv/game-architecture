@@ -42,7 +42,6 @@
     "com.unity.purchasing": "5.4.2"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/iap-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/iap-package-CHANGELOG.md"

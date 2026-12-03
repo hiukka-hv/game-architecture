@@ -16,7 +16,6 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.editor-ui",
   "dependencies": {},
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/editor-ui-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/editor-ui-package-CHANGELOG.md"

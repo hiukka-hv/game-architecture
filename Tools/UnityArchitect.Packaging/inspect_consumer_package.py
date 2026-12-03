@@ -89,40 +89,6 @@ def sha256_file(path: Path) -> str | None:
     return digest.hexdigest()
 
 
-def agent_instructions_sync_state(
-    package_hash: str | None,
-    consumer_hash: str | None,
-    editor_assemblies_compiled: bool,
-) -> tuple[str, str]:
-    if package_hash is None:
-        return (
-            "package-instructions-missing",
-            "The resolved package does not contain AGENTS.md.",
-        )
-    if package_hash == consumer_hash:
-        return (
-            "synchronized",
-            "The consumer AGENTS.md matches the package-owned instructions.",
-        )
-    if not editor_assemblies_compiled:
-        return (
-            "awaiting-editor-compile",
-            "The package Editor assembly has not compiled, so synchronization "
-            "has not run yet.",
-        )
-    if consumer_hash is None:
-        return (
-            "missing-after-editor-compile",
-            "The package Editor assembly compiled, but the consumer AGENTS.md "
-            "was not created.",
-        )
-    return (
-        "mismatch-after-editor-compile",
-        "The package Editor assembly compiled, but the consumer AGENTS.md still "
-        "differs from the package instructions.",
-    )
-
-
 def are_editor_assemblies_compiled(
     assembly_names: list[str],
     compiled_assemblies: list[Path],
@@ -224,15 +190,10 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         raise InspectionError(f"Package name/version is missing in {package_config}.")
     expected_package_dependencies = config.get("dependencies", {})
     consumer_dependency_requirements = config.get("consumerDependencies", {})
-    manages_agent_instructions = config.get("managesAgentInstructions", False)
     if not isinstance(expected_package_dependencies, dict):
         raise InspectionError(f"Package dependencies are invalid in {package_config}.")
     if not isinstance(consumer_dependency_requirements, dict):
         raise InspectionError(f"Consumer dependencies are invalid in {package_config}.")
-    if not isinstance(manages_agent_instructions, bool):
-        raise InspectionError(
-            f"managesAgentInstructions is invalid in {package_config}."
-        )
 
     packages_directory = project_root / "Packages"
     manifest = read_json(packages_directory / "manifest.json")
@@ -287,25 +248,6 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         assembly_names,
         compiled_assemblies,
     )
-    package_instructions = package_root / "AGENTS.md"
-    consumer_instructions = project_root / "AGENTS.md"
-    instructions_backup = project_root / "AGENTS.md.pre-unityarchitect"
-    package_instructions_hash = (
-        sha256_file(package_instructions) if manages_agent_instructions else None
-    )
-    consumer_instructions_hash = (
-        sha256_file(consumer_instructions) if manages_agent_instructions else None
-    )
-    if manages_agent_instructions:
-        sync_state, sync_detail = agent_instructions_sync_state(
-            package_instructions_hash,
-            consumer_instructions_hash,
-            editor_assemblies_compiled,
-        )
-    else:
-        sync_state = "not-managed"
-        sync_detail = "This package does not own consumer agent instructions."
-
     checks = {
         "manifestReferenceIsLocal": reference.startswith("file:"),
         "lockSourceIsLocal": lock_entry.get("source") == "local",
@@ -326,16 +268,6 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         "compiledAssembliesFresh": compiled_assemblies_fresh,
         "editorAssembliesCompiled": editor_assemblies_compiled,
     }
-    if manages_agent_instructions:
-        checks.update(
-            {
-                "packageAgentInstructionsExist": package_instructions_hash is not None,
-                "consumerAgentInstructionsMatchPackage": (
-                    package_instructions_hash is not None
-                    and package_instructions_hash == consumer_instructions_hash
-                ),
-            }
-        )
     errors = relevant_log_errors(project_root, package_name, assembly_names)
     return {
         "consumer": str(project_root),
@@ -349,18 +281,9 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         "lockDepth": lock_entry.get("depth"),
         "packageDependencies": package_manifest.get("dependencies", {}),
         "consumerDependencies": consumer_dependency_status,
-        "managesAgentInstructions": manages_agent_instructions,
         "assemblies": assembly_names,
         "compiledAssemblies": [str(path) for path in compiled_assemblies],
         "compiledAssemblyFreshness": assembly_freshness,
-        "packageAgentInstructions": str(package_instructions),
-        "consumerAgentInstructions": str(consumer_instructions),
-        "agentInstructionsBackup": str(instructions_backup),
-        "agentInstructionsBackupExists": instructions_backup.is_file(),
-        "agentInstructionsSyncState": sync_state,
-        "agentInstructionsSyncDetail": sync_detail,
-        "packageAgentInstructionsSha256": package_instructions_hash,
-        "consumerAgentInstructionsSha256": consumer_instructions_hash,
         "checks": checks,
         "healthy": all(checks.values()) and not errors,
         "relevantLogErrors": errors,

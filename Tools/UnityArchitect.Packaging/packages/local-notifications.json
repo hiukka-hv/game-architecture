@@ -43,7 +43,6 @@
     "com.unity.mobile.notifications": "2.4.2"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/local-notifications-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/local-notifications-package-CHANGELOG.md"

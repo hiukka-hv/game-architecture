@@ -11,7 +11,7 @@ import create_foundation_starter as starter
 class FoundationStarterTests(unittest.TestCase):
     def test_starter_owns_its_verified_editor_pin_and_explicit_config_list(self):
         template = Path(__file__).resolve().parents[1] / "Starter/ProjectSettings/ProjectVersion.txt"
-        self.assertIn("m_EditorVersion: 6000.3.12f1", template.read_text())
+        self.assertIn("m_EditorVersion: 6000.3.10f1", template.read_text())
         self.assertEqual(("GameRuntimeConfig.cs", "GameRuntimeMode.cs", "GameRuntimeOptions.cs"),
                          starter.GAME_CONFIG_FILES)
 

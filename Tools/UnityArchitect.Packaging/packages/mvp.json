@@ -24,7 +24,6 @@
     "com.unityarchitect.core": "0.1.0-beta.7"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-CHANGELOG.md"

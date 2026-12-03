@@ -38,7 +38,6 @@
     "com.unity.ugui": "2.0.0"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/presentation-localization-ugui-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/presentation-localization-ugui-package-CHANGELOG.md"

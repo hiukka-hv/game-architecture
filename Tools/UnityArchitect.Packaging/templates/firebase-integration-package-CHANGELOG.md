@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Declares the Core dependency required by the Firebase Integration assembly.
+
 ## 0.1.0-beta.5
 
 - Installs EDM4U from its official clean Git UPM URL at minimum `1.2.188`.

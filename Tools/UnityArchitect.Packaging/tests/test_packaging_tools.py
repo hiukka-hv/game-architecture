@@ -227,7 +227,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.core",
             "dependencies": {},
             "consumerDependencies": {},
-            "managesAgentInstructions": True,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/core-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/core-package-CHANGELOG.md",
@@ -354,7 +353,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.platforms.unity.bootstrap",
             "dependencies": {"com.unityarchitect.core": "0.1.0-beta.1"},
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-CHANGELOG.md",
@@ -498,7 +496,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.addressables": "2.9.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/scene-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/scene-package-CHANGELOG.md",
@@ -610,7 +607,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.scene": "0.1.0-beta.3",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/gameflow-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/gameflow-package-CHANGELOG.md",
@@ -696,7 +692,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.mvp",
             "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-CHANGELOG.md",
@@ -806,7 +801,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.logging",
             "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/logging-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/logging-package-CHANGELOG.md",
@@ -913,7 +907,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.logging": "0.1.0-beta.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/threading-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/threading-package-CHANGELOG.md",
@@ -986,7 +979,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.threading": "0.1.0-beta.1",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-CHANGELOG.md",
@@ -1075,7 +1067,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.lifecycle": "0.1.0-beta.1",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/time-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/time-package-CHANGELOG.md",
@@ -1167,7 +1158,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.events",
             "dependencies": {},
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/events-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/events-package-CHANGELOG.md",
@@ -1260,7 +1250,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.time": "0.1.0-beta.1",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-CHANGELOG.md",
@@ -1371,7 +1360,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.addressables": "2.9.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/resource-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/resource-package-CHANGELOG.md",
@@ -1488,7 +1476,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.scene": "0.1.0-beta.3",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-CHANGELOG.md",
@@ -1598,7 +1585,6 @@ class PackagingToolTests(unittest.TestCase):
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.save",
             "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/save-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/save-package-CHANGELOG.md",
@@ -1710,7 +1696,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.inputsystem": "1.19.0",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/input-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/input-package-CHANGELOG.md",
@@ -1834,7 +1819,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.threading": "0.1.0-beta.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/haptics-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/haptics-package-CHANGELOG.md",
@@ -1988,7 +1972,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.threading": "0.1.0-beta.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/quality-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/quality-package-CHANGELOG.md",
@@ -2166,7 +2149,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.addressables": "2.9.1",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/audio-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/audio-package-CHANGELOG.md",
@@ -2311,7 +2293,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.modules.unitywebrequest": "1.0.0",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/network-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/network-package-CHANGELOG.md",
@@ -2446,7 +2427,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.core": "0.1.0-beta.7",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-CHANGELOG.md",
@@ -2710,7 +2690,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.core": "0.1.0-beta.7",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-CHANGELOG.md",
@@ -2849,7 +2828,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.modules.unitywebrequest": "1.0.0",
             },
             "consumerDependencies": {},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/localization-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/localization-package-CHANGELOG.md",
@@ -2987,7 +2965,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.ugui": "2.0.0",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/uinavigation-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/uinavigation-package-CHANGELOG.md",
@@ -3116,7 +3093,6 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unity.ugui": "2.0.0",
             },
             "consumerDependencies": {"com.cysharp.unitask": "git-url"},
-            "managesAgentInstructions": False,
             "documentation": {
                 "readmeSource": "Tools/UnityArchitect.Packaging/templates/transition-package-README.md",
                 "changelogSource": "Tools/UnityArchitect.Packaging/templates/transition-package-CHANGELOG.md",
@@ -4466,7 +4442,7 @@ class PackagingToolTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (consumer / "ProjectSettings" / "ProjectVersion.txt").write_text(
-                "m_EditorVersion: 6000.3.12f1\n", encoding="utf-8"
+                "m_EditorVersion: 6000.3.10f1\n", encoding="utf-8"
             )
             (consumer / "Library" / "ScriptAssemblies" / "UnityArchitect.Core.dll").write_bytes(b"fixture")
             (
@@ -4481,26 +4457,11 @@ class PackagingToolTests(unittest.TestCase):
                 / "ScriptAssemblies"
                 / "UnityArchitect.PackageManagement.Editor.dll"
             ).write_bytes(b"fixture")
-            (consumer / "AGENTS.md").write_bytes((package_path / "AGENTS.md").read_bytes())
             result = inspector.inspect_consumer(consumer, config)
             self.assertTrue(result["healthy"])
             self.assertTrue(result["checks"]["compiledAssembliesExist"])
             self.assertTrue(result["checks"]["compiledAssembliesFresh"])
             self.assertTrue(result["checks"]["editorAssembliesCompiled"])
-            self.assertTrue(result["checks"]["consumerAgentInstructionsMatchPackage"])
-            self.assertEqual(result["agentInstructionsSyncState"], "synchronized")
-            self.assertFalse(result["agentInstructionsBackupExists"])
-
-            (consumer / "AGENTS.md").write_text("stale\n", encoding="utf-8")
-            stale_result = inspector.inspect_consumer(consumer, config)
-            self.assertFalse(stale_result["healthy"])
-            self.assertFalse(
-                stale_result["checks"]["consumerAgentInstructionsMatchPackage"]
-            )
-            self.assertEqual(
-                stale_result["agentInstructionsSyncState"],
-                "mismatch-after-editor-compile",
-            )
 
             editor_source = (
                 package_path / "Editor" / "AgentInstructions" / "Installer.cs"
@@ -4513,19 +4474,6 @@ class PackagingToolTests(unittest.TestCase):
             self.assertFalse(
                 stale_assembly_result["checks"]["compiledAssembliesFresh"]
             )
-
-    def test_agent_sync_state_distinguishes_pending_and_failed_imports(self):
-        pending = inspector.agent_instructions_sync_state(
-            "package-hash", None, False
-        )
-        failed = inspector.agent_instructions_sync_state(
-            "package-hash", None, True
-        )
-        missing = inspector.agent_instructions_sync_state(None, None, True)
-
-        self.assertEqual(pending[0], "awaiting-editor-compile")
-        self.assertEqual(failed[0], "missing-after-editor-compile")
-        self.assertEqual(missing[0], "package-instructions-missing")
 
     def test_consumer_dependency_matches_pinned_git_release_tag(self):
         resolved_hash = "a" * 40
@@ -4642,7 +4590,7 @@ class PackagingToolTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (consumer / "ProjectSettings" / "ProjectVersion.txt").write_text(
-                "m_EditorVersion: 6000.3.12f1\n", encoding="utf-8"
+                "m_EditorVersion: 6000.3.10f1\n", encoding="utf-8"
             )
             for assembly_name in (
                 "UnityArchitect.Platforms.Unity.Bootstrap",
@@ -4654,8 +4602,6 @@ class PackagingToolTests(unittest.TestCase):
 
             result = inspector.inspect_consumer(consumer, config)
             self.assertTrue(result["healthy"])
-            self.assertFalse(result["managesAgentInstructions"])
-            self.assertEqual(result["agentInstructionsSyncState"], "not-managed")
             self.assertTrue(result["checks"]["consumerDependenciesMatch"])
 
             consumer_manifest["dependencies"].pop("com.cysharp.unitask")
@@ -4897,7 +4843,7 @@ class PackagingToolTests(unittest.TestCase):
             ),
             "firebase-integration.json": (
                 "com.unityarchitect.integration.firebase",
-                "0.1.0-beta.5",
+                "0.1.0-beta.6",
             ),
             "analytics-firebase.json": (
                 "com.unityarchitect.analytics.firebase",
@@ -4937,7 +4883,10 @@ class PackagingToolTests(unittest.TestCase):
         integration = exporter.read_json(
             package_directory / "firebase-integration.json"
         )
-        self.assertEqual(integration["dependencies"], {})
+        self.assertEqual(
+            integration["dependencies"],
+            {"com.unityarchitect.core": "0.1.0-beta.7"},
+        )
         integration_requirements = json.loads(
             (
                 repository_root
@@ -5060,7 +5009,7 @@ class PackagingToolTests(unittest.TestCase):
             provider_source,
         )
         self.assertIn(
-            "FirebaseAnalytics.SetAnalyticsCollectionEnabled(true)",
+            "FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled)",
             provider_source,
         )
         self.assertNotIn(
@@ -5181,11 +5130,15 @@ class PackagingToolTests(unittest.TestCase):
             validator_source,
         )
 
-        manager_source = (
-            repository_root
-            / "Assets/UnityArchitect/Modules/RemoteConfig/Editor"
-            / "RemoteConfigManagerWindow.cs"
-        ).read_text(encoding="utf-8")
+        manager_source = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted(
+                (
+                    repository_root
+                    / "Assets/UnityArchitect/Modules/RemoteConfig/Editor"
+                ).glob("RemoteConfigManagerWindow*.cs")
+            )
+        )
         self.assertIn(
             "TypeCache.GetTypesDerivedFrom<",
             manager_source,
@@ -5256,7 +5209,12 @@ class PackagingToolTests(unittest.TestCase):
             / "IAPProductReference.cs"
         ).read_text(encoding="utf-8")
         self.assertIn("struct IAPProductReference", reference_source)
-        self.assertIn("this IIAPService service", reference_source)
+        extensions_source = (
+            repository_root
+            / "Assets/UnityArchitect/Modules/IAP/Runtime/Unity"
+            / "IAPServiceProductReferenceExtensions.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("this IIAPService service", extensions_source)
 
 
 class PackageCatalogTests(unittest.TestCase):

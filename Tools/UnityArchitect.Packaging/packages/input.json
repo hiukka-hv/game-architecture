@@ -36,7 +36,6 @@
     "com.unity.inputsystem": "1.19.0"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/input-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/input-package-CHANGELOG.md"

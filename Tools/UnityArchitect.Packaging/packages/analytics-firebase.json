@@ -31,7 +31,6 @@
     "com.unityarchitect.integration.firebase": "0.1.0-beta.5"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/analytics-firebase-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/analytics-firebase-package-CHANGELOG.md"

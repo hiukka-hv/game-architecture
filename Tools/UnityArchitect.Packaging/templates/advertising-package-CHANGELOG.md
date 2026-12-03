@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.27
+
+- Declares the Threading dependency required by the Advertising assembly.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.

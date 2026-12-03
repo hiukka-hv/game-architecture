@@ -12,29 +12,17 @@
       "targetDirectory": "Runtime"
     },
     {
-      "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Editor/AgentInstructions",
-      "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Editor/AgentInstructions.meta",
-      "targetDirectory": "Editor/AgentInstructions"
-    },
-    {
       "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement.meta",
       "targetDirectory": "Editor/PackageManagement"
     }
   ],
-  "rootFiles": [
-    {
-      "source": "Tools/UnityArchitect.Packaging/templates/core-consumer-AGENTS.md",
-      "target": "AGENTS.md",
-      "importer": "TextScriptImporter"
-    }
-  ],
+  "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.core",
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": true,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/core-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/core-package-CHANGELOG.md"

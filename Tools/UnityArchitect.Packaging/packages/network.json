@@ -32,7 +32,6 @@
     "com.unity.modules.unitywebrequest": "1.0.0"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/network-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/network-package-CHANGELOG.md"

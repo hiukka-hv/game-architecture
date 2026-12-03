@@ -31,7 +31,6 @@
     "com.unity.modules.unitywebrequest": "1.0.0"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/localization-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/localization-package-CHANGELOG.md"

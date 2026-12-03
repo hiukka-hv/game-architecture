@@ -38,7 +38,6 @@
     "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/remote-config-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/remote-config-package-CHANGELOG.md"

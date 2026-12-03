@@ -35,7 +35,6 @@
     "com.unityarchitect.advertising": "0.1.0-beta.25"
   },
   "consumerDependencies": {},
-  "managesAgentInstructions": false,
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-admob-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-admob-package-CHANGELOG.md"
