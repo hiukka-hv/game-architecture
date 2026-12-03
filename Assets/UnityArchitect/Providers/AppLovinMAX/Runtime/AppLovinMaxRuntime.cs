@@ -18,6 +18,11 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             _initializationCompletion;
         private static bool _initializationCallbackSubscribed;
 
+        // Test seams: default to the real SDK.
+        internal static Func<bool> IsSdkInitialized = MaxSdk.IsInitialized;
+        internal static Func<MaxSdkBase.SdkConfiguration> GetSdkConfiguration = MaxSdk.GetSdkConfiguration;
+        internal static Action<string[]> StartSdkInitialization = MaxSdk.InitializeSdk;
+
         public static async Task<MaxSdkBase.SdkConfiguration>
             InitializeAsync(IReadOnlyList<string> adUnitIds = null, CancellationToken cancellationToken = default)
         {
@@ -29,9 +34,9 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
 
             lock (Sync)
             {
-                if (MaxSdk.IsInitialized())
+                if (IsSdkInitialized())
                 {
-                    return MaxSdk.GetSdkConfiguration();
+                    return GetSdkConfiguration();
                 }
 
                 if (_initializationCompletion == null)
@@ -59,7 +64,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             try
             {
                 SubscribeInitializationCallback();
-                MaxSdk.InitializeSdk(adUnitIds);
+                StartSdkInitialization(adUnitIds);
             }
             catch (Exception exception)
             {
@@ -93,7 +98,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             _initializationCallbackSubscribed = false;
         }
 
-        private static void HandleSdkInitialized(MaxSdkBase.SdkConfiguration configuration)
+        internal static void HandleSdkInitialized(MaxSdkBase.SdkConfiguration configuration)
         {
             TaskCompletionSource<MaxSdkBase.SdkConfiguration> completion;
 
@@ -120,6 +125,19 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             completion?.TrySetException(
                 exception ?? new InvalidOperationException(
                     "AppLovin MAX SDK initialization failed."));
+        }
+
+        internal static void ResetForTests()
+        {
+            lock (Sync)
+            {
+                _initializationCompletion = null;
+                UnsubscribeInitializationCallbackLocked();
+            }
+
+            IsSdkInitialized = MaxSdk.IsInitialized;
+            GetSdkConfiguration = MaxSdk.GetSdkConfiguration;
+            StartSdkInitialization = MaxSdk.InitializeSdk;
         }
 
         private static string[] CopyAdUnitIds(IReadOnlyList<string> adUnitIds)

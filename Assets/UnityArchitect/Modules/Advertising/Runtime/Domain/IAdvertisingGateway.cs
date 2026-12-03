@@ -34,7 +34,11 @@ namespace UnityArchitect.Systems.Advertising
             string placementId,
             CancellationToken cancellationToken = default);
 
-        /// <summary>Shows a full-screen ad and completes when it closes.</summary>
+        /// <summary>
+        /// Shows a full-screen ad and completes when it closes. When no ad is ready it returns
+        /// <c>NotReady</c> without waiting for a load (it may start one); callers use
+        /// <see cref="PreloadAsync"/> and observe readiness first.
+        /// </summary>
         Task<AdvertisingShowResult> ShowAsync(
             AdvertisingShowRequest request,
             CancellationToken cancellationToken = default);

@@ -8,6 +8,7 @@ namespace UnityArchitect.Systems.Advertising
         Load = 1,
         Show = 2,
         Refresh = 3,
-        Visibility = 4
+        Visibility = 4,
+        Policy = 5
     }
 }

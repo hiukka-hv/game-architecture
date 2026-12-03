@@ -20,10 +20,10 @@ namespace UnityArchitect.Systems.Analytics
         /// <summary>Initializes the provider and applies pending collection and user property state.</summary>
         Task InitializeAsync(CancellationToken cancellationToken = default);
 
-        /// <summary>Queues a named event; invalid input throws.</summary>
+        /// <summary>Queues a named event; invalid input throws, and a disposed service drops the event instead.</summary>
         AnalyticsTrackResult Track(string eventName, IReadOnlyDictionary<string, AnalyticsValue> properties = null);
 
-        /// <summary>Queues a typed event request.</summary>
+        /// <summary>Queues a typed event request; a disposed service drops it instead of throwing.</summary>
         AnalyticsTrackResult Track(AnalyticsEventRequest request);
 
         /// <summary>Replaces the properties merged into every later event.</summary>

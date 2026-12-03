@@ -17,6 +17,9 @@ namespace UnityArchitect.Platforms.Unity.Firebase
         private static Task _initializationTask;
         private static bool _initialized;
 
+        // Test seam: replaces the SDK dependency check and default-app creation.
+        internal static Func<Task> OwnedInitializer = InitializeOwnedAsync;
+
         public static bool IsInitialized
         {
             get
@@ -64,7 +67,12 @@ namespace UnityArchitect.Platforms.Unity.Firebase
         {
             try
             {
-                await InitializeOwnedAsync().ConfigureAwait(false);
+                await OwnedInitializer().ConfigureAwait(false);
+                lock (Sync)
+                {
+                    _initialized = true;
+                }
+
                 owner.TrySetResult(true);
             }
             catch (Exception exception)
@@ -91,11 +99,17 @@ namespace UnityArchitect.Platforms.Unity.Firebase
             }
 
             _ = FirebaseApp.DefaultInstance;
+        }
 
+        internal static void ResetForTests()
+        {
             lock (Sync)
             {
-                _initialized = true;
+                _initialized = false;
+                _initializationTask = null;
             }
+
+            OwnedInitializer = InitializeOwnedAsync;
         }
     }
 }

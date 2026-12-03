@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 {
@@ -213,32 +214,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 handlers = Changed;
             }
 
-            if (handlers == null)
+            InvokeSafely(handlers, snapshot, IsDisposed);
+        }
+
+        private bool IsDisposed()
+        {
+            lock (_sync)
             {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-                }
-
-                try
-                {
-                    ((Action<AdvertisingConsentSnapshot>)
-                        invocationList[index]).Invoke(snapshot);
-                }
-                catch
-                {
-                    // Observers cannot corrupt consent ownership.
-                }
+                return _disposed;
             }
         }
 

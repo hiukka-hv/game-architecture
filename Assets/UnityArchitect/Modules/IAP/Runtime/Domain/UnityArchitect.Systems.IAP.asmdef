@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Systems.IAP",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Threading"
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Systems.Logging"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

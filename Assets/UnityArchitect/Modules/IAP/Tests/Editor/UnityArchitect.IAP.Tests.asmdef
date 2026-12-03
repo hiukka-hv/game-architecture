@@ -5,6 +5,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.IAP",
     "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Systems.Logging",
     "UnityArchitect.Platforms.Unity.IAP",
     "UnityArchitect.Platforms.Unity.IAP.Editor",
     "UnityArchitect.Platforms.Unity.EditorUi"

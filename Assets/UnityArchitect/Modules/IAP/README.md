@@ -361,6 +361,60 @@ displays completion status. The Persistent installer owns the module service;
 the startup step owns initialization and pending-order recovery; the processor
 remains the sole entitlement owner.
 
+## Fulfilling and handling a purchase
+
+Implement `IIAPPurchaseProcessor` to grant the product. It must be idempotent,
+because the same order can arrive again after a restart or a restore:
+
+```csharp
+public sealed class GamePurchaseProcessor : IIAPPurchaseProcessor
+{
+    public Task<IAPPurchaseProcessingResult> ProcessAsync(
+        IAPPurchaseOrder order, CancellationToken cancellationToken = default)
+    {
+        foreach (string productId in order.ProductIds)
+        {
+            if (!entitlements.TryGrant(order.OrderId, productId))
+            {
+                // Not ready yet (for example the profile is not loaded): retry later.
+                return Task.FromResult(IAPPurchaseProcessingResult.Deferred("Profile not ready."));
+            }
+        }
+
+        return Task.FromResult(IAPPurchaseProcessingResult.Fulfilled());
+    }
+}
+```
+
+Handle the result of a purchase by status. `Deferred` means the order is still
+pending and will be retried; do not treat it as a failure.
+
+```csharp
+IAPPurchaseResult result = await iap.PurchaseAsync(productId, cancellationToken);
+
+switch (result.Status)
+{
+    case IAPPurchaseStatus.Succeeded:
+        ShowThanks();
+        break;
+    case IAPPurchaseStatus.Deferred:
+        ShowPendingMessage();
+        break;
+    case IAPPurchaseStatus.Cancelled:
+        break;
+    default:
+        ShowError(result.Message);
+        break;
+}
+
+IAPRestoreResult restore = await iap.RestoreAsync(cancellationToken);
+```
+
+Restored purchases arrive through `PurchaseCompleted` with `IsRestored` set and
+reach the same processor. Combine with Advertising by calling
+`advertising.SetRemoved(placementId, true)` from the processor when the product
+removes ads.
+
 ## Restore and receipts
 
 - Google Play restores known purchases during the first purchase fetch.

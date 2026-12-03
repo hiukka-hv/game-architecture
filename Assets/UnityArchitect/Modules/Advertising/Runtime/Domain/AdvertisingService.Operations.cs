@@ -335,15 +335,44 @@ namespace UnityArchitect.Systems.Advertising
         {
             try
             {
-                return _accessPolicy is IAdvertisingOperationAccessPolicy policy
+                AdvertisingAccessDecision decision = _accessPolicy is IAdvertisingOperationAccessPolicy policy
                     ? policy.Evaluate(new AdvertisingAccessContext(placement, operation))
                     : _accessPolicy.Evaluate(placement);
+                lock (_sync)
+                {
+                    _failedPolicyPlacementIds.Remove(placement.Id);
+                }
+
+                return decision;
             }
-            catch (Exception)
+            catch (Exception exception)
             {
                 // A faulty custom policy must block the ad instead of failing the caller.
+                ReportPolicyFailure(placement, exception);
                 return AdvertisingAccessDecision.Block("Advertising access policy evaluation failed.");
             }
+        }
+
+        // Reported once per placement until the policy succeeds again, so a policy polled every frame cannot flood
+        // FailureReported.
+        private void ReportPolicyFailure(AdvertisingPlacementDefinition placement, Exception exception)
+        {
+            lock (_sync)
+            {
+                if (_disposed || !_failedPolicyPlacementIds.Add(placement.Id))
+                {
+                    return;
+                }
+            }
+
+            InvokeIfAlive(
+                FailureReported,
+                new AdvertisingFailure(
+                    placement.Id,
+                    PolicyFailureProviderKey,
+                    AdvertisingFailureStage.Policy,
+                    exception.GetType().Name,
+                    exception.Message));
         }
 
         private bool IsOperationalLocked()

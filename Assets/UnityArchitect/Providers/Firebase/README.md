@@ -14,3 +14,18 @@ select the downloaded Firebase SDK folder, then install the reviewed
 requirements. The package does not enable product data collection or provide
 gameplay APIs. Each product adapter owns only its product SDK, collection
 state, and platform validation.
+
+## Usage
+
+```csharp
+// In a provider adapter, before touching any Firebase product SDK:
+await FirebaseRuntime.InitializeAsync(cancellationToken);
+```
+
+Concurrent callers share one initialization. A caller's cancellation ends only
+that caller's wait, never the shared work. A failed attempt reaches every waiting
+caller and the next call retries. `IsInitialized` is the runtime's own flag;
+unlike MAX, Firebase offers no SDK query for it.
+
+Tests live in `Tests/Editor` and replace the SDK step through an internal seam
+(`OwnedInitializer`); nothing public changes.

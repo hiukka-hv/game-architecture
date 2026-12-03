@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using GoogleMobileAds.Ump.Api;
 using UnityArchitect.Systems.Advertising;
+using static UnityArchitect.Core.Async.SafeEventInvoker;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 {
@@ -180,25 +181,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 handlers = Changed;
             }
 
-            if (handlers == null)
-            {
-                return;
-            }
-
-            Delegate[] invocationList = handlers.GetInvocationList();
-
-            for (int index = 0; index < invocationList.Length; index++)
-            {
-                try
-                {
-                    ((Action<AdvertisingConsentSnapshot>)
-                        invocationList[index]).Invoke(snapshot);
-                }
-                catch
-                {
-                    // Observers cannot corrupt consent ownership.
-                }
-            }
+            InvokeSafely(handlers, snapshot);
         }
 
         private void RequireInitialized()

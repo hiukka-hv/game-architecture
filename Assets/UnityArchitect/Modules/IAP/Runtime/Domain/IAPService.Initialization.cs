@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.Logging;
 using static UnityArchitect.Core.Async.TaskCancellation;
 
 namespace UnityArchitect.Systems.IAP
@@ -145,6 +146,11 @@ namespace UnityArchitect.Systems.IAP
                 _lastError = cancelled ? "IAP initialization was cancelled." : exception.Message;
                 snapshot = CreateSnapshotLocked();
                 _initializationOwner = null;
+
+                if (!cancelled)
+                {
+                    _log?.Error("IAP initialization failed.", exception);
+                }
 
                 if (cancelled)
                 {

@@ -219,6 +219,38 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
         }
 
         [Test]
+        public void UserId_WhenInBatch_DoesNotCountTowardPropertyLimit()
+        {
+            var active = new List<string>();
+            for (int index = 0; index < FirebaseAnalyticsProvider.MaximumUserPropertyCount; index++)
+            {
+                active.Add($"property_{index}");
+            }
+
+            AnalyticsUserProperty userId = AnalyticsUserProperty.Set(
+                AnalyticsUserProperty.UserIdName, AnalyticsValue.FromString("player-42"));
+
+            Assert.That(
+                FirebaseAnalyticsProvider.PrepareUserPropertyBatch(new[] { userId }, active),
+                Is.EqualTo(new[] { userId }));
+        }
+
+        [Test]
+        public void UserId_WhenEmptyOrTooLong_IsRejected()
+        {
+            var provider = new FirebaseAnalyticsProvider();
+
+            Assert.Throws<ArgumentException>(() => provider.ValidateUserProperty(
+                AnalyticsUserProperty.Set(AnalyticsUserProperty.UserIdName, AnalyticsValue.FromString(string.Empty))));
+            Assert.Throws<ArgumentException>(() => provider.ValidateUserProperty(
+                AnalyticsUserProperty.Set(
+                    AnalyticsUserProperty.UserIdName,
+                    AnalyticsValue.FromString(new string('a', FirebaseAnalyticsProvider.MaximumUserIdLength + 1)))));
+            Assert.DoesNotThrow(() => provider.ValidateUserProperty(
+                AnalyticsUserProperty.Set(AnalyticsUserProperty.UserIdName, AnalyticsValue.FromString("player-42"))));
+        }
+
+        [Test]
         public void PropertyBatch_InputMutation_DoesNotChangeCapturedBatch()
         {
             var original = AnalyticsUserProperty.Set("level", AnalyticsValue.FromInteger(1));

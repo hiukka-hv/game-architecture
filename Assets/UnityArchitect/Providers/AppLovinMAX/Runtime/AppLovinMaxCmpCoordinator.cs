@@ -15,6 +15,9 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
 
         private static TaskCompletionSource<MaxCmpError> _activeCompletion;
 
+        // Test seam: defaults to the real MAX consent form.
+        internal static Action<Action<MaxCmpError>> ShowCmp = callback => MaxSdk.CmpService.ShowCmpForExistingUser(callback);
+
         public static async Task<MaxCmpError> ShowForExistingUserAsync(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -39,7 +42,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             {
                 try
                 {
-                    MaxSdk.CmpService.ShowCmpForExistingUser(CompleteActiveOperation);
+                    ShowCmp(CompleteActiveOperation);
                 }
                 catch (Exception exception)
                 {
@@ -51,7 +54,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                 .ConfigureAwait(false);
         }
 
-        private static void CompleteActiveOperation(MaxCmpError error)
+        internal static void CompleteActiveOperation(MaxCmpError error)
         {
             TaskCompletionSource<MaxCmpError> completion;
 

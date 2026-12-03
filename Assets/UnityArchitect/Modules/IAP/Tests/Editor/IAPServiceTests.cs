@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.IAP.Tests
@@ -178,6 +179,56 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [Test]
+        public async Task Order_WhenProcessorThrows_LogsWarningAndStaysPending()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            var log = new RecordingLog();
+            using (IAPService service = CreateService(store, new ThrowingProcessor(), log))
+            {
+                await service.InitializeAsync();
+
+                store.PublishPending(CreateOrder());
+                await WaitUntilAsync(() => log.Count(LogLevel.Warning) == 1);
+
+                Assert.That(log.Messages[0], Does.Contain("stays pending"));
+                Assert.That(log.Exceptions[0], Is.InstanceOf<InvalidOperationException>());
+                Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+                Assert.That(store.ConfirmedTokens, Is.Empty);
+            }
+        }
+
+        [Test]
+        public async Task Order_WhenProcessorRejects_LogsWarning()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            var log = new RecordingLog();
+            var processor = new RecordingProcessor { Result = IAPPurchaseProcessingResult.Rejected("not entitled") };
+            using (IAPService service = CreateService(store, processor, log))
+            {
+                await service.InitializeAsync();
+
+                store.PublishPending(CreateOrder());
+                await WaitUntilAsync(() => log.Count(LogLevel.Warning) == 1);
+
+                Assert.That(log.Messages[0], Does.Contain("not entitled"));
+            }
+        }
+
+        [Test]
+        public async Task Order_WhenNoLogService_StillHandlesProcessorFailure()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            using (IAPService service = CreateService(store, new ThrowingProcessor()))
+            {
+                await service.InitializeAsync();
+
+                store.PublishPending(CreateOrder());
+
+                Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
         public async Task Restore_DelegatesToStore()
         {
             FakeStore store = CreateStore(canPurchase: true);
@@ -215,7 +266,8 @@ namespace UnityArchitect.IAP.Tests
 
         private static IAPService CreateService(
             FakeStore store,
-            IIAPPurchaseProcessor processor = null)
+            IIAPPurchaseProcessor processor = null,
+            ILogService log = null)
         {
             return new IAPService(
                 store,
@@ -225,7 +277,20 @@ namespace UnityArchitect.IAP.Tests
                     new IAPProductDefinition(
                         ProductId,
                         IAPProductType.Consumable)
-                });
+                },
+                null,
+                null,
+                log);
+        }
+
+        private static async Task WaitUntilAsync(Func<bool> condition)
+        {
+            for (int attempt = 0; attempt < 200 && !condition(); attempt++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.That(condition(), Is.True, "Condition was not reached.");
         }
 
         private static FakeStore CreateStore(bool canPurchase)
@@ -352,6 +417,48 @@ namespace UnityArchitect.IAP.Tests
             {
                 ProcessedOrderIds.Add(order.OrderId);
                 return Task.FromResult(Result);
+            }
+        }
+
+        private sealed class ThrowingProcessor : IIAPPurchaseProcessor
+        {
+            public Task<IAPPurchaseProcessingResult> ProcessAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                throw new InvalidOperationException("backend unavailable");
+            }
+        }
+
+        private sealed class RecordingLog : ILogService
+        {
+            private readonly object _gate = new object();
+            private readonly List<LogLevel> _levels = new List<LogLevel>();
+            public readonly List<string> Messages = new List<string>();
+            public readonly List<Exception> Exceptions = new List<Exception>();
+
+            public ILogService ForSource(string source) => this;
+
+            public bool IsEnabled(LogLevel level) => true;
+
+            public void Log(LogLevel level, string message) => Log(level, message, null);
+
+            public void Log(LogLevel level, string message, Exception exception)
+            {
+                lock (_gate)
+                {
+                    _levels.Add(level);
+                    Messages.Add(message);
+                    Exceptions.Add(exception);
+                }
+            }
+
+            public int Count(LogLevel level)
+            {
+                lock (_gate)
+                {
+                    return _levels.FindAll(candidate => candidate == level).Count;
+                }
             }
         }
 

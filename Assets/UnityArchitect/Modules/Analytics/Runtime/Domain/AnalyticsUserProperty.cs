@@ -8,6 +8,12 @@ namespace UnityArchitect.Systems.Analytics
     public readonly struct AnalyticsUserProperty :
         IEquatable<AnalyticsUserProperty>
     {
+        /// <summary>
+        /// Reserved name of the user id. A provider that supports user ids handles it; the name cannot clash with a
+        /// provider's ordinary property names because it starts with a character they do not allow.
+        /// </summary>
+        public const string UserIdName = "$user_id";
+
         public string Name { get; }
         public bool HasValue { get; }
         public AnalyticsValue Value { get; }

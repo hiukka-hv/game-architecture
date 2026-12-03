@@ -175,6 +175,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private void CompleteInitialization(TaskCompletionSource<bool> owner, MaxSdkBase.SdkConfiguration configuration)
         {
             TaskCompletionSource<bool> completion;
+            bool sdkReady;
+            string readinessError;
 
             lock (_sync)
             {
@@ -184,7 +186,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     return;
                 }
 
-                bool sdkReady =
+                sdkReady =
                     configuration != null &&
                     configuration.IsSuccessfullyInitialized;
                 _consentStatus = _ownsAdvertisingConsent
@@ -197,9 +199,23 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                          _consentStatus));
                 _isDegraded = !_canRequestAds;
                 _lastError = CreateReadinessError(sdkReady, _consentStatus);
+                readinessError = _lastError;
                 completion = _sdkInitializationCompletion;
                 completion.TrySetResult(true);
             }
+
+            if (!sdkReady)
+            {
+                // Initialization still completes (degraded); the failure is reported, not thrown.
+                ReportFailure(
+                    new AdvertisingFailure(
+                        string.Empty,
+                        ProviderKey,
+                        AdvertisingFailureStage.Initialization,
+                        "SdkNotInitialized",
+                        readinessError));
+            }
+
             NotifyChanged();
         }
 

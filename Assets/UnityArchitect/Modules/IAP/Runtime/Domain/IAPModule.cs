@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Systems.IAP
@@ -42,7 +43,8 @@ namespace UnityArchitect.Systems.IAP
                         provider.GetRequiredService<IIAPPurchaseProcessor>(),
                         provider.GetRequiredService<IIAPProductCatalog>().Products,
                         _purchaseWaitTimeout,
-                        provider.GetService<IMainThreadDispatcher>()));
+                        provider.GetService<IMainThreadDispatcher>(),
+                        provider.GetService<ILogService>()));
 
             services.AddSingleton<IIAPService>(provider => provider.GetRequiredService<IAPService>());
         }

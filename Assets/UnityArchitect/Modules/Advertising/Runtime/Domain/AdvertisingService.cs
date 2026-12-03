@@ -26,6 +26,10 @@ namespace UnityArchitect.Systems.Advertising
             new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _lastShowTimes =
             new Dictionary<string, double>(StringComparer.Ordinal);
+        private const string PolicyFailureProviderKey = "advertising-policy";
+
+        private readonly HashSet<string> _failedPolicyPlacementIds =
+            new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _removedPlacementIds =
             new HashSet<string>(StringComparer.Ordinal);
         private readonly IAdvertisingClock _clock;

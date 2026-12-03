@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Async;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 using static UnityArchitect.Core.Async.TaskCancellation;
 
@@ -21,6 +22,7 @@ namespace UnityArchitect.Systems.IAP
         private readonly IReadOnlyList<IAPProductDefinition> _definitions;
         private readonly TimeSpan? _purchaseWaitTimeout;
         private readonly IMainThreadDispatcher _dispatcher;
+        private readonly ILogService _log;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly Dictionary<
@@ -79,9 +81,11 @@ namespace UnityArchitect.Systems.IAP
             IIAPPurchaseProcessor processor,
             IReadOnlyList<IAPProductDefinition> definitions,
             TimeSpan? purchaseWaitTimeout,
-            IMainThreadDispatcher dispatcher = null)
+            IMainThreadDispatcher dispatcher = null,
+            ILogService log = null)
         {
             _dispatcher = dispatcher;
+            _log = log;
             ValidatePurchaseWaitTimeout(purchaseWaitTimeout);
             _purchaseWaitTimeout = purchaseWaitTimeout;
             _store = store

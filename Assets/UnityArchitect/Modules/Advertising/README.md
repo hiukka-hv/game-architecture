@@ -59,6 +59,46 @@ Placements created before `0.1.0-beta.4` remain supported as legacy assets so
 consumer projects do not lose serialized references. Manager never creates new
 legacy assets; recreate them as concrete provider ad types during beta rollout.
 
+## Usage
+
+Resolve `IAdvertisingService` once, initialize it, then check, preload and show
+by placement id. The ids below are examples; use the ids from your catalog.
+
+```csharp
+await advertising.InitializeAsync(cancellationToken);
+
+// Show a rewarded ad and grant the reward only when it was earned.
+if (advertising.CanShow("rewarded_extra_life").Allowed)
+{
+    AdvertisingShowResult result =
+        await advertising.ShowAsync("rewarded_extra_life", cancellationToken);
+
+    if (result.RewardEarned)
+    {
+        GrantExtraLife();
+    }
+    else if (result.Status == AdvertisingShowStatus.NotReady)
+    {
+        await advertising.PreloadAsync("rewarded_extra_life", cancellationToken);
+    }
+}
+
+// Preload ahead of time so the next show is ready.
+await advertising.PreloadAsync("rewarded_extra_life", cancellationToken);
+
+// After an "remove ads" purchase, stop showing a placement.
+advertising.SetRemoved("interstitial_level_end", true);
+
+// React to paid events, for example to forward revenue to your own reporting.
+advertising.RevenuePaid += revenue => OnAdRevenue(revenue);
+```
+
+`ShowAsync` returns `Completed`, `RewardEarned`, `Skipped`, `NotReady` or
+`Failed`; `Succeeded` is true for the first two. Caller cancellation stops
+waiting for the result and does not close an ad the provider already presented.
+A custom `IAdvertisingAccessPolicy` can block a placement; a policy that throws
+blocks it too and reports a `FailureReported` event with stage `Policy`.
+
 ## Runtime components
 
 `UnityAdvertisingScope` resolves `IAdvertisingService` from the containing
@@ -105,7 +145,8 @@ Advanced or non-MonoBehaviour callers may still use `IAdvertisingService`
 directly. Display callers use `ShowDisplayAsync` and
 `SetDisplayVisibleAsync`; there are no Banner-specific aliases because Banner
 and MREC share the same behavior. A Display show request starts loading and
-returns `NotReady` immediately when an ad is not ready. The
+returns `NotReady` immediately when an ad is not ready. Full-screen
+`ShowAsync` follows the same rule: it never waits for a load. The
 `UnityAdvertisingView` observes readiness and retries only after the provider
 reports `Ready`, so gameplay never blocks indefinitely while an SDK loads.
 Hide preserves the provider view so it can be shown again. Destroy releases

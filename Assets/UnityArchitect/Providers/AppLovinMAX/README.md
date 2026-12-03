@@ -14,3 +14,18 @@ initialization and MAX must not present a second consent UI.
 Configure the MAX Terms and Privacy Policy Flow, privacy policy URL, platform
 tracking descriptions, Google UMP message, and mediated network partners in the
 vendor dashboards and AppLovin Integration Manager before a device build.
+
+## Usage
+
+```csharp
+// Advertising or Privacy adapter; the first caller starts the SDK.
+MaxSdkBase.SdkConfiguration configuration =
+    await AppLovinMaxRuntime.InitializeAsync(adUnitIds, cancellationToken);
+
+// Consent form for an existing user; concurrent callers share one form.
+MaxCmpError error = await AppLovinMaxCmpCoordinator.ShowForExistingUserAsync(cancellationToken);
+```
+
+A caller's cancellation ends only that caller's wait. A failed start reaches the
+caller and the next call retries. Tests in `Tests/Editor` replace the SDK calls
+through internal seams; nothing public changes.

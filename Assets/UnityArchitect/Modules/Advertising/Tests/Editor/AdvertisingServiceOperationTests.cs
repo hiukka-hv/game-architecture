@@ -206,6 +206,45 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        public async Task AccessPolicy_WhenPolicyThrows_ReportsFailureOncePerPlacement()
+        {
+            var gateway = new OperationGateway();
+            var policy = new OperationAccessPolicy { ThrowOnEvaluate = true };
+            using AdvertisingService service = CreateService(gateway, Display(), policy);
+            var failures = new List<AdvertisingFailure>();
+            service.FailureReported += failures.Add;
+            await service.InitializeAsync();
+
+            service.CanShow("banner");
+            service.CanShow("banner");
+            await service.PreloadAsync("banner");
+
+            Assert.That(failures, Has.Count.EqualTo(1));
+            Assert.That(failures[0].Stage, Is.EqualTo(AdvertisingFailureStage.Policy));
+            Assert.That(failures[0].PlacementId, Is.EqualTo("banner"));
+            Assert.That(failures[0].Message, Is.EqualTo("test policy failure"));
+        }
+
+        [Test]
+        public async Task AccessPolicy_WhenPolicyRecoversAndThrowsAgain_ReportsFailureAgain()
+        {
+            var gateway = new OperationGateway();
+            var policy = new OperationAccessPolicy { ThrowOnEvaluate = true };
+            using AdvertisingService service = CreateService(gateway, Display(), policy);
+            int failureCount = 0;
+            service.FailureReported += _ => failureCount++;
+            await service.InitializeAsync();
+
+            service.CanShow("banner");
+            policy.ThrowOnEvaluate = false;
+            service.CanShow("banner");
+            policy.ThrowOnEvaluate = true;
+            service.CanShow("banner");
+
+            Assert.That(failureCount, Is.EqualTo(2));
+        }
+
+        [Test]
         public async Task UpdateNativeOverlayAsync_WhenNativePlacement_ForwardsLayout()
         {
             var gateway = new OperationGateway();

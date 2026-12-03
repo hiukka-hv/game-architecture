@@ -32,15 +32,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
 
             if (placement.Availability != AdvertisingAvailability.Ready)
             {
-                AdvertisingOperationResult preload = await PreloadAsync(placement.Definition.Id, cancellationToken);
-                if (!preload.Succeeded)
-                {
-                    return new AdvertisingShowResult(
-                        request.RequestId,
-                        placement.Definition.Id,
-                        AdvertisingShowStatus.NotReady,
-                        preload.Message);
-                }
+                // Same contract as MAX: never wait for a load; start one and report NotReady.
+                _ = ObservePreloadAsync(placement.Definition.Id);
+                return new AdvertisingShowResult(
+                    request.RequestId,
+                    placement.Definition.Id,
+                    AdvertisingShowStatus.NotReady,
+                    "AdMob has no ready ad for this placement; a load was started.");
             }
 
             bool canShow = await _mainThread.RunAsync(() => CanShowMainThread(placement), cancellationToken);
@@ -53,6 +51,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
             try
             {
                 await _mainThread.RunAsync(() => ShowMainThread(placement), cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // The show was never posted, so the loaded ad is untouched: release the slot and keep the ad.
+                ReleaseUnstartedShow(pending);
+                throw;
             }
             catch (Exception exception)
             {
@@ -91,6 +95,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 rejected = null;
                 return pending;
             }
+        }
+
+        private void ReleaseUnstartedShow(AdMobPendingShow pending)
+        {
+            lock (_sync)
+            {
+                if (ReferenceEquals(_pendingShow, pending))
+                {
+                    _pendingShow = null;
+                    pending.Placement.Availability = AdvertisingAvailability.Ready;
+                }
+            }
+
+            pending.Completion.TrySetResult(
+                new AdvertisingShowResult(
+                    pending.Request.RequestId,
+                    pending.Placement.Definition.Id,
+                    AdvertisingShowStatus.Failed,
+                    "The AdMob show was cancelled before it started."));
+            NotifyChanged();
         }
 
         private async Task FailShowAsync(AdMobPendingShow pending, Exception exception)

@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.Logging;
 using static UnityArchitect.Core.Async.TaskCancellation;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.IAP")]
@@ -167,6 +168,7 @@ namespace UnityArchitect.Systems.IAP
             }
             catch (Exception exception)
             {
+                _log?.Warning($"IAP purchase request for '{productId}' failed.", exception);
                 CompletePurchaseRequest(
                     productId, completion,
                     new IAPPurchaseResult(IAPPurchaseStatus.Failed, productId, message: exception.Message),
@@ -189,6 +191,7 @@ namespace UnityArchitect.Systems.IAP
             TaskCompletionSource<bool> owner = null;
             CancellationToken lifetimeToken = default;
             IAPStoreOrder pending = null;
+            bool conflictDetected = false;
 
             lock (_sync)
             {
@@ -205,6 +208,7 @@ namespace UnityArchitect.Systems.IAP
                     }
 
                     _lastError = IAPOrderIdentity.ConflictMessage;
+                    conflictDetected = true;
                 }
                 else
                 {
@@ -216,6 +220,11 @@ namespace UnityArchitect.Systems.IAP
                 }
 
                 snapshot = CreateSnapshotLocked();
+            }
+
+            if (conflictDetected)
+            {
+                _log?.Warning(IAPOrderIdentity.ConflictMessage);
             }
 
             NotifyChanged(snapshot);
@@ -478,6 +487,7 @@ namespace UnityArchitect.Systems.IAP
             }
             catch (Exception exception)
             {
+                _log?.Warning("IAP order processing failed; the order stays pending for a retry.", exception);
                 return new IAPOrderOutcome(IAPPurchaseStatus.Deferred, exception.Message, false);
             }
         }
@@ -493,6 +503,7 @@ namespace UnityArchitect.Systems.IAP
 
             if (result.Decision == IAPPurchaseProcessingDecision.Rejected)
             {
+                _log?.Warning($"IAP purchase processor rejected an order: {result.Message}");
                 return new IAPOrderOutcome(IAPPurchaseStatus.Failed, result.Message, false);
             }
 

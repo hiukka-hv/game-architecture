@@ -7,6 +7,58 @@ Variable-backed User Properties, runtime collection control, cancellation,
 and lifecycle-triggered flush. Vendor adapters remain optional packages
 outside the shared contracts.
 
+## Quick start
+
+Record an event with plain values. The returned result says whether it was
+queued:
+
+```csharp
+AnalyticsTrackResult result = analytics.Track(
+    "level_started",
+    new Dictionary<string, AnalyticsValue> { ["level"] = AnalyticsValue.FromInteger(3) });
+```
+
+Raise a typed request from code that should not know the service. The request
+class owns the event name and its parameters; the Analytics Config routes the
+channel asset to the service:
+
+```csharp
+public sealed class LevelStarted : AnalyticsEventRequest
+{
+    public LevelStarted(int level)
+        : base("level_started", new AnalyticsParameter("level", AnalyticsValue.FromInteger(level)))
+    {
+    }
+}
+
+requestChannel.Raise(new LevelStarted(3));
+```
+
+Turn collection off or on, for example after a consent choice, and set the
+backend user id (cleared on sign-out):
+
+```csharp
+await analytics.SetCollectionEnabledAsync(consentGranted);
+analytics.SetUserId(playerId);
+analytics.ClearUserId();
+```
+
+`Track` never throws for a disposed service: it returns `DroppedDisposed`, so
+shutdown code may track freely. A backend that does not support user ids
+rejects `SetUserId`.
+
+## Extension points
+
+Each optional piece is a service passed to `AnalyticsService` and found through
+the container, so adding one does not change the pipeline: an
+`IAnalyticsFlushTrigger` (for example a timer or a reachability change), an
+`IAnalyticsUserPropertySource`, an `IAnalyticsEventSource`, and an
+`IAnalyticsEventObserver`. A different backend implements `IAnalyticsProvider`;
+several backends can be wrapped by one provider that forwards to each.
+Persisting the queue across a process kill, filtering or sampling events, and
+rate limiting are not built in; they are added the same way, as optional
+services the service consults before queueing or after loading.
+
 ## Ownership
 
 - `UnityArchitect.Systems.Analytics` owns contracts, queue policy, batching,
@@ -166,10 +218,11 @@ request class owns its event name and parameter schema, while the shared bridge
 keeps provider SDK types out of Game code. Direct `IAnalyticsService.Track`
 remains available when the returned acceptance status matters.
 
-`AnalyticsTrackResult` has three observable outcomes. `Accepted` means the
+`AnalyticsTrackResult` has four observable outcomes. `Accepted` means the
 immutable event entered the bounded queue. `DroppedCollectionDisabled` means
 the active application policy rejected collection. `DroppedQueueFull` means
-the queue preserved its existing ordered events and rejected the newest event.
+the queue preserved its existing ordered events and rejected the newest event. `DroppedDisposed` means the service was already disposed; tracking during shutdown
+drops the event instead of throwing.
 Provider initialization is deliberately not a drop state because valid events
 may buffer before initialization completes.
 
