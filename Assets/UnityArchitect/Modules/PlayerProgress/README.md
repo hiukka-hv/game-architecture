@@ -290,7 +290,6 @@ the Unity Cloud Save codec and HTTP transport tests are in `Tests/EditorUnity`
 serializers and synthetic authentication; they do not log in, contact a provider or prove
 device, power-loss or IL2CPP behavior. The reader, writer, session-owner and progress-session
 adapters are exercised together with the reference game's fixtures in `Assets/Game/Tests`.
-Historical verification notes: `Documentation/Audit/history/PlayerProgress-README-before-rewrite.md`.
 
 ## Replaceable cloud read sessions
 

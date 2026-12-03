@@ -27,6 +27,6 @@ treated as fresh results.
 ## Remaining review
 
 Review each module's public contracts, consumers, configuration, serialized
-assets, lifecycle and tests before declaring it complete. Per-module audit sheets
-and status are in `Documentation/Audit`. Review packaging, clean consumer setup
+assets, lifecycle and tests before declaring it complete. Open items are in
+`Documentation/Backlog.md`. Review packaging, clean consumer setup
 and target device behavior separately.

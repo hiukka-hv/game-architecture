@@ -30,4 +30,4 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ### Known issues
 - PlayerProgress still exposes internals to `UnityArchitect.Game.Tests`.
-- Several source and test files exceed 500 lines (listed in `Documentation/Audit/`).
+- Several source and test files exceed 500 lines (see `Documentation/Backlog.md`).

@@ -107,6 +107,6 @@ Close other Unity instances first. Source checks do not compile C# or run Unity 
 
 ## Status and limits
 
-- This is a beta template. Modules were audited against source one by one (sheets in `Documentation/Audit`), but real provider and device behavior (ads, purchases, notifications, cloud save) needs your own testing.
+- This is a beta template. Modules were reviewed against source one by one (open items in [Documentation/Backlog.md](Documentation/Backlog.md)), but real provider and device behavior (ads, purchases, notifications, cloud save) needs your own testing.
 - The AdMob adapter has not been compiled against the SDK in this repository.
 - Released under the [MIT License](LICENSE).
