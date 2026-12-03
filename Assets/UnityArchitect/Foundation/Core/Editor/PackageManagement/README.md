@@ -175,3 +175,29 @@ heuristic rather than a verified UPM completion signal. Installed package
 verification checks name and version under the declared policy, not independent
 Git revision or SDK provenance. Filesystem tests do not establish immunity to
 concurrent external writers, symbolic-link traversal or hostile archive inputs.
+
+## Example manifest
+
+This is the manifest of the Bootstrap package (`Platforms/Unity/Bootstrap/Runtime/package-requirements.json`):
+
+```json
+{
+  "schemaVersion": 1,
+  "moduleId": "foundation.core.bootstrap",
+  "displayName": "Foundation / Unity Bootstrap",
+  "description": "Unity bootstrap integration for the engine-independent core.",
+  "packages": [
+    {
+      "packageName": "com.cysharp.unitask",
+      "displayName": "UniTask",
+      "recommendedVersion": "2.5.11",
+      "source": "Git",
+      "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+      "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
+    }
+  ]
+}
+```
+
+Package Setup lists it under the module name, installs UniTask from the Git identifier and verifies the installed version
+against `recommendedVersion`.

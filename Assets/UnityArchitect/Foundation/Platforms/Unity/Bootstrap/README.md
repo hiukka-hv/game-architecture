@@ -5,6 +5,39 @@ Current startup behavior of the reference game is described in
 [Startup Flow](../../../../../../Documentation/StartupFlow.md); the target is the
 [Application Flow](../../../../../../Documentation/ApplicationFlow.md) standard.
 
+## Quick start
+
+Put `UnityApplicationBootstrap` on one object in the Bootstrap scene and add installers and consumers beneath it. An
+installer registers modules and services; a consumer receives the built application's services once.
+
+```csharp
+public sealed class ProjectInstaller : UnityApplicationInstaller
+{
+    public override void Install(ApplicationBuilder builder, UnityApplicationContext context)
+    {
+        builder.Modules.Add(new GreetingModule());
+    }
+}
+
+public sealed class HudBinder : MonoBehaviour, IUnityApplicationConsumer
+{
+    public void Initialize(IServiceProvider serviceProvider)
+    {
+        IGreeter greeter = serviceProvider.GetRequiredService<IGreeter>();
+        Debug.Log(greeter.Greet("player"));
+    }
+}
+```
+
+The initial composition needs exactly one `IUnityApplicationStartConsumer` (normally `GameFlowRunner`). A game-owned quit or
+restart flow resolves `IUnityApplicationLifetime` and awaits shutdown instead of relying on `OnDestroy`:
+
+```csharp
+IUnityApplicationLifetime lifetime = services.GetRequiredService<IUnityApplicationLifetime>();
+await lifetime.WaitForStartupAsync(cancellationToken);
+await lifetime.ShutdownAsync(cancellationToken);
+```
+
 ## Contract
 
 - `UnityApplicationBootstrap` declares early execution order

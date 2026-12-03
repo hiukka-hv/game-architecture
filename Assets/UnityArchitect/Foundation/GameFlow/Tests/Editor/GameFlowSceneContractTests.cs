@@ -308,6 +308,24 @@ namespace UnityArchitect.GameFlow.Tests
 
         private sealed class RecordingSceneService : ISceneService
         {
+            public SceneState GetState(string sceneId)
+            {
+                return IsEntered(sceneId) ? SceneState.Entered
+                    : IsInitialized(sceneId) ? SceneState.Initialized
+                    : IsContentActivated(sceneId) ? SceneState.ContentActivated
+                    : IsLoaded(sceneId) ? SceneState.Loaded
+                    : SceneState.Unloaded;
+            }
+
+            public IReadOnlyList<string> LoadedSceneIds => Array.Empty<string>();
+
+            public string ActiveSceneId => null;
+
+#pragma warning disable CS0067
+            public event Action<SceneStateChange> SceneStateChanged;
+            public event Action<string> ActiveSceneChanged;
+#pragma warning restore CS0067
+
             public List<string> Calls { get; } =
                 new List<string>();
 

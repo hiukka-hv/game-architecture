@@ -27,6 +27,26 @@ Project-specific failure handlers and feature services remain in project
 composition. Do not export the project-specific
 `Assets/Game/Runtime/Bootstrap/Installers/GameFlowFeatureInstaller.cs`.
 
+## Example step
+
+A step is a `ScriptableObject` asset. It reads services from the context, honors the token, and leaves retry, timeout and
+progress weight to the failure-policy fields on the asset.
+
+```csharp
+[CreateAssetMenu(fileName = "WarmUpStep", menuName = "Unity Architect/Game Flow/Steps/Warm Up")]
+public sealed class WarmUpStep : GameFlowStep
+{
+    public override async UniTask ExecuteAsync(GameFlowContext context, CancellationToken cancellationToken = default)
+    {
+        IGreeter greeter = context.GetRequiredService<IGreeter>();
+        await UniTask.Yield(cancellationToken);
+    }
+}
+```
+
+Create the asset from the Create menu, add it to a phase in the pipeline inspector, and set `Timeout Seconds` (a step
+without one must record an untimed reason) and the failure mode (`Abort`, `Continue`, `RetryThenAbort` or `RetryThenContinue`).
+
 ## Lifecycle
 
 Bootstrap initializes `GameFlowRunner` as the single application startup owner
