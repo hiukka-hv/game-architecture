@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Systems.Logging;
@@ -38,7 +39,25 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 ApplyReleaseStackTraces();
             }
 
-            services.AddSingleton<ILogService>(new UnityLogger(_config));
+            ILogService logging = new UnityLogger(_config);
+            services.AddSingleton<ILogService>(logging);
+            ReportObserverFailuresTo(logging.ForSource("Events"));
+        }
+
+        // Replaces the console reporter set at startup. The logger holds no resources, so it stays valid after the
+        // application is disposed. A configuration that disables errors must not hide these failures.
+        private static void ReportObserverFailuresTo(ILogService logging)
+        {
+            SafeEventInvoker.DefaultErrorReporter = exception =>
+            {
+                if (logging.IsEnabled(LogLevel.Error))
+                {
+                    logging.Error("An event observer failed.", exception);
+                    return;
+                }
+
+                Debug.LogException(exception);
+            };
         }
 
         // The stack trace option is one setting shared by the Editor Console and Player Settings, so release

@@ -68,6 +68,18 @@ if (logger.IsEnabled(LogLevel.Debug))
 Filtering inside `Log` cannot recover allocations that already occurred while
 building a message. Simple constant messages do not normally need a guard.
 
+## Where code should log
+
+Runtime code logs through `ILogService` whenever it can receive the service (constructor injection, or
+`provider.GetService(typeof(ILogService))` for an optional attachment), so `LogConfig` filtering, source tags and
+release levels apply to it. Call `UnityEngine.Debug` directly only where no service can be reached:
+
+- a `MonoBehaviour` or static class that is not built through the container;
+- a failure that happens before the Logging module is registered;
+- the fallback reporter of `SafeEventInvoker`: Bootstrap points it at `Debug.LogException`, and `UnityLoggingModule`
+  replaces it with the log service (source `Events`) once registered, keeping `Debug.LogException` when Error is disabled;
+- Editor tools, which report to the Console with their context object.
+
 ## Prefixes and Editor colors
 
 Every emitted message starts with a plain-text prefix composed from the

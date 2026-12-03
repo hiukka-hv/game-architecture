@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.Async;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Logging;
 
@@ -13,6 +14,60 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
     [TestFixture]
     public sealed class UnityLoggingModuleTests
     {
+        private Action<Exception> _previousReporter;
+
+        [SetUp]
+        public void CaptureReporter()
+        {
+            _previousReporter = SafeEventInvoker.DefaultErrorReporter;
+        }
+
+        [TearDown]
+        public void RestoreReporter()
+        {
+            SafeEventInvoker.DefaultErrorReporter = _previousReporter;
+        }
+
+        [Test]
+        public void Build_WhenObserverFails_ReportsItThroughTheLogService()
+        {
+            using (BuildApplication())
+            {
+                LogAssert.Expect(
+                    LogType.Error,
+                    new Regex(
+                        @"\[UA\]\[Events\]\[ERROR\] An event observer failed\.\s+" +
+                        @"System\.InvalidOperationException: observer"));
+
+                RaiseFailingEvent();
+            }
+        }
+
+        [Test]
+        public void Build_WhenErrorLevelIsDisabled_StillReportsObserverFailure()
+        {
+            LogConfig config = ScriptableObject.CreateInstance<LogConfig>();
+
+            try
+            {
+                LogConfigTests.SynchronizeLevels(config);
+                SerializedObject serialized = new SerializedObject(config);
+                LogConfigTests.FindLevel(serialized, LogLevel.Error).FindPropertyRelative("enabled").boolValue = false;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                using (BuildApplication(config))
+                {
+                    LogAssert.Expect(LogType.Exception, "InvalidOperationException: observer");
+
+                    RaiseFailingEvent();
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
         [Test]
         public void Build_WhenModuleHasNoConfig_RegistersEnabledService()
         {
@@ -189,6 +244,12 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
 
                 Assert.Throws<ArgumentOutOfRangeException>(() => logging.Log( (LogLevel)int.MaxValue, "invalid"));
             }
+        }
+
+        private static void RaiseFailingEvent()
+        {
+            Action<int> handlers = _ => throw new InvalidOperationException("observer");
+            SafeEventInvoker.InvokeSafely(handlers, 0);
         }
 
         private static IApplication BuildApplication(LogConfig config = null)
