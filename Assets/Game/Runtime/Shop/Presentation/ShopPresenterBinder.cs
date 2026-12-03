@@ -1,4 +1,5 @@
 using System;
+using Game.Persistent.IAP;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
@@ -40,7 +41,8 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                product.RequireProductId());
+                product.RequireProductId(),
+                serviceProvider.GetService(typeof(IGameEntitlement)) as IGameEntitlement);
         }
     }
 }

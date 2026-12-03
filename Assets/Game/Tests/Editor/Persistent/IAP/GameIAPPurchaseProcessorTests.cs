@@ -27,7 +27,7 @@ namespace Game.Tests.Persistent.IAP
             try
             {
                 IIAPPurchaseProcessor processor = factory.CreateProcessor(
-                    new TestServiceProvider(save));
+                    new TestServiceProvider(factory.CreateRepository(save)));
                 IAPPurchaseProcessingResult result =
                     await processor.ProcessAsync(Order("order-1"));
 
@@ -89,6 +89,22 @@ namespace Game.Tests.Persistent.IAP
                     result.Decision ==
                     IAPPurchaseProcessingDecision.Fulfilled));
             Assert.That(save.SaveCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task IsGrantedAsync_AfterSharedProcessorGrants_ReportsOwnership()
+        {
+            var repository = new GameIAPEntitlementRepository(new RecordingVersionedSaveService(), SaveKey, ProductId);
+            var processor = new GameIAPPurchaseProcessor(ProductId, repository);
+            IGameEntitlement entitlement = repository;
+
+            bool before = await entitlement.IsGrantedAsync();
+            await processor.ProcessAsync(Order("order-1"));
+            bool after = await entitlement.IsGrantedAsync();
+
+            Assert.That(before, Is.False);
+            Assert.That(after, Is.True);
+            Assert.That(entitlement.ProductId, Is.EqualTo(ProductId));
         }
 
         [Test]
@@ -213,7 +229,7 @@ namespace Game.Tests.Persistent.IAP
         private static GameIAPPurchaseProcessor CreateProcessor(
             IVersionedSaveService save)
         {
-            var repository = new GameIAPEntitlementRepository(save, SaveKey);
+            var repository = new GameIAPEntitlementRepository(save, SaveKey, ProductId);
             return new GameIAPPurchaseProcessor(ProductId, repository);
         }
 
@@ -234,17 +250,17 @@ namespace Game.Tests.Persistent.IAP
 
         private sealed class TestServiceProvider : IServiceProvider
         {
-            private readonly IVersionedSaveService _save;
+            private readonly GameIAPEntitlementRepository _repository;
 
-            public TestServiceProvider(IVersionedSaveService save)
+            public TestServiceProvider(GameIAPEntitlementRepository repository)
             {
-                _save = save;
+                _repository = repository;
             }
 
             public object GetService(Type serviceType)
             {
-                return serviceType == typeof(IVersionedSaveService)
-                    ? _save
+                return serviceType == typeof(GameIAPEntitlementRepository)
+                    ? _repository
                     : null;
             }
         }

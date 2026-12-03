@@ -29,14 +29,20 @@ namespace Game.Persistent.IAP
             }
 
             Validate();
-            IVersionedSaveService saveService = services
-                .GetRequiredService<IVersionedSaveService>();
-            var repository = new GameIAPEntitlementRepository(
-                saveService,
-                saveKey);
-            return new GameIAPPurchaseProcessor(
-                entitlementProduct.RequireProductId(),
-                repository);
+            GameIAPEntitlementRepository repository = services.GetRequiredService<GameIAPEntitlementRepository>();
+            return new GameIAPPurchaseProcessor(repository.ProductId, repository);
+        }
+
+        internal void RegisterEntitlement(ServiceCollection services)
+        {
+            services.AddSingleton(provider => CreateRepository(provider.GetRequiredService<IVersionedSaveService>()));
+            services.AddSingleton<IGameEntitlement>(
+                provider => provider.GetRequiredService<GameIAPEntitlementRepository>());
+        }
+
+        internal GameIAPEntitlementRepository CreateRepository(IVersionedSaveService saveService)
+        {
+            return new GameIAPEntitlementRepository(saveService, saveKey, entitlementProduct.RequireProductId());
         }
 
         public override void Validate()

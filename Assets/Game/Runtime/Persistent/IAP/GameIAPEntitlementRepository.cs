@@ -1,11 +1,14 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent.IAP
 {
-    internal sealed class GameIAPEntitlementRepository
+    // The single owner of the entitlement save; its cache stays correct only while the purchase processor and
+    // every reader share this instance. Calls are serialized and resume on the caller's context.
+    internal sealed class GameIAPEntitlementRepository : IGameEntitlement
     {
         private const int SchemaVersion = 1;
 
@@ -19,15 +22,19 @@ namespace Game.Persistent.IAP
 
         public GameIAPEntitlementRepository(
             IVersionedSaveService saveService,
-            string saveKey)
+            string saveKey,
+            string productId)
         {
             _saveService = saveService
                 ?? throw new ArgumentNullException(nameof(saveService));
             SaveKeyValidator.Validate(saveKey);
             _saveKey = saveKey;
+            ProductId = IAPProductId.Require(productId, nameof(productId));
         }
 
-        internal async Task<bool> IsGrantedAsync(
+        public string ProductId { get; }
+
+        public async Task<bool> IsGrantedAsync(
             CancellationToken cancellationToken = default)
         {
             await _operationGate.WaitAsync(cancellationToken);

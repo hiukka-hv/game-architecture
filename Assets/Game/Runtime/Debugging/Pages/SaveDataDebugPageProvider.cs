@@ -335,9 +335,7 @@ namespace Game.Debugging
                         {
                             token.ThrowIfCancellationRequested();
                             byte[] payload = section.CopyPayload();
-                            _stored = $"Profile checkpoint; section schema {section.SchemaVersion}\n" +
-                                Encoding.UTF8.GetString(payload, 0, Math.Min(payload.Length, 16384)) +
-                                (payload.Length > 16384 ? "\n[Preview truncated at 16 KiB]" : string.Empty);
+                            _stored = $"Profile checkpoint; section schema {section.SchemaVersion}\n" + Preview(payload);
                             return;
                         }
                     }
@@ -420,15 +418,9 @@ namespace Game.Debugging
 
         private static string Decode(byte[] bytes)
         {
-            const int previewLimit = 16384;
-            string text = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, previewLimit));
-            if (bytes.Length > previewLimit)
-            {
-                return text + "\n[Preview truncated at 16 KiB]";
-            }
             try
             {
-                StoredEnvelope envelope = JsonUtility.FromJson<StoredEnvelope>(text);
+                StoredEnvelope envelope = JsonUtility.FromJson<StoredEnvelope>(Encoding.UTF8.GetString(bytes));
                 if (envelope != null && envelope.FormatVersion == SaveEnvelopeFormat.Current)
                 {
                     byte[] payload = Convert.FromBase64String(envelope.Payload);
@@ -437,15 +429,22 @@ namespace Game.Debugging
                         string checksum = Convert.ToBase64String(hash.ComputeHash(payload));
                         bool valid = string.Equals(checksum, envelope.PayloadChecksum, StringComparison.Ordinal);
                         return $"Schema {envelope.SchemaVersion}; checksum {(valid ? "OK" : "INVALID")}\n" +
-                            Encoding.UTF8.GetString(payload);
+                            Preview(payload);
                     }
                 }
             }
             catch (Exception exception) when (exception is ArgumentException || exception is FormatException)
             {
-                return "Unreadable envelope: " + exception.Message + "\n" + text;
+                return "Unreadable envelope: " + exception.Message + "\n" + Preview(bytes);
             }
-            return text;
+            return Preview(bytes);
+        }
+
+        private static string Preview(byte[] bytes)
+        {
+            const int previewLimit = 16384;
+            string text = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, previewLimit));
+            return bytes.Length > previewLimit ? text + "\n[Preview truncated at 16 KiB]" : text;
         }
 
         [Serializable]

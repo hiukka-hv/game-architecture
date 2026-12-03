@@ -392,6 +392,7 @@ namespace Game.Persistent
             }
             catch (Exception)
             {
+                // A failing log sink must not change the outcome of the account operation being reported.
             }
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Persistent.IAP;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Localization;
@@ -17,12 +18,14 @@ namespace Game.Shop
         private readonly IUIPopupService _popups;
         private readonly ILogService _logging;
         private readonly string _productId;
+        private readonly IGameEntitlement _entitlement;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
 
         private bool _initializationActive;
         private bool _interactionActive;
         private bool _viewActive;
+        private bool _isOwned;
         private string _operationStatusKey;
 
         public ShopPresenter(
@@ -31,7 +34,8 @@ namespace Game.Shop
             ILocalizationService localization,
             IUIPopupService popups,
             ILogService logging,
-            string productId)
+            string productId,
+            IGameEntitlement entitlement = null)
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
@@ -45,6 +49,10 @@ namespace Game.Shop
             _productId = IAPProductId.Require(
                 productId,
                 nameof(productId));
+            _entitlement = entitlement != null &&
+                string.Equals(entitlement.ProductId, _productId, StringComparison.Ordinal)
+                    ? entitlement
+                    : null;
         }
 
         protected override void OnInitialize()
@@ -66,6 +74,7 @@ namespace Game.Shop
             ResetBusyState();
             Render(_iap.Current);
             EnsureInitialized();
+            RefreshOwnership();
         }
 
         protected override void OnDeactivate()
@@ -117,6 +126,38 @@ namespace Game.Shop
                 {
                     Render(_iap.Current);
                 }
+            }
+        }
+
+        // A failed read leaves the store usable: the provider still refuses to sell an owned product twice.
+        private async void RefreshOwnership()
+        {
+            if (_entitlement == null)
+            {
+                return;
+            }
+
+            try
+            {
+                bool isOwned = await _entitlement.IsGrantedAsync(LifetimeToken);
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                _isOwned = isOwned;
+                if (_viewActive)
+                {
+                    Render(_iap.Current);
+                }
+            }
+            catch (OperationCanceledException)
+                when (LifetimeToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logging.Error("Reading the Shop entitlement failed.", exception);
             }
         }
 
@@ -235,6 +276,7 @@ namespace Game.Shop
             if (!IsDisposed && _viewActive)
             {
                 Render(_iap.Current);
+                RefreshOwnership();
             }
         }
 
@@ -262,7 +304,7 @@ namespace Game.Shop
                     : Text("ui.shop.price.unavailable", "Price unavailable"));
 
             string statusKey = _operationStatusKey ??
-                               GetServiceStatusKey(snapshot.State);
+                               (_isOwned ? "ui.shop.status.purchased" : GetServiceStatusKey(snapshot.State));
             View.SetStatus(Text(statusKey, statusKey));
 
             bool ready = snapshot.State == IAPServiceState.Ready ||
@@ -272,6 +314,7 @@ namespace Game.Shop
             View.SetPurchaseInteractable(
                 !_interactionActive &&
                 !_initializationActive &&
+                !_isOwned &&
                 snapshot.CanPurchase &&
                 productAvailable);
             View.SetRestoreInteractable(

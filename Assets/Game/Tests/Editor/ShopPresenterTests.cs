@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Persistent.IAP;
 using Game.Shop;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
@@ -119,10 +120,54 @@ namespace Game.Tests
             presenter.Dispose();
         }
 
+        [Test]
+        public async Task Activate_WhenEntitlementOwned_DisablesPurchase()
+        {
+            RecordingIAPService iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            RecordingShopView view = new RecordingShopView();
+            ShopPresenter presenter = CreatePresenter(view, iap, entitlement: new FixedEntitlement(true));
+
+            presenter.Initialize();
+            presenter.Activate();
+            await WaitUntilAsync(() => !view.PurchaseInteractable);
+
+            Assert.That(view.Status, Is.EqualTo("Purchase completed"));
+            presenter.Dispose();
+        }
+
+        [Test]
+        public void Activate_WhenEntitlementCannotBeRead_KeepsPurchaseAvailable()
+        {
+            RecordingIAPService iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            RecordingShopView view = new RecordingShopView();
+            FixedEntitlement entitlement = new FixedEntitlement(new InvalidOperationException("unreadable"));
+            ShopPresenter presenter = CreatePresenter(view, iap, entitlement: entitlement);
+
+            presenter.Initialize();
+            presenter.Activate();
+
+            Assert.That(view.PurchaseInteractable, Is.True);
+            presenter.Dispose();
+        }
+
+        private sealed class FixedEntitlement : IGameEntitlement
+        {
+            private readonly Task<bool> _result;
+
+            public FixedEntitlement(bool isGranted) => _result = Task.FromResult(isGranted);
+
+            public FixedEntitlement(Exception failure) => _result = Task.FromException<bool>(failure);
+
+            public string ProductId => "premium_access";
+
+            public Task<bool> IsGrantedAsync(CancellationToken cancellationToken = default) => _result;
+        }
+
         private static ShopPresenter CreatePresenter(
             RecordingShopView view,
             RecordingIAPService iap,
-            RecordingPopupService popups = null)
+            RecordingPopupService popups = null,
+            IGameEntitlement entitlement = null)
         {
             return new ShopPresenter(
                 view,
@@ -130,7 +175,8 @@ namespace Game.Tests
                 new FixedLocalizationService(),
                 popups ?? new RecordingPopupService(),
                 new NoopLogService(),
-                "premium_access");
+                "premium_access",
+                entitlement);
         }
 
         private static IAPServiceSnapshot Snapshot(
