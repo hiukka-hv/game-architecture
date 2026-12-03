@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityArchitect.Core.Lifecycle;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Systems.Presentation;
+using static UnityArchitect.Core.Async.ExceptionCollector;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
@@ -383,18 +384,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
 
             return result.ToArray();
-        }
-
-        private static void AddException(
-            ref List<Exception> exceptions,
-            Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
         }
 
         private void ThrowIfDisposed()

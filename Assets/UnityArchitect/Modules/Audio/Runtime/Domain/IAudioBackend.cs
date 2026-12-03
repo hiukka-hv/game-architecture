@@ -6,6 +6,8 @@ namespace UnityArchitect.Systems.Audio
     /// <summary>Platform backend that plays music and sound effects for the audio service.</summary>
     public interface IAudioBackend
     {
+        string CurrentMusicKey { get; }
+
         Task PlayMusicAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken = default);
 
         Task StopMusicAsync(float fadeDuration, CancellationToken cancellationToken = default);

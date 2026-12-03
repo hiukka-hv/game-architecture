@@ -12,7 +12,7 @@ using UnityEngine.TestTools;
 namespace UnityArchitect.Platforms.Unity.Transition.Tests
 {
     [TestFixture]
-    public sealed class UnityTransitionServiceTests
+    public sealed partial class UnityTransitionServiceTests
     {
         private static readonly FieldInfo StartCoveredField =
             typeof(TransitionConfig).GetField(
@@ -341,37 +341,6 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
             Assert.That(_service.IsCovered, Is.True);
         }
 
-        [Test]
-        [Timeout(5000)]
-        public async Task Fade_WhenCancelledBeforeCompletion_RestoresInitialAlpha()
-        {
-            _canvasObject = new GameObject("Fade Test", typeof(RectTransform), typeof(CanvasGroup));
-            CanvasGroup group = _canvasObject.GetComponent<CanvasGroup>();
-            UnityCanvasGroupFadeTransitionVisual visual = _canvasObject.AddComponent<UnityCanvasGroupFadeTransitionVisual>();
-            FieldInfo field = typeof(UnityCanvasGroupFadeTransitionVisual).GetField("canvasGroup", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(field, Is.Not.Null);
-            field.SetValue(visual, group);
-            const float initialAlpha = 0.25f;
-            group.alpha = initialAlpha;
-
-            using (CancellationTokenSource source = new CancellationTokenSource())
-            {
-                Task run = visual.CoverAsync(60f, source.Token).AsTask();
-                try
-                {
-                    Assert.That(run.IsCompleted, Is.False);
-                    source.Cancel();
-                    Assert.That(await CaptureFailureAsync(run), Is.InstanceOf<OperationCanceledException>());
-                    Assert.That(group.alpha, Is.EqualTo(initialAlpha));
-                }
-                finally
-                {
-                    source.Cancel();
-                    await CaptureFailureAsync(run);
-                }
-            }
-        }
-
         private T ReadServiceField<T>(string name)
         {
             FieldInfo field = typeof(UnityTransitionService).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
@@ -437,95 +406,5 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
                 _config);
         }
 
-        private sealed class StubTransitionVisual :
-            UnityTransitionVisual
-        {
-            private bool _isCovered;
-
-            public Exception CoverException { get; set; }
-
-            public Exception RevealException { get; set; }
-
-            public bool WaitForCancellation { get; set; }
-            public UniTaskCompletionSource Completion { get; set; }
-            public int AnimationCount { get; private set; }
-            public int ImmediateCount { get; private set; }
-            public Exception CoverImmediateException { get; set; }
-            public Exception RevealImmediateException { get; set; }
-
-            public override bool IsCovered =>
-                _isCovered;
-
-            public override UniTask CoverAsync(
-                float duration,
-                CancellationToken cancellationToken = default)
-            {
-                return ExecuteAsync(
-                    true,
-                    CoverException,
-                    cancellationToken);
-            }
-
-            public override UniTask RevealAsync(
-                float duration,
-                CancellationToken cancellationToken = default)
-            {
-                return ExecuteAsync(
-                    false,
-                    RevealException,
-                    cancellationToken);
-            }
-
-            public override void SetCoveredImmediate()
-            {
-                ImmediateCount++;
-                _isCovered = true;
-                if (CoverImmediateException != null)
-                {
-                    throw CoverImmediateException;
-                }
-            }
-
-            public override void SetRevealedImmediate()
-            {
-                ImmediateCount++;
-                _isCovered = false;
-                if (RevealImmediateException != null)
-                {
-                    throw RevealImmediateException;
-                }
-            }
-
-            public override void Validate()
-            {
-            }
-
-            private async UniTask ExecuteAsync(
-                bool covered,
-                Exception exception,
-                CancellationToken cancellationToken)
-            {
-                AnimationCount++;
-                _isCovered = covered;
-
-                if (exception != null)
-                {
-                    throw exception;
-                }
-
-                if (Completion != null)
-                {
-                    await Completion.Task;
-                }
-
-                while (WaitForCancellation)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-            }
-        }
     }
 }

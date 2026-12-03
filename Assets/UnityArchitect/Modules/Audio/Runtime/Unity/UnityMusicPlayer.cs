@@ -9,7 +9,7 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
-    internal sealed class UnityMusicPlayer : IDisposable
+    internal sealed partial class UnityMusicPlayer : IDisposable
     {
         private readonly AudioSource _source;
         private readonly IResourceService _resources;
@@ -40,6 +40,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _operationGate = new SemaphoreSlim(1, 1);
         }
 
+        public string CurrentKey => Volatile.Read(ref _musicHandle)?.Key;
+
         public async Task PlayAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
@@ -56,6 +58,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
             try
             {
                 ThrowIfDisposed();
+
+                if (await _dispatcher.InvokeAsync(() => TryKeepCurrentMusic(key, options), cancellationToken))
+                {
+                    return;
+                }
+
                 state.Pending = await _resources.LoadAsync<AudioClip>(key, cancellationToken);
                 AudioClip clip = await _dispatcher.InvokeAsync(() => RequireClip(key, state.Pending), cancellationToken);
 
@@ -74,6 +82,24 @@ namespace UnityArchitect.Platforms.Unity.Audio
             {
                 _operationGate.Release();
             }
+        }
+
+        /// <summary>Runs on the main thread: when the same track is already playing, only its volume and loop change.</summary>
+        private bool TryKeepCurrentMusic(string key, MusicPlayOptions options)
+        {
+            ThrowIfDisposed();
+
+            if (_musicHandle == null ||
+                !string.Equals(_musicHandle.Key, key, StringComparison.Ordinal) ||
+                !ShouldFadeCurrentMusic())
+            {
+                return false;
+            }
+
+            _baseVolume = options.Volume;
+            _source.loop = options.Loop;
+            ApplyVolume();
+            return true;
         }
 
         private static AudioClip RequireClip(string key, IResourceHandle<AudioClip> handle)
@@ -312,75 +338,6 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 CancellationToken.None);
         }
 
-        private async Task FadeAsync(float from, float to, float duration, CancellationToken cancellationToken)
-        {
-            if (duration <= 0f)
-            {
-                await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        ThrowIfDisposed();
-                        ThrowIfSourceDestroyed();
-                        _fadeFactor = to;
-                        ApplyVolume();
-                    },
-                    cancellationToken);
-                return;
-            }
-
-            FadeOperation operation = null;
-            try
-            {
-                await _dispatcher.InvokeAsync(
-                    () =>
-                    {
-                        ThrowIfDisposed();
-                        ThrowIfSourceDestroyed();
-                        if (_fade != null)
-                        {
-                            throw new InvalidOperationException("A music fade is already active.");
-                        }
-
-                        _fadeFactor = from;
-                        ApplyVolume();
-                        operation = new FadeOperation(from, to, duration);
-                        _fade = operation;
-                    },
-                    cancellationToken);
-
-                using (cancellationToken.Register(() => operation.Cancel(cancellationToken)))
-                {
-                    await operation.Task;
-                }
-            }
-            catch (Exception operationFailure)
-            {
-                try
-                {
-                    if (operation != null && !operation.IsDetached)
-                    {
-                        await _dispatcher.InvokeAsync(() => DetachFade(operation), CancellationToken.None);
-                    }
-                }
-                catch (Exception cleanupFailure)
-                {
-                    throw new AggregateException("Music fade and cleanup both failed.", operationFailure, cleanupFailure);
-                }
-
-                throw;
-            }
-        }
-
-        private void DetachFade(FadeOperation operation)
-        {
-            if (ReferenceEquals(_fade, operation))
-            {
-                _fade = null;
-            }
-
-            operation.MarkDetached();
-        }
-
         private void ReleaseCurrentMusic()
         {
             IResourceHandle<AudioClip> handle = _musicHandle;
@@ -456,43 +413,5 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private sealed class FadeOperation
-        {
-            private readonly TaskCompletionSource<bool> _completion;
-            private volatile bool _detached;
-
-            public float From { get; }
-
-            public float To { get; }
-
-            public float Duration { get; }
-
-            public float Elapsed { get; set; }
-
-            public Task Task => _completion.Task;
-            public bool IsDetached => _detached;
-
-            public FadeOperation(float from, float to, float duration)
-            {
-                From = from;
-                To = to;
-                Duration = duration;
-                _completion =
-                    new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            }
-
-            public void Complete()
-            {
-                _completion.TrySetResult(true);
-            }
-
-            public void MarkDetached() => _detached = true;
-
-            public void Cancel(CancellationToken cancellationToken) => _completion.TrySetCanceled(cancellationToken);
-
-            public void Fail(Exception exception) => _completion.TrySetException(exception);
-
-            public void FailForDisposal() => Fail(new ObjectDisposedException(nameof(UnityMusicPlayer)));
-        }
     }
 }

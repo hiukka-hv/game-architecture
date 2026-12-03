@@ -23,14 +23,23 @@ Other locales may omit a value and resolve it from that fallback table.
 
 ## Runtime behavior
 
-- Locale tables and cultures are resolved once during service construction.
+- Each table's culture is resolved when the table is registered. Tables can be added or replaced later through
+  `ILocalizationCatalog.AddOrReplaceTable` (downloaded language packs, hot updates); a lookup reads one snapshot, so it
+  never mixes two tables.
+- Lookup order: current locale, its language (`pt-BR` then `pt`), then the fallback locale. Regional fallback is
+  always on.
 - `Get`, `TryGet`, and `Format` read one immutable locale state, so a concurrent
   switch cannot mix text from one locale with culture from another.
 - Hot lookups are lock-free and do not allocate for valid, already-trimmed
   keys. `Format` still follows normal `params object[]` and value-boxing costs.
 - Locale changes publish in commit order. Concurrent and re-entrant switches
-  are queued, and every subscriber is attempted before the first callback
-  failure is rethrown.
+  are queued. A failing subscriber is reported through `SafeEventInvoker` and never fails `SetLocale`, since the
+  locale has already changed; the other subscribers still run.
+- Replacing the table of the current locale raises `LocaleChanged` so text refreshes.
+- `ILocalizationCatalog.GetDisplayName(locale)` gives the name for a language picker: the table's optional
+  `DisplayName`, else the culture's native name, else the locale code.
+- Register an `ILocalizationMissingKeyObserver` to be told once per key when no locale has a value (for logging).
+  Observer failures never change lookup results.
 - Unknown Settings locale values are repaired to the configured fallback
   locale, not an incidental previously selected locale.
 
@@ -111,6 +120,24 @@ desynchronizing shared keys.
 The package does not add Runtime Debug. A game that owns a language setting
 should expose mutation through its existing Settings Debug workflow so the
 real settings, localization, and persistence path is exercised together.
+
+## Language picker example
+
+```csharp
+ILocalizationService localization = services.GetRequiredService<ILocalizationService>();
+ILocalizationCatalog catalog = services.GetRequiredService<ILocalizationCatalog>();
+
+// First launch: the closest locale to the device language, else the fallback.
+localization.SetLocale(DeviceLocale.Resolve(localization.AvailableLocales, localization.FallbackLocale));
+
+// Picker rows: locale code plus the name to show (for example "vi" -> "Tiếng Việt").
+foreach (string locale in localization.AvailableLocales)
+{
+    AddRow(locale, catalog.GetDisplayName(locale));
+}
+```
+
+Set `displayName` on a locale in the config to override the culture's native name.
 
 ## Scale boundary
 

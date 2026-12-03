@@ -80,8 +80,8 @@ namespace UnityArchitect.Systems.Localization.Tests
             StringAssert.Contains("'en'", exception.Message);
         }
 
-        // Module configuration failures are wrapped by Core with the module name;
-        // the cause is the service's own validation error.
+        // Module configuration failures are wrapped by Core with the module name, and the factory registration adds
+        // its own wrapper; the root cause is the service's own validation error.
         [Test]
         public void Construct_WhenConfigurationIsInvalid_Rejects()
         {
@@ -104,7 +104,14 @@ namespace UnityArchitect.Systems.Localization.Tests
         {
             InvalidOperationException failure =
                 Assert.Throws<InvalidOperationException>(build);
-            Assert.That(failure.InnerException, Is.TypeOf<TCause>());
+            Exception cause = failure.InnerException;
+
+            while (cause is InvalidOperationException && cause.InnerException != null && !(cause is TCause))
+            {
+                cause = cause.InnerException;
+            }
+
+            Assert.That(cause, Is.TypeOf<TCause>());
         }
 
         [Test]

@@ -133,3 +133,39 @@ change runtime presenter ownership or ordering.
 For scripts that bypass Unity change notifications or dirty tracking, use
 **Validate View Root** to request a fresh snapshot explicitly. Automatic invalidation
 covers the subscribed Editor authoring events; it is not a per-frame deep scan.
+
+## Example
+
+```csharp
+public interface IScoreView : IPresenterView
+{
+    event Action ContinuePressed;
+    void SetScore(int score);
+}
+
+public sealed class ScorePresenter : Presenter<IScoreView>
+{
+    private readonly IScoreService _scores;
+
+    public ScorePresenter(IScoreView view, IScoreService scores) : base(view) => _scores = scores;
+
+    protected override void OnInitialize() => View.SetScore(_scores.Current);
+    protected override void OnActivate() => View.ContinuePressed += OnContinue;
+    protected override void OnDeactivate() => View.ContinuePressed -= OnContinue;   // tolerates partial activation
+
+    private void OnContinue() { /* start async work with LifetimeToken */ }
+}
+
+public sealed class ScorePresenterBinder : PresenterBinder
+{
+    [SerializeField] private ScoreView view;   // component implementing IScoreView
+
+    protected override IPresenter CreatePresenter(IServiceProvider services) =>
+        new ScorePresenter(view, services.GetRequiredService<IScoreService>());
+}
+```
+
+Put `ScorePresenterBinder` under a `ViewRoot`. Failures while a presenter is
+disposed (including an exception thrown by a callback registered on
+`LifetimeToken`) are thrown after cleanup and combined with any lifecycle
+failure; the presenter is always left disposed.

@@ -30,6 +30,17 @@ binding through `IUiTextContent` or `ILocalizedUiTextContent`, so Presentation
 keeps no hard dependency on Localization while parent prefab variants can still
 override the nested text's key.
 
+## Behavior notes
+
+- `UnityLocalizationScope` requires `ILocalizationService` in the container and fails
+  `Initialize` with the container's error when the Localization module is not registered.
+- `SetLiteralText` replaces the key with plain text; the locale font is applied again on
+  the next locale change or `SetLocalizationKey`.
+- The integration lives in namespace `UnityArchitect.Platforms.Unity.Localization`
+  (the same namespace as the Localization Unity module) but in its own assembly.
+- Rendering never stops at the first broken key: all labels are refreshed and the
+  failures are thrown together afterwards.
+
 ## Adoption
 
 Install Presentation, Localization, and this integration package. Add

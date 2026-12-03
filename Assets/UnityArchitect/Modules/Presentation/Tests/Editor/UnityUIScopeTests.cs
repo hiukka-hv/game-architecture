@@ -124,6 +124,24 @@ namespace UnityArchitect.Platforms.Unity.Presentation.Tests
         }
 
         [Test]
+        public void Exit_WhenParticipantFails_ExitsRemainingAndAggregatesFailure()
+        {
+            UnityUIScope scope = _root.AddComponent<UnityUIScope>();
+            AddParticipant("First", 10);
+            RecordingParticipant failing = AddParticipant("Failing", 20);
+            failing.ThrowDuringExit = true;
+            scope.Initialize(new EmptyServiceProvider());
+            scope.Enter();
+            _events.Clear();
+
+            AggregateException failure = Assert.Throws<AggregateException>(scope.Exit);
+
+            Assert.That(failure.InnerExceptions, Has.Count.EqualTo(1));
+            Assert.That(_events, Is.EqualTo(new[] { "Failing.Exit", "First.Exit" }));
+            Assert.That(scope.IsEntered, Is.False);
+        }
+
+        [Test]
         public void Dispose_WhenRepeated_ExitsAndDisposesReverseOnce()
         {
             UnityUIScope scope = _root.AddComponent<UnityUIScope>();
@@ -182,6 +200,8 @@ namespace UnityArchitect.Platforms.Unity.Presentation.Tests
 
             public bool ThrowDuringEnter { get; set; }
 
+            public bool ThrowDuringExit { get; set; }
+
             public bool ThrowDuringInitialize { get; set; }
 
             public void Configure(
@@ -215,6 +235,10 @@ namespace UnityArchitect.Platforms.Unity.Presentation.Tests
             public void Exit()
             {
                 _events.Add($"{_participantName}.Exit");
+                if (ThrowDuringExit)
+                {
+                    throw new InvalidOperationException("Exit failure.");
+                }
             }
 
             public void Dispose()

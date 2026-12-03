@@ -13,7 +13,10 @@ namespace UnityArchitect.Systems.Localization
 
         public IReadOnlyDictionary<string, string> Entries { get; }
 
-        public LocalizationTable(string locale, IReadOnlyDictionary<string, string> entries)
+        /// <summary>The name to show for the locale, or null to derive it from the culture.</summary>
+        public string DisplayName { get; }
+
+        public LocalizationTable(string locale, IReadOnlyDictionary<string, string> entries, string displayName = null)
         {
             if (string.IsNullOrWhiteSpace(locale))
             {
@@ -26,6 +29,7 @@ namespace UnityArchitect.Systems.Localization
             }
 
             Locale = locale.Trim();
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
 
             Dictionary<string, string> snapshot =
                 new Dictionary<string, string>(StringComparer.Ordinal);

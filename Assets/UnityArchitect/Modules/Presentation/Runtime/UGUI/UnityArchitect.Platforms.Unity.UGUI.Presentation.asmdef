@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Platforms.Unity.Presentation",
     "Unity.TextMeshPro",

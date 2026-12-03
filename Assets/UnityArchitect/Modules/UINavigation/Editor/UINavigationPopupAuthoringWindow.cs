@@ -31,7 +31,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private string scriptClassName = "NewPopupTarget";
 
         [SerializeField]
-        private string scriptNamespace = "Game.UI.Popups";
+        private string scriptNamespace = "Popups";
 
         [SerializeField]
         private string scriptPath =

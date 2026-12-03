@@ -45,6 +45,27 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [Test]
+        public void TryBindMenuApi_WhenInternalMenuMethodsExist_BindsThem()
+        {
+            Assert.That(
+                SceneQuickAccessToolbar.TryBindMenuApi(typeof(UnityEditor.Menu), out MethodInfo add, out MethodInfo remove),
+                Is.True,
+                "Unity no longer exposes Menu.AddMenuItem/RemoveMenuItem; the dynamic Scenes menu needs a new binding.");
+            Assert.That(add, Is.Not.Null);
+            Assert.That(remove, Is.Not.Null);
+        }
+
+        [Test]
+        public void TryBindMenuApi_WhenInternalMenuMethodsAreMissing_ReportsUnavailable()
+        {
+            Assert.That(
+                SceneQuickAccessToolbar.TryBindMenuApi(typeof(string), out MethodInfo add, out MethodInfo remove),
+                Is.False);
+            Assert.That(add, Is.Null);
+            Assert.That(remove, Is.Null);
+        }
+
+        [Test]
         public void ActiveSelection_PreservesGuidAcrossRenameAndDoesNotFallbackAfterDeleteOrClear()
         {
             Type utility = typeof(SceneCatalogWindow).Assembly.GetType(

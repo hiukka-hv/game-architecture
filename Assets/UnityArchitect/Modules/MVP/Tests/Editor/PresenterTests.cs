@@ -186,6 +186,32 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             Assert.That(presenter.Lifetime.IsCancellationRequested, Is.True);
         }
 
+        [Test]
+        public void Dispose_WhenLifetimeCallbackThrows_ThrowsItAfterCleanupAndDisposesPresenter()
+        {
+            RecordingPresenter presenter = new RecordingPresenter(new RecordingView());
+            presenter.Initialize();
+            presenter.Lifetime.Register(() => throw new InvalidOperationException("callback"));
+
+            AggregateException exception = Assert.Throws<AggregateException>(() => presenter.Dispose());
+
+            Assert.That(exception.Flatten().InnerExceptions, Has.Some.Message.EqualTo("callback"));
+            Assert.That(presenter.IsDisposed, Is.True);
+            Assert.DoesNotThrow(() => presenter.Dispose());
+        }
+
+        [Test]
+        public void Dispose_WhenCleanupAndLifetimeCallbackBothThrow_KeepsBothFailures()
+        {
+            RecordingPresenter presenter = new RecordingPresenter(new RecordingView()) { ThrowOnDispose = true };
+            presenter.Initialize();
+            presenter.Lifetime.Register(() => throw new InvalidOperationException("callback"));
+
+            AggregateException exception = Assert.Throws<AggregateException>(() => presenter.Dispose());
+
+            Assert.That(exception.Flatten().InnerExceptions, Has.Count.EqualTo(2));
+        }
+
         private sealed class RecordingView : IPresenterView
         {
         }

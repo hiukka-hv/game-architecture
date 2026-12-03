@@ -59,7 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
                     entries.Add(entry.key.Trim(), entry.value ?? string.Empty);
                 }
 
-                result.Add(new LocalizationTable(table.locale.Trim(), entries));
+                result.Add(new LocalizationTable(table.locale.Trim(), entries, table.displayName));
             }
 
             return result;
@@ -161,6 +161,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
         private sealed class LocaleTable
         {
             public string locale = "en";
+            public string displayName = string.Empty;
             public LocaleEntry[] entries = Array.Empty<LocaleEntry>();
         }
 

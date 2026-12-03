@@ -13,7 +13,7 @@ using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
-    internal sealed class UnitySceneOperation :
+    internal sealed partial class UnitySceneOperation :
         ISceneOperation
     {
         private readonly AsyncOperationHandle<SceneInstance> _loadHandle;
@@ -156,7 +156,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             if (_sceneRoot == null)
             {
-                _sceneRoot = FindRequiredSceneRoot(_sceneInstance.Scene);
+                ValidateScene();
+                _sceneRoot = FindRequiredSceneRoot(_sceneInstance.Scene, SceneId);
             }
 
             await InitializeSceneRootAsync(cancellationToken);
@@ -462,70 +463,6 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             return _sceneRoot is IShutdownCleanupState cleanup &&
                    cleanup.HasPendingCleanup;
-        }
-
-        private ISceneRoot FindRequiredSceneRoot(UnityScene scene)
-        {
-            ValidateScene();
-
-            GameObject[] rootObjects =
-                scene.GetRootGameObjects();
-
-            ISceneRoot result = null;
-
-            for (int rootIndex = 0;
-                 rootIndex < rootObjects.Length;
-                 rootIndex++)
-            {
-                MonoBehaviour[] behaviours =
-                    rootObjects[rootIndex]
-                        .GetComponentsInChildren<MonoBehaviour>(true);
-
-                for (int behaviourIndex = 0;
-                     behaviourIndex < behaviours.Length;
-                     behaviourIndex++)
-                {
-                    if (!(behaviours[behaviourIndex] is
-                            ISceneRoot sceneRoot))
-                    {
-                        continue;
-                    }
-
-                    if (result != null)
-                    {
-                        throw new InvalidOperationException(
-                            $"Scene '{SceneId}' contains more than one ISceneRoot.");
-                    }
-
-                    result = sceneRoot;
-                }
-            }
-
-            if (result == null)
-            {
-                throw new InvalidOperationException(
-                    $"Scene '{SceneId}' does not contain an ISceneRoot.");
-            }
-
-            return result;
-        }
-
-        private void ValidateScene()
-        {
-            UnityScene scene =
-                _sceneInstance.Scene;
-
-            if (!scene.IsValid())
-            {
-                throw new InvalidOperationException(
-                    $"Unity scene for id '{SceneId}' is invalid.");
-            }
-
-            if (!scene.isLoaded)
-            {
-                throw new InvalidOperationException(
-                    $"Unity scene for id '{SceneId}' is not loaded.");
-            }
         }
 
         private void ThrowIfUnloaded()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
@@ -58,7 +59,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
                     new UnityTransitionService(
                         _visual,
                         _inputBlocker,
-                        _config));
+                        _config,
+                        serviceProvider.GetService(typeof(ILogService)) as ILogService));
 
             services.AddSingletonToCollection<
                 IApplicationCompositionValidator,

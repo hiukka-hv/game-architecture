@@ -55,6 +55,32 @@ For a startup flow that must never expose an unready frame, keep
 `TransitionConfig.StartCovered` enabled. The current Startup Settings tool
 validates this requirement together with the Bootstrap transition overlay.
 
+## Using the service
+
+```csharp
+await transition.CoverAsync(token);        // blocks input first, then covers; durations come from TransitionConfig
+await SwapContentAsync(token);
+await transition.RevealAsync(token);       // unblocks input only after the reveal completes
+```
+
+Covering when already covered, or revealing when already revealed, finishes immediately and leaves the blocker in
+the matching state. Recovery failures are reported through `ILogService` when the Logging module is registered and
+through `UnityEngine.Debug` otherwise.
+
+A custom effect derives from `UnityTransitionVisual`:
+
+```csharp
+public sealed class WipeVisual : UnityTransitionVisual
+{
+    public override bool IsCovered => _wipe.Progress >= 1f;
+    public override UniTask CoverAsync(float duration, CancellationToken token) => _wipe.PlayAsync(1f, duration, token);
+    public override UniTask RevealAsync(float duration, CancellationToken token) => _wipe.PlayAsync(0f, duration, token);
+    public override void SetCoveredImmediate() => _wipe.Set(1f);
+    public override void SetRevealedImmediate() => _wipe.Set(0f);
+    public override void Validate() { /* throw InvalidOperationException when the wipe target is missing */ }
+}
+```
+
 ## Visual ownership
 
 A scene change follows this contract:

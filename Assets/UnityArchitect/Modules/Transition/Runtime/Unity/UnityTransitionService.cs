@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityArchitect.Systems.Logging;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Transition.Tests")]
 
@@ -18,6 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
         private readonly CancellationToken _visualDestroyToken;
         private readonly CancellationToken _blockerDestroyToken;
         private readonly CancellationToken _blockerCanvasDestroyToken;
+        private readonly ILogService _log;
         private readonly float _coverDuration;
         private readonly float _revealDuration;
 
@@ -31,7 +33,11 @@ namespace UnityArchitect.Platforms.Unity.Transition
         public bool IsCovered => Volatile.Read(ref _covered) != 0;
         public bool IsTransitioning => Volatile.Read(ref _activeTransition) != 0;
 
-        public UnityTransitionService(UnityTransitionVisual visual, UnityTransitionInputBlocker inputBlocker, TransitionConfig config)
+        public UnityTransitionService(
+            UnityTransitionVisual visual,
+            UnityTransitionInputBlocker inputBlocker,
+            TransitionConfig config,
+            ILogService log = null)
         {
             if (!PlayerLoopHelper.IsMainThread)
             {
@@ -46,6 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
 
             config.Validate();
+            _log = log;
             _visual.Validate();
             _inputBlocker.Validate();
             _visualDestroyToken = _visual.GetCancellationTokenOnDestroy();
@@ -122,7 +129,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
                     }
                     catch (Exception recoveryException)
                     {
-                        Debug.LogException(recoveryException);
+                        ReportFailure("Transition recovery failed.", recoveryException);
                     }
                 }
 
@@ -187,6 +194,18 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
         }
 
+        // Recovery failures never replace the primary exception, so they are reported here.
+        private void ReportFailure(string message, Exception exception)
+        {
+            if (_log != null)
+            {
+                _log.Error(message, exception);
+                return;
+            }
+
+            Debug.LogException(exception);
+        }
+
         private void ApplyVisualImmediate(bool covered)
         {
             if (covered)
@@ -244,7 +263,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                ReportFailure("Immediate transition failed.", exception);
                 TryRestoreBlocker(true);
                 return;
             }
@@ -280,7 +299,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                ReportFailure("Transition input blocker could not be restored.", exception);
                 return false;
             }
         }

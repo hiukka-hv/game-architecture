@@ -314,6 +314,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             public bool Muted { get; private set; }
             public Task Result { get; set; } = Task.CompletedTask;
             public Exception Failure { get; set; }
+            public string CurrentMusicKey { get; set; }
 
             public Task PlayMusicAsync(string key, MusicPlayOptions options, CancellationToken cancellationToken = default)
             {

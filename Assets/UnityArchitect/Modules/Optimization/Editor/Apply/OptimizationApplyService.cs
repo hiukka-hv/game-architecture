@@ -312,7 +312,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
             catch (Exception exception)
             {
-                return "Importer write failed: " + exception.Message;
+                return "Importer write failed (" + exception.GetType().Name + "): " + exception.Message;
             }
 
             return string.Empty;

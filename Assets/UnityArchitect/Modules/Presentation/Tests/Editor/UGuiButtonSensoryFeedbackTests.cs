@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
@@ -135,6 +136,21 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             Assert.Throws<ObjectDisposedException>(_component.Enter);
         }
 
+        [Test]
+        public void Click_WhenFeedbackFails_ReportsToLogServiceAndKeepsRunning()
+        {
+            var log = new RecordingLogService();
+            var feedback = new ThrowingSensoryFeedbackService();
+            _component.Initialize(new TestServiceProvider(feedback, log));
+            _component.Enter();
+
+            _button.onClick.Invoke();
+
+            Assert.That(log.Level, Is.EqualTo(LogLevel.Error));
+            Assert.That(log.Failure, Is.SameAs(feedback.Failure));
+            Assert.That(_component.IsEntered, Is.True);
+        }
+
         private void Configure(UiSensoryFeedbackCue cue)
         {
             SerializedObject serialized =
@@ -148,18 +164,56 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
         private sealed class TestServiceProvider : IServiceProvider
         {
-            private readonly object _service;
+            private readonly object[] _services;
 
-            public TestServiceProvider(object service)
+            public TestServiceProvider(params object[] services)
             {
-                _service = service;
+                _services = services ?? new object[0];
             }
 
             public object GetService(Type serviceType)
             {
-                return serviceType.IsInstanceOfType(_service)
-                    ? _service
-                    : null;
+                for (int index = 0; index < _services.Length; index++)
+                {
+                    if (serviceType.IsInstanceOfType(_services[index]))
+                    {
+                        return _services[index];
+                    }
+                }
+
+                return null;
+            }
+        }
+
+        private sealed class ThrowingSensoryFeedbackService : IUiSensoryFeedbackService
+        {
+            public InvalidOperationException Failure { get; } = new InvalidOperationException("feedback failed");
+
+            public Task PlayAsync(UiSensoryFeedbackCue cue, CancellationToken cancellationToken = default)
+            {
+                return Task.FromException(Failure);
+            }
+        }
+
+        private sealed class RecordingLogService : ILogService
+        {
+            public LogLevel Level { get; private set; }
+
+            public Exception Failure { get; private set; }
+
+            public ILogService ForSource(string source) => this;
+
+            public bool IsEnabled(LogLevel level) => true;
+
+            public void Log(LogLevel level, string message)
+            {
+                Level = level;
+            }
+
+            public void Log(LogLevel level, string message, Exception exception)
+            {
+                Level = level;
+                Failure = exception;
             }
         }
 

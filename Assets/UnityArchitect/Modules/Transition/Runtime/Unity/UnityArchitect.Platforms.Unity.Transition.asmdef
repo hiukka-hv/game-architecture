@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Transition",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
     "UniTask",
     "UnityEngine.UI"
   ],

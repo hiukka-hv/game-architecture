@@ -8,6 +8,7 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Threading;
+using static UnityArchitect.Core.Async.ExceptionCollector;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
@@ -39,6 +40,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private int _suspensionCount;
         private bool _ownsSuspensionPause;
         private bool _previousListenerPause;
+
+        public string CurrentMusicKey => _disposed ? null : _musicPlayer.CurrentKey;
 
         public bool IsSuspended => Volatile.Read(ref _suspensionCount) > 0;
 
@@ -361,16 +364,6 @@ namespace UnityArchitect.Platforms.Unity.Audio
             {
                 throw new AggregateException("Unity audio cleanup failed.", exceptions);
             }
-        }
-
-        private static void AddException(ref List<Exception> exceptions, Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
         }
 
         private static ArgumentOutOfRangeException

@@ -17,14 +17,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         static SceneQuickAccessToolbar()
         {
-            // Unity 6.3 exposes dynamic native menus only through internal APIs.
-            MethodInfo add = typeof(Menu).GetMethod("AddMenuItem",
-                BindingFlags.Static | BindingFlags.NonPublic);
-            MethodInfo remove = typeof(Menu).GetMethod("RemoveMenuItem",
-                BindingFlags.Static | BindingFlags.NonPublic);
-            if (add == null || remove == null)
+            // Unity exposes dynamic native menus only through internal APIs, so a Unity update may remove them.
+            if (!TryBindMenuApi(typeof(Menu), out MethodInfo add, out MethodInfo remove))
             {
-                Debug.LogWarning("Dynamic Scenes menu is unavailable. Use Scenes/Open Scene Catalog.");
+                Debug.LogWarning(
+                    $"The dynamic Scenes menu is unavailable in Unity {Application.unityVersion}. " +
+                    "Use Tools/Unity Architect/Scenes/Scene Catalog.");
                 return;
             }
 
@@ -36,6 +34,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             Undo.undoRedoPerformed += QueueRefresh;
             Undo.postprocessModifications += OnModified;
             QueueRefresh();
+        }
+
+        internal static bool TryBindMenuApi(Type menuType, out MethodInfo add, out MethodInfo remove)
+        {
+            add = menuType.GetMethod("AddMenuItem", BindingFlags.Static | BindingFlags.NonPublic);
+            remove = menuType.GetMethod("RemoveMenuItem", BindingFlags.Static | BindingFlags.NonPublic);
+            return add != null && remove != null;
         }
 
         [MenuItem("Scenes/Play or Stop", false, 0)]

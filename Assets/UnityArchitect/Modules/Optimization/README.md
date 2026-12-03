@@ -60,11 +60,8 @@ synchronous. Findings and plan rows are paginated to bound the rendered list.
   reimports. Review exclusions and affected assets before enabling this mode.
 
 Each profile has **Managed Fields**: checked means Set Value; unchecked means Keep
-Existing. Sample Rate manages its policy and Hz together. Existing profiles retain
-legacy managed fields; Read/Write is opt-in. Load Type is an explicit profile value
+Existing. Sample Rate manages its policy and Hz together. Read/Write is opt-in. Load Type is an explicit profile value
 for both short and long audio. Use separate path rules for music and effects.
-The old recommendation-only duration threshold and concrete target format are
-retained for serialized compatibility but hidden from the default-policy Inspector.
 
 Analyze and import both use `OptimizationImportPolicy`. Analyze previews default
 importer settings even when a platform override exists. It never writes assets;
@@ -73,11 +70,6 @@ uses the existing fingerprint, restore and verification transaction. Automatic
 import does not create change-history restore points; version-control importer
 settings before enabling enforcement. Platform overrides remain unchanged.
 Exclusion rules win even over a more specific non-exclusion rule.
-
-Legacy `importAutomationEnabled` assets migrate once: false becomes Disabled and
-true becomes Enforce Policy. Save migrated configs before analysis/import automation.
-The legacy public `ApplyRulesOnImport` getter remains compatible and reports whether
-an automatic mode is enabled.
 
 ## Default policy
 
@@ -207,6 +199,16 @@ The module targets Unity 2021.3 LTS or newer. It discovers Unity and active
 target capabilities at runtime instead of embedding a Unity version or mobile
 platform policy. Validate importer output, build size, quality, loading, and
 runtime performance with the Editor and target devices used by your project.
+
+### Upgrading older configs
+
+New projects can ignore this section. Existing profiles retain their legacy
+managed fields. The old recommendation-only duration threshold and concrete
+target format stay serialized but are hidden from the default-policy Inspector.
+Legacy `importAutomationEnabled` assets migrate once: false becomes Disabled and
+true becomes Enforce Policy; save migrated configs before analysis or import
+automation. The legacy public `ApplyRulesOnImport` getter reports whether an
+automatic mode is enabled.
 
 ## Adoption status
 

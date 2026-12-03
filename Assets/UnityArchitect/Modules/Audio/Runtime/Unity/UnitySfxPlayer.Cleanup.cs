@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Threading;
+using static UnityArchitect.Core.Async.ExceptionCollector;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
@@ -122,16 +123,6 @@ namespace UnityArchitect.Platforms.Unity.Audio
             {
                 ExceptionDispatchInfo.Capture(sourceFailure).Throw();
             }
-        }
-
-        private static void AddException(ref List<Exception> exceptions, Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
         }
 
         private static void CancelPlayback(object state)

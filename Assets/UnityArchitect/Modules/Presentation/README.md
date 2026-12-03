@@ -78,6 +78,31 @@ The adapter runs presenters at order `100`; Localization may bind content at
 order `0`, and sensory feedback may attach at order `200`. Ordinary text,
 non-MVP objects, and Navigation Only targets do not receive this component.
 
+## Quick start
+
+```csharp
+// 1. Put UnityUIScope on the Screen/Popup root; participants below it are found automatically.
+// 2. Write a participant: Order picks where it sits (0 localization, 100 MVP, 200 sensory feedback).
+public sealed class MyParticipant : MonoBehaviour, IUiScopeParticipant
+{
+    public int Order => 150;
+    public void Initialize(IServiceProvider services) { /* resolve services */ }
+    public void Enter()   { /* subscribe */ }
+    public void Exit()    { /* unsubscribe */ }
+    public void Dispose() { /* release */ }
+}
+
+// 3. Register one IUiSensoryFeedbackService (the game maps cues to audio/haptics) when
+//    UGuiButtonSensoryFeedback is used; an optional ILogService receives its failures.
+services.AddSingleton<IUiSensoryFeedbackService>(_ => new MySensoryFeedback());
+```
+
+The owner of the scope (UI Navigation, or your own code) calls `Initialize`, `Enter`,
+`Exit` and `Dispose`. A failure while entering rolls back the participants already
+entered; failures while exiting or disposing are collected and thrown as one
+`AggregateException`. When Unity destroys the object, a disposal failure appears in
+the Console because `OnDestroy` cannot return it to a caller.
+
 ## UGUI adapter
 
 The `UnityArchitect.Platforms.Unity.UGUI.Presentation` assembly is the current

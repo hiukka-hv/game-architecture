@@ -217,6 +217,9 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
 
         private sealed class UnexpectedResourceService : IResourceService
         {
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(false);
+
             public Task<IResourceHandle<TResource>> LoadAsync<TResource>(string key, CancellationToken cancellationToken = default)
             {
                 throw new InvalidOperationException("Suspension must not load audio resources.");

@@ -31,6 +31,27 @@ When Unity has already destroyed a scene, as on Play Mode exit or quit, unload
 marks it unloaded without error; Addressables releases its load handle with
 that scene unload.
 
+## Scene state and events
+
+`ISceneService.GetState(id)` returns one `SceneState` per scene: `Unloaded`,
+`Loaded`, `ContentActivated`, `Initialized` or `Entered`; each state includes the
+ones before it. The `IsLoaded`, `IsContentActivated`, `IsInitialized` and
+`IsEntered` queries answer the same question one step at a time.
+`ActiveSceneId` is the scene made active through the service, and
+`LoadedSceneIds` lists loaded scenes in load order.
+
+`SceneStateChanged` (id, previous, current) and `ActiveSceneChanged` are raised
+after an operation finishes and releases its turn, outside the service's locks,
+so a handler may read the service. Each transition is reported once, in order;
+a load that fails and is cleaned up reports nothing for that scene. A failing
+handler is reported through `SafeEventInvoker` and does not stop the others.
+Handlers run on the thread that finished the operation (the Unity main thread
+for Unity scenes). Use the events for loading UIs, analytics, or releasing
+unused assets after a scene unloads; there is no need to poll each scene.
+
+`ActivateContentAsync` is the single activation step of `PrepareAsync`; use
+`PrepareAsync` when the root must also be initialized.
+
 ## Scene roots and services
 
 Every managed scene contains exactly one `UnitySceneRoot`. It owns configured

@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Localization.Editor.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Editor.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Systems.Localization",
+    "UnityArchitect.Platforms.Unity.Localization.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

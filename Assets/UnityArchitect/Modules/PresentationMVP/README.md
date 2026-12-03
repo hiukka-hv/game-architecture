@@ -14,6 +14,17 @@ The adapter uses order 100: localization participants enter first, presenters
 enter next, and sensory-feedback participants enter afterward. Nested
 `UnityUIScope` components retain nearest-root ownership.
 
+## Quick start
+
+```csharp
+// On the Screen/Popup root: UnityUIScope + ViewRoot + UnityMvpUiScopeParticipant.
+// The scope initializes the ViewRoot (presenters) at order 100 and enters/exits it with the screen.
+var participant = gameObject.AddComponent<UnityMvpUiScopeParticipant>();
+```
+
+The participant owns only the `ViewRoot` on its own GameObject; a foreign or missing
+root fails with an actionable error.
+
 ## Adoption
 
 The default Inspector is sufficient because the adapter owns one colocated

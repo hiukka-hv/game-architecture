@@ -20,11 +20,15 @@ namespace UnityArchitect.Systems.Localization
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<ILocalizationService>(
-                new LocalizationService(
+            services.AddSingleton<LocalizationService>(
+                provider => new LocalizationService(
                     tables,
                     defaultLocale,
-                    fallbackLocale));
+                    fallbackLocale,
+                    provider.GetService(typeof(ILocalizationMissingKeyObserver)) as ILocalizationMissingKeyObserver));
+            services.AddSingleton<ILocalizationService>(provider => provider.GetRequiredService<LocalizationService>());
+            services.AddSingleton<ILocalizationCatalog>(provider => provider.GetRequiredService<LocalizationService>());
+
             return services;
         }
     }

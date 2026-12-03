@@ -16,6 +16,8 @@ namespace UnityArchitect.Systems.Audio
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
         }
 
+        public string CurrentMusicKey => _backend.CurrentMusicKey;
+
         public Task PlayMusicAsync(string key, MusicPlayOptions options = null, CancellationToken cancellationToken = default)
         {
             ValidateKey(key);

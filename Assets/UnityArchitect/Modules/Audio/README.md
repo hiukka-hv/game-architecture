@@ -5,6 +5,29 @@ adapter owns `AudioSource`, `AudioClip`, frame updates, and resource handles.
 The project composes the adapter from the Persistent scene because audio must
 survive normal scene navigation.
 
+## Quick start
+
+Register the domain service and the Unity adapter, then play through `IAudioService`:
+
+```csharp
+services.AddAudioServices().AddUnityAudio(host);   // host: the scene-owned UnityAudioHost
+
+await audio.PlayMusicAsync(musicAddress, new MusicPlayOptions(volume: 0.8f, fadeDuration: 0.5f), token);
+await audio.PlaySfxAsync(clickAddress, new SfxPlayOptions(0.8f), token);
+audio.SetVolume(AudioChannel.Music, 0.5f);
+audio.SetMuted(AudioChannel.Sfx, true);
+
+using (suspension.AcquireSuspension())   // IAudioSuspension: silences everything, for example during a full-screen ad
+{
+    await ShowAdAsync();
+}
+```
+
+`CurrentMusicKey` is the key of the music that is playing or starting, or null. Playing the key that is
+already playing keeps the track and only updates its volume and loop; the fade duration is ignored. Volume and
+mute settings are held in memory by the backend. Persisting them is the application's job (in this repository,
+the Settings feature saves them and reapplies them at startup).
+
 ## Why the Unity host exists
 
 `UnityAudioHost` is the scene-owned anchor for Unity audio objects. It creates
@@ -26,8 +49,7 @@ children during later create or destroy operations. DestroySfxSource ignores
 foreign sources and the music source. Owned children are deactivated before
 destruction, with immediate destruction in Edit Mode and deferred destruction
 during play. Diagnostics count only live sources without mutating ownership.
-These Unity object operations require the main thread. Host ownership tests
-have been added for R09 and have not been executed.
+These Unity object operations require the main thread. Host ownership is covered by `AudioHostTests`.
 
 ## Composition and registration ownership
 
@@ -52,7 +74,7 @@ The Game Persistent scene resolves the audio settings synchronizer and UI
 audio preloader while building scene lifetimes, before shared scope
 publication. This keeps initialization and SFX prewarming in the startup
 loading flow rather than deferring them to the first playback request.
-Composition regression tests have been added for R09 and have not run.
+Composition is covered by the Game startup tests.
 
 ## Audio authoring safety
 
@@ -76,8 +98,7 @@ remain cached and refresh on project changes, Addressables modifications and
 Undo/Redo. Picker selection revalidates the unique live owner and serialized
 target snapshot before writing; clearing a value does not require discovery.
 Manager and picker share search semantics and skip destroyed clip references.
-Temporary settings and assets are used by authoring regression tests at R09;
-the tests have not run.
+Authoring tests use temporary settings and assets.
 
 ## Public playback API
 
@@ -121,11 +142,10 @@ Shutdown clears pending volume updates and rejects new settings operations;
 queued callbacks arriving after shutdown do nothing.
 This contract requires a live dispatcher for worker-thread updates and does
 not imply that every backend operation is thread-safe. No automatic retry
-loop is introduced. Volume and mute regression tests have been added for
-R09 and have not run.
+loop is introduced. Volume and mute are covered by `AudioBackendLifecycleTests`.
 
 Domain regression tests exercise the public contract through a fake backend
-and the existing DI scope. They have been added for R09 and have not run.
+and the existing DI scope.
 
 Use `[AudioAddress]` on serialized string fields. The package drawer selects
 only Addressable `AudioClip` entries, retains a missing value for repair, and
@@ -157,8 +177,7 @@ orphan child objects. Disposal attempts every idle entry independently and
 reports aggregated failures; individual destruction attempts are not retried by
 the pool. The host remains the Unity object owner, and native destruction
 failure may still require host-level recovery. Pool operations run on the
-main thread. Lifecycle and capacity regression tests have been added for R09
-and have not been executed.
+main thread. Lifecycle and capacity are covered by `AudioSourcePoolTests`.
 
 Host creation and pool return share the default AudioSource configuration:
 enabled, playOnAwake disabled, listener pause respected, two-dimensional
@@ -167,7 +186,7 @@ clears loop, restores these defaults and resets local position before retention.
 A reused source receives its new clip and effective volume at playback commit.
 The contract covers the module's own source configuration; arbitrary external
 mutation of idle sources, added components or mixer settings is not supported.
-Reset and reuse regression tests have been added for R09 and have not run.
+Reset and reuse are covered by `AudioSourcePoolTests`.
 
 ## Frame and allocation behavior
 
@@ -211,7 +230,7 @@ remove that entry. Operation and cleanup failures are reported together.
 Release of a pending handle still requires a functioning dispatcher.
 
 Resident ownership and preload regression tests use controlled loads and
-commits with fake handles. They have not been executed (R09).
+commits with fake handles.
 
 ## Suspension
 
@@ -259,7 +278,7 @@ timer is introduced. On resume, the currently owned track plays at its current
 fade-adjusted volume. Sources that ignore listener pause follow normal playback
 eligibility.
 
-Suspension regression tests are provided for R09 and have not been executed.
+Suspension is covered by `AudioSuspensionTests`.
 Actual audio behavior on target devices and completion tests requiring positive
 Unity frame time remain runtime verification items.
 
@@ -307,8 +326,7 @@ available until all pending operations finish their cleanup; backend Dispose
 does not join outstanding tasks or guarantee recovery after dispatcher shutdown.
 
 SFX cleanup and backend lifecycle regression tests exercise ownership and
-injected failures without waiting for clip duration. They have not been
-executed (R09).
+injected failures without waiting for clip duration.
 
 Music operations are serialized so stop and replacement cannot race handle
 ownership. Every acquired operation gate is released in a finally block, even
@@ -319,8 +337,7 @@ before attempting source detachment and resource release, preventing a second
 release after a cleanup exception. If rollback fails, both the operation and
 cleanup exceptions are reported. Resource release is still attempted if source
 cleanup fails; recovery after dispatcher rejection or source mutation failure
-remains a separate lifecycle concern. Music ownership regression tests have
-been added for R09 and have not been executed.
+remains a separate lifecycle concern. Music ownership is covered by `AudioMusicPlayerTests`.
 
 Fade initialization and cleanup share one protected operation boundary.
 A fade is attached only after initial volume application succeeds. Completion,
@@ -341,9 +358,8 @@ cleanup are marshaled to the main thread. Cleanup failures outside an active
 operation may still propagate from the lifecycle callback. Dispatcher shutdown
 ordering remains a separate concern.
 
-Fade regression tests have been added for R09. Tests requiring positive Unity
-frame time or active audio playback must be verified in the appropriate
-Editor or Play Mode environment; no Test Runner execution has occurred.
+Tests requiring positive Unity frame time or active audio playback must be
+verified in the appropriate Editor or Play Mode environment.
 
 ## Settings, Debug, and Editor boundaries
 

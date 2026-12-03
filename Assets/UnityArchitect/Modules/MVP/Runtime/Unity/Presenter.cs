@@ -51,13 +51,14 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
             catch (Exception initializationException)
             {
+                Exception failure = initializationException;
                 try
                 {
                     OnDispose();
                 }
                 catch (Exception cleanupException)
                 {
-                    throw new AggregateException(
+                    failure = new AggregateException(
                         $"Presenter '{GetType().FullName}' failed during initialization and cleanup.",
                         initializationException,
                         cleanupException);
@@ -67,14 +68,20 @@ namespace UnityArchitect.Platforms.Unity.MVP
                     IsInitialized = false;
                     IsActive = false;
                     IsDisposed = true;
-                    ReleaseLifetime();
                 }
 
-                ExceptionDispatchInfo
-                    .Capture(initializationException)
-                    .Throw();
+                Exception lifetimeFailure = ReleaseLifetime();
+                if (lifetimeFailure != null)
+                {
+                    failure = new AggregateException(failure, lifetimeFailure);
+                }
 
-                throw;
+                if (ReferenceEquals(failure, initializationException))
+                {
+                    ExceptionDispatchInfo.Capture(initializationException).Throw();
+                }
+
+                throw failure;
             }
         }
 
@@ -183,7 +190,14 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 IsInitialized = false;
                 IsActive = false;
                 IsDisposed = true;
-                ReleaseLifetime();
+            }
+
+            Exception lifetimeFailure = ReleaseLifetime();
+            if (lifetimeFailure != null)
+            {
+                lifecycleException = lifecycleException == null
+                    ? lifetimeFailure
+                    : new AggregateException(lifecycleException, lifetimeFailure);
             }
 
             if (lifecycleException != null)
@@ -223,10 +237,23 @@ namespace UnityArchitect.Platforms.Unity.MVP
         {
         }
 
-        private void ReleaseLifetime()
+        // Returns the failure of a throwing cancellation callback instead of letting it replace the
+        // lifecycle exception; the source is disposed either way.
+        private Exception ReleaseLifetime()
         {
-            _lifetimeSource.Cancel();
-            _lifetimeSource.Dispose();
+            try
+            {
+                _lifetimeSource.Cancel();
+                return null;
+            }
+            catch (Exception exception)
+            {
+                return exception;
+            }
+            finally
+            {
+                _lifetimeSource.Dispose();
+            }
         }
 
         private void ThrowIfDisposed()

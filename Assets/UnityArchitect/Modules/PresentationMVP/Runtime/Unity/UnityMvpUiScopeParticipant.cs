@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Presentation;
+using static UnityArchitect.Core.Async.ExceptionCollector;
 
 namespace UnityArchitect.Platforms.Unity.Presentation.MVP
 {
@@ -164,16 +165,6 @@ namespace UnityArchitect.Platforms.Unity.Presentation.MVP
             }
 
             return ownedViewRoot;
-        }
-
-        private static void AddException(ref List<Exception> exceptions, Exception exception)
-        {
-            if (exceptions == null)
-            {
-                exceptions = new List<Exception>();
-            }
-
-            exceptions.Add(exception);
         }
 
         private void ThrowIfDisposed()

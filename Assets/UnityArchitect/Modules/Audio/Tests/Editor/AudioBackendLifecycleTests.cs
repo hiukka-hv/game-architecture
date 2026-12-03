@@ -871,6 +871,9 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
 
         private sealed class TestResources : IResourceService
         {
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(false);
+
             private readonly AudioClip _clip;
             private TaskCompletionSource<bool> _pendingLoad;
             public List<TestHandle> Handles { get; } = new List<TestHandle>();

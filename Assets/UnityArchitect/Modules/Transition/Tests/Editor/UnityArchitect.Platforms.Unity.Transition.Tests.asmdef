@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Transition",
     "UnityArchitect.Platforms.Unity.Transition.Editor",
+    "UnityArchitect.Systems.Logging",
     "UniTask",
     "UnityEngine.UI"
   ],

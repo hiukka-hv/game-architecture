@@ -28,81 +28,45 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private void OnPreprocessTexture()
         {
-            if (!CanProcessPath(assetPath) ||
-                EditorApplication.isPlayingOrWillChangePlaymode)
+            if (TryResolveImportProfile(
+                    OptimizationModels.AssetKind.Texture,
+                    out OptimizationModels.OptimizationProfile profile) &&
+                assetImporter is TextureImporter importer)
             {
-                return;
-            }
-
-            OptimizationProjectConfig config = GetActiveConfig();
-            RegisterDependencies(config);
-            if (IsSuppressed(assetPath) || config == null ||
-                !config.ShouldApplyImport(assetImporter.importSettingsMissing))
-            {
-                return;
-            }
-
-            if (EditorUtility.IsDirty(config))
-            {
-                UnityEngine.Debug.LogError(
-                    $"Optimizer skipped {assetPath}: save the active config " +
-                    "before importing assets.",
-                    config);
-                return;
-            }
-
-            if (!config.TryValidate(out string configError))
-            {
-                UnityEngine.Debug.LogError(
-                    $"Optimizer skipped {assetPath}: {configError}",
-                    config);
-                return;
-            }
-
-            if (EditorUtility.IsDirty(config))
-            {
-                UnityEngine.Debug.LogError(
-                    $"Optimizer skipped {assetPath}: save the active config " +
-                    "before importing assets.",
-                    config);
-                return;
-            }
-
-            OptimizationModels.OptimizationProfile profile =
-                RuleResolver.Resolve(
-                    config,
-                    assetPath,
-                    OptimizationModels.AssetKind.Texture);
-            if (profile != null && assetImporter is TextureImporter importer)
-            {
-                if (!profile.TryValidate(out string error))
-                {
-                    UnityEngine.Debug.LogError(
-                        $"Optimizer skipped {assetPath}: {error}",
-                        config);
-                    return;
-                }
-
-                OptimizationImportPolicy.Apply(
-                    importer,
-                    profile);
+                OptimizationImportPolicy.Apply(importer, profile);
             }
         }
 
         private void OnPreprocessAudio()
         {
+            if (TryResolveImportProfile(
+                    OptimizationModels.AssetKind.Audio,
+                    out OptimizationModels.OptimizationProfile profile) &&
+                assetImporter is AudioImporter importer)
+            {
+                OptimizationImportPolicy.Apply(importer, profile);
+            }
+        }
+
+        // Cheap checks first: with the default Disabled mode no asset import touches the disk.
+        private bool TryResolveImportProfile(
+            OptimizationModels.AssetKind kind,
+            out OptimizationModels.OptimizationProfile profile)
+        {
+            profile = null;
             if (!CanProcessPath(assetPath) ||
                 EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                return;
+                return false;
             }
 
             OptimizationProjectConfig config = GetActiveConfig();
             RegisterDependencies(config);
-            if (IsSuppressed(assetPath) || config == null ||
-                !config.ShouldApplyImport(assetImporter.importSettingsMissing))
+            if (config == null ||
+                !config.ShouldApplyImport(assetImporter.importSettingsMissing) ||
+                IsSuppressed(assetPath))
             {
-                return;
+                return false;
             }
 
             if (EditorUtility.IsDirty(config))
@@ -111,7 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     $"Optimizer skipped {assetPath}: save the active config " +
                     "before importing assets.",
                     config);
-                return;
+                return false;
             }
 
             if (!config.TryValidate(out string configError))
@@ -119,37 +83,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 UnityEngine.Debug.LogError(
                     $"Optimizer skipped {assetPath}: {configError}",
                     config);
-                return;
+                return false;
             }
 
-            if (EditorUtility.IsDirty(config))
+            OptimizationModels.OptimizationProfile resolved =
+                RuleResolver.Resolve(config, assetPath, kind);
+            if (resolved == null)
+            {
+                return false;
+            }
+
+            if (!resolved.TryValidate(out string error))
             {
                 UnityEngine.Debug.LogError(
-                    $"Optimizer skipped {assetPath}: save the active config " +
-                    "before importing assets.",
+                    $"Optimizer skipped {assetPath}: {error}",
                     config);
-                return;
+                return false;
             }
 
-            OptimizationModels.OptimizationProfile profile =
-                RuleResolver.Resolve(
-                    config,
-                    assetPath,
-                    OptimizationModels.AssetKind.Audio);
-            if (profile != null && assetImporter is AudioImporter importer)
-            {
-                if (!profile.TryValidate(out string error))
-                {
-                    UnityEngine.Debug.LogError(
-                        $"Optimizer skipped {assetPath}: {error}",
-                        config);
-                    return;
-                }
-
-                OptimizationImportPolicy.Apply(
-                    importer,
-                    profile);
-            }
+            profile = resolved;
+            return true;
         }
 
         internal static bool CanProcessPath(string path)

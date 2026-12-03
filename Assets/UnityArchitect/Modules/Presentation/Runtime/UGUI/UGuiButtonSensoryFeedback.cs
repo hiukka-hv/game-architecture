@@ -6,6 +6,7 @@ using UnityEngine.Serialization;
 using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
@@ -37,6 +38,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             UiSensoryFeedbackCue.Confirm;
 
         private IUiSensoryFeedbackService _sensoryFeedback;
+        private ILogService _log;
         private CancellationTokenSource _enterCancellation;
         private bool _initialized;
         private bool _entered;
@@ -71,6 +73,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 ? null
                 : serviceProvider.GetRequiredService<
                     IUiSensoryFeedbackService>();
+            _log = serviceProvider.GetService(typeof(ILogService)) as ILogService;
             _initialized = true;
         }
 
@@ -119,6 +122,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
             Exit();
             _sensoryFeedback = null;
+            _log = null;
             _initialized = false;
             _disposed = true;
         }
@@ -155,8 +159,21 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception, this);
+                ReportFailure(exception);
             }
+        }
+
+        // Feedback is optional polish: a failing service is reported, never allowed to break the click.
+        private void ReportFailure(Exception exception)
+        {
+            ILogService log = _log;
+            if (log != null)
+            {
+                log.Log(LogLevel.Error, $"Sensory feedback '{activationCue}' failed on '{name}'.", exception);
+                return;
+            }
+
+            Debug.LogException(exception, this);
         }
 
         private void EnsureTarget()
