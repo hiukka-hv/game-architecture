@@ -101,6 +101,17 @@ package and two Play Mode tests. `verify_consumer_upgrade.py` upgrades that prob
 from beta.1 to beta.2 and checks Game hashes; rerun the same Unity tests afterward.
 Never distribute a proof project as the starter.
 
+Two more proofs under `Proof` are run by hand; no script copies them. Copy the file
+into a disposable starter's `Assets/Game/Editor` and run it with Unity's
+`-executeMethod`:
+
+- `Game.Foundation.Editor.StarterAuthoringRecoveryProof.Run`, in a starter without
+  scenes: injects a failure at two creation stages, checks that rollback leaves a
+  fresh project, then creates the starter.
+- `Game.Foundation.Editor.ConsumerCustomizationProof.Apply`, in a starter with
+  scenes: changes a project-owned transition setting and the entry label, so an
+  upgrade run can check that consumer edits survive.
+
 `Tools/UnityArchitect.Validation/check_source.py` runs the catalog check and the
 tool tests. Unity consumer startup/upgrade tests remain a separate licensed-host
 gate; source checks do not claim device, rendering or AOT coverage.
