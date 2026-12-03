@@ -5,9 +5,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Chưa đọc mã
 
-- Game: các trang Debugging còn lại, `AccountSettings*`, Splash, Identity còn lại, PlayerProgress, phần lớn
+- Game: các trang Debugging còn lại, `AccountSettings*`, Identity còn lại, PlayerProgress, phần lớn
   Features/Gameplay, Editor, phần sau `ApplicationRouteNavigator.RouteState`, `ApplicationRoutingConfig`.
-- Foundation: `UnityArchitectPackageSetupWindow`, EditorUi.
+- Foundation: EditorUi.
 - Module: UINavigation target provider, target, bridge, Screens/Popups; phần Unity của RemoteConfig; Editor của
   Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.
 
