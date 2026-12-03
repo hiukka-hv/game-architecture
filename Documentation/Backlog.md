@@ -5,9 +5,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Chưa đọc mã
 
-- Game: các trang Debugging còn lại, `SettingsPresenter`, `AccountSettings*`, Menu, Loading, Splash, Identity còn lại,
-  PlayerProgress, phần lớn Features/Gameplay, Editor, phần sau `ApplicationRouteNavigator.RouteState`,
-  `ApplicationRoutingConfig`.
+- Game: các trang Debugging còn lại, `AccountSettings*`, Splash, Identity còn lại, PlayerProgress, phần lớn
+  Features/Gameplay, Editor, phần sau `ApplicationRouteNavigator.RouteState`, `ApplicationRoutingConfig`.
 - Foundation: `UnityArchitectPackageSetupWindow`, EditorUi.
 - Module: UINavigation target provider, target, bridge, Screens/Popups; phần Unity của RemoteConfig; Editor của
   Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.
@@ -16,6 +15,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 - `UnityArchitectPackageInstallationQueue` còn đọc định dạng hàng đợi cũ.
 - `PlayerCloudRuntime` chưa chuyển tiếp `SessionChanged`.
+- `SettingsPresenter.RefreshView` ném khi ngôn ngữ đã lưu không còn trong Localization; ngoại lệ đi ngược qua
+  `GameSettings` tới nơi gọi, chỉ xảy ra khi cấu hình ngôn ngữ sai.
 - `Debug.Log*` trực tiếp còn lại ở những nơi nhận được `ILogService`.
 - Localization Manager chưa có ô nhập `displayName`; chưa có test áp dụng bản dịch, thêm/xóa/sắp xếp ngôn ngữ, kiểm phủ
   glyph.
