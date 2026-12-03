@@ -106,3 +106,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# .NET tool build output
+/Tools/**/[Bb]in/
+/Tools/**/[Oo]bj/
