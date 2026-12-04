@@ -124,7 +124,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
                 new StaticSource(
                     Values(("enabled", RemoteConfigValue.FromString("yes")))));
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await service.RefreshAsync());
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await service.RefreshAsync().ConfigureAwait(false));
 
             Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Defaults));
             Assert.That(service.Current.GetBoolean("enabled"), Is.False);
@@ -241,7 +241,7 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
             Task refresh = service.RefreshAsync();
             service.Dispose();
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await refresh);
+            Assert.CatchAsync<OperationCanceledException>(async () => await refresh.ConfigureAwait(false));
             Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Defaults));
         }
 

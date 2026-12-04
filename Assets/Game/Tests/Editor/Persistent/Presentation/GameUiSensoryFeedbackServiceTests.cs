@@ -133,7 +133,7 @@ namespace Game.Tests.Persistent.Presentation
                 await AsyncAssert.CatchAsync<OperationCanceledException>(
                     async () => await feedback.PlayAsync(
                         UiSensoryFeedbackCue.Confirm,
-                        cancellation.Token));
+                        cancellation.Token).ConfigureAwait(false));
 
                 Assert.That(audio.PlaySfxCallCount, Is.Zero);
                 Assert.That(haptics.PlayCallCount, Is.Zero);

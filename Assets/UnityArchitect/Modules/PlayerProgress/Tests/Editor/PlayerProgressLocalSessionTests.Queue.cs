@@ -132,7 +132,7 @@ namespace UnityArchitect.Systems.PlayerProgress.Tests
             byte[] journal = (byte[])_storage.Values[profile.StorageKey].Clone();
             await session.CloseAsync();
             PlayerProgressLocalSession reduced = new PlayerProgressLocalSession(_save, profile, 64, size - 1);
-            Assert.ThrowsAsync<PlayerProgressCapacityExceededException>(async () => await reduced.OpenAsync());
+            Assert.ThrowsAsync<PlayerProgressCapacityExceededException>(async () => await reduced.OpenAsync().ConfigureAwait(false));
             Assert.That(reduced.Current, Is.Null);
             Assert.That(_storage.Values[profile.StorageKey], Is.EqualTo(journal));
             await reduced.CloseAsync();
@@ -153,7 +153,7 @@ namespace UnityArchitect.Systems.PlayerProgress.Tests
             PlayerProgressCheckpoint checkpoint = await session.CheckpointAsync(Snapshot(7));
             byte[] journal = (byte[])_storage.Values[session.Profile.StorageKey].Clone();
             Assert.ThrowsAsync<PlayerProgressCapacityExceededException>(async () => await session.PrepareUploadAsync(
-                checkpoint, Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), new byte[101]));
+                checkpoint, Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), new byte[101]).ConfigureAwait(false));
             Assert.That(session.Current, Is.SameAs(checkpoint));
             Assert.That(session.Current.PendingUpload, Is.Null);
             Assert.That(_storage.Values[session.Profile.StorageKey], Is.EqualTo(journal));
@@ -171,7 +171,7 @@ namespace UnityArchitect.Systems.PlayerProgress.Tests
             await session.CloseAsync();
             session = new PlayerProgressLocalSession(_save, Profile("a"), 63);
             PlayerProgressCapacityExceededException error = Assert.ThrowsAsync<PlayerProgressCapacityExceededException>(
-                async () => await session.OpenAsync());
+                async () => await session.OpenAsync().ConfigureAwait(false));
             Assert.That(error.Kind, Is.EqualTo(PlayerProgressCapacityKind.LocalPayload));
             Assert.That(_storage.Values[session.Profile.StorageKey], Is.EqualTo(journal));
             await session.CloseAsync();

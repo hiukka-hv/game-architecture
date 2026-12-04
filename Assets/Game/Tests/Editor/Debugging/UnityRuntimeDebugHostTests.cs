@@ -234,7 +234,7 @@ namespace Game.Debugging.Tests
             Assert.That(writes, Is.EqualTo(1));
             Assert.That(FindControl(page, "Apply & Save").VisibleWhen(), Is.False);
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await ((DebugButton)FindControl(page, "Apply & Save")).ExecuteAsync());
+                await ((DebugButton)FindControl(page, "Apply & Save")).ExecuteAsync().ConfigureAwait(false));
             Assert.That(writes, Is.EqualTo(1));
             await ((DebugButton)FindControl(page, "Revert Draft / Reload runtime")).ExecuteAsync();
             await keys.SelectAsync(1, CancellationToken.None);
@@ -259,7 +259,7 @@ namespace Game.Debugging.Tests
             DebugDataSnapshot baseline = await editor.ReadAsync(CancellationToken.None);
             capability = DebugDataCapabilities.ReadOnly;
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await editor.WriteAsync(baseline, baseline.WithValue("Coins", "1"), false, CancellationToken.None));
+                await editor.WriteAsync(baseline, baseline.WithValue("Coins", "1"), false, CancellationToken.None).ConfigureAwait(false));
             Assert.That(writes, Is.Zero);
         }
 
@@ -414,7 +414,7 @@ namespace Game.Debugging.Tests
             await stopped;
             Assert.That(registry.Find(owner.Key), Is.Null);
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await lease.ReadAsync(CancellationToken.None));
+                await lease.ReadAsync(CancellationToken.None).ConfigureAwait(false));
             registry.Register(new HoldingDataEditor());
             Assert.That(registry.Find(owner.Key), Is.Not.SameAs(lease));
         }

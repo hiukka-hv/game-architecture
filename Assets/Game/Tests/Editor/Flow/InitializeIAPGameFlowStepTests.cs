@@ -65,7 +65,7 @@ namespace Game.Flow.Tests
                                 application.Services.GetRequiredService<
                                     ISharedServiceProvider>()),
                             cancellation.Token)
-                        .AsTask());
+                        .AsTask().ConfigureAwait(false));
             }
 
             Assert.That(service.Operations, Is.Empty);

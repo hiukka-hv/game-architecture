@@ -166,7 +166,7 @@ namespace Game.Tests
                 DebugDataSnapshot invalid = baseline.WithValue("MasterVolume", "0.25")
                     .WithValue("LanguageCode", "invalid language!");
                 await AsyncAssert.ThrowsAsync<ArgumentException>(async () =>
-                    await editor.WriteAsync(baseline, invalid, false, CancellationToken.None));
+                    await editor.WriteAsync(baseline, invalid, false, CancellationToken.None).ConfigureAwait(false));
                 Assert.That(settings.MasterVolume, Is.EqualTo(1f));
                 Assert.That(save.SaveCount, Is.Zero);
                 save.SaveException = new InvalidOperationException("Storage unavailable");
@@ -177,14 +177,14 @@ namespace Game.Tests
                 Assert.That(settings.MasterVolume, Is.EqualTo(0.25f));
                 Assert.That(owner.IsDirty, Is.True);
                 await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                    await editor.WriteAsync(baseline, baseline, false, CancellationToken.None));
+                    await editor.WriteAsync(baseline, baseline, false, CancellationToken.None).ConfigureAwait(false));
                 save.SaveException = null;
                 await owner.SaveNowAsync();
                 Assert.That(save.SaveCount, Is.EqualTo(1));
                 await owner.ShutdownAsync();
                 Assert.That(registry.Find("settings"), Is.Null);
                 await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                    await editor.ReadAsync(CancellationToken.None));
+                    await editor.ReadAsync(CancellationToken.None).ConfigureAwait(false));
             }
             finally
             {
@@ -210,7 +210,7 @@ namespace Game.Tests
                 GameSettingsData candidate = settings.CreateData();
                 candidate.MasterVolume = 0.5f;
                 await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                    await owner.WriteDebugDataAsync(baseline, candidate, true, CancellationToken.None));
+                    await owner.WriteDebugDataAsync(baseline, candidate, true, CancellationToken.None).ConfigureAwait(false));
                 Assert.That(settings.MasterVolume, Is.EqualTo(1f));
                 DebugDataApplyResult result = await owner.WriteDebugDataAsync(
                     baseline, candidate, false, CancellationToken.None);

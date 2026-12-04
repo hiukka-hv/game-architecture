@@ -66,7 +66,7 @@ namespace Game.Tests
             {
                 cancellation.Cancel();
                 await AsyncAssert.CatchAsync<OperationCanceledException>(async () =>
-                    await new UnityCloudCodeToolSetup().PrepareAsync(null, null, true, _ => { }, cancellation.Token));
+                    await new UnityCloudCodeToolSetup().PrepareAsync(null, null, true, _ => { }, cancellation.Token).ConfigureAwait(false));
                 Assert.That(UnityCloudCodeToolSetup.IsBusy, Is.False);
             }
         }
@@ -121,7 +121,7 @@ namespace Game.Tests
                     return Task.FromResult("2.0.0");
                 });
             InvalidOperationException error = await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await service.RunAsync(_options, true, _root, CancellationToken.None));
+                await service.RunAsync(_options, true, _root, CancellationToken.None).ConfigureAwait(false));
             Assert.That(error.Message, Is.EqualTo("build failed"));
             Assert.That(calls, Is.EqualTo(3));
         }
@@ -137,7 +137,7 @@ namespace Game.Tests
                 Task<string> first = service.RunAsync(_options, false, _root, cancellation.Token);
                 Assert.That(UnityCloudCodeModuleDeployment.IsBusy, Is.True);
                 await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                    await service.RunAsync(_options, false, _root, CancellationToken.None));
+                    await service.RunAsync(_options, false, _root, CancellationToken.None).ConfigureAwait(false));
                 cancellation.Cancel();
                 pending.SetCanceled();
                 try

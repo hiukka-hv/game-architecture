@@ -66,7 +66,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             Task first = service.InitializeAsync();
             consent.Complete(AdvertisingConsentStatus.Unknown, true, "Offline.");
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await first);
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await first.ConfigureAwait(false));
             Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Failed));
 
             consent.OnRefresh = () => consent.Complete(AdvertisingConsentStatus.NotRequired);

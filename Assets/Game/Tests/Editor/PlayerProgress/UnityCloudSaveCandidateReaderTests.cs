@@ -555,7 +555,7 @@ namespace Game.PlayerProgress.Tests
             ArgumentException failure = await AsyncAssert.ThrowsAsync<ArgumentException>(async () =>
                 await new Transport(new TestDispatcher()).GetAsync(
                     new Uri(address), "synthetic-token", "environment", 1024,
-                    TimeSpan.FromSeconds(1), CancellationToken.None));
+                    TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false));
             Assert.That(failure.Message, Does.Not.Contain("synthetic-token"));
             Assert.That(failure.Message, Does.Not.Contain(address));
         }

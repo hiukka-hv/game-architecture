@@ -137,7 +137,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 }
             };
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync());
+            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync().ConfigureAwait(false));
             Assert.That(gateway.InitializeCalls, Is.Zero);
             Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Disposed));
         }
@@ -153,8 +153,8 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             service.Dispose();
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await first);
-            Assert.CatchAsync<OperationCanceledException>(async () => await second);
+            Assert.CatchAsync<OperationCanceledException>(async () => await first.ConfigureAwait(false));
+            Assert.CatchAsync<OperationCanceledException>(async () => await second.ConfigureAwait(false));
             Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Disposed));
             Assert.That(service.Current.CanRequestAds, Is.False);
         }

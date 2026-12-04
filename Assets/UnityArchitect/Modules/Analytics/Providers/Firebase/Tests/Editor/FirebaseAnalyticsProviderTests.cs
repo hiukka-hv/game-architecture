@@ -285,7 +285,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
             using var provider = new FirebaseAnalyticsProvider();
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            Assert.CatchAsync<OperationCanceledException>(async () => await provider.InitializeAsync(false, cancellation.Token));
+            Assert.CatchAsync<OperationCanceledException>(async () => await provider.InitializeAsync(false, cancellation.Token).ConfigureAwait(false));
         }
 
         [Test]

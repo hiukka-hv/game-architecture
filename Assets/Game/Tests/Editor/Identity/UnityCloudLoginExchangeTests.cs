@@ -254,7 +254,7 @@ namespace Game.Tests
             IUnityAuthenticationSignInProvider adapter = CaptureAdapters(runtime).Single();
             try
             {
-                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await adapter.SignInAsync(Sdk(), default));
+                await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await adapter.SignInAsync(Sdk(), default).ConfigureAwait(false));
                 Assert.That(adapter.HasPendingWork, Is.False);
                 await adapter.CloseAsync();
                 await adapter.CloseAsync();

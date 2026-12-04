@@ -73,7 +73,7 @@ namespace UnityArchitect.IAP.Tests
             var fulfillment = new RecordingProcessor();
             var processor = new IAPVerifyingPurchaseProcessor(verifier, fulfillment);
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await processor.ProcessAsync(CreateOrder(true), cancellation.Token));
+            Assert.CatchAsync<OperationCanceledException>(async () => await processor.ProcessAsync(CreateOrder(true), cancellation.Token).ConfigureAwait(false));
             Assert.That(fulfillment.ProcessCount, Is.Zero);
         }
 
@@ -85,7 +85,7 @@ namespace UnityArchitect.IAP.Tests
                 new RecordingProcessor());
 
             Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await processor.ProcessAsync(CreateOrder(true)));
+                async () => await processor.ProcessAsync(CreateOrder(true)).ConfigureAwait(false));
         }
 
         [Test]
@@ -146,7 +146,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 Assert.ThrowsAsync<InvalidOperationException>(
                     async () =>
-                        await asset.VerifyAsync(CreateOrder(true)));
+                        await asset.VerifyAsync(CreateOrder(true)).ConfigureAwait(false));
             }
             finally
             {

@@ -258,7 +258,7 @@ namespace UnityArchitect.Core.Tests
             try
             {
                 AggregateException first = Assert.ThrowsAsync<AggregateException>(
-                    async () => await application.ShutdownAsync());
+                    async () => await application.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(first, Is.Not.Null);
                 Assert.That(state.HasPendingCleanup, Is.True);
                 Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
@@ -272,10 +272,10 @@ namespace UnityArchitect.Core.Tests
                 if (terminalFailure)
                 {
                     AggregateException last = Assert.ThrowsAsync<AggregateException>(
-                        async () => await application.ShutdownAsync());
+                        async () => await application.ShutdownAsync().ConfigureAwait(false));
                     Assert.That(last.InnerExceptions, Is.EqualTo(new[] { terminal }));
                     AggregateException repeated = Assert.ThrowsAsync<AggregateException>(
-                        async () => await application.ShutdownAsync());
+                        async () => await application.ShutdownAsync().ConfigureAwait(false));
                     Assert.That(repeated, Is.SameAs(last));
                 }
                 else
@@ -321,7 +321,7 @@ namespace UnityArchitect.Core.Tests
                 TaskCreationOptions.RunContinuationsAsynchronously);
             try
             {
-                Assert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync());
+                Assert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync().ConfigureAwait(false));
                 pending.CanComplete = true;
                 pending.RetryCompletion = release.Task;
                 using (CancellationTokenSource cancellation = new CancellationTokenSource())
@@ -409,7 +409,7 @@ namespace UnityArchitect.Core.Tests
                 for (int index = 0; index < failuresBeforeSuccess; index++)
                 {
                     InvalidOperationException failure = Assert.ThrowsAsync<InvalidOperationException>(
-                        async () => await application.ShutdownAsync());
+                        async () => await application.ShutdownAsync().ConfigureAwait(false));
 
                     Assert.That(failure.InnerException, Is.SameAs(resolutionFailure));
                     Assert.That(attempts, Is.EqualTo(index + 1));
@@ -422,10 +422,10 @@ namespace UnityArchitect.Core.Tests
                 if (terminalFailure)
                 {
                     AggregateException recovered = Assert.ThrowsAsync<AggregateException>(
-                        async () => await application.ShutdownAsync());
+                        async () => await application.ShutdownAsync().ConfigureAwait(false));
                     Assert.That(recovered.InnerExceptions, Is.EqualTo(new[] { terminal }));
                     AggregateException repeated = Assert.ThrowsAsync<AggregateException>(
-                        async () => await application.ShutdownAsync());
+                        async () => await application.ShutdownAsync().ConfigureAwait(false));
                     Assert.That(repeated, Is.SameAs(recovered));
                 }
                 else

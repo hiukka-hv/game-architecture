@@ -80,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 Assert.ThrowsAsync<InvalidOperationException>(
                     async () =>
                         await navigator.PushAsync(
-                            new UINavigationRequest("screens/next")));
+                            new UINavigationRequest("screens/next")).ConfigureAwait(false));
 
                 service.Initialize();
                 service.Initialize();

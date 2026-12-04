@@ -1104,13 +1104,13 @@ namespace Game.Tests.ApplicationRouting
             }
 
             Task shutdown = _navigator.ShutdownAsync();
-            AggregateException result = await AsyncAssert.ThrowsAsync<AggregateException>(async () => await shutdown);
+            AggregateException result = await AsyncAssert.ThrowsAsync<AggregateException>(async () => await shutdown.ConfigureAwait(false));
             Assert.That(result.Flatten().InnerExceptions, Does.Contain(failure));
             Assert.That(first.LastLease.ReleaseCount, Is.EqualTo(1));
             Assert.That(second.LastLease.ReleaseCount, Is.EqualTo(1));
             Assert.That(_navigator.CurrentRoute, Is.Null);
             Assert.That(_navigator.IsNavigating, Is.False);
-            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync());
+            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync().ConfigureAwait(false));
             Assert.That(first.LastLease.ReleaseCount, Is.EqualTo(1));
             Assert.That(second.LastLease.ReleaseCount, Is.EqualTo(1));
             _navigator.Dispose();
@@ -1232,7 +1232,7 @@ namespace Game.Tests.ApplicationRouting
             IApplication application = builder.Build();
             try
             {
-                await AsyncAssert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync());
+                await AsyncAssert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(dependency.ShutdownCount, Is.Zero);
                 Assert.That(_navigator.HasPendingCleanup, Is.True);
                 Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
@@ -1271,16 +1271,16 @@ namespace Game.Tests.ApplicationRouting
             try
             {
                 AggregateException initial = await AsyncAssert.ThrowsAsync<AggregateException>(
-                    async () => await _navigator.ShutdownAsync());
+                    async () => await _navigator.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(initial.InnerExceptions.Count, Is.EqualTo(2));
                 Assert.That(initial.InnerExceptions, Does.Contain(terminal));
                 pending.CanComplete = true;
                 AggregateException retried = await AsyncAssert.ThrowsAsync<AggregateException>(
-                    async () => await _navigator.ShutdownAsync());
+                    async () => await _navigator.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(retried.InnerExceptions, Is.EqualTo(new[] { terminal }));
                 Assert.That(_navigator.HasPendingCleanup, Is.False);
                 AggregateException repeated = await AsyncAssert.ThrowsAsync<AggregateException>(
-                    async () => await _navigator.ShutdownAsync());
+                    async () => await _navigator.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(repeated, Is.SameAs(retried));
                 Assert.That(last.LastLease.ReleaseCount, Is.EqualTo(1));
                 Assert.That(pending.ReleaseCount, Is.EqualTo(2));
@@ -1317,7 +1317,7 @@ namespace Game.Tests.ApplicationRouting
                 TaskCreationOptions.RunContinuationsAsynchronously);
             try
             {
-                await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync());
+                await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync().ConfigureAwait(false));
                 pending.CanComplete = true;
                 pending.Completion = release.Task;
                 using (CancellationTokenSource cancellation = new CancellationTokenSource())

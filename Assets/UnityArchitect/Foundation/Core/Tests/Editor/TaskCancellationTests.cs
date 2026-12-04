@@ -27,7 +27,7 @@ namespace UnityArchitect.Core.Tests
                 cancellation.Cancel();
 
                 // Awaiting a cancelled task rethrows TaskCanceledException, a subclass.
-                Assert.CatchAsync<OperationCanceledException>(async () => await wait);
+                Assert.CatchAsync<OperationCanceledException>(async () => await wait.ConfigureAwait(false));
                 Assert.IsFalse(source.Task.IsCompleted);
             }
         }
@@ -57,7 +57,7 @@ namespace UnityArchitect.Core.Tests
         public void WaitForCallerAsync_NullTask_Throws()
         {
             Assert.ThrowsAsync<ArgumentNullException>(
-                async () => await TaskCancellation.WaitForCallerAsync(null, CancellationToken.None));
+                async () => await TaskCancellation.WaitForCallerAsync(null, CancellationToken.None).ConfigureAwait(false));
         }
     }
 }

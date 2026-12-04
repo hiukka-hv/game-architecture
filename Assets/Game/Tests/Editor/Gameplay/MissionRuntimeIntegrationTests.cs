@@ -230,9 +230,9 @@ namespace Game.Tests.Gameplay
             pool.FailReturnAttempt = 1;
 
             Task stop = _session.StopAsync();
-            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await stop);
+            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await stop.ConfigureAwait(false));
             Assert.That(_session.StopAsync(), Is.SameAs(stop));
-            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _session.StopAsync());
+            await AsyncAssert.ThrowsAsync<AggregateException>(async () => await _session.StopAsync().ConfigureAwait(false));
             Assert.That(pool.ReturnAttempts, Is.EqualTo(2));
             Assert.That(pool.ActiveCount, Is.Zero);
             Assert.That(clock.ActivePauseCount, Is.Zero);

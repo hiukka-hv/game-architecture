@@ -593,7 +593,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 last.UnloadException = null;
                 unloadOrder.Clear();
                 AggregateException retryFailure = Assert.ThrowsAsync<AggregateException>(
-                    async () => await shutdown.ShutdownAsync());
+                    async () => await shutdown.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(retryFailure.InnerExceptions, Is.EqualTo(new[] { firstFailure }));
                 Assert.That(unloadOrder, Is.EqualTo(new[] { "Last", "Middle", "First" }));
                 Assert.That(service.IsLoaded("Middle"), Is.False);
@@ -634,7 +634,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             {
                 await service.LoadAsync(new SceneRequest("Menu", false, false));
                 Assert.ThrowsAsync<AggregateException>(
-                    async () => await _application.ShutdownAsync());
+                    async () => await _application.ShutdownAsync().ConfigureAwait(false));
                 Assert.That(((IShutdownCleanupState)_application).HasPendingCleanup, Is.True);
                 Assert.That(((IShutdownCleanupState)service).HasPendingCleanup, Is.True);
                 Assert.That(() => _application.Dispose(), Throws.InvalidOperationException);

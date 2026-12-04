@@ -372,7 +372,7 @@ namespace UnityArchitect.IAP.Tests
                         async () => await IAPEditorPurchaseSimulation
                             .RequestAsync(
                                 CreateProduct(),
-                                CancellationToken.None));
+                                CancellationToken.None).ConfigureAwait(false));
                 StringAssert.Contains(
                     "simulator is not available",
                     exception.Message);

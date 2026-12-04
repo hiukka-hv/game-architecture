@@ -132,7 +132,7 @@ namespace UnityArchitect.IAP.Tests
                 }
             };
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync());
+            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync().ConfigureAwait(false));
             Assert.That(store.InitializeCount, Is.Zero);
             Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
         }
@@ -150,7 +150,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 service.Dispose();
 
-                Assert.CatchAsync<OperationCanceledException>(async () => await waiting);
+                Assert.CatchAsync<OperationCanceledException>(async () => await waiting.ConfigureAwait(false));
                 Assert.That(waiting.IsCanceled, Is.True);
                 Assert.That(gate.Task.IsCompleted, Is.False);
                 Assert.That(store.InitializationToken.IsCancellationRequested, Is.True);
@@ -175,7 +175,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 service.Dispose();
 
-                Assert.CatchAsync<OperationCanceledException>(async () => await Task.WhenAll(first, second));
+                Assert.CatchAsync<OperationCanceledException>(async () => await Task.WhenAll(first, second).ConfigureAwait(false));
                 Assert.That(first.IsCanceled, Is.True);
                 Assert.That(second.IsCanceled, Is.True);
                 Assert.That(store.InitializeCount, Is.EqualTo(1));
@@ -203,7 +203,7 @@ namespace UnityArchitect.IAP.Tests
                     : Task.CompletedTask;
             };
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync());
+            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync().ConfigureAwait(false));
 
             Assert.That(store.InitializeCount, Is.EqualTo(1));
             Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
@@ -218,7 +218,7 @@ namespace UnityArchitect.IAP.Tests
             using IAPService service = CreateService(store);
             service.Dispose();
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.InitializeAsync());
+            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.InitializeAsync().ConfigureAwait(false));
             Assert.That(store.InitializeCount, Is.Zero);
             Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
         }
@@ -415,7 +415,7 @@ namespace UnityArchitect.IAP.Tests
                 cancellation.Cancel();
                 Task settled = await Task.WhenAny(cancelled, Task.Delay(TimeSpan.FromSeconds(5)));
                 Assert.That(settled, Is.SameAs(cancelled));
-                Assert.CatchAsync<OperationCanceledException>(async () => await cancelled);
+                Assert.CatchAsync<OperationCanceledException>(async () => await cancelled.ConfigureAwait(false));
                 Assert.That(processor.ProcessingToken.IsCancellationRequested, Is.False);
                 Assert.That(remaining.IsCompleted, Is.False);
                 Assert.That(processor.ProcessCount, Is.EqualTo(2));
@@ -449,7 +449,7 @@ namespace UnityArchitect.IAP.Tests
                 cancellation.Cancel();
                 Task settled = await Task.WhenAny(retry, Task.Delay(TimeSpan.FromSeconds(5)));
                 Assert.That(settled, Is.SameAs(retry));
-                Assert.CatchAsync<OperationCanceledException>(async () => await retry);
+                Assert.CatchAsync<OperationCanceledException>(async () => await retry.ConfigureAwait(false));
                 Assert.That(processor.ProcessCount, Is.EqualTo(3));
                 Assert.That(processor.ProcessingToken.IsCancellationRequested, Is.False);
             }
@@ -1167,7 +1167,7 @@ namespace UnityArchitect.IAP.Tests
                 AggregateException error = Assert.Throws<AggregateException>(() => service.Dispose());
 
                 Assert.That(error.Flatten().InnerExceptions, Does.Contain(failure));
-                Assert.CatchAsync<OperationCanceledException>(async () => await initialization);
+                Assert.CatchAsync<OperationCanceledException>(async () => await initialization.ConfigureAwait(false));
                 Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Unavailable));
                 Assert.That(gate.Task.IsCompleted, Is.False);
                 Assert.That(service.Current.State, Is.EqualTo(IAPServiceState.Disposed));
@@ -1185,7 +1185,7 @@ namespace UnityArchitect.IAP.Tests
             using IAPService service = CreateService(store);
             service.Dispose();
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.PurchaseAsync(ProductId));
+            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.PurchaseAsync(ProductId).ConfigureAwait(false));
             Assert.That(store.PurchaseCount, Is.Zero);
         }
 
@@ -1196,7 +1196,7 @@ namespace UnityArchitect.IAP.Tests
             using IAPService service = CreateService(store);
             service.Dispose();
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.RestoreAsync());
+            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.RestoreAsync().ConfigureAwait(false));
             Assert.That(store.RestoreCount, Is.Zero);
         }
 
@@ -1207,7 +1207,7 @@ namespace UnityArchitect.IAP.Tests
             using IAPService service = CreateService(store);
             service.Dispose();
 
-            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.RetryPendingAsync());
+            Assert.ThrowsAsync<ObjectDisposedException>(async () => await service.RetryPendingAsync().ConfigureAwait(false));
         }
 
         [Test]
@@ -1265,7 +1265,7 @@ namespace UnityArchitect.IAP.Tests
             };
             service.Changed += snapshot => states.Add(snapshot.State);
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync());
+            Assert.CatchAsync<OperationCanceledException>(async () => await service.InitializeAsync().ConfigureAwait(false));
 
             Assert.That(states, Is.EqualTo(new[] { IAPServiceState.Disposed }));
             Assert.That(store.InitializeCount, Is.Zero);
@@ -1331,7 +1331,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 service.Dispose();
 
-                Assert.CatchAsync<OperationCanceledException>(async () => await initialization);
+                Assert.CatchAsync<OperationCanceledException>(async () => await initialization.ConfigureAwait(false));
                 Assert.That(service.LifetimeReleased.IsCompleted, Is.False);
                 Assert.That(store.InitializationToken.IsCancellationRequested, Is.True);
                 Assert.DoesNotThrow(() => { _ = store.InitializationToken.WaitHandle; });
@@ -1435,7 +1435,7 @@ namespace UnityArchitect.IAP.Tests
                 gate.TrySetResult(new IAPRestoreResult(true));
             }
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await restore);
+            Assert.CatchAsync<OperationCanceledException>(async () => await restore.ConfigureAwait(false));
             await service.LifetimeReleased;
         }
 
@@ -1457,7 +1457,7 @@ namespace UnityArchitect.IAP.Tests
                 service.Dispose();
                 restoreGate.TrySetResult(new IAPRestoreResult(true));
 
-                Assert.CatchAsync<OperationCanceledException>(async () => await restore);
+                Assert.CatchAsync<OperationCanceledException>(async () => await restore.ConfigureAwait(false));
                 Assert.That(service.LifetimeReleased.IsCompleted, Is.False);
                 Assert.That((await purchase).Status, Is.EqualTo(IAPPurchaseStatus.Unavailable));
             }
@@ -1492,7 +1492,7 @@ namespace UnityArchitect.IAP.Tests
             {
                 await cancellationEntered.Task;
                 restoreGate.TrySetResult(new IAPRestoreResult(true));
-                Assert.CatchAsync<OperationCanceledException>(async () => await restore);
+                Assert.CatchAsync<OperationCanceledException>(async () => await restore.ConfigureAwait(false));
 
                 Assert.That(service.LifetimeReleased.IsCompleted, Is.False);
                 Assert.DoesNotThrow(() => { _ = store.InitializationToken.WaitHandle; });
@@ -1628,7 +1628,7 @@ namespace UnityArchitect.IAP.Tests
             Task<IAPPurchaseResult> waiting = service.PurchaseAsync(ProductId, cancellation.Token);
             cancellation.Cancel();
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await waiting);
+            Assert.CatchAsync<OperationCanceledException>(async () => await waiting.ConfigureAwait(false));
             IAPPurchaseResult duplicate = await service.PurchaseAsync(ProductId);
             Assert.That(duplicate.Status, Is.EqualTo(IAPPurchaseStatus.Failed));
             Assert.That(store.PurchaseCount, Is.EqualTo(1));
@@ -2160,7 +2160,7 @@ namespace UnityArchitect.IAP.Tests
             Task<IAPPurchaseResult> purchase = service.PurchaseAsync(ProductId, caller.Token);
             caller.Cancel();
 
-            Assert.CatchAsync<OperationCanceledException>(async () => await purchase);
+            Assert.CatchAsync<OperationCanceledException>(async () => await purchase.ConfigureAwait(false));
             Assert.That(service.Current.HasActivePurchase(ProductId), Is.True);
             Assert.That(store.PurchaseToken.IsCancellationRequested, Is.False);
             Assert.That((await service.PurchaseAsync(ProductId)).Status, Is.EqualTo(IAPPurchaseStatus.Failed));
