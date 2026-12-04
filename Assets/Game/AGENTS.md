@@ -62,6 +62,9 @@ layer conventions.
 - Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and data
   through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature. The one
   exception is `Resources/GameFeatures`, which holds `GameFeatureSet` assets.
+- Author UI and prefabs in the Editor. Feature code may instantiate a prefab, bind data and toggle states, but never
+  builds a hierarchy (`new GameObject`, `AddComponent`) or saves a prefab it built. Configuration and game data are
+  ScriptableObject assets, not JSON.
 
 - Branch rules and the `GameFeatureSet` extension point are in
   `Documentation/Templates.md`. On a `template/*` branch add files only; add an

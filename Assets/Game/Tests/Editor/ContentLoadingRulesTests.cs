@@ -64,6 +64,38 @@ namespace Game.Tests
                 "Load content through IResourceService or IUnityResourceService instead of Resources.Load.");
         }
 
+        /// <summary>
+        /// A feature's UI and prefabs are authored in the Editor. Code may instantiate a prefab, bind data and toggle
+        /// states; it must not build a hierarchy or save a prefab it built.
+        /// </summary>
+        [Test]
+        public void FeatureCode_DoesNotBuildUiOrPrefabsInCode()
+        {
+            string features = Path.Combine(ProjectRoot(), GameRoot, "Features");
+            var offenders = new List<string>();
+            if (Directory.Exists(features))
+            {
+                foreach (string file in Directory.EnumerateFiles(features, "*.cs", SearchOption.AllDirectories))
+                {
+                    string normalized = file.Replace('\\', '/');
+                    if (normalized.Contains("/Tests/"))
+                    {
+                        continue;
+                    }
+
+                    string text = File.ReadAllText(file);
+                    if (text.Contains("new GameObject(") || text.Contains(".AddComponent<") ||
+                        text.Contains(".AddComponent(") || text.Contains("SaveAsPrefabAsset"))
+                    {
+                        offenders.Add(Path.GetRelativePath(ProjectRoot(), file).Replace('\\', '/'));
+                    }
+                }
+            }
+
+            Assert.That(offenders, Is.Empty,
+                "Author the hierarchy as a prefab in the Editor and instantiate it; do not build UI or prefabs in code.");
+        }
+
         private static string ProjectRoot() => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
     }
 }
