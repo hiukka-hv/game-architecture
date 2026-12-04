@@ -29,10 +29,24 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         }
 
         [Test]
-        public void Build_WhenObserverFails_ReportsItThroughTheLogService()
+        public void Build_OutsidePlayMode_LeavesTheGlobalReporterUntouched()
         {
+            SafeEventInvoker.DefaultErrorReporter = null;
+
             using (BuildApplication())
             {
+                Assert.That(SafeEventInvoker.DefaultErrorReporter, Is.Null);
+            }
+        }
+
+        [Test]
+        public void ObserverReporter_WhenAttached_ReportsThroughTheLogService()
+        {
+            using (IApplication application = BuildApplication())
+            {
+                ILogService logging = application.Services.GetRequiredService<ILogService>();
+                UnityLoggingModule.ReportObserverFailuresTo(logging.ForSource("Events"));
+
                 LogAssert.Expect(
                     LogType.Error,
                     new Regex(
@@ -44,7 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         }
 
         [Test]
-        public void Build_WhenErrorLevelIsDisabled_StillReportsObserverFailure()
+        public void ObserverReporter_WhenErrorLevelIsDisabled_StillReportsTheFailure()
         {
             LogConfig config = ScriptableObject.CreateInstance<LogConfig>();
 
@@ -55,8 +69,9 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
                 LogConfigTests.FindLevel(serialized, LogLevel.Error).FindPropertyRelative("enabled").boolValue = false;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
-                using (BuildApplication(config))
+                using (IApplication application = BuildApplication(config))
                 {
+                    UnityLoggingModule.ReportObserverFailuresTo(application.Services.GetRequiredService<ILogService>());
                     LogAssert.Expect(LogType.Exception, "InvalidOperationException: observer");
 
                     RaiseFailingEvent();

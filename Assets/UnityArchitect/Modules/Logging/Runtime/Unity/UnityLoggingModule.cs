@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityArchitect.Core.Async;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Systems.Logging;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Logging.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Logging
 {
@@ -41,12 +44,18 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
             ILogService logging = new UnityLogger(_config);
             services.AddSingleton<ILogService>(logging);
-            ReportObserverFailuresTo(logging.ForSource("Events"));
+            // Building an application outside play, as tests and Editor validation do, must not redirect a global.
+            if (Application.isPlaying)
+            {
+                ReportObserverFailuresTo(logging.ForSource("Events"));
+                Application.quitting -= ReleaseObserverReporter;
+                Application.quitting += ReleaseObserverReporter;
+            }
         }
 
         // Replaces the console reporter set at startup. The logger holds no resources, so it stays valid after the
         // application is disposed. A configuration that disables errors must not hide these failures.
-        private static void ReportObserverFailuresTo(ILogService logging)
+        internal static void ReportObserverFailuresTo(ILogService logging)
         {
             SafeEventInvoker.DefaultErrorReporter = exception =>
             {
@@ -58,6 +67,12 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
                 Debug.LogException(exception);
             };
+        }
+
+        private static void ReleaseObserverReporter()
+        {
+            Application.quitting -= ReleaseObserverReporter;
+            SafeEventInvoker.DefaultErrorReporter = null;
         }
 
         // The stack trace option is one setting shared by the Editor Console and Player Settings, so release

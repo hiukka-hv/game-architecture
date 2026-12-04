@@ -52,6 +52,15 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         private static void ReportObserverFailuresToConsole()
         {
             SafeEventInvoker.DefaultErrorReporter = Debug.LogException;
+            UnityEngine.Application.quitting -= ReleaseObserverReporter;
+            UnityEngine.Application.quitting += ReleaseObserverReporter;
+        }
+
+        // Leaving Play Mode returns the global to its default, so Edit Mode never inherits a play session's reporter.
+        private static void ReleaseObserverReporter()
+        {
+            UnityEngine.Application.quitting -= ReleaseObserverReporter;
+            SafeEventInvoker.DefaultErrorReporter = null;
         }
 
 #if UNITY_EDITOR
