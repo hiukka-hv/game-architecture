@@ -13,6 +13,8 @@ sys.dont_write_bytecode = True
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # Adding an Addressables group edits the project's group list; no template can avoid it.
 SHARED_FILES = frozenset({'Assets/AddressableAssetsData/AddressableAssetSettings.asset'})
+# A template's own content. Anything else it adds is a change to the core or the shell, which belongs on main.
+TEMPLATE_ROOTS = ('Assets/Game/Features/', 'Assets/AddressableAssetsData/AssetGroups/')
 
 
 class GitError(RuntimeError):
@@ -37,11 +39,30 @@ def template_branches(repository: Path) -> list[str]:
     return local + [ref for ref in remote if ref.split('/', 1)[1] not in local]
 
 
+def changes_since_base(repository: Path, base: str, branch: str) -> list[tuple[str, str]]:
+    fields = git(repository, 'diff', '--name-status', '--no-renames', '-z', f'{base}...{branch}').stdout.split('\0')
+    return list(zip(fields[0::2], fields[1::2]))
+
+
 def edited_base_files(repository: Path, base: str, branch: str) -> list[str]:
     """Files of the base branch that the template changed or deleted since it last took the base."""
-    fields = git(repository, 'diff', '--name-status', '--no-renames', '-z', f'{base}...{branch}').stdout.split('\0')
-    changes = zip(fields[0::2], fields[1::2])
-    return [f'{status} {path}' for status, path in changes if status != 'A' and path not in SHARED_FILES]
+    return [f'{status} {path}' for status, path in changes_since_base(repository, base, branch)
+            if status != 'A' and path not in SHARED_FILES]
+
+
+def added_outside_templates(repository: Path, base: str, branch: str) -> list[str]:
+    """New files outside the template's own folder: core or shell work committed on the wrong branch."""
+    return [path for status, path in changes_since_base(repository, base, branch)
+            if status == 'A' and not path.startswith(TEMPLATE_ROOTS) and not path.endswith('.meta')
+            and path not in SHARED_FILES]
+
+
+def uncommitted_outside_templates(repository: Path, branch: str) -> list[str]:
+    """Uncommitted paths outside the template's own folder, when the template is the checked-out branch."""
+    if git(repository, 'branch', '--show-current').stdout.strip() != branch:
+        return []
+    fields = git(repository, 'status', '--porcelain', '-z', '--untracked-files=all').stdout.split('\0')
+    return [field[3:] for field in fields if len(field) > 3 and not field[3:].startswith(TEMPLATE_ROOTS)]
 
 
 def merge_conflicts(repository: Path, base: str, branch: str) -> list[str]:
@@ -51,13 +72,16 @@ def merge_conflicts(repository: Path, base: str, branch: str) -> list[str]:
     return completed.stdout.split('\n')[1:-1] if completed.returncode else []
 
 
-def check(repository: Path, base: str, branches: list[str]) -> list[dict]:
+def check(repository: Path, base: str, branches: list[str], strict: bool = False) -> list[dict]:
     results = []
     for branch in branches:
         edited = edited_base_files(repository, base, branch)
+        outside = added_outside_templates(repository, base, branch)
         conflicts = merge_conflicts(repository, base, branch)
-        results.append({'branch': branch, 'passed': not edited and not conflicts,
-                        'editedBaseFiles': edited, 'mergeConflicts': conflicts})
+        pending = uncommitted_outside_templates(repository, branch)
+        results.append({'branch': branch, 'passed': not (edited or outside or conflicts or (strict and pending)),
+                        'editedBaseFiles': edited, 'addedOutsideTemplate': outside, 'mergeConflicts': conflicts,
+                        'uncommittedOutsideTemplate': pending})
     return results
 
 
@@ -65,12 +89,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', type=Path, default=REPOSITORY_ROOT)
     parser.add_argument('--base', default='main')
+    parser.add_argument('--strict', action='store_true',
+                        help='Also fail on uncommitted changes outside the template folder (checked-out template only).')
     parser.add_argument('--branch', action='append', help='Template to check; default: every template/* branch.')
     arguments = parser.parse_args(argv)
     repository = arguments.repository.resolve()
     try:
         branches = arguments.branch or template_branches(repository)
-        results = check(repository, arguments.base, branches)
+        results = check(repository, arguments.base, branches, arguments.strict)
     except GitError as error:
         print(json.dumps({'passed': False, 'error': str(error)}, indent=2))
         return 1
