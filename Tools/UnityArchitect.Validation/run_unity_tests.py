@@ -69,7 +69,8 @@ def main(argv: list[str] | None = None) -> int:
     command = build_command(unity, repository, arguments.profile, arguments.assembly, results, log)
     exit_code = subprocess.run(command, cwd=repository, check=False).returncode
     if not results.is_file():
-        print(json.dumps({'passed': False, 'error': f'Unity exited {exit_code} without results; see {log}'}, indent=2))
+        print(json.dumps({'passed': False, 'error': f'Unity exited {exit_code} without results. Most often the project is '
+                          f'still open in the Editor: close it and run again. Log: {log}'}, indent=2))
         return 1
     summary = summarize(results)
     summary.update({'profile': arguments.profile, 'passed': summary['failed'] == 0 and summary['total'] > 0,
