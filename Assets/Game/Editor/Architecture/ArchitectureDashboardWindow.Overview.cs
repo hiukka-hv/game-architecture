@@ -195,7 +195,7 @@ namespace Game.Editor
                     continue;
                 }
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     EditorGUILayout.LabelField(
                         module.DisplayName,
@@ -243,7 +243,7 @@ namespace Game.Editor
                     continue;
                 }
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     EditorGUILayout.LabelField(
                         assembly.Name,

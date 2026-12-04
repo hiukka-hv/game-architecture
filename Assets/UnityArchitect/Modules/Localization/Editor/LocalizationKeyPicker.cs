@@ -65,53 +65,56 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             {
                 EditorGUILayout.HelpBox(_error, MessageType.Warning);
             }
-            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
-            EditorUiLayout.DrawSectionHeader("Localization Key", _sourcePath);
-            using (EditorUiProperty.AuthoringBusyScope())
+
+            using (EditorUiPage.Card("Localization Key"))
             {
-                _search = EditorGUILayout.TextField(_search, EditorStyles.toolbarSearchField);
-
-                _scroll = EditorGUILayout.BeginScrollView(_scroll);
-                if (EditorUiList.SelectableRow(
-                        EditorGUIUtility.TrTextContent("None"),
-                        null,
-                        null,
-                        _current.Length == 0))
+                EditorGUILayout.LabelField(_sourcePath, EditorUiStyles.Subtitle);
+                using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    Select(string.Empty);
-                }
+                    _search = EditorGUILayout.TextField(_search, EditorStyles.toolbarSearchField);
 
-                IReadOnlyList<int> visible =
-                    _filter.GetVisibleIndices(_keys, _search);
-                for (int index = 0; index < visible.Count; index++)
-                {
-                    string key = _keys[visible[index]];
-                    string fallback = _fallbackValues[key];
-                    EditorUiProperty.UpdateContent(_primaryContent, key, fallback);
-                    EditorUiProperty.UpdateContent(
-                        _secondaryContent,
-                        string.IsNullOrEmpty(fallback)
-                            ? "No fallback text"
-                            : fallback,
-                        fallback);
+                    _scroll = EditorGUILayout.BeginScrollView(_scroll);
                     if (EditorUiList.SelectableRow(
-                            _primaryContent,
-                            _secondaryContent,
+                            EditorGUIUtility.TrTextContent("None"),
                             null,
-                            string.Equals(
-                                key,
-                                _current,
-                                StringComparison.Ordinal)))
+                            null,
+                            _current.Length == 0))
                     {
-                        Select(key);
+                        Select(string.Empty);
                     }
-                }
 
-                if (visible.Count == 0 && !string.IsNullOrWhiteSpace(_search))
-                {
-                    EditorGUILayout.HelpBox("No localization key matches this search.", MessageType.Info);
+                    IReadOnlyList<int> visible =
+                        _filter.GetVisibleIndices(_keys, _search);
+                    for (int index = 0; index < visible.Count; index++)
+                    {
+                        string key = _keys[visible[index]];
+                        string fallback = _fallbackValues[key];
+                        EditorUiProperty.UpdateContent(_primaryContent, key, fallback);
+                        EditorUiProperty.UpdateContent(
+                            _secondaryContent,
+                            string.IsNullOrEmpty(fallback)
+                                ? "No fallback text"
+                                : fallback,
+                            fallback);
+                        if (EditorUiList.SelectableRow(
+                                _primaryContent,
+                                _secondaryContent,
+                                null,
+                                string.Equals(
+                                    key,
+                                    _current,
+                                    StringComparison.Ordinal)))
+                        {
+                            Select(key);
+                        }
+                    }
+
+                    if (visible.Count == 0 && !string.IsNullOrWhiteSpace(_search))
+                    {
+                        EditorUiPage.Hint("No localization key matches this search.");
+                    }
+                    EditorGUILayout.EndScrollView();
                 }
-                EditorGUILayout.EndScrollView();
             }
         }
 

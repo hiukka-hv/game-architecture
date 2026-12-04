@@ -60,53 +60,61 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Rename UI Navigation Route",
                 "Rename changes the route definition and known serialized " +
                 "[ScreenRoute]/[PopupRoute] references together. C# string " +
                 "literals are reported but never edited automatically.");
 
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Route");
-            using (new EditorGUI.DisabledScope(true))
+            using (EditorUiPage.Card("Route"))
             {
-                EditorGUILayout.EnumPopup("Layer", _layer);
-                EditorGUILayout.TextField("Current Route", _oldRoute);
-            }
-
-            _newRoute = EditorGUILayout.TextField("New Route", _newRoute);
-
-            string validation = GetValidationError(_newRoute);
-
-            if (!string.IsNullOrEmpty(validation))
-            {
-                EditorGUILayout.HelpBox(validation, MessageType.Error);
-            }
-
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            DrawAnalysis();
-            GUILayout.FlexibleSpace();
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (EditorUiLayout.CompactButton(
-                        "Cancel",
-                        EditorUiMetrics.StandardActionWidth))
+                using (new EditorGUI.DisabledScope(true))
                 {
-                    Close();
+                    EditorGUILayout.EnumPopup("Layer", _layer);
+                    EditorGUILayout.TextField("Current Route", _oldRoute);
                 }
 
-                using (new EditorGUI.DisabledScope(
-                           !string.IsNullOrEmpty(validation) ||
-                           EditorApplication.isPlayingOrWillChangePlaymode))
+                _newRoute = EditorGUILayout.TextField("New Route", _newRoute);
+
+                string validation = GetValidationError(_newRoute);
+
+                if (!string.IsNullOrEmpty(validation))
+                {
+                    EditorGUILayout.HelpBox(validation, MessageType.Error);
+                }
+
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                DrawAnalysis();
+                GUILayout.FlexibleSpace();
+
+                using (new EditorGUILayout.HorizontalScope())
                 {
                     if (EditorUiLayout.CompactButton(
-                            "Rename",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Commit the route rename."))
+                            "Cancel",
+                            EditorUiMetrics.StandardActionWidth))
                     {
-                        Rename();
+                        Close();
+                    }
+
+                    using (new EditorGUI.DisabledScope(
+                               !string.IsNullOrEmpty(validation) ||
+                               EditorApplication.isPlayingOrWillChangePlaymode))
+                    {
+                        if (EditorUiLayout.CompactButton(
+                                "Rename",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Commit the route rename."))
+                        {
+                            Rename();
+                        }
                     }
                 }
             }
@@ -119,51 +127,53 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return;
             }
 
-            EditorUiLayout.DrawSectionHeader("Migration Preview");
-            EditorGUILayout.LabelField(
-                "Serialized References",
-                _analysis.SerializedReferences.Count.ToString());
-            EditorGUILayout.LabelField(
-                "C# Files Requiring Review",
-                _analysis.CodeReferences.Count.ToString());
-            EditorGUILayout.LabelField(
-                "Closed Scenes Requiring Review",
-                _analysis.UnloadedSceneReferences.Count.ToString());
-
-            _scroll = EditorGUILayout.BeginScrollView(
-                _scroll,
-                GUILayout.MinHeight(100f));
-
-            for (int index = 0;
-                 index < _analysis.SerializedReferences.Count;
-                 index++)
+            using (EditorUiPage.Card("Migration Preview"))
             {
                 EditorGUILayout.LabelField(
-                    "Update: " +
-                    _analysis.SerializedReferences[index].Label,
-                    EditorStyles.miniLabel);
-            }
-
-            for (int index = 0;
-                 index < _analysis.CodeReferences.Count;
-                 index++)
-            {
+                    "Serialized References",
+                    _analysis.SerializedReferences.Count.ToString());
                 EditorGUILayout.LabelField(
-                    "Code warning: " + _analysis.CodeReferences[index],
-                    EditorStyles.miniLabel);
-            }
-
-            for (int index = 0;
-                 index < _analysis.UnloadedSceneReferences.Count;
-                 index++)
-            {
+                    "C# Files Requiring Review",
+                    _analysis.CodeReferences.Count.ToString());
                 EditorGUILayout.LabelField(
-                    "Closed scene warning: " +
-                    _analysis.UnloadedSceneReferences[index],
-                    EditorStyles.miniLabel);
-            }
+                    "Closed Scenes Requiring Review",
+                    _analysis.UnloadedSceneReferences.Count.ToString());
 
-            EditorGUILayout.EndScrollView();
+                _scroll = EditorGUILayout.BeginScrollView(
+                    _scroll,
+                    GUILayout.MinHeight(100f));
+
+                for (int index = 0;
+                     index < _analysis.SerializedReferences.Count;
+                     index++)
+                {
+                    EditorGUILayout.LabelField(
+                        "Update: " +
+                        _analysis.SerializedReferences[index].Label,
+                        EditorStyles.miniLabel);
+                }
+
+                for (int index = 0;
+                     index < _analysis.CodeReferences.Count;
+                     index++)
+                {
+                    EditorGUILayout.LabelField(
+                        "Code warning: " + _analysis.CodeReferences[index],
+                        EditorStyles.miniLabel);
+                }
+
+                for (int index = 0;
+                     index < _analysis.UnloadedSceneReferences.Count;
+                     index++)
+                {
+                    EditorGUILayout.LabelField(
+                        "Closed scene warning: " +
+                        _analysis.UnloadedSceneReferences[index],
+                        EditorStyles.miniLabel);
+                }
+
+                EditorGUILayout.EndScrollView();
+            }
         }
 
         private string GetValidationError(string route)

@@ -4,6 +4,7 @@ using Game.ApplicationRouting;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace Game.Editor
 {
@@ -62,11 +63,11 @@ namespace Game.Editor
                     RefreshChoicesAndValidation();
                 }
 
-                EditorGUILayout.Space(5f);
-                EditorGUILayout.HelpBox(
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+                EditorUiPage.Hint(
                     "Unlisted pairs use Default Loading. From → To is directional; " +
                     "the return trip uses its own rule. Scene Override replaces Default Loading; " +
-                    "None uses the same transition-only flow as an empty Default Loading.", MessageType.Info);
+                    "None uses the same transition-only flow as an empty Default Loading.");
                 _overrides.DoLayoutList();
 
                 _showProgress = EditorGUILayout.Foldout(_showProgress, "Progress Weights", true);

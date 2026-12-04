@@ -20,7 +20,7 @@ namespace Game.Editor
                 "Show issues only",
                 _onlyValidationIssues);
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
 
             if (_results.Count == 0)
             {
@@ -72,7 +72,7 @@ namespace Game.Editor
 
         private static void DrawValidationResult(ArchitectureValidationResult result)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorGUILayout.LabelField(
                     result.Title,

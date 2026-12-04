@@ -85,13 +85,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             DrawHeader();
             DrawSearchField(currentEvent);
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             DrawOptions();
         }
 
         private void DrawHeader()
         {
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
 
             if (_error != null)
             {
@@ -137,11 +137,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
                 if (visibleIndices.Count == 0)
                 {
-                    EditorGUILayout.HelpBox(
+                    EditorUiPage.Hint(
                         string.IsNullOrWhiteSpace(_search)
                             ? "No Addressable AudioClip entries are available."
-                            : "No audio address matches this search.",
-                        MessageType.Info);
+                            : "No audio address matches this search.");
                 }
             }
 

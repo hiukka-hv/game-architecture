@@ -13,9 +13,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             if (!_configuration.ConsentEnabled)
             {
-                EditorGUILayout.HelpBox(
-                    "Ads consent is disabled. Advertising uses a NotRequired no-op consent service.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Ads consent is disabled. Advertising uses a NotRequired no-op consent service.");
                 return;
             }
 
@@ -105,7 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return;
             }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 _providerToAdd =
                     (UnityAdvertisingProviderFactoryAsset)
@@ -177,47 +176,49 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void DrawAdTypes(UnityAdvertisingProviderFactoryAsset provider, bool canCreate)
         {
-            EditorUiLayout.DrawSectionHeader("Ad Types");
-            AdvertisingCatalogEditorUtility.AdTypeOption[] options =
-                AdvertisingCatalogEditorUtility.GetAdTypeOptions(provider);
-
-            if (options.Length == 0)
+            using (EditorUiPage.Card("Ad Types"))
             {
-                EditorGUILayout.HelpBox(
-                    "This provider package does not contain any valid concrete ad types.",
-                    MessageType.Error);
-                return;
-            }
+                AdvertisingCatalogEditorUtility.AdTypeOption[] options =
+                    AdvertisingCatalogEditorUtility.GetAdTypeOptions(provider);
 
-            for (int index = 0; index < options.Length; index++)
-            {
-                AdvertisingCatalogEditorUtility.AdTypeOption option =
-                    options[index];
-                int count =
-                    AdvertisingCatalogEditorUtility.CountBindingsOfType(provider, option.Type);
-
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+                if (options.Length == 0)
                 {
-                    EditorGUILayout.LabelField(
-                        new GUIContent(option.Format.DisplayName, option.Type.FullName),
-                        GUILayout.MinWidth(120f));
-                    GUILayout.Label(
-                        count == 1
-                            ? "1 placement"
-                            : $"{count} placements",
-                        EditorStyles.miniLabel,
-                        GUILayout.Width(82f));
+                    EditorGUILayout.HelpBox(
+                        "This provider package does not contain any valid concrete ad types.",
+                        MessageType.Error);
+                    return;
+                }
 
-                    using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || !canCreate))
+                for (int index = 0; index < options.Length; index++)
+                {
+                    AdvertisingCatalogEditorUtility.AdTypeOption option =
+                        options[index];
+                    int count =
+                        AdvertisingCatalogEditorUtility.CountBindingsOfType(provider, option.Type);
+
+                    using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                     {
-                        if (EditorUiLayout.CompactButton(
-                                "Create",
-                                EditorUiMetrics.CompactActionWidth,
-                                "Create a placement of this ad type."))
+                        EditorGUILayout.LabelField(
+                            new GUIContent(option.Format.DisplayName, option.Type.FullName),
+                            GUILayout.MinWidth(120f));
+                        GUILayout.Label(
+                            count == 1
+                                ? "1 placement"
+                                : $"{count} placements",
+                            EditorStyles.miniLabel,
+                            GUILayout.Width(82f));
+
+                        using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || !canCreate))
                         {
-                            EditorUiLayout.ShowCenteredPopup(
-                                new AdvertisingPlacementCreatePopup(_catalog, provider, option.Type),
-                                position.size);
+                            if (EditorUiLayout.CompactButton(
+                                    "Create",
+                                    EditorUiMetrics.CompactActionWidth,
+                                    "Create a placement of this ad type."))
+                            {
+                                EditorUiLayout.ShowCenteredPopup(
+                                    new AdvertisingPlacementCreatePopup(_catalog, provider, option.Type),
+                                    position.size);
+                            }
                         }
                     }
                 }
@@ -260,57 +261,59 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private static bool DrawBindings(UnityAdvertisingProviderFactoryAsset provider)
         {
-            EditorUiLayout.DrawSectionHeader("Provider Bindings");
-            var serialized = new SerializedObject(provider);
-            serialized.Update();
-
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using (EditorUiPage.Card("Provider Bindings"))
             {
-                EditorGUILayout.PropertyField(serialized.FindProperty("bindings"), new GUIContent("Placements"), true);
-            }
+                var serialized = new SerializedObject(provider);
+                serialized.Update();
 
-            return serialized.ApplyModifiedProperties();
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    EditorGUILayout.PropertyField(serialized.FindProperty("bindings"), new GUIContent("Placements"), true);
+                }
+
+                return serialized.ApplyModifiedProperties();
+            }
         }
 
         private static void DrawShowConditions(UnityAdvertisingProviderFactoryAsset provider)
         {
-            EditorUiLayout.DrawSectionHeader(
-                "Placement Show Conditions",
-                "Conditions are reusable assets evaluated only when " +
+            using (EditorUiPage.Card("Placement Show Conditions"))
+            {
+                EditorGUILayout.LabelField("Conditions are reusable assets evaluated only when " +
                 "presenting an ad. Select a placement to assign, create, " +
-                "remove, or reorder its condition assets.");
-
-            if (provider.Bindings.Count == 0)
-            {
-                EditorGUILayout.LabelField("No placements are bound to this provider.", EditorStyles.miniLabel);
-                return;
-            }
-
-            for (int index = 0; index < provider.Bindings.Count; index++)
-            {
-                AdvertisingPlacementAsset placement =
-                    provider.Bindings[index]?.Placement;
-
-                if (placement == null)
+                "remove, or reorder its condition assets.", EditorUiStyles.Subtitle);
+                if (provider.Bindings.Count == 0)
                 {
-                    continue;
+                    EditorGUILayout.LabelField("No placements are bound to this provider.", EditorStyles.miniLabel);
+                    return;
                 }
 
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+                for (int index = 0; index < provider.Bindings.Count; index++)
                 {
-                    EditorGUILayout.ObjectField(placement, placement.GetType(), false);
-                    int count = placement.ShowConditions.Count;
-                    GUILayout.Label(
-                        count == 1
-                            ? "1 condition"
-                            : $"{count} conditions",
-                        EditorStyles.miniLabel,
-                        GUILayout.Width(82f));
+                    AdvertisingPlacementAsset placement =
+                        provider.Bindings[index]?.Placement;
 
-                    if (EditorUiLayout.CompactButton("Edit"))
+                    if (placement == null)
                     {
-                        Selection.activeObject = placement;
-                        EditorGUIUtility.PingObject(placement);
+                        continue;
+                    }
+
+                    using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
+                    {
+                        EditorGUILayout.ObjectField(placement, placement.GetType(), false);
+                        int count = placement.ShowConditions.Count;
+                        GUILayout.Label(
+                            count == 1
+                                ? "1 condition"
+                                : $"{count} conditions",
+                            EditorStyles.miniLabel,
+                            GUILayout.Width(82f));
+
+                        if (EditorUiLayout.CompactButton("Edit"))
+                        {
+                            Selection.activeObject = placement;
+                            EditorGUIUtility.PingObject(placement);
+                        }
                     }
                 }
             }
@@ -318,21 +321,23 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void DrawValidation()
         {
-            EditorUiLayout.DrawSectionHeader("Validation");
-            if (!EditorUiLayout.PrimaryButton("Validate Catalog"))
+            using (EditorUiPage.Card("Validation"))
             {
-                return;
-            }
+                if (!EditorUiLayout.PrimaryButton("Validate Catalog"))
+                {
+                    return;
+                }
 
-            AdvertisingCatalogEditorUtility.Invalidate();
-            List<string> errors =
-                AdvertisingCatalogEditorUtility.ValidateCatalog(_catalog);
-            EditorUtility.DisplayDialog(
-                "Advertising Catalog Validation",
-                errors.Count == 0
-                    ? "Providers, concrete ad types, bindings, and platform Ad Unit IDs are valid."
-                    : string.Join("\n\n", errors),
-                "OK");
+                AdvertisingCatalogEditorUtility.Invalidate();
+                List<string> errors =
+                    AdvertisingCatalogEditorUtility.ValidateCatalog(_catalog);
+                EditorUtility.DisplayDialog(
+                    "Advertising Catalog Validation",
+                    errors.Count == 0
+                        ? "Providers, concrete ad types, bindings, and platform Ad Unit IDs are valid."
+                        : string.Join("\n\n", errors),
+                    "OK");
+            }
         }
     }
 }

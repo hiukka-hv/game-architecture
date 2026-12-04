@@ -88,7 +88,14 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Audio Manager",
                 "Register AudioClip assets with stable addresses used by " +
@@ -102,11 +109,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             DrawAuthoring();
             DrawFolderAuthoring();
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Registered Audio");
-            DrawToolbar();
-            DrawValidation();
-            DrawEntries();
+
+            using (EditorUiPage.Card("Registered Audio"))
+            {
+                DrawToolbar();
+                DrawValidation();
+                DrawEntries();
+            }
         }
 
         private void Refresh()

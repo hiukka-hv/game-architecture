@@ -32,35 +32,37 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             bool busy =
                 EditorUiProperty.IsAuthoringBusy();
 
-            EditorUiLayout.DrawSectionHeader("Notification Template");
-            EditorGUILayout.HelpBox(
-                "This asset owns reusable content and an optional default " +
-                "schedule. Game code may still supply dynamic content, " +
-                "payload and schedule per occurrence.",
-                MessageType.Info);
-
-            using (new EditorGUI.DisabledScope(busy))
+            using (EditorUiPage.Card("Notification Template"))
             {
-                LocalNotificationListGUI.DrawContent(serializedObject);
-                LocalNotificationListGUI.DrawSchedule(serializedObject);
-                EditorGUILayout.Space(3f);
-                EditorUiLayout.DrawSectionHeader("Delivery");
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("badge"));
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("showInForeground"));
-                DrawGroup(serializedObject.FindProperty("group"));
+                EditorUiPage.Hint(
+                    "This asset owns reusable content and an optional default " +
+                    "schedule. Game code may still supply dynamic content, " +
+                    "payload and schedule per occurrence.");
+
+                using (new EditorGUI.DisabledScope(busy))
+                {
+                    LocalNotificationListGUI.DrawContent(serializedObject);
+                    LocalNotificationListGUI.DrawSchedule(serializedObject);
+                    EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+                    EditorUiLayout.DrawSectionHeader("Delivery");
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty("badge"));
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty("showInForeground"));
+                    DrawGroup(serializedObject.FindProperty("group"));
+                }
+
+                if (serializedObject.ApplyModifiedProperties())
+                {
+                    EditorUtility.SetDirty(target);
+                    ScheduleGroupRefresh();
+                }
             }
 
-            if (serializedObject.ApplyModifiedProperties())
+            using (EditorUiPage.Card("Template Actions"))
             {
-                EditorUtility.SetDirty(target);
-                ScheduleGroupRefresh();
-            }
-
-            EditorGUILayout.Space(6f);
-            EditorUiLayout.DrawSectionHeader("Template Actions");
-            if (EditorUiLayout.PrimaryButton("Open Local Notifications Manager"))
-            {
-                LocalNotificationsManagerWindow.Open((LocalNotificationTemplate)target);
+                if (EditorUiLayout.PrimaryButton("Open Local Notifications Manager"))
+                {
+                    LocalNotificationsManagerWindow.Open((LocalNotificationTemplate)target);
+                }
             }
         }
 

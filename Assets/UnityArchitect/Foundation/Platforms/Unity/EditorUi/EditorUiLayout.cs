@@ -29,6 +29,11 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public static void DrawSectionHeader(string title, string description = null)
         {
+            if (!EditorUiPage.IsInsideCard)
+            {
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            }
+
             EditorGUILayout.LabelField(title, EditorUiStyles.SectionTitle);
 
             if (!string.IsNullOrWhiteSpace(description))

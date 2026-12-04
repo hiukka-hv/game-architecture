@@ -17,13 +17,13 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             serializedObject.ApplyModifiedProperties();
 
             SaveConfig config = (SaveConfig)target;
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
 
             try
             {
                 config.Validate();
                 string directory = config.ResolveDirectoryPath();
-                EditorGUILayout.HelpBox(directory, MessageType.Info);
+                EditorUiPage.Hint(directory);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {

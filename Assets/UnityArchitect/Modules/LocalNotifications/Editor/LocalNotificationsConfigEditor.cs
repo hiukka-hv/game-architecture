@@ -24,10 +24,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             serializedObject.ApplyModifiedProperties();
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Use Local Notifications Manager for Unity platform " +
-                "settings, Android icons and explicit permission validation.",
-                MessageType.Info);
+                "settings, Android icons and explicit permission validation.");
 
             using (new EditorGUILayout.HorizontalScope())
             {

@@ -31,11 +31,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             {
                 serializedObject.Update();
 
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Resident screens under the same UnitySceneRoot are " +
                     "discovered automatically. Use Additional Targets only " +
-                    "for compatible scene-local screens outside that root.",
-                    MessageType.Info);
+                    "for compatible scene-local screens outside that root.");
                 EditorGUILayout.PropertyField(
                     _targets,
                     new GUIContent(

@@ -40,33 +40,35 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
         {
             serializedObject.Update();
 
-            EditorUiLayout.DrawSectionHeader("Network Mode");
-            EditorGUILayout.HelpBox(
-                "Choose the network behavior without changing module " +
-                "composition. Disabled performs no polling or requests; " +
-                "Local Interface observes only the platform route; " +
-                "Backend Connectivity also probes the configured service.",
-                MessageType.Info);
-
-            using (new EditorGUI.DisabledScope(
-                       EditorUiProperty.IsAuthoringBusy()))
+            using (EditorUiPage.Card("Network Mode"))
             {
-                EditorGUILayout.PropertyField(_mode);
-                DrawSelectedMode();
+                EditorUiPage.Hint(
+                    "Choose the network behavior without changing module " +
+                    "composition. Disabled performs no polling or requests; " +
+                    "Local Interface observes only the platform route; " +
+                    "Backend Connectivity also probes the configured service.");
+
+                using (new EditorGUI.DisabledScope(
+                           EditorUiProperty.IsAuthoringBusy()))
+                {
+                    EditorGUILayout.PropertyField(_mode);
+                    DrawSelectedMode();
+                }
+
+                serializedObject.ApplyModifiedProperties();
+
+                if (!string.IsNullOrEmpty(_validationMessage))
+                {
+                    EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
+                }
             }
 
-            serializedObject.ApplyModifiedProperties();
-
-            if (!string.IsNullOrEmpty(_validationMessage))
+            using (EditorUiPage.Card("Validation"))
             {
-                EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
-            }
-
-            EditorGUILayout.Space(6f);
-            EditorUiLayout.DrawSectionHeader("Validation");
-            if (EditorUiLayout.PrimaryButton("Validate Network Config"))
-            {
-                ValidateConfig();
+                if (EditorUiLayout.PrimaryButton("Validate Network Config"))
+                {
+                    ValidateConfig();
+                }
             }
         }
 
@@ -84,7 +86,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
                         MessageType.None);
                     return;
                 case UnityNetworkMode.LocalInterface:
-                    EditorGUILayout.Space(4f);
+                    EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                     DrawInterfaceOptions();
                     EditorGUILayout.HelpBox(
                         "This mode reports Wi-Fi, carrier, or LAN routing. " +
@@ -92,9 +94,9 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
                         MessageType.None);
                     return;
                 case UnityNetworkMode.BackendConnectivity:
-                    EditorGUILayout.Space(4f);
+                    EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                     DrawInterfaceOptions();
-                    EditorGUILayout.Space(4f);
+                    EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                     DrawBackendOptions();
                     return;
             }
@@ -102,28 +104,32 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
 
         private void DrawInterfaceOptions()
         {
-            EditorUiLayout.DrawSectionHeader("Local Interface");
-            EditorGUILayout.PropertyField(_interfacePollIntervalSeconds, new GUIContent("Poll Interval (Seconds)"));
+            using (EditorUiPage.Card("Local Interface"))
+            {
+                EditorGUILayout.PropertyField(_interfacePollIntervalSeconds, new GUIContent("Poll Interval (Seconds)"));
+            }
         }
 
         private void DrawBackendOptions()
         {
-            EditorUiLayout.DrawSectionHeader("Backend Connectivity");
-            EditorGUILayout.PropertyField(_connectivityEndpoint, new GUIContent("Health Endpoint"));
-            EditorGUILayout.PropertyField(_connectivityTimeoutSeconds, new GUIContent("Timeout (Seconds)"));
-            EditorGUILayout.PropertyField(_expectedStatusCode, new GUIContent("Expected HTTP Status"));
-            EditorGUILayout.PropertyField(
-                _onlineCheckIntervalSeconds,
-                new GUIContent("Online Check Interval (Seconds)"));
-            EditorGUILayout.PropertyField(
-                _offlineRetryIntervalSeconds,
-                new GUIContent("Offline Retry Interval (Seconds)"));
+            using (EditorUiPage.Card("Backend Connectivity"))
+            {
+                EditorGUILayout.PropertyField(_connectivityEndpoint, new GUIContent("Health Endpoint"));
+                EditorGUILayout.PropertyField(_connectivityTimeoutSeconds, new GUIContent("Timeout (Seconds)"));
+                EditorGUILayout.PropertyField(_expectedStatusCode, new GUIContent("Expected HTTP Status"));
+                EditorGUILayout.PropertyField(
+                    _onlineCheckIntervalSeconds,
+                    new GUIContent("Online Check Interval (Seconds)"));
+                EditorGUILayout.PropertyField(
+                    _offlineRetryIntervalSeconds,
+                    new GUIContent("Offline Retry Interval (Seconds)"));
 
-            EditorGUILayout.HelpBox(
-                "Use an unauthenticated HTTPS health endpoint owned by " +
-                "the game backend. A 204 response without a body is " +
-                "recommended.",
-                MessageType.None);
+                EditorGUILayout.HelpBox(
+                    "Use an unauthenticated HTTPS health endpoint owned by " +
+                    "the game backend. A 204 response without a body is " +
+                    "recommended.",
+                    MessageType.None);
+            }
         }
 
         private void ValidateConfig()

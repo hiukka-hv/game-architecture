@@ -10,12 +10,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     {
         private void DrawSelectedProduct()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, DetailOptions))
+            using (EditorUiPage.Card(null, DetailOptions))
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 if (_selectedIndex < 0 || _selectedIndex >= _entries.arraySize)
                 {
-                    EditorGUILayout.HelpBox(_selectionMessage, MessageType.Info);
+                    EditorUiPage.Hint(_selectionMessage);
                     return;
                 }
 
@@ -48,23 +48,24 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawSelectedHeader(SerializedProperty id)
         {
-            EditorUiLayout.DrawSectionHeader("Selected Product");
-
-            if (EditorGUIUtility.currentViewWidth < NarrowLayoutWidth)
+            using (EditorUiPage.Card("Selected Product"))
             {
-                DrawSelectedId(id);
-                using (new EditorGUILayout.HorizontalScope())
+                if (EditorGUIUtility.currentViewWidth < NarrowLayoutWidth)
                 {
-                    DrawSelectedActions(true);
+                    DrawSelectedId(id);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        DrawSelectedActions(true);
+                    }
+
+                    return;
                 }
 
-                return;
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                DrawSelectedId(id);
-                DrawSelectedActions(false);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawSelectedId(id);
+                    DrawSelectedActions(false);
+                }
             }
         }
 
@@ -98,30 +99,33 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return;
             }
 
-            EditorUiLayout.DrawSectionHeader("Offline Fallback", "Shown until localized store metadata is available.");
-            EditorUiLayout.DrawFocusedTextPropertyField(
-                entry.FindPropertyRelative("fallbackTitle"),
-                TitleContent,
-                FallbackTitleControl);
-            EditorUiLayout.DrawFocusedTextAreaPropertyField(
-                entry.FindPropertyRelative("fallbackDescription"),
-                DescriptionContent,
-                FallbackDescriptionControl,
-                FallbackDescriptionHeight);
-
-            SerializedProperty fallbackPrice = entry.FindPropertyRelative("fallbackPrice");
-            double previousFallbackPrice = fallbackPrice.doubleValue;
-            EditorUiLayout.DrawFocusedDoublePropertyField(fallbackPrice, PriceContent, FallbackPriceControl);
-
-            if (!fallbackPrice.doubleValue.Equals(previousFallbackPrice))
+            using (EditorUiPage.Card("Offline Fallback"))
             {
-                fallbackPrice.doubleValue = Math.Max(0d, fallbackPrice.doubleValue);
-            }
+                EditorGUILayout.LabelField("Shown until localized store metadata is available.", EditorUiStyles.Subtitle);
+                EditorUiLayout.DrawFocusedTextPropertyField(
+                    entry.FindPropertyRelative("fallbackTitle"),
+                    TitleContent,
+                    FallbackTitleControl);
+                EditorUiLayout.DrawFocusedTextAreaPropertyField(
+                    entry.FindPropertyRelative("fallbackDescription"),
+                    DescriptionContent,
+                    FallbackDescriptionControl,
+                    FallbackDescriptionHeight);
 
-            EditorUiLayout.DrawFocusedTextPropertyField(
-                entry.FindPropertyRelative("fallbackCurrencyCode"),
-                CurrencyContent,
-                FallbackCurrencyControl);
+                SerializedProperty fallbackPrice = entry.FindPropertyRelative("fallbackPrice");
+                double previousFallbackPrice = fallbackPrice.doubleValue;
+                EditorUiLayout.DrawFocusedDoublePropertyField(fallbackPrice, PriceContent, FallbackPriceControl);
+
+                if (!fallbackPrice.doubleValue.Equals(previousFallbackPrice))
+                {
+                    fallbackPrice.doubleValue = Math.Max(0d, fallbackPrice.doubleValue);
+                }
+
+                EditorUiLayout.DrawFocusedTextPropertyField(
+                    entry.FindPropertyRelative("fallbackCurrencyCode"),
+                    CurrencyContent,
+                    FallbackCurrencyControl);
+            }
         }
 
         private void DrawSelectedId(SerializedProperty id)

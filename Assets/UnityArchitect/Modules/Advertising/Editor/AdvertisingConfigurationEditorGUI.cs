@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Systems.Advertising;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
@@ -62,13 +63,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     EditorGUILayout.Toggle("Consent Enabled", false);
                 }
 
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     catalog == null
                         ? "Assign an Advertising Catalog before enabling Ads consent."
                         : catalog.Providers.Count == 0
                             ? "Add a provider to the Catalog before enabling Ads consent."
-                            : "No provider in this Catalog supports Advertising consent.",
-                    MessageType.Info);
+                            : "No provider in this Catalog supports Advertising consent.");
                 return;
             }
 

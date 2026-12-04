@@ -100,7 +100,14 @@ namespace Game.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Startup Presentation",
                 "Edit the splash and loading visible durations together. " +

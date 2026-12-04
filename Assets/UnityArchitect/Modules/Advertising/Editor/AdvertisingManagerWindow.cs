@@ -76,89 +76,97 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Advertising Manager",
                 "Choose a provider, then create only the concrete ad types " +
                 "implemented by that provider package.");
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Editor Play Mode automatically presents every configured " +
                 "production placement through the visual Simulator. Device " +
                 "builds always use the configured MAX, AdMob, or other " +
                 "production provider. Do not add a separate Simulation " +
-                "provider to a production catalog.",
-                MessageType.Info);
+                "provider to a production catalog.");
 
-            EditorUiLayout.DrawSectionHeader("Configuration");
-            EditorGUI.BeginChangeCheck();
-            _configuration =
-                (AdvertisingConfiguration)EditorGUILayout.ObjectField(
-                    "Configuration",
-                    _configuration,
-                    typeof(AdvertisingConfiguration),
-                    false);
-
-            if (EditorGUI.EndChangeCheck())
+            using (EditorUiPage.Card("Configuration"))
             {
-                _catalog = _configuration?.Catalog;
-                _providerIndex = 0;
-                InvalidateCreationHealth();
+                EditorGUI.BeginChangeCheck();
+                _configuration =
+                    (AdvertisingConfiguration)EditorGUILayout.ObjectField(
+                        "Configuration",
+                        _configuration,
+                        typeof(AdvertisingConfiguration),
+                        false);
+
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _catalog = _configuration?.Catalog;
+                    _providerIndex = 0;
+                    InvalidateCreationHealth();
+                }
+
+                if (_configuration == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Create or select an Advertising Configuration. It owns the catalog, Ads consent workflow, Primary Consent Provider, and global access policy.",
+                        MessageType.Warning);
+                    _catalog = (AdvertisingCatalog)EditorGUILayout.ObjectField(
+                        "Catalog To Adopt",
+                        _catalog,
+                        typeof(AdvertisingCatalog),
+                        false);
+                }
+                else
+                {
+                    DrawConfiguration();
+                    _catalog = _configuration.Catalog;
+                }
+
+                DrawCatalogActions();
+
+                if (_catalog == null)
+                {
+                    EditorGUILayout.HelpBox("Create or select an Advertising Catalog.", MessageType.Warning);
+                    return;
+                }
+
+                if (_catalog.Providers.Count == 0)
+                {
+                    EditorGUILayout.HelpBox("Add a provider before creating an ad placement.", MessageType.Warning);
+                    return;
+                }
+
+                bool canCreate = DrawCreationHealth();
+
+                UnityAdvertisingProviderFactoryAsset provider =
+                    DrawProviderSelector();
+
+                if (provider == null)
+                {
+                    EditorGUILayout.HelpBox("The selected provider reference is missing.", MessageType.Error);
+                    return;
+                }
+
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                DrawAdTypes(provider, canCreate);
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+                if (DrawBindings(provider))
+                {
+                    InvalidateCreationHealth();
+                }
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+                DrawShowConditions(provider);
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+                DrawValidation();
+                EditorGUILayout.EndScrollView();
             }
-
-            if (_configuration == null)
-            {
-                EditorGUILayout.HelpBox(
-                    "Create or select an Advertising Configuration. It owns the catalog, Ads consent workflow, Primary Consent Provider, and global access policy.",
-                    MessageType.Warning);
-                _catalog = (AdvertisingCatalog)EditorGUILayout.ObjectField(
-                    "Catalog To Adopt",
-                    _catalog,
-                    typeof(AdvertisingCatalog),
-                    false);
-            }
-            else
-            {
-                DrawConfiguration();
-                _catalog = _configuration.Catalog;
-            }
-
-            DrawCatalogActions();
-
-            if (_catalog == null)
-            {
-                EditorGUILayout.HelpBox("Create or select an Advertising Catalog.", MessageType.Warning);
-                return;
-            }
-
-            if (_catalog.Providers.Count == 0)
-            {
-                EditorGUILayout.HelpBox("Add a provider before creating an ad placement.", MessageType.Warning);
-                return;
-            }
-
-            bool canCreate = DrawCreationHealth();
-
-            UnityAdvertisingProviderFactoryAsset provider =
-                DrawProviderSelector();
-
-            if (provider == null)
-            {
-                EditorGUILayout.HelpBox("The selected provider reference is missing.", MessageType.Error);
-                return;
-            }
-
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            DrawAdTypes(provider, canCreate);
-            EditorGUILayout.Space(8f);
-            if (DrawBindings(provider))
-            {
-                InvalidateCreationHealth();
-            }
-            EditorGUILayout.Space(8f);
-            DrawShowConditions(provider);
-            EditorGUILayout.Space(8f);
-            DrawValidation();
-            EditorGUILayout.EndScrollView();
         }
 
         private void DrawConfiguration()

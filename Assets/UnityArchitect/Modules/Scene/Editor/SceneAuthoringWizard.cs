@@ -173,7 +173,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             EditorGUILayout.Space(12f);
             DrawActionFooter();
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorGUILayout.EndScrollView();
         }
 

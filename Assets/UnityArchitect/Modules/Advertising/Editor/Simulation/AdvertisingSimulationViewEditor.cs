@@ -77,9 +77,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
             else
             {
-                EditorGUILayout.HelpBox(
-                    "Preview Label and Accent Color are visual-only. Format Key remains the source of behavior and provider routing.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Preview Label and Accent Color are visual-only. Format Key remains the source of behavior and provider routing.");
             }
 
             bool changed = serializedObject.ApplyModifiedProperties();

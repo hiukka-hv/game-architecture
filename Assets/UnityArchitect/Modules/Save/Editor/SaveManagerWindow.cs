@@ -113,6 +113,14 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Local Save Manager",
                 "Inspect and manage Editor saves under persistentDataPath.");

@@ -66,7 +66,14 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Privacy Manager",
                 "Privacy owns consent purposes and the one primary CMP. " +
@@ -95,204 +102,207 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawConfiguration()
         {
-            EditorUiLayout.DrawSectionHeader("Configuration");
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Configuration"))
             {
-                EditorGUI.BeginChangeCheck();
-                _configuration =
-                    (PrivacyConfiguration)EditorGUILayout.ObjectField(
-                        "Configuration Asset",
-                        _configuration,
-                        typeof(PrivacyConfiguration),
-                        false);
-
-                if (EditorGUI.EndChangeCheck())
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    SyncSelectedAssets();
-                    ResetProviderEditor();
-                }
+                    EditorGUI.BeginChangeCheck();
+                    _configuration =
+                        (PrivacyConfiguration)EditorGUILayout.ObjectField(
+                            "Configuration Asset",
+                            _configuration,
+                            typeof(PrivacyConfiguration),
+                            false);
 
-                using (new EditorGUI.DisabledScope(_configuration == null))
-                {
-                    if (EditorUiLayout.CompactButton("Select"))
+                    if (EditorGUI.EndChangeCheck())
                     {
-                        Selection.activeObject = _configuration;
-                        EditorGUIUtility.PingObject(_configuration);
+                        SyncSelectedAssets();
+                        ResetProviderEditor();
+                    }
+
+                    using (new EditorGUI.DisabledScope(_configuration == null))
+                    {
+                        if (EditorUiLayout.CompactButton("Select"))
+                        {
+                            Selection.activeObject = _configuration;
+                            EditorGUIUtility.PingObject(_configuration);
+                        }
                     }
                 }
-            }
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       _configuration != null))
-            {
-                if (EditorUiLayout.PrimaryButton("Create Privacy Configuration"))
+                using (new EditorGUI.DisabledScope(
+                           EditorApplication.isPlayingOrWillChangePlaymode ||
+                           _configuration != null))
                 {
-                    CreateConfiguration();
+                    if (EditorUiLayout.PrimaryButton("Create Privacy Configuration"))
+                    {
+                        CreateConfiguration();
+                    }
                 }
-            }
 
-            if (_configuration == null)
-            {
+                if (_configuration == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Create or select the one Privacy Configuration " +
+                        "referenced by project composition.",
+                        MessageType.Warning);
+                    return;
+                }
+
+                using var serialized = new SerializedObject(_configuration);
+                serialized.Update();
+                SerializedProperty enabled = serialized.FindProperty("consentFlowEnabled");
+
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    EditorGUI.BeginChangeCheck();
+                    EditorGUILayout.PropertyField(enabled, new GUIContent("Consent Flow Enabled"));
+
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        serialized.ApplyModifiedProperties();
+                        PrivacyManagerEditorUtility
+                            .InvalidateProjectStateCache();
+                        PrivacyPrimaryCmpEditorCoordinator.Synchronize();
+                    }
+                }
+
                 EditorGUILayout.HelpBox(
-                    "Create or select the one Privacy Configuration " +
-                    "referenced by project composition.",
-                    MessageType.Warning);
-                return;
+                    _configuration.ConsentFlowEnabled
+                        ? "Consent is resolved by the selected Primary CMP " +
+                          "before Advertising initializes."
+                        : "Consent UI is disabled. SDK consent flows are " +
+                          "disabled and Privacy resolves purposes as NotRequired; " +
+                          "Advertising can still initialize.",
+                    _configuration.ConsentFlowEnabled
+                        ? MessageType.Info
+                        : MessageType.Warning);
             }
-
-            using var serialized = new SerializedObject(_configuration);
-            serialized.Update();
-            SerializedProperty enabled = serialized.FindProperty("consentFlowEnabled");
-
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
-            {
-                EditorGUI.BeginChangeCheck();
-                EditorGUILayout.PropertyField(enabled, new GUIContent("Consent Flow Enabled"));
-
-                if (EditorGUI.EndChangeCheck())
-                {
-                    serialized.ApplyModifiedProperties();
-                    PrivacyManagerEditorUtility
-                        .InvalidateProjectStateCache();
-                    PrivacyPrimaryCmpEditorCoordinator.Synchronize();
-                }
-            }
-
-            EditorGUILayout.HelpBox(
-                _configuration.ConsentFlowEnabled
-                    ? "Consent is resolved by the selected Primary CMP " +
-                      "before Advertising initializes."
-                    : "Consent UI is disabled. SDK consent flows are " +
-                      "disabled and Privacy resolves purposes as NotRequired; " +
-                      "Advertising can still initialize.",
-                _configuration.ConsentFlowEnabled
-                    ? MessageType.Info
-                    : MessageType.Warning);
         }
 
         private void DrawCatalog()
         {
-            EditorUiLayout.DrawSectionHeader("Consent Catalog");
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Consent Catalog"))
             {
-                EditorGUI.BeginChangeCheck();
-                PrivacyConsentCatalog selected =
-                    (PrivacyConsentCatalog)EditorGUILayout.ObjectField(
-                        "Catalog",
-                        _catalog,
-                        typeof(PrivacyConsentCatalog),
-                        false);
-
-                if (EditorGUI.EndChangeCheck())
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    AssignConfigurationReference("catalog", selected, "Select Privacy Consent Catalog");
-                }
+                    EditorGUI.BeginChangeCheck();
+                    PrivacyConsentCatalog selected =
+                        (PrivacyConsentCatalog)EditorGUILayout.ObjectField(
+                            "Catalog",
+                            _catalog,
+                            typeof(PrivacyConsentCatalog),
+                            false);
 
-                using (new EditorGUI.DisabledScope(_catalog == null))
-                {
-                    if (EditorUiLayout.CompactButton("Select"))
+                    if (EditorGUI.EndChangeCheck())
                     {
-                        Selection.activeObject = _catalog;
-                        EditorGUIUtility.PingObject(_catalog);
-                    }
-                }
-            }
-
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || _catalog != null))
-            {
-                if (EditorUiLayout.PrimaryButton("Create Consent Catalog"))
-                {
-                    CreateCatalog();
-                }
-            }
-
-            if (_catalog == null)
-            {
-                EditorGUILayout.HelpBox(
-                    "Create a catalog with the default " +
-                    $"'{PrivacyManagerEditorUtility.DefaultAdsPurposeId}' " +
-                    "purpose, or select an existing catalog.",
-                    MessageType.Warning);
-                return;
-            }
-
-            EditorGUILayout.LabelField("Ads consent purpose", PrivacyManagerEditorUtility.DefaultAdsPurposeId);
-            _showAdvanced = EditorGUILayout.Foldout(_showAdvanced, "Advanced Purposes", true);
-
-            if (_showAdvanced)
-            {
-                using (SerializedObject serialized =
-                       new SerializedObject(_catalog))
-                {
-                    serialized.Update();
-
-                    using (new EditorGUI.DisabledScope(
-                               EditorUiProperty.IsAuthoringBusy()))
-                    {
-                        EditorGUILayout.PropertyField(
-                            serialized.FindProperty("purposes"),
-                            new GUIContent("Purposes"),
-                            true);
+                        AssignConfigurationReference("catalog", selected, "Select Privacy Consent Catalog");
                     }
 
-                    serialized.ApplyModifiedProperties();
+                    using (new EditorGUI.DisabledScope(_catalog == null))
+                    {
+                        if (EditorUiLayout.CompactButton("Select"))
+                        {
+                            Selection.activeObject = _catalog;
+                            EditorGUIUtility.PingObject(_catalog);
+                        }
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || _catalog != null))
+                {
+                    if (EditorUiLayout.PrimaryButton("Create Consent Catalog"))
+                    {
+                        CreateCatalog();
+                    }
+                }
+
+                if (_catalog == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Create a catalog with the default " +
+                        $"'{PrivacyManagerEditorUtility.DefaultAdsPurposeId}' " +
+                        "purpose, or select an existing catalog.",
+                        MessageType.Warning);
+                    return;
+                }
+
+                EditorGUILayout.LabelField("Ads consent purpose", PrivacyManagerEditorUtility.DefaultAdsPurposeId);
+                _showAdvanced = EditorGUILayout.Foldout(_showAdvanced, "Advanced Purposes", true);
+
+                if (_showAdvanced)
+                {
+                    using (SerializedObject serialized =
+                           new SerializedObject(_catalog))
+                    {
+                        serialized.Update();
+
+                        using (new EditorGUI.DisabledScope(
+                                   EditorUiProperty.IsAuthoringBusy()))
+                        {
+                            EditorGUILayout.PropertyField(
+                                serialized.FindProperty("purposes"),
+                                new GUIContent("Purposes"),
+                                true);
+                        }
+
+                        serialized.ApplyModifiedProperties();
+                    }
                 }
             }
         }
 
         private void DrawValidation()
         {
-            EditorUiLayout.DrawSectionHeader("Validation");
-            string[] errors =
-                PrivacyManagerEditorUtility.ValidateConfiguration(_configuration);
-            string[] coordinatorErrors =
-                PrivacyPrimaryCmpEditorCoordinator.Validate();
+            using (EditorUiPage.Card("Validation"))
+            {
+                string[] errors =
+                    PrivacyManagerEditorUtility.ValidateConfiguration(_configuration);
+                string[] coordinatorErrors =
+                    PrivacyPrimaryCmpEditorCoordinator.Validate();
 
-            if (coordinatorErrors.Length > 0)
-            {
-                var combined = new string[
-                    errors.Length + coordinatorErrors.Length];
-                Array.Copy(errors, combined, errors.Length);
-                Array.Copy(coordinatorErrors, 0, combined, errors.Length, coordinatorErrors.Length);
-                errors = combined;
-            }
-
-            if (errors.Length == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "Catalog ownership and provider interaction mode are " +
-                    "valid.",
-                    MessageType.Info);
-            }
-            else
-            {
-                EditorGUILayout.HelpBox(string.Join("\n", errors), MessageType.Error);
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (EditorUiLayout.CompactButton(
-                        "Refresh",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Refresh Privacy provider and project state."))
+                if (coordinatorErrors.Length > 0)
                 {
-                    PrivacyManagerEditorUtility
-                        .InvalidateProjectStateCache();
-                    RefreshProviderDiscovery();
-                    PrivacyPrimaryCmpEditorCoordinator.Synchronize();
-                    ResetProviderEditor();
-                    Repaint();
+                    var combined = new string[
+                        errors.Length + coordinatorErrors.Length];
+                    Array.Copy(errors, combined, errors.Length);
+                    Array.Copy(coordinatorErrors, 0, combined, errors.Length, coordinatorErrors.Length);
+                    errors = combined;
                 }
 
-                if (EditorUiLayout.CompactButton(
-                        "Packages",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Open Unity Architect Package Setup."))
+                if (errors.Length == 0)
                 {
-                    EditorApplication.ExecuteMenuItem("Tools/Unity Architect/Package Setup");
+                    EditorUiPage.Hint(
+                        "Catalog ownership and provider interaction mode are " +
+                        "valid.");
+                }
+                else
+                {
+                    EditorGUILayout.HelpBox(string.Join("\n", errors), MessageType.Error);
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (EditorUiLayout.CompactButton(
+                            "Refresh",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Refresh Privacy provider and project state."))
+                    {
+                        PrivacyManagerEditorUtility
+                            .InvalidateProjectStateCache();
+                        RefreshProviderDiscovery();
+                        PrivacyPrimaryCmpEditorCoordinator.Synchronize();
+                        ResetProviderEditor();
+                        Repaint();
+                    }
+
+                    if (EditorUiLayout.CompactButton(
+                            "Packages",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Open Unity Architect Package Setup."))
+                    {
+                        EditorApplication.ExecuteMenuItem("Tools/Unity Architect/Package Setup");
+                    }
                 }
             }
         }

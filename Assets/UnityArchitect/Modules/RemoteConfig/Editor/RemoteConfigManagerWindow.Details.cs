@@ -12,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
     {
         private void DrawSelectedEntry(SerializedProperty entries)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, SelectedDetailOptions))
+            using (EditorUiPage.Card(null, SelectedDetailOptions))
             {
                 if (_entryDraft != null)
                 {
@@ -23,7 +23,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 if (_selectedEntryIndex < 0 ||
                     _selectedEntryIndex >= entries.arraySize)
                 {
-                    EditorGUILayout.HelpBox("Select a remote value or add a new one.", MessageType.Info);
+                    EditorUiPage.Hint("Select a remote value or add a new one.");
                     return;
                 }
 
@@ -68,19 +68,19 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 EditorGUILayout.PropertyField(type, ValueTypeContent);
                 DrawTypedValue(entry, type.enumValueIndex);
 
-                EditorGUILayout.Space(6f);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawPlatformKeys(entry);
 
-                EditorGUILayout.Space(6f);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawDetailHeading("Variable Output");
                 DrawVariableOutput(entry);
 
-                EditorGUILayout.Space(6f);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawDetailHeading("Notes");
                 EditorGUILayout.LabelField("Description");
                 SerializedProperty description =
                     entry.FindPropertyRelative("description");
-                description.stringValue = EditorGUILayout.TextArea(description.stringValue, DescriptionOptions);
+                description.stringValue = EditorGUILayout.TextArea(description.stringValue, EditorUiStyles.WrappedTextArea, DescriptionOptions);
             }
         }
 
@@ -136,7 +136,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             {
                 iosDisplay += "  (same as Logical Key)";
             }
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorGUILayout.LabelField("Resolved Mapping", EditorStyles.miniBoldLabel);
                 EditorGUILayout.LabelField("Game code / cache", logicalDisplay);
@@ -216,7 +216,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         private static void DrawJsonValue(SerializedProperty json)
         {
             EditorGUILayout.LabelField("Default JSON");
-            json.stringValue = EditorGUILayout.TextArea(json.stringValue, JsonOptions);
+            json.stringValue = EditorGUILayout.TextArea(json.stringValue, EditorUiStyles.WrappedTextArea, JsonOptions);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (EditorUiLayout.CompactButton(

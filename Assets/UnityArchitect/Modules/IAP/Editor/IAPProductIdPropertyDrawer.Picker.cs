@@ -84,7 +84,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     _didFocusSearch = true;
                 }
 
-                EditorGUILayout.Space(5f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorGUILayout.LabelField("IAP Product", EditorStyles.boldLabel);
                 EditorGUILayout.LabelField("Search by stable ID, title, type, or catalog.", EditorStyles.miniLabel);
 
@@ -100,8 +100,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
                 if (_contextSnapshot == null)
                 {
-                    EditorGUILayout.HelpBox("Select a Configuration with a catalog. " +
-                        "This only sets the picker context.", MessageType.Info);
+                    EditorUiPage.Hint("Select a Configuration with a catalog. " +
+                        "This only sets the picker context.");
                 }
                 if (!string.IsNullOrEmpty(_status))
                 {
@@ -124,7 +124,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     editorWindow?.Repaint();
                 }
 
-                EditorGUILayout.Space(3f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
@@ -140,11 +140,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
                     if (visibleIndices.Count == 0)
                     {
-                        EditorGUILayout.HelpBox(
+                        EditorUiPage.Hint(
                             string.IsNullOrWhiteSpace(_search)
                                 ? "No valid IAP products are available."
-                                : "No product matches this search.",
-                            MessageType.Info);
+                                : "No product matches this search.");
                     }
                 }
 

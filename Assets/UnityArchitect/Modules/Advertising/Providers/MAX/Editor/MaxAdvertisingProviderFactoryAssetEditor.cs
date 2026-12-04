@@ -53,11 +53,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
 
                 EditorGUILayout.Space();
                 EditorUiLayout.DrawSectionHeader("Advertising Consent");
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "This provider asset is the source of truth. Unity " +
                     "Architect mirrors these values to MAX ProjectSettings " +
-                    "when they change and immediately before a build.",
-                    MessageType.Info);
+                    "when they change and immediately before a build.");
                 EditorGUILayout.PropertyField(_privacyPolicyUrl, new GUIContent("Privacy Policy URL"));
                 EditorGUILayout.PropertyField(_termsOfServiceUrl, new GUIContent("Terms of Service URL"));
                 EditorGUILayout.PropertyField(_showTermsAlertInGdpr, new GUIContent("Show Terms Alert In GDPR"));
@@ -80,11 +79,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
 
             DrawStatus();
             EditorGUILayout.Space();
-            EditorUiLayout.DrawSectionHeader("Provider Resources");
 
-            if (EditorUiLayout.CompactButton("Open MAX Consent Setup Guide", 184f))
+            using (EditorUiPage.Card("Provider Resources"))
             {
-                Application.OpenURL(SetupGuideUrl);
+                if (EditorUiLayout.CompactButton("Open MAX Consent Setup Guide", 184f))
+                {
+                    Application.OpenURL(SetupGuideUrl);
+                }
             }
         }
 

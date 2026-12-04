@@ -143,7 +143,14 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(OuterPadding);
+            using (new EditorGUILayout.VerticalScope(PageStyle))
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             DrawPageHeader(
                 "Unity Architect Package Setup",
                 "Install only the external packages required by the " +
@@ -225,7 +232,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(CardStyle))
             {
                 EditorGUILayout.HelpBox(
                     "One or more provider SDK archives are missing. Select the downloaded SDK folder once; " +
@@ -268,7 +275,7 @@ namespace UnityArchitect.Editor.PackageManagement
             UnityArchitectModulePackages module = state.Module;
             bool ready = state.IsReady;
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (new EditorGUILayout.VerticalScope(CardStyle))
             {
                 if (focused && !ready && IsSnapshotCurrent)
                 {

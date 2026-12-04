@@ -19,6 +19,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         private static GUIStyle _page;
         private static GUIStyle _card;
         private static GUIStyle _hint;
+        private static GUIStyle _row;
+        private static GUIStyle _wrappedTextArea;
         private static GUIStyle _hintText;
 
         public static GUIStyle PageTitle =>
@@ -57,6 +59,12 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         public static GUIStyle Card =>
             _card ??= CreateCard();
 
+        public static GUIStyle Row =>
+            _row ??= CreateRow();
+
+        public static GUIStyle WrappedTextArea =>
+            _wrappedTextArea ??= new GUIStyle(EditorStyles.textArea) { wordWrap = true };
+
         public static GUIStyle Hint =>
             _hint ??= CreateHint();
 
@@ -84,6 +92,17 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             {
                 padding = new RectOffset(padding, padding, (int)EditorUiMetrics.SectionSpacing, padding),
                 margin = new RectOffset(0, 0, 0, (int)EditorUiMetrics.SectionSpacing)
+            };
+        }
+
+        private static GUIStyle CreateRow()
+        {
+            int padding = (int)EditorUiMetrics.CardPadding;
+            int inner = (int)EditorUiMetrics.InnerSpacing;
+            return new GUIStyle(EditorStyles.helpBox)
+            {
+                padding = new RectOffset(padding, padding, inner, inner),
+                margin = new RectOffset(0, 0, 0, (int)EditorUiMetrics.InlineSpacing)
             };
         }
 

@@ -151,69 +151,71 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         {
             serializedObject.Update();
 
-            EditorUiLayout.DrawSectionHeader("Presenter Binders");
-            EditorGUILayout.HelpBox(
-                "The ViewRoot owns these presenters in authoring order. " +
-                "Initialization follows this list; deactivation and disposal " +
-                "run in reverse order.",
-                MessageType.Info);
-
-            using (EditorUiProperty.AuthoringBusyScope())
+            using (EditorUiPage.Card("Presenter Binders"))
             {
-                EditorGUILayout.PropertyField(_binders, includeChildren: true);
-            }
+                EditorUiPage.Hint(
+                    "The ViewRoot owns these presenters in authoring order. " +
+                    "Initialization follows this list; deactivation and disposal " +
+                    "run in reverse order.");
 
-            if (!IsAuthoringBusy())
-            {
-                if (serializedObject.ApplyModifiedProperties())
+                using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    QueueRefresh();
+                    EditorGUILayout.PropertyField(_binders, includeChildren: true);
                 }
-            }
 
-            var viewRoot = (ViewRoot)target;
+                if (!IsAuthoringBusy())
+                {
+                    if (serializedObject.ApplyModifiedProperties())
+                    {
+                        QueueRefresh();
+                    }
+                }
 
-            if (_refreshPending || _messages == null)
-            {
-                EditorGUILayout.HelpBox("Updating ViewRoot validation…", MessageType.Info);
-            }
-            else
-            {
-                DrawValidation(_messages, _overflowMessage);
-            }
+                var viewRoot = (ViewRoot)target;
 
-            EditorGUILayout.Space(6f);
-            DrawActions(viewRoot);
+                if (_refreshPending || _messages == null)
+                {
+                    EditorUiPage.Hint("Updating ViewRoot validation…");
+                }
+                else
+                {
+                    DrawValidation(_messages, _overflowMessage);
+                }
+
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                DrawActions(viewRoot);
+            }
         }
 
         private void DrawActions(ViewRoot viewRoot)
         {
-            EditorUiLayout.DrawSectionHeader("View Root Actions");
-
-            float actionWidth = 0f;
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Collect Binders From Hierarchy",
-                EditorUiStyles.PrimaryButton);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Validate View Root",
-                EditorUiStyles.CompactButton,
-                124f);
-
-            using (EditorUiProperty.AuthoringBusyScope())
+            using (EditorUiPage.Card("View Root Actions"))
             {
-                if (EditorUiLayout.PrimaryButton("Collect Binders From Hierarchy", actionWidth))
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Collect Binders From Hierarchy",
+                    EditorUiStyles.PrimaryButton);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Validate View Root",
+                    EditorUiStyles.CompactButton,
+                    124f);
+
+                using (EditorUiProperty.AuthoringBusyScope())
                 {
-                    CollectBinders(viewRoot);
+                    if (EditorUiLayout.PrimaryButton("Collect Binders From Hierarchy", actionWidth))
+                    {
+                        CollectBinders(viewRoot);
+                    }
                 }
-            }
 
-            if (EditorUiLayout.CompactButton("Validate View Root", actionWidth))
-            {
-                QueueRefresh();
-                RefreshSnapshot();
-                ShowValidationDialog(viewRoot, _messages);
+                if (EditorUiLayout.CompactButton("Validate View Root", actionWidth))
+                {
+                    QueueRefresh();
+                    RefreshSnapshot();
+                    ShowValidationDialog(viewRoot, _messages);
+                }
             }
         }
 
@@ -372,7 +374,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         {
             if (messages.Count == 0)
             {
-                EditorGUILayout.HelpBox("ViewRoot configuration is valid.", MessageType.Info);
+                EditorUiPage.Hint("ViewRoot configuration is valid.");
                 return;
             }
 

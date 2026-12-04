@@ -123,35 +123,37 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             serializedObject.Update();
             EnsureSnapshots();
 
-            EditorUiLayout.DrawSectionHeader("Quality Configuration");
-            EditorGUILayout.HelpBox(
-                "Preset IDs are stable save-data values. Unity Quality " +
-                "Levels come from Project Settings > Quality; target builds " +
-                "may remove levels that are not enabled for that platform.",
-                MessageType.Info);
-
-            using (new EditorGUI.DisabledScope(EditorUiProperty.IsAuthoringBusy()))
+            using (EditorUiPage.Card("Quality Configuration"))
             {
-                DrawDefaultPreset();
-                EditorGUILayout.Space(6f);
-                DrawPresets();
+                EditorUiPage.Hint(
+                    "Preset IDs are stable save-data values. Unity Quality " +
+                    "Levels come from Project Settings > Quality; target builds " +
+                    "may remove levels that are not enabled for that platform.");
+
+                using (new EditorGUI.DisabledScope(EditorUiProperty.IsAuthoringBusy()))
+                {
+                    DrawDefaultPreset();
+                    EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                    DrawPresets();
+                }
+
+                if (serializedObject.ApplyModifiedProperties())
+                {
+                    InvalidateSnapshot();
+                }
+
+                if (!string.IsNullOrEmpty(_validationMessage))
+                {
+                    EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
+                }
             }
 
-            if (serializedObject.ApplyModifiedProperties())
+            using (EditorUiPage.Card("Validation"))
             {
-                InvalidateSnapshot();
-            }
-
-            if (!string.IsNullOrEmpty(_validationMessage))
-            {
-                EditorGUILayout.HelpBox(_validationMessage, _validationMessageType);
-            }
-
-            EditorGUILayout.Space(6f);
-            EditorUiLayout.DrawSectionHeader("Validation");
-            if (EditorUiLayout.PrimaryButton("Validate Quality Config"))
-            {
-                ValidateConfig();
+                if (EditorUiLayout.PrimaryButton("Validate Quality Config"))
+                {
+                    ValidateConfig();
+                }
             }
         }
 
@@ -218,51 +220,53 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
 
         private void DrawPresets()
         {
-            EditorUiLayout.DrawSectionHeader("Presets");
-            for (int index = 0; index < _presets.arraySize; index++)
+            using (EditorUiPage.Card("Presets"))
             {
-                SerializedProperty preset =
-                    _presets.GetArrayElementAtIndex(index);
-                SerializedProperty id = preset.FindPropertyRelative("id");
-                SerializedProperty qualityLevelName =
-                    preset.FindPropertyRelative("qualityLevelName");
-                SerializedProperty targetFrameRate =
-                    preset.FindPropertyRelative("targetFrameRate");
-                SerializedProperty applyExpensiveChanges =
-                    preset.FindPropertyRelative("applyExpensiveChanges");
-
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                for (int index = 0; index < _presets.arraySize; index++)
                 {
-                    using (new EditorGUILayout.HorizontalScope())
+                    SerializedProperty preset =
+                        _presets.GetArrayElementAtIndex(index);
+                    SerializedProperty id = preset.FindPropertyRelative("id");
+                    SerializedProperty qualityLevelName =
+                        preset.FindPropertyRelative("qualityLevelName");
+                    SerializedProperty targetFrameRate =
+                        preset.FindPropertyRelative("targetFrameRate");
+                    SerializedProperty applyExpensiveChanges =
+                        preset.FindPropertyRelative("applyExpensiveChanges");
+
+                    using (EditorUiPage.Card())
                     {
-                        id.stringValue = EditorGUILayout.TextField("Preset ID", id.stringValue);
-                        if (EditorUiLayout.CompactButton("×", RemoveButtonWidth))
+                        using (new EditorGUILayout.HorizontalScope())
                         {
-                            _presets.DeleteArrayElementAtIndex(index);
-                            break;
+                            id.stringValue = EditorGUILayout.TextField("Preset ID", id.stringValue);
+                            if (EditorUiLayout.CompactButton("×", RemoveButtonWidth))
+                            {
+                                _presets.DeleteArrayElementAtIndex(index);
+                                break;
+                            }
                         }
+
+                        DrawChoice("Unity Quality Level", qualityLevelName, _levelChoices[index], false);
+                        targetFrameRate.intValue = EditorGUILayout.IntField("Target Frame Rate", targetFrameRate.intValue);
+                        applyExpensiveChanges.boolValue =
+                            EditorGUILayout.Toggle("Apply Expensive Changes", applyExpensiveChanges.boolValue);
                     }
-
-                    DrawChoice("Unity Quality Level", qualityLevelName, _levelChoices[index], false);
-                    targetFrameRate.intValue = EditorGUILayout.IntField("Target Frame Rate", targetFrameRate.intValue);
-                    applyExpensiveChanges.boolValue =
-                        EditorGUILayout.Toggle("Apply Expensive Changes", applyExpensiveChanges.boolValue);
                 }
-            }
 
-            if (EditorUiLayout.CompactButton("Add Preset", AddButtonWidth))
-            {
-                int index = _presets.arraySize;
-                _presets.InsertArrayElementAtIndex(index);
-                SerializedProperty preset =
-                    _presets.GetArrayElementAtIndex(index);
-                preset.FindPropertyRelative("id").stringValue =
-                    CreateUniquePresetId();
-                preset.FindPropertyRelative("qualityLevelName").stringValue =
-                    string.Empty;
-                preset.FindPropertyRelative("targetFrameRate").intValue = -1;
-                preset.FindPropertyRelative("applyExpensiveChanges")
-                    .boolValue = true;
+                if (EditorUiLayout.CompactButton("Add Preset", AddButtonWidth))
+                {
+                    int index = _presets.arraySize;
+                    _presets.InsertArrayElementAtIndex(index);
+                    SerializedProperty preset =
+                        _presets.GetArrayElementAtIndex(index);
+                    preset.FindPropertyRelative("id").stringValue =
+                        CreateUniquePresetId();
+                    preset.FindPropertyRelative("qualityLevelName").stringValue =
+                        string.Empty;
+                    preset.FindPropertyRelative("targetFrameRate").intValue = -1;
+                    preset.FindPropertyRelative("applyExpensiveChanges")
+                        .boolValue = true;
+                }
             }
         }
 

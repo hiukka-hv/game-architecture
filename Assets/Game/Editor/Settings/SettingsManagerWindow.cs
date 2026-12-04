@@ -71,7 +71,14 @@ namespace Game.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Game Settings Defaults",
                 "This tool edits the default asset and portable presets. " +
@@ -105,46 +112,47 @@ namespace Game.Editor
 
         private void DrawConfigurationSelectors()
         {
-            EditorUiLayout.DrawSectionHeader("Configuration");
-
-            GameSettingsDefaults nextDefaults =
-                (GameSettingsDefaults)EditorGUILayout.ObjectField(
-                    "Defaults",
-                    defaults,
-                    typeof(GameSettingsDefaults),
-                    false);
-            if (nextDefaults != defaults)
+            using (EditorUiPage.Card("Configuration"))
             {
-                defaults = nextDefaults;
-                RecreateSerializedObject();
-            }
+                GameSettingsDefaults nextDefaults =
+                    (GameSettingsDefaults)EditorGUILayout.ObjectField(
+                        "Defaults",
+                        defaults,
+                        typeof(GameSettingsDefaults),
+                        false);
+                if (nextDefaults != defaults)
+                {
+                    defaults = nextDefaults;
+                    RecreateSerializedObject();
+                }
 
-            EditorGUI.BeginChangeCheck();
-            localization =
-                (LocalizationConfig)EditorGUILayout.ObjectField(
-                    "Localization",
-                    localization,
-                    typeof(LocalizationConfig),
-                    false);
+                EditorGUI.BeginChangeCheck();
+                localization =
+                    (LocalizationConfig)EditorGUILayout.ObjectField(
+                        "Localization",
+                        localization,
+                        typeof(LocalizationConfig),
+                        false);
 
-            quality =
-                (QualityConfig)EditorGUILayout.ObjectField(
-                    "Quality",
-                    quality,
-                    typeof(QualityConfig),
-                    false);
+                quality =
+                    (QualityConfig)EditorGUILayout.ObjectField(
+                        "Quality",
+                        quality,
+                        typeof(QualityConfig),
+                        false);
 
-            if (EditorGUI.EndChangeCheck())
-            {
-                _snapshot.Select(defaults, localization, quality);
-            }
-            EditorGUILayout.HelpBox(
-                "Only a unique config is selected automatically. Choose the configs " +
-                "used by this application explicitly when more than one exists.", MessageType.Info);
-            if (!SettingsEditorUtility.CanEdit)
-            {
-                EditorGUILayout.HelpBox(
-                    "Settings are read-only during Play Mode, compilation and import.", MessageType.Info);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _snapshot.Select(defaults, localization, quality);
+                }
+                EditorUiPage.Hint(
+                    "Only a unique config is selected automatically. Choose the configs " +
+                    "used by this application explicitly when more than one exists.");
+                if (!SettingsEditorUtility.CanEdit)
+                {
+                    EditorUiPage.Hint(
+                        "Settings are read-only during Play Mode, compilation and import.");
+                }
             }
         }
 
@@ -152,35 +160,38 @@ namespace Game.Editor
         {
             _serializedDefaults.Update();
 
-            EditorUiLayout.DrawSectionHeader("Audio");
-            EditorGUILayout.Slider(
-                _serializedDefaults.FindProperty("masterVolume"),
-                0f,
-                1f,
-                new GUIContent("Master Volume"));
-            EditorGUILayout.Slider(
-                _serializedDefaults.FindProperty("musicVolume"),
-                0f,
-                1f,
-                new GUIContent("Music Volume"));
-            EditorGUILayout.Slider(
-                _serializedDefaults.FindProperty("soundVolume"),
-                0f,
-                1f,
-                new GUIContent("Sound Volume"));
-
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Device, Locale, and Quality");
-            EditorGUILayout.PropertyField(
-                _serializedDefaults.FindProperty("vibrationEnabled"));
-            DrawLanguageField(
-                _serializedDefaults.FindProperty("languageCode"));
-            DrawQualityField(
-                _serializedDefaults.FindProperty("qualityPresetId"));
-
-            if (SettingsEditorUtility.CanEdit && _serializedDefaults.ApplyModifiedProperties())
+            using (EditorUiPage.Card("Audio"))
             {
-                _snapshot.Invalidate();
+                EditorGUILayout.Slider(
+                    _serializedDefaults.FindProperty("masterVolume"),
+                    0f,
+                    1f,
+                    new GUIContent("Master Volume"));
+                EditorGUILayout.Slider(
+                    _serializedDefaults.FindProperty("musicVolume"),
+                    0f,
+                    1f,
+                    new GUIContent("Music Volume"));
+                EditorGUILayout.Slider(
+                    _serializedDefaults.FindProperty("soundVolume"),
+                    0f,
+                    1f,
+                    new GUIContent("Sound Volume"));
+            }
+
+            using (EditorUiPage.Card("Device, Locale, and Quality"))
+            {
+                EditorGUILayout.PropertyField(
+                    _serializedDefaults.FindProperty("vibrationEnabled"));
+                DrawLanguageField(
+                    _serializedDefaults.FindProperty("languageCode"));
+                DrawQualityField(
+                    _serializedDefaults.FindProperty("qualityPresetId"));
+
+                if (SettingsEditorUtility.CanEdit && _serializedDefaults.ApplyModifiedProperties())
+                {
+                    _snapshot.Invalidate();
+                }
             }
         }
 
@@ -198,70 +209,71 @@ namespace Game.Editor
 
         private void DrawEffectiveAudio()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Effective Audio");
-            try
+            using (EditorUiPage.Card("Effective Audio"))
             {
-                GameSettingsData data = defaults.CreateData();
-                EditorGUILayout.HelpBox(
-                    $"Effective music: {data.MasterVolume * data.MusicVolume:0.00} · " +
-                    $"Effective SFX: {data.MasterVolume * data.SoundVolume:0.00}",
-                    MessageType.None);
-            }
-            catch (Exception exception)
-            {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
+                try
+                {
+                    GameSettingsData data = defaults.CreateData();
+                    EditorGUILayout.HelpBox(
+                        $"Effective music: {data.MasterVolume * data.MusicVolume:0.00} · " +
+                        $"Effective SFX: {data.MasterVolume * data.SoundVolume:0.00}",
+                        MessageType.None);
+                }
+                catch (Exception exception)
+                {
+                    EditorGUILayout.HelpBox(
+                        exception.Message,
+                        MessageType.Error);
+                }
             }
         }
 
         private void DrawActions()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Actions");
-
-            float actionWidth = 0f;
-            actionWidth = AccumulateActionWidth(actionWidth, "Validate", EditorUiMetrics.StandardActionWidth);
-            actionWidth = AccumulateActionWidth(actionWidth, "Export…", EditorUiMetrics.StandardActionWidth);
-            actionWidth = AccumulateActionWidth(actionWidth, "Import…", EditorUiMetrics.StandardActionWidth);
-            actionWidth = AccumulateActionWidth(actionWidth, "Reset…", 104f);
-            actionWidth = AccumulateActionWidth(actionWidth, "Save Manager", 104f);
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Actions"))
             {
-                if (EditorUiLayout.CompactButton("Validate", actionWidth, "Validate the settings composition."))
-                {
-                    ValidateComposition();
-                }
+                float actionWidth = 0f;
+                actionWidth = AccumulateActionWidth(actionWidth, "Validate", EditorUiMetrics.StandardActionWidth);
+                actionWidth = AccumulateActionWidth(actionWidth, "Export…", EditorUiMetrics.StandardActionWidth);
+                actionWidth = AccumulateActionWidth(actionWidth, "Import…", EditorUiMetrics.StandardActionWidth);
+                actionWidth = AccumulateActionWidth(actionWidth, "Reset…", 104f);
+                actionWidth = AccumulateActionWidth(actionWidth, "Save Manager", 104f);
 
-                if (EditorUiLayout.CompactButton("Export…", actionWidth, "Export the current settings preset."))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    ExportPreset();
-                }
-
-                using (new EditorGUI.DisabledScope(!SettingsEditorUtility.CanEdit))
-                {
-                    if (EditorUiLayout.CompactButton("Import…", actionWidth, "Import a settings preset."))
+                    if (EditorUiLayout.CompactButton("Validate", actionWidth, "Validate the settings composition."))
                     {
-                        ImportPreset();
+                        ValidateComposition();
+                    }
+
+                    if (EditorUiLayout.CompactButton("Export…", actionWidth, "Export the current settings preset."))
+                    {
+                        ExportPreset();
+                    }
+
+                    using (new EditorGUI.DisabledScope(!SettingsEditorUtility.CanEdit))
+                    {
+                        if (EditorUiLayout.CompactButton("Import…", actionWidth, "Import a settings preset."))
+                        {
+                            ImportPreset();
+                        }
                     }
                 }
-            }
 
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                using (new EditorGUI.DisabledScope(!SettingsEditorUtility.CanEdit))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Reset…", actionWidth, "Reset settings to the recommended values."))
+                    using (new EditorGUI.DisabledScope(!SettingsEditorUtility.CanEdit))
                     {
-                        ResetRecommended();
+                        if (EditorUiLayout.CompactButton(
+                                "Reset…", actionWidth, "Reset settings to the recommended values."))
+                        {
+                            ResetRecommended();
+                        }
                     }
-                }
-                if (EditorUiLayout.CompactButton("Save Manager", actionWidth, "Open Save Manager."))
-                {
-                    SaveManagerWindow.Open();
+                    if (EditorUiLayout.CompactButton("Save Manager", actionWidth, "Open Save Manager."))
+                    {
+                        SaveManagerWindow.Open();
+                    }
                 }
             }
         }

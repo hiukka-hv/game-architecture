@@ -42,14 +42,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             EnsureProductRows(catalog);
             if (EditorGUIUtility.currentViewWidth >= 360f)
             {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     DrawCatalogSummary(catalog, false);
                 }
             }
             else
             {
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     DrawCatalogSummary(catalog, true);
                 }
@@ -270,10 +270,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             if (_validationMessages.Count == 0)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Catalog product IDs, store mappings and fallback " +
-                    "metadata are valid.",
-                    MessageType.Info);
+                    "metadata are valid.");
                 return;
             }
 

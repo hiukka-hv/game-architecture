@@ -25,7 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             try
             {
                 catalog.Validate();
-                EditorGUILayout.HelpBox("Catalog runtime data is valid.", MessageType.Info);
+                EditorUiPage.Hint("Catalog runtime data is valid.");
             }
             catch (Exception exception)
             {

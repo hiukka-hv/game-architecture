@@ -43,73 +43,75 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 
         private static void DrawValidation(UGuiToggleVisualStateView view)
         {
-            EditorUiLayout.DrawSectionHeader("Validation");
-            try
+            using (EditorUiPage.Card("Validation"))
             {
-                view.ValidateConfiguration();
-                EditorGUILayout.HelpBox(
-                    "Visual state configuration is valid.",
-                    MessageType.Info);
-            }
-            catch (InvalidOperationException exception)
-            {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
+                try
+                {
+                    view.ValidateConfiguration();
+                    EditorUiPage.Hint(
+                        "Visual state configuration is valid.");
+                }
+                catch (InvalidOperationException exception)
+                {
+                    EditorGUILayout.HelpBox(
+                        exception.Message,
+                        MessageType.Error);
+                }
             }
         }
 
         private void DrawPreview(UGuiToggleVisualStateView view)
         {
-            EditorUiLayout.DrawSectionHeader("Editor Preview");
-            EditorGUILayout.HelpBox(
-                "Preview applies the same sprite, tint, and active-object " +
-                "path used at runtime. The operation is Undoable.",
-                MessageType.None);
-
-            using (EditorUiProperty.AuthoringBusyScope())
-            {
-                EditorGUI.BeginChangeCheck();
-                UGuiToggleVisualStateView.VisualState nextState =
-                    (UGuiToggleVisualStateView.VisualState)
-                    EditorGUILayout.EnumPopup("State", _previewState);
-                if (EditorGUI.EndChangeCheck())
-                {
-                    _previewState = nextState;
-                    ApplyPreview(view, _previewState);
-                }
-
-                float actionWidth = 0f;
-                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                    actionWidth,
-                    "Preview State",
-                    EditorUiStyles.PrimaryButton);
-                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                    actionWidth,
-                    "Use Runtime State",
-                    EditorUiStyles.CompactButton,
-                    124f);
-
-                if (EditorUiLayout.PrimaryButton(
-                        "Preview State",
-                        actionWidth))
-                {
-                    ApplyPreview(view, _previewState);
-                }
-
-                if (EditorUiLayout.CompactButton(
-                        "Use Runtime State",
-                        actionWidth))
-                {
-                    ApplyPreview(view, view.ResolveCurrentState());
-                }
-            }
-
-            if (IsAuthoringBusy())
+            using (EditorUiPage.Card("Editor Preview"))
             {
                 EditorGUILayout.HelpBox(
-                    "Editor preview is disabled while the Editor is busy.",
-                    MessageType.Info);
+                    "Preview applies the same sprite, tint, and active-object " +
+                    "path used at runtime. The operation is Undoable.",
+                    MessageType.None);
+
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    EditorGUI.BeginChangeCheck();
+                    UGuiToggleVisualStateView.VisualState nextState =
+                        (UGuiToggleVisualStateView.VisualState)
+                        EditorGUILayout.EnumPopup("State", _previewState);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        _previewState = nextState;
+                        ApplyPreview(view, _previewState);
+                    }
+
+                    float actionWidth = 0f;
+                    actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                        actionWidth,
+                        "Preview State",
+                        EditorUiStyles.PrimaryButton);
+                    actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                        actionWidth,
+                        "Use Runtime State",
+                        EditorUiStyles.CompactButton,
+                        124f);
+
+                    if (EditorUiLayout.PrimaryButton(
+                            "Preview State",
+                            actionWidth))
+                    {
+                        ApplyPreview(view, _previewState);
+                    }
+
+                    if (EditorUiLayout.CompactButton(
+                            "Use Runtime State",
+                            actionWidth))
+                    {
+                        ApplyPreview(view, view.ResolveCurrentState());
+                    }
+                }
+
+                if (IsAuthoringBusy())
+                {
+                    EditorUiPage.Hint(
+                        "Editor preview is disabled while the Editor is busy.");
+                }
             }
         }
 

@@ -101,9 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void DrawEntryList(bool fixedWidth)
         {
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox,
-                       fixedWidth
+            using (EditorUiPage.Card(null, fixedWidth
                            ? FixedEntryListOptions
                            : FlexibleEntryListOptions))
             {

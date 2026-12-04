@@ -16,7 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             GetCandidateCounts(out int ready, out int review, out int blocked, out int selected);
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("3. Review and Apply");
                 using (new EditorGUILayout.HorizontalScope())
@@ -89,7 +89,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     continue;
                 }
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
@@ -188,7 +188,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static void DrawSummary(string label, int count)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, GUILayout.MinWidth(78f)))
+            using (EditorUiPage.Card(null, GUILayout.MinWidth(78f)))
             {
                 EditorGUILayout.LabelField(count.ToString(), EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(label, EditorStyles.miniLabel);

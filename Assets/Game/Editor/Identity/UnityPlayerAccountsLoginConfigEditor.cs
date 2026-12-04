@@ -51,46 +51,51 @@ namespace Game.Editor
             EditorUiLayout.DrawPageHeader(_providerName, "Configure the login provider through Unity Services.");
             EditorGUILayout.LabelField("Provider ID", EditorStyles.boldLabel);
             EditorGUILayout.SelectableLabel(_providerId, GUILayout.Height(EditorGUIUtility.singleLineHeight));
-            EditorUiLayout.DrawSectionHeader("Configuration");
-            EditorGUILayout.LabelField(_status, EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(_message, _messageType);
-            EditorGUILayout.LabelField("Source: Unity Player Accounts SDK settings", EditorStyles.wordWrappedLabel);
-            EditorGUILayout.LabelField("Client ID (read-only)", EditorStyles.boldLabel);
-            EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(_clientId) ? "Not configured" : _clientId,
-                EditorStyles.textField, GUILayout.Height(EditorGUIUtility.singleLineHeight));
-            using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit))
+
+            using (EditorUiPage.Card("Configuration"))
             {
-                if (EditorUiLayout.CompactButton("Refresh"))
+                EditorGUILayout.LabelField(_status, EditorStyles.boldLabel);
+                EditorGUILayout.HelpBox(_message, _messageType);
+                EditorGUILayout.LabelField("Source: Unity Player Accounts SDK settings", EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField("Client ID (read-only)", EditorStyles.boldLabel);
+                EditorGUILayout.SelectableLabel(string.IsNullOrEmpty(_clientId) ? "Not configured" : _clientId,
+                    EditorStyles.textField, GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit))
                 {
-                    RefreshDetails();
+                    if (EditorUiLayout.CompactButton("Refresh"))
+                    {
+                        RefreshDetails();
+                    }
+                    if (EditorUiLayout.CompactButton("Open Unity Player Accounts Settings"))
+                    {
+                        OpenSettings();
+                        GUIUtility.ExitGUI();
+                    }
                 }
-                if (EditorUiLayout.CompactButton("Open Unity Player Accounts Settings"))
+                if (!string.IsNullOrEmpty(_navigationError))
                 {
-                    OpenSettings();
-                    GUIUtility.ExitGUI();
+                    EditorGUILayout.HelpBox(_navigationError, MessageType.Error);
+                }
+                if (!PlayerProgressEditorUtility.CanEdit)
+                {
+                    EditorUiPage.Hint("Stop Play Mode and wait for compilation/import to configure the provider.");
                 }
             }
-            if (!string.IsNullOrEmpty(_navigationError))
+
+            using (EditorUiPage.Card("Supported platforms"))
             {
-                EditorGUILayout.HelpBox(_navigationError, MessageType.Error);
+                foreach (string row in _platformRows)
+                {
+                    EditorGUILayout.LabelField(row, EditorStyles.wordWrappedLabel);
+                }
+                if (!string.IsNullOrEmpty(_platformError))
+                {
+                    EditorGUILayout.HelpBox(_platformError, MessageType.Error);
+                }
+                EditorUiPage.Hint("These capabilities use the default platform catalog. Choose enabled platforms " +
+                    "on each cloud's login entry. A shared provider does not share those selections. " +
+                    "The environment belongs to the cloud authentication config.");
             }
-            if (!PlayerProgressEditorUtility.CanEdit)
-            {
-                EditorGUILayout.HelpBox("Stop Play Mode and wait for compilation/import to configure the provider.",
-                    MessageType.Info);
-            }
-            EditorUiLayout.DrawSectionHeader("Supported platforms");
-            foreach (string row in _platformRows)
-            {
-                EditorGUILayout.LabelField(row, EditorStyles.wordWrappedLabel);
-            }
-            if (!string.IsNullOrEmpty(_platformError))
-            {
-                EditorGUILayout.HelpBox(_platformError, MessageType.Error);
-            }
-            EditorGUILayout.HelpBox("These capabilities use the default platform catalog. Choose enabled platforms " +
-                "on each cloud's login entry. A shared provider does not share those selections. " +
-                "The environment belongs to the cloud authentication config.", MessageType.Info);
         }
 
         private void OpenSettings()

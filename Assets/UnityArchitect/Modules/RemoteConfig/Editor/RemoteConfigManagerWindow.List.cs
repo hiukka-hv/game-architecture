@@ -13,11 +13,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
     {
         private void DrawRemoteValues(SerializedProperty entries)
         {
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             if (EditorGUIUtility.currentViewWidth < WideValuesThreshold)
             {
                 DrawRemoteValueList(entries, false);
-                GUILayout.Space(6f);
+                GUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawSelectedEntry(entries);
                 return;
             }
@@ -25,16 +25,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 DrawRemoteValueList(entries, true);
-                GUILayout.Space(6f);
+                GUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawSelectedEntry(entries);
             }
         }
 
         private void DrawRemoteValueList(SerializedProperty entries, bool fixedWidth)
         {
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox,
-                       fixedWidth
+            using (EditorUiPage.Card(null, fixedWidth
                            ? FixedValueListOptions
                            : FlexibleValueListOptions))
             {

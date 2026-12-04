@@ -450,7 +450,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     _didFocusSearch = true;
                 }
 
-                EditorGUILayout.Space(5f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorGUILayout.LabelField("Advertising Placement", EditorStyles.boldLabel);
                 EditorGUILayout.LabelField(
                     "Search by stable ID, format, behavior, provider, or " +
@@ -469,8 +469,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
                 if (_contextSnapshot == null)
                 {
-                    EditorGUILayout.HelpBox("Select a Configuration with a catalog. " +
-                        "This only sets the picker context.", MessageType.Info);
+                    EditorUiPage.Hint("Select a Configuration with a catalog. " +
+                        "This only sets the picker context.");
                 }
                 if (!string.IsNullOrEmpty(_status))
                 {
@@ -493,7 +493,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     editorWindow?.Repaint();
                 }
 
-                EditorGUILayout.Space(3f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
                 using (EditorUiProperty.AuthoringBusyScope())
                 {
@@ -509,12 +509,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
                     if (visibleIndices.Count == 0)
                     {
-                        EditorGUILayout.HelpBox(
+                        EditorUiPage.Hint(
                             string.IsNullOrWhiteSpace(_search)
                                 ? "No compatible Advertising placements " +
                                   "are available."
-                                : "No placement matches this search.",
-                            MessageType.Info);
+                                : "No placement matches this search.");
                     }
                 }
 

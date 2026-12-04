@@ -70,90 +70,99 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Scene Catalog",
                 "Open Addressable scenes from the catalog. Play always starts " +
                 "Bootstrap first so services and GameFlow remain valid.");
 
-            EditorUiLayout.DrawSectionHeader("Catalog");
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Catalog"))
             {
-                SceneCatalog nextCatalog = (SceneCatalog)EditorGUILayout.ObjectField(
-                    "Catalog",
-                    _catalog,
-                    typeof(SceneCatalog),
-                    false);
-                if (nextCatalog != _catalog)
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    SceneCatalogEditorUtility.SetActiveConfig(nextCatalog);
-                }
-
-                if (_catalog != null)
-                {
-                    _catalogAssetExists = true;
-                }
-
-                if (!_catalogAssetExists)
-                {
-                    using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
+                    SceneCatalog nextCatalog = (SceneCatalog)EditorGUILayout.ObjectField(
+                        "Catalog",
+                        _catalog,
+                        typeof(SceneCatalog),
+                        false);
+                    if (nextCatalog != _catalog)
                     {
-                        if (EditorUiLayout.CompactButton(
-                                "Create…",
-                                EditorUiMetrics.StandardActionWidth,
-                                "Create a Scene Catalog asset."))
+                        SceneCatalogEditorUtility.SetActiveConfig(nextCatalog);
+                    }
+
+                    if (_catalog != null)
+                    {
+                        _catalogAssetExists = true;
+                    }
+
+                    if (!_catalogAssetExists)
+                    {
+                        using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
                         {
-                            CreateCatalog();
+                            if (EditorUiLayout.CompactButton(
+                                    "Create…",
+                                    EditorUiMetrics.StandardActionWidth,
+                                    "Create a Scene Catalog asset."))
+                            {
+                                CreateCatalog();
+                            }
                         }
                     }
                 }
-            }
 
-            bool playThroughBootstrap =
-                EditorGUILayout.ToggleLeft(
-                    "Automatically play catalog scenes through Bootstrap",
-                    SceneCatalogPlayModeCoordinator.Enabled);
-            if (playThroughBootstrap !=
-                SceneCatalogPlayModeCoordinator.Enabled)
-            {
-                SceneCatalogPlayModeCoordinator.Enabled =
-                    playThroughBootstrap;
-            }
-
-            DrawSearch();
-
-            if (_catalog == null)
-            {
-                EditorGUILayout.HelpBox("Assign or create a SceneCatalog asset.", MessageType.Warning);
-                return;
-            }
-
-            DrawAuthoringActions(_catalog);
-            DrawValidation(_catalog);
-
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            int visibleCount = 0;
-
-            for (int index = 0;
-                 index < _catalog.Scenes.Count;
-                 index++)
-            {
-                GameScene scene = _catalog.Scenes[index];
-                if (!MatchesSearch(scene))
+                bool playThroughBootstrap =
+                    EditorGUILayout.ToggleLeft(
+                        "Automatically play catalog scenes through Bootstrap",
+                        SceneCatalogPlayModeCoordinator.Enabled);
+                if (playThroughBootstrap !=
+                    SceneCatalogPlayModeCoordinator.Enabled)
                 {
-                    continue;
+                    SceneCatalogPlayModeCoordinator.Enabled =
+                        playThroughBootstrap;
                 }
 
-                DrawScene(_catalog, scene, index);
-                visibleCount++;
-            }
+                DrawSearch();
 
-            if (visibleCount == 0)
-            {
-                EditorGUILayout.HelpBox("No catalog scene matches the current search.", MessageType.None);
-            }
+                if (_catalog == null)
+                {
+                    EditorGUILayout.HelpBox("Assign or create a SceneCatalog asset.", MessageType.Warning);
+                    return;
+                }
 
-            EditorGUILayout.EndScrollView();
+                DrawAuthoringActions(_catalog);
+                DrawValidation(_catalog);
+
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                int visibleCount = 0;
+
+                for (int index = 0;
+                     index < _catalog.Scenes.Count;
+                     index++)
+                {
+                    GameScene scene = _catalog.Scenes[index];
+                    if (!MatchesSearch(scene))
+                    {
+                        continue;
+                    }
+
+                    DrawScene(_catalog, scene, index);
+                    visibleCount++;
+                }
+
+                if (visibleCount == 0)
+                {
+                    EditorGUILayout.HelpBox("No catalog scene matches the current search.", MessageType.None);
+                }
+
+                EditorGUILayout.EndScrollView();
+            }
         }
 
         private void CreateCatalog()
@@ -197,7 +206,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 }
             }
 
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
         }
 
         private static void DrawAuthoringActions(SceneCatalog catalog)
@@ -216,7 +225,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 }
             }
 
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
         }
 
         private static void DrawValidation(SceneCatalog catalog)
@@ -252,7 +261,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private static void DrawScene(SceneCatalog catalog, GameScene scene, int index)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 if (scene == null)
                 {

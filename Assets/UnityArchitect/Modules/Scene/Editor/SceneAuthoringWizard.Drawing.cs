@@ -179,8 +179,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private void DrawPreview()
         {
-            EditorGUILayout.Space(8f);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("Setup Preview");
                 EditorGUILayout.LabelField(
@@ -196,42 +196,42 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private void DrawRuntimeIdentity()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Runtime Identity");
-
-            using (new EditorGUI.DisabledScope(_mode == AuthoringMode.Repair))
+            using (EditorUiPage.Card("Runtime Identity"))
             {
-                _id = EditorGUILayout.TextField("Scene ID", _id);
-                _address = EditorGUILayout.TextField("Address", _address);
-            }
+                using (new EditorGUI.DisabledScope(_mode == AuthoringMode.Repair))
+                {
+                    _id = EditorGUILayout.TextField("Scene ID", _id);
+                    _address = EditorGUILayout.TextField("Address", _address);
+                }
 
-            _template = (SceneAuthoringTemplate)EditorGUILayout.EnumPopup("Template", _template);
-            DrawGroupPopup();
+                _template = (SceneAuthoringTemplate)EditorGUILayout.EnumPopup("Template", _template);
+                DrawGroupPopup();
+            }
         }
 
         private void DrawAssetPaths()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Asset Paths");
-
-            using (new EditorGUI.DisabledScope(_mode != AuthoringMode.Create))
+            using (EditorUiPage.Card("Asset Paths"))
             {
-                _scenePath = DrawAssetPathField(
-                    "Scene",
-                    _scenePath,
-                    "unity",
-                    "Choose Scene Path",
-                    "Choose the project folder and filename for the scene.");
-            }
+                using (new EditorGUI.DisabledScope(_mode != AuthoringMode.Create))
+                {
+                    _scenePath = DrawAssetPathField(
+                        "Scene",
+                        _scenePath,
+                        "unity",
+                        "Choose Scene Path",
+                        "Choose the project folder and filename for the scene.");
+                }
 
-            using (new EditorGUI.DisabledScope(_mode == AuthoringMode.Repair))
-            {
-                _configPath = DrawAssetPathField(
-                    "GameScene Config",
-                    _configPath,
-                    "asset",
-                    "Choose GameScene Config Path",
-                    "Choose the project folder and filename for the GameScene config.");
+                using (new EditorGUI.DisabledScope(_mode == AuthoringMode.Repair))
+                {
+                    _configPath = DrawAssetPathField(
+                        "GameScene Config",
+                        _configPath,
+                        "asset",
+                        "Choose GameScene Config Path",
+                        "Choose the project folder and filename for the GameScene config.");
+                }
             }
         }
 
@@ -246,10 +246,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
             else
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Preflight passed. The operation will create or update the scene structure, Addressables " +
-                    "entry, GameScene config, and catalog registration as one setup.",
-                    MessageType.Info);
+                    "entry, GameScene config, and catalog registration as one setup.");
             }
 
             using (new EditorGUI.DisabledScope(!valid || EditorApplication.isPlayingOrWillChangePlaymode))

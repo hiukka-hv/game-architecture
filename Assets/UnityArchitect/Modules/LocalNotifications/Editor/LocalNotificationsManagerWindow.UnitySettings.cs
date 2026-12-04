@@ -10,108 +10,83 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
     {
         private void DrawUnityPackageSettings()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Unity Mobile Notifications");
-
-            if (_iosAutomaticAuthorization)
+            using (EditorUiPage.Card("Unity Mobile Notifications"))
             {
-                EditorGUILayout.HelpBox(
-                    "iOS Request Authorization on App Launch is enabled. " +
-                    "This bypasses the explicit ILocalNotificationService " +
-                    "permission flow and blocks builds.",
-                    MessageType.Error);
-
-                using (new EditorGUI.DisabledScope(IsEditorBusy()))
+                if (_iosAutomaticAuthorization)
                 {
-                    if (EditorUiLayout.PrimaryButton("Repair Explicit Permission Policy"))
+                    EditorGUILayout.HelpBox(
+                        "iOS Request Authorization on App Launch is enabled. " +
+                        "This bypasses the explicit ILocalNotificationService " +
+                        "permission flow and blocks builds.",
+                        MessageType.Error);
+
+                    using (new EditorGUI.DisabledScope(IsEditorBusy()))
                     {
-                        RepairExplicitPermissionPolicy();
+                        if (EditorUiLayout.PrimaryButton("Repair Explicit Permission Policy"))
+                        {
+                            RepairExplicitPermissionPolicy();
+                        }
                     }
                 }
-            }
-            else
-            {
-                EditorGUILayout.HelpBox(
-                    "The OS permission prompt is requested only through " +
-                    "ILocalNotificationService.RequestAuthorizationAsync().",
-                    MessageType.Info);
-            }
-
-            EditorGUI.BeginChangeCheck();
-            bool reschedule = EditorGUILayout.Toggle(RescheduleContent, _androidRescheduleOnRestart);
-            AndroidExactSchedulingOption exactScheduling =
-                (AndroidExactSchedulingOption)EditorGUILayout.EnumFlagsField(
-                    ExactSchedulingContent,
-                    _androidExactScheduling);
-
-            if (EditorGUI.EndChangeCheck())
-            {
-                _androidRescheduleOnRestart = reschedule;
-                _androidExactScheduling = exactScheduling;
-                _unitySettingsDirty = true;
-            }
-
-            _showAdvancedUnitySettings = EditorGUILayout.Foldout(
-                _showAdvancedUnitySettings,
-                "Advanced Android Settings",
-                true);
-
-            bool useCustomActivity = _androidUseCustomActivity;
-            string customActivity = _androidCustomActivity;
-
-            if (_showAdvancedUnitySettings)
-            {
-                EditorGUI.BeginChangeCheck();
-                EditorGUI.indentLevel++;
-                useCustomActivity = EditorGUILayout.Toggle("Use Custom Activity", useCustomActivity);
-                using (new EditorGUI.DisabledScope(!useCustomActivity))
+                else
                 {
-                    customActivity = EditorGUILayout.TextField("Activity Class", customActivity ?? string.Empty);
+                    EditorUiPage.Hint(
+                        "The OS permission prompt is requested only through " +
+                        "ILocalNotificationService.RequestAuthorizationAsync().");
                 }
-                EditorGUI.indentLevel--;
+
+                EditorGUI.BeginChangeCheck();
+                bool reschedule = EditorGUILayout.Toggle(RescheduleContent, _androidRescheduleOnRestart);
+                AndroidExactSchedulingOption exactScheduling =
+                    (AndroidExactSchedulingOption)EditorGUILayout.EnumFlagsField(
+                        ExactSchedulingContent,
+                        _androidExactScheduling);
 
                 if (EditorGUI.EndChangeCheck())
                 {
-                    _androidUseCustomActivity = useCustomActivity;
-                    _androidCustomActivity = customActivity;
+                    _androidRescheduleOnRestart = reschedule;
+                    _androidExactScheduling = exactScheduling;
                     _unitySettingsDirty = true;
                 }
-            }
 
-            if (_androidExactScheduling !=
-                (AndroidExactSchedulingOption)0)
-            {
-                EditorGUILayout.HelpBox(
-                    "Exact alarms add Android permissions and are restricted " +
-                    "by Google Play policy. Keep this disabled unless exact " +
-                    "delivery is essential to the app.",
-                    MessageType.Warning);
-            }
+                _showAdvancedUnitySettings = EditorGUILayout.Foldout(
+                    _showAdvancedUnitySettings,
+                    "Advanced Android Settings",
+                    true);
 
-            if (EditorGUIUtility.currentViewWidth < 420f)
-            {
-                using (new EditorGUI.DisabledScope(!_unitySettingsDirty || IsEditorBusy()))
+                bool useCustomActivity = _androidUseCustomActivity;
+                string customActivity = _androidCustomActivity;
+
+                if (_showAdvancedUnitySettings)
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Apply",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Apply Local Notifications settings to Unity."))
+                    EditorGUI.BeginChangeCheck();
+                    EditorGUI.indentLevel++;
+                    useCustomActivity = EditorGUILayout.Toggle("Use Custom Activity", useCustomActivity);
+                    using (new EditorGUI.DisabledScope(!useCustomActivity))
                     {
-                        ApplyUnitySettings();
+                        customActivity = EditorGUILayout.TextField("Activity Class", customActivity ?? string.Empty);
+                    }
+                    EditorGUI.indentLevel--;
+
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        _androidUseCustomActivity = useCustomActivity;
+                        _androidCustomActivity = customActivity;
+                        _unitySettingsDirty = true;
                     }
                 }
 
-                if (EditorUiLayout.CompactButton(
-                        "Settings",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Open Unity Mobile Notifications settings."))
+                if (_androidExactScheduling !=
+                    (AndroidExactSchedulingOption)0)
                 {
-                    SettingsService.OpenProjectSettings(UnitySettingsPath);
+                    EditorGUILayout.HelpBox(
+                        "Exact alarms add Android permissions and are restricted " +
+                        "by Google Play policy. Keep this disabled unless exact " +
+                        "delivery is essential to the app.",
+                        MessageType.Warning);
                 }
-            }
-            else
-            {
-                using (new EditorGUILayout.HorizontalScope())
+
+                if (EditorGUIUtility.currentViewWidth < 420f)
                 {
                     using (new EditorGUI.DisabledScope(!_unitySettingsDirty || IsEditorBusy()))
                     {
@@ -132,13 +107,37 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                         SettingsService.OpenProjectSettings(UnitySettingsPath);
                     }
                 }
-            }
+                else
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        using (new EditorGUI.DisabledScope(!_unitySettingsDirty || IsEditorBusy()))
+                        {
+                            if (EditorUiLayout.CompactButton(
+                                    "Apply",
+                                    EditorUiMetrics.StandardActionWidth,
+                                    "Apply Local Notifications settings to Unity."))
+                            {
+                                ApplyUnitySettings();
+                            }
+                        }
 
-            EditorGUILayout.HelpBox(
-                "Add Android Small and Large Icons in Unity's Mobile " +
-                "Notifications settings. Small icons must use a monochrome " +
-                "alpha silhouette; iOS uses the application icon.",
-                MessageType.None);
+                        if (EditorUiLayout.CompactButton(
+                                "Settings",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Open Unity Mobile Notifications settings."))
+                        {
+                            SettingsService.OpenProjectSettings(UnitySettingsPath);
+                        }
+                    }
+                }
+
+                EditorGUILayout.HelpBox(
+                    "Add Android Small and Large Icons in Unity's Mobile " +
+                    "Notifications settings. Small icons must use a monochrome " +
+                    "alpha silhouette; iOS uses the application icon.",
+                    MessageType.None);
+            }
         }
 
         private void ReadUnitySettings()

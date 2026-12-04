@@ -148,7 +148,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.HelpBox($"The same fallback text already uses '{existing}'.", MessageType.Info);
+                EditorUiPage.Hint($"The same fallback text already uses '{existing}'.");
 
                 using (EditorUiProperty.AuthoringBusyScope())
                 {

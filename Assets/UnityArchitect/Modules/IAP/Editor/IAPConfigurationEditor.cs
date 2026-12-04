@@ -11,7 +11,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         public override void OnInspectorGUI()
         {
             DrawDefaultInspector();
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
 
             using (new EditorGUILayout.HorizontalScope())
             {

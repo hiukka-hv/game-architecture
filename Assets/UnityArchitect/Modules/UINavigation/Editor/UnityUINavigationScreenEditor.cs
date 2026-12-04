@@ -58,52 +58,54 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawRouteIdentity()
         {
-            EditorUiLayout.DrawSectionHeader("Route Identity");
-            string route = _route.stringValue;
-            string[] choices = string.IsNullOrWhiteSpace(route)
-                ? new[] { "<None>" }
-                : new[] { route };
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Route Identity"))
             {
-                using (new EditorGUI.DisabledScope(true))
-                {
-                    EditorGUILayout.Popup("Route ID", 0, choices);
-                }
+                string route = _route.stringValue;
+                string[] choices = string.IsNullOrWhiteSpace(route)
+                    ? new[] { "<None>" }
+                    : new[] { route };
 
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (!string.IsNullOrWhiteSpace(route))
+                    using (new EditorGUI.DisabledScope(true))
                     {
-                        if (EditorUiLayout.CompactButton(
-                                "Rename...",
-                                84f))
+                        EditorGUILayout.Popup("Route ID", 0, choices);
+                    }
+
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication.isPlayingOrWillChangePlaymode))
+                    {
+                        if (!string.IsNullOrWhiteSpace(route))
                         {
-                            serializedObject.ApplyModifiedProperties();
-                            UINavigationRouteRenameWindow.Open(
-                                (UnityUINavigationScreen)target);
+                            if (EditorUiLayout.CompactButton(
+                                    "Rename...",
+                                    84f))
+                            {
+                                serializedObject.ApplyModifiedProperties();
+                                UINavigationRouteRenameWindow.Open(
+                                    (UnityUINavigationScreen)target);
+                            }
+                        }
+                        else if (EditorUiLayout.CompactButton(
+                                     "Generate",
+                                     84f))
+                        {
+                            GenerateRoute();
                         }
                     }
-                    else if (EditorUiLayout.CompactButton(
-                                 "Generate",
-                                 84f))
-                    {
-                        GenerateRoute();
-                    }
                 }
-            }
 
-            if (!string.IsNullOrWhiteSpace(route) &&
-                !UINavigationRouteEditorUtility.IsRegistered(
-                    (UnityUINavigationScreen)target))
-            {
-                EditorGUILayout.HelpBox(
-                    "This screen route is not registered. Place it under " +
-                    "the same UnitySceneRoot as a loaded UI Navigation " +
-                    "Installer, or add it to that installer's Additional " +
-                    "Targets before selecting it from [ScreenRoute].",
-                    MessageType.Warning);
+                if (!string.IsNullOrWhiteSpace(route) &&
+                    !UINavigationRouteEditorUtility.IsRegistered(
+                        (UnityUINavigationScreen)target))
+                {
+                    EditorGUILayout.HelpBox(
+                        "This screen route is not registered. Place it under " +
+                        "the same UnitySceneRoot as a loaded UI Navigation " +
+                        "Installer, or add it to that installer's Additional " +
+                        "Targets before selecting it from [ScreenRoute].",
+                        MessageType.Warning);
+                }
             }
         }
 

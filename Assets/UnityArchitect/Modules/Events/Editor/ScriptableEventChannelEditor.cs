@@ -29,47 +29,47 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         {
             var channel = (ScriptableEventChannelBase)target;
 
-            EditorUiLayout.DrawSectionHeader("Runtime Diagnostics");
-
-            if (!Application.isPlaying)
+            using (EditorUiPage.Card("Runtime Diagnostics"))
             {
-                EditorGUILayout.HelpBox(
-                    "Active subscribers are available in Play Mode. " +
-                    "Disabled listeners are not subscribed.",
-                    MessageType.Info);
-                return;
-            }
-
-            int version = channel.SubscriptionVersion;
-            if (version != _cachedVersion)
-            {
-                Refresh(channel, version);
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                _showSubscribers = EditorGUILayout.Foldout(
-                    _showSubscribers,
-                    $"Active Subscribers ({_subscribers.Length})",
-                    true);
-
-                if (EditorUiLayout.CompactButton("Refresh", 70f))
+                if (!Application.isPlaying)
                 {
-                    Refresh(channel, channel.SubscriptionVersion);
+                    EditorUiPage.Hint(
+                        "Active subscribers are available in Play Mode. " +
+                        "Disabled listeners are not subscribed.");
+                    return;
                 }
-            }
 
-            if (_showSubscribers)
-            {
-                DrawSubscribers();
-            }
-
-            if (channel is VoidEventChannel voidChannel)
-            {
-                EditorGUILayout.Space();
-                if (EditorUiLayout.PrimaryButton("Raise Event"))
+                int version = channel.SubscriptionVersion;
+                if (version != _cachedVersion)
                 {
-                    voidChannel.Raise();
+                    Refresh(channel, version);
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    _showSubscribers = EditorGUILayout.Foldout(
+                        _showSubscribers,
+                        $"Active Subscribers ({_subscribers.Length})",
+                        true);
+
+                    if (EditorUiLayout.CompactButton("Refresh", 70f))
+                    {
+                        Refresh(channel, channel.SubscriptionVersion);
+                    }
+                }
+
+                if (_showSubscribers)
+                {
+                    DrawSubscribers();
+                }
+
+                if (channel is VoidEventChannel voidChannel)
+                {
+                    EditorGUILayout.Space();
+                    if (EditorUiLayout.PrimaryButton("Raise Event"))
+                    {
+                        voidChannel.Raise();
+                    }
                 }
             }
         }
@@ -87,7 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 ScriptableSubscriberInfo subscriber =
                     _subscribers[index];
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     string title =
                         string.IsNullOrEmpty(subscriber.Description)

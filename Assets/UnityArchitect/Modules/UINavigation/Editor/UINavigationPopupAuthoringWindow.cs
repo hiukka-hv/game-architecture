@@ -95,7 +95,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader("Create UI Popup", GetArchitectureHelp());
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
@@ -111,19 +118,20 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawDefinition()
         {
-            EditorUiLayout.DrawSectionHeader("Popup Definition");
-
-            using (new EditorGUI.DisabledScope(true))
+            using (EditorUiPage.Card("Popup Definition"))
             {
-                EditorGUILayout.ObjectField("Catalog", catalog, typeof(UINavigationCatalog), false);
-                EditorGUILayout.LabelField("Layer", "Popup");
-            }
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.ObjectField("Catalog", catalog, typeof(UINavigationCatalog), false);
+                    EditorGUILayout.LabelField("Layer", "Popup");
+                }
 
-            architecture = (UINavigationPopupAuthoringMode)EditorGUILayout.Popup(
-                "Architecture",
-                (int)architecture,
-                new[] { "Navigation Only", "MVP", "Custom Target" });
-            DrawPopupIdentity();
+                architecture = (UINavigationPopupAuthoringMode)EditorGUILayout.Popup(
+                    "Architecture",
+                    (int)architecture,
+                    new[] { "Navigation Only", "MVP", "Custom Target" });
+                DrawPopupIdentity();
+            }
         }
 
         private void DrawGeneratedCode()
@@ -158,14 +166,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawPrefabAndNavigation()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Prefab and Navigation");
-            DrawPrefabPath();
-            address = EditorGUILayout.TextField("Address", address);
-            DrawGroup();
-            DrawTransitionType();
-            loadPolicy = (UINavigationLoadPolicy)EditorGUILayout.EnumPopup("Load Policy", loadPolicy);
-            preloadMode = (UINavigationPreloadMode)EditorGUILayout.EnumPopup("Preload Mode", preloadMode);
+            using (EditorUiPage.Card("Prefab and Navigation"))
+            {
+                DrawPrefabPath();
+                address = EditorGUILayout.TextField("Address", address);
+                DrawGroup();
+                DrawTransitionType();
+                loadPolicy = (UINavigationLoadPolicy)EditorGUILayout.EnumPopup("Load Policy", loadPolicy);
+                preloadMode = (UINavigationPreloadMode)EditorGUILayout.EnumPopup("Preload Mode", preloadMode);
+            }
         }
 
         private bool CanCreate =>

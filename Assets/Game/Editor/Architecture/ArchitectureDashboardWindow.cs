@@ -40,18 +40,21 @@ namespace Game.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Unity Architect Dashboard",
                 "Inspect assembly boundaries, validate project composition, " +
                 "and open architecture assets from one place.");
 
-            _tab = GUILayout.Toolbar(
-                _tab,
-                new[] { "Overview", "Modules", "Validation", "Assemblies", "Startup Timing" },
-                GUILayout.Height(EditorUiMetrics.ToolbarHeight));
+            _tab = EditorUiPage.Tabs(_tab, new[] { "Overview", "Modules", "Validation", "Assemblies", "Startup Timing" });
 
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             switch (_tab)

@@ -17,36 +17,36 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
             DrawDefaultInspector();
             serializedObject.ApplyModifiedProperties();
 
-            EditorGUILayout.Space(8f);
-            EditorUiLayout.DrawSectionHeader("Composition Validation");
-            EditorGUILayout.HelpBox(
-                "Build and dispose a validation application to verify every " +
-                "installer, module dependency, service registration, and " +
-                "composition validator before entering Play Mode.",
-                MessageType.Info);
-
-            bool unavailable = !IsCompositionValidationAllowed(
-                EditorApplication.isPlayingOrWillChangePlaymode,
-                EditorApplication.isCompiling,
-                EditorApplication.isUpdating);
-
-            using (new EditorGUI.DisabledScope(unavailable))
+            using (EditorUiPage.Card("Composition Validation"))
             {
-                if (EditorUiLayout.PrimaryButton("Validate Composition"))
+                EditorUiPage.Hint(
+                    "Build and dispose a validation application to verify every " +
+                    "installer, module dependency, service registration, and " +
+                    "composition validator before entering Play Mode.");
+
+                bool unavailable = !IsCompositionValidationAllowed(
+                    EditorApplication.isPlayingOrWillChangePlaymode,
+                    EditorApplication.isCompiling,
+                    EditorApplication.isUpdating);
+
+                using (new EditorGUI.DisabledScope(unavailable))
                 {
-                    ValidateComposition();
+                    if (EditorUiLayout.PrimaryButton("Validate Composition"))
+                    {
+                        ValidateComposition();
+                    }
                 }
-            }
 
-            if (unavailable)
-            {
-                EditorGUILayout.HelpBox(
-                    "Composition validation is unavailable while Unity is " + "playing, compiling, or updating.",
-                    MessageType.Warning);
-            }
-            else if (!string.IsNullOrEmpty(_resultMessage))
-            {
-                EditorGUILayout.HelpBox(_resultMessage, _resultType);
+                if (unavailable)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Composition validation is unavailable while Unity is " + "playing, compiling, or updating.",
+                        MessageType.Warning);
+                }
+                else if (!string.IsNullOrEmpty(_resultMessage))
+                {
+                    EditorGUILayout.HelpBox(_resultMessage, _resultType);
+                }
             }
         }
 

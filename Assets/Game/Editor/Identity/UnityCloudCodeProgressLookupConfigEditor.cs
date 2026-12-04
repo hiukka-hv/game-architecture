@@ -72,7 +72,7 @@ namespace Game.Editor
             serializedObject.Update();
             if (!PlayerProgressEditorUtility.CanEdit)
             {
-                EditorGUILayout.HelpBox("Stop Play Mode and wait for compilation/import to edit.", MessageType.Info);
+                EditorUiPage.Hint("Stop Play Mode and wait for compilation/import to edit.");
             }
             using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit || IsToolingBusy))
             {
@@ -99,69 +99,74 @@ namespace Game.Editor
 
         private void DrawLocalConfiguration()
         {
-            EditorUiLayout.DrawSectionHeader("Local configuration");
-            EditorGUILayout.LabelField("Linked project ID");
-            EditorGUILayout.SelectableLabel(string.IsNullOrWhiteSpace(_setup.ProjectId)
-                ? "Missing — link this project in Project Settings > Services." : _setup.ProjectId,
-                EditorStyles.wordWrappedLabel);
-            for (int index = 0; index < _setup.Owners.Length; index++)
+            using (EditorUiPage.Card("Local configuration"))
             {
-                using (new EditorGUI.DisabledScope(true))
+                EditorGUILayout.LabelField("Linked project ID");
+                EditorGUILayout.SelectableLabel(string.IsNullOrWhiteSpace(_setup.ProjectId)
+                    ? "Missing — link this project in Project Settings > Services." : _setup.ProjectId,
+                    EditorStyles.wordWrappedLabel);
+                for (int index = 0; index < _setup.Owners.Length; index++)
                 {
-                    EditorGUILayout.ObjectField(_setup.Owners[index], typeof(PlayerProgressCloudConfig), false);
+                    using (new EditorGUI.DisabledScope(true))
+                    {
+                        EditorGUILayout.ObjectField(_setup.Owners[index], typeof(PlayerProgressCloudConfig), false);
+                    }
+                    EditorGUILayout.HelpBox(_setup.OwnerDetails[index], MessageType.None);
+                    if (EditorUiLayout.CompactButton("Open Cloud Config"))
+                    {
+                        Selection.activeObject = _setup.Owners[index];
+                    }
                 }
-                EditorGUILayout.HelpBox(_setup.OwnerDetails[index], MessageType.None);
-                if (EditorUiLayout.CompactButton("Open Cloud Config"))
+                EditorGUILayout.HelpBox(_setup.Summary ?? "Reading local configuration...",
+                    _setup.HasLocalErrors ? MessageType.Warning : MessageType.Info);
+                if (EditorUiLayout.CompactButton("Refresh Local Setup"))
                 {
-                    Selection.activeObject = _setup.Owners[index];
+                    _setup.Refresh();
                 }
-            }
-            EditorGUILayout.HelpBox(_setup.Summary ?? "Reading local configuration...",
-                _setup.HasLocalErrors ? MessageType.Warning : MessageType.Info);
-            if (EditorUiLayout.CompactButton("Refresh Local Setup"))
-            {
-                _setup.Refresh();
             }
         }
 
         private void DrawCloudAccess()
         {
-            EditorUiLayout.DrawSectionHeader("Cloud access");
-            EditorGUILayout.HelpBox(
-                "Authenticate UGS CLI using Unity Hub (ugs login --unity-hub) or an authorized service account. " +
-                "Keep credentials in the CLI credential store, never in this asset. " +
-                "After deployment, grant your QA caller access using the setup guide, then test in the game dialog.",
-                MessageType.Info);
-            if (EditorUiLayout.CompactButton("Open Unity Dashboard"))
+            using (EditorUiPage.Card("Cloud access"))
             {
-                Application.OpenURL(UnityCloudCodeLookupSetup.DashboardUrl);
-            }
-            DrawFileAction("Open Module Source", UnityCloudCodeLookupSetup.ScriptPath, _setup.HasScript);
-            DrawFileAction("Open Setup Guide", UnityCloudCodeLookupSetup.GuidePath, _setup.HasGuide);
-            if (!string.IsNullOrEmpty(_actionError))
-            {
-                EditorGUILayout.HelpBox(_actionError, MessageType.Error);
+                EditorUiPage.Hint(
+                    "Authenticate UGS CLI using Unity Hub (ugs login --unity-hub) or an authorized service account. " +
+                    "Keep credentials in the CLI credential store, never in this asset. " +
+                    "After deployment, grant your QA caller access using the setup guide, then test in the game dialog.");
+                if (EditorUiLayout.CompactButton("Open Unity Dashboard"))
+                {
+                    Application.OpenURL(UnityCloudCodeLookupSetup.DashboardUrl);
+                }
+                DrawFileAction("Open Module Source", UnityCloudCodeLookupSetup.ScriptPath, _setup.HasScript);
+                DrawFileAction("Open Setup Guide", UnityCloudCodeLookupSetup.GuidePath, _setup.HasGuide);
+                if (!string.IsNullOrEmpty(_actionError))
+                {
+                    EditorGUILayout.HelpBox(_actionError, MessageType.Error);
+                }
             }
         }
 
         private void DrawDeployment()
         {
-            EditorUiLayout.DrawSectionHeader("Build and deploy");
-            if (_deployCloud == null && _setup.Owners.Length == 1)
+            using (EditorUiPage.Card("Build and deploy"))
             {
-                _deployCloud = _setup.Owners[0] as UnityPlayerProgressCloudConfig;
+                if (_deployCloud == null && _setup.Owners.Length == 1)
+                {
+                    _deployCloud = _setup.Owners[0] as UnityPlayerProgressCloudConfig;
+                }
+                DrawDeploymentFields();
+                EditorUiPage.Hint("Executable paths are stored on this machine only. " +
+                    "The target environment comes from the chosen cloud's Authentication config. " +
+                    "Build uses .NET SDK 9+; deploy requires authenticated UGS CLI 2.x.");
+                DrawDeploymentButtons();
+                if (_operation != null && EditorUiLayout.CompactButton("Cancel Operation"))
+                {
+                    CancelOperation();
+                }
+                EditorUiPage.Hint(_deploymentStatus);
+                EditorUiPage.Hint("QA caller access is not verified by deployment.");
             }
-            DrawDeploymentFields();
-            EditorGUILayout.HelpBox("Executable paths are stored on this machine only. " +
-                "The target environment comes from the chosen cloud's Authentication config. " +
-                "Build uses .NET SDK 9+; deploy requires authenticated UGS CLI 2.x.", MessageType.Info);
-            DrawDeploymentButtons();
-            if (_operation != null && EditorUiLayout.CompactButton("Cancel Operation"))
-            {
-                CancelOperation();
-            }
-            EditorGUILayout.HelpBox(_deploymentStatus, MessageType.Info);
-            EditorGUILayout.HelpBox("QA caller access is not verified by deployment.", MessageType.Info);
         }
 
         private void DrawDeploymentFields()

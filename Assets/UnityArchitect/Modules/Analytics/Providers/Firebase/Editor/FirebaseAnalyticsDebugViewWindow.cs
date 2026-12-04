@@ -96,8 +96,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorUiLayout.DrawPageHeader(
                 "Unity Architect Analytics",
                 "Android device helper for Firebase Analytics DebugView. " +
@@ -127,80 +134,80 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void DrawActions()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Actions");
-
-            string packageId = ActivePackageId;
-            string workingDirectory = _useUnityDefaults
-                ? string.Empty
-                : _workingDirectory;
-            bool executableAvailable =
-                FirebaseAnalyticsDebugModeController
-                    .IsExplicitExecutableAvailable(ActiveExecutable, workingDirectory);
-
-            using (new EditorGUI.DisabledScope(!executableAvailable))
+            using (EditorUiPage.Card("Actions"))
             {
-                EditorGUILayout.BeginHorizontal();
-                if (EditorUiLayout.CompactButton(
-                        "Refresh",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Refresh the connected Android device list."))
-                {
-                    RunDevicesCommand();
-                }
+                string packageId = ActivePackageId;
+                string workingDirectory = _useUnityDefaults
+                    ? string.Empty
+                    : _workingDirectory;
+                bool executableAvailable =
+                    FirebaseAnalyticsDebugModeController
+                        .IsExplicitExecutableAvailable(ActiveExecutable, workingDirectory);
 
-                if (EditorUiLayout.CompactButton(
-                        "Status",
-                        EditorUiMetrics.StandardActionWidth,
-                        "Check Firebase DebugView status."))
-                {
-                    RunStatusCommand();
-                }
-
-                EditorGUILayout.EndHorizontal();
-
-                using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(packageId)))
+                using (new EditorGUI.DisabledScope(!executableAvailable))
                 {
                     EditorGUILayout.BeginHorizontal();
                     if (EditorUiLayout.CompactButton(
-                            "Enable",
+                            "Refresh",
                             EditorUiMetrics.StandardActionWidth,
-                            "Enable Firebase Analytics DebugView."))
+                            "Refresh the connected Android device list."))
                     {
-                        RunCommand("Enable DebugView", _enableArguments, packageId);
+                        RunDevicesCommand();
                     }
 
                     if (EditorUiLayout.CompactButton(
-                            "Disable",
+                            "Status",
                             EditorUiMetrics.StandardActionWidth,
-                            "Disable Firebase Analytics DebugView."))
+                            "Check Firebase DebugView status."))
                     {
-                        RunCommand("Disable DebugView", _disableArguments, packageId);
+                        RunStatusCommand();
                     }
 
                     EditorGUILayout.EndHorizontal();
+
+                    using (new EditorGUI.DisabledScope(string.IsNullOrWhiteSpace(packageId)))
+                    {
+                        EditorGUILayout.BeginHorizontal();
+                        if (EditorUiLayout.CompactButton(
+                                "Enable",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Enable Firebase Analytics DebugView."))
+                        {
+                            RunCommand("Enable DebugView", _enableArguments, packageId);
+                        }
+
+                        if (EditorUiLayout.CompactButton(
+                                "Disable",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Disable Firebase Analytics DebugView."))
+                        {
+                            RunCommand("Disable DebugView", _disableArguments, packageId);
+                        }
+
+                        EditorGUILayout.EndHorizontal();
+                    }
                 }
-            }
 
-            if (!executableAvailable)
-            {
-                EditorGUILayout.HelpBox(
-                    "ADB executable was not found. Use Unity defaults or " +
-                    "enter a valid executable and working directory.",
-                    MessageType.Error);
-            }
+                if (!executableAvailable)
+                {
+                    EditorGUILayout.HelpBox(
+                        "ADB executable was not found. Use Unity defaults or " +
+                        "enter a valid executable and working directory.",
+                        MessageType.Error);
+                }
 
-            if (string.IsNullOrWhiteSpace(packageId))
-            {
-                EditorGUILayout.HelpBox("Android Package ID is required to enable DebugView.", MessageType.Warning);
-            }
+                if (string.IsNullOrWhiteSpace(packageId))
+                {
+                    EditorGUILayout.HelpBox("Android Package ID is required to enable DebugView.", MessageType.Warning);
+                }
 
-            FirebaseAnalyticsDebugModeController.Command preview =
-                CreateCommand(_enableArguments, packageId);
-            EditorGUILayout.SelectableLabel(
-                preview.ToString(),
-                EditorStyles.textField,
-                GUILayout.Height(EditorGUIUtility.singleLineHeight));
+                FirebaseAnalyticsDebugModeController.Command preview =
+                    CreateCommand(_enableArguments, packageId);
+                EditorGUILayout.SelectableLabel(
+                    preview.ToString(),
+                    EditorStyles.textField,
+                    GUILayout.Height(EditorGUIUtility.singleLineHeight));
+            }
         }
 
         private void DrawResult()

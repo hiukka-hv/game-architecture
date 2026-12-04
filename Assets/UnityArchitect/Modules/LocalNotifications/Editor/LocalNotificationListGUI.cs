@@ -144,12 +144,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             if (visibleIndices.Count == 0)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     source.Length == 0
                         ? "Create a notification template to define reusable " +
                           "content and scheduling."
-                        : "No notification matches the search.",
-                    MessageType.Info);
+                        : "No notification matches the search.");
             }
 
             LocalNotificationTemplate expandedTemplate =
@@ -228,7 +227,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             int instanceId = template.GetInstanceID();
             validationById.TryGetValue(instanceId, out string error);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -315,14 +314,14 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         internal static void DrawSchedule(SerializedObject serialized)
         {
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             EditorGUILayout.LabelField("Schedule", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(serialized.FindProperty("defaultSchedule"), DefaultScheduleContent);
         }
 
         private void DrawDelivery(SerializedObject serialized, int instanceId)
         {
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             EditorGUILayout.LabelField("Delivery", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(serialized.FindProperty("badge"));
             EditorGUILayout.PropertyField(serialized.FindProperty("showInForeground"));

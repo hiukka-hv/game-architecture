@@ -35,11 +35,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private void DrawRegistrations()
         {
             serializedObject.Update();
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Concrete ad assets declare Provider and Ad Format identity. " +
                 "Gameplay keeps stable Placement Keys; provider bindings " +
-                "own platform Ad Unit IDs.",
-                MessageType.Info);
+                "own platform Ad Unit IDs.");
 
             using (new EditorGUI.DisabledScope(true))
             {
@@ -56,24 +55,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 "Catalog routes are managed as a unit. Add an existing provider below " +
                 "or use Advertising Manager to create providers and placements.",
                 MessageType.None);
-            EditorUiLayout.DrawSectionHeader("Catalog Actions");
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card("Catalog Actions"))
             {
-                _providerToAdd = (UnityAdvertisingProviderFactoryAsset)EditorGUILayout.ObjectField(
-                    new GUIContent(
-                        "Add Existing Provider",
-                        "Registers the provider and every placement already referenced by its bindings."),
-                    _providerToAdd,
-                    typeof(UnityAdvertisingProviderFactoryAsset),
-                    false);
-
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode || _providerToAdd == null))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
-                    if (EditorUiLayout.CompactButton("Add", AddButtonWidth))
+                    _providerToAdd = (UnityAdvertisingProviderFactoryAsset)EditorGUILayout.ObjectField(
+                        new GUIContent(
+                            "Add Existing Provider",
+                            "Registers the provider and every placement already referenced by its bindings."),
+                        _providerToAdd,
+                        typeof(UnityAdvertisingProviderFactoryAsset),
+                        false);
+
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication.isPlayingOrWillChangePlaymode || _providerToAdd == null))
                     {
-                        AddExistingProvider();
+                        if (EditorUiLayout.CompactButton("Add", AddButtonWidth))
+                        {
+                            AddExistingProvider();
+                        }
                     }
                 }
             }

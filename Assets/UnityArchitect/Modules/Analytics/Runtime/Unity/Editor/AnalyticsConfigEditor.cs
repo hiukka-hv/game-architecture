@@ -56,11 +56,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                 EditorGUILayout.Space();
                 EditorUiLayout.DrawSectionHeader("Typed Events");
                 EditorGUILayout.PropertyField(_analyticsEventChannel, new GUIContent("Event Request Channel"));
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Gameplay raises immutable AnalyticsEventRequest objects " +
                     "through this optional shared channel. Direct service " +
-                    "calls remain available.",
-                    MessageType.Info);
+                    "calls remain available.");
 
                 EditorGUILayout.Space();
                 DrawUserProperties();
@@ -82,18 +81,19 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
         private void DrawUserProperties()
         {
-            EditorUiLayout.DrawSectionHeader("User Properties");
-            EditorGUILayout.HelpBox(
-                "Each property reads its initial value from a Variable and " +
-                "updates automatically when that Variable changes.",
-                MessageType.Info);
-
-            for (int index = 0; index < _userProperties.arraySize; index++)
+            using (EditorUiPage.Card("User Properties"))
             {
-                DrawUserProperty(index);
-            }
+                EditorUiPage.Hint(
+                    "Each property reads its initial value from a Variable and " +
+                    "updates automatically when that Variable changes.");
 
-            DrawAddUserProperty();
+                for (int index = 0; index < _userProperties.arraySize; index++)
+                {
+                    DrawUserProperty(index);
+                }
+
+                DrawAddUserProperty();
+            }
         }
 
         private void DrawUserProperty(int index)
@@ -102,7 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
             SerializedProperty name = binding.FindPropertyRelative("propertyName");
             SerializedProperty source = binding.FindPropertyRelative("source");
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.BeginVertical(EditorUiStyles.Card);
             EditorGUILayout.BeginHorizontal();
             string previousName = name.stringValue;
             string nextName = EditorGUILayout.DelayedTextField("Property", previousName);

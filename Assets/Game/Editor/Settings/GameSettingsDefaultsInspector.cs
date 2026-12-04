@@ -48,13 +48,13 @@ namespace Game.Editor
             {
                 _snapshot.Select((GameSettingsDefaults)target, localization, quality);
             }
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "These configs provide Editor choices and validation. " +
-                "Choose the same configs as the application's installers.", MessageType.Info);
+                "Choose the same configs as the application's installers.");
             if (!SettingsEditorUtility.CanEdit)
             {
-                EditorGUILayout.HelpBox(
-                    "Settings are read-only during Play Mode, compilation and import.", MessageType.Info);
+                EditorUiPage.Hint(
+                    "Settings are read-only during Play Mode, compilation and import.");
             }
             serializedObject.Update();
             using (new EditorGUI.DisabledScope(!SettingsEditorUtility.CanEdit))

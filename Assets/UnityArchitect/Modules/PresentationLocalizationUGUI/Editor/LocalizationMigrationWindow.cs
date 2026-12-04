@@ -45,6 +45,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             bool editorBusy =
                 EditorUiProperty.IsAuthoringBusy();
 
@@ -57,7 +65,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static void DrawHeader()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorUiLayout.DrawPageHeader(
                 "Existing UI Localization",
                 "Discover literal UI text, review generated keys, then " +
@@ -67,7 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawConfiguration()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("1. Configuration");
                 EditorGUI.BeginChangeCheck();
@@ -96,7 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawScopes(bool editorBusy)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader(
                     "2. Scan Scope",
@@ -104,7 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
                 if (_scopePaths.Count == 0)
                 {
-                    EditorGUILayout.HelpBox("No scan scope has been added.", MessageType.Info);
+                    EditorUiPage.Hint("No scan scope has been added.");
                 }
                 else
                 {
@@ -119,7 +126,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             for (int index = 0; index < _scopePaths.Count; index++)
             {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     GUILayout.Label(EditorGUIUtility.IconContent("Folder Icon"), GUILayout.Width(20f), GUILayout.Height(18f));
                     EditorGUILayout.SelectableLabel(_scopePaths[index], GUILayout.Height(EditorGUIUtility.singleLineHeight));
@@ -191,10 +198,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             if (editorBusy)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Migration is disabled while Unity is playing, " +
-                    "compiling, or importing assets.",
-                    MessageType.Info);
+                    "compiling, or importing assets.");
             }
         }
 

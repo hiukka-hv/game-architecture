@@ -19,22 +19,23 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             var variable = (ScriptableVariableBase)target;
 
             EditorGUILayout.Space();
-            EditorUiLayout.DrawSectionHeader("Runtime Value");
 
-            if (!Application.isPlaying)
+            using (EditorUiPage.Card("Runtime Value"))
             {
-                EditorGUILayout.HelpBox(
-                    $"Play Mode starts from: {variable.InitialValueDisplay}",
-                    MessageType.Info);
-                return;
-            }
+                if (!Application.isPlaying)
+                {
+                    EditorUiPage.Hint(
+                        $"Play Mode starts from: {variable.InitialValueDisplay}");
+                    return;
+                }
 
-            EditorGUILayout.LabelField("Current", variable.RuntimeValueDisplay);
-            EditorGUILayout.LabelField("Changed Subscribers", variable.SubscriberCount.ToString());
+                EditorGUILayout.LabelField("Current", variable.RuntimeValueDisplay);
+                EditorGUILayout.LabelField("Changed Subscribers", variable.SubscriberCount.ToString());
 
-            if (EditorUiLayout.PrimaryButton("Reset To Initial Value"))
-            {
-                variable.ResetRuntimeValue();
+                if (EditorUiLayout.PrimaryButton("Reset To Initial Value"))
+                {
+                    variable.ResetRuntimeValue();
+                }
             }
         }
     }

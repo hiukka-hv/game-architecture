@@ -26,10 +26,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             "Setup",
             "Notifications"
         };
-        private static readonly GUILayoutOption[] ManagerToolbarOptions =
-        {
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
         private static readonly GUILayoutOption[] ConfigurationLabelOptions =
         {
             GUILayout.Width(88f)
@@ -126,9 +122,16 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             DrawHeader();
-            _selectedTab = (ManagerTab)GUILayout.Toolbar((int)_selectedTab, ManagerTabs, ManagerToolbarOptions);
-            EditorGUILayout.Space(4f);
+            _selectedTab = (ManagerTab)EditorUiPage.Tabs((int)_selectedTab, ManagerTabs);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             if (_selectedTab == ManagerTab.Setup)
@@ -139,10 +142,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 if (_configuration == null ||
                     _serializedConfiguration == null)
                 {
-                    EditorGUILayout.HelpBox(
+                    EditorUiPage.Hint(
                         "Create or assign a Local Notifications Config before " +
-                        "editing Android channel and presentation settings.",
-                        MessageType.Info);
+                        "editing Android channel and presentation settings.");
                 }
                 else
                 {
@@ -161,7 +163,6 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private static void DrawHeader()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorUiLayout.DrawPageHeader(
                 "Local Notifications Manager",
                 "Configure offline Android/iOS notifications here. " +
@@ -174,7 +175,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     GUILayout.Label("Configuration");
                     GUILayout.FlexibleSpace();
@@ -182,7 +183,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     DrawRefreshButton();
                 }
 
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     DrawConfigurationSelector();
                     DrawPingConfigurationButton();
@@ -190,7 +191,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 return;
             }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 GUILayout.Label("Configuration", ConfigurationLabelOptions);
                 DrawConfigurationSelector();
@@ -218,7 +219,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Create",
                         EditorUiMetrics.CompactActionWidth,
                         "Create a Local Notifications configuration."))
@@ -232,7 +233,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             using (new EditorGUI.DisabledScope(_configuration == null))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Ping",
                         EditorUiMetrics.CompactActionWidth,
                         "Reveal the selected configuration."))
@@ -245,7 +246,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private void DrawRefreshButton()
         {
-            if (EditorUiLayout.ToolbarButton(
+            if (EditorUiLayout.CompactButton(
                     "Refresh",
                     EditorUiMetrics.CompactActionWidth,
                     "Refresh Local Notifications assets and settings."))
@@ -256,7 +257,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private void DrawSetupSummary()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("Setup Summary");
                 EditorGUILayout.LabelField("Configuration", _configuration == null ? "Missing" : _configuration.name);
@@ -278,54 +279,49 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             _serializedConfiguration.Update();
 
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Notification Configuration");
-
-            using (new EditorGUI.DisabledScope(IsEditorBusy()))
+            using (EditorUiPage.Card("Notification Configuration"))
             {
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("registryKey"));
+                using (new EditorGUI.DisabledScope(IsEditorBusy()))
+                {
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("registryKey"));
 
-                EditorGUILayout.Space(4f);
-                EditorUiLayout.DrawSectionHeader("Android Channel");
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelId"));
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelName"));
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelDescription"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelId"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelName"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "androidChannelDescription"));
 
-                EditorGUILayout.Space(4f);
-                EditorUiLayout.DrawSectionHeader("Presentation");
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("alert"));
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("badge"));
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("sound"));
-                EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("vibrate"));
-            }
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("alert"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("badge"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("sound"));
+                    EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty("vibrate"));
+                }
 
-            if (_serializedConfiguration.ApplyModifiedProperties())
-            {
-                EditorUtility.SetDirty(_configuration);
-                RefreshValidation();
+                if (_serializedConfiguration.ApplyModifiedProperties())
+                {
+                    EditorUtility.SetDirty(_configuration);
+                    RefreshValidation();
+                }
             }
         }
 
         private void DrawValidation()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Validation");
-
-            if (_validationMessages.Count == 0)
+            using (EditorUiPage.Card("Validation"))
             {
-                EditorGUILayout.HelpBox(
-                    "Local Notifications setup is valid in the Editor. " +
-                    "Permission, delivery, tap payload, reboot and timezone " +
-                    "behavior still require Android/iOS device validation.",
-                    MessageType.Info);
-                return;
-            }
+                if (_validationMessages.Count == 0)
+                {
+                    EditorUiPage.Hint(
+                        "Local Notifications setup is valid in the Editor. " +
+                        "Permission, delivery, tap payload, reboot and timezone " +
+                        "behavior still require Android/iOS device validation.");
+                    return;
+                }
 
-            for (int index = 0;
-                 index < _validationMessages.Count;
-                 index++)
-            {
-                EditorGUILayout.HelpBox(_validationMessages[index], MessageType.Error);
+                for (int index = 0;
+                     index < _validationMessages.Count;
+                     index++)
+                {
+                    EditorGUILayout.HelpBox(_validationMessages[index], MessageType.Error);
+                }
             }
         }
 

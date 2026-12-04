@@ -40,10 +40,9 @@ namespace Game.Editor
 
             if (report.samples.Count == 0)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "No recognized successful timing samples have been captured. " +
-                    "Run the application in Play Mode with timing logging enabled.",
-                    MessageType.Info);
+                    "Run the application in Play Mode with timing logging enabled.");
                 return;
             }
 
@@ -83,7 +82,7 @@ namespace Game.Editor
             for (int index = report.samples.Count - 1; index >= 0; index--)
             {
                 ArchitectureStartupTimingSample sample = report.samples[index];
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     EditorGUILayout.LabelField(
                         sample.category + " · " + sample.name,

@@ -28,7 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return false;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 using (new EditorGUILayout.HorizontalScope())
@@ -40,11 +40,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                         EditorApplication.ExecuteMenuItem("Window/Asset Management/Addressables/Groups");
                     }
                 }
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "New clips and folder entries are written to this " +
                     "Addressables group. Existing folder entries move here " +
-                    "only when the selected policy says to move them.",
-                    MessageType.Info);
+                    "only when the selected policy says to move them.");
 
                 if (_groups.Length == 0)
                 {
@@ -67,7 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         private void DrawAuthoring()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 EditorUiLayout.DrawSectionHeader("Register Audio Clip");
@@ -112,15 +111,14 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 EditorUiLayout.DrawSectionHeader("Register Audio Folder");
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Scan AudioClip assets recursively. Existing entries " +
                     "are kept by default so serialized audio addresses " +
-                    "remain valid.",
-                    MessageType.Info);
+                    "remain valid.");
 
                 EditorGUI.BeginChangeCheck();
                 DefaultAsset nextFolder =

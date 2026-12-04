@@ -51,6 +51,14 @@ namespace Game.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             if (_cache == null)
             {
                 return;
@@ -63,13 +71,12 @@ namespace Game.Editor
             }
             if (!PlayerProgressEditorUtility.CanEdit)
             {
-                EditorGUILayout.HelpBox("Configuration is read-only during Play Mode, compilation and import.",
-                    MessageType.Info);
+                EditorUiPage.Hint("Configuration is read-only during Play Mode, compilation and import.");
             }
             using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit))
             {
                 DrawConfiguration();
-                EditorGUILayout.HelpBox(_cache.Summary, MessageType.Info);
+                EditorUiPage.Hint(_cache.Summary);
                 EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawCloudBackend();
             }
@@ -81,24 +88,26 @@ namespace Game.Editor
 
         private void DrawCloudBackend()
         {
-            EditorUiLayout.DrawSectionHeader("Cloud backend");
-            PlayerProgressCloudConfig next = (PlayerProgressCloudConfig)EditorGUILayout.ObjectField(
-                cloud, typeof(PlayerProgressCloudConfig), false);
-            if (next != cloud)
+            using (EditorUiPage.Card("Cloud backend"))
             {
-                AssignCloud(next);
-            }
-            if (EditorUiLayout.CompactButton("Create cloud…"))
-            {
-                ShowCreateCloudMenu();
-            }
-            if (cloud != null)
-            {
-                if (EditorUiLayout.CompactButton("Open cloud Inspector"))
+                PlayerProgressCloudConfig next = (PlayerProgressCloudConfig)EditorGUILayout.ObjectField(
+                    cloud, typeof(PlayerProgressCloudConfig), false);
+                if (next != cloud)
                 {
-                    Selection.activeObject = cloud;
+                    AssignCloud(next);
                 }
-                _cloudEditor?.OnInspectorGUI();
+                if (EditorUiLayout.CompactButton("Create cloud…"))
+                {
+                    ShowCreateCloudMenu();
+                }
+                if (cloud != null)
+                {
+                    if (EditorUiLayout.CompactButton("Open cloud Inspector"))
+                    {
+                        Selection.activeObject = cloud;
+                    }
+                    _cloudEditor?.OnInspectorGUI();
+                }
             }
         }
 
@@ -119,64 +128,68 @@ namespace Game.Editor
 
         private void DrawValidationAndSetup()
         {
-            EditorUiLayout.DrawSectionHeader("Validation and runtime setup");
-            if (!string.IsNullOrEmpty(_cache.ValidationError))
+            using (EditorUiPage.Card("Validation and runtime setup"))
             {
-                EditorGUILayout.HelpBox(_cache.ValidationError, MessageType.Error);
-            }
-            if (!string.IsNullOrEmpty(_creationError))
-            {
-                EditorGUILayout.HelpBox(_creationError, MessageType.Error);
-            }
-            EditorGUILayout.HelpBox("Assign the application config in the Player Account installer. " +
-                "Login, save and restore are performed in the game. Cloud restore asks the player " +
-                "and reloads through Init. Local checkpoints and cloud auto-save are separate.", MessageType.Info);
-            if (EditorUiLayout.CompactButton("Open Save Manager"))
-            {
-                SaveManagerWindow.Open();
+                if (!string.IsNullOrEmpty(_cache.ValidationError))
+                {
+                    EditorGUILayout.HelpBox(_cache.ValidationError, MessageType.Error);
+                }
+                if (!string.IsNullOrEmpty(_creationError))
+                {
+                    EditorGUILayout.HelpBox(_creationError, MessageType.Error);
+                }
+                EditorUiPage.Hint("Assign the application config in the Player Account installer. " +
+                    "Login, save and restore are performed in the game. Cloud restore asks the player " +
+                    "and reloads through Init. Local checkpoints and cloud auto-save are separate.");
+                if (EditorUiLayout.CompactButton("Open Save Manager"))
+                {
+                    SaveManagerWindow.Open();
+                }
             }
         }
 
         private void DrawConfiguration()
         {
-            EditorUiLayout.DrawSectionHeader("Application config");
-            PlayerCloudConfig next = (PlayerCloudConfig)EditorGUILayout.ObjectField(
-                config, typeof(PlayerCloudConfig), false);
-            if (next != config)
+            using (EditorUiPage.Card("Application config"))
             {
-                SelectConfig(next);
-            }
-            if (config == null)
-            {
-                EditorGUILayout.HelpBox("Choose an application config explicitly. Editing a cloud alone " +
-                    "does not assign it to the application.", MessageType.Info);
-                if (_cache.Configs.Length > 0 && EditorUiLayout.CompactButton("Choose existing config…"))
+                PlayerCloudConfig next = (PlayerCloudConfig)EditorGUILayout.ObjectField(
+                    config, typeof(PlayerCloudConfig), false);
+                if (next != config)
                 {
-                    GenericMenu menu = new GenericMenu();
-                    foreach (PlayerCloudConfig candidate in _cache.Configs)
-                    {
-                        PlayerCloudConfig selected = candidate;
-                        menu.AddItem(new GUIContent(AssetDatabase.GetAssetPath(candidate)), false, () =>
-                        {
-                            SelectConfig(selected);
-                            Repaint();
-                        });
-                    }
-                    menu.ShowAsContext();
+                    SelectConfig(next);
                 }
-            }
-            else if (EditorUiLayout.CompactButton("Open config Inspector"))
-            {
-                Selection.activeObject = config;
-            }
-            if (EditorUiLayout.CompactButton("Create app config…"))
-            {
-                ScriptableObject created = CreateConfig(typeof(PlayerCloudConfig));
-                if (created != null)
+                if (config == null)
                 {
-                    config = (PlayerCloudConfig)created;
-                    cloud = config.SelectedCloud;
-                    RebuildSelection();
+                    EditorUiPage.Hint("Choose an application config explicitly. Editing a cloud alone " +
+                        "does not assign it to the application.");
+                    if (_cache.Configs.Length > 0 && EditorUiLayout.CompactButton("Choose existing config…"))
+                    {
+                        GenericMenu menu = new GenericMenu();
+                        foreach (PlayerCloudConfig candidate in _cache.Configs)
+                        {
+                            PlayerCloudConfig selected = candidate;
+                            menu.AddItem(new GUIContent(AssetDatabase.GetAssetPath(candidate)), false, () =>
+                            {
+                                SelectConfig(selected);
+                                Repaint();
+                            });
+                        }
+                        menu.ShowAsContext();
+                    }
+                }
+                else if (EditorUiLayout.CompactButton("Open config Inspector"))
+                {
+                    Selection.activeObject = config;
+                }
+                if (EditorUiLayout.CompactButton("Create app config…"))
+                {
+                    ScriptableObject created = CreateConfig(typeof(PlayerCloudConfig));
+                    if (created != null)
+                    {
+                        config = (PlayerCloudConfig)created;
+                        cloud = config.SelectedCloud;
+                        RebuildSelection();
+                    }
                 }
             }
         }

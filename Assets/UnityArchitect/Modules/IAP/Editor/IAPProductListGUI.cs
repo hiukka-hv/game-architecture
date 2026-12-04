@@ -98,7 +98,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
             if (_serializedCatalog == null)
             {
-                EditorGUILayout.HelpBox("Assign or create a Catalog before adding products.", MessageType.Info);
+                EditorUiPage.Hint("Assign or create a Catalog before adding products.");
                 return false;
             }
 
@@ -220,15 +220,17 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawToolbar()
         {
-            EditorUiLayout.DrawSectionHeader("Products");
-            _search = EditorGUILayout.TextField(GUIContent.none, _search, EditorStyles.toolbarSearchField);
-            using (new EditorGUILayout.HorizontalScope())
-            using (new EditorGUI.DisabledScope(IsEditorBusy()))
+            using (EditorUiPage.Card("Products"))
             {
-                _newProductId = EditorGUILayout.TextField(_newProductId);
-                if (EditorUiLayout.CompactButton("Add", 48f))
+                _search = EditorGUILayout.TextField(GUIContent.none, _search, EditorStyles.toolbarSearchField);
+                using (new EditorGUILayout.HorizontalScope())
+                using (new EditorGUI.DisabledScope(IsEditorBusy()))
                 {
-                    EditorUiLayout.ShowCenteredPopup(new IAPProductCreatePopup(_catalog, _newProductId));
+                    _newProductId = EditorGUILayout.TextField(_newProductId);
+                    if (EditorUiLayout.CompactButton("Add", 48f))
+                    {
+                        EditorUiLayout.ShowCenteredPopup(new IAPProductCreatePopup(_catalog, _newProductId));
+                    }
                 }
             }
         }
@@ -239,7 +241,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 ? FixedListOptions
                 : FlexibleListOptions;
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, options))
+            using (EditorUiPage.Card(null, options))
             {
                 DrawToolbar();
                 _listScroll = EditorGUILayout.BeginScrollView(_listScroll);

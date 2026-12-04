@@ -74,35 +74,36 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public override void OnInspectorGUI()
         {
-            EditorUiLayout.DrawSectionHeader("Localization Overview");
-            EditorGUILayout.HelpBox(
-                "Use Localization Manager to keep locale and key changes " +
-                "synchronized across every language.",
-                MessageType.Info);
-
-            DrawSummary();
-            EditorGUILayout.Space(8f);
-
-            EditorUiLayout.DrawSectionHeader("Catalog Actions");
-            float actionWidth = 0f;
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Open Localization Manager",
-                EditorUiStyles.PrimaryButton,
-                0f);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Validate Localization",
-                EditorUiStyles.CompactButton,
-                84f);
-            if (EditorUiLayout.PrimaryButton("Open Localization Manager", actionWidth))
+            using (EditorUiPage.Card("Localization Overview"))
             {
-                LocalizationManagerWindow.Open((LocalizationConfig)target);
-            }
+                EditorUiPage.Hint(
+                    "Use Localization Manager to keep locale and key changes " +
+                    "synchronized across every language.");
 
-            if (EditorUiLayout.CompactButton("Validate Localization", actionWidth))
-            {
-                ValidateConfig();
+                DrawSummary();
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+
+                EditorUiLayout.DrawSectionHeader("Catalog Actions");
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Open Localization Manager",
+                    EditorUiStyles.PrimaryButton,
+                    0f);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Validate Localization",
+                    EditorUiStyles.CompactButton,
+                    84f);
+                if (EditorUiLayout.PrimaryButton("Open Localization Manager", actionWidth))
+                {
+                    LocalizationManagerWindow.Open((LocalizationConfig)target);
+                }
+
+                if (EditorUiLayout.CompactButton("Validate Localization", actionWidth))
+                {
+                    ValidateConfig();
+                }
             }
         }
 
@@ -110,7 +111,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             if (_refreshPending || _summary == null)
             {
-                EditorGUILayout.HelpBox("Updating localization summary…", MessageType.Info);
+                EditorUiPage.Hint("Updating localization summary…");
                 return;
             }
             if (_summary.Error != null)
@@ -118,7 +119,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 EditorGUILayout.HelpBox(_summary.Error, MessageType.Error);
                 return;
             }
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorGUILayout.LabelField("Configuration", EditorUiStyles.SectionTitle);
                 EditorGUILayout.LabelField("Default Locale", _summary.DefaultLocale);

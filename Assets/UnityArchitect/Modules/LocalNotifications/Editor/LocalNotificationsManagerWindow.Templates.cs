@@ -14,7 +14,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     GUILayout.Label(_templateCountContent);
                     GUILayout.FlexibleSpace();
@@ -22,7 +22,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     DrawRefreshButton();
                 }
 
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+                using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
                 {
                     DrawTemplateSearch();
                     DrawPingTemplateButton();
@@ -30,7 +30,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
             else
             {
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 GUILayout.Label(_templateCountContent, TemplateLabelOptions);
                 DrawTemplateSearch();
@@ -40,7 +40,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("Notification Authoring");
                 EditorGUILayout.LabelField("Create", "Daily, Delayed, Scheduled, or Runtime");
@@ -75,7 +75,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Add",
                         EditorUiMetrics.CompactActionWidth,
                         "Create a notification template."))
@@ -89,7 +89,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         {
             using (new EditorGUI.DisabledScope(_notificationListGUI.SelectedTemplate == null))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Ping",
                         EditorUiMetrics.CompactActionWidth,
                         "Reveal the selected notification template."))
@@ -104,23 +104,22 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
         private void DrawTemplateValidation()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Notification Validation");
-
-            if (_templateValidationMessages.Count == 0)
+            using (EditorUiPage.Card("Notification Validation"))
             {
-                EditorGUILayout.HelpBox(
-                    "All discovered notification templates have valid, unique " +
-                    "logical IDs.",
-                    MessageType.Info);
-                return;
-            }
+                if (_templateValidationMessages.Count == 0)
+                {
+                    EditorUiPage.Hint(
+                        "All discovered notification templates have valid, unique " +
+                        "logical IDs.");
+                    return;
+                }
 
-            for (int index = 0;
-                 index < _templateValidationMessages.Count;
-                 index++)
-            {
-                EditorGUILayout.HelpBox(_templateValidationMessages[index], MessageType.Error);
+                for (int index = 0;
+                     index < _templateValidationMessages.Count;
+                     index++)
+                {
+                    EditorGUILayout.HelpBox(_templateValidationMessages[index], MessageType.Error);
+                }
             }
         }
 

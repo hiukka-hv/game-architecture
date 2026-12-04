@@ -114,9 +114,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 if (visibleIndices.Count == 0 &&
                     !string.IsNullOrWhiteSpace(_search))
                 {
-                    EditorGUILayout.HelpBox(
-                        "No route matches this search.",
-                        MessageType.Info);
+                    EditorUiPage.Hint(
+                        "No route matches this search.");
                 }
 
                 EditorGUILayout.EndScrollView();

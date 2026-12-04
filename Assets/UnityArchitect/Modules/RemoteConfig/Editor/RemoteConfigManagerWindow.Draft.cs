@@ -22,53 +22,53 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void DrawEntryDraft(SerializedProperty entries)
         {
-            EditorUiLayout.DrawSectionHeader("Create Remote Value");
-
-            EditorGUI.BeginChangeCheck();
-            DrawDetailHeading("Required Definition");
-            _entryDraft.Key = EditorGUILayout.TextField(DraftLogicalKeyContent, _entryDraft.Key);
-            _entryDraft.Type = (RemoteConfigValueType)EditorGUILayout.EnumPopup("Value Type", _entryDraft.Type);
-            DrawDraftValue(_entryDraft);
-
-            EditorGUILayout.Space(6f);
-            DrawDraftProviderKeys(_entryDraft);
-
-            EditorGUILayout.Space(6f);
-            DrawDetailHeading("Notes (Optional)");
-            EditorGUILayout.LabelField("Description");
-            _entryDraft.Description = EditorGUILayout.TextArea(_entryDraft.Description, DescriptionOptions);
-            if (EditorGUI.EndChangeCheck())
+            using (EditorUiPage.Card("Create Remote Value"))
             {
-                _draftVersion++;
-                _validatedDraftVersion = -1;
-            }
+                EditorGUI.BeginChangeCheck();
+                DrawDetailHeading("Required Definition");
+                _entryDraft.Key = EditorGUILayout.TextField(DraftLogicalKeyContent, _entryDraft.Key);
+                _entryDraft.Type = (RemoteConfigValueType)EditorGUILayout.EnumPopup("Value Type", _entryDraft.Type);
+                DrawDraftValue(_entryDraft);
 
-            bool isValid = TryValidateDraft(entries, out string reason);
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.HelpBox(
-                isValid
-                    ? "Ready to create. Optional Variable output can be " +
-                      "configured after the value is created."
-                    : reason,
-                isValid ? MessageType.Info : MessageType.Warning);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                DrawDraftProviderKeys(_entryDraft);
 
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (EditorUiLayout.CompactButton("Cancel", 96f))
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                DrawDetailHeading("Notes (Optional)");
+                EditorGUILayout.LabelField("Description");
+                _entryDraft.Description = EditorGUILayout.TextArea(_entryDraft.Description, EditorUiStyles.WrappedTextArea, DescriptionOptions);
+                if (EditorGUI.EndChangeCheck())
                 {
-                    CancelEntryCreation();
-                    return;
+                    _draftVersion++;
+                    _validatedDraftVersion = -1;
                 }
 
-                using (new EditorGUI.DisabledScope(!isValid))
+                bool isValid = TryValidateDraft(entries, out string reason);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                EditorGUILayout.HelpBox(
+                    isValid
+                        ? "Ready to create. Optional Variable output can be " +
+                          "configured after the value is created."
+                        : reason,
+                    isValid ? MessageType.Info : MessageType.Warning);
+
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton("Create", 96f, "Create this Remote Config value."))
+                    if (EditorUiLayout.CompactButton("Cancel", 96f))
                     {
-                        CommitEntryDraft(entries);
+                        CancelEntryCreation();
+                        return;
+                    }
+
+                    using (new EditorGUI.DisabledScope(!isValid))
+                    {
+                        if (EditorUiLayout.CompactButton("Create", 96f, "Create this Remote Config value."))
+                        {
+                            CommitEntryDraft(entries);
+                        }
                     }
                 }
             }
-
         }
 
         private static void DrawDraftValue(RemoteValueDraft draft)
@@ -89,7 +89,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     break;
                 case RemoteConfigValueType.Json:
                     EditorGUILayout.LabelField("Default JSON");
-                    draft.JsonValue = EditorGUILayout.TextArea(draft.JsonValue, JsonOptions);
+                    draft.JsonValue = EditorGUILayout.TextArea(draft.JsonValue, EditorUiStyles.WrappedTextArea, JsonOptions);
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         if (EditorUiLayout.CompactButton(

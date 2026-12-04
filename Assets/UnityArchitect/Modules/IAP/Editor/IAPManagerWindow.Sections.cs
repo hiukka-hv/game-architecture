@@ -80,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
             bool compact =
                 EditorGUIUtility.currentViewWidth < CompactLayoutThreshold;
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -129,7 +129,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private void DrawProductsSection(SerializedProperty catalog)
         {
             _productList.Bind(catalog.objectReferenceValue as IAPCatalog);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("Product Catalog");
 
@@ -192,7 +192,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawFulfillmentSection(SerializedProperty processor)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader(
                     "Purchase Fulfillment",
@@ -237,7 +237,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawVerificationSection(SerializedProperty useVerification, SerializedProperty verification)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader(
                     "Server Verification",
@@ -246,12 +246,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
                 if (!useVerification.boolValue)
                 {
-                    EditorGUILayout.HelpBox(
+                    EditorUiPage.Hint(
                         "Disabled. Enable only after a project backend can " +
                         "verify real store proof. The Editor purchase " +
                         "simulator is verified locally and never calls the " +
-                        "backend.",
-                        MessageType.Info);
+                        "backend.");
                     return;
                 }
 
@@ -266,14 +265,13 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
                 else
                 {
-                    EditorGUILayout.HelpBox(
+                    EditorUiPage.Hint(
                         "Player flow: store proof -> backend verifier -> " +
                         "project fulfillment -> store confirmation. Invalid " +
                         "credentials or network failures remain Deferred: " +
                         "the entitlement is not granted and the store order " +
                         "is not confirmed. Editor simulator orders bypass " +
-                        "only the backend verification step.",
-                        MessageType.Info);
+                        "only the backend verification step.");
                 }
 
                 using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
@@ -303,13 +301,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawSettingsSection()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader("Store Settings", "Timeouts and the active store surface.");
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Editor purchases use the Unity Architect Purchase " +
-                    "Simulator. Player builds use the platform store.",
-                    MessageType.Info);
+                    "Simulator. Player builds use the platform store.");
                 EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "initializationTimeoutSeconds"));
                 EditorGUILayout.PropertyField(_serializedConfiguration.FindProperty( "callbackTimeoutSeconds"));
                 SerializedProperty enablePurchaseWait = _serializedConfiguration.FindProperty("enablePurchaseWaitTimeout");
@@ -328,7 +325,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return;
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             for (int index = 0;
                  index < _validationMessages.Count;
                  index++)
@@ -342,11 +339,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             string status = _validationMessages.Count == 0
                 ? "IAP configuration is valid."
                 : $"{_validationMessages.Count} validation issue(s).";
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 EditorGUILayout.LabelField(status, EditorUiStyles.Status, FooterStatusOptions);
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button("Validate", EditorStyles.toolbarButton, FooterActionOptions))
+                if (EditorUiLayout.CompactButton("Validate", EditorUiMetrics.StandardActionWidth))
                 {
                     RefreshValidation();
                 }

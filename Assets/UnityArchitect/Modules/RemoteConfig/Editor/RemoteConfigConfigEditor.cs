@@ -42,59 +42,46 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            EditorUiLayout.DrawSectionHeader("Remote Config Asset");
-            using (new EditorGUI.DisabledScope(
-                       EditorUiProperty.IsAuthoringBusy()))
-            {
-                EditorGUILayout.PropertyField(serializedObject.FindProperty("source"));
-                DrawCacheSettings();
-            }
-            if (serializedObject.ApplyModifiedProperties())
-            {
-                RemoteConfigKeyCache.Invalidate();
-                InvalidateRows();
-            }
 
-            EnsureRowSnapshots();
-            EditorGUILayout.HelpBox(
-                "Keys are shown here for quick inspection. Use Remote " +
-                "Config Manager to create or edit typed fallbacks, " +
-                "provider mappings, and Variable outputs.",
-                MessageType.Info);
-            DrawRemoteValueOverview();
-
-            float actionWidth = 0f;
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Add",
-                EditorUiStyles.CompactButton,
-                96f);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Manager",
-                EditorUiStyles.CompactButton,
-                96f);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Validate",
-                EditorUiStyles.CompactButton,
-                EditorUiMetrics.StandardActionWidth);
-
-            if (EditorGUIUtility.currentViewWidth < 420f)
+            using (EditorUiPage.Card("Remote Config Asset"))
             {
-                if (EditorUiLayout.CompactButton("Add", actionWidth, "Add a Remote Config value."))
+                using (new EditorGUI.DisabledScope(
+                           EditorUiProperty.IsAuthoringBusy()))
                 {
-                    RemoteConfigManagerWindow.OpenForCreation((RemoteConfigConfig)target);
+                    EditorGUILayout.PropertyField(serializedObject.FindProperty("source"));
+                    DrawCacheSettings();
+                }
+                if (serializedObject.ApplyModifiedProperties())
+                {
+                    RemoteConfigKeyCache.Invalidate();
+                    InvalidateRows();
                 }
 
-                if (EditorUiLayout.CompactButton("Manager", actionWidth, "Open Remote Config Manager."))
-                {
-                    RemoteConfigManagerWindow.Open((RemoteConfigConfig)target);
-                }
-            }
-            else
-            {
-                using (new EditorGUILayout.HorizontalScope())
+                EnsureRowSnapshots();
+                EditorUiPage.Hint(
+                    "Keys are shown here for quick inspection. Use Remote " +
+                    "Config Manager to create or edit typed fallbacks, " +
+                    "provider mappings, and Variable outputs.");
+                DrawRemoteValueOverview();
+
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Add",
+                    EditorUiStyles.CompactButton,
+                    96f);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Manager",
+                    EditorUiStyles.CompactButton,
+                    96f);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Validate",
+                    EditorUiStyles.CompactButton,
+                    EditorUiMetrics.StandardActionWidth);
+
+                if (EditorGUIUtility.currentViewWidth < 420f)
                 {
                     if (EditorUiLayout.CompactButton("Add", actionWidth, "Add a Remote Config value."))
                     {
@@ -106,18 +93,33 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         RemoteConfigManagerWindow.Open((RemoteConfigConfig)target);
                     }
                 }
-            }
+                else
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        if (EditorUiLayout.CompactButton("Add", actionWidth, "Add a Remote Config value."))
+                        {
+                            RemoteConfigManagerWindow.OpenForCreation((RemoteConfigConfig)target);
+                        }
 
-            if (EditorUiLayout.CompactButton("Validate", actionWidth))
-            {
-                try
-                {
-                    ((RemoteConfigConfig)target).Validate();
-                    EditorUtility.DisplayDialog("Remote Config", "Remote Config is valid.", "OK");
+                        if (EditorUiLayout.CompactButton("Manager", actionWidth, "Open Remote Config Manager."))
+                        {
+                            RemoteConfigManagerWindow.Open((RemoteConfigConfig)target);
+                        }
+                    }
                 }
-                catch (Exception exception)
+
+                if (EditorUiLayout.CompactButton("Validate", actionWidth))
                 {
-                    EditorUtility.DisplayDialog("Remote Config Validation", exception.Message, "OK");
+                    try
+                    {
+                        ((RemoteConfigConfig)target).Validate();
+                        EditorUtility.DisplayDialog("Remote Config", "Remote Config is valid.", "OK");
+                    }
+                    catch (Exception exception)
+                    {
+                        EditorUtility.DisplayDialog("Remote Config Validation", exception.Message, "OK");
+                    }
                 }
             }
         }
@@ -130,7 +132,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 if (_rows.Count == 0)
                 {

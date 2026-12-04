@@ -63,77 +63,78 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawRouteOwnership()
         {
-            EditorUiLayout.DrawSectionHeader("Route Ownership");
-            UnityUINavigationPopup popup =
-                (UnityUINavigationPopup)target;
-            UINavigationCatalogEditorUtility.PopupOption[] owners =
-                UINavigationCatalogEditorUtility.GetPopupOwners(popup);
-
-            if (owners.Length == 0)
+            using (EditorUiPage.Card("Route Ownership"))
             {
-                EditorGUILayout.HelpBox(
-                    "This popup has no route because no " +
-                    "UINavigationCatalog entry owns its Addressable prefab.",
-                    MessageType.Warning);
+                UnityUINavigationPopup popup =
+                    (UnityUINavigationPopup)target;
+                UINavigationCatalogEditorUtility.PopupOption[] owners =
+                    UINavigationCatalogEditorUtility.GetPopupOwners(popup);
 
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode ||
-                           !CanRegister(popup)))
+                if (owners.Length == 0)
                 {
-                    if (EditorUiLayout.PrimaryButton(
-                            "Register In Catalog..."))
+                    EditorGUILayout.HelpBox(
+                        "This popup has no route because no " +
+                        "UINavigationCatalog entry owns its Addressable prefab.",
+                        MessageType.Warning);
+
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication.isPlayingOrWillChangePlaymode ||
+                               !CanRegister(popup)))
                     {
-                        ShowCatalogMenu(popup);
+                        if (EditorUiLayout.PrimaryButton(
+                                "Register In Catalog..."))
+                        {
+                            ShowCatalogMenu(popup);
+                        }
                     }
+
+                    return;
                 }
 
-                return;
-            }
-
-            if (owners.Length > 1)
-            {
-                EditorGUILayout.HelpBox(
-                    "This popup is owned by more than one catalog. Each " +
-                    "Addressable popup prefab must have exactly one owner.",
-                    MessageType.Error);
-            }
-
-            for (int index = 0; index < owners.Length; index++)
-            {
-                UINavigationCatalogEditorUtility.PopupOption owner =
-                    owners[index];
-
-                using (new EditorGUILayout.VerticalScope(
-                           EditorStyles.helpBox))
+                if (owners.Length > 1)
                 {
-                    using (new EditorGUI.DisabledScope(true))
-                    {
-                        EditorGUILayout.ObjectField(
-                            "Catalog",
-                            owner.Catalog,
-                            typeof(UINavigationCatalog),
-                            false);
-                    }
+                    EditorGUILayout.HelpBox(
+                        "This popup is owned by more than one catalog. Each " +
+                        "Addressable popup prefab must have exactly one owner.",
+                        MessageType.Error);
+                }
 
-                    using (new EditorGUILayout.HorizontalScope())
+                for (int index = 0; index < owners.Length; index++)
+                {
+                    UINavigationCatalogEditorUtility.PopupOption owner =
+                        owners[index];
+
+                    using (EditorUiPage.Card())
                     {
                         using (new EditorGUI.DisabledScope(true))
                         {
-                            EditorGUILayout.Popup(
-                                "Route ID",
-                                0,
-                                new[] { owner.Route });
+                            EditorGUILayout.ObjectField(
+                                "Catalog",
+                                owner.Catalog,
+                                typeof(UINavigationCatalog),
+                                false);
                         }
 
-                        using (new EditorGUI.DisabledScope(
-                                   EditorApplication
-                                       .isPlayingOrWillChangePlaymode))
+                        using (new EditorGUILayout.HorizontalScope())
                         {
-                            if (EditorUiLayout.CompactButton(
-                                    "Rename...",
-                                    84f))
+                            using (new EditorGUI.DisabledScope(true))
                             {
-                                UINavigationRouteRenameWindow.Open(owner);
+                                EditorGUILayout.Popup(
+                                    "Route ID",
+                                    0,
+                                    new[] { owner.Route });
+                            }
+
+                            using (new EditorGUI.DisabledScope(
+                                       EditorApplication
+                                           .isPlayingOrWillChangePlaymode))
+                            {
+                                if (EditorUiLayout.CompactButton(
+                                        "Rename...",
+                                        84f))
+                                {
+                                    UINavigationRouteRenameWindow.Open(owner);
+                                }
                             }
                         }
                     }

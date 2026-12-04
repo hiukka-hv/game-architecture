@@ -44,7 +44,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             if (!LocalizationConfigEditorUtility.TryGetActiveConfig(out LocalizationConfig config))
             {
-                EditorGUILayout.HelpBox("Resolving localization config...", MessageType.Info);
+                EditorUiPage.Hint("Resolving localization config...");
                 return;
             }
 
@@ -153,7 +153,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             SerializedProperty row = rows.GetArrayElementAtIndex(index);
             string value = row.FindPropertyRelative("locale").stringValue;
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 using (new EditorGUI.DisabledScope(_config == null || _locales.Count == 0))
                 {

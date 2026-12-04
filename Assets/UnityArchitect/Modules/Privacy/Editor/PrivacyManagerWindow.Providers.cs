@@ -9,36 +9,37 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
     {
         private void DrawProvider()
         {
-            EditorUiLayout.DrawSectionHeader("Primary CMP");
-
-            UnityPrivacyConsentProviderFactoryAsset[] activeProviders =
-                PrivacyPrimaryCmpEditorCoordinator.GetActiveProviders();
-            EditorGUILayout.HelpBox(
-                GetProviderStatusMessage(activeProviders),
-                !_configuration.ConsentFlowEnabled || activeProviders.Length == 1
-                    ? MessageType.Info
-                    : MessageType.Error);
-
-            DrawProviderAssetField();
-
-            if (_providerOptions.Length == 0)
+            using (EditorUiPage.Card("Primary CMP"))
             {
-                DrawNoProviderAvailable();
-                return;
-            }
-
-            DrawProviderTypePicker();
-
-            if (_provider == null)
-            {
+                UnityPrivacyConsentProviderFactoryAsset[] activeProviders =
+                    PrivacyPrimaryCmpEditorCoordinator.GetActiveProviders();
                 EditorGUILayout.HelpBox(
-                    "Create or select the one provider allowed to present consent UI. Use a Composite provider " +
-                    "only when passive providers also own other purposes.",
-                    MessageType.Warning);
-                return;
-            }
+                    GetProviderStatusMessage(activeProviders),
+                    !_configuration.ConsentFlowEnabled || activeProviders.Length == 1
+                        ? MessageType.Info
+                        : MessageType.Error);
 
-            DrawProviderSettings();
+                DrawProviderAssetField();
+
+                if (_providerOptions.Length == 0)
+                {
+                    DrawNoProviderAvailable();
+                    return;
+                }
+
+                DrawProviderTypePicker();
+
+                if (_provider == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Create or select the one provider allowed to present consent UI. Use a Composite provider " +
+                        "only when passive providers also own other purposes.",
+                        MessageType.Warning);
+                    return;
+                }
+
+                DrawProviderSettings();
+            }
         }
 
         private string GetProviderStatusMessage(UnityPrivacyConsentProviderFactoryAsset[] activeProviders)
@@ -140,37 +141,38 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawProviderSettings()
         {
-            EditorGUILayout.Space(4f);
-            EditorUiLayout.DrawSectionHeader(
-                _settingsProvider == null
+            using (EditorUiPage.Card(_settingsProvider == null
                     ? "Provider Settings"
-                    : $"Primary CMP Settings — {_settingsProvider.name}");
-            UnityEditor.Editor.CreateCachedEditor(_settingsProvider ?? _provider, null, ref _providerEditor);
-            if (_providerEditor is PrivacyProviderEditor providerEditor)
+                    : $"Primary CMP Settings — {_settingsProvider.name}"))
             {
-                providerEditor.Configuration = _configuration;
-            }
+                UnityEditor.Editor.CreateCachedEditor(_settingsProvider ?? _provider, null, ref _providerEditor);
+                if (_providerEditor is PrivacyProviderEditor providerEditor)
+                {
+                    providerEditor.Configuration = _configuration;
+                }
 
-            _providerEditor?.OnInspectorGUI();
+                _providerEditor?.OnInspectorGUI();
+            }
         }
 
         private void DrawCompositionStatus()
         {
-            EditorUiLayout.DrawSectionHeader("Project Composition");
+            using (EditorUiPage.Card("Project Composition"))
+            {
+                string[] configurationScenes =
+                    PrivacyManagerEditorUtility.GetReferencingScenes(_configuration);
+                bool active = configurationScenes.Length > 0;
 
-            string[] configurationScenes =
-                PrivacyManagerEditorUtility.GetReferencingScenes(_configuration);
-            bool active = configurationScenes.Length > 0;
-
-            EditorGUILayout.HelpBox(
-                active
-                    ? "The Privacy Configuration is referenced by project " +
-                      "composition and is the source of truth."
-                    : "The Privacy Configuration is not referenced by a " +
-                      "project scene. Assign it to the Privacy Consent " +
-                      "installer and register: new UnityPrivacyModule" +
-                      "(configuration).",
-                active ? MessageType.Info : MessageType.Warning);
+                EditorGUILayout.HelpBox(
+                    active
+                        ? "The Privacy Configuration is referenced by project " +
+                          "composition and is the source of truth."
+                        : "The Privacy Configuration is not referenced by a " +
+                          "project scene. Assign it to the Privacy Consent " +
+                          "installer and register: new UnityPrivacyModule" +
+                          "(configuration).",
+                    active ? MessageType.Info : MessageType.Warning);
+            }
         }
 
         private void CreateProvider(PrivacyManagerEditorUtility.ProviderOption option)

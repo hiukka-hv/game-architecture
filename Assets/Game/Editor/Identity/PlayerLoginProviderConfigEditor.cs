@@ -14,8 +14,8 @@ namespace Game.Editor
             {
                 DrawDefaultInspector();
             }
-            EditorGUILayout.HelpBox("Choose enabled platforms on each cloud's login entry. " +
-                "This provider asset can be shared by multiple clouds.", MessageType.Info);
+            EditorUiPage.Hint("Choose enabled platforms on each cloud's login entry. " +
+                "This provider asset can be shared by multiple clouds.");
         }
     }
 }

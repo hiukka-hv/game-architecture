@@ -10,83 +10,83 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
     {
         private void DrawConnectionSettings()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Connection");
-
-            EditorGUI.BeginChangeCheck();
-            _useUnityDefaults = EditorGUILayout.ToggleLeft("Use Unity / environment ADB defaults", _useUnityDefaults);
-
-            string executable = _useUnityDefaults
-                ? FirebaseAnalyticsDebugModeController
-                    .ResolveUnityAdbExecutable()
-                : _executable;
-            string packageId = _useUnityDefaults
-                ? FirebaseAnalyticsDebugModeController
-                    .ResolveAndroidPackageId()
-                : _packageId;
-
-            if (_useUnityDefaults)
+            using (EditorUiPage.Card("Connection"))
             {
-                using (new EditorGUI.DisabledScope(true))
+                EditorGUI.BeginChangeCheck();
+                _useUnityDefaults = EditorGUILayout.ToggleLeft("Use Unity / environment ADB defaults", _useUnityDefaults);
+
+                string executable = _useUnityDefaults
+                    ? FirebaseAnalyticsDebugModeController
+                        .ResolveUnityAdbExecutable()
+                    : _executable;
+                string packageId = _useUnityDefaults
+                    ? FirebaseAnalyticsDebugModeController
+                        .ResolveAndroidPackageId()
+                    : _packageId;
+
+                if (_useUnityDefaults)
                 {
-                    EditorGUILayout.TextField("ADB Executable", executable);
-                    EditorGUILayout.TextField("Android Package ID", packageId);
+                    using (new EditorGUI.DisabledScope(true))
+                    {
+                        EditorGUILayout.TextField("ADB Executable", executable);
+                        EditorGUILayout.TextField("Android Package ID", packageId);
+                    }
                 }
-            }
-            else
-            {
-                _executable = EditorGUILayout.TextField(
-                    new GUIContent("ADB Executable", "Accepts adb, adb.exe, ./adb, or an absolute path."),
-                    _executable);
-                _workingDirectory = EditorGUILayout.TextField(
-                    new GUIContent("Working Directory", "Optional base directory, useful with ./adb."),
-                    _workingDirectory);
-                _packageId = EditorGUILayout.TextField(
-                    new GUIContent("Android Package ID", "Application ID installed on the target device."),
-                    _packageId);
-            }
+                else
+                {
+                    _executable = EditorGUILayout.TextField(
+                        new GUIContent("ADB Executable", "Accepts adb, adb.exe, ./adb, or an absolute path."),
+                        _executable);
+                    _workingDirectory = EditorGUILayout.TextField(
+                        new GUIContent("Working Directory", "Optional base directory, useful with ./adb."),
+                        _workingDirectory);
+                    _packageId = EditorGUILayout.TextField(
+                        new GUIContent("Android Package ID", "Application ID installed on the target device."),
+                        _packageId);
+                }
 
-            if (EditorGUI.EndChangeCheck())
-            {
-                SaveSettings();
+                if (EditorGUI.EndChangeCheck())
+                {
+                    SaveSettings();
+                }
             }
         }
 
         private void DrawDeviceSelector()
         {
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Target Device");
-
-            var labels = new string[_devices.Count + 1];
-            labels[0] = "Any connected device";
-            int selectedIndex = 0;
-            for (int index = 0; index < _devices.Count; index++)
+            using (EditorUiPage.Card("Target Device"))
             {
-                FirebaseAnalyticsDebugModeController.Device device =
-                    _devices[index];
-                labels[index + 1] = device.Id + " (" + device.State + ")";
-                if (string.Equals(device.Id, _deviceId, StringComparison.Ordinal))
+                var labels = new string[_devices.Count + 1];
+                labels[0] = "Any connected device";
+                int selectedIndex = 0;
+                for (int index = 0; index < _devices.Count; index++)
                 {
-                    selectedIndex = index + 1;
+                    FirebaseAnalyticsDebugModeController.Device device =
+                        _devices[index];
+                    labels[index + 1] = device.Id + " (" + device.State + ")";
+                    if (string.Equals(device.Id, _deviceId, StringComparison.Ordinal))
+                    {
+                        selectedIndex = index + 1;
+                    }
                 }
-            }
 
-            EditorGUI.BeginChangeCheck();
-            selectedIndex = EditorGUILayout.Popup("Device", selectedIndex, labels);
-            if (EditorGUI.EndChangeCheck())
-            {
-                _deviceId = selectedIndex == 0
-                    ? string.Empty
-                    : _devices[selectedIndex - 1].Id;
-                SaveSettings();
-            }
+                EditorGUI.BeginChangeCheck();
+                selectedIndex = EditorGUILayout.Popup("Device", selectedIndex, labels);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _deviceId = selectedIndex == 0
+                        ? string.Empty
+                        : _devices[selectedIndex - 1].Id;
+                    SaveSettings();
+                }
 
-            if (_devices.Count == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "Refresh devices to select a specific target. Leaving " +
-                    "this empty lets ADB use its default connected device.",
-                    MessageType.None);
+                if (_devices.Count == 0)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Refresh devices to select a specific target. Leaving " +
+                        "this empty lets ADB use its default connected device.",
+                        MessageType.None);
+                }
             }
         }
 

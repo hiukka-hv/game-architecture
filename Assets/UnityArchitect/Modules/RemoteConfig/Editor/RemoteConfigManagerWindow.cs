@@ -14,10 +14,6 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         private const string MenuPath =
             "Tools/Unity Architect/Remote Config/Remote Config Manager";
         private const float WideValuesThreshold = 660f;
-        private static readonly GUILayoutOption[] AssetLabelOptions =
-        {
-            GUILayout.Width(38f)
-        };
         private static readonly GUILayoutOption[] SetupLabelOptions =
         {
             GUILayout.Width(44f)
@@ -218,16 +214,23 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             DrawHeader();
             DrawConfigurationSelection();
             if (_selected == null || _serializedConfig == null)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Create or select a Remote Config asset. Each " +
                     "remote value owns its logical key, typed local " +
                     "fallback, optional platform key overrides, and " +
-                    "optional Variable output.",
-                    MessageType.Info);
+                    "optional Variable output.");
                 return;
             }
 
@@ -257,16 +260,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             DrawValidation();
             if (locked)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Remote Config authoring is disabled while Unity is " +
-                    "playing, compiling, or updating assets.",
-                    MessageType.Info);
+                    "playing, compiling, or updating assets.");
             }
         }
 
         private static void DrawHeader()
         {
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorUiLayout.DrawPageHeader(
                 "Remote Config Manager",
                 "Values resolve in this order: typed local fallback, an " +
@@ -278,27 +279,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void DrawConfigurationSelection()
         {
-            if (EditorGUIUtility.currentViewWidth < 420f)
+            using (EditorUiPage.Card())
+            using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-                {
-                    GUILayout.Label("Asset");
-                    GUILayout.FlexibleSpace();
-                    DrawCreateAssetButton();
-                    DrawRefreshButton();
-                }
-
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-                {
-                    DrawConfigurationSelector();
-                    DrawPingButton();
-                }
-                return;
-            }
-
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-            {
-                GUILayout.Label("Asset", AssetLabelOptions);
                 DrawConfigurationSelector();
                 DrawCreateAssetButton();
                 DrawPingButton();
@@ -310,7 +293,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             EditorGUI.BeginChangeCheck();
             RemoteConfigConfig selected =
-                (RemoteConfigConfig)EditorGUILayout.ObjectField(_selected, typeof(RemoteConfigConfig), false);
+                (RemoteConfigConfig)EditorGUILayout.ObjectField("Asset", _selected, typeof(RemoteConfigConfig), false);
             if (EditorGUI.EndChangeCheck())
             {
                 Select(selected);
@@ -321,7 +304,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Create",
                         EditorUiMetrics.CompactActionWidth,
                         "Create a Remote Config asset."))
@@ -335,7 +318,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             using (new EditorGUI.DisabledScope(_selected == null))
             {
-                if (EditorUiLayout.ToolbarButton(
+                if (EditorUiLayout.CompactButton(
                         "Ping",
                         EditorUiMetrics.CompactActionWidth,
                         "Reveal the selected Remote Config asset."))
@@ -348,7 +331,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void DrawRefreshButton()
         {
-            if (EditorUiLayout.ToolbarButton(
+            if (EditorUiLayout.CompactButton(
                     "Refresh",
                     EditorUiMetrics.CompactActionWidth,
                     "Refresh Remote Config assets."))
@@ -361,7 +344,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     EditorGUILayout.LabelField(_setupSummaryContent, EditorStyles.miniLabel);
                     EditorGUILayout.LabelField(_providerSummaryContent, EditorStyles.miniLabel);
@@ -369,12 +352,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 return;
             }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 EditorGUILayout.LabelField("Setup", EditorStyles.boldLabel, SetupLabelOptions);
-                EditorGUILayout.LabelField(_setupSummaryContent, EditorStyles.miniLabel);
+                GUILayout.Label(_setupSummaryContent, EditorStyles.miniLabel);
                 GUILayout.FlexibleSpace();
-                EditorGUILayout.LabelField(_providerSummaryContent, EditorStyles.miniLabel, ProviderSummaryOptions);
+                GUILayout.Label(_providerSummaryContent, EditorStyles.miniLabel, ProviderSummaryOptions);
             }
         }
 

@@ -56,7 +56,7 @@ namespace Game.Editor
             serializedObject.Update();
             if (!PlayerProgressEditorUtility.CanEdit)
             {
-                EditorGUILayout.HelpBox("Stop Play Mode and wait for compilation/import to edit.", MessageType.Info);
+                EditorUiPage.Hint("Stop Play Mode and wait for compilation/import to edit.");
             }
             using (new EditorGUI.DisabledScope(!PlayerProgressEditorUtility.CanEdit))
             {
@@ -80,23 +80,24 @@ namespace Game.Editor
 
         private void DrawLogins(SerializedProperty logins)
         {
-            EditorUiLayout.DrawSectionHeader("Login providers");
-            if (logins.arraySize > 0 && _loginLabels.Length == logins.arraySize)
+            using (EditorUiPage.Card("Login providers"))
             {
-                DrawSelectedLogin(logins);
-            }
-            else if (logins.arraySize == 0)
-            {
-                EditorGUILayout.HelpBox("Add a login supported by this cloud, then choose its platforms. " +
-                    "Existing legacy login references remain active until a new login list is configured.",
-                    MessageType.Info);
-            }
-            if (EditorUiLayout.CompactButton("Add login"))
-            {
-                _selectedLogin = logins.arraySize++;
-                SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
-                entry.FindPropertyRelative("provider").objectReferenceValue = null;
-                entry.FindPropertyRelative("platforms").arraySize = 0;
+                if (logins.arraySize > 0 && _loginLabels.Length == logins.arraySize)
+                {
+                    DrawSelectedLogin(logins);
+                }
+                else if (logins.arraySize == 0)
+                {
+                    EditorUiPage.Hint("Add a login supported by this cloud, then choose its platforms. " +
+                        "Existing legacy login references remain active until a new login list is configured.");
+                }
+                if (EditorUiLayout.CompactButton("Add login"))
+                {
+                    _selectedLogin = logins.arraySize++;
+                    SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
+                    entry.FindPropertyRelative("provider").objectReferenceValue = null;
+                    entry.FindPropertyRelative("platforms").arraySize = 0;
+                }
             }
         }
 
@@ -129,12 +130,14 @@ namespace Game.Editor
 
         private static void DrawAutoSave(SerializedProperty autoSave)
         {
-            EditorUiLayout.DrawSectionHeader("Cloud auto-save");
-            SerializedProperty enabled = autoSave.FindPropertyRelative("isEnabled");
-            EditorGUILayout.PropertyField(enabled, AutoSaveLabel);
-            if (enabled.boolValue)
+            using (EditorUiPage.Card("Cloud auto-save"))
             {
-                EditorGUILayout.PropertyField(autoSave.FindPropertyRelative("intervalSeconds"), IntervalLabel);
+                SerializedProperty enabled = autoSave.FindPropertyRelative("isEnabled");
+                EditorGUILayout.PropertyField(enabled, AutoSaveLabel);
+                if (enabled.boolValue)
+                {
+                    EditorGUILayout.PropertyField(autoSave.FindPropertyRelative("intervalSeconds"), IntervalLabel);
+                }
             }
         }
 
@@ -167,10 +170,9 @@ namespace Game.Editor
                 _showAdvancedPlatforms, "Advanced platform IDs", true);
             if (_showAdvancedPlatforms)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Use the catalog checkboxes above. Unknown IDs are preserved here for repair. " +
-                    "A custom platform requires an execution mapping in this cloud's PlatformCatalog.",
-                    MessageType.Info);
+                    "A custom platform requires an execution mapping in this cloud's PlatformCatalog.");
                 EditorGUILayout.PropertyField(property, PlatformsLabel, true);
             }
         }

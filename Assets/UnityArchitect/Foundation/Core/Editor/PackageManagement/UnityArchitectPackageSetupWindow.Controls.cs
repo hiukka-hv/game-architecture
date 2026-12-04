@@ -9,6 +9,8 @@ namespace UnityArchitect.Editor.PackageManagement
         private static readonly GUILayoutOption[] EmptyOptions = Array.Empty<GUILayoutOption>();
         private static readonly GUIContent SharedButtonContent = new GUIContent();
 
+        private static GUIStyle _pageStyle;
+        private static GUIStyle _cardStyle;
         private static GUIStyle _pageTitleStyle;
         private static GUIStyle _sectionTitleStyle;
         private static GUIStyle _compactButtonStyle;
@@ -61,6 +63,16 @@ namespace UnityArchitect.Editor.PackageManagement
             SharedButtonContent.tooltip = tooltip ?? string.Empty;
             SharedButtonContent.image = null;
         }
+
+        private static GUIStyle PageStyle =>
+            _pageStyle ??= new GUIStyle { padding = new RectOffset(8, 8, 8, 8) };
+
+        private static GUIStyle CardStyle =>
+            _cardStyle ??= new GUIStyle(EditorStyles.helpBox)
+            {
+                padding = new RectOffset(8, 8, 6, 8),
+                margin = new RectOffset(0, 0, 0, 6)
+            };
 
         private static GUIStyle PageTitleStyle =>
             _pageTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)

@@ -97,14 +97,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _focusSearchPending = false;
             }
 
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             EditorGUILayout.LabelField("Add Language", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Search by language name or locale code.", EditorStyles.miniLabel);
 
             using (EditorUiProperty.AuthoringBusyScope())
             {
                 DrawSearchField(current);
-                EditorGUILayout.Space(3f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
                 DrawOptions();
                 EditorGUILayout.EndScrollView();
@@ -154,7 +154,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             if (visible.Count == 0)
             {
-                EditorGUILayout.HelpBox("No available language matches this search.", MessageType.Info);
+                EditorUiPage.Hint("No available language matches this search.");
             }
         }
 
@@ -184,7 +184,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static void DrawSection(string title)
         {
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
         }
 

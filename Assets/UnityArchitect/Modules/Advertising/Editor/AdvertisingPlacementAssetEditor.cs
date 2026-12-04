@@ -31,10 +31,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Gameplay uses the stable Placement Key. The concrete ad " +
-                "asset type owns Provider and Ad Format identity.",
-                MessageType.Info);
+                "asset type owns Provider and Ad Format identity.");
 
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
             {
@@ -130,11 +129,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void DrawShowConditions()
         {
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
 
             if (targets.Length != 1)
             {
-                EditorGUILayout.HelpBox("Select one Advertising Placement to edit Show Conditions.", MessageType.Info);
+                EditorUiPage.Hint("Select one Advertising Placement to edit Show Conditions.");
                 return;
             }
 
@@ -287,9 +286,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             if (targets.Length != 1)
             {
-                EditorGUILayout.HelpBox(
-                    "Select one Advertising Placement to inspect its ad identity.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Select one Advertising Placement to inspect its ad identity.");
                 return;
             }
 

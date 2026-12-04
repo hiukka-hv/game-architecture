@@ -46,16 +46,15 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
             if (IsAuthoringBusy())
             {
-                EditorGUILayout.HelpBox(
-                    "Logging configuration is read-only during Play Mode, compilation or import.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Logging configuration is read-only during Play Mode, compilation or import.");
             }
 
             using (new EditorGUI.DisabledScope(IsAuthoringBusy()))
             {
                 EditorGUILayout.PropertyField(master, new GUIContent("Logging Enabled"));
 
-                EditorGUILayout.Space(5f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorUiLayout.DrawSectionHeader("Output Format");
                 EditorGUILayout.PropertyField(sourceTag, new GUIContent("Source Tag"));
                 EditorGUILayout.PropertyField(enableColors, new GUIContent("Color Prefixes In Editor"));
@@ -67,7 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
                 DrawPresets(master, levels);
 
-                EditorGUILayout.Space(8f);
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
                 EditorUiLayout.DrawSectionHeader("Release Builds");
                 EditorGUILayout.PropertyField(releaseMinimum, new GUIContent("Release Minimum Level"));
             }
@@ -81,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
         private void DrawLevelEntries(SerializedProperty levels, bool showColors)
         {
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             _showLevels =
                 EditorGUILayout.Foldout(_showLevels, "Levels", true);
 
@@ -109,7 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                     Enum.GetName(typeof(LogLevel), level.intValue)
                     ?? $"Unknown ({level.intValue})";
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     EditorGUILayout.LabelField(levelName, EditorUiStyles.SectionTitle);
                     EditorGUILayout.PropertyField(enabled, new GUIContent("Enabled"));
@@ -125,19 +124,19 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
         private void DrawPresets(SerializedProperty master, SerializedProperty levels)
         {
-            EditorGUILayout.Space(8f);
-            EditorUiLayout.DrawSectionHeader("Presets");
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Presets"))
             {
-                DrawPresetButton("Development", LogPreset.Development, master, levels);
-                DrawPresetButton("Release", LogPreset.Release, master, levels);
-            }
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawPresetButton("Development", LogPreset.Development, master, levels);
+                    DrawPresetButton("Release", LogPreset.Release, master, levels);
+                }
 
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                DrawPresetButton("Errors Only", LogPreset.ErrorsOnly, master, levels);
-                DrawPresetButton("Disabled", LogPreset.Disabled, master, levels);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawPresetButton("Errors Only", LogPreset.ErrorsOnly, master, levels);
+                    DrawPresetButton("Disabled", LogPreset.Disabled, master, levels);
+                }
             }
         }
 
@@ -237,11 +236,10 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 }
             }
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 config.LoggingEnabled
                     ? $"{enabled} / {levels.arraySize} levels enabled."
-                    : "Logging is disabled by the master switch.",
-                MessageType.Info);
+                    : "Logging is disabled by the master switch.");
 
             if ((int)config.ReleaseMinimumLevel < (int)LogLevel.Information &&
                 config.HasEnabledLevelBelow(
@@ -256,7 +254,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
         private void DrawPreview(LogConfig config)
         {
-            EditorGUILayout.Space(5f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             _showPreview =
                 EditorGUILayout.Foldout(_showPreview, "Output Preview", true);
 

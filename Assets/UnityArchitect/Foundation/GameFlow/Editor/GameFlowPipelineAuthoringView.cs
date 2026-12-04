@@ -105,11 +105,10 @@ namespace UnityArchitect.GameFlow.Editor
                 _stepFolder = GameFlowPipelineAuthoringUtility.FindDefaultStepFolder(pipeline);
             }
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Phases run from top to bottom. Step assets remain " +
                 "standalone so failure policy, timeout, retry, and progress " +
-                "can be reviewed before startup composition changes.",
-                MessageType.Info);
+                "can be reviewed before startup composition changes.");
 
             GameFlowPipelineValidationReport report = _validationReport;
             EditorGUI.BeginChangeCheck();
@@ -165,54 +164,56 @@ namespace UnityArchitect.GameFlow.Editor
             }
 
             EditorGUI.indentLevel--;
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
         }
 
         private void DrawTimeline(GameFlowPipelineValidationReport report)
         {
-            EditorUiLayout.DrawSectionHeader("Startup Timeline");
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Startup Timeline"))
             {
-                if (GUILayout.Button("Expand All", EditorStyles.miniButton))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    SetPhaseExpansion(true);
+                    if (GUILayout.Button("Expand All", EditorStyles.miniButton))
+                    {
+                        SetPhaseExpansion(true);
+                    }
+                    if (GUILayout.Button("Collapse All", EditorStyles.miniButton))
+                    {
+                        SetPhaseExpansion(false);
+                    }
                 }
-                if (GUILayout.Button("Collapse All", EditorStyles.miniButton))
+
+                _search = EditorGUILayout.TextField("Search", _search);
+                bool filtering = !string.IsNullOrWhiteSpace(_search);
+
+                if (_phases.arraySize == 0)
                 {
-                    SetPhaseExpansion(false);
+                    EditorGUILayout.HelpBox(
+                        "The pipeline has no phases. Add a phase, then insert at " +
+                        "least one step before running the game.",
+                        MessageType.Warning);
                 }
-            }
 
-            _search = EditorGUILayout.TextField("Search", _search);
-            bool filtering = !string.IsNullOrWhiteSpace(_search);
-
-            if (_phases.arraySize == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "The pipeline has no phases. Add a phase, then insert at " +
-                    "least one step before running the game.",
-                    MessageType.Warning);
-            }
-
-            for (int phaseIndex = 0;
-                 phaseIndex < _phases.arraySize;
-                 phaseIndex++)
-            {
-                if (!filtering || MatchesPhase(phaseIndex, _search.Trim()))
+                for (int phaseIndex = 0;
+                     phaseIndex < _phases.arraySize;
+                     phaseIndex++)
                 {
-                    DrawPhase(phaseIndex);
+                    if (!filtering || MatchesPhase(phaseIndex, _search.Trim()))
+                    {
+                        DrawPhase(phaseIndex);
+                    }
                 }
-            }
 
-            using (new EditorGUI.DisabledScope(!CanMutate() || filtering))
-            {
-                if (EditorUiLayout.PrimaryButton("Add Phase"))
+                using (new EditorGUI.DisabledScope(!CanMutate() || filtering))
                 {
-                    RunMutation(() => GameFlowPipelineAuthoringUtility.AddPhase(_pipelineObject));
+                    if (EditorUiLayout.PrimaryButton("Add Phase"))
+                    {
+                        RunMutation(() => GameFlowPipelineAuthoringUtility.AddPhase(_pipelineObject));
+                    }
                 }
-            }
 
-            EditorGUILayout.Space(8f);
+                EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            }
         }
 
         private void SetPhaseExpansion(bool expanded)
@@ -258,7 +259,7 @@ namespace UnityArchitect.GameFlow.Editor
             SerializedProperty scope = phase.FindPropertyRelative(GameFlowSerializedFields.Scope);
             SerializedProperty steps = phase.FindPropertyRelative(GameFlowSerializedFields.Steps);
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -289,7 +290,7 @@ namespace UnityArchitect.GameFlow.Editor
                     EditorGUILayout.PropertyField(scope);
                 }
 
-                EditorGUILayout.Space(3f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorUiLayout.DrawSectionHeader($"Steps · {steps.arraySize}");
 
                 DrawStepList(phaseIndex, steps);
@@ -529,7 +530,7 @@ namespace UnityArchitect.GameFlow.Editor
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -550,7 +551,7 @@ namespace UnityArchitect.GameFlow.Editor
                 SyncSelectedStepEditor();
                 if (_selectedStepEditor != null)
                 {
-                    EditorGUILayout.Space(3f);
+                    EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                     using (new EditorGUI.DisabledScope(!CanMutate()))
                     {
                         _selectedStepEditor.OnInspectorGUI();
@@ -558,7 +559,7 @@ namespace UnityArchitect.GameFlow.Editor
                 }
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
         }
 
         private void DrawAuthoring()
@@ -569,7 +570,7 @@ namespace UnityArchitect.GameFlow.Editor
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 if (_phases.arraySize == 0)
                 {
@@ -597,7 +598,7 @@ namespace UnityArchitect.GameFlow.Editor
 
         private void DrawCreateStep()
         {
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             _showCreate = EditorGUILayout.Foldout(_showCreate, "Create & Insert Step", true);
             if (!_showCreate)
             {
@@ -657,7 +658,7 @@ namespace UnityArchitect.GameFlow.Editor
 
         private void DrawExistingStep()
         {
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             _showExisting = EditorGUILayout.Foldout(_showExisting, "Insert Existing Step", true);
             if (!_showExisting)
             {

@@ -35,11 +35,10 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
         {
             serializedObject.Update();
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Transition Setup owns one visual driver and one input blocker beneath the consuming project's " +
                 "persistent application root. Create Missing Setup uses the built-in CanvasGroup Fade visual when " +
-                "no custom visual is assigned.",
-                MessageType.Info);
+                "no custom visual is assigned.");
 
             EditorGUILayout.PropertyField(_transitionConfig, new GUIContent("Config"));
             EditorGUILayout.PropertyField(_transitionVisual, new GUIContent("Visual"));
@@ -50,9 +49,10 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
             bool setupComplete = setup.Config != null && setup.Visual != null && setup.InputBlocker != null;
             DrawWarnings(setup, setupComplete);
 
-            EditorGUILayout.Space(8f);
-            EditorUiLayout.DrawSectionHeader("Setup Actions");
-            DrawActions(setup, setupComplete);
+            using (EditorUiPage.Card("Setup Actions"))
+            {
+                DrawActions(setup, setupComplete);
+            }
         }
 
         private static void DrawWarnings(UnityTransitionSetup setup, bool setupComplete)

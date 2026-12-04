@@ -18,6 +18,10 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         };
 
         private static readonly GUIContent SharedHint = new GUIContent();
+        private static int _cardDepth;
+
+        /// <summary>True while drawing inside a card, where a section title needs no extra gap above it.</summary>
+        internal static bool IsInsideCard => _cardDepth > 0;
 
         /// <summary>Pads the whole window and gives every labelled field the same label column until disposed.</summary>
         public static PageScope Page(float labelWidth = EditorUiMetrics.PageLabelWidth)
@@ -33,6 +37,14 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         /// <summary>Full-width tabs followed by the section spacing.</summary>
         public static int Tabs(int selected, string[] labels)
+        {
+            int next = GUILayout.Toolbar(selected, labels, TabOptions);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            return next;
+        }
+
+        /// <summary>Full-width tabs with tooltips, followed by the section spacing.</summary>
+        public static int Tabs(int selected, GUIContent[] labels)
         {
             int next = GUILayout.Toolbar(selected, labels, TabOptions);
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
@@ -59,6 +71,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             {
                 _previousLabelWidth = EditorGUIUtility.labelWidth;
                 EditorGUIUtility.labelWidth = labelWidth;
+                _cardDepth = 0;
                 _body = new EditorGUILayout.VerticalScope(EditorUiStyles.Page);
             }
 
@@ -76,6 +89,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             internal CardScope(string title, GUILayoutOption[] options)
             {
                 _body = new EditorGUILayout.VerticalScope(EditorUiStyles.Card, options);
+                _cardDepth++;
                 if (!string.IsNullOrEmpty(title))
                 {
                     EditorGUILayout.LabelField(title, EditorUiStyles.SectionTitle);
@@ -85,6 +99,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
             public void Dispose()
             {
+                _cardDepth--;
                 _body.Dispose();
             }
         }

@@ -21,52 +21,51 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         {
             serializedObject.Update();
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Catalog entries map stable UI routes to Addressable prefabs. " +
                 "Use one catalog per feature or scene to avoid a project-wide " +
-                "authoring bottleneck.",
-                MessageType.Info);
+                "authoring bottleneck.");
 
             DrawEntries();
             serializedObject.ApplyModifiedProperties();
 
-            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            EditorUiLayout.DrawSectionHeader("Catalog Actions");
-
-            float actionWidth = 0f;
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Create Popup...",
-                EditorUiStyles.PrimaryButton);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Add Selected Popups",
-                EditorUiStyles.CompactButton,
-                136f);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Validate Catalog",
-                EditorUiStyles.CompactButton,
-                112f);
-
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using (EditorUiPage.Card("Catalog Actions"))
             {
-                DrawPopupDropField();
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Create Popup...",
+                    EditorUiStyles.PrimaryButton);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Add Selected Popups",
+                    EditorUiStyles.CompactButton,
+                    136f);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Validate Catalog",
+                    EditorUiStyles.CompactButton,
+                    112f);
 
-                if (EditorUiLayout.PrimaryButton("Create Popup...", actionWidth))
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    UINavigationPopupAuthoringWindow.Open((UINavigationCatalog)target);
+                    DrawPopupDropField();
+
+                    if (EditorUiLayout.PrimaryButton("Create Popup...", actionWidth))
+                    {
+                        UINavigationPopupAuthoringWindow.Open((UINavigationCatalog)target);
+                    }
+
+                    if (EditorUiLayout.CompactButton("Add Selected Popups", actionWidth))
+                    {
+                        AddSelectedPopups();
+                    }
                 }
 
-                if (EditorUiLayout.CompactButton("Add Selected Popups", actionWidth))
+                if (EditorUiLayout.CompactButton("Validate Catalog", actionWidth))
                 {
-                    AddSelectedPopups();
+                    ValidateCatalog();
                 }
-            }
-
-            if (EditorUiLayout.CompactButton("Validate Catalog", actionWidth))
-            {
-                ValidateCatalog();
             }
         }
 
@@ -99,7 +98,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             SerializedProperty displayName = entry.FindPropertyRelative("displayName");
             SerializedProperty resourceKey = entry.FindPropertyRelative("resourceKey");
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 if (DrawEntryHeader(index, displayName, canMutate))
                 {
@@ -188,65 +187,67 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawPopupDropField()
         {
-            EditorUiLayout.DrawSectionHeader("Add Existing Popup");
-            EditorGUILayout.HelpBox(
-                "Drag a prefab containing exactly one component derived " +
-                "from UnityUINavigationPopup. A non-Addressable prefab is " +
-                "added to the default Addressables group automatically.",
-                MessageType.None);
-            UnityUINavigationPopup droppedPopup =
-                EditorGUILayout.ObjectField(
-                    new GUIContent("Popup", "Click to choose or drag a saved popup prefab."),
-                    null,
-                    typeof(UnityUINavigationPopup),
-                    false,
-                    GUILayout.Height(48f)) as UnityUINavigationPopup;
-
-            if (droppedPopup == null)
+            using (EditorUiPage.Card("Add Existing Popup"))
             {
-                return;
-            }
+                EditorGUILayout.HelpBox(
+                    "Drag a prefab containing exactly one component derived " +
+                    "from UnityUINavigationPopup. A non-Addressable prefab is " +
+                    "added to the default Addressables group automatically.",
+                    MessageType.None);
+                UnityUINavigationPopup droppedPopup =
+                    EditorGUILayout.ObjectField(
+                        new GUIContent("Popup", "Click to choose or drag a saved popup prefab."),
+                        null,
+                        typeof(UnityUINavigationPopup),
+                        false,
+                        GUILayout.Height(48f)) as UnityUINavigationPopup;
 
-            GameObject droppedPrefab = droppedPopup.gameObject;
+                if (droppedPopup == null)
+                {
+                    return;
+                }
 
-            serializedObject.ApplyModifiedProperties();
+                GameObject droppedPrefab = droppedPopup.gameObject;
 
-            try
-            {
-                UINavigationCatalog catalog =
-                    (UINavigationCatalog)target;
-                UINavigationPopupRegistrationResult result =
-                    UINavigationPopupRegistrationService.Execute(
-                        new UINavigationPopupRegistrationRequest(
-                            catalog,
-                            droppedPrefab,
-                            AddressableAssetSettingsDefaultObject.Settings
-                                ?.DefaultGroup,
-                            UINavigationPopupRegistrationService
-                                .BuildDefaultAddress(droppedPrefab),
-                            UINavigationCatalogEditorUtility
-                                .BuildDefaultPopupRoute(droppedPrefab.name),
-                            UINavigationLoadPolicy.KeepAlive,
-                            UINavigationPreloadMode.None));
+                serializedObject.ApplyModifiedProperties();
 
-                Selection.activeObject = result.Prefab;
-                EditorGUIUtility.PingObject(result.Prefab);
-                Debug.Log(
-                    result.Added
-                        ? $"Registered popup '{result.Prefab.name}' with " +
-                          $"route '{result.Route}'."
-                        : $"Popup '{result.Prefab.name}' is already " +
-                          $"registered with route '{result.Route}'.");
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
-                EditorUtility.DisplayDialog("Add UI Popup", exception.Message, "OK");
-            }
-            finally
-            {
-                serializedObject.Update();
-                Repaint();
+                try
+                {
+                    UINavigationCatalog catalog =
+                        (UINavigationCatalog)target;
+                    UINavigationPopupRegistrationResult result =
+                        UINavigationPopupRegistrationService.Execute(
+                            new UINavigationPopupRegistrationRequest(
+                                catalog,
+                                droppedPrefab,
+                                AddressableAssetSettingsDefaultObject.Settings
+                                    ?.DefaultGroup,
+                                UINavigationPopupRegistrationService
+                                    .BuildDefaultAddress(droppedPrefab),
+                                UINavigationCatalogEditorUtility
+                                    .BuildDefaultPopupRoute(droppedPrefab.name),
+                                UINavigationLoadPolicy.KeepAlive,
+                                UINavigationPreloadMode.None));
+
+                    Selection.activeObject = result.Prefab;
+                    EditorGUIUtility.PingObject(result.Prefab);
+                    Debug.Log(
+                        result.Added
+                            ? $"Registered popup '{result.Prefab.name}' with " +
+                              $"route '{result.Route}'."
+                            : $"Popup '{result.Prefab.name}' is already " +
+                              $"registered with route '{result.Route}'.");
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                    EditorUtility.DisplayDialog("Add UI Popup", exception.Message, "OK");
+                }
+                finally
+                {
+                    serializedObject.Update();
+                    Repaint();
+                }
             }
         }
 

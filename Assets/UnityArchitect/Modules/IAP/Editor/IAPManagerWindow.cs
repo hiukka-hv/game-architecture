@@ -27,21 +27,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             new GUIContent("Verify", "Configure server verification."),
             new GUIContent("Settings", "Configure store timeouts.")
         };
-        private static readonly GUILayoutOption[] TabOptions =
-        {
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
         private static readonly GUILayoutOption[] ConfigurationLabelOptions =
         {
             GUILayout.Width(116f)
         };
         private static readonly GUILayoutOption[] FooterStatusOptions =
         {
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
-        private static readonly GUILayoutOption[] FooterActionOptions =
-        {
-            GUILayout.Width(EditorUiMetrics.StandardActionWidth),
             GUILayout.Height(EditorUiMetrics.ToolbarHeight)
         };
         private static readonly GUIContent ConfigurationContent =
@@ -126,31 +117,36 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void OnGUI()
         {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
             EditorUiLayout.DrawPageHeader("IAP Manager", "Configure products, fulfillment and purchase verification.");
             DrawConfigurationBar();
 
             if (_configuration == null ||
                 _serializedConfiguration == null)
             {
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "Create an IAP Configuration to define the Catalog, " +
-                    "fulfillment and optional server verification.",
-                    MessageType.Info);
+                    "fulfillment and optional server verification.");
                 return;
             }
 
-            _selectedTab = (ManagerTab)GUILayout.Toolbar(
+            _selectedTab = (ManagerTab)EditorUiPage.Tabs(
                 (int)_selectedTab,
                 EditorGUIUtility.currentViewWidth < 420f
                     ? CompactManagerTabs
-                    : ManagerTabs,
-                TabOptions);
-            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+                    : ManagerTabs);
 
             bool editorBusy = IsEditorBusy();
             if (editorBusy)
             {
-                EditorGUILayout.HelpBox(GetEditingLockMessage(), MessageType.Info);
+                EditorUiPage.Hint(GetEditingLockMessage());
             }
 
             bool usePageScroll = _selectedTab != ManagerTab.Products;
@@ -173,7 +169,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             if (EditorGUIUtility.currentViewWidth < CompactLayoutThreshold)
             {
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                using (EditorUiPage.Card())
                 {
                     DrawConfigurationField(true);
                     using (new EditorGUILayout.HorizontalScope())
@@ -186,7 +182,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return;
             }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            using (new EditorGUILayout.HorizontalScope(EditorUiStyles.Row))
             {
                 EditorGUILayout.LabelField("IAP Configuration", EditorStyles.boldLabel, ConfigurationLabelOptions);
                 DrawConfigurationField(false);

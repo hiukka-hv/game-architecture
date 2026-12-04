@@ -52,9 +52,9 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     {
                         _catalog = (PrivacyConsentCatalog)EditorGUILayout.ObjectField(
                             "Catalog Context", _catalog, typeof(PrivacyConsentCatalog), false);
-                        EditorGUILayout.HelpBox(
+                        EditorUiPage.Hint(
                             "Select the catalog supplied to this provider by its Privacy Configuration. " +
-                            "This authoring context does not change runtime composition.", MessageType.Info);
+                            "This authoring context does not change runtime composition.");
                     }
                 }
 

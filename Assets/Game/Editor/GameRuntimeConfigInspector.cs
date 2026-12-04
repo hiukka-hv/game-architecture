@@ -1,6 +1,7 @@
 using Game.Configuration;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace Game.Editor
 {
@@ -31,7 +32,7 @@ namespace Game.Editor
             if (!mode.hasMultipleDifferentValues &&
                 mode.enumValueIndex == (int)GameRuntimeMode.Sandbox)
             {
-                EditorGUILayout.Space(4f);
+                EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorGUILayout.LabelField("Sandbox", EditorStyles.boldLabel);
                 EditorGUILayout.PropertyField(sandbox.FindPropertyRelative("enableDebug"));
                 EditorGUILayout.PropertyField(sandbox.FindPropertyRelative("enableDiagnostics"));
@@ -39,23 +40,21 @@ namespace Game.Editor
             else if (!mode.hasMultipleDifferentValues &&
                      mode.enumValueIndex == (int)GameRuntimeMode.Production)
             {
-                EditorGUILayout.HelpBox(
-                    "Production disables Debug and Diagnostics on every build.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Production disables Debug and Diagnostics on every build.");
             }
             else if (!mode.hasMultipleDifferentValues)
             {
                 EditorGUILayout.HelpBox("Choose a valid runtime mode.", MessageType.Error);
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             EditorGUILayout.LabelField("Logging", EditorStyles.boldLabel);
             EditorGUILayout.PropertyField(logConfig);
             if (!logConfig.hasMultipleDifferentValues && logConfig.objectReferenceValue == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Using Logging defaults: all levels enabled, source tag UA, no editor colors.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Using Logging defaults: all levels enabled, source tag UA, no editor colors.");
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -72,8 +71,8 @@ namespace Game.Editor
                 return;
             }
 
-            EditorGUILayout.HelpBox(
-                "Edits below are saved to the assigned Log Config asset.", MessageType.Info);
+            EditorUiPage.Hint(
+                "Edits below are saved to the assigned Log Config asset.");
             CreateCachedEditor(logTarget, null, ref _logEditor);
             _logEditor.OnInspectorGUI();
         }

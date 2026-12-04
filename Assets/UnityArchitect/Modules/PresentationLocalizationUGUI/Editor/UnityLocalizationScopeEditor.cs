@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
@@ -116,13 +117,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     scope.IsInitialized ? "Initialized" : "Waiting");
             }
 
-            EditorGUILayout.HelpBox(
+            EditorUiPage.Hint(
                 "Place this participant below the owning UnityUIScope. " +
                 "The UI scope discovers and drives it automatically. It " +
                 "resolves ILocalizationService and updates the nearest " +
                 "localized texts, including inactive children. Nested UI " +
-                "and localization scopes retain independent ownership.",
-                MessageType.Info);
+                "and localization scopes retain independent ownership.");
         }
 
         private sealed class OwnedTextSnapshot

@@ -1,29 +1,28 @@
 .optimizer-root {
     flex-grow: 1;
-    background-color: #202328;
-    color: #d9dde4;
+    background-color: var(--unity-colors-window-background);
+    color: var(--unity-colors-default-text);
 }
 
 .optimizer-header {
-    min-height: 72px;
-    padding: 12px 16px;
+    min-height: 52px;
+    padding: 8px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: #292d34;
     border-bottom-width: 1px;
-    border-bottom-color: #3a3f48;
+    border-bottom-color: var(--unity-colors-default-border);
 }
 
 .optimizer-title {
-    font-size: 19px;
+    font-size: 14px;
     -unity-font-style: bold;
-    color: #f2f4f8;
+    color: var(--unity-colors-label-text);
 }
 
 .optimizer-subtitle {
     margin-top: 3px;
-    color: #9fa8b7;
+    opacity: 0.75;
 }
 
 .optimizer-header-actions,
@@ -40,17 +39,16 @@
 }
 
 .primary-button {
-    background-color: #246fcd;
-    color: white;
+    background-color: var(--unity-colors-highlight-background);
+    color: var(--unity-colors-highlight-text);
     -unity-font-style: bold;
 }
 
 .config-strip {
     min-height: 42px;
-    padding: 6px 16px;
-    background-color: #252930;
+    padding: 6px 8px;
     border-bottom-width: 1px;
-    border-bottom-color: #363b44;
+    border-bottom-color: var(--unity-colors-default-border);
 }
 
 .section-label {
@@ -69,11 +67,11 @@
 }
 
 .status-banner {
-    min-height: 30px;
-    padding: 6px 16px;
-    background-color: #313743;
+    min-height: 28px;
+    padding: 6px 8px;
+    background-color: var(--unity-colors-helpbox-background);
     border-bottom-width: 1px;
-    border-bottom-color: #414754;
+    border-bottom-color: var(--unity-colors-helpbox-border);
 }
 
 .workspace {
@@ -83,10 +81,9 @@
 
 .sidebar {
     width: 176px;
-    padding: 10px 8px;
-    background-color: #24272d;
+    padding: 8px;
     border-right-width: 1px;
-    border-right-color: #373b43;
+    border-right-color: var(--unity-colors-default-border);
 }
 
 .tab-button {
@@ -96,20 +93,20 @@
 }
 
 .tab-button.selected {
-    background-color: #3a475a;
-    color: white;
+    background-color: var(--unity-colors-highlight-background);
+    color: var(--unity-colors-highlight-text);
     -unity-font-style: bold;
 }
 
 .content {
     flex-grow: 1;
-    padding: 14px;
+    padding: 8px;
 }
 
 .page-title {
-    font-size: 17px;
+    font-size: 14px;
     -unity-font-style: bold;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .summary-row {
@@ -124,27 +121,27 @@
     padding: 10px;
     margin-right: 8px;
     margin-bottom: 8px;
-    background-color: #2b3038;
+    background-color: var(--unity-colors-helpbox-background);
     border-width: 1px;
-    border-color: #3d434d;
+    border-color: var(--unity-colors-helpbox-border);
     border-radius: 3px;
 }
 
 .summary-value {
     font-size: 18px;
     -unity-font-style: bold;
-    color: #f1f4f8;
+    color: var(--unity-colors-label-text);
 }
 
 .summary-label,
 .muted-label {
-    color: #a9b1bd;
+    opacity: 0.75;
 }
 
 .finding-row {
-    padding: 9px;
+    padding: 8px;
     margin-bottom: 6px;
-    background-color: #2a2e35;
+    background-color: var(--unity-colors-helpbox-background);
     border-left-width: 3px;
     border-left-color: #65758a;
 }
@@ -159,12 +156,12 @@
 
 .finding-title {
     -unity-font-style: bold;
-    color: #eef1f5;
+    color: var(--unity-colors-label-text);
 }
 
 .finding-meta {
     margin-top: 3px;
-    color: #98a3b1;
+    opacity: 0.75;
 }
 
 .finding-actions {
@@ -178,15 +175,26 @@
 
 .empty-state {
     padding: 16px;
-    background-color: #2a2e35;
-    color: #b6bec9;
+    background-color: var(--unity-colors-helpbox-background);
 }
 
 .footer {
     min-height: 26px;
-    padding: 4px 12px;
-    background-color: #1d2024;
+    padding: 4px 8px;
     border-top-width: 1px;
-    border-top-color: #343840;
-    color: #8f98a5;
+    border-top-color: var(--unity-colors-default-border);
+    opacity: 0.75;
+}
+
+/* Long evidence and finding text wraps inside its row instead of running past the window. */
+.finding-row Label,
+.empty-state,
+.muted-label {
+    white-space: normal;
+}
+
+.finding-row > Button {
+    align-self: flex-start;
+    margin-left: 0;
+    margin-top: 4px;
 }

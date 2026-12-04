@@ -81,7 +81,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         private void DrawEntry(AudioEntryInfo entry)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorGUILayout.LabelField(entry.Address, EditorStyles.boldLabel);
                 EditorGUILayout.LabelField("Group", entry.GroupName);

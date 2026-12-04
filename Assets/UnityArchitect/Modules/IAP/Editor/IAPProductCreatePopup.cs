@@ -119,7 +119,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 EditorUiLayout.DrawSectionHeader(
                     "Offline Fallback",

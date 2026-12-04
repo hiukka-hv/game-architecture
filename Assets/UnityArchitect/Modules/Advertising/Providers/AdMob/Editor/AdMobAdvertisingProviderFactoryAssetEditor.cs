@@ -40,11 +40,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
 
                 EditorGUILayout.Space();
                 EditorUiLayout.DrawSectionHeader("Google UMP Advertising Consent");
-                EditorGUILayout.HelpBox(
+                EditorUiPage.Hint(
                     "UMP updates consent information on startup and shows a " +
                     "published form only when required. Dashboard messages " +
-                    "and mediated partners still require explicit setup.",
-                    MessageType.Info);
+                    "and mediated partners still require explicit setup.");
                 EditorGUILayout.PropertyField(_tagForUnderAgeOfConsent, new GUIContent("Under Age Of Consent"));
                 EditorGUILayout.PropertyField(_debugGeography, new GUIContent("Debug Geography"));
                 EditorGUILayout.PropertyField(_testDeviceHashedIds, new GUIContent("Test Device Hashed IDs"));
@@ -67,7 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
             {
                 ((AdMobAdvertisingProviderFactoryAsset)target)
                     .ValidateConsentConfiguration();
-                EditorGUILayout.HelpBox("Google UMP local settings are valid.", MessageType.Info);
+                EditorUiPage.Hint("Google UMP local settings are valid.");
             }
             catch (InvalidOperationException exception)
             {
@@ -75,27 +74,29 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
             }
 
             EditorGUILayout.Space();
-            EditorUiLayout.DrawSectionHeader("Provider Actions");
 
-            float actionWidth = 0f;
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Open Google Mobile Ads Settings",
-                EditorUiStyles.PrimaryButton);
-            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
-                actionWidth,
-                "Open Google UMP Setup Guide",
-                EditorUiStyles.CompactButton,
-                184f);
-
-            if (EditorUiLayout.PrimaryButton("Open Google Mobile Ads Settings", actionWidth))
+            using (EditorUiPage.Card("Provider Actions"))
             {
-                EditorApplication.ExecuteMenuItem(SettingsMenu);
-            }
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Open Google Mobile Ads Settings",
+                    EditorUiStyles.PrimaryButton);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Open Google UMP Setup Guide",
+                    EditorUiStyles.CompactButton,
+                    184f);
 
-            if (EditorUiLayout.CompactButton("Open Google UMP Setup Guide", actionWidth))
-            {
-                Application.OpenURL(SetupGuideUrl);
+                if (EditorUiLayout.PrimaryButton("Open Google Mobile Ads Settings", actionWidth))
+                {
+                    EditorApplication.ExecuteMenuItem(SettingsMenu);
+                }
+
+                if (EditorUiLayout.CompactButton("Open Google UMP Setup Guide", actionWidth))
+                {
+                    Application.OpenURL(SetupGuideUrl);
+                }
             }
         }
     }

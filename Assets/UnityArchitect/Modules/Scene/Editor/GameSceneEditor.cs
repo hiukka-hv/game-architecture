@@ -26,15 +26,17 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         {
             serializedObject.Update();
 
-            EditorUiLayout.DrawSectionHeader("Scene Identity");
-            EditorGUILayout.PropertyField(_id);
-            DrawRegistration();
-            EditorGUILayout.PropertyField(_persistent);
-
-            serializedObject.ApplyModifiedProperties();
-            if (!string.IsNullOrEmpty(_selectionError))
+            using (EditorUiPage.Card("Scene Identity"))
             {
-                EditorGUILayout.HelpBox(_selectionError, MessageType.Warning);
+                EditorGUILayout.PropertyField(_id);
+                DrawRegistration();
+                EditorGUILayout.PropertyField(_persistent);
+
+                serializedObject.ApplyModifiedProperties();
+                if (!string.IsNullOrEmpty(_selectionError))
+                {
+                    EditorGUILayout.HelpBox(_selectionError, MessageType.Warning);
+                }
             }
         }
 
@@ -95,66 +97,67 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (catalog == null)
             {
-                EditorGUILayout.HelpBox(
-                    "Select a catalog in Scene Catalog to author registration. The Scenes menu uses the same selection.",
-                    MessageType.Info);
+                EditorUiPage.Hint(
+                    "Select a catalog in Scene Catalog to author registration. The Scenes menu uses the same selection.");
             }
 
-            EditorUiLayout.DrawSectionHeader("Scene Actions");
-            using (new EditorGUI.DisabledScope(!resolved ||
-                       EditorApplication.isPlayingOrWillChangePlaymode))
-            {
-                if (EditorUiLayout.PrimaryButton("Open Scene"))
-                {
-                    SceneCatalogEditorUtility.OpenScene(scene);
-                }
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
+            using (EditorUiPage.Card("Scene Actions"))
             {
                 using (new EditorGUI.DisabledScope(!resolved ||
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Play",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Play this scene through Bootstrap."))
+                    if (EditorUiLayout.PrimaryButton("Open Scene"))
                     {
-                        SceneCatalogPlayModeCoordinator.Play(scene);
+                        SceneCatalogEditorUtility.OpenScene(scene);
                     }
                 }
 
-                using (new EditorGUI.DisabledScope(!resolved))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Ping",
-                            EditorUiMetrics.CompactActionWidth,
-                            "Reveal this Scene asset."))
+                    using (new EditorGUI.DisabledScope(!resolved ||
+                               EditorApplication.isPlayingOrWillChangePlaymode))
                     {
-                        EditorGUIUtility.PingObject(sceneAsset);
+                        if (EditorUiLayout.CompactButton(
+                                "Play",
+                                EditorUiMetrics.CompactActionWidth,
+                                "Play this scene through Bootstrap."))
+                        {
+                            SceneCatalogPlayModeCoordinator.Play(scene);
+                        }
+                    }
+
+                    using (new EditorGUI.DisabledScope(!resolved))
+                    {
+                        if (EditorUiLayout.CompactButton(
+                                "Ping",
+                                EditorUiMetrics.CompactActionWidth,
+                                "Reveal this Scene asset."))
+                        {
+                            EditorGUIUtility.PingObject(sceneAsset);
+                        }
                     }
                 }
-            }
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
-            {
-                EditorUiLayout.DrawSectionHeader("Catalog Registration");
-                string label = catalog == null
-                    ? "Open Scene Catalog"
-                    : "Repair Scene Registration...";
-                if (!EditorUiLayout.PrimaryButton(label))
+                using (new EditorGUI.DisabledScope(
+                           EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    return;
-                }
+                    EditorUiLayout.DrawSectionHeader("Catalog Registration");
+                    string label = catalog == null
+                        ? "Open Scene Catalog"
+                        : "Repair Scene Registration...";
+                    if (!EditorUiLayout.PrimaryButton(label))
+                    {
+                        return;
+                    }
 
-                if (catalog == null)
-                {
-                    SceneCatalogWindow.Open();
-                    return;
-                }
+                    if (catalog == null)
+                    {
+                        SceneCatalogWindow.Open();
+                        return;
+                    }
 
-                SceneAuthoringWizard.OpenRepair(catalog, scene);
+                    SceneAuthoringWizard.OpenRepair(catalog, scene);
+                }
             }
         }
 

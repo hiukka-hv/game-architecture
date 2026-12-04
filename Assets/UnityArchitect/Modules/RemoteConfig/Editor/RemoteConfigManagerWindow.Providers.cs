@@ -12,14 +12,14 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
     {
         private void DrawProviderAndCache()
         {
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             _showProviderAndCache = EditorGUILayout.Foldout(_showProviderAndCache, "Provider & Cache — Advanced", true);
             if (!_showProviderAndCache)
             {
                 return;
             }
 
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 DrawProvider(_serializedConfig.FindProperty("source"));
                 SerializedProperty isCacheDisabled =
