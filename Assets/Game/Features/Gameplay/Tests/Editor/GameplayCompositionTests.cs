@@ -205,7 +205,7 @@ namespace Game.Tests.Gameplay
             }
 
             AssertAddressable(
-                SceneGroupPath,
+                ContentGroupPath,
                 "6f0fd1536069446f89bb649bcd72d902",
                 "scenes/gameplay");
             AssertAddressable(
