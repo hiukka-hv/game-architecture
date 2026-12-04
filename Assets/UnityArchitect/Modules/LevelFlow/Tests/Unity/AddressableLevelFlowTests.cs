@@ -75,6 +75,37 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
         }
 
         [Test]
+        public async Task Exit_WhenTheInstanceStaysPending_KeepsItAndRetriesOnlyTheRelease()
+        {
+            var flow = new Flow(_resources, _parent.transform);
+            await flow.StartAsync(First);
+            _resources.Handles[0].StayPending = true;
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => flow.ExitAsync());
+            Assert.That(flow.HasPendingCleanup, Is.True);
+
+            _resources.Handles[0].StayPending = false;
+            await flow.ExitAsync();
+
+            Assert.That(flow.HasPendingCleanup, Is.False);
+            Assert.That(_resources.Handles[0].IsReleased, Is.True);
+            Assert.That(flow.Unbound, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Exit_WhenUnbindFails_StillReleasesTheInstanceAndReportsTheFailure()
+        {
+            var flow = new Flow(_resources, _parent.transform);
+            await flow.StartAsync(First);
+            flow.FailUnbind = true;
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => flow.ExitAsync());
+
+            Assert.That(_resources.Handles[0].IsReleased, Is.True);
+            Assert.That(flow.HasPendingCleanup, Is.False);
+        }
+
+        [Test]
         public void Constructor_RequiresAParent()
         {
             Assert.Throws<ArgumentNullException>(() => new Flow(_resources, null));
@@ -89,6 +120,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             }
 
             public bool FailConfigure { get; set; }
+            public bool FailUnbind { get; set; }
             public GameObject Configured { get; private set; }
             public int Unbound { get; private set; }
 
@@ -103,7 +135,9 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             protected override Task UnbindLevelAsync(LevelRun run, GameObject instance)
             {
                 Unbound++;
-                return Task.CompletedTask;
+                return FailUnbind
+                    ? Task.FromException(new InvalidOperationException("Unbind failed."))
+                    : Task.CompletedTask;
             }
 
             protected override void BeginGameplay(LevelRun run)
@@ -155,10 +189,11 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             public string Key { get; }
             public GameObject Instance { get; private set; }
             public bool IsReleased { get; private set; }
+            public bool StayPending { get; set; }
 
             public void Release()
             {
-                if (IsReleased)
+                if (IsReleased || StayPending)
                 {
                     return;
                 }
