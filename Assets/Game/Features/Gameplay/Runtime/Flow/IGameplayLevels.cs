@@ -4,7 +4,7 @@ using UnityArchitect.Systems.LevelFlow;
 namespace Game.Gameplay
 {
     /// <summary>The current level of the gameplay route, for presenters that offer retry and next level.</summary>
-    internal interface IGameplayLevels
+    public interface IGameplayLevels
     {
         LevelFlowState State { get; }
         bool HasNext { get; }
