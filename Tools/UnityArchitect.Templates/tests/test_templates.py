@@ -57,12 +57,34 @@ class CheckTemplatesTests(unittest.TestCase):
         return result, output.getvalue()
 
     def test_template_that_only_adds_and_registers_a_group_passes(self) -> None:
-        self.template({'feature.txt': 'feature\n', next(iter(checks.SHARED_FILES)): 'groups\nmore\n'})
+        self.template({'Assets/Game/Features/Own/feature.txt': 'feature\n', next(iter(checks.SHARED_FILES)): 'groups\nmore\n'})
         self.commit({'other.txt': 'main moves on\n'})
 
         result, output = self.run_check()
 
         self.assertEqual(result, 0, output)
+
+    def test_core_file_added_on_a_template_fails_but_its_own_folder_passes(self) -> None:
+        self.template({'Assets/Game/Features/Own/a.cs': 'a\n', 'Assets/Game/Features/Own/a.cs.meta': 'm\n',
+                       'Assets/UnityArchitect/Modules/New/b.cs': 'b\n'})
+
+        result, output = self.run_check()
+
+        self.assertEqual(result, 1)
+        self.assertIn('Assets/UnityArchitect/Modules/New/b.cs', output)
+        self.assertNotIn('Features/Own/a.cs"', output)
+
+    def test_uncommitted_files_outside_the_template_are_reported_and_fail_when_strict(self) -> None:
+        self.template({'Assets/Game/Features/Own/a.cs': 'a\n'})
+        self.git('switch', '-q', 'template/sample')
+        (self.root / 'Assets/UnityArchitect').mkdir(parents=True)
+        (self.root / 'Assets/UnityArchitect/wip.cs').write_text('wip\n', encoding='utf-8')
+
+        result, output = self.run_check()
+        self.assertEqual(result, 0, output)
+        self.assertIn('Assets/UnityArchitect/wip.cs', output)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(checks.main(['--repository', str(self.root), '--strict']), 1)
 
     def test_template_that_edits_a_base_file_fails(self) -> None:
         self.template({'shell.txt': 'edited by template\n'})

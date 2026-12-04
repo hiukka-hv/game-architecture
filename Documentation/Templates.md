@@ -22,6 +22,9 @@ the scene authoring wizard proposes by default.
 The one exception to rule 2 is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
 Addressables group adds its entry there.
 
+`Tools/UnityArchitect.Templates/check_templates.py` also fails when a template adds files outside its own folder
+(`Assets/Game/Features` and new Addressables groups): that is core or shell work and belongs on `main`.
+
 ## What a template adds
 
 Create `Assets/Game/Features/<Genre>/` with its own assembly, and one `GameFeatureSet`
