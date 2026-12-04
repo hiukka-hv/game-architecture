@@ -168,6 +168,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             string undoName,
             Action mutation)
         {
+            RegistrationState before = RegistrationState.Capture(settings, groups);
             Undo.IncrementCurrentGroup();
             int undoGroup = Undo.GetCurrentGroup();
             Undo.SetCurrentGroupName(undoName);
@@ -177,9 +178,11 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 Undo.RegisterCompleteObjectUndo(group, undoName);
             }
 
+            bool saving = false;
             try
             {
                 mutation();
+                saving = true;
                 SaveRegistrationAssets(settings, groups);
                 Undo.CollapseUndoOperations(undoGroup);
             }
@@ -188,7 +191,17 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 try
                 {
                     Undo.RevertAllDownToGroup(undoGroup);
-                    SaveRegistrationAssets(settings, groups);
+                    before.Restore();
+                    if (saving)
+                    {
+                        SaveRegistrationAssets(settings, groups);
+                    }
+                    else
+                    {
+                        // Nothing reached disk. Saving the reverted objects now has dropped moved entries from their
+                        // source group, so only the dirty flags go back to what they were.
+                        before.RestoreDirtiness();
+                    }
                 }
                 catch (Exception rollbackFailure)
                 {
@@ -200,6 +213,53 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             finally
             {
                 InvalidateEntryCache();
+            }
+        }
+
+        // Serialized contents and dirty flags of the assets one registration may touch.
+        private sealed class RegistrationState
+        {
+            private readonly List<(UnityEngine.Object Asset, string Json, bool WasDirty)> _assets =
+                new List<(UnityEngine.Object, string, bool)>();
+
+            public static RegistrationState Capture(AddressableAssetSettings settings, IEnumerable<AddressableAssetGroup> groups)
+            {
+                RegistrationState state = new RegistrationState();
+                state.Add(settings);
+                foreach (AddressableAssetGroup group in groups)
+                {
+                    state.Add(group);
+                }
+
+                return state;
+            }
+
+            public void Restore()
+            {
+                foreach (var entry in _assets)
+                {
+                    EditorJsonUtility.FromJsonOverwrite(entry.Json, entry.Asset);
+                }
+            }
+
+            public void RestoreDirtiness()
+            {
+                foreach (var entry in _assets)
+                {
+                    if (entry.WasDirty)
+                    {
+                        EditorUtility.SetDirty(entry.Asset);
+                    }
+                    else
+                    {
+                        EditorUtility.ClearDirty(entry.Asset);
+                    }
+                }
+            }
+
+            private void Add(UnityEngine.Object asset)
+            {
+                _assets.Add((asset, EditorJsonUtility.ToJson(asset), EditorUtility.IsDirty(asset)));
             }
         }
 
