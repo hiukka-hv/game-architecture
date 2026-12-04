@@ -46,7 +46,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         [MenuItem("Scenes/Play or Stop", false, 0)]
         private static void TogglePlay()
         {
-            EditorApplication.ExecuteMenuItem("Edit/Play");
+            // Unity 6 has no "Edit/Play" menu item to execute, so the play state is set directly.
+            EditorApplication.isPlaying = !EditorApplication.isPlaying;
         }
 
         [MenuItem("Scenes/Play or Stop", true)]

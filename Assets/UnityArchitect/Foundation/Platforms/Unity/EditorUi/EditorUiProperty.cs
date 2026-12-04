@@ -86,12 +86,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 : 0f;
             bool hasLabel = labelWidth > 0f;
             float resolvedLabelWidth = hasLabel
-                ? Mathf.Clamp(
-                    labelWidth,
-                    Mathf.Min(EditorUiMetrics.PropertyMinimumLabelWidth, width),
-                    Mathf.Min(
-                        EditorUiMetrics.PropertyMaximumLabelWidth,
-                        width))
+                ? Mathf.Clamp(labelWidth, Mathf.Min(EditorUiMetrics.PropertyMinimumLabelWidth, width), width)
                 : 0f;
             bool canDrawInline =
                 width >= EditorUiMetrics.PropertyInlineMinimumWidth &&
