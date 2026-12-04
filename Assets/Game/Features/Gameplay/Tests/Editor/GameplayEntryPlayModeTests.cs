@@ -9,6 +9,7 @@ using Game.Loading;
 using Game.Menu;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using NUnit.Framework;
+using UnityArchitect.Systems.LevelFlow;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -51,6 +52,55 @@ namespace Game.Tests.Gameplay
             }
 
             yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator Level_MenuPlayOwnsTheAttemptAndReleasesItOnReturn()
+        {
+            yield return new EnterPlayMode();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
+            if (bootstrap == null)
+            {
+                AsyncOperation load = SceneManager.LoadSceneAsync(BootstrapSceneName, LoadSceneMode.Single);
+                Assert.That(load, Is.Not.Null);
+                yield return load;
+                bootstrap = FindRequiredLoadedBootstrap();
+            }
+
+            Task startup = bootstrap.WaitForStartupAsync().AsTask();
+            yield return WaitForTask(startup, "level template startup");
+            startup.GetAwaiter().GetResult();
+            IServiceProvider services = bootstrap.Application.Services;
+            var navigator = services.GetRequiredService<IApplicationRouteNavigator>();
+            var config = services.GetRequiredService<GameplayConfig>();
+            var resources = services.GetRequiredService<IUnityResourceDiagnostics>();
+            int residentInstances = resources.ActiveInstanceCount;
+
+            MenuView menu = FindSingleLoaded<MenuView>(true);
+            ClickThroughEventSystem(FindSingleLoaded<EventSystem>(false),
+                RequireButton(menu.transform, "VisualRoot/Content/StartButton"));
+
+            float deadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while ((!ReferenceEquals(navigator.CurrentRoute, config.Route) || navigator.IsNavigating)
+                && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(navigator.CurrentRoute, Is.SameAs(config.Route));
+            Assert.That(resources.ActiveInstanceCount, Is.GreaterThan(residentInstances),
+                "The level and player instances belong to the route while it is open.");
+            Assert.That(services.GetRequiredService<IGameplayLevels>().State,
+                Is.EqualTo(LevelFlowState.Playing));
+
+            Task exit = navigator.NavigateAsync(config.ReturnRoute).AsTask();
+            yield return WaitForTask(exit, "level template return to menu");
+            exit.GetAwaiter().GetResult();
+            Assert.That(resources.ActiveInstanceCount,
+                Is.EqualTo(residentInstances + services.GetRequiredService<IUnityGameObjectPoolService>().InstanceCount),
+                "Only inactive application-owned pooled orbs may remain after leaving Gameplay.");
+            Assert.That(navigator.CurrentRoute, Is.SameAs(config.ReturnRoute));
+            Assert.That(services.GetRequiredService<IGameplayLevels>().State, Is.EqualTo(LevelFlowState.Idle));
         }
 
         [UnityTest]

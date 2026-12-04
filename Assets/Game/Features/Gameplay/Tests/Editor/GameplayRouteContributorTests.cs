@@ -7,6 +7,7 @@ using Game.ApplicationRouting;
 using Cysharp.Threading.Tasks;
 using Game.Gameplay;
 using NUnit.Framework;
+using UnityArchitect.Systems.LevelFlow;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Core.Application;
@@ -88,6 +89,50 @@ namespace Game.Tests.Gameplay
 
             Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
             Assert.That(unityResources.ReleaseCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task Level_WhenMissionFailsAndIsRetried_StartsANewAttemptAndReleasesTheOldOne()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingUnityResourceService unityResources = new RecordingUnityResourceService();
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), unityResources);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Playing));
+
+            config.MissionSnapshotChannel.Raise(new MissionSnapshot(0, 3, 0f, false, true, false));
+
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Lost));
+            Assert.That(contributor.HasNext, Is.False);
+            Assert.That(await contributor.RetryAsync(), Is.True);
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Playing));
+            Assert.That(unityResources.ActiveInstanceCount, Is.EqualTo(2),
+                "A retry owns one attempt at a time: the failed attempt's level and player are gone.");
+
+            await lease.ReleaseAsync();
+
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Idle));
+            Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task Level_WhenMissionSucceeds_WinsTheLastLevelOfTheCampaign()
+        {
+            GameplayConfig config = LoadConfig();
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), new RecordingUnityResourceService());
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+
+            config.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
+            await Task.Yield();
+
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Won));
+            Assert.That(contributor.HasNext, Is.False, "The template ships one level.");
+            Assert.That(await contributor.NextAsync(), Is.False);
+            await lease.ReleaseAsync();
         }
 
         [Test]

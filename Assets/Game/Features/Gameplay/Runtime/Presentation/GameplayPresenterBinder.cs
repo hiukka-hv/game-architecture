@@ -1,5 +1,6 @@
 using System;
 using Game.ApplicationRouting;
+using Game.Persistent;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -44,6 +45,7 @@ namespace Game.Gameplay
             }
 
             sceneContext.ValidateConfiguration();
+            sceneContext.LevelProgress = serviceProvider.GetRequiredService<GamePlayerProgressService>();
 
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();

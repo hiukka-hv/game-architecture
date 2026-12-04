@@ -11,6 +11,7 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Threading;
@@ -48,6 +49,7 @@ namespace Game.Gameplay
             builder.Services.AddSingleton(gameplayConfig);
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new MissionPlayerProgressDefinitionContributor());
+            builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new LevelCampaignProgress());
             builder.Services.AddSingletonToCollection<IPlayerProgressLegacyImporter>(
                 new MissionLegacyProgressImporter());
             builder.Services.AddSingleton(gameplayConfig.MissionConfig);
@@ -76,10 +78,16 @@ namespace Game.Gameplay
                         serviceProvider.GetRequiredService<IUnityLifecycle>(),
                         serviceProvider.GetRequiredService<IGameClock>(),
                         serviceProvider.GetRequiredService<
-                            MissionSessionFactory>()));
+                            MissionSessionFactory>(),
+                        serviceProvider.GetService<ILogService>()));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationRouteContributor>(
+                serviceProvider =>
+                    serviceProvider.GetRequiredService<
+                        GameplayRouteContributor>());
+
+            builder.Services.AddSingleton<IGameplayLevels>(
                 serviceProvider =>
                     serviceProvider.GetRequiredService<
                         GameplayRouteContributor>());

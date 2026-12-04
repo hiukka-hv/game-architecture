@@ -1,4 +1,5 @@
 using System;
+using Game.Persistent;
 using UnityEngine;
 
 namespace Game.Gameplay
@@ -17,6 +18,8 @@ namespace Game.Gameplay
 
         [SerializeField]
         private RectTransform movementBounds;
+
+        internal GamePlayerProgressService LevelProgress { get; set; }
 
         public Transform LevelRoot => Require(levelRoot, nameof(levelRoot));
 

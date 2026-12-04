@@ -23,15 +23,21 @@ namespace Game.Gameplay
         [SerializeField]
         private MonoBehaviour returnToMenuButton;
 
+        [Tooltip("Optional. Starts a new attempt of the same level after a loss; hidden when not assigned.")]
+        [SerializeField]
+        private MonoBehaviour retryButton;
+
         private IUiTextContent _titleText;
         private IUiTextContent _summaryText;
         private ILocalizedUiTextContent _rewardStatusText;
         private IActionButtonView _rewardButton;
         private IActionButtonView _returnToMenuButton;
+        private IActionButtonView _retryButton;
         private bool _isListening;
 
         public event Action RewardRequested;
         public event Action ReturnToMenuRequested;
+        public event Action RetryRequested;
 
         public void ValidateConfiguration()
         {
@@ -87,6 +93,18 @@ namespace Game.Gameplay
             }
         }
 
+        public void SetRetryVisible(bool isVisible)
+        {
+            ResolveReferences();
+            _retryButton?.SetVisible(isVisible);
+        }
+
+        public void SetRetryInteractable(bool isInteractable)
+        {
+            ResolveReferences();
+            _retryButton?.SetInteractable(isInteractable);
+        }
+
         public void SetReturnToMenuBusy(bool isBusy)
         {
             ResolveReferences();
@@ -109,6 +127,11 @@ namespace Game.Gameplay
             ResolveReferences();
             _rewardButton.Clicked += OnRewardClicked;
             _returnToMenuButton.Clicked += OnReturnToMenuClicked;
+            if (_retryButton != null)
+            {
+                _retryButton.Clicked += OnRetryClicked;
+            }
+
             _isListening = true;
         }
 
@@ -121,6 +144,11 @@ namespace Game.Gameplay
 
             _rewardButton.Clicked -= OnRewardClicked;
             _returnToMenuButton.Clicked -= OnReturnToMenuClicked;
+            if (_retryButton != null)
+            {
+                _retryButton.Clicked -= OnRetryClicked;
+            }
+
             _isListening = false;
         }
 
@@ -139,6 +167,9 @@ namespace Game.Gameplay
             _returnToMenuButton = Resolve<IActionButtonView>(
                 returnToMenuButton,
                 nameof(returnToMenuButton));
+            _retryButton = retryButton == null
+                ? null
+                : Resolve<IActionButtonView>(retryButton, nameof(retryButton));
         }
 
         private T Resolve<T>(MonoBehaviour value, string fieldName)
@@ -156,6 +187,9 @@ namespace Game.Gameplay
 
         private void OnReturnToMenuClicked() =>
             ReturnToMenuRequested?.Invoke();
+
+        private void OnRetryClicked() =>
+            RetryRequested?.Invoke();
 
         private void OnRewardClicked() =>
             RewardRequested?.Invoke();

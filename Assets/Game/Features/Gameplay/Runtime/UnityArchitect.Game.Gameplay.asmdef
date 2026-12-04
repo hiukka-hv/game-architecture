@@ -6,6 +6,8 @@
         "UnityArchitect.Core",
         "UnityArchitect.Systems.Advertising",
         "UnityArchitect.Systems.Input",
+        "UnityArchitect.Systems.LevelFlow",
+        "UnityArchitect.Platforms.Unity.LevelFlow",
         "UnityArchitect.Systems.Localization",
         "UnityArchitect.Systems.Logging",
         "UnityArchitect.Systems.PlayerProgress",

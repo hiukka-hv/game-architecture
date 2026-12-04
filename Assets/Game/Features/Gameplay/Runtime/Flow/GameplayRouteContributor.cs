@@ -9,6 +9,7 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Time;
 
@@ -25,6 +26,7 @@ namespace Game.Gameplay
         private readonly IUnityLifecycle _lifecycle;
         private readonly IGameClock _gameClock;
         private readonly MissionSessionFactory _missionSessions;
+        private readonly ILogService _logging;
         private readonly object _viewLock = new object();
 
         private UniTaskCompletionSource<GameplayRouteBinding> _bindingSource =
@@ -40,7 +42,8 @@ namespace Game.Gameplay
             IInputService input,
             IUnityLifecycle lifecycle,
             IGameClock gameClock,
-            MissionSessionFactory missionSessions)
+            MissionSessionFactory missionSessions,
+            ILogService logging = null)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -57,6 +60,7 @@ namespace Game.Gameplay
             _missionSessions = missionSessions
                 ?? throw new ArgumentNullException(nameof(missionSessions));
 
+            _logging = logging?.For<GameplayRouteContributor>();
             _config.Validate();
         }
 
@@ -80,25 +84,7 @@ namespace Game.Gameplay
             }
 
             GameplayRouteBinding binding = await WaitForBindingAsync(cancellationToken);
-            var owned = new OwnedContent();
-
-            try
-            {
-                await BuildContentAsync(binding, owned, cancellationToken);
-                return owned.CreateLease(_missionSessions);
-            }
-            catch (Exception preparationException)
-            {
-                List<Exception> failures = await owned.ReleaseAsync(_missionSessions);
-
-                if (failures.Count > 0)
-                {
-                    failures.Insert(0, preparationException);
-                    throw new AggregateException("Gameplay preparation and cleanup failed.", failures);
-                }
-
-                throw;
-            }
+            return await OpenLevelAsync(binding, cancellationToken);
         }
 
         /// <summary>
@@ -108,14 +94,15 @@ namespace Game.Gameplay
         private async UniTask BuildContentAsync(
             GameplayRouteBinding binding,
             OwnedContent owned,
+            string levelAddress,
             CancellationToken cancellationToken)
         {
             CheckPreparation(binding, cancellationToken);
-            owned.PreloadHandle = await _resources.LoadAsync<GameObject>(_config.LevelAddress, cancellationToken);
+            owned.PreloadHandle = await _resources.LoadAsync<GameObject>(levelAddress, cancellationToken);
 
             CheckPreparation(binding, cancellationToken);
             owned.LevelHandle = await _unityResources.InstantiateHandleAsync(
-                _config.LevelAddress,
+                levelAddress,
                 binding.SceneContext.LevelRoot,
                 false,
                 cancellationToken);

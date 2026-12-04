@@ -51,7 +51,8 @@ namespace Game.Gameplay
                 config.ReturnRoute,
                 serviceProvider.GetRequiredService<
                     MissionRewardedAdClaimService>(),
-                serviceProvider.GetRequiredService<ILogService>());
+                serviceProvider.GetRequiredService<ILogService>(),
+                serviceProvider.GetService<IGameplayLevels>());
         }
     }
 }
