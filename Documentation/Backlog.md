@@ -3,17 +3,32 @@
 Chỉ ghi việc chưa xong và quyết định còn hiệu lực. Làm xong mục nào thì xóa mục đó; hết mục thì xóa file.
 Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được trong git tại commit `19e122d` (`Documentation/Audit/`).
 
+## Bắt buộc trước khi phát hành
+
+- Thay hoặc gỡ cấu hình Firebase đang được git theo dõi (`Assets/google-services.json`,
+  `Assets/StreamingAssets/google-services-desktop.json`,
+  `Assets/Plugins/Android/FirebaseApp.androidlib/res/values/google-services.xml`); lịch sử git vẫn giữ bản cũ.
+- Đặt lại bundle ID, tên công ty và Cloud Project ID trong `ProjectSettings`.
+- Rà giấy phép nội dung bên thứ ba (MaxSdk, Plugins, GeneratedLocalRepo, font).
+
+## Template
+
+- Chưa có CI chạy test và merge thử `main` vào từng `template/*`.
+- Chưa có công cụ kiểm tra tự động rằng nhánh template không sửa file của `main`.
+- Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.
+- Tách core thành gói UPM hoặc repo riêng (hoãn).
+
 ## Editor và công cụ
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
-- Bump phiên bản gói `editor-ui` trước bản phát hành: nội dung đã đổi.
+- Bump phiên bản các gói đã đổi nội dung (`editor-ui`, `scene`, `localization`, `audio`) trước khi xuất gói.
 - Chưa rà bằng mắt: inspector, khung chỉ hiện khi có dữ liệu, giao diện sáng, Hierarchy và Asset Finder.
 
 ## Test trong batch mode
 
-- Lượt cả bộ ngày 2026-12-04: 4033 ca, 4023 đạt, 7 bỏ qua và 2 không kết luận vì cần Editor có giao diện hoặc Play
-  Mode, 1 ca Audio hỏng đã sửa và chạy lại đạt (221/221).
+- Lượt cả bộ ngày 2026-12-04 khi gameplay còn chung nhánh: 4042 ca, 4033 đạt, 0 hỏng; 9 ca bỏ qua hoặc không kết
+  luận vì cần Editor có giao diện hoặc Play Mode.
 - Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
   trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
 

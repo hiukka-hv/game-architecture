@@ -14,7 +14,7 @@ specific component.
 | `Assets/UnityArchitect/Foundation/GameFlow` | Startup pipeline, conditions, steps and Unity integration. |
 | `Assets/UnityArchitect/Modules` | Reusable capabilities with domain, Unity, Editor and provider code as applicable. |
 | `Assets/UnityArchitect/Providers` | Shared SDK integration, including Firebase and AppLovin MAX. |
-| `Assets/Game` | Reference game composition, configuration, presentation, content and gameplay. |
+| `Assets/Game` | Application shell: composition, configuration, presentation and content up to the Menu. Gameplay comes from a [template branch](Templates.md). |
 | `Tools` | Packaging (starter and package export), Editor automation bridge, public API inventory and source checks. Python tests pass (`Tools/UnityArchitect.Validation/check_source.py`); PublicApi snapshot drift and a clean-consumer import have not been checked in this pass. |
 
 The project version file currently specifies Unity `6000.3.10f1`. This is a

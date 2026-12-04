@@ -85,23 +85,23 @@ Prefer adding a config asset, flow step, or feature installer here. Only change
 project.
 
 The application shell lives in `UnityArchitect.Game` and project editor tools
-live in `UnityArchitect.Game.Editor`. `Features/Gameplay/Runtime` owns
-`UnityArchitect.Game.Gameplay`, which references the shell. Game Edit Mode
-tests reference both assemblies.
+live in `UnityArchitect.Game.Editor`. The shell boots to the Menu and contains
+no gameplay. A game template adds a feature folder with its own assembly and a
+`GameFeatureSet`; see [Templates and branches](../../Documentation/Templates.md).
 
-A replacement gameplay feature provides these parts:
+A gameplay feature provides these parts, all inside its own folder:
 
-- A `GameFeatureInstaller` component in Bootstrap's `GameFeatures` group.
-  Declare installer dependencies through `InstallAfter` and register feature
-  services through the application builder.
-- A configured application route, with an `IApplicationRouteContributor` for
+- A `GameFeatureSet` under `Resources/GameFeatures` naming the rest.
+- An installer prefab with its `GameFeatureInstaller`. Declare dependencies
+  through `InstallAfter` and register feature services through the application
+  builder.
+- A play route and its scene, with an `IApplicationRouteContributor` for
   feature-owned content preparation and release.
+- Its own input action maps and localization config.
 - An `IPlayerProgressDefinitionContributor` registered with
   `AddSingletonToCollection`. Persistent progress calls every contributor
   when it builds the shared catalog.
-- Addressables groups for the feature's content and an Addressable route scene.
-  Configure the route and feature assets with the corresponding addresses and
-  include the groups in the game's content build.
+- An Addressables group for the feature's content and route scene.
 
 A feature with obsolete save keys also registers an
 `IPlayerProgressLegacyImporter` with `AddSingletonToCollection`. The Debug

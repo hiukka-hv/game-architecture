@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
+  the application shell. See `Documentation/Templates.md`.
+- Scene catalogs can be extended, and a localization config can be marked as extending the main one.
 - `Inspector` module (`com.unityarchitect.inspector`): field attributes, Hierarchy decoration and the Asset Finder.
 - Shared editor page frame (`EditorUiPage`) used by the authoring windows and inspectors, and a base class for
   string selector drawers.
@@ -15,6 +18,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Tests for Network connectivity classification and Advertising policy failure.
 
 ### Changed
+- The shell on `main` boots to the Menu and has no gameplay; the level-based sample moved to `template/level-base`.
+- The daily reminder notification no longer mentions missions.
 - LocalNotifications keeps its owned-notification count in sync on every restore/clear path.
 - Network connectivity probe classification is a testable function.
 - Diagnostics layout tests moved from the Game test assembly to the Diagnostics test assembly; Diagnostics no longer exposes internals to `UnityArchitect.Game.Tests`.
@@ -26,6 +31,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- Audio tests no longer leave missing groups in the project's Addressables settings; the accumulated ones are removed.
 - Audio registration rollback no longer drops a moved entry from its source group.
 - Tests that need a drawing Editor report skipped or inconclusive in batch mode instead of failing.
 - Editor windows: consistent padding, sections and tabs; Remote Config no longer overflows horizontally; duplicated

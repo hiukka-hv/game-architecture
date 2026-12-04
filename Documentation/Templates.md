@@ -1,0 +1,61 @@
+# Templates and branches
+
+`main` holds the core (`Assets/UnityArchitect`) and the application shell (`Assets/Game`): boot, splash, loading and
+the Menu, which is the initial route. Game templates live on their own branches and add to it.
+
+```
+main                      core + application shell
+├─ template/level-base    main + Assets/Game/Features/Gameplay
+└─ template/<genre>       main + that genre's feature folder
+```
+
+## Rules
+
+1. Change the core, a module or the startup flow on `main` only, then merge `main` into every template branch.
+2. A template branch **adds** files. It does not edit a file that exists on `main`; Unity scenes, prefabs and assets
+   cannot be merged reliably. If something has to change in the shell, add an extension point on `main`.
+3. Never merge a template branch back into `main`.
+
+The one exception to rule 2 is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
+Addressables group adds its entry there.
+
+## What a template adds
+
+Create `Assets/Game/Features/<Genre>/` with its own assembly, and one `GameFeatureSet`
+(*Create > Unity Architect > Application > Game Feature Set*) under `Features/<Genre>/Resources/GameFeatures/`.
+The shell finds it at composition; no shell asset refers to it.
+
+| Field | What the shell does with it |
+| --- | --- |
+| Installers | Prefab whose `GameFeatureInstaller` components install with the shell's, ordered by `InstallAfter`. They run on the prefab asset, so they may only read serialized references. |
+| Scenes | Added to the scene catalog. |
+| Routes, Route Overrides | Added to application routing. |
+| Play Route | Where the Menu's Play button goes. Without one the button is hidden. Only one feature set may supply it. |
+| Localization | Extra text. Mark each config **Extends Another Config**; repeating a key is an error. |
+| Input Actions | Extra action maps, merged with the shell's. A repeated map name is an error. |
+
+When nothing is added, the shell uses its own assets unchanged. Persistent data registers through
+`IPlayerProgressDefinitionContributor`, route content through `IApplicationRouteContributor`.
+
+Template tests go in an Editor test assembly named `UnityArchitect.Game.Template.Tests`; the shell exposes its
+internals and test fixtures to that name. Shell tests must not refer to a template: they use the samples under
+`Assets/Game/Tests/Editor/Samples`.
+
+## Create a template
+
+```sh
+git switch -c template/<genre> main
+```
+
+`template/level-base` is the working example: a feature set, its installer prefab, route, scene, input map,
+localization, Addressables group and tests.
+
+## Update a template
+
+```sh
+git switch template/<genre>
+git merge main
+```
+
+Then run the Edit Mode tests. A conflict means rule 2 was broken somewhere; fix it on the branch that edited a shell
+file instead of resolving it again at every merge.

@@ -5,6 +5,7 @@ Start here when working on the project:
 - [Architecture](Architecture.md): responsibilities, design rules and the
   observed composition flow.
 - [Project Structure](ProjectStructure.md): source layout and locations.
+- [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 
 ## Reading rules

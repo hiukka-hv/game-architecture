@@ -59,6 +59,9 @@ layer conventions.
 
 ## Genre Template Consumption
 
+- Branch rules and the `GameFeatureSet` extension point are in
+  `Documentation/Templates.md`. On a `template/*` branch add files only; add an
+  extension point on `main` instead of editing a shell scene, prefab or asset.
 - Treat Foundation, reusable module, and genre package source as read-only
   while implementing a game. Put product changes under `Assets/Game`.
 - Keep one game-owned composition root that selects genre defaults, providers,
