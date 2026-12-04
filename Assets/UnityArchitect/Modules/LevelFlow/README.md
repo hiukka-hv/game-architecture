@@ -1,0 +1,22 @@
+# Level Flow
+
+Create a flow per gameplay route. Route preparation calls StartAsync with the resolved
+mode, displayed level number and content key. Resolve the initial selection through
+the game catalog and saved progress before invoking the flow. The flow's owner calls and awaits
+ExitAsync when releasing the route. Keep commands on the owner thread.
+
+Subclass LevelFlowBase to supply gameplay hooks or AddressableLevelFlowBase to
+instantiate level prefabs through the Resource module. Finish board setup in the
+prepare hook and enable play in BeginGameplay. Report outcomes after StartAsync
+completes and stop gameplay input when reporting an outcome. If preparation fails,
+the flow releases any partial instance and RetryAsync reuses that selection. After a successful
+command, the presenter can read State, Run and HasNext to present the result.
+
+ILevelProgression commits wins idempotently using LevelRun.Id. Return the next
+selection, or null when the mode is complete. A failed commit leaves the win
+pending so RetryWinSaveAsync retries the same run without starting a new attempt.
+
+Omit ILevelRevive to settle a loss immediately. Supply it per mode to offer
+revival. The implementation owns game-specific recovery and returns true only
+once the existing attempt can resume. Retry always starts a fresh attempt using
+the selected content.
