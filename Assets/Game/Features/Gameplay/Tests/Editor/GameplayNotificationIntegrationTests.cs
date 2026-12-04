@@ -44,6 +44,31 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Snapshots_WhenMissionFails_PresentTheLosePopup()
+        {
+            MissionSnapshotEventChannel channel =
+                ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await MissionProgressFixture.CreateAsync();
+            RecordingPopupService popups = new RecordingPopupService();
+            MissionNotificationCoordinator coordinator =
+                new MissionNotificationCoordinator(
+                    _config,
+                    channel,
+                    new RecordingNotifications(),
+                    new MissionSensoryFeedback(new RecordingSensoryService()),
+                    new MissionResultRepository(_progress.Owner),
+                    popups,
+                    "gameplay.win",
+                    "gameplay.lose",
+                    new RecordingLogService());
+
+            await coordinator.ProcessAsync(Snapshot(3, 0f, false, true, false));
+
+            Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.lose"));
+            Assert.That(popups.LastRequest.Payload, Is.TypeOf<MissionResult>());
+        }
+
+        [Test]
         public async Task Snapshots_EmitMilestoneWarningAndCompletionFeedback()
         {
             MissionSnapshotEventChannel channel =
@@ -61,7 +86,8 @@ namespace Game.Tests.Gameplay
                     new MissionSensoryFeedback(sensory),
                     new MissionResultRepository(_progress.Owner),
                     popups,
-                    "gameplay.result",
+                    "gameplay.win",
+                    "gameplay.lose",
                     new RecordingLogService());
 
             await coordinator.ProcessAsync(
@@ -100,7 +126,7 @@ namespace Game.Tests.Gameplay
                 }));
             Assert.That(_progress.Save.WriteCount, Is.EqualTo(1));
             Assert.That(await _progress.Legacy.ExistsAsync(MissionLegacyProgressImporter.ResultKey), Is.False);
-            Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.result"));
+            Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.win"));
             Assert.That(
                 popups.LastRequest.Payload,
                 Is.TypeOf<MissionResult>());
@@ -155,7 +181,7 @@ namespace Game.Tests.Gameplay
             {
                 using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
                     new RecordingNotifications(), new MissionSensoryFeedback(new RecordingSensoryService { Throw = !popupFailure }),
-                    new MissionResultRepository(_progress.Owner), popups, "gameplay.result", new RecordingLogService()))
+                    new MissionResultRepository(_progress.Owner), popups, "gameplay.win", "gameplay.lose", new RecordingLogService()))
                 {
                     MissionSnapshot completed = Snapshot(8, 7f, false, true, true);
                     if (popupFailure)
@@ -187,7 +213,7 @@ namespace Game.Tests.Gameplay
             {
                 using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
                     notifications, new MissionSensoryFeedback(sensory), new MissionResultRepository(_progress.Owner),
-                    new RecordingPopupService(), "gameplay.result", new RecordingLogService()))
+                    new RecordingPopupService(), "gameplay.win", "gameplay.lose", new RecordingLogService()))
                 {
                     Task feedback = coordinator.ProcessAsync(Snapshot(2, 30f, true, false, false));
                     try
@@ -219,7 +245,7 @@ namespace Game.Tests.Gameplay
             {
                 using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
                     new RecordingNotifications(), new MissionSensoryFeedback(new RecordingSensoryService()),
-                    new MissionResultRepository(_progress.Owner), popups, "gameplay.result", new RecordingLogService()))
+                    new MissionResultRepository(_progress.Owner), popups, "gameplay.win", "gameplay.lose", new RecordingLogService()))
                 {
                     MissionSnapshot completed = Snapshot(8, 7f, false, true, true);
                     _progress.Save.FailWrites = true;
@@ -248,7 +274,7 @@ namespace Game.Tests.Gameplay
             {
                 using (MissionNotificationCoordinator coordinator = new MissionNotificationCoordinator(_config, channel,
                     new RecordingNotifications(), new MissionSensoryFeedback(sensory), new MissionResultRepository(_progress.Owner),
-                    popups, "gameplay.result", new RecordingLogService()))
+                    popups, "gameplay.win", "gameplay.lose", new RecordingLogService()))
                 {
                     coordinator.Activate();
                     MissionSnapshot completed = Snapshot(8, 7f, false, true, true);

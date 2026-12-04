@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.ApplicationRouting;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Advertising;
@@ -58,7 +59,11 @@ namespace Game.Gameplay
 
         [SerializeField]
         [PopupRoute]
-        private string resultPopupRoute = "gameplay.result";
+        private string winPopupRoute = "gameplay.win";
+
+        [SerializeField]
+        [PopupRoute]
+        private string losePopupRoute = "gameplay.lose";
 
         [Header("Input")]
         [SerializeField]
@@ -84,7 +89,9 @@ namespace Game.Gameplay
         public string RewardedAdPlacementId => rewardedAdPlacementId;
         public int RewardedAdCoinAmount => rewardedAdCoinAmount;
         public string PausePopupRoute => pausePopupRoute;
-        public string ResultPopupRoute => resultPopupRoute;
+        public string WinPopupRoute => winPopupRoute;
+
+        public string LosePopupRoute => losePopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string MoveActionId => moveActionId;
         public string ReturnToMenuActionId => returnToMenuActionId;
@@ -100,15 +107,13 @@ namespace Game.Gameplay
             ValidateValue(moveActionId, nameof(moveActionId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
             ValidateValue(pausePopupRoute, nameof(pausePopupRoute));
-            ValidateValue(resultPopupRoute, nameof(resultPopupRoute));
+            ValidateValue(winPopupRoute, nameof(winPopupRoute));
+            ValidateValue(losePopupRoute, nameof(losePopupRoute));
 
-            if (string.Equals(
-                    pausePopupRoute,
-                    resultPopupRoute,
-                    StringComparison.Ordinal))
+            if (new HashSet<string>(StringComparer.Ordinal) { pausePopupRoute, winPopupRoute, losePopupRoute }.Count != 3)
             {
                 throw new InvalidOperationException(
-                    "Gameplay pause and result popup routes must be distinct.");
+                    "Gameplay pause, win and lose popup routes must be distinct.");
             }
 
             if (missionConfig == null)

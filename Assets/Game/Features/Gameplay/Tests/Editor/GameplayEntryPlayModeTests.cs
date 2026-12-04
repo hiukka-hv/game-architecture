@@ -292,12 +292,12 @@ namespace Game.Tests.Gameplay
                     false,
                     true,
                     true));
-            yield return WaitForLoadedCount<ResultPopupView>(
+            yield return WaitForLoadedCount<WinPopupView>(
                 1,
                 true,
                 "gameplay result popup");
-            ResultPopupView resultView =
-                FindSingleLoaded<ResultPopupView>(true);
+            WinPopupView resultView =
+                FindSingleLoaded<WinPopupView>(true);
             Button resultReturnButton = RequireButton(
                 resultView.transform,
                 "VisualRoot/ReturnToMenuButton",

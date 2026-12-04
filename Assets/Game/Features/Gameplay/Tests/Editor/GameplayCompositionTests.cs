@@ -172,7 +172,8 @@ namespace Game.Tests.Gameplay
             Assert.That(config.RewardedAdPlacementId, Is.EqualTo("reward"));
             Assert.That(config.RewardedAdCoinAmount, Is.EqualTo(25));
             Assert.That(config.PausePopupRoute, Is.EqualTo("gameplay.pause"));
-            Assert.That(config.ResultPopupRoute, Is.EqualTo("gameplay.result"));
+            Assert.That(config.WinPopupRoute, Is.EqualTo("gameplay.win"));
+            Assert.That(config.LosePopupRoute, Is.EqualTo("gameplay.lose"));
             Assert.That(
                 config.MissionConfig.EnergyOrbAddress,
                 Is.EqualTo("gameplay/orbs/energy"));
@@ -231,7 +232,11 @@ namespace Game.Tests.Gameplay
             AssertAddressable(
                 ContentGroupPath,
                 "c5b312f602fb41fa92b75adb73b6d7e9",
-                "ui/gameplay/popups/result");
+                "ui/gameplay/popups/win");
+            AssertAddressable(
+                ContentGroupPath,
+                "54f96a7df9371084591d4bdf273957dc",
+                "ui/gameplay/popups/lose");
         }
 
         private static void AssertAddressable(

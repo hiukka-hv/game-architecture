@@ -8,7 +8,7 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
 {
-    public sealed class ResultPopupPresenter : Presenter<ResultPopupView>
+    public sealed class WinPopupPresenter : Presenter<WinPopupView>
     {
         private readonly ResultPopupNavigationTarget _navigationTarget;
         private readonly ILocalizationService _localization;
@@ -25,21 +25,18 @@ namespace Game.Gameplay
         private bool _observing;
         private int _activationVersion;
         private bool _navigationRequestActive;
-        private readonly IGameplayLevels _levels;
 
-        internal ResultPopupPresenter(
-            ResultPopupView view,
+        internal WinPopupPresenter(
+            WinPopupView view,
             ResultPopupNavigationTarget navigationTarget,
             ILocalizationService localization,
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
             ApplicationRoute returnRoute,
             MissionRewardedAdClaimService rewardClaims,
-            ILogService logging,
-            IGameplayLevels levels = null)
+            ILogService logging)
             : base(view)
         {
-            _levels = levels;
             _navigationTarget = navigationTarget
                 ?? throw new ArgumentNullException(nameof(navigationTarget));
             _localization = localization
@@ -52,7 +49,7 @@ namespace Game.Gameplay
             _rewardClaims = rewardClaims
                 ?? throw new ArgumentNullException(nameof(rewardClaims));
             _logging = logging
-                ?.For<ResultPopupPresenter>()
+                ?.For<WinPopupPresenter>()
                 ?? throw new ArgumentNullException(nameof(logging));
         }
 
@@ -75,7 +72,6 @@ namespace Game.Gameplay
             View.SetRewardBusy(_rewardRequestActive);
             View.RewardRequested += OnRewardRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
-            View.RetryRequested += OnRetryRequested;
             _localization.LocaleChanged += OnLocaleChanged;
             _navigationTarget.ResultPrepared += OnResultPrepared;
             _rewardClaims.DataChanged += OnRewardDataChanged;
@@ -95,41 +91,6 @@ namespace Game.Gameplay
         protected override void OnDispose()
         {
             Unsubscribe();
-        }
-
-        private async void OnRetryRequested()
-        {
-            if (!_observing || _navigationRequestActive || _rewardRequestActive || _levels == null)
-            {
-                return;
-            }
-
-            _navigationRequestActive = true;
-            CancellationToken token = LifetimeToken;
-            try
-            {
-                View.SetRetryInteractable(false);
-                await _popups.DismissAllAsync(true, token);
-                await _levels.RetryAsync();
-            }
-            catch (OperationCanceledException)
-                when (token.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                _logging.Error("Retrying the level from the result popup failed.", exception);
-            }
-            finally
-            {
-                _navigationRequestActive = false;
-                if (_observing && !IsDisposed)
-                {
-                    View.SetRetryInteractable(true);
-                }
-
-                RefreshControls();
-            }
         }
 
         private async void OnReturnToMenuRequested()
@@ -265,7 +226,6 @@ namespace Game.Gameplay
             _currentResult = result;
             _currentRewardState = null;
             Render(result);
-            View.SetRetryVisible(_levels != null && !result.Snapshot.IsSuccessful);
             View.SetRewardVisible(false);
             View.ClearRewardStatus();
             View.SetRewardInteractable(false);
@@ -395,7 +355,6 @@ namespace Game.Gameplay
             _activationVersion++;
             View.RewardRequested -= OnRewardRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
-            View.RetryRequested -= OnRetryRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _navigationTarget.ResultPrepared -= OnResultPrepared;
             _rewardClaims.DataChanged -= OnRewardDataChanged;

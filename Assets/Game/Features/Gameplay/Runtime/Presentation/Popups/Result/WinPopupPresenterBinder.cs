@@ -10,10 +10,10 @@ using UnityArchitect.Systems.UINavigation;
 namespace Game.Gameplay
 {
     [DisallowMultipleComponent]
-    public sealed class ResultPopupPresenterBinder : PresenterBinder
+    public sealed class WinPopupPresenterBinder : PresenterBinder
     {
         [SerializeField]
-        private ResultPopupView view;
+        private WinPopupView view;
 
         [SerializeField]
         private ResultPopupNavigationTarget navigationTarget;
@@ -29,19 +29,19 @@ namespace Game.Gameplay
             if (view == null)
             {
                 throw new InvalidOperationException(
-                    "Result popup view is not assigned.");
+                    "Win popup view is not assigned.");
             }
 
             if (navigationTarget == null)
             {
                 throw new InvalidOperationException(
-                    "Result popup navigation target is not assigned.");
+                    "Win popup navigation target is not assigned.");
             }
 
             view.ValidateConfiguration();
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
-            return new ResultPopupPresenter(
+            return new WinPopupPresenter(
                 view,
                 navigationTarget,
                 serviceProvider.GetRequiredService<ILocalizationService>(),
@@ -51,8 +51,7 @@ namespace Game.Gameplay
                 config.ReturnRoute,
                 serviceProvider.GetRequiredService<
                     MissionRewardedAdClaimService>(),
-                serviceProvider.GetRequiredService<ILogService>(),
-                serviceProvider.GetService<IGameplayLevels>());
+                serviceProvider.GetRequiredService<ILogService>());
         }
     }
 }

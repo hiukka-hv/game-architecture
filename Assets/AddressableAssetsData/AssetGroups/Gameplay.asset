@@ -31,7 +31,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c5b312f602fb41fa92b75adb73b6d7e9
-    m_Address: ui/gameplay/popups/result
+    m_Address: ui/gameplay/popups/win
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54f96a7df9371084591d4bdf273957dc
+    m_Address: ui/gameplay/popups/lose
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

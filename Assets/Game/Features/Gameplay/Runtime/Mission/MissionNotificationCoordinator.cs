@@ -20,7 +20,8 @@ namespace Game.Gameplay
         private readonly MissionSensoryFeedback _sensory;
         private readonly MissionResultRepository _results;
         private readonly IUIPopupService _popups;
-        private readonly string _resultPopupRoute;
+        private readonly string _winPopupRoute;
+        private readonly string _losePopupRoute;
         private readonly ILogService _logging;
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
@@ -43,7 +44,8 @@ namespace Game.Gameplay
             MissionSensoryFeedback sensory,
             MissionResultRepository results,
             IUIPopupService popups,
-            string resultPopupRoute,
+            string winPopupRoute,
+            string losePopupRoute,
             ILogService logging)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
@@ -56,11 +58,12 @@ namespace Game.Gameplay
             _results = results
                 ?? throw new ArgumentNullException(nameof(results));
             _popups = popups ?? throw new ArgumentNullException(nameof(popups));
-            _resultPopupRoute = string.IsNullOrWhiteSpace(resultPopupRoute)
-                ? throw new ArgumentException(
-                    "Result popup route is required.",
-                    nameof(resultPopupRoute))
-                : resultPopupRoute;
+            _winPopupRoute = string.IsNullOrWhiteSpace(winPopupRoute)
+                ? throw new ArgumentException("Win popup route is required.", nameof(winPopupRoute))
+                : winPopupRoute;
+            _losePopupRoute = string.IsNullOrWhiteSpace(losePopupRoute)
+                ? throw new ArgumentException("Lose popup route is required.", nameof(losePopupRoute))
+                : losePopupRoute;
             _logging = logging
                 ?.For<MissionNotificationCoordinator>()
                 ?? throw new ArgumentNullException(nameof(logging));
@@ -208,7 +211,7 @@ namespace Game.Gameplay
                 return;
             }
 
-            await _popups.PresentAsync(new UINavigationRequest(_resultPopupRoute, result),
+            await _popups.PresentAsync(new UINavigationRequest(snapshot.IsSuccessful ? _winPopupRoute : _losePopupRoute, result),
                 UIPopupPresentationMode.ReplaceCurrent, cancellationToken);
             _presentationHandled = true;
         }

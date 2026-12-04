@@ -15,8 +15,8 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPresentationAssetTests
     {
         private const string ScenePath = "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity";
-        private const string ResultPopupPath =
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/ResultPopup.prefab";
+        private const string LosePopupPath =
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/LosePopup.prefab";
         private const string ScreenPath =
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab";
 
@@ -43,10 +43,10 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void ResultPopup_RetryButtonIsAssignedAndLocalizedInEveryLocale()
+        public void LosePopup_RetryButtonIsAssignedAndLocalizedInEveryLocale()
         {
-            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(ResultPopupPath);
-            var view = popup.GetComponentInChildren<ResultPopupView>(true);
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(LosePopupPath);
+            var view = popup.GetComponentInChildren<LosePopupView>(true);
             var retry = new SerializedObject(view).FindProperty("retryButton").objectReferenceValue as Component;
 
             Assert.That(retry, Is.Not.Null);

@@ -63,7 +63,8 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<
                         MissionResultRepository>(),
                     serviceProvider.GetRequiredService<IUIPopupService>(),
-                    config.ResultPopupRoute,
+                    config.WinPopupRoute,
+                    config.LosePopupRoute,
                     serviceProvider.GetRequiredService<ILogService>());
 
             return new GameplayPresenter(

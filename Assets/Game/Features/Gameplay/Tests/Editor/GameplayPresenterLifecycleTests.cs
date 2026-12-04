@@ -8,6 +8,7 @@ using Game.ApplicationRouting;
 using Game.Gameplay;
 using Game.PlayerProgress.Tests;
 using NUnit.Framework;
+using UnityArchitect.Systems.LevelFlow;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Systems.Advertising;
@@ -21,12 +22,12 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPresenterLifecycleTests
     {
         private const string ConfigPath = "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
-        private const string ResultPopupPath = "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/ResultPopup.prefab";
+        private const string ResultPopupPath = "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/WinPopup.prefab";
 
         private GamePlayerProgressIntegrationTests.Context _progress;
         private GameObject _host;
-        private ResultPopupPresenter _presenter;
-        private ResultPopupView _view;
+        private WinPopupPresenter _presenter;
+        private WinPopupView _view;
         private RecordingPopupService _popups;
         private RecordingNavigator _navigator;
 
@@ -42,7 +43,7 @@ namespace Game.Tests.Gameplay
             _host = new GameObject("PresenterTestHost");
             _host.SetActive(false);
             GameObject instance = UnityEngine.Object.Instantiate(prefab, _host.transform);
-            _view = instance.GetComponentInChildren<ResultPopupView>(true);
+            _view = instance.GetComponentInChildren<WinPopupView>(true);
             ResultPopupNavigationTarget target = instance.GetComponent<ResultPopupNavigationTarget>();
             Assert.That(_view, Is.Not.Null);
             Assert.That(target, Is.Not.Null);
@@ -53,7 +54,7 @@ namespace Game.Tests.Gameplay
             _navigator = new RecordingNavigator();
             MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(new RecordingAdvertisingService(),
                 new MissionRewardRepository(_progress.Owner), "reward", 25);
-            _presenter = new ResultPopupPresenter(_view, target, new RecordingLocalization(), _popups, _navigator,
+            _presenter = new WinPopupPresenter(_view, target, new RecordingLocalization(), _popups, _navigator,
                 config.ReturnRoute, claims, new RecordingLogService());
             _presenter.Initialize();
         }
@@ -126,16 +127,115 @@ namespace Game.Tests.Gameplay
             Assert.That(GetButton("returnToMenuButton").IsBusy, Is.False);
         }
 
+        [Test]
+        public async Task LosePopup_WhenRetryIsRequestedTwice_RetriesTheLevelOnce()
+        {
+            var levels = new RecordingLevels();
+            _popups.DismissGate = new TaskCompletionSource<bool>();
+            using (LosePopupFixture fixture = CreateLosePopup(levels))
+            {
+                fixture.Presenter.Activate();
+                fixture.Click("OnRetryClicked");
+                fixture.Click("OnRetryClicked");
+                Assert.That(_popups.DismissCalls, Is.EqualTo(1));
+                Assert.That(levels.RetryCalls, Is.Zero, "The popups close before the new attempt starts.");
+
+                _popups.DismissGate.TrySetResult(true);
+                await levels.Retried.Task;
+
+                Assert.That(levels.RetryCalls, Is.EqualTo(1));
+                Assert.That(_navigator.NavigateCalls, Is.Zero);
+            }
+        }
+
+        [Test]
+        public async Task LosePopup_WhenReturnIsRequested_NavigatesToTheReturnRoute()
+        {
+            using (LosePopupFixture fixture = CreateLosePopup(new RecordingLevels()))
+            {
+                fixture.Presenter.Activate();
+                fixture.Click("OnReturnToMenuClicked");
+                await _navigator.Navigated.Task;
+
+                Assert.That(_navigator.NavigateCalls, Is.EqualTo(1));
+                Assert.That(_popups.DismissCalls, Is.EqualTo(1));
+            }
+        }
+
+        private LosePopupFixture CreateLosePopup(IGameplayLevels levels)
+        {
+            GameplayConfig config = AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/LosePopup.prefab");
+            GameObject host = new GameObject("LosePopupHost");
+            host.SetActive(false);
+            GameObject instance = UnityEngine.Object.Instantiate(prefab, host.transform);
+            LosePopupView view = instance.GetComponentInChildren<LosePopupView>(true);
+            var presenter = new LosePopupPresenter(
+                view, instance.GetComponent<ResultPopupNavigationTarget>(), new RecordingLocalization(), _popups,
+                _navigator, config.ReturnRoute, levels, new RecordingLogService());
+            presenter.Initialize();
+            return new LosePopupFixture(host, view, presenter);
+        }
+
+        private sealed class LosePopupFixture : IDisposable
+        {
+            private readonly GameObject _host;
+            private readonly LosePopupView _view;
+
+            public LosePopupFixture(GameObject host, LosePopupView view, LosePopupPresenter presenter)
+            {
+                _host = host;
+                _view = view;
+                Presenter = presenter;
+            }
+
+            public LosePopupPresenter Presenter { get; }
+
+            public void Click(string handler)
+            {
+                MethodInfo method = (handler == "OnRetryClicked" ? typeof(LosePopupView) : typeof(ResultPopupViewBase))
+                    .GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(method, Is.Not.Null);
+                method.Invoke(_view, null);
+            }
+
+            public void Dispose()
+            {
+                Presenter.Dispose();
+                UnityEngine.Object.DestroyImmediate(_host);
+            }
+        }
+
+        private sealed class RecordingLevels : IGameplayLevels
+        {
+            public int RetryCalls { get; private set; }
+            public TaskCompletionSource<bool> Retried { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public LevelFlowState State => LevelFlowState.Lost;
+            public bool HasNext => false;
+
+            public Task<bool> RetryAsync()
+            {
+                RetryCalls++;
+                Retried.TrySetResult(true);
+                return Task.FromResult(true);
+            }
+
+            public Task<bool> NextAsync() => Task.FromResult(false);
+        }
+
         private IActionButtonView GetButton(string fieldName)
         {
-            FieldInfo field = typeof(ResultPopupView).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo field = (typeof(WinPopupView).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic) ??
+                typeof(ResultPopupViewBase).GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic));
             Assert.That(field, Is.Not.Null);
             return (IActionButtonView)field.GetValue(_view);
         }
 
         private void RequestReturn()
         {
-            MethodInfo method = typeof(ResultPopupView).GetMethod("OnReturnToMenuClicked", BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo method = typeof(ResultPopupViewBase).GetMethod("OnReturnToMenuClicked", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
             method.Invoke(_view, null);
         }

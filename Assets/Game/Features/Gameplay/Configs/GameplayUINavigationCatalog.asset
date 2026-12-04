@@ -18,8 +18,13 @@ MonoBehaviour:
     resourceKey: f8b35415a9604c54addca8a9d6d4bf39
     loadPolicy: 1
     preloadMode: 0
-  - route: gameplay.result
-    displayName: Gameplay Result
+  - route: gameplay.win
+    displayName: Gameplay Win
     resourceKey: c5b312f602fb41fa92b75adb73b6d7e9
+    loadPolicy: 1
+    preloadMode: 0
+  - route: gameplay.lose
+    displayName: Gameplay Lose
+    resourceKey: 54f96a7df9371084591d4bdf273957dc
     loadPolicy: 1
     preloadMode: 0

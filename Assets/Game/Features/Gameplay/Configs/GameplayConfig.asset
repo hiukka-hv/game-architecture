@@ -22,7 +22,8 @@ MonoBehaviour:
   rewardedAdPlacementId: reward
   rewardedAdCoinAmount: 25
   pausePopupRoute: gameplay.pause
-  resultPopupRoute: gameplay.result
+  winPopupRoute: gameplay.win
+  losePopupRoute: gameplay.lose
   gameplayInputMapId: Gameplay
   moveActionId: Move
   returnToMenuActionId: ReturnToMenu
