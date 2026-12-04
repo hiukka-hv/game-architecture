@@ -17,7 +17,6 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         public const float ButtonHorizontalPadding = 14f;
         public const float PropertyInlineMinimumWidth = 320f;
         public const float PropertyMinimumLabelWidth = 72f;
-        public const float PropertyMaximumLabelWidth = 180f;
         public const float PropertyMinimumControlWidth = 96f;
         public const float ListSelectionBarWidth = 3f;
         public const float ListSingleLineHeight = 24f;

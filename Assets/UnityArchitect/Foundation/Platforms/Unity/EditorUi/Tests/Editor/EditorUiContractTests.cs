@@ -119,6 +119,20 @@ namespace UnityArchitect.Platforms.Unity.EditorUi.Tests
         }
 
         [Test]
+        public void PropertyLayout_WithAWideLabelColumn_KeepsUnityDefaultAlignment()
+        {
+            // Unity's own fields reserve about 45% of a wide inspector for the label; id fields must start where
+            // those start instead of at a smaller fixed width.
+            EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
+                new Rect(12f, 8f, 900f, 0f), LineHeight, 400f, false, 0f);
+
+            Assert.That(layout.IsStacked, Is.False);
+            Assert.That(layout.Label.width, Is.EqualTo(400f));
+            Assert.That(layout.Control.xMin, Is.GreaterThanOrEqualTo(layout.Label.xMax));
+            Assert.That(layout.Control.xMin, Is.LessThan(layout.Label.xMax + 8f));
+        }
+
+        [Test]
         public void PropertyLayout_WithoutAction_WhenMinimumControlCannotFit_Stacks()
         {
             EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
