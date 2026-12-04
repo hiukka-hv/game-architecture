@@ -4,7 +4,8 @@
     "references": [
         "UnityArchitect.Systems.LevelFlow",
         "UnityArchitect.Platforms.Unity.LevelFlow",
-        "UnityArchitect.Platforms.Unity.Resource"
+        "UnityArchitect.Platforms.Unity.Resource",
+        "Unity.Addressables"
     ],
     "includePlatforms": [
         "Editor"

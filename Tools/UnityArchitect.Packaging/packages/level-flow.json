@@ -20,7 +20,8 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.level-flow",
   "dependencies": {
-    "com.unityarchitect.resource": "0.1.0-beta.3"
+    "com.unityarchitect.resource": "0.1.0-beta.3",
+    "com.unity.addressables": "2.9.1"
   },
   "consumerDependencies": {},
   "documentation": {

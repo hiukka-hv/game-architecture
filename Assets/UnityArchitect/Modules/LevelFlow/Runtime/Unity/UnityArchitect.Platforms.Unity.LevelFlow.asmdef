@@ -3,7 +3,8 @@
     "rootNamespace": "UnityArchitect.Platforms.Unity.LevelFlow",
     "references": [
         "UnityArchitect.Systems.LevelFlow",
-        "UnityArchitect.Platforms.Unity.Resource"
+        "UnityArchitect.Platforms.Unity.Resource",
+        "Unity.Addressables"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

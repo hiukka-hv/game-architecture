@@ -23,3 +23,16 @@ the selected content.
 
 A command cancelled by its caller while loading leaves the flow in LoadFailed after releasing the partial level, and
 RetryAsync recovers. If ExitAsync fails while releasing, the run is kept so the owner can call ExitAsync again.
+
+## Level data
+
+One level exports to and imports from one JSON document; the prefab stays the source of truth. A component under the
+level root implements ILevelDataParticipant (or derives LevelDataBehaviour with a serializable data class) and
+returns its own JSON from Capture. LevelData.Export collects every participant and fails on duplicate keys.
+LevelData.ImportAsync applies a document: unknown keys, participants the file omits and failing participants are
+reported in the result and the rest still apply. A LevelObjectId gives an object a key that survives renames.
+
+Objects a level creates from prefab ids go under a LevelSpawnContainer. It is a container participant, so the
+service does not visit its children; it stores each child's prefab id, local transform and own data, and recreates
+them through a LevelPrefabCatalog asset (Create menu) and the Resource module. The catalog maps a prefab id to an
+Addressable prefab and uses the asset GUID as the load key.
