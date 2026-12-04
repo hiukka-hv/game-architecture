@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Audio.Editor;
@@ -50,10 +51,39 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
 
             if (!string.IsNullOrEmpty(_root))
             {
-                AssetDatabase.DeleteAsset(_root);
+                DeleteTestAssets();
             }
 
             AudioAddressableEditorUtility.InvalidateEntryCache();
+        }
+
+        // Addressables lists every imported group in the project's own settings, so deleting the folder alone
+        // would leave a missing group behind in that tracked asset.
+        private void DeleteTestAssets()
+        {
+            AddressableAssetSettings project = AddressableAssetSettingsDefaultObject.Settings;
+            var registered = new List<AddressableAssetGroup>();
+            if (project != null)
+            {
+                foreach (AddressableAssetGroup group in project.groups)
+                {
+                    if (group != null &&
+                        AssetDatabase.GetAssetPath(group).StartsWith(_root + "/", StringComparison.Ordinal))
+                    {
+                        registered.Add(group);
+                    }
+                }
+            }
+
+            AssetDatabase.DeleteAsset(_root);
+            if (registered.Count == 0)
+            {
+                return;
+            }
+
+            project.groups.RemoveAll(group => registered.Exists(added => ReferenceEquals(added, group)));
+            EditorUtility.SetDirty(project);
+            AssetDatabase.SaveAssetIfDirty(project);
         }
 
         [Test]
