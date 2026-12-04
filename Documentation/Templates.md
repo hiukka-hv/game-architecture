@@ -16,6 +16,9 @@ main                      core + application shell
    cannot be merged reliably. If something has to change in the shell, add an extension point on `main`.
 3. Never merge a template branch back into `main`.
 
+A template keeps its scenes and content in its own Addressables group, not in the shell's `Scenes` group, which
+the scene authoring wizard proposes by default.
+
 The one exception to rule 2 is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
 Addressables group adds its entry there.
 
