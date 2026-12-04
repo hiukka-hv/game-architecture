@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Input.Editor;
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -133,22 +134,33 @@ namespace UnityArchitect.Platforms.Unity.Input.Tests
         [Test]
         public void Actions_WhenMapSelected_ReturnOnlyThatMapsActions()
         {
-            MethodInfo getActions = GetMethod("GetActionOptions");
-            Array menu = (Array)getActions.Invoke(
-                null,
-                new object[] { "Menu" });
-            Array repeatedMenu = (Array)getActions.Invoke(
-                null,
-                new object[] { "Menu" });
-            Array gameplay = (Array)getActions.Invoke(
-                null,
-                new object[] { "Gameplay" });
+            // A second map of its own, so the test needs only one map in the project and removes what it adds.
+            string path = "Assets/InputDrawerProbe_" + Guid.NewGuid().ToString("N") + ".inputactions";
+            InputActionAsset probe = ScriptableObject.CreateInstance<InputActionAsset>();
+            try
+            {
+                probe.AddActionMap("DrawerProbe").AddAction("ProbeAction");
+                File.WriteAllText(path, probe.ToJson());
+                AssetDatabase.ImportAsset(path);
+                InputReferenceEditorUtility.InvalidateCache();
+                MethodInfo getActions = GetMethod("GetActionOptions");
 
-            Assert.That(repeatedMenu, Is.SameAs(menu));
-            Assert.That(GetValues(menu), Does.Contain("Start"));
-            Assert.That(GetValues(menu), Does.Not.Contain("ReturnToMenu"));
-            Assert.That(GetValues(gameplay), Does.Contain("ReturnToMenu"));
-            Assert.That(GetValues(gameplay), Does.Not.Contain("Start"));
+                Array menu = (Array)getActions.Invoke(null, new object[] { "Menu" });
+                Array repeatedMenu = (Array)getActions.Invoke(null, new object[] { "Menu" });
+                Array added = (Array)getActions.Invoke(null, new object[] { "DrawerProbe" });
+
+                Assert.That(repeatedMenu, Is.SameAs(menu));
+                Assert.That(GetValues(menu), Does.Contain("Start"));
+                Assert.That(GetValues(menu), Does.Not.Contain("ProbeAction"));
+                Assert.That(GetValues(added), Does.Contain("ProbeAction"));
+                Assert.That(GetValues(added), Does.Not.Contain("Start"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(probe);
+                AssetDatabase.DeleteAsset(path);
+                InputReferenceEditorUtility.InvalidateCache();
+            }
         }
 
         [TestCase(false, false, "Gameplay", false, false, "Loading")]
