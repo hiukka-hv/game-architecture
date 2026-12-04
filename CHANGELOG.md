@@ -7,6 +7,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Added
 - Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
   the application shell. See `Documentation/Templates.md`.
+- Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
+  A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.
 - `Inspector` module (`com.unityarchitect.inspector`): field attributes, Hierarchy decoration and the Asset Finder.
 - Shared editor page frame (`EditorUiPage`) used by the authoring windows and inspectors, and a base class for

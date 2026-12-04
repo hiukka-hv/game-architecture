@@ -13,8 +13,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Template
 
-- Chưa có CI chạy test và merge thử `main` vào từng `template/*`.
-- Chưa có công cụ kiểm tra tự động rằng nhánh template không sửa file của `main`.
+- `.github/workflows/checks.yml` (kiểm mã nguồn, luật template, merge thử) chưa chạy trên GitHub lần nào.
+- CI chưa biên dịch và chạy test Unity: cần runner có Unity và license.
 - Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.
 - Tách core thành gói UPM hoặc repo riêng (hoãn).
 

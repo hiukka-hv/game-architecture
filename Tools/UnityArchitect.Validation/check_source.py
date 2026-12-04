@@ -16,6 +16,7 @@ TEST_SUITES = (
     'Tools/UnityArchitect.Automation/tests',
     'Tools/UnityArchitect.Packaging/tests',
     'Tools/UnityArchitect.PublicApi/tests',
+    'Tools/UnityArchitect.Templates/tests',
     'Tools/UnityArchitect.Validation/tests',
 )
 
