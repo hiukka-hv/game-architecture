@@ -13,6 +13,10 @@ namespace UnityArchitect.Platforms.Unity.Localization
         menuName = "Unity Architect/Localization/Localization Config")]
     public sealed class LocalizationConfig : ScriptableObject
     {
+        [Tooltip("Adds text to the project's main config. Editor tools keep treating the other config as the main one.")]
+        [SerializeField]
+        private bool extendsAnotherConfig;
+
         [SerializeField]
         private string defaultLocale = "en";
 
@@ -22,6 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
         [SerializeField]
         private LocaleTable[] tables = Array.Empty<LocaleTable>();
 
+        public bool IsExtension => extendsAnotherConfig;
         public string DefaultLocale => defaultLocale;
         public string FallbackLocale => fallbackLocale;
 

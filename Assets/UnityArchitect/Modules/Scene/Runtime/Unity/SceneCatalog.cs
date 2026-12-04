@@ -19,6 +19,24 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
         public IReadOnlyList<GameScene> Scenes => scenes;
 
+        /// <summary>An unsaved copy that also lists the added scenes; this asset is left unchanged.</summary>
+        public SceneCatalog CreateExtended(IReadOnlyList<GameScene> additions)
+        {
+            if (additions == null)
+            {
+                throw new ArgumentNullException(nameof(additions));
+            }
+
+            var combined = new List<GameScene>(scenes ?? Array.Empty<GameScene>());
+            combined.AddRange(additions);
+            SceneCatalog extended = Instantiate(this);
+            extended.name = name;
+            extended.hideFlags = HideFlags.DontSave;
+            extended.scenes = combined.ToArray();
+            extended.Validate();
+            return extended;
+        }
+
         public SceneRegistry CreateRegistry()
         {
             Validate();

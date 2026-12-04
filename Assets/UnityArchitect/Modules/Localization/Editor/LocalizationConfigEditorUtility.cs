@@ -29,12 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return _firstConfig;
             }
 
-            string[] guids = AssetDatabase.FindAssets("t:LocalizationConfig");
-            Array.Sort(guids, StringComparer.Ordinal);
-
-            _firstConfig = guids.Length != 1
-                ? null
-                : AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            List<LocalizationConfig> configs = FindConfigs(false);
+            _firstConfig = configs.Count != 1 ? null : configs[0];
             _firstConfigResolved = true;
             return _firstConfig;
         }
@@ -56,26 +52,35 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return _activeConfig;
             }
 
+            List<LocalizationConfig> configs = FindConfigs(false);
+            if (configs.Count != 1)
+            {
+                _activeConfig = null;
+                _activeConfigResolved = true;
+                return null;
+            }
+
+            SetActiveConfig(configs[0]);
+            return configs[0];
+        }
+
+        /// <summary>The project's main configs, or the ones that extend them, in GUID order.</summary>
+        public static List<LocalizationConfig> FindConfigs(bool extensions)
+        {
             string[] guids = AssetDatabase.FindAssets("t:LocalizationConfig");
             Array.Sort(guids, StringComparer.Ordinal);
-            if (guids.Length == 0)
+            var result = new List<LocalizationConfig>(guids.Length);
+            foreach (string guid in guids)
             {
-                _activeConfig = null;
-                _activeConfigResolved = true;
-                return null;
+                LocalizationConfig config =
+                    AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config != null && config.IsExtension == extensions)
+                {
+                    result.Add(config);
+                }
             }
 
-            if (guids.Length != 1)
-            {
-                _activeConfig = null;
-                _activeConfigResolved = true;
-                return null;
-            }
-
-            LocalizationConfig single =
-                AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guids[0]));
-            SetActiveConfig(single);
-            return single;
+            return result;
         }
 
         public static bool TryGetActiveConfig(out LocalizationConfig config)
@@ -155,6 +160,31 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return config == null
                 ? new List<string>()
                 : ReadDocument(config).GetAllKeys();
+        }
+
+        /// <summary>Keys a field may name: the config's own and, for a main config, those of its extensions.</summary>
+        public static List<string> GetSelectableKeys(LocalizationConfig config)
+        {
+            List<string> keys = GetKeys(config);
+            if (config == null || config.IsExtension)
+            {
+                return keys;
+            }
+
+            var known = new HashSet<string>(keys, StringComparer.Ordinal);
+            foreach (LocalizationConfig extension in FindConfigs(true))
+            {
+                foreach (string key in GetKeys(extension))
+                {
+                    if (known.Add(key))
+                    {
+                        keys.Add(key);
+                    }
+                }
+            }
+
+            keys.Sort(StringComparer.Ordinal);
+            return keys;
         }
 
         public static string GetFallbackValue(LocalizationConfig config, string key)

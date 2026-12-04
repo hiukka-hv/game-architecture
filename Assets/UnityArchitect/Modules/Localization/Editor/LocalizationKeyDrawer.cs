@@ -223,7 +223,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             try
             {
                 config.Validate();
-                if (!string.IsNullOrEmpty(key) && !LocalizationConfigEditorUtility.GetKeys(config).Contains(key))
+                if (!string.IsNullOrEmpty(key) && !LocalizationConfigEditorUtility.GetSelectableKeys(config).Contains(key))
                 {
                     return false;
                 }
@@ -363,13 +363,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     LocalizationConfigEditorUtility.ReadDocument(config);
                 LocalizationEditorLocale fallback =
                     document.FindLocale(document.FallbackLocale);
-                List<string> keys = document.GetAllKeys();
+                List<string> keys = LocalizationConfigEditorUtility.GetSelectableKeys(config);
                 var fallbackValues = new Dictionary<string, string>(keys.Count, StringComparer.Ordinal);
                 for (int index = 0; index < keys.Count; index++)
                 {
                     string key = keys[index];
-                    fallbackValues[key] =
-                        fallback?.FindEntry(key)?.Value ?? string.Empty;
+                    fallbackValues[key] = fallback?.FindEntry(key)?.Value ??
+                        FindExtensionValue(config, key);
                 }
 
                 return new LocalizationKeyCatalogSnapshot
@@ -393,6 +393,25 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
+        private static string FindExtensionValue(LocalizationConfig config, string key)
+        {
+            if (config.IsExtension)
+            {
+                return string.Empty;
+            }
+
+            foreach (LocalizationConfig extension in LocalizationConfigEditorUtility.FindConfigs(true))
+            {
+                string value = LocalizationConfigEditorUtility.GetFallbackValue(extension, key);
+                if (value.Length > 0)
+                {
+                    return value;
+                }
+            }
+
+            return string.Empty;
+        }
+
         private static UndoPropertyModification[] OnPostprocessModifications(UndoPropertyModification[] modifications)
         {
             if (modifications == null)
@@ -405,7 +424,15 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 if (modifications[index].currentValue?.target is
                     LocalizationConfig config)
                 {
-                    Invalidate(config);
+                    // An extension's keys appear in the main config's list, so its edits refresh every list.
+                    if (config.IsExtension)
+                    {
+                        InvalidateAll();
+                    }
+                    else
+                    {
+                        Invalidate(config);
+                    }
                 }
             }
 

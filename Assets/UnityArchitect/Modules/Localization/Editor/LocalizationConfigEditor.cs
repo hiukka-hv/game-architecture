@@ -80,6 +80,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "Use Localization Manager to keep locale and key changes " +
                     "synchronized across every language.");
 
+                serializedObject.Update();
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("extendsAnotherConfig"));
+                serializedObject.ApplyModifiedProperties();
+
                 DrawSummary();
                 EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
 
