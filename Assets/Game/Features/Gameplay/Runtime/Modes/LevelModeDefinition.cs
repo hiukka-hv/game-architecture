@@ -1,0 +1,42 @@
+using UnityArchitect.Platforms.Unity.Inspector;
+using UnityEngine;
+
+namespace Game.Gameplay
+{
+    /// <summary>
+    /// Authored description of one mode: its id, its rules class and the popups it overrides. Empty popup routes
+    /// use the gameplay defaults. Create it from the Create menu and list it in a <see cref="LevelModeCatalog"/>.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Game/Gameplay/Level Mode", fileName = "LevelMode")]
+    public sealed class LevelModeDefinition : ScriptableObject
+    {
+        [SerializeField] private string modeId = "campaign";
+        [SerializeReference, SubclassSelector] private LevelMode mode = new DefaultLevelMode();
+        [SerializeField] private string winPopupRoute;
+        [SerializeField] private string losePopupRoute;
+        [SerializeField] private string pausePopupRoute;
+
+        public string ModeId => modeId;
+        public LevelMode Mode => mode ?? (mode = new DefaultLevelMode());
+
+        public string WinPopupRoute(string fallback) => Pick(winPopupRoute, fallback);
+
+        public string LosePopupRoute(string fallback) => Pick(losePopupRoute, fallback);
+
+        public string PausePopupRoute(string fallback) => Pick(pausePopupRoute, fallback);
+
+        internal static LevelModeDefinition CreateDefault(string id)
+        {
+            var definition = CreateInstance<LevelModeDefinition>();
+            definition.name = id;
+            definition.modeId = id;
+            definition.hideFlags = HideFlags.DontSave;
+            return definition;
+        }
+
+        private static string Pick(string value, string fallback)
+        {
+            return string.IsNullOrWhiteSpace(value) ? fallback : value;
+        }
+    }
+}

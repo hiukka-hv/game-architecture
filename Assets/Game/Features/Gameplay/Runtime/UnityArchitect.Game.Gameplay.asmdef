@@ -8,6 +8,7 @@
         "UnityArchitect.Systems.Input",
         "UnityArchitect.Systems.LevelFlow",
         "UnityArchitect.Platforms.Unity.LevelFlow",
+        "UnityArchitect.Platforms.Unity.Inspector",
         "UnityArchitect.Systems.Localization",
         "UnityArchitect.Systems.Logging",
         "UnityArchitect.Systems.PlayerProgress",

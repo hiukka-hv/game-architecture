@@ -1,0 +1,45 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Game.Gameplay
+{
+    /// <summary>
+    /// The rules of one gameplay mode. Derive from it, add serialized settings and pick the class on a
+    /// <see cref="LevelModeDefinition"/>. The base flow loads the level prefab and calls these hooks once per attempt;
+    /// one session runs at a time, so per-attempt state may live in non-serialized fields reset in
+    /// <see cref="PrepareAsync"/>. Main thread only.
+    /// </summary>
+    [Serializable]
+    public abstract class LevelMode
+    {
+        /// <summary>Wires the loaded level: find its components, spawn extra objects, subscribe to rules.</summary>
+        public virtual Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Enables play once the level is ready; report the outcome through the session.</summary>
+        public virtual void Begin(LevelSession session)
+        {
+        }
+
+        /// <summary>Whether a lost attempt can be revived; return false to settle a loss at once.</summary>
+        public virtual bool CanRevive(LevelSession session)
+        {
+            return false;
+        }
+
+        /// <summary>Restores a lost attempt so it can resume; return true only when play can continue.</summary>
+        public virtual Task<bool> TryReviveAsync(LevelSession session, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(false);
+        }
+
+        /// <summary>Undoes <see cref="PrepareAsync"/> before the level instance is released.</summary>
+        public virtual Task ReleaseAsync(LevelSession session)
+        {
+            return Task.CompletedTask;
+        }
+    }
+}
