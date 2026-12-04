@@ -55,6 +55,14 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             }
         }
 
+        private static void RequireEditorStyles()
+        {
+            if (Application.isBatchMode)
+            {
+                Assert.Ignore("Measuring the drawer needs Editor styles, which batch mode does not create.");
+            }
+        }
+
         [TestCase("profile_main")]
         [TestCase("slot-01")]
         [TestCase("hồ_sơ")]
@@ -77,6 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [Test]
         public void HeightProjection_DoesNotMutateSerializedKey()
         {
+            RequireEditorStyles();
             _holder.Key = "profile_main";
             var serialized = new SerializedObject(_holder);
             SerializedProperty key = serialized.FindProperty("Key");
@@ -93,6 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [Test]
         public void RenameGeometry_AtSupportedWidths_RemainsBounded()
         {
+            RequireEditorStyles();
             float[] widths = { 240f, 280f, 320f, 480f, 680f, 780f };
             for (int index = 0; index < widths.Length; index++)
             {
@@ -111,6 +121,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         [Test]
         public void RenameActions_ReserveEqualSpaceForLongestLabel()
         {
+            RequireEditorStyles();
             MethodInfo getWidth = typeof(SaveKeyPropertyDrawer).GetMethod(
                 "GetActionWidth",
                 BindingFlags.Static | BindingFlags.NonPublic);
@@ -275,8 +286,10 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
 
         private IEnumerator OpenInteraction(params UnityEngine.Object[] targets)
         {
-            Assert.That(Application.isBatchMode, Is.False,
-                "Save Key interaction requires an interactive Editor.");
+            if (Application.isBatchMode)
+            {
+                Assert.Ignore("Save Key interaction requires an interactive Editor.");
+            }
             Undo.IncrementCurrentGroup();
             Selection.objects = targets;
             _window = ScriptableObject.CreateInstance<SaveKeyInteractionWindow>();

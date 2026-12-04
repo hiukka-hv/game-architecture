@@ -93,7 +93,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle.Tests
             SceneSetup[] entryScenes = EditorSceneManager.GetSceneManagerSetup();
             for (int index = 0; index < SceneManager.sceneCount; index++)
             {
-                Assert.That(SceneManager.GetSceneAt(index).isDirty, Is.False,
+                Assume.That(SceneManager.GetSceneAt(index).isDirty, Is.False,
                     "Lifecycle host verification requires saved scenes before entering Play Mode.");
             }
             Assert.That(SessionState.GetString(SceneSnapshotKey, string.Empty), Is.Empty,
