@@ -1,18 +1,16 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Systems.LevelFlow;
-using UnityArchitect.Systems.Logging;
 
 namespace Game.Gameplay
 {
     internal sealed partial class GameplayRouteContributor : IGameplayLevels
     {
-        private MissionLevelFlow _levelFlow;
+        private GameplayLevelFlow _levelFlow;
 
         public LevelFlowState State => _levelFlow?.State ?? LevelFlowState.Idle;
 
@@ -22,15 +20,19 @@ namespace Game.Gameplay
 
         public Task<bool> NextAsync() => _levelFlow?.NextAsync() ?? Task.FromResult(false);
 
+        /// <summary>
+        /// Resolves the mode, starts its flow on the bound scene and returns a lease that exits the flow when
+        /// navigation leaves gameplay. A failed start releases everything it acquired.
+        /// </summary>
         private async UniTask<IApplicationRouteLease> OpenLevelAsync(
             GameplayRouteBinding binding, CancellationToken cancellationToken)
         {
+            LevelModeDefinition definition = LevelModeCatalog.Resolve(_config.ModeCatalog);
             var campaign = new LevelCampaignProgress(binding.SceneContext.LevelProgress, _config.LevelAddress);
-            var flow = new MissionLevelFlow(
-                campaign, (run, token) => BuildAttemptAsync(binding, run, token));
-            IDisposable subscription = _config.MissionSnapshotChannel.Subscribe(
-                snapshot => OnMissionSnapshot(flow, snapshot));
-            var lease = new LevelRouteLease(flow, subscription, () => ClearFlow(flow));
+            var flow = new GameplayLevelFlow(definition.Mode, campaign, _unityResources,
+                binding.SceneContext.LevelRoot, binding.SceneContext, _services,
+                token => CheckPreparation(binding, token));
+            var lease = new LevelRouteLease(flow, () => ClearFlow(flow));
             _levelFlow = flow;
             try
             {
@@ -52,7 +54,7 @@ namespace Game.Gameplay
             }
         }
 
-        private void ClearFlow(MissionLevelFlow flow)
+        private void ClearFlow(GameplayLevelFlow flow)
         {
             if (ReferenceEquals(_levelFlow, flow))
             {
@@ -60,81 +62,56 @@ namespace Game.Gameplay
             }
         }
 
-        private async UniTask<IApplicationRouteLease> BuildAttemptAsync(
-            GameplayRouteBinding binding, LevelRun run, CancellationToken cancellationToken)
-        {
-            var owned = new OwnedContent();
-            try
-            {
-                await BuildContentAsync(binding, owned, run.Selection.ContentKey, cancellationToken);
-                return owned.CreateLease(_missionSessions);
-            }
-            catch (Exception preparationException)
-            {
-                List<Exception> failures = await owned.ReleaseAsync(_missionSessions);
-                if (failures.Count > 0)
-                {
-                    failures.Insert(0, preparationException);
-                    throw new AggregateException("Gameplay preparation and cleanup failed.", failures);
-                }
-
-                throw;
-            }
-        }
-
-        private void OnMissionSnapshot(MissionLevelFlow flow, MissionSnapshot snapshot)
-        {
-            if (!snapshot.IsCompleted || flow.State != LevelFlowState.Playing)
-            {
-                return;
-            }
-
-            if (snapshot.IsSuccessful)
-            {
-                ReportWinAsync(flow, flow.Run.Id).Forget();
-            }
-            else
-            {
-                flow.ReportLose(flow.Run.Id);
-            }
-        }
-
-        private async UniTaskVoid ReportWinAsync(MissionLevelFlow flow, Guid runId)
-        {
-            try
-            {
-                await flow.ReportWinAsync(runId);
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (Exception exception)
-            {
-                _logging?.Error("Saving level progress failed; the win stays pending.", exception);
-            }
-        }
-
-        // Releases the flow and its current attempt when route navigation leaves gameplay.
+        // Exits the flow when route navigation leaves gameplay. Concurrent calls share one release; a failure that
+        // leaves nothing pending is terminal and reported again by later calls.
         private sealed class LevelRouteLease : IApplicationRouteLease, IShutdownCleanupState
         {
-            private readonly MissionLevelFlow _flow;
-            private readonly IDisposable _subscription;
+            private readonly GameplayLevelFlow _flow;
             private readonly Action _released;
+            private Task _release;
+            private bool _finished;
 
-            public LevelRouteLease(MissionLevelFlow flow, IDisposable subscription, Action released)
+            public LevelRouteLease(GameplayLevelFlow flow, Action released)
             {
                 _flow = flow;
-                _subscription = subscription;
                 _released = released;
             }
 
             public bool HasPendingCleanup => _flow.HasPendingCleanup;
 
-            public async UniTask ReleaseAsync(CancellationToken cancellationToken = default)
+            public UniTask ReleaseAsync(CancellationToken cancellationToken = default)
             {
-                _subscription.Dispose();
-                await _flow.ExitAsync();
-                _released();
+                if (_release != null && (!_release.IsCompleted || _finished))
+                {
+                    return _release.AsUniTask();
+                }
+
+                var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _release = completion.Task;
+                _ = CompleteAsync(completion);
+                return completion.Task.AsUniTask();
+            }
+
+            private async Task CompleteAsync(TaskCompletionSource<bool> completion)
+            {
+                try
+                {
+                    await _flow.ExitAsync();
+                    _finished = true;
+                    _released();
+                    completion.TrySetResult(true);
+                }
+                catch (Exception exception)
+                {
+                    if (!_flow.HasPendingCleanup)
+                    {
+                        _finished = true;
+                        _released();
+                    }
+
+                    completion.TrySetException(exception as AggregateException
+                        ?? new AggregateException("Gameplay content cleanup failed.", exception));
+                }
             }
         }
     }

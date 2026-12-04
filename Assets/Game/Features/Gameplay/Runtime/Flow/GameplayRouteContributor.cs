@@ -10,7 +10,6 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
-using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Time;
 
 namespace Game.Gameplay
@@ -20,13 +19,8 @@ namespace Game.Gameplay
         IGameplayRouteHost
     {
         private readonly GameplayConfig _config;
-        private readonly IResourceService _resources;
         private readonly IUnityResourceService _unityResources;
-        private readonly IInputService _input;
-        private readonly IUnityLifecycle _lifecycle;
-        private readonly IGameClock _gameClock;
-        private readonly MissionSessionFactory _missionSessions;
-        private readonly ILogService _logging;
+        private readonly IServiceProvider _services;
         private readonly object _viewLock = new object();
 
         private UniTaskCompletionSource<GameplayRouteBinding> _bindingSource =
@@ -37,30 +31,25 @@ namespace Game.Gameplay
 
         public GameplayRouteContributor(
             GameplayConfig config,
-            IResourceService resources,
             IUnityResourceService unityResources,
             IInputService input,
             IUnityLifecycle lifecycle,
             IGameClock gameClock,
             MissionSessionFactory missionSessions,
-            ILogService logging = null)
+            ILogService logging = null,
+            IServiceProvider services = null)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
-            _resources = resources
-                ?? throw new ArgumentNullException(nameof(resources));
             _unityResources = unityResources
                 ?? throw new ArgumentNullException(nameof(unityResources));
-            _input = input
-                ?? throw new ArgumentNullException(nameof(input));
-            _lifecycle = lifecycle
-                ?? throw new ArgumentNullException(nameof(lifecycle));
-            _gameClock = gameClock
-                ?? throw new ArgumentNullException(nameof(gameClock));
-            _missionSessions = missionSessions
-                ?? throw new ArgumentNullException(nameof(missionSessions));
-
-            _logging = logging?.For<GameplayRouteContributor>();
+            // The mission services stay explicit until the sample mode moves to its own feature.
+            _services = new GameplayServices(services, config, unityResources,
+                input ?? throw new ArgumentNullException(nameof(input)),
+                lifecycle ?? throw new ArgumentNullException(nameof(lifecycle)),
+                gameClock ?? throw new ArgumentNullException(nameof(gameClock)),
+                missionSessions ?? throw new ArgumentNullException(nameof(missionSessions)),
+                logging);
             _config.Validate();
         }
 
@@ -87,71 +76,6 @@ namespace Game.Gameplay
             return await OpenLevelAsync(binding, cancellationToken);
         }
 
-        /// <summary>
-        /// Loads the level and player, wires input and the mission, and starts it. Every acquired resource is
-        /// recorded on <paramref name="owned"/> immediately so a failure at any step can release it.
-        /// </summary>
-        private async UniTask BuildContentAsync(
-            GameplayRouteBinding binding,
-            OwnedContent owned,
-            string levelAddress,
-            CancellationToken cancellationToken)
-        {
-            CheckPreparation(binding, cancellationToken);
-            owned.PreloadHandle = await _resources.LoadAsync<GameObject>(levelAddress, cancellationToken);
-
-            CheckPreparation(binding, cancellationToken);
-            owned.LevelHandle = await _unityResources.InstantiateHandleAsync(
-                levelAddress,
-                binding.SceneContext.LevelRoot,
-                false,
-                cancellationToken);
-
-            CheckPreparation(binding, cancellationToken);
-            owned.PlayerHandle = await _unityResources.InstantiateHandleAsync(
-                _config.PlayerAddress,
-                binding.SceneContext.PlayerRoot,
-                false,
-                cancellationToken);
-
-            CheckPreparation(binding, cancellationToken);
-            InitializePlayer(binding, owned);
-
-            owned.MissionSession = await _missionSessions.CreateAsync(
-                binding.SceneContext,
-                owned.PlayerMotor,
-                owned.InputReader,
-                cancellationToken);
-            CheckPreparation(binding, cancellationToken);
-            await owned.MissionSession.StartAsync(cancellationToken);
-            CheckPreparation(binding, cancellationToken);
-            _missionSessions.SetActive(owned.MissionSession);
-
-            owned.ReleasePreload();
-            CheckPreparation(binding, cancellationToken);
-        }
-
-        private void InitializePlayer(GameplayRouteBinding binding, OwnedContent owned)
-        {
-            GameplayPlayerMotor playerMotor = owned.PlayerHandle.Instance.GetComponent<GameplayPlayerMotor>();
-
-            if (playerMotor == null)
-            {
-                throw new InvalidOperationException(
-                    $"Gameplay player '{_config.PlayerAddress}' requires {nameof(GameplayPlayerMotor)}.");
-            }
-
-            owned.PlayerMotor = playerMotor;
-            owned.InputReader = new GameplayInputReader(_input, _config.GameplayInputMapId, _config.MoveActionId);
-            playerMotor.Initialize(
-                owned.InputReader,
-                _lifecycle,
-                _gameClock,
-                binding.SceneContext.MovementBounds,
-                _config.PlayerSpeed);
-            playerMotor.ResetPosition();
-        }
-
         private void CheckPreparation(GameplayRouteBinding binding, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -171,17 +95,6 @@ namespace Game.Gameplay
         }
 
 
-        private static void TryRelease(Action action, List<Exception> failures)
-        {
-            try
-            {
-                action();
-            }
-            catch (Exception exception)
-            {
-                failures.Add(exception);
-            }
-        }
 
         public void Attach(
             IGameplayView view,

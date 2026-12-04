@@ -24,6 +24,11 @@ namespace Game.Gameplay
         [SerializeField]
         private ApplicationRoute returnRoute;
 
+        [Header("Modes")]
+        [SerializeField]
+        [Tooltip("The modes this game offers. Empty runs every level with the rule-free default mode.")]
+        private LevelModeCatalog modeCatalog;
+
         [Header("Addressable Content")]
         [SerializeField]
         [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
@@ -80,6 +85,7 @@ namespace Game.Gameplay
 
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
+        public LevelModeCatalog ModeCatalog => modeCatalog;
         public string LevelAddress => levelAddress;
         public string PlayerAddress => playerAddress;
         public float PlayerSpeed => playerSpeed;

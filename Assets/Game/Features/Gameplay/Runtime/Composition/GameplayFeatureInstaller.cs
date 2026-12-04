@@ -71,7 +71,6 @@ namespace Game.Gameplay
                 serviceProvider =>
                     new GameplayRouteContributor(
                         gameplayConfig,
-                        serviceProvider.GetRequiredService<IResourceService>(),
                         serviceProvider.GetRequiredService<
                             IUnityResourceService>(),
                         serviceProvider.GetRequiredService<IInputService>(),
@@ -79,7 +78,8 @@ namespace Game.Gameplay
                         serviceProvider.GetRequiredService<IGameClock>(),
                         serviceProvider.GetRequiredService<
                             MissionSessionFactory>(),
-                        serviceProvider.GetService<ILogService>()));
+                        serviceProvider.GetService<ILogService>(),
+                        serviceProvider));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationRouteContributor>(

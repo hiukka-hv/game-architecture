@@ -15,9 +15,11 @@ namespace Game.Gameplay
         private readonly Func<Guid, Task<bool>> _reportWin;
         private readonly Func<Guid, bool> _reportLose;
 
-        internal LevelSession(
-            LevelRun run, GameObject level, Func<Guid, Task<bool>> reportWin, Func<Guid, bool> reportLose)
+        internal LevelSession(LevelRun run, GameObject level, GameplaySceneContext scene, IServiceProvider services,
+            Func<Guid, Task<bool>> reportWin, Func<Guid, bool> reportLose)
         {
+            Scene = scene;
+            Services = services;
             Run = run ?? throw new ArgumentNullException(nameof(run));
             Level = level ? level : throw new ArgumentNullException(nameof(level));
             _reportWin = reportWin;
@@ -26,6 +28,12 @@ namespace Game.Gameplay
 
         public LevelRun Run { get; }
         public GameObject Level { get; }
+
+        /// <summary>The gameplay scene roots; null when the flow runs without a scene (isolated tests).</summary>
+        public GameplaySceneContext Scene { get; }
+
+        /// <summary>Application services for the mode; null when the flow runs without them.</summary>
+        public IServiceProvider Services { get; }
         public string ModeId => Run.Selection.ModeId;
         public int LevelNumber => Run.Selection.Number;
 
@@ -39,6 +47,13 @@ namespace Game.Gameplay
         public bool ReportLose()
         {
             return _reportLose(Run.Id);
+        }
+
+        /// <summary>Resolves a service the mode cannot run without, naming the mode when it is missing.</summary>
+        public T GetService<T>() where T : class
+        {
+            return Services?.GetService(typeof(T)) as T ?? throw new InvalidOperationException(
+                $"Mode '{ModeId}' requires the service {typeof(T).Name}.");
         }
 
         /// <summary>Finds a required component in the level, naming the level when it is missing.</summary>

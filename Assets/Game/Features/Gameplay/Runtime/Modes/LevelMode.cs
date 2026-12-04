@@ -36,6 +36,12 @@ namespace Game.Gameplay
             return Task.FromResult(false);
         }
 
+        /// <summary>
+        /// True while content this mode created could not be released yet. The level is then kept and
+        /// <see cref="ReleaseAsync"/> is called again on the next release; retry only what is still pending.
+        /// </summary>
+        public virtual bool HasPendingCleanup => false;
+
         /// <summary>Undoes <see cref="PrepareAsync"/> before the level instance is released.</summary>
         public virtual Task ReleaseAsync(LevelSession session)
         {

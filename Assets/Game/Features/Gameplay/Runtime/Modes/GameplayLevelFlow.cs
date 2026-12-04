@@ -15,34 +15,52 @@ namespace Game.Gameplay
     public sealed class GameplayLevelFlow : AddressableLevelFlowBase
     {
         private readonly LevelMode _mode;
-        private readonly Revive _revive;
+        private readonly GameplaySceneContext _scene;
+        private readonly IServiceProvider _services;
+        private readonly Action<CancellationToken> _verify;
+        private GameObject _boundLevel;
 
         public GameplayLevelFlow(
-            LevelMode mode, ILevelProgression progression, IUnityResourceService resources, Transform levelRoot)
-            : this(mode, progression, resources, levelRoot, new Revive())
+            LevelMode mode,
+            ILevelProgression progression,
+            IUnityResourceService resources,
+            Transform levelRoot,
+            GameplaySceneContext scene = null,
+            IServiceProvider services = null,
+            Action<CancellationToken> verify = null)
+            : this(mode, progression, resources, levelRoot, new Revive(), scene, services, verify)
         {
         }
 
         private GameplayLevelFlow(LevelMode mode, ILevelProgression progression, IUnityResourceService resources,
-            Transform levelRoot, Revive revive)
+            Transform levelRoot, Revive revive, GameplaySceneContext scene, IServiceProvider services,
+            Action<CancellationToken> verify)
             : base(progression, resources, levelRoot, revive)
         {
             _mode = mode ?? throw new ArgumentNullException(nameof(mode));
-            _revive = revive;
-            _revive.Flow = this;
+            _scene = scene;
+            _services = services;
+            _verify = verify;
+            revive.Flow = this;
         }
 
+        public LevelMode Mode => _mode;
         public LevelSession Session { get; private set; }
+
+        protected override bool HasPendingUnbind => Session != null && _mode.HasPendingCleanup;
 
         protected override async Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token)
         {
-            Session = new LevelSession(run, instance, runId => ReportWinAsync(runId), ReportLose);
+            _verify?.Invoke(token);
+            Session = new LevelSession(run, instance, _scene, _services, runId => ReportWinAsync(runId), ReportLose);
+            _boundLevel = instance;
             foreach (ILevelSessionReceiver receiver in instance.GetComponentsInChildren<ILevelSessionReceiver>(true))
             {
                 receiver.Bind(Session);
             }
 
             await _mode.PrepareAsync(Session, token);
+            _verify?.Invoke(token);
         }
 
         protected override void BeginGameplay(LevelRun run)
@@ -53,23 +71,37 @@ namespace Game.Gameplay
         protected override async Task UnbindLevelAsync(LevelRun run, GameObject instance)
         {
             LevelSession session = Session;
-            Session = null;
             if (session == null)
             {
                 return;
             }
 
+            UnbindReceivers(session);
             try
             {
                 await _mode.ReleaseAsync(session);
             }
             finally
             {
-                foreach (ILevelSessionReceiver receiver in
-                         instance.GetComponentsInChildren<ILevelSessionReceiver>(true))
+                if (!_mode.HasPendingCleanup)
                 {
-                    receiver.Unbind(session);
+                    Session = null;
                 }
+            }
+        }
+
+        private void UnbindReceivers(LevelSession session)
+        {
+            GameObject level = _boundLevel;
+            _boundLevel = null;
+            if (level == null)
+            {
+                return;
+            }
+
+            foreach (ILevelSessionReceiver receiver in level.GetComponentsInChildren<ILevelSessionReceiver>(true))
+            {
+                receiver.Unbind(session);
             }
         }
 
