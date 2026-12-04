@@ -20,3 +20,6 @@ Omit ILevelRevive to settle a loss immediately. Supply it per mode to offer
 revival. The implementation owns game-specific recovery and returns true only
 once the existing attempt can resume. Retry always starts a fresh attempt using
 the selected content.
+
+A command cancelled by its caller while loading leaves the flow in LoadFailed after releasing the partial level, and
+RetryAsync recovers. If ExitAsync fails while releasing, the run is kept so the owner can call ExitAsync again.

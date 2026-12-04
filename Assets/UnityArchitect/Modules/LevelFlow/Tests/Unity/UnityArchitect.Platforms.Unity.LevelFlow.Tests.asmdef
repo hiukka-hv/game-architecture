@@ -1,0 +1,23 @@
+{
+    "name": "UnityArchitect.Platforms.Unity.LevelFlow.Tests",
+    "rootNamespace": "UnityArchitect.Platforms.Unity.LevelFlow.Tests",
+    "references": [
+        "UnityArchitect.Systems.LevelFlow",
+        "UnityArchitect.Platforms.Unity.LevelFlow",
+        "UnityArchitect.Platforms.Unity.Resource"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

@@ -80,6 +80,42 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
             Assert.That(flow.State, Is.EqualTo(LevelFlowState.Idle));
         }
 
+        [Test]
+        public async Task CancelledPreparationLeavesLoadFailedAndRetryRecovers()
+        {
+            var flow = new TestFlow(new Progression()) { BlockPreparation = true };
+            using (var cancellation = new CancellationTokenSource())
+            {
+                Task<bool> start = flow.StartAsync(First, cancellation.Token);
+                cancellation.Cancel();
+                Assert.ThrowsAsync<TaskCanceledException>(async () => await start);
+            }
+
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.LoadFailed));
+            Assert.That(flow.Releases, Is.EqualTo(1));
+            flow.BlockPreparation = false;
+            Assert.That(await flow.RetryAsync(), Is.True);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task ExitFailureKeepsTheRunAndCanBeRetried()
+        {
+            var flow = new TestFlow(new Progression());
+            await flow.StartAsync(First);
+            flow.FailRelease = true;
+
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await flow.ExitAsync());
+            Assert.That(flow.Run, Is.Not.Null);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            flow.FailRelease = false;
+            await flow.ExitAsync();
+
+            Assert.That(flow.Run, Is.Null);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Idle));
+        }
+
         // Implements gameplay hooks for the lifetime of one test on the test thread.
         private sealed class TestFlow : LevelFlowBase
         {
@@ -89,6 +125,7 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
             }
 
             public bool BlockPreparation { get; set; }
+            public bool FailRelease { get; set; }
             public int Releases { get; private set; }
 
             protected override Task PrepareLevelAsync(LevelRun run, CancellationToken token)
@@ -103,7 +140,9 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
             protected override Task ReleaseGameplayAsync(LevelRun run)
             {
                 Releases++;
-                return Task.CompletedTask;
+                return FailRelease
+                    ? Task.FromException(new InvalidOperationException("Release failed."))
+                    : Task.CompletedTask;
             }
         }
 
