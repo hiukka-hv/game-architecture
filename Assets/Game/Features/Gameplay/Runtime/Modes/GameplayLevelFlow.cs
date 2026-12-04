@@ -54,7 +54,10 @@ namespace Game.Gameplay
         {
             _verify?.Invoke(token);
             KeepInGameplayScene(instance);
-            Session = new LevelSession(run, instance, _scene, _services, runId => ReportWinAsync(runId), ReportLose);
+            IServiceProvider services = _scene != null && _scene.SceneServices != null
+                ? new GameplayServices(_scene.SceneServices, _services)
+                : _services;
+            Session = new LevelSession(run, instance, _scene, services, runId => ReportWinAsync(runId), ReportLose);
             _boundLevel = instance;
             foreach (ILevelSessionReceiver receiver in instance.GetComponentsInChildren<ILevelSessionReceiver>(true))
             {

@@ -21,6 +21,9 @@ namespace Game.Gameplay
 
         internal GamePlayerProgressService LevelProgress { get; set; }
 
+        /// <summary>The services of the gameplay scene, including the persistent scene's; set by the screen binder.</summary>
+        internal IServiceProvider SceneServices { get; set; }
+
         public Transform LevelRoot => Require(levelRoot, nameof(levelRoot));
 
         public Transform PlayerRoot => Require(playerRoot, nameof(playerRoot));

@@ -46,6 +46,7 @@ namespace Game.Gameplay
 
             sceneContext.ValidateConfiguration();
             sceneContext.LevelProgress = serviceProvider.GetRequiredService<GamePlayerProgressService>();
+            sceneContext.SceneServices = serviceProvider;
 
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();

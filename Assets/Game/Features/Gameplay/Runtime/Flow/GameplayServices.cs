@@ -3,8 +3,8 @@ using System;
 namespace Game.Gameplay
 {
     /// <summary>
-    /// The services a mode can resolve from its session: the ones the gameplay route was built with, then the
-    /// application's. Immutable; safe from any thread.
+    /// The services a mode can resolve from its session: the ones the gameplay route was built with (asking any
+    /// provider among them), then the application's. Immutable; safe from any thread.
     /// </summary>
     internal sealed class GameplayServices : IServiceProvider
     {
@@ -21,7 +21,15 @@ namespace Game.Gameplay
         {
             foreach (object service in _known)
             {
-                if (service != null && serviceType.IsInstanceOfType(service))
+                if (service is IServiceProvider fallback && !(serviceType.IsInstanceOfType(service)))
+                {
+                    object resolved = fallback.GetService(serviceType);
+                    if (resolved != null)
+                    {
+                        return resolved;
+                    }
+                }
+                else if (service != null && serviceType.IsInstanceOfType(service))
                 {
                     return service;
                 }
