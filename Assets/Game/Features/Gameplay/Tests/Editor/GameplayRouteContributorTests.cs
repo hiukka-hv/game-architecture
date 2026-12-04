@@ -25,6 +25,10 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplayRouteContributorTests
     {
+        private const string MissionModePath = "Assets/Game/Features/Gameplay/Configs/MissionMode.asset";
+
+        private readonly List<UnityEngine.Object> _assets = new List<UnityEngine.Object>();
+
         private const string MissionConfigPath =
             "Assets/Game/Features/Gameplay/Configs/MissionModeConfig.asset";
 
@@ -50,6 +54,9 @@ namespace Game.Tests.Gameplay
             {
                 UnityEngine.Object.DestroyImmediate(_contentRoot);
             }
+
+            _assets.ForEach(UnityEngine.Object.DestroyImmediate);
+            _assets.Clear();
         }
 
         [Test]
@@ -383,25 +390,36 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void Config_ModeCatalog_OpensTheMissionModeByDefault()
+        public void MissionModeAsset_DefinesTheMissionModeAndIsListedInTheShippedCatalog()
         {
-            GameplayConfig config = LoadConfig();
-
-            LevelModeDefinition definition = LevelModeCatalog.Resolve(config.ModeCatalog);
+            LevelModeDefinition definition = LoadMissionMode();
+            GameplayConfig shipped = AssetDatabase.LoadAssetAtPath<GameplayConfig>(GameplayConfigPath);
 
             Assert.That(definition.Mode, Is.TypeOf<MissionMode>());
             Assert.That(definition.ModeId, Is.EqualTo("campaign"));
+            Assert.That(LevelModeCatalog.Resolve(shipped.ModeCatalog, "campaign"), Is.SameAs(definition));
         }
 
-        private static GameplayConfig LoadConfig()
+        // A copy of the shipped config that always opens the mission mode, so these tests keep working when a
+        // project makes another mode the default.
+        private GameplayConfig LoadConfig()
         {
-            GameplayConfig config =
+            GameplayConfig shipped =
                 AssetDatabase.LoadAssetAtPath<GameplayConfig>(
                     GameplayConfigPath);
-            Assert.That(config, Is.Not.Null);
-            Assert.DoesNotThrow(config.Validate);
+            Assert.That(shipped, Is.Not.Null);
+            Assert.DoesNotThrow(shipped.Validate);
+            GameplayConfig config = UnityEngine.Object.Instantiate(shipped);
+            LevelModeCatalog catalog = ScriptableObject.CreateInstance<LevelModeCatalog>();
+            SetField(catalog, "modes", new[] { LoadMissionMode() });
+            SetField(config, "modeCatalog", catalog);
+            _assets.Add(config);
+            _assets.Add(catalog);
             return config;
         }
+
+        private static LevelModeDefinition LoadMissionMode() =>
+            AssetDatabase.LoadAssetAtPath<LevelModeDefinition>(MissionModePath);
 
         private GameplayRouteContributor CreateContributor(
             GameplayConfig config,
