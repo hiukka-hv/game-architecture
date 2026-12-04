@@ -22,7 +22,8 @@ once the existing attempt can resume. Retry always starts a fresh attempt using
 the selected content.
 
 A command cancelled by its caller while loading leaves the flow in LoadFailed after releasing the partial level, and
-RetryAsync recovers. If ExitAsync fails while releasing, the run is kept so the owner can call ExitAsync again.
+RetryAsync recovers. If ExitAsync fails while releasing, the run is kept so the owner can call ExitAsync again. AddressableLevelFlowBase
+keeps a level instance that is not released yet, and HasPendingUnbind keeps it while bound content still owns cleanup.
 
 ## Level data
 

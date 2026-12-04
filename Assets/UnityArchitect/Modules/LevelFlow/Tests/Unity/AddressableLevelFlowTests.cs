@@ -106,6 +106,23 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
         }
 
         [Test]
+        public async Task Exit_WhenBoundContentStaysPending_KeepsTheLevelAndUnbindsAgainOnRetry()
+        {
+            var flow = new Flow(_resources, _parent.transform);
+            await flow.StartAsync(First);
+            flow.UnbindsUntilClean = 2;
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => flow.ExitAsync());
+            Assert.That(_resources.Handles[0].IsReleased, Is.False);
+            Assert.That(flow.HasPendingCleanup, Is.True);
+
+            await flow.ExitAsync();
+
+            Assert.That(flow.Unbound, Is.EqualTo(2));
+            Assert.That(_resources.Handles[0].IsReleased, Is.True);
+        }
+
+        [Test]
         public void Constructor_RequiresAParent()
         {
             Assert.Throws<ArgumentNullException>(() => new Flow(_resources, null));
@@ -121,6 +138,9 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
 
             public bool FailConfigure { get; set; }
             public bool FailUnbind { get; set; }
+            public int UnbindsUntilClean { get; set; }
+
+            protected override bool HasPendingUnbind => Unbound < UnbindsUntilClean;
             public GameObject Configured { get; private set; }
             public int Unbound { get; private set; }
 
