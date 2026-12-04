@@ -9,6 +9,7 @@ using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Logging;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
+[assembly: InternalsVisibleTo("UnityArchitect.Game.Template.Tests")]
 
 namespace Game.Bootstrap
 {

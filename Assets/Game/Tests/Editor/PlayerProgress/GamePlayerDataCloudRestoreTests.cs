@@ -1,7 +1,7 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Game.Gameplay;
 using Game.Debugging;
 using Game.Persistent;
 using Game.Settings;
@@ -56,9 +56,9 @@ namespace Game.PlayerProgress.Tests
             SetPreferences();
             PlayerProgressSession session = _fixture.Context.Owner.Session;
             PlayerProgressDraft draft = session.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 12 });
-            draft.Set(MissionProgressDefinitions.Rewards,
-                new MissionRewardData { CoinBalance = 250, LastClaimedSequence = 12 });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 12 });
+            draft.Set(SampleProgressDefinitions.Rewards,
+                new SampleRewardData { CoinBalance = 250, LastClaimedSequence = 12 });
             draft.Set(Inventory, new InventoryData { Gems = 73 });
             draft.Set(Chapter, new ChapterData { Completed = 8 });
             Assert.That((await _fixture.Context.Owner.CommitAsync(session, draft, false)).Success, Is.True);
@@ -75,8 +75,8 @@ namespace Game.PlayerProgress.Tests
             await _fixture.LoadAsync();
             AssertPreferences();
             session = _fixture.Context.Owner.Session;
-            Assert.That(session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
-            Assert.That(session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
+            Assert.That(session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+            Assert.That(session.Read(SampleProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
             Assert.That(session.Read(Inventory).Gems, Is.EqualTo(73));
             Assert.That(session.Read(Chapter).Completed, Is.EqualTo(8));
             Assert.That(_fixture.Routes.Restarts, Is.EqualTo(1));

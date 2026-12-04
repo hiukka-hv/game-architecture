@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.ApplicationRouting;
+using Game.Bootstrap;
+using NUnit.Framework;
+using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Localization;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Tests
+{
+    public sealed class GameFeatureContentTests
+    {
+        private const string RoutingPath = "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset";
+
+        private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
+
+        [TearDown]
+        public void DestroyCreatedObjects()
+        {
+            foreach (UnityEngine.Object created in _created)
+            {
+                UnityEngine.Object.DestroyImmediate(created);
+            }
+
+            _created.Clear();
+        }
+
+        [Test]
+        public void Combine_WithoutFeatureSets_AddsNothing()
+        {
+            GameFeatureContent content = GameFeatureContent.Combine(Array.Empty<GameFeatureSet>());
+            ApplicationRoutingConfig shell = LoadRouting();
+
+            Assert.That(content.Installers, Is.Empty);
+            Assert.That(content.PlayRoute, Is.Null);
+            Assert.That(
+                shell.CreateExtended(content.Routes, content.RouteOverrides, content.PlayRoute),
+                Is.SameAs(shell));
+        }
+
+        [Test]
+        public void Combine_WhenTwoSetsSupplyPlayRoutes_Throws()
+        {
+            ApplicationRoute route = LoadRouting().InitialRoute;
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                GameFeatureContent.Combine(new[]
+                {
+                    CreateSet("a", "playRoute", route),
+                    CreateSet("b", "playRoute", route)
+                }));
+
+            StringAssert.Contains("second play route", exception.Message);
+        }
+
+        [Test]
+        public void Combine_WhenLocalizationIsNotMarkedAsExtension_Throws()
+        {
+            GameFeatureSet featureSet = CreateSet("a", null, null);
+            LocalizationConfig config = CreateLocalization(false, "ui.test.added", "Added");
+            SetArray(featureSet, "localization", config);
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+                () => GameFeatureContent.Combine(new[] { featureSet }));
+
+            StringAssert.Contains("extending another config", exception.Message);
+        }
+
+        [Test]
+        public void Combine_WhenAnEntryIsEmpty_NamesTheSetAndField()
+        {
+            GameFeatureSet featureSet = CreateSet("broken", null, null);
+            SetArray(featureSet, "scenes", new UnityEngine.Object[] { null });
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+                () => GameFeatureContent.Combine(new[] { featureSet }));
+
+            StringAssert.Contains("'broken' field 'scenes'", exception.Message);
+        }
+
+        [Test]
+        public void Extend_WithAnAddedRoute_LeavesTheShellAssetUnchanged()
+        {
+            ApplicationRoutingConfig shell = LoadRouting();
+            int routeCount = shell.GetRoutes().Count;
+            ApplicationRoute added = CreateRoute("template-test");
+
+            ApplicationRoutingConfig extended = shell.CreateExtended(
+                new[] { added }, Array.Empty<ApplicationRouteTransition>(), added);
+            _created.Add(extended);
+
+            extended.Validate();
+            Assert.That(extended.PlayRoute, Is.SameAs(added));
+            Assert.That(extended.GetRoutes(), Has.Count.EqualTo(routeCount + 1));
+            Assert.That(shell.GetRoutes(), Has.Count.EqualTo(routeCount));
+        }
+
+        [Test]
+        public void SceneCatalog_WhenExtendedWithARepeatedScene_Throws()
+        {
+            SceneCatalog shell = AssetDatabase.LoadAssetAtPath<SceneCatalog>(
+                "Assets/Game/Configs/Scenes/SceneCatalog.asset");
+
+            Assert.Throws<InvalidOperationException>(() => shell.CreateExtended(new[] { shell.Scenes[0] }));
+        }
+
+        [Test]
+        public void LocalizationMerge_AddsEntriesAndRejectsRepeatedKeys()
+        {
+            LocalizationTable[] shell =
+            {
+                new LocalizationTable("en", new Dictionary<string, string> { ["ui.test.shell"] = "Shell" })
+            };
+            LocalizationConfig added = CreateLocalization(true, "ui.test.added", "Added");
+            LocalizationConfig repeated = CreateLocalization(true, "ui.test.shell", "Again");
+
+            IReadOnlyList<LocalizationTable> merged = LocalizationTableMerge.Merge(shell, new[] { added });
+
+            Assert.That(merged.Single().Entries.Keys, Is.EquivalentTo(new[] { "ui.test.shell", "ui.test.added" }));
+            Assert.Throws<InvalidOperationException>(() => LocalizationTableMerge.Merge(shell, new[] { repeated }));
+        }
+
+        private static ApplicationRoutingConfig LoadRouting()
+        {
+            return AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(RoutingPath);
+        }
+
+        private GameFeatureSet CreateSet(string name, string referenceField, UnityEngine.Object value)
+        {
+            GameFeatureSet featureSet = Create<GameFeatureSet>();
+            featureSet.name = name;
+            if (referenceField != null)
+            {
+                using (var serialized = new SerializedObject(featureSet))
+                {
+                    serialized.FindProperty(referenceField).objectReferenceValue = value;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            return featureSet;
+        }
+
+        private ApplicationRoute CreateRoute(string id)
+        {
+            GameScene scene = Create<GameScene>();
+            using (var serialized = new SerializedObject(scene))
+            {
+                serialized.FindProperty("id").stringValue = id;
+                serialized.FindProperty("address").stringValue = id;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            ApplicationRoute route = Create<ApplicationRoute>();
+            using (var serialized = new SerializedObject(route))
+            {
+                serialized.FindProperty("id").stringValue = id;
+                serialized.FindProperty("scene").objectReferenceValue = scene;
+                serialized.FindProperty("loadingMessageKey").stringValue = "ui.test.loading";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            return route;
+        }
+
+        private LocalizationConfig CreateLocalization(bool extension, string key, string value)
+        {
+            LocalizationConfig config = Create<LocalizationConfig>();
+            JsonUtility.FromJsonOverwrite(
+                "{\"extendsAnotherConfig\":" + (extension ? "true" : "false") +
+                ",\"tables\":[{\"locale\":\"en\",\"entries\":[{\"key\":\"" + key + "\",\"value\":\"" + value +
+                "\"}]}]}", config);
+            return config;
+        }
+
+        private static void SetArray(UnityEngine.Object owner, string field, params UnityEngine.Object[] values)
+        {
+            using (var serialized = new SerializedObject(owner))
+            {
+                SerializedProperty array = serialized.FindProperty(field);
+                array.arraySize = values.Length;
+                for (int index = 0; index < values.Length; index++)
+                {
+                    array.GetArrayElementAtIndex(index).objectReferenceValue = values[index];
+                }
+
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private T Create<T>() where T : ScriptableObject
+        {
+            T created = ScriptableObject.CreateInstance<T>();
+            _created.Add(created);
+            return created;
+        }
+    }
+}

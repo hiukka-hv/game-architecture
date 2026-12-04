@@ -33,8 +33,8 @@ namespace Game.Tests.Gameplay
         [SetUp]
         public async Task SetUp()
         {
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
-            await _progress.SeedAsync(3);
+            _progress = await MissionProgressFixture.CreateAsync();
+            await _progress.SeedMissionAsync(3);
             GameplayConfig config = AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath);
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ResultPopupPath);
             Assert.That(config, Is.Not.Null);
@@ -48,7 +48,7 @@ namespace Game.Tests.Gameplay
             Assert.That(target, Is.Not.Null);
             FieldInfo field = typeof(ResultPopupNavigationTarget).GetField("_currentResult", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
-            field.SetValue(target, new MissionResult(1, GamePlayerProgressIntegrationTests.CompletedMission(), 7f));
+            field.SetValue(target, new MissionResult(1, MissionProgressFixture.CompletedMission(), 7f));
             _popups = new RecordingPopupService();
             _navigator = new RecordingNavigator();
             MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(new RecordingAdvertisingService(),

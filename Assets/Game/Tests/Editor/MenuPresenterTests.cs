@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -16,6 +17,30 @@ namespace Game.Tests
 {
     public sealed class MenuPresenterTests
     {
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Activate_ShowsStartOnlyWhenThereIsAPlayRoute(bool hasPlayRoute)
+        {
+            RecordingMenuView view = new RecordingMenuView();
+            MenuPresenter presenter = new MenuPresenter(
+                view,
+                new RecordingPopupService(),
+                new RecordingRouteNavigator(),
+                new RecordingInputService(),
+                new RecordingLogService(),
+                hasPlayRoute ? SampleRouting.Route : null,
+                "Menu",
+                "Start",
+                "settings",
+                "shop");
+
+            presenter.Initialize();
+            presenter.Activate();
+
+            Assert.That(view.IsStartVisible, Is.EqualTo(hasPlayRoute));
+            presenter.Dispose();
+        }
+
         [Test]
         public async Task SettingsRequested_WhenRepeated_PresentsOnceUntilComplete()
         {
@@ -28,7 +53,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -66,7 +91,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -93,7 +118,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 new RecordingLogService(),
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -121,7 +146,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -161,7 +186,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 new RecordingLogService(),
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -180,15 +205,6 @@ namespace Game.Tests
             popups.CompletePresent();
             await WaitUntilAsync(() => !view.IsShopBusy);
             presenter.Dispose();
-        }
-
-        private static ApplicationRoute LoadGameplayRoute()
-        {
-            ApplicationRoute route =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoute>(
-                    "Assets/Game/Configs/Flow/Routes/GameplayRoute.asset");
-            Assert.That(route, Is.Not.Null);
-            return route;
         }
 
         [Test]
@@ -256,7 +272,7 @@ namespace Game.Tests
                 new RecordingRouteNavigator(),
                 input,
                 new RecordingLogService(),
-                LoadGameplayRoute(),
+                SampleRouting.Route,
                 "Menu",
                 "Start",
                 "settings",
@@ -292,6 +308,13 @@ namespace Game.Tests
 
             public void SetStartInteractable(bool isInteractable)
             {
+            }
+
+            public bool? IsStartVisible { get; private set; }
+
+            public void SetStartVisible(bool isVisible)
+            {
+                IsStartVisible = isVisible;
             }
 
             public void SetSettingsBusy(bool isBusy)

@@ -1,10 +1,10 @@
+using Game.Tests.Samples;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
-using Game.Gameplay;
 using Game.Persistent;
 using Game.Settings;
 using NUnit.Framework;
@@ -75,7 +75,7 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_context.Owner.Session.Profile.Kind, Is.EqualTo(PlayerProgressProfileKind.QaCopy));
             Assert.That(_context.Owner.Session.Profile.StorageKey, Is.Not.EqualTo(_source.StorageKey));
             Assert.That(_context.Owner.Session.Profile.StorageKey, Is.Not.EqualTo(original.StorageKey));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
             GameSettingsData copiedSettings =
                 _context.Owner.Session.Read(GameSettingsProgressDefinition.Definition).Value;
             Assert.That(copiedSettings.LanguageCode, Is.EqualTo("en"));
@@ -85,7 +85,7 @@ namespace Game.PlayerProgress.Tests
             await _qa.ExitAsync(_routes);
             Assert.That(_qa.IsActive, Is.False);
             Assert.That(_context.Owner.Session.Profile.StorageKey, Is.EqualTo(original.StorageKey));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
             GameSettingsData originalSettings =
                 _context.Owner.Session.Read(GameSettingsProgressDefinition.Definition).Value;
             Assert.That(originalSettings.LanguageCode, Is.EqualTo("ja"));
@@ -105,7 +105,7 @@ namespace Game.PlayerProgress.Tests
             // Simulate process restart without QA shutdown: the persisted receipt carries return ownership.
             await _context.RestartAsync();
             Assert.That(_context.Owner.Session.Profile.StorageKey, Is.EqualTo(original));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
         }
 
         [Test]
@@ -164,7 +164,7 @@ namespace Game.PlayerProgress.Tests
             await _qa.RetryAsync();
             Assert.That(_qa.HasPendingReload, Is.False);
             Assert.That(_qa.SourceProfile, Is.Null);
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
         }
 
         [Test]
@@ -181,7 +181,7 @@ namespace Game.PlayerProgress.Tests
             await _qa.ExitAsync(_routes);
             await _qa.ShutdownAsync();
             Assert.That(_context.Owner.Session.Profile.StorageKey, Is.EqualTo(other.StorageKey));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(31));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(31));
         }
 
         [Test]
@@ -189,7 +189,7 @@ namespace Game.PlayerProgress.Tests
         {
             PlayerProgressSession original = _context.Owner.Session;
             PlayerProgressSnapshot invalid = new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"),
-                new[] { new PlayerProgressSection(MissionProgressDefinitions.Results.Id, 1, new byte[] { 1 }) });
+                new[] { new PlayerProgressSection(SampleProgressDefinitions.Results.Id, 1, new byte[] { 1 }) });
             await FailureAsync(_qa.EnterAsync(_routes, _source, invalid));
             Assert.That(_context.Owner.Session, Is.SameAs(original));
             Assert.That(_context.Owner.CanEditData, Is.True);

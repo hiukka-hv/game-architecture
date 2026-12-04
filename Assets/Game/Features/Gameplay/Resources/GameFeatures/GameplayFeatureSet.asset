@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2bfce4b3b9d75a4dba8a8b0c0e0fd02, type: 3}
+  m_Name: GameplayFeatureSet
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.GameFeatureSet
+  installers: {fileID: 4527841725671393982, guid: 239fb7fb8eeeac14aa576a295093a689, type: 3}
+  scenes:
+  - {fileID: 11400000, guid: e8ee67a5845a47379d18ece9d4fc5ece, type: 2}
+  routes:
+  - {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
+  routeOverrides:
+  - fromRoute: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
+    toRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
+    loadingScene: {fileID: 0}
+  playRoute: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
+  localization:
+  - {fileID: 11400000, guid: 0a5e432b50aa8fe4989ee92f24945436, type: 2}
+  inputActions:
+  - {fileID: -944628639613478452, guid: 0cc7e36ac6b1a1a49811845920653a36, type: 3}

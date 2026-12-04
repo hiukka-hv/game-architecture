@@ -17,7 +17,7 @@ namespace Game.PlayerProgress.Tests
         [SetUp]
         public async Task SetUp()
         {
-            _context = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _context = await MissionProgressFixture.CreateAsync();
             await _context.Legacy.SaveAsync(MissionLegacyProgressImporter.ResultKey,
                 new MissionResultData { BestRemainingSeconds = 12, LastSequence = 3 });
             await _context.Save.SaveAsync(MissionLegacyProgressImporter.RewardKey,
@@ -55,7 +55,7 @@ namespace Game.PlayerProgress.Tests
         [Test]
         public async Task ImportAsync_WhenProfileAlreadyUsed_DoesNotOverwriteProgress()
         {
-            await _context.SeedAsync(1);
+            await _context.SeedMissionAsync(1);
             await RequireRejectionAsync(true);
             Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(1));
         }

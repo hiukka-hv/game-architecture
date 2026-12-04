@@ -25,6 +25,13 @@ namespace Game.Bootstrap
         [SerializeField]
         private InputActionAsset inputActions;
 
+        private GameFeatureContent _content = GameFeatureContent.Empty;
+
+        internal override void Extend(GameFeatureContent content)
+        {
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+        }
+
         protected override void ValidateFeature()
         {
             Require(inputActions, nameof(inputActions));
@@ -35,7 +42,29 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Modules.Add(new InputModule());
-            builder.Modules.Add(new UnityInputModule(inputActions));
+            builder.Modules.Add(new UnityInputModule(Combine(inputActions, _content.InputActions)));
+        }
+
+        // Maps travel as JSON so their ids survive; saved binding overrides refer to those ids.
+        private static InputActionAsset Combine(InputActionAsset shell, IReadOnlyList<InputActionAsset> additions)
+        {
+            if (additions.Count == 0)
+            {
+                return shell;
+            }
+
+            InputActionAsset combined = Instantiate(shell);
+            combined.name = shell.name;
+            combined.hideFlags = HideFlags.DontSave;
+            foreach (InputActionAsset addition in additions)
+            {
+                foreach (InputActionMap map in InputActionMap.FromJson(InputActionMap.ToJson(addition.actionMaps)))
+                {
+                    combined.AddActionMap(map);
+                }
+            }
+
+            return combined;
         }
     }
 }

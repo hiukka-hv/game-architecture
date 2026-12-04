@@ -18,8 +18,8 @@ namespace Game.Tests.Gameplay
         [SetUp]
         public async Task SetUp()
         {
-            _context = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
-            await _context.SeedAsync(3);
+            _context = await MissionProgressFixture.CreateAsync();
+            await _context.SeedMissionAsync(3);
         }
 
         [TearDown]
@@ -158,7 +158,7 @@ namespace Game.Tests.Gameplay
         {
             RecordingAdvertisingService advertising = new RecordingAdvertisingService();
             MissionRewardedAdClaimService claims = CreateService(advertising);
-            MissionResult result = new MissionResult(sequence, GamePlayerProgressIntegrationTests.CompletedMission(), 7f);
+            MissionResult result = new MissionResult(sequence, MissionProgressFixture.CompletedMission(), 7f);
             Assert.That((await claims.GetStateAsync(result)).Outcome, Is.EqualTo(MissionRewardClaimResult.OutcomeKind.Unavailable));
             Assert.That((await claims.ClaimAsync(result)).Outcome, Is.EqualTo(MissionRewardClaimResult.OutcomeKind.Unavailable));
             Assert.That(advertising.ShowCalls, Is.Zero);
@@ -173,7 +173,7 @@ namespace Game.Tests.Gameplay
 
         private static MissionResult Result()
         {
-            return new MissionResult(1, GamePlayerProgressIntegrationTests.CompletedMission(), 7f);
+            return new MissionResult(1, MissionProgressFixture.CompletedMission(), 7f);
         }
 
         private sealed class RecordingAdvertisingService :

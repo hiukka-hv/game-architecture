@@ -4,7 +4,6 @@
     "references": [
         "UnityArchitect.Core",
         "UnityArchitect.Game",
-        "UnityArchitect.Game.Gameplay",
         "UnityArchitect.Game.Editor",
         "UnityArchitect.GameFlow",
         "UnityArchitect.Systems.Advertising",

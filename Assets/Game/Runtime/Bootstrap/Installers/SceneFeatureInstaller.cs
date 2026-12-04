@@ -25,6 +25,13 @@ namespace Game.Bootstrap
         [UnityEngine.SerializeField]
         private SceneCatalog sceneCatalog;
 
+        private GameFeatureContent _content = GameFeatureContent.Empty;
+
+        internal override void Extend(GameFeatureContent content)
+        {
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+        }
+
         protected override void ValidateFeature()
         {
             Require(sceneCatalog, nameof(sceneCatalog))
@@ -35,11 +42,14 @@ namespace Game.Bootstrap
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(sceneCatalog);
+            SceneCatalog catalog = _content.Scenes.Count == 0
+                ? sceneCatalog
+                : sceneCatalog.CreateExtended(_content.Scenes);
+            builder.Services.AddSingleton(catalog);
 
             builder.Modules.Add(
                 new SceneModule(
-                    sceneCatalog.CreateRegistry()));
+                    catalog.CreateRegistry()));
 
             builder.Modules.Add(
                 new UnitySceneModule());

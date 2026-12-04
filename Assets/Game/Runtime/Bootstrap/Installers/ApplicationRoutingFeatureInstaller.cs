@@ -27,6 +27,13 @@ namespace Game.Bootstrap
         [SerializeField]
         private ApplicationRoutingConfig routingConfig;
 
+        private GameFeatureContent _content = GameFeatureContent.Empty;
+
+        internal override void Extend(GameFeatureContent content)
+        {
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+        }
+
         protected override void ValidateFeature()
         {
             Require(routingConfig, nameof(routingConfig))
@@ -37,7 +44,8 @@ namespace Game.Bootstrap
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Modules.Add(new ApplicationRoutingModule(routingConfig));
+            builder.Modules.Add(new ApplicationRoutingModule(
+                routingConfig.CreateExtended(_content.Routes, _content.RouteOverrides, _content.PlayRoute)));
         }
     }
 }

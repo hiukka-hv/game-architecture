@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.IO;
 using System.Threading;
@@ -5,7 +6,6 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Debugging;
-using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityArchitect.Systems.PlayerProgress;
@@ -37,25 +37,25 @@ namespace Game.PlayerProgress.Tests
         {
             await _context.SeedAsync(7);
             PlayerProgressSession original = _context.Owner.Session;
-            MissionResultRepository oldRepository = new MissionResultRepository(_context.Owner);
-            IDebugDataEditor oldEditor = _context.Editors.Find(MissionProgressDefinitions.Results.Id);
+            SampleResultRepository oldRepository = new SampleResultRepository(_context.Owner);
+            IDebugDataEditor oldEditor = _context.Editors.Find(SampleProgressDefinitions.Results.Id);
             await ChangeRuntimeAsync(99);
             await _flow.LoadSavedAsync(_routes);
             Assert.That(_routes.ReplaceCount, Is.EqualTo(1));
             Assert.That(_context.Owner.Session, Is.Not.SameAs(original));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(7));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(7));
             Assert.That(_context.Owner.CanEditData, Is.True);
             Assert.That(_flow.HasPendingReload, Is.False);
             Assert.Throws<ObjectDisposedException>(() => original.BeginEdit());
             await ExpectFailure<InvalidOperationException>(
-                oldRepository.RecordAsync(GamePlayerProgressIntegrationTests.CompletedMission()));
+                oldRepository.RecordAsync());
             await ExpectFailure<InvalidOperationException>(oldEditor.ReadAsync(default));
-            MissionResultRepository fresh = new MissionResultRepository(_context.Owner);
-            Assert.That((await fresh.RecordAsync(GamePlayerProgressIntegrationTests.CompletedMission())).Sequence,
+            SampleResultRepository fresh = new SampleResultRepository(_context.Owner);
+            Assert.That((await fresh.RecordAsync()),
                 Is.EqualTo(8));
             Assert.That(await _context.Legacy.ExistsAsync(original.Profile.StorageKey + "-reload-backup"), Is.True);
             await _context.ReopenAsync();
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(8));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(8));
         }
 
         [Test]
@@ -66,7 +66,7 @@ namespace Game.PlayerProgress.Tests
             await ExpectFailure<IOException>(_flow.LoadSavedAsync(_routes));
             Assert.That(_context.Owner.Session, Is.SameAs(original));
             Assert.That(_context.Owner.CanEditData, Is.True);
-            Assert.That(_context.Editors.Find(MissionProgressDefinitions.Results.Id), Is.Not.Null);
+            Assert.That(_context.Editors.Find(SampleProgressDefinitions.Results.Id), Is.Not.Null);
             Assert.That(_flow.HasPendingReload, Is.False);
             Assert.That(_routes.ReplaceCount, Is.Zero);
         }
@@ -99,7 +99,7 @@ namespace Game.PlayerProgress.Tests
                 Assert.That(_context.Owner.CanEditData, Is.False);
                 Assert.Throws<InvalidOperationException>(() => _context.Owner.AcquireOperation(original));
                 PlayerProgressDraft draft = original.BeginEdit();
-                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 4 });
+                draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 4 });
                 await operation.CommitAsync(draft, true, default);
                 Assert.That(notifications, Is.Zero, "Old UI must not reenter progress during the handoff.");
             }
@@ -109,7 +109,7 @@ namespace Game.PlayerProgress.Tests
             }
             await loading;
             Assert.That(notifications, Is.EqualTo(1));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(4));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(4));
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace Game.PlayerProgress.Tests
             _context.Save.FailWrites = false;
             _routes.BeforeReplace = null;
             await _flow.RetryAsync();
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(7));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(7));
             Assert.That(_flow.HasPendingReload, Is.False);
         }
 
@@ -164,7 +164,7 @@ namespace Game.PlayerProgress.Tests
         public async Task Load_WhenRollbackRegistrationFails_RetainsBothFailuresAndAllowsCleanupRetry()
         {
             PlayerProgressSession original = _context.Owner.Session;
-            IDebugDataEditor foreign = new ForeignEditor(MissionProgressDefinitions.Results.Id);
+            IDebugDataEditor foreign = new ForeignEditor(SampleProgressDefinitions.Results.Id);
             InvalidOperationException routeFailure = new InvalidOperationException("route prepare failed");
             _routes.AfterPrepare = () =>
             {
@@ -204,7 +204,7 @@ namespace Game.PlayerProgress.Tests
         {
             PlayerProgressSession session = _context.Owner.Session;
             PlayerProgressDraft draft = session.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = sequence });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = sequence });
             Assert.That((await _context.Owner.CommitAsync(session, draft, false)).Success, Is.True);
         }
 

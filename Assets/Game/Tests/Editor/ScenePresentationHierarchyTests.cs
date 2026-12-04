@@ -106,9 +106,6 @@ namespace Game.Tests
         [TestCase(
             "Assets/Game/Scenes/Application/Menu.unity",
             "MenuSceneRoot/MenuCanvas")]
-        [TestCase(
-            "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity",
-            "GameplaySceneRoot/GameplayCanvas")]
         public void SceneCanvas_WhenImported_UsesAdaptiveExpandScaling(
             string scenePath,
             string canvasPath)
@@ -138,7 +135,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void MenuAndGameplay_WhenImported_SeparateServicesAndCanvas()
+        public void Menu_WhenImported_SeparatesServicesAndCanvas()
         {
             AssertFeatureScene(
                 "Assets/Game/Scenes/Application/Menu.unity",
@@ -146,12 +143,6 @@ namespace Game.Tests
                 "MenuServices",
                 "MenuCanvas",
                 "MenuScreen");
-            AssertFeatureScene(
-                "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity",
-                "GameplaySceneRoot",
-                "GameplayServices",
-                "GameplayCanvas",
-                "GameplayScreen");
         }
 
         private static void AssertFeatureScene(

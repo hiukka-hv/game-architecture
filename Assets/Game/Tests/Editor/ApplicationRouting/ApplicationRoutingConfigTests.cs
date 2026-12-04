@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using Game.ApplicationRouting;
 using NUnit.Framework;
@@ -20,14 +21,11 @@ namespace Game.Tests.ApplicationRouting
             Assert.DoesNotThrow(config.Validate);
             Assert.That(config.InitialRoute.Id, Is.EqualTo("menu"));
             Assert.That(config.StartupLoadingScene.Id, Is.EqualTo("loading"));
-            Assert.That(config.GetRoutes(), Has.Count.EqualTo(2));
+            Assert.That(config.GetRoutes(), Has.Count.EqualTo(1));
             Assert.That(config.Contains(config.InitialRoute), Is.True);
             Assert.That(config.ScaleNavigationSceneProgress(1f), Is.EqualTo(0.65f).Within(0.0001f));
             Assert.That(config.NavigationPreparationCompleteProgress, Is.EqualTo(0.85f).Within(0.0001f));
-            Assert.That(
-                config.GetRoutes(),
-                Has.Exactly(1).Matches<ApplicationRoute>(
-                    route => route.Id == "gameplay"));
+            Assert.That(config.PlayRoute, Is.Null, "The shell alone has nowhere to play.");
         }
 
         [Test]
@@ -108,7 +106,7 @@ namespace Game.Tests.ApplicationRouting
         [TestCase(true)]
         public void ResolveNavigationLoadingScene_WhenPairIsOverridden_LeavesReverseDefault(bool hasScene)
         {
-            ApplicationRoutingConfig config = CloneWithoutOverrides(AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            ApplicationRoutingConfig config = CloneWithoutOverrides(SampleRouting.Load());
             GameScene custom = UnityEngine.Object.Instantiate(config.NavigationLoadingScene);
             try
             {
@@ -141,7 +139,7 @@ namespace Game.Tests.ApplicationRouting
         [TestCase("startup-scene")]
         public void Validate_WhenOverrideIsInvalid_RejectsIt(string defect)
         {
-            ApplicationRoutingConfig config = CloneWithoutOverrides(AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            ApplicationRoutingConfig config = CloneWithoutOverrides(SampleRouting.Load());
             try
             {
                 ApplicationRoute from = config.GetRoutes()[0];

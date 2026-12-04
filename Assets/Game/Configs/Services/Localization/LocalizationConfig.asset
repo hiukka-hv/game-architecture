@@ -12,91 +12,101 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5cce80e3ee104d54a65d03f7a976fb46, type: 3}
   m_Name: LocalizationConfig
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
+  extendsAnotherConfig: 0
   defaultLocale: en
   fallbackLocale: en
   tables:
   - locale: en
+    displayName: 
     entries:
     - key: ui.cloud.local_changes
-      value: "This device has progress that has not been saved to cloud."
+      value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
-      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
     - key: ui.cloud.load_detail
-      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
     - key: ui.cloud.local_unavailable
-      value: "Local progress is being recovered."
+      value: Local progress is being recovered.
     - key: ui.cloud.local_durable
-      value: "Current progress is saved on this device."
+      value: Current progress is saved on this device.
     - key: ui.cloud.local_dirty
-      value: "Changes have not been saved on this device."
+      value: Changes have not been saved on this device.
     - key: ui.cloud.title
-      value: "CLOUD PROGRESS"
+      value: CLOUD PROGRESS
     - key: ui.cloud.local_title
-      value: "ON THIS DEVICE"
+      value: ON THIS DEVICE
     - key: ui.cloud.guest
-      value: "Local progress. Sign in to use cloud saves."
+      value: Local progress. Sign in to use cloud saves.
     - key: ui.cloud.checking
-      value: "Checking cloud progress..."
+      value: Checking cloud progress...
     - key: ui.cloud.confirm_load
-      value: "Cloud progress is available. Choose whether to load it below."
+      value: Cloud progress is available. Choose whether to load it below.
     - key: ui.cloud.deferred
-      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
     - key: ui.cloud.empty
-      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
     - key: ui.cloud.ready
-      value: "Cloud saving is available for this account."
+      value: Cloud saving is available for this account.
     - key: ui.cloud.loaded
-      value: "Cloud progress loaded."
+      value: Cloud progress loaded.
     - key: ui.cloud.loading
-      value: "Loading progress and restarting the initial route..."
+      value: Loading progress and restarting the initial route...
     - key: ui.cloud.saving
-      value: "Saved locally. Saving the captured progress to cloud..."
+      value: Saved locally. Saving the captured progress to cloud...
     - key: ui.cloud.saved
-      value: "Captured progress saved to cloud."
+      value: Captured progress saved to cloud.
     - key: ui.cloud.local_saved
-      value: "Saved on this device."
+      value: Saved on this device.
     - key: ui.cloud.conflict
-      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
     - key: ui.cloud.unavailable
-      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
     - key: ui.cloud.upload_limit
-      value: "Saved on this device. The cloud backup is too large and was not updated."
+      value: Saved on this device. The cloud backup is too large and was not updated.
     - key: ui.cloud.read_limit
-      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
     - key: ui.cloud.unknown
-      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
     - key: ui.cloud.recovery
-      value: "Progress recovery is pending. Retry to finish the accepted operation."
+      value: Progress recovery is pending. Retry to finish the accepted operation.
     - key: ui.cloud.local
-      value: "Save on device"
+      value: Save on device
     - key: ui.cloud.save
-      value: "Save to cloud"
+      value: Save to cloud
     - key: ui.cloud.load
-      value: "Load from cloud"
+      value: Load from cloud
     - key: ui.cloud.confirm
-      value: "Load and continue"
+      value: Load and continue
     - key: ui.cloud.later
-      value: "Later"
+      value: Later
     - key: ui.cloud.initial
-      value: "Create cloud save"
+      value: Create cloud save
     - key: ui.cloud.check
-      value: "Check cloud again"
+      value: Check cloud again
     - key: ui.cloud.retry
-      value: "Retry recovery"
+      value: Retry recovery
     - key: ui.cloud.cancel
-      value: "Cancel sign-in"
+      value: Cancel sign-in
     - key: ui.account.session_ended
-      value: "The signed-in session has ended."
+      value: The signed-in session has ended.
     - key: ui.account.title
-      value: "Account & progress"
+      value: Account & progress
     - key: ui.account.back
-      value: "Back to settings"
+      value: Back to settings
     - key: ui.account.sign_in
-      value: "Sign in"
+      value: Sign in
     - key: ui.account.sign_out
-      value: "Sign out"
+      value: Sign out
     - key: ui.account.player_id
-      value: "Player ID"
+      value: Player ID
     - key: ui.account.restoring
       value: Restoring sign-in...
     - key: ui.account.retry_restore
@@ -106,31 +116,31 @@ MonoBehaviour:
     - key: ui.account.session_expired
       value: Your saved session is no longer valid. Please sign in again.
     - key: ui.account.guest
-      value: "Playing with local progress"
+      value: Playing with local progress
     - key: ui.account.not_started
-      value: "Account services are starting."
+      value: Account services are starting.
     - key: ui.account.busy
-      value: "An account operation is in progress."
+      value: An account operation is in progress.
     - key: ui.account.unavailable
-      value: "Sign-in is unavailable. Check provider configuration."
+      value: Sign-in is unavailable. Check provider configuration.
     - key: ui.account.recovery
-      value: "Account services need recovery. Restart after checking configuration."
+      value: Account services need recovery. Restart after checking configuration.
     - key: ui.account.local_save_failed
-      value: "Local progress could not be saved. The account was not changed."
+      value: Local progress could not be saved. The account was not changed.
     - key: ui.account.signed_in
-      value: "Signed in."
+      value: Signed in.
     - key: ui.account.signed_out
-      value: "Signed out. You can choose another account."
+      value: Signed out. You can choose another account.
     - key: ui.account.canceled
-      value: "Sign-in was canceled."
+      value: Sign-in was canceled.
     - key: ui.account.cleanup_pending
-      value: "Waiting for the previous sign-in to finish closing."
+      value: Waiting for the previous sign-in to finish closing.
     - key: ui.account.sign_out_first
-      value: "Sign out before choosing another account."
+      value: Sign out before choosing another account.
     - key: ui.account.failed
-      value: "The account operation failed. Please check the current state."
+      value: The account operation failed. Please check the current state.
     - key: ui.account.local_unchanged
-      value: "Signing in does not replace your current progress."
+      value: Signing in does not replace your current progress.
     - key: ui.action.start
       value: Start
     - key: ui.menu.title
@@ -177,50 +187,8 @@ MonoBehaviour:
       value: Purchase failed
     - key: ui.menu.start
       value: Start
-    - key: ui.gameplay.back
-      value: Back to Menu
-    - key: ui.gameplay.level.sample
-      value: Sample Level
-    - key: ui.gameplay.timer
-      value: "Time: {0}"
-    - key: ui.gameplay.objective
-      value: "Energy: {0}/{1}"
-    - key: ui.gameplay.pause
-      value: Pause
-    - key: ui.gameplay.pause.title
-      value: Paused
-    - key: ui.gameplay.resume
-      value: Resume
-    - key: ui.gameplay.result.success
-      value: Mission Complete
-    - key: ui.gameplay.result.failure
-      value: Mission Failed
-    - key: ui.gameplay.result.summary
-      value: "Energy {0}/{1} - Time {2}s - Best {3}s"
-    - key: ui.gameplay.result.reward_claim
-      value: Watch Ad
-    - key: ui.gameplay.result.reward_ready
-      value: "Bonus +{0} coins available. Balance: {1}"
-    - key: ui.gameplay.result.reward_received
-      value: "Received +{0} coins. Balance: {1}"
-    - key: ui.gameplay.result.reward_claimed
-      value: "Reward already claimed. Balance: {1}"
-    - key: ui.gameplay.result.reward_unavailable
-      value: Rewarded ad is not available. Try again.
-    - key: ui.gameplay.result.reward_not_earned
-      value: Reward was not earned. Try again.
-    - key: ui.gameplay.result.reward_failed
-      value: Reward could not be granted. Try again.
-    - key: ui.gameplay.return_menu
-      value: Return to Menu
-    - key: ui.gameplay.notification.low_time
-      value: Time is running out
-    - key: ui.gameplay.notification.milestone
-      value: "Energy milestone: {0}/{1}"
     - key: ui.loading.progress
       value: Loading... {0}%
-    - key: ui.loading.enter_gameplay
-      value: Entering gameplay... {0}%
     - key: ui.loading.return_menu
       value: Returning to menu... {0}%
     - key: ui.system.network.no_connection
@@ -306,125 +274,163 @@ MonoBehaviour:
     - key: ui.settings.notifications.status.failed
       value: Could not update the reminder
     - key: notification.engagement.title
-      value: Your next mission is ready
+      value: We saved your spot
     - key: notification.engagement.body
-      value: Come back and continue your adventure.
+      value: Come back whenever you are ready.
   - locale: vi
+    displayName: 
     entries:
     - key: ui.cloud.local_changes
-      value: "Có tiến trình mới trên thiết bị chưa lưu lên cloud."
+      value: "C\xF3 ti\u1EBFn tr\xECnh m\u1EDBi tr\xEAn thi\u1EBFt b\u1ECB ch\u01B0a
+        l\u01B0u l\xEAn cloud."
     - key: ui.cloud.first_save_detail
-      value: "Tạo bản cloud đầu tiên? Tiến trình trên thiết bị sẽ được gắn với tài khoản này. Game khởi động lại để áp dụng thay đổi."
+      value: "T\u1EA1o b\u1EA3n cloud \u0111\u1EA7u ti\xEAn? Ti\u1EBFn tr\xECnh tr\xEAn
+        thi\u1EBFt b\u1ECB s\u1EBD \u0111\u01B0\u1EE3c g\u1EAFn v\u1EDBi t\xE0i kho\u1EA3n
+        n\xE0y. Game kh\u1EDFi \u0111\u1ED9ng l\u1EA1i \u0111\u1EC3 \xE1p d\u1EE5ng
+        thay \u0111\u1ED5i."
     - key: ui.cloud.load_detail
-      value: "Tải tiến trình cloud? Tiến trình hiện tại sẽ được thay thế. Bản local được sao lưu, sau đó game khởi động lại để áp dụng dữ liệu."
+      value: "T\u1EA3i ti\u1EBFn tr\xECnh cloud? Ti\u1EBFn tr\xECnh hi\u1EC7n t\u1EA1i
+        s\u1EBD \u0111\u01B0\u1EE3c thay th\u1EBF. B\u1EA3n local \u0111\u01B0\u1EE3c
+        sao l\u01B0u, sau \u0111\xF3 game kh\u1EDFi \u0111\u1ED9ng l\u1EA1i \u0111\u1EC3
+        \xE1p d\u1EE5ng d\u1EEF li\u1EC7u."
     - key: ui.cloud.local_unavailable
-      value: "Đang phục hồi tiến trình trên thiết bị."
+      value: "\u0110ang ph\u1EE5c h\u1ED3i ti\u1EBFn tr\xECnh tr\xEAn thi\u1EBFt
+        b\u1ECB."
     - key: ui.cloud.local_durable
-      value: "Tiến trình hiện tại đã lưu trên thiết bị."
+      value: "Ti\u1EBFn tr\xECnh hi\u1EC7n t\u1EA1i \u0111\xE3 l\u01B0u tr\xEAn thi\u1EBFt
+        b\u1ECB."
     - key: ui.cloud.local_dirty
-      value: "Có thay đổi chưa lưu trên thiết bị."
+      value: "C\xF3 thay \u0111\u1ED5i ch\u01B0a l\u01B0u tr\xEAn thi\u1EBFt b\u1ECB."
     - key: ui.cloud.title
-      value: "TIẾN TRÌNH CLOUD"
+      value: "TI\u1EBEN TR\xCCNH CLOUD"
     - key: ui.cloud.local_title
-      value: "TRÊN THIẾT BỊ"
+      value: "TR\xCAN THI\u1EBET B\u1ECA"
     - key: ui.cloud.guest
-      value: "Tiến trình trên máy. Đăng nhập để dùng cloud."
+      value: "Ti\u1EBFn tr\xECnh tr\xEAn m\xE1y. \u0110\u0103ng nh\u1EADp \u0111\u1EC3
+        d\xF9ng cloud."
     - key: ui.cloud.checking
-      value: "Đang kiểm tra tiến trình cloud..."
+      value: "\u0110ang ki\u1EC3m tra ti\u1EBFn tr\xECnh cloud..."
     - key: ui.cloud.confirm_load
-      value: "Đã tìm thấy bản cloud. Chọn tải hoặc để sau bên dưới."
+      value: "\u0110\xE3 t\xECm th\u1EA5y b\u1EA3n cloud. Ch\u1ECDn t\u1EA3i ho\u1EB7c
+        \u0111\u1EC3 sau b\xEAn d\u01B0\u1EDBi."
     - key: ui.cloud.deferred
-      value: "Bản cloud đang chờ bạn quyết định. Tạm khóa lưu lên cloud để bảo vệ dữ liệu."
+      value: "B\u1EA3n cloud \u0111ang ch\u1EDD b\u1EA1n quy\u1EBFt \u0111\u1ECBnh.
+        T\u1EA1m kh\xF3a l\u01B0u l\xEAn cloud \u0111\u1EC3 b\u1EA3o v\u1EC7 d\u1EEF
+        li\u1EC7u."
     - key: ui.cloud.empty
-      value: "Cloud chưa có dữ liệu. Xác nhận lưu tiến trình này vào tài khoản; game sẽ chạy lại route Init."
+      value: "Cloud ch\u01B0a c\xF3 d\u1EEF li\u1EC7u. X\xE1c nh\u1EADn l\u01B0u
+        ti\u1EBFn tr\xECnh n\xE0y v\xE0o t\xE0i kho\u1EA3n; game s\u1EBD ch\u1EA1y
+        l\u1EA1i route Init."
     - key: ui.cloud.ready
-      value: "Có thể lưu tiến trình lên cloud của tài khoản này."
+      value: "C\xF3 th\u1EC3 l\u01B0u ti\u1EBFn tr\xECnh l\xEAn cloud c\u1EE7a t\xE0i
+        kho\u1EA3n n\xE0y."
     - key: ui.cloud.loaded
-      value: "Đã tải tiến trình cloud."
+      value: "\u0110\xE3 t\u1EA3i ti\u1EBFn tr\xECnh cloud."
     - key: ui.cloud.loading
-      value: "Đang tải tiến trình và chạy lại route Init..."
+      value: "\u0110ang t\u1EA3i ti\u1EBFn tr\xECnh v\xE0 ch\u1EA1y l\u1EA1i route
+        Init..."
     - key: ui.cloud.saving
-      value: "Đã lưu trên máy. Đang lưu bản tiến trình đã chụp lên cloud..."
+      value: "\u0110\xE3 l\u01B0u tr\xEAn m\xE1y. \u0110ang l\u01B0u b\u1EA3n ti\u1EBFn
+        tr\xECnh \u0111\xE3 ch\u1EE5p l\xEAn cloud..."
     - key: ui.cloud.saved
-      value: "Đã lưu bản tiến trình đã chụp lên cloud."
+      value: "\u0110\xE3 l\u01B0u b\u1EA3n ti\u1EBFn tr\xECnh \u0111\xE3 ch\u1EE5p
+        l\xEAn cloud."
     - key: ui.cloud.local_saved
-      value: "Đã lưu trên thiết bị này."
+      value: "\u0110\xE3 l\u01B0u tr\xEAn thi\u1EBFt b\u1ECB n\xE0y."
     - key: ui.cloud.conflict
-      value: "Có nhiều bản cloud khác nhau. Đã khóa lưu cloud; local được giữ lại."
+      value: "C\xF3 nhi\u1EC1u b\u1EA3n cloud kh\xE1c nhau. \u0110\xE3 kh\xF3a l\u01B0u
+        cloud; local \u0111\u01B0\u1EE3c gi\u1EEF l\u1EA1i."
     - key: ui.cloud.unavailable
-      value: "Thao tác chưa hoàn tất. Local được giữ lại. Kiểm tra cloud lại trước khi lưu."
+      value: "Thao t\xE1c ch\u01B0a ho\xE0n t\u1EA5t. Local \u0111\u01B0\u1EE3c gi\u1EEF
+        l\u1EA1i. Ki\u1EC3m tra cloud l\u1EA1i tr\u01B0\u1EDBc khi l\u01B0u."
     - key: ui.cloud.upload_limit
-      value: "Đã lưu trên máy này. Bản sao quá lớn nên chưa được cập nhật lên cloud."
+      value: "\u0110\xE3 l\u01B0u tr\xEAn m\xE1y n\xE0y. B\u1EA3n sao qu\xE1 l\u1EDBn
+        n\xEAn ch\u01B0a \u0111\u01B0\u1EE3c c\u1EADp nh\u1EADt l\xEAn cloud."
     - key: ui.cloud.read_limit
-      value: "Bản sao cloud quá lớn để kiểm tra. Đã khóa lưu cloud; tiến trình local được giữ lại."
+      value: "B\u1EA3n sao cloud qu\xE1 l\u1EDBn \u0111\u1EC3 ki\u1EC3m tra. \u0110\xE3
+        kh\xF3a l\u01B0u cloud; ti\u1EBFn tr\xECnh local \u0111\u01B0\u1EE3c gi\u1EEF
+        l\u1EA1i."
     - key: ui.cloud.unknown
-      value: "Chưa rõ kết quả ghi cloud. Đã khóa ghi cloud tiếp; vẫn có thể lưu trên máy."
+      value: "Ch\u01B0a r\xF5 k\u1EBFt qu\u1EA3 ghi cloud. \u0110\xE3 kh\xF3a ghi
+        cloud ti\u1EBFp; v\u1EABn c\xF3 th\u1EC3 l\u01B0u tr\xEAn m\xE1y."
     - key: ui.cloud.recovery
-      value: "Cần phục hồi tiến trình. Thử lại để hoàn tất thao tác đã xác nhận."
+      value: "C\u1EA7n ph\u1EE5c h\u1ED3i ti\u1EBFn tr\xECnh. Th\u1EED l\u1EA1i \u0111\u1EC3
+        ho\xE0n t\u1EA5t thao t\xE1c \u0111\xE3 x\xE1c nh\u1EADn."
     - key: ui.cloud.local
-      value: "Lưu trên thiết bị"
+      value: "L\u01B0u tr\xEAn thi\u1EBFt b\u1ECB"
     - key: ui.cloud.save
-      value: "Lưu lên cloud"
+      value: "L\u01B0u l\xEAn cloud"
     - key: ui.cloud.load
-      value: "Tải từ cloud"
+      value: "T\u1EA3i t\u1EEB cloud"
     - key: ui.cloud.confirm
-      value: "Tải và tiếp tục"
+      value: "T\u1EA3i v\xE0 ti\u1EBFp t\u1EE5c"
     - key: ui.cloud.later
-      value: "Để sau"
+      value: "\u0110\u1EC3 sau"
     - key: ui.cloud.initial
-      value: "Tạo bản lưu cloud"
+      value: "T\u1EA1o b\u1EA3n l\u01B0u cloud"
     - key: ui.cloud.check
-      value: "Kiểm tra cloud lại"
+      value: "Ki\u1EC3m tra cloud l\u1EA1i"
     - key: ui.cloud.retry
-      value: "Thử phục hồi"
+      value: "Th\u1EED ph\u1EE5c h\u1ED3i"
     - key: ui.cloud.cancel
-      value: "Hủy đăng nhập"
+      value: "H\u1EE7y \u0111\u0103ng nh\u1EADp"
     - key: ui.account.session_ended
-      value: "Phiên đăng nhập đã kết thúc."
+      value: "Phi\xEAn \u0111\u0103ng nh\u1EADp \u0111\xE3 k\u1EBFt th\xFAc."
     - key: ui.account.title
-      value: "Tài khoản & tiến trình"
+      value: "T\xE0i kho\u1EA3n & ti\u1EBFn tr\xECnh"
     - key: ui.account.back
-      value: "Quay lại cài đặt"
+      value: "Quay l\u1EA1i c\xE0i \u0111\u1EB7t"
     - key: ui.account.sign_in
-      value: "Đăng nhập"
+      value: "\u0110\u0103ng nh\u1EADp"
     - key: ui.account.sign_out
-      value: "Đăng xuất"
+      value: "\u0110\u0103ng xu\u1EA5t"
     - key: ui.account.player_id
-      value: "ID người chơi"
+      value: "ID ng\u01B0\u1EDDi ch\u01A1i"
     - key: ui.account.restoring
-      value: Đang khôi phục đăng nhập...
+      value: "\u0110ang kh\xF4i ph\u1EE5c \u0111\u0103ng nh\u1EADp..."
     - key: ui.account.retry_restore
-      value: Thử khôi phục đăng nhập lại
+      value: "Th\u1EED kh\xF4i ph\u1EE5c \u0111\u0103ng nh\u1EADp l\u1EA1i"
     - key: ui.account.restore_unavailable
-      value: Chưa khôi phục được đăng nhập. Bạn có thể chơi local, thử lại hoặc đăng xuất.
+      value: "Ch\u01B0a kh\xF4i ph\u1EE5c \u0111\u01B0\u1EE3c \u0111\u0103ng nh\u1EADp.
+        B\u1EA1n c\xF3 th\u1EC3 ch\u01A1i local, th\u1EED l\u1EA1i ho\u1EB7c \u0111\u0103ng
+        xu\u1EA5t."
     - key: ui.account.session_expired
-      value: Phiên đã lưu không còn hiệu lực. Vui lòng đăng nhập lại.
+      value: "Phi\xEAn \u0111\xE3 l\u01B0u kh\xF4ng c\xF2n hi\u1EC7u l\u1EF1c. Vui
+        l\xF2ng \u0111\u0103ng nh\u1EADp l\u1EA1i."
     - key: ui.account.guest
-      value: "Đang chơi với tiến trình trên máy"
+      value: "\u0110ang ch\u01A1i v\u1EDBi ti\u1EBFn tr\xECnh tr\xEAn m\xE1y"
     - key: ui.account.not_started
-      value: "Đang chuẩn bị đăng nhập."
+      value: "\u0110ang chu\u1EA9n b\u1ECB \u0111\u0103ng nh\u1EADp."
     - key: ui.account.busy
-      value: "Đang xử lý tài khoản."
+      value: "\u0110ang x\u1EED l\xFD t\xE0i kho\u1EA3n."
     - key: ui.account.unavailable
-      value: "Chưa thể đăng nhập. Kiểm tra cấu hình provider."
+      value: "Ch\u01B0a th\u1EC3 \u0111\u0103ng nh\u1EADp. Ki\u1EC3m tra c\u1EA5u
+        h\xECnh provider."
     - key: ui.account.recovery
-      value: "Cần khởi động lại sau khi kiểm tra cấu hình tài khoản."
+      value: "C\u1EA7n kh\u1EDFi \u0111\u1ED9ng l\u1EA1i sau khi ki\u1EC3m tra c\u1EA5u
+        h\xECnh t\xE0i kho\u1EA3n."
     - key: ui.account.local_save_failed
-      value: "Chưa lưu được tiến trình trên máy. Tài khoản chưa thay đổi."
+      value: "Ch\u01B0a l\u01B0u \u0111\u01B0\u1EE3c ti\u1EBFn tr\xECnh tr\xEAn m\xE1y.
+        T\xE0i kho\u1EA3n ch\u01B0a thay \u0111\u1ED5i."
     - key: ui.account.signed_in
-      value: "Đã đăng nhập."
+      value: "\u0110\xE3 \u0111\u0103ng nh\u1EADp."
     - key: ui.account.signed_out
-      value: "Đã đăng xuất. Bạn có thể chọn tài khoản khác."
+      value: "\u0110\xE3 \u0111\u0103ng xu\u1EA5t. B\u1EA1n c\xF3 th\u1EC3 ch\u1ECDn
+        t\xE0i kho\u1EA3n kh\xE1c."
     - key: ui.account.canceled
-      value: "Đã hủy đăng nhập."
+      value: "\u0110\xE3 h\u1EE7y \u0111\u0103ng nh\u1EADp."
     - key: ui.account.cleanup_pending
-      value: "Đang chờ lần đăng nhập trước kết thúc."
+      value: "\u0110ang ch\u1EDD l\u1EA7n \u0111\u0103ng nh\u1EADp tr\u01B0\u1EDBc
+        k\u1EBFt th\xFAc."
     - key: ui.account.sign_out_first
-      value: "Hãy đăng xuất trước khi chọn tài khoản khác."
+      value: "H\xE3y \u0111\u0103ng xu\u1EA5t tr\u01B0\u1EDBc khi ch\u1ECDn t\xE0i
+        kho\u1EA3n kh\xE1c."
     - key: ui.account.failed
-      value: "Thao tác tài khoản thất bại. Hãy kiểm tra trạng thái hiện tại."
+      value: "Thao t\xE1c t\xE0i kho\u1EA3n th\u1EA5t b\u1EA1i. H\xE3y ki\u1EC3m
+        tra tr\u1EA1ng th\xE1i hi\u1EC7n t\u1EA1i."
     - key: ui.account.local_unchanged
-      value: "Đăng nhập không thay thế tiến trình đang chơi."
+      value: "\u0110\u0103ng nh\u1EADp kh\xF4ng thay th\u1EBF ti\u1EBFn tr\xECnh
+        \u0111ang ch\u01A1i."
     - key: ui.action.start
       value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.menu.title
@@ -471,70 +477,29 @@ MonoBehaviour:
       value: "Mua h\xE0ng kh\xF4ng th\xE0nh c\xF4ng"
     - key: ui.menu.start
       value: "B\u1EAFt \u0111\u1EA7u"
-    - key: ui.gameplay.back
-      value: "V\u1EC1 menu"
-    - key: ui.gameplay.level.sample
-      value: "M\xE0n ch\u01A1i m\u1EABu"
-    - key: ui.gameplay.timer
-      value: "Th\u1EDDi gian: {0}"
-    - key: ui.gameplay.objective
-      value: "N\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
-    - key: ui.gameplay.pause
-      value: "T\u1EA1m d\u1EEBng"
-    - key: ui.gameplay.pause.title
-      value: "\u0110\xE3 t\u1EA1m d\u1EEBng"
-    - key: ui.gameplay.resume
-      value: "Ti\u1EBFp t\u1EE5c"
-    - key: ui.gameplay.result.success
-      value: "Ho\xE0n th\xE0nh nhi\u1EC7m v\u1EE5"
-    - key: ui.gameplay.result.failure
-      value: "Nhi\u1EC7m v\u1EE5 th\u1EA5t b\u1EA1i"
-    - key: ui.gameplay.result.summary
-      value: "N\u0103ng l\u01B0\u1EE3ng {0}/{1} - Th\u1EDDi gian {2}s - T\u1ED1t nh\u1EA5t {3}s"
-    - key: ui.gameplay.result.reward_claim
-      value: "Xem qu\u1EA3ng c\xE1o"
-    - key: ui.gameplay.result.reward_ready
-      value: "C\xF3 th\u1EC3 nh\u1EADn +{0} xu. S\u1ED1 d\u01B0: {1}"
-    - key: ui.gameplay.result.reward_received
-      value: "\u0110\xE3 nh\u1EADn +{0} xu. S\u1ED1 d\u01B0: {1}"
-    - key: ui.gameplay.result.reward_claimed
-      value: "\u0110\xE3 nh\u1EADn ph\u1EA7n th\u01B0\u1EDFng n\xE0y. S\u1ED1 d\u01B0: {1}"
-    - key: ui.gameplay.result.reward_unavailable
-      value: "Qu\u1EA3ng c\xE1o nh\u1EADn th\u01B0\u1EDFng ch\u01B0a s\u1EB5n s\xE0ng. H\xE3y th\u1EED l\u1EA1i."
-    - key: ui.gameplay.result.reward_not_earned
-      value: "Ch\u01B0a nh\u1EADn \u0111\u01B0\u1EE3c ph\u1EA7n th\u01B0\u1EDFng. H\xE3y th\u1EED l\u1EA1i."
-    - key: ui.gameplay.result.reward_failed
-      value: "Kh\xF4ng th\u1EC3 trao ph\u1EA7n th\u01B0\u1EDFng. H\xE3y th\u1EED l\u1EA1i."
-    - key: ui.gameplay.return_menu
-      value: "V\u1EC1 menu"
-    - key: ui.gameplay.notification.low_time
-      value: "S\u1EAFp h\u1EBFt th\u1EDDi gian"
-    - key: ui.gameplay.notification.milestone
-      value: "M\u1ED1c n\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
     - key: ui.loading.progress
       value: "\u0110ang t\u1EA3i... {0}%"
-    - key: ui.loading.enter_gameplay
-      value: "\u0110ang v\xE0o tr\xF2 ch\u01A1i... {0}%"
     - key: ui.loading.return_menu
       value: "\u0110ang tr\u1EDF v\u1EC1 menu... {0}%"
     - key: ui.system.network.no_connection
-      value: "Không có kết nối mạng"
+      value: "Kh\xF4ng c\xF3 k\u1EBFt n\u1ED1i m\u1EA1ng"
     - key: ui.system.network.restored
-      value: "Đã khôi phục kết nối mạng"
+      value: "\u0110\xE3 kh\xF4i ph\u1EE5c k\u1EBFt n\u1ED1i m\u1EA1ng"
     - key: ui.system.network.required.title
-      value: "Yêu cầu kết nối"
+      value: "Y\xEAu c\u1EA7u k\u1EBFt n\u1ED1i"
     - key: ui.system.network.required.message
-      value: "Hãy kết nối Internet để tiếp tục."
+      value: "H\xE3y k\u1EBFt n\u1ED1i Internet \u0111\u1EC3 ti\u1EBFp t\u1EE5c."
     - key: ui.system.network.retry
-      value: "Thử lại"
+      value: "Th\u1EED l\u1EA1i"
     - key: ui.analytics.consent.title
-      value: "Giúp cải thiện trò chơi"
+      value: "Gi\xFAp c\u1EA3i thi\u1EC7n tr\xF2 ch\u01A1i"
     - key: ui.analytics.consent.message
-      value: "Cho phép thu thập dữ liệu sử dụng để cải thiện hiệu năng và tính năng?"
+      value: "Cho ph\xE9p thu th\u1EADp d\u1EEF li\u1EC7u s\u1EED d\u1EE5ng \u0111\u1EC3
+        c\u1EA3i thi\u1EC7n hi\u1EC7u n\u0103ng v\xE0 t\xEDnh n\u0103ng?"
     - key: ui.analytics.consent.allow
-      value: "Cho phép"
+      value: "Cho ph\xE9p"
     - key: ui.analytics.consent.decline
-      value: "Không cho phép"
+      value: "Kh\xF4ng cho ph\xE9p"
     - key: ui.settings.title
       value: "C\xE0i \u0111\u1EB7t"
     - key: ui.settings.master_volume
@@ -584,107 +549,116 @@ MonoBehaviour:
     - key: ui.settings.quality.high
       value: Cao
     - key: ui.settings.notifications
-      value: Nhắc hằng ngày
+      value: "Nh\u1EAFc h\u1EB1ng ng\xE0y"
     - key: ui.settings.notifications.status.loading
-      value: Đang kiểm tra lời nhắc...
+      value: "\u0110ang ki\u1EC3m tra l\u1EDDi nh\u1EAFc..."
     - key: ui.settings.notifications.status.disabled
-      value: Đã tắt lời nhắc hằng ngày
+      value: "\u0110\xE3 t\u1EAFt l\u1EDDi nh\u1EAFc h\u1EB1ng ng\xE0y"
     - key: ui.settings.notifications.status.enabled
-      value: Đã bật lời nhắc hằng ngày
+      value: "\u0110\xE3 b\u1EADt l\u1EDDi nh\u1EAFc h\u1EB1ng ng\xE0y"
     - key: ui.settings.notifications.status.denied
-      value: Quyền thông báo đã bị từ chối
+      value: "Quy\u1EC1n th\xF4ng b\xE1o \u0111\xE3 b\u1ECB t\u1EEB ch\u1ED1i"
     - key: ui.settings.notifications.status.blocked
-      value: Cho phép thông báo trong cài đặt hệ thống
+      value: "Cho ph\xE9p th\xF4ng b\xE1o trong c\xE0i \u0111\u1EB7t h\u1EC7 th\u1ED1ng"
     - key: ui.settings.notifications.status.unsupported
-      value: Thông báo không khả dụng
+      value: "Th\xF4ng b\xE1o kh\xF4ng kh\u1EA3 d\u1EE5ng"
     - key: ui.settings.notifications.status.failed
-      value: Không thể cập nhật lời nhắc
+      value: "Kh\xF4ng th\u1EC3 c\u1EADp nh\u1EADt l\u1EDDi nh\u1EAFc"
     - key: notification.engagement.title
-      value: Nhiệm vụ tiếp theo đã sẵn sàng
+      value: "Ch\xFAng t\xF4i \u0111\xE3 gi\u1EEF ch\u1ED7 cho b\u1EA1n"
     - key: notification.engagement.body
-      value: Hãy quay lại và tiếp tục cuộc phiêu lưu.
+      value: "H\xE3y quay l\u1EA1i khi b\u1EA1n s\u1EB5n s\xE0ng."
   - locale: zh-CN
+    displayName: 
     entries:
     - key: ui.cloud.local_changes
-      value: "This device has progress that has not been saved to cloud."
+      value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
-      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
     - key: ui.cloud.load_detail
-      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
     - key: ui.cloud.local_unavailable
-      value: "Local progress is being recovered."
+      value: Local progress is being recovered.
     - key: ui.cloud.local_durable
-      value: "Current progress is saved on this device."
+      value: Current progress is saved on this device.
     - key: ui.cloud.local_dirty
-      value: "Changes have not been saved on this device."
+      value: Changes have not been saved on this device.
     - key: ui.cloud.title
-      value: "CLOUD PROGRESS"
+      value: CLOUD PROGRESS
     - key: ui.cloud.local_title
-      value: "ON THIS DEVICE"
+      value: ON THIS DEVICE
     - key: ui.cloud.guest
-      value: "Local progress. Sign in to use cloud saves."
+      value: Local progress. Sign in to use cloud saves.
     - key: ui.cloud.checking
-      value: "Checking cloud progress..."
+      value: Checking cloud progress...
     - key: ui.cloud.confirm_load
-      value: "Cloud progress is available. Choose whether to load it below."
+      value: Cloud progress is available. Choose whether to load it below.
     - key: ui.cloud.deferred
-      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
     - key: ui.cloud.empty
-      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
     - key: ui.cloud.ready
-      value: "Cloud saving is available for this account."
+      value: Cloud saving is available for this account.
     - key: ui.cloud.loaded
-      value: "Cloud progress loaded."
+      value: Cloud progress loaded.
     - key: ui.cloud.loading
-      value: "Loading progress and restarting the initial route..."
+      value: Loading progress and restarting the initial route...
     - key: ui.cloud.saving
-      value: "Saved locally. Saving the captured progress to cloud..."
+      value: Saved locally. Saving the captured progress to cloud...
     - key: ui.cloud.saved
-      value: "Captured progress saved to cloud."
+      value: Captured progress saved to cloud.
     - key: ui.cloud.local_saved
-      value: "Saved on this device."
+      value: Saved on this device.
     - key: ui.cloud.conflict
-      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
     - key: ui.cloud.unavailable
-      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
     - key: ui.cloud.upload_limit
-      value: "Saved on this device. The cloud backup is too large and was not updated."
+      value: Saved on this device. The cloud backup is too large and was not updated.
     - key: ui.cloud.read_limit
-      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
     - key: ui.cloud.unknown
-      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
     - key: ui.cloud.recovery
-      value: "Progress recovery is pending. Retry to finish the accepted operation."
+      value: Progress recovery is pending. Retry to finish the accepted operation.
     - key: ui.cloud.local
-      value: "Save on device"
+      value: Save on device
     - key: ui.cloud.save
-      value: "Save to cloud"
+      value: Save to cloud
     - key: ui.cloud.load
-      value: "Load from cloud"
+      value: Load from cloud
     - key: ui.cloud.confirm
-      value: "Load and continue"
+      value: Load and continue
     - key: ui.cloud.later
-      value: "Later"
+      value: Later
     - key: ui.cloud.initial
-      value: "Create cloud save"
+      value: Create cloud save
     - key: ui.cloud.check
-      value: "Check cloud again"
+      value: Check cloud again
     - key: ui.cloud.retry
-      value: "Retry recovery"
+      value: Retry recovery
     - key: ui.cloud.cancel
-      value: "Cancel sign-in"
+      value: Cancel sign-in
     - key: ui.account.session_ended
-      value: "The signed-in session has ended."
+      value: The signed-in session has ended.
     - key: ui.account.title
-      value: "Account & progress"
+      value: Account & progress
     - key: ui.account.back
-      value: "Back to settings"
+      value: Back to settings
     - key: ui.account.sign_in
-      value: "Sign in"
+      value: Sign in
     - key: ui.account.sign_out
-      value: "Sign out"
+      value: Sign out
     - key: ui.account.player_id
-      value: "Player ID"
+      value: Player ID
     - key: ui.account.restoring
       value: Restoring sign-in...
     - key: ui.account.retry_restore
@@ -694,31 +668,31 @@ MonoBehaviour:
     - key: ui.account.session_expired
       value: Your saved session is no longer valid. Please sign in again.
     - key: ui.account.guest
-      value: "Playing with local progress"
+      value: Playing with local progress
     - key: ui.account.not_started
-      value: "Account services are starting."
+      value: Account services are starting.
     - key: ui.account.busy
-      value: "An account operation is in progress."
+      value: An account operation is in progress.
     - key: ui.account.unavailable
-      value: "Sign-in is unavailable. Check provider configuration."
+      value: Sign-in is unavailable. Check provider configuration.
     - key: ui.account.recovery
-      value: "Account services need recovery. Restart after checking configuration."
+      value: Account services need recovery. Restart after checking configuration.
     - key: ui.account.local_save_failed
-      value: "Local progress could not be saved. The account was not changed."
+      value: Local progress could not be saved. The account was not changed.
     - key: ui.account.signed_in
-      value: "Signed in."
+      value: Signed in.
     - key: ui.account.signed_out
-      value: "Signed out. You can choose another account."
+      value: Signed out. You can choose another account.
     - key: ui.account.canceled
-      value: "Sign-in was canceled."
+      value: Sign-in was canceled.
     - key: ui.account.cleanup_pending
-      value: "Waiting for the previous sign-in to finish closing."
+      value: Waiting for the previous sign-in to finish closing.
     - key: ui.account.sign_out_first
-      value: "Sign out before choosing another account."
+      value: Sign out before choosing another account.
     - key: ui.account.failed
-      value: "The account operation failed. Please check the current state."
+      value: The account operation failed. Please check the current state.
     - key: ui.account.local_unchanged
-      value: "Signing in does not replace your current progress."
+      value: Signing in does not replace your current progress.
     - key: ui.action.start
       value: "\u5F00\u59CB"
     - key: ui.menu.title
@@ -765,50 +739,8 @@ MonoBehaviour:
       value: "\u8D2D\u4E70\u5931\u8D25"
     - key: ui.menu.start
       value: "\u5F00\u59CB"
-    - key: ui.gameplay.back
-      value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
-    - key: ui.gameplay.level.sample
-      value: "\u793A\u4F8B\u5173\u5361"
-    - key: ui.gameplay.timer
-      value: "\u65F6\u95F4: {0}"
-    - key: ui.gameplay.objective
-      value: "\u80FD\u91CF: {0}/{1}"
-    - key: ui.gameplay.pause
-      value: "\u6682\u505C"
-    - key: ui.gameplay.pause.title
-      value: "\u5DF2\u6682\u505C"
-    - key: ui.gameplay.resume
-      value: "\u7EE7\u7EED"
-    - key: ui.gameplay.result.success
-      value: "\u4EFB\u52A1\u5B8C\u6210"
-    - key: ui.gameplay.result.failure
-      value: "\u4EFB\u52A1\u5931\u8D25"
-    - key: ui.gameplay.result.summary
-      value: "\u80FD\u91CF {0}/{1} - \u65F6\u95F4 {2}\u79D2 - \u6700\u4F73 {3}\u79D2"
-    - key: ui.gameplay.result.reward_claim
-      value: "\u89C2\u770B\u5E7F\u544A"
-    - key: ui.gameplay.result.reward_ready
-      value: "\u53EF\u9886\u53D6 +{0} \u91D1\u5E01\u3002\u4F59\u989D\uFF1A{1}"
-    - key: ui.gameplay.result.reward_received
-      value: "\u5DF2\u9886\u53D6 +{0} \u91D1\u5E01\u3002\u4F59\u989D\uFF1A{1}"
-    - key: ui.gameplay.result.reward_claimed
-      value: "\u8BE5\u5956\u52B1\u5DF2\u9886\u53D6\u3002\u4F59\u989D\uFF1A{1}"
-    - key: ui.gameplay.result.reward_unavailable
-      value: "\u6FC0\u52B1\u89C6\u9891\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5\u3002"
-    - key: ui.gameplay.result.reward_not_earned
-      value: "\u672A\u83B7\u5F97\u5956\u52B1\uFF0C\u8BF7\u91CD\u8BD5\u3002"
-    - key: ui.gameplay.result.reward_failed
-      value: "\u65E0\u6CD5\u53D1\u653E\u5956\u52B1\uFF0C\u8BF7\u91CD\u8BD5\u3002"
-    - key: ui.gameplay.return_menu
-      value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
-    - key: ui.gameplay.notification.low_time
-      value: "\u65F6\u95F4\u5373\u5C06\u7528\u5C3D"
-    - key: ui.gameplay.notification.milestone
-      value: "\u80FD\u91CF\u91CC\u7A0B\u7891: {0}/{1}"
     - key: ui.loading.progress
       value: "\u52A0\u8F7D\u4E2D... {0}%"
-    - key: ui.loading.enter_gameplay
-      value: "\u6B63\u5728\u8FDB\u5165\u6E38\u620F... {0}%"
     - key: ui.loading.return_menu
       value: "\u6B63\u5728\u8FD4\u56DE\u4E3B\u83DC\u5355... {0}%"
     - key: ui.system.network.no_connection
@@ -816,19 +748,19 @@ MonoBehaviour:
     - key: ui.system.network.restored
       value: "\u7F51\u7EDC\u8FDE\u63A5\u5DF2\u6062\u590D"
     - key: ui.system.network.required.title
-      value: "需要网络连接"
+      value: "\u9700\u8981\u7F51\u7EDC\u8FDE\u63A5"
     - key: ui.system.network.required.message
-      value: "请连接互联网后继续。"
+      value: "\u8BF7\u8FDE\u63A5\u4E92\u8054\u7F51\u540E\u7EE7\u7EED\u3002"
     - key: ui.system.network.retry
-      value: "重试"
+      value: "\u91CD\u8BD5"
     - key: ui.analytics.consent.title
-      value: "帮助改进游戏"
+      value: "\u5E2E\u52A9\u6539\u8FDB\u6E38\u620F"
     - key: ui.analytics.consent.message
-      value: "是否允许收集使用情况数据，以改进性能和功能？"
+      value: "\u662F\u5426\u5141\u8BB8\u6536\u96C6\u4F7F\u7528\u60C5\u51B5\u6570\u636E\uFF0C\u4EE5\u6539\u8FDB\u6027\u80FD\u548C\u529F\u80FD\uFF1F"
     - key: ui.analytics.consent.allow
-      value: "允许"
+      value: "\u5141\u8BB8"
     - key: ui.analytics.consent.decline
-      value: "不允许"
+      value: "\u4E0D\u5141\u8BB8"
     - key: ui.settings.title
       value: "\u8BBE\u7F6E"
     - key: ui.settings.master_volume
@@ -878,107 +810,116 @@ MonoBehaviour:
     - key: ui.settings.quality.high
       value: "\u9AD8"
     - key: ui.settings.notifications
-      value: 每日提醒
+      value: "\u6BCF\u65E5\u63D0\u9192"
     - key: ui.settings.notifications.status.loading
-      value: 正在检查提醒...
+      value: "\u6B63\u5728\u68C0\u67E5\u63D0\u9192..."
     - key: ui.settings.notifications.status.disabled
-      value: 每日提醒已关闭
+      value: "\u6BCF\u65E5\u63D0\u9192\u5DF2\u5173\u95ED"
     - key: ui.settings.notifications.status.enabled
-      value: 每日提醒已开启
+      value: "\u6BCF\u65E5\u63D0\u9192\u5DF2\u5F00\u542F"
     - key: ui.settings.notifications.status.denied
-      value: 通知权限已被拒绝
+      value: "\u901A\u77E5\u6743\u9650\u5DF2\u88AB\u62D2\u7EDD"
     - key: ui.settings.notifications.status.blocked
-      value: 请在系统设置中允许通知
+      value: "\u8BF7\u5728\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u901A\u77E5"
     - key: ui.settings.notifications.status.unsupported
-      value: 通知不可用
+      value: "\u901A\u77E5\u4E0D\u53EF\u7528"
     - key: ui.settings.notifications.status.failed
-      value: 无法更新提醒
+      value: "\u65E0\u6CD5\u66F4\u65B0\u63D0\u9192"
     - key: notification.engagement.title
-      value: 你的下一个任务已准备好
+      value: "\u6211\u4EEC\u4E3A\u4F60\u4FDD\u7559\u4E86\u8FDB\u5EA6"
     - key: notification.engagement.body
-      value: 回来继续你的冒险吧。
+      value: "\u51C6\u5907\u597D\u4E86\u5C31\u56DE\u6765\u5427\u3002"
   - locale: ja
+    displayName: 
     entries:
     - key: ui.cloud.local_changes
-      value: "This device has progress that has not been saved to cloud."
+      value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
-      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
     - key: ui.cloud.load_detail
-      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
     - key: ui.cloud.local_unavailable
-      value: "Local progress is being recovered."
+      value: Local progress is being recovered.
     - key: ui.cloud.local_durable
-      value: "Current progress is saved on this device."
+      value: Current progress is saved on this device.
     - key: ui.cloud.local_dirty
-      value: "Changes have not been saved on this device."
+      value: Changes have not been saved on this device.
     - key: ui.cloud.title
-      value: "CLOUD PROGRESS"
+      value: CLOUD PROGRESS
     - key: ui.cloud.local_title
-      value: "ON THIS DEVICE"
+      value: ON THIS DEVICE
     - key: ui.cloud.guest
-      value: "Local progress. Sign in to use cloud saves."
+      value: Local progress. Sign in to use cloud saves.
     - key: ui.cloud.checking
-      value: "Checking cloud progress..."
+      value: Checking cloud progress...
     - key: ui.cloud.confirm_load
-      value: "Cloud progress is available. Choose whether to load it below."
+      value: Cloud progress is available. Choose whether to load it below.
     - key: ui.cloud.deferred
-      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
     - key: ui.cloud.empty
-      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
     - key: ui.cloud.ready
-      value: "Cloud saving is available for this account."
+      value: Cloud saving is available for this account.
     - key: ui.cloud.loaded
-      value: "Cloud progress loaded."
+      value: Cloud progress loaded.
     - key: ui.cloud.loading
-      value: "Loading progress and restarting the initial route..."
+      value: Loading progress and restarting the initial route...
     - key: ui.cloud.saving
-      value: "Saved locally. Saving the captured progress to cloud..."
+      value: Saved locally. Saving the captured progress to cloud...
     - key: ui.cloud.saved
-      value: "Captured progress saved to cloud."
+      value: Captured progress saved to cloud.
     - key: ui.cloud.local_saved
-      value: "Saved on this device."
+      value: Saved on this device.
     - key: ui.cloud.conflict
-      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
     - key: ui.cloud.unavailable
-      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
     - key: ui.cloud.upload_limit
-      value: "Saved on this device. The cloud backup is too large and was not updated."
+      value: Saved on this device. The cloud backup is too large and was not updated.
     - key: ui.cloud.read_limit
-      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
     - key: ui.cloud.unknown
-      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
     - key: ui.cloud.recovery
-      value: "Progress recovery is pending. Retry to finish the accepted operation."
+      value: Progress recovery is pending. Retry to finish the accepted operation.
     - key: ui.cloud.local
-      value: "Save on device"
+      value: Save on device
     - key: ui.cloud.save
-      value: "Save to cloud"
+      value: Save to cloud
     - key: ui.cloud.load
-      value: "Load from cloud"
+      value: Load from cloud
     - key: ui.cloud.confirm
-      value: "Load and continue"
+      value: Load and continue
     - key: ui.cloud.later
-      value: "Later"
+      value: Later
     - key: ui.cloud.initial
-      value: "Create cloud save"
+      value: Create cloud save
     - key: ui.cloud.check
-      value: "Check cloud again"
+      value: Check cloud again
     - key: ui.cloud.retry
-      value: "Retry recovery"
+      value: Retry recovery
     - key: ui.cloud.cancel
-      value: "Cancel sign-in"
+      value: Cancel sign-in
     - key: ui.account.session_ended
-      value: "The signed-in session has ended."
+      value: The signed-in session has ended.
     - key: ui.account.title
-      value: "Account & progress"
+      value: Account & progress
     - key: ui.account.back
-      value: "Back to settings"
+      value: Back to settings
     - key: ui.account.sign_in
-      value: "Sign in"
+      value: Sign in
     - key: ui.account.sign_out
-      value: "Sign out"
+      value: Sign out
     - key: ui.account.player_id
-      value: "Player ID"
+      value: Player ID
     - key: ui.account.restoring
       value: Restoring sign-in...
     - key: ui.account.retry_restore
@@ -988,31 +929,31 @@ MonoBehaviour:
     - key: ui.account.session_expired
       value: Your saved session is no longer valid. Please sign in again.
     - key: ui.account.guest
-      value: "Playing with local progress"
+      value: Playing with local progress
     - key: ui.account.not_started
-      value: "Account services are starting."
+      value: Account services are starting.
     - key: ui.account.busy
-      value: "An account operation is in progress."
+      value: An account operation is in progress.
     - key: ui.account.unavailable
-      value: "Sign-in is unavailable. Check provider configuration."
+      value: Sign-in is unavailable. Check provider configuration.
     - key: ui.account.recovery
-      value: "Account services need recovery. Restart after checking configuration."
+      value: Account services need recovery. Restart after checking configuration.
     - key: ui.account.local_save_failed
-      value: "Local progress could not be saved. The account was not changed."
+      value: Local progress could not be saved. The account was not changed.
     - key: ui.account.signed_in
-      value: "Signed in."
+      value: Signed in.
     - key: ui.account.signed_out
-      value: "Signed out. You can choose another account."
+      value: Signed out. You can choose another account.
     - key: ui.account.canceled
-      value: "Sign-in was canceled."
+      value: Sign-in was canceled.
     - key: ui.account.cleanup_pending
-      value: "Waiting for the previous sign-in to finish closing."
+      value: Waiting for the previous sign-in to finish closing.
     - key: ui.account.sign_out_first
-      value: "Sign out before choosing another account."
+      value: Sign out before choosing another account.
     - key: ui.account.failed
-      value: "The account operation failed. Please check the current state."
+      value: The account operation failed. Please check the current state.
     - key: ui.account.local_unchanged
-      value: "Signing in does not replace your current progress."
+      value: Signing in does not replace your current progress.
     - key: ui.action.start
       value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.menu.title
@@ -1059,51 +1000,8 @@ MonoBehaviour:
       value: "\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
     - key: ui.menu.start
       value: "\u30B9\u30BF\u30FC\u30C8"
-    - key: ui.gameplay.back
-      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
-    - key: ui.gameplay.level.sample
-      value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB"
-    - key: ui.gameplay.timer
-      value: "\u6642\u9593: {0}"
-    - key: ui.gameplay.objective
-      value: "\u30A8\u30CD\u30EB\u30AE\u30FC: {0}/{1}"
-    - key: ui.gameplay.pause
-      value: "\u4E00\u6642\u505C\u6B62"
-    - key: ui.gameplay.pause.title
-      value: "\u4E00\u6642\u505C\u6B62\u4E2D"
-    - key: ui.gameplay.resume
-      value: "\u518D\u958B"
-    - key: ui.gameplay.result.success
-      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5B8C\u4E86"
-    - key: ui.gameplay.result.failure
-      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5931\u6557"
-    - key: ui.gameplay.result.summary
-      value: "\u30A8\u30CD\u30EB\u30AE\u30FC {0}/{1} - \u6642\u9593 {2}\u79D2 - \u30D9\u30B9\u30C8 {3}\u79D2"
-    - key: ui.gameplay.result.reward_claim
-      value: "\u5E83\u544A\u3092\u898B\u308B"
-    - key: ui.gameplay.result.reward_ready
-      value: "+{0} \u30B3\u30A4\u30F3\u3092\u53D7\u3051\u53D6\u308C\u307E\u3059\u3002\u6B8B\u9AD8: {1}"
-    - key: ui.gameplay.result.reward_received
-      value: "+{0} \u30B3\u30A4\u30F3\u3092\u53D7\u3051\u53D6\u308A\u307E\u3057\u305F\u3002\u6B8B\u9AD8: {1}"
-    - key: ui.gameplay.result.reward_claimed
-      value: "\u3053\u306E\u5831\u916C\u306F\u53D7\u3051\u53D6\u308A\u6E08\u307F\u3067\u3059\u3002\u6B8B\u9AD8: {1}"
-    - key: ui.gameplay.result.reward_unavailable
-      value: "\u30EA\u30EF\u30FC\u30C9\u5E83\u544A\u306F\u73FE\u5728\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
-    - key: ui.gameplay.result.reward_not_earned
-      value: "\u5831\u916C\u3092\u7372\u5F97\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
-    - key: ui.gameplay.result.reward_failed
-      value: "\u5831\u916C\u3092\u4ED8\u4E0E\u3067\u304D\u307E\u305B\u3093\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
-    - key: ui.gameplay.return_menu
-      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
-    - key: ui.gameplay.notification.low_time
-      value: "\u6B8B\u308A\u6642\u9593\u304C\u308F\u305A\u304B\u3067\u3059"
-    - key: ui.gameplay.notification.milestone
-      value: "\u30A8\u30CD\u30EB\u30AE\u30FC\u5230\u9054: {0}/{1}"
     - key: ui.loading.progress
       value: "\u8AAD\u307F\u8FBC\u307F\u4E2D... {0}%"
-    - key: ui.loading.enter_gameplay
-      value: "\u30B2\u30FC\u30E0\u3092\u958B\u59CB\u3057\u3066\u3044\u307E\u3059...
-        {0}%"
     - key: ui.loading.return_menu
       value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u3063\u3066\u3044\u307E\u3059...
         {0}%"
@@ -1112,19 +1010,19 @@ MonoBehaviour:
     - key: ui.system.network.restored
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FA9\u65E7\u3057\u307E\u3057\u305F"
     - key: ui.system.network.required.title
-      value: "ネットワーク接続が必要です"
+      value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FC5\u8981\u3067\u3059"
     - key: ui.system.network.required.message
-      value: "続行するにはインターネットに接続してください。"
+      value: "\u7D9A\u884C\u3059\u308B\u306B\u306F\u30A4\u30F3\u30BF\u30FC\u30CD\u30C3\u30C8\u306B\u63A5\u7D9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     - key: ui.system.network.retry
-      value: "再試行"
+      value: "\u518D\u8A66\u884C"
     - key: ui.analytics.consent.title
-      value: "ゲームの改善にご協力ください"
+      value: "\u30B2\u30FC\u30E0\u306E\u6539\u5584\u306B\u3054\u5354\u529B\u304F\u3060\u3055\u3044"
     - key: ui.analytics.consent.message
-      value: "パフォーマンスと機能の改善のため、利用状況データの収集を許可しますか？"
+      value: "\u30D1\u30D5\u30A9\u30FC\u30DE\u30F3\u30B9\u3068\u6A5F\u80FD\u306E\u6539\u5584\u306E\u305F\u3081\u3001\u5229\u7528\u72B6\u6CC1\u30C7\u30FC\u30BF\u306E\u53CE\u96C6\u3092\u8A31\u53EF\u3057\u307E\u3059\u304B\uFF1F"
     - key: ui.analytics.consent.allow
-      value: "許可する"
+      value: "\u8A31\u53EF\u3059\u308B"
     - key: ui.analytics.consent.decline
-      value: "許可しない"
+      value: "\u8A31\u53EF\u3057\u306A\u3044"
     - key: ui.settings.title
       value: "\u8A2D\u5B9A"
     - key: ui.settings.master_volume
@@ -1174,107 +1072,116 @@ MonoBehaviour:
     - key: ui.settings.quality.high
       value: "\u9AD8"
     - key: ui.settings.notifications
-      value: 毎日のリマインダー
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC"
     - key: ui.settings.notifications.status.loading
-      value: リマインダーを確認中...
+      value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u78BA\u8A8D\u4E2D..."
     - key: ui.settings.notifications.status.disabled
-      value: 毎日のリマインダーはオフです
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u306F\u30AA\u30D5\u3067\u3059"
     - key: ui.settings.notifications.status.enabled
-      value: 毎日のリマインダーはオンです
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u306F\u30AA\u30F3\u3067\u3059"
     - key: ui.settings.notifications.status.denied
-      value: 通知の許可が拒否されました
+      value: "\u901A\u77E5\u306E\u8A31\u53EF\u304C\u62D2\u5426\u3055\u308C\u307E\u3057\u305F"
     - key: ui.settings.notifications.status.blocked
-      value: システム設定で通知を許可してください
+      value: "\u30B7\u30B9\u30C6\u30E0\u8A2D\u5B9A\u3067\u901A\u77E5\u3092\u8A31\u53EF\u3057\u3066\u304F\u3060\u3055\u3044"
     - key: ui.settings.notifications.status.unsupported
-      value: 通知は利用できません
+      value: "\u901A\u77E5\u306F\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
     - key: ui.settings.notifications.status.failed
-      value: リマインダーを更新できませんでした
+      value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u66F4\u65B0\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F"
     - key: notification.engagement.title
-      value: 次のミッションの準備ができました
+      value: "\u7D9A\u304D\u3092\u4FDD\u5B58\u3057\u3066\u3044\u307E\u3059"
     - key: notification.engagement.body
-      value: 戻って冒険を続けましょう。
+      value: "\u6E96\u5099\u304C\u3067\u304D\u305F\u3089\u623B\u3063\u3066\u304D\u3066\u304F\u3060\u3055\u3044\u3002"
   - locale: ko
+    displayName: 
     entries:
     - key: ui.cloud.local_changes
-      value: "This device has progress that has not been saved to cloud."
+      value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
-      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
     - key: ui.cloud.load_detail
-      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
     - key: ui.cloud.local_unavailable
-      value: "Local progress is being recovered."
+      value: Local progress is being recovered.
     - key: ui.cloud.local_durable
-      value: "Current progress is saved on this device."
+      value: Current progress is saved on this device.
     - key: ui.cloud.local_dirty
-      value: "Changes have not been saved on this device."
+      value: Changes have not been saved on this device.
     - key: ui.cloud.title
-      value: "CLOUD PROGRESS"
+      value: CLOUD PROGRESS
     - key: ui.cloud.local_title
-      value: "ON THIS DEVICE"
+      value: ON THIS DEVICE
     - key: ui.cloud.guest
-      value: "Local progress. Sign in to use cloud saves."
+      value: Local progress. Sign in to use cloud saves.
     - key: ui.cloud.checking
-      value: "Checking cloud progress..."
+      value: Checking cloud progress...
     - key: ui.cloud.confirm_load
-      value: "Cloud progress is available. Choose whether to load it below."
+      value: Cloud progress is available. Choose whether to load it below.
     - key: ui.cloud.deferred
-      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
     - key: ui.cloud.empty
-      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
     - key: ui.cloud.ready
-      value: "Cloud saving is available for this account."
+      value: Cloud saving is available for this account.
     - key: ui.cloud.loaded
-      value: "Cloud progress loaded."
+      value: Cloud progress loaded.
     - key: ui.cloud.loading
-      value: "Loading progress and restarting the initial route..."
+      value: Loading progress and restarting the initial route...
     - key: ui.cloud.saving
-      value: "Saved locally. Saving the captured progress to cloud..."
+      value: Saved locally. Saving the captured progress to cloud...
     - key: ui.cloud.saved
-      value: "Captured progress saved to cloud."
+      value: Captured progress saved to cloud.
     - key: ui.cloud.local_saved
-      value: "Saved on this device."
+      value: Saved on this device.
     - key: ui.cloud.conflict
-      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
     - key: ui.cloud.unavailable
-      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
     - key: ui.cloud.upload_limit
-      value: "Saved on this device. The cloud backup is too large and was not updated."
+      value: Saved on this device. The cloud backup is too large and was not updated.
     - key: ui.cloud.read_limit
-      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
     - key: ui.cloud.unknown
-      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
     - key: ui.cloud.recovery
-      value: "Progress recovery is pending. Retry to finish the accepted operation."
+      value: Progress recovery is pending. Retry to finish the accepted operation.
     - key: ui.cloud.local
-      value: "Save on device"
+      value: Save on device
     - key: ui.cloud.save
-      value: "Save to cloud"
+      value: Save to cloud
     - key: ui.cloud.load
-      value: "Load from cloud"
+      value: Load from cloud
     - key: ui.cloud.confirm
-      value: "Load and continue"
+      value: Load and continue
     - key: ui.cloud.later
-      value: "Later"
+      value: Later
     - key: ui.cloud.initial
-      value: "Create cloud save"
+      value: Create cloud save
     - key: ui.cloud.check
-      value: "Check cloud again"
+      value: Check cloud again
     - key: ui.cloud.retry
-      value: "Retry recovery"
+      value: Retry recovery
     - key: ui.cloud.cancel
-      value: "Cancel sign-in"
+      value: Cancel sign-in
     - key: ui.account.session_ended
-      value: "The signed-in session has ended."
+      value: The signed-in session has ended.
     - key: ui.account.title
-      value: "Account & progress"
+      value: Account & progress
     - key: ui.account.back
-      value: "Back to settings"
+      value: Back to settings
     - key: ui.account.sign_in
-      value: "Sign in"
+      value: Sign in
     - key: ui.account.sign_out
-      value: "Sign out"
+      value: Sign out
     - key: ui.account.player_id
-      value: "Player ID"
+      value: Player ID
     - key: ui.account.restoring
       value: Restoring sign-in...
     - key: ui.account.retry_restore
@@ -1284,31 +1191,31 @@ MonoBehaviour:
     - key: ui.account.session_expired
       value: Your saved session is no longer valid. Please sign in again.
     - key: ui.account.guest
-      value: "Playing with local progress"
+      value: Playing with local progress
     - key: ui.account.not_started
-      value: "Account services are starting."
+      value: Account services are starting.
     - key: ui.account.busy
-      value: "An account operation is in progress."
+      value: An account operation is in progress.
     - key: ui.account.unavailable
-      value: "Sign-in is unavailable. Check provider configuration."
+      value: Sign-in is unavailable. Check provider configuration.
     - key: ui.account.recovery
-      value: "Account services need recovery. Restart after checking configuration."
+      value: Account services need recovery. Restart after checking configuration.
     - key: ui.account.local_save_failed
-      value: "Local progress could not be saved. The account was not changed."
+      value: Local progress could not be saved. The account was not changed.
     - key: ui.account.signed_in
-      value: "Signed in."
+      value: Signed in.
     - key: ui.account.signed_out
-      value: "Signed out. You can choose another account."
+      value: Signed out. You can choose another account.
     - key: ui.account.canceled
-      value: "Sign-in was canceled."
+      value: Sign-in was canceled.
     - key: ui.account.cleanup_pending
-      value: "Waiting for the previous sign-in to finish closing."
+      value: Waiting for the previous sign-in to finish closing.
     - key: ui.account.sign_out_first
-      value: "Sign out before choosing another account."
+      value: Sign out before choosing another account.
     - key: ui.account.failed
-      value: "The account operation failed. Please check the current state."
+      value: The account operation failed. Please check the current state.
     - key: ui.account.local_unchanged
-      value: "Signing in does not replace your current progress."
+      value: Signing in does not replace your current progress.
     - key: ui.action.start
       value: "\uC2DC\uC791"
     - key: ui.menu.title
@@ -1355,50 +1262,8 @@ MonoBehaviour:
       value: "\uAD6C\uB9E4\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
     - key: ui.menu.start
       value: "\uC2DC\uC791"
-    - key: ui.gameplay.back
-      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
-    - key: ui.gameplay.level.sample
-      value: "\uC0D8\uD50C \uB808\uBCA8"
-    - key: ui.gameplay.timer
-      value: "\uC2DC\uAC04: {0}"
-    - key: ui.gameplay.objective
-      value: "\uC5D0\uB108\uC9C0: {0}/{1}"
-    - key: ui.gameplay.pause
-      value: "\uC77C\uC2DC \uC815\uC9C0"
-    - key: ui.gameplay.pause.title
-      value: "\uC77C\uC2DC \uC815\uC9C0\uB428"
-    - key: ui.gameplay.resume
-      value: "\uACC4\uC18D"
-    - key: ui.gameplay.result.success
-      value: "\uBBF8\uC158 \uC644\uB8CC"
-    - key: ui.gameplay.result.failure
-      value: "\uBBF8\uC158 \uC2E4\uD328"
-    - key: ui.gameplay.result.summary
-      value: "\uC5D0\uB108\uC9C0 {0}/{1} - \uC2DC\uAC04 {2}\uCD08 - \uCD5C\uACE0 {3}\uCD08"
-    - key: ui.gameplay.result.reward_claim
-      value: "\uAD11\uACE0 \uBCF4\uAE30"
-    - key: ui.gameplay.result.reward_ready
-      value: "+{0} \uCF54\uC778\uC744 \uBC1B\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uC794\uC561: {1}"
-    - key: ui.gameplay.result.reward_received
-      value: "+{0} \uCF54\uC778\uC744 \uBC1B\uC558\uC2B5\uB2C8\uB2E4. \uC794\uC561: {1}"
-    - key: ui.gameplay.result.reward_claimed
-      value: "\uC774\uBBF8 \uBC1B\uC740 \uBCF4\uC0C1\uC785\uB2C8\uB2E4. \uC794\uC561: {1}"
-    - key: ui.gameplay.result.reward_unavailable
-      value: "\uB9AC\uC6CC\uB4DC \uAD11\uACE0\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
-    - key: ui.gameplay.result.reward_not_earned
-      value: "\uBCF4\uC0C1\uC744 \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
-    - key: ui.gameplay.result.reward_failed
-      value: "\uBCF4\uC0C1\uC744 \uC9C0\uAE09\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
-    - key: ui.gameplay.return_menu
-      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
-    - key: ui.gameplay.notification.low_time
-      value: "\uC2DC\uAC04\uC774 \uC5BC\uB9C8 \uB0A8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
-    - key: ui.gameplay.notification.milestone
-      value: "\uC5D0\uB108\uC9C0 \uB2EC\uC131: {0}/{1}"
     - key: ui.loading.progress
       value: "\uBD88\uB7EC\uC624\uB294 \uC911... {0}%"
-    - key: ui.loading.enter_gameplay
-      value: "\uAC8C\uC784\uC5D0 \uB4E4\uC5B4\uAC00\uB294 \uC911... {0}%"
     - key: ui.loading.return_menu
       value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uB294 \uC911... {0}%"
     - key: ui.system.network.no_connection
@@ -1406,19 +1271,20 @@ MonoBehaviour:
     - key: ui.system.network.restored
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0\uC774 \uBCF5\uAD6C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
     - key: ui.system.network.required.title
-      value: "네트워크 연결 필요"
+      value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uD544\uC694"
     - key: ui.system.network.required.message
-      value: "계속하려면 인터넷에 연결하세요."
+      value: "\uACC4\uC18D\uD558\uB824\uBA74 \uC778\uD130\uB137\uC5D0 \uC5F0\uACB0\uD558\uC138\uC694."
     - key: ui.system.network.retry
-      value: "다시 시도"
+      value: "\uB2E4\uC2DC \uC2DC\uB3C4"
     - key: ui.analytics.consent.title
-      value: "게임 개선에 참여해 주세요"
+      value: "\uAC8C\uC784 \uAC1C\uC120\uC5D0 \uCC38\uC5EC\uD574 \uC8FC\uC138\uC694"
     - key: ui.analytics.consent.message
-      value: "성능과 기능 개선을 위해 사용 데이터를 수집하도록 허용하시겠어요?"
+      value: "\uC131\uB2A5\uACFC \uAE30\uB2A5 \uAC1C\uC120\uC744 \uC704\uD574 \uC0AC\uC6A9
+        \uB370\uC774\uD130\uB97C \uC218\uC9D1\uD558\uB3C4\uB85D \uD5C8\uC6A9\uD558\uC2DC\uACA0\uC5B4\uC694?"
     - key: ui.analytics.consent.allow
-      value: "허용"
+      value: "\uD5C8\uC6A9"
     - key: ui.analytics.consent.decline
-      value: "허용 안 함"
+      value: "\uD5C8\uC6A9 \uC548 \uD568"
     - key: ui.settings.title
       value: "\uC124\uC815"
     - key: ui.settings.master_volume
@@ -1469,22 +1335,22 @@ MonoBehaviour:
     - key: ui.settings.quality.high
       value: "\uB192\uC74C"
     - key: ui.settings.notifications
-      value: 매일 알림
+      value: "\uB9E4\uC77C \uC54C\uB9BC"
     - key: ui.settings.notifications.status.loading
-      value: 알림을 확인하는 중...
+      value: "\uC54C\uB9BC\uC744 \uD655\uC778\uD558\uB294 \uC911..."
     - key: ui.settings.notifications.status.disabled
-      value: 매일 알림이 꺼져 있습니다
+      value: "\uB9E4\uC77C \uC54C\uB9BC\uC774 \uAEBC\uC838 \uC788\uC2B5\uB2C8\uB2E4"
     - key: ui.settings.notifications.status.enabled
-      value: 매일 알림이 켜져 있습니다
+      value: "\uB9E4\uC77C \uC54C\uB9BC\uC774 \uCF1C\uC838 \uC788\uC2B5\uB2C8\uB2E4"
     - key: ui.settings.notifications.status.denied
-      value: 알림 권한이 거부되었습니다
+      value: "\uC54C\uB9BC \uAD8C\uD55C\uC774 \uAC70\uBD80\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
     - key: ui.settings.notifications.status.blocked
-      value: 시스템 설정에서 알림을 허용하세요
+      value: "\uC2DC\uC2A4\uD15C \uC124\uC815\uC5D0\uC11C \uC54C\uB9BC\uC744 \uD5C8\uC6A9\uD558\uC138\uC694"
     - key: ui.settings.notifications.status.unsupported
-      value: 알림을 사용할 수 없습니다
+      value: "\uC54C\uB9BC\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - key: ui.settings.notifications.status.failed
-      value: 알림을 업데이트할 수 없습니다
+      value: "\uC54C\uB9BC\uC744 \uC5C5\uB370\uC774\uD2B8\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - key: notification.engagement.title
-      value: 다음 임무가 준비되었습니다
+      value: "\uC9C4\uD589 \uC0C1\uD669\uC744 \uC800\uC7A5\uD574 \uB450\uC5C8\uC5B4\uC694"
     - key: notification.engagement.body
-      value: 돌아와서 모험을 계속하세요.
+      value: "\uC900\uBE44\uB418\uBA74 \uB2E4\uC2DC \uB3CC\uC544\uC624\uC138\uC694."

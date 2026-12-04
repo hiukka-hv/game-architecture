@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -5,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
-using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.PlayerProgress;
@@ -109,7 +109,7 @@ namespace Game.PlayerProgress.Tests
                 setup.Save.Armed = false;
                 await setup.SeedAsync(41);
                 await setup.Fixture.Service.RetryRecoveryAsync();
-                Assert.That(setup.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(41));
+                Assert.That(setup.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(41));
                 Assert.That(setup.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
                 Assert.That(setup.Fixture.Service.BlocksAccountChange, Is.False);
                 Assert.That(setup.Fixture.Remote.Writes, Is.Zero);
@@ -894,7 +894,7 @@ namespace Game.PlayerProgress.Tests
             internal async Task SeedAsync(long value)
             {
                 PlayerProgressDraft draft = Owner.Session.BeginEdit();
-                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = value });
+                draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = value });
                 Assert.That((await Owner.CommitAsync(Owner.Session, draft, true)).Success, Is.True);
             }
 
@@ -946,7 +946,7 @@ namespace Game.PlayerProgress.Tests
             internal GamePlayerCloudProgressService Service;
             internal PlayerProgressProfile Profile;
             internal PlayerProgressSnapshot CloudSnapshot;
-            internal long Sequence => Context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence;
+            internal long Sequence => Context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence;
 
             internal static async Task<Fixture> CreateAsync(Action<GamePlayerProgressCatalog> configure = null)
             {

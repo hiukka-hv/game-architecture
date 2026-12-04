@@ -11,7 +11,7 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayWorldCompositionTests
     {
         private const string InputActionsPath =
-            "Assets/Game/Configs/Services/Input/GameInputActions.inputactions";
+            "Assets/Game/Features/Gameplay/Configs/GameplayInputActions.inputactions";
         private const string GameplayScreenPath =
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
             "GameplayScreen.prefab";

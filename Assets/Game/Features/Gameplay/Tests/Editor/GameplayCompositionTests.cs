@@ -29,8 +29,7 @@ namespace Game.Tests.Gameplay
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
         private const string LocalizationConfigPath =
-            "Assets/Game/Configs/Services/Localization/" +
-            "LocalizationConfig.asset";
+            "Assets/Game/Features/Gameplay/Configs/GameplayLocalizationConfig.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SceneGroupPath =

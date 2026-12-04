@@ -51,7 +51,7 @@ namespace Game.Tests.Gameplay
             RecordingNotifications notifications =
                 new RecordingNotifications();
             RecordingSensoryService sensory = new RecordingSensoryService();
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _progress = await MissionProgressFixture.CreateAsync();
             RecordingPopupService popups = new RecordingPopupService();
             MissionNotificationCoordinator coordinator =
                 new MissionNotificationCoordinator(
@@ -149,7 +149,7 @@ namespace Game.Tests.Gameplay
         public async Task Completion_WhenFeedbackOrPopupFails_RecordsOnlyOnce(bool popupFailure)
         {
             MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _progress = await MissionProgressFixture.CreateAsync();
             RecordingPopupService popups = new RecordingPopupService { Throw = popupFailure };
             try
             {
@@ -180,7 +180,7 @@ namespace Game.Tests.Gameplay
         public async Task Feedback_WhenDeactivatedDuringAwait_DoesNotShowStaleMilestone()
         {
             MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _progress = await MissionProgressFixture.CreateAsync();
             RecordingNotifications notifications = new RecordingNotifications();
             RecordingSensoryService sensory = new RecordingSensoryService { Gate = new TaskCompletionSource<bool>() };
             try
@@ -213,7 +213,7 @@ namespace Game.Tests.Gameplay
         public async Task Completion_WhenPersistenceFails_DoesNotRetryAmbiguousCommit()
         {
             MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _progress = await MissionProgressFixture.CreateAsync();
             RecordingPopupService popups = new RecordingPopupService();
             try
             {
@@ -241,7 +241,7 @@ namespace Game.Tests.Gameplay
         public async Task Completion_WhenReactivatedDuringFeedback_PresentsPersistedResultOnce()
         {
             MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
-            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
+            _progress = await MissionProgressFixture.CreateAsync();
             RecordingSensoryService sensory = new RecordingSensoryService { Gate = new TaskCompletionSource<bool>() };
             RecordingPopupService popups = new RecordingPopupService();
             try

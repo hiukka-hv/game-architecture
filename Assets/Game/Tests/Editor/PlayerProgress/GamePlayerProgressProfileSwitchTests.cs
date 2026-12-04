@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.IO;
 using System.Threading;
@@ -5,7 +6,6 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Debugging;
-using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityArchitect.Systems.PlayerProgress;
@@ -38,8 +38,8 @@ namespace Game.PlayerProgress.Tests
         public async Task SwitchProfileAsync_WhenTargetExists_PreservesBothProfilesAndRejectsOldConsumers()
         {
             PlayerProgressSession original = _context.Owner.Session;
-            MissionResultRepository repository = new MissionResultRepository(_context.Owner);
-            IDebugDataEditor editor = _context.Editors.Find(MissionProgressDefinitions.Results.Id);
+            SampleResultRepository repository = new SampleResultRepository(_context.Owner);
+            IDebugDataEditor editor = _context.Editors.Find(SampleProgressDefinitions.Results.Id);
             PlayerProgressDraft stale = original.BeginEdit();
             await ChangeRuntimeAsync(9);
             await _flow.SwitchProfileAsync(_routes, _target);
@@ -48,7 +48,7 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_context.Owner.CanEditData, Is.True);
             Assert.Throws<ObjectDisposedException>(() => original.BeginEdit());
             await ExpectFailure<InvalidOperationException>(
-                repository.RecordAsync(GamePlayerProgressIntegrationTests.CompletedMission()));
+                repository.RecordAsync());
             await ExpectFailure<InvalidOperationException>(editor.ReadAsync(default));
             Assert.That((await _context.Owner.CommitAsync(_context.Owner.Session, stale, true)).Status,
                 Is.EqualTo(PlayerProgressCommitStatus.StaleDraft));
@@ -138,7 +138,7 @@ namespace Game.PlayerProgress.Tests
                 await ExpectFailure<InvalidOperationException>(_flow.LoadSavedAsync(_routes));
                 await ExpectFailure<InvalidOperationException>(_flow.SwitchProfileAsync(_routes, _target));
                 PlayerProgressDraft draft = original.BeginEdit();
-                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 11 });
+                draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 11 });
                 Assert.That((await operation.CommitAsync(draft, true, default)).Success, Is.True);
             }
             finally
@@ -193,7 +193,7 @@ namespace Game.PlayerProgress.Tests
             Assert.Throws<ObjectDisposedException>(() => original.BeginEdit());
             Assert.Throws<ObjectDisposedException>(() => staged.BeginEdit());
             Assert.That(_context.Owner.IsOpen, Is.False);
-            Assert.That(_context.Editors.Find(MissionProgressDefinitions.Results.Id), Is.Null);
+            Assert.That(_context.Editors.Find(SampleProgressDefinitions.Results.Id), Is.Null);
         }
 
         [Test]
@@ -211,13 +211,13 @@ namespace Game.PlayerProgress.Tests
         {
             PlayerProgressSession session = _context.Owner.Session;
             PlayerProgressDraft draft = session.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = sequence });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = sequence });
             Assert.That((await _context.Owner.CommitAsync(session, draft, false)).Success, Is.True);
         }
 
         private void AssertSequence(long expected)
         {
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence,
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence,
                 Is.EqualTo(expected));
         }
 
@@ -225,7 +225,7 @@ namespace Game.PlayerProgress.Tests
         {
             Assert.That(_context.Owner.Session, Is.SameAs(original));
             Assert.That(_context.Owner.CanEditData, Is.True);
-            Assert.That(_context.Editors.Find(MissionProgressDefinitions.Results.Id), Is.Not.Null);
+            Assert.That(_context.Editors.Find(SampleProgressDefinitions.Results.Id), Is.Not.Null);
             Assert.That(_flow.HasPendingReload, Is.False);
             Assert.That(_routes.ReplaceCount, Is.Zero);
         }

@@ -22,6 +22,13 @@ namespace Game.Bootstrap
         public override IReadOnlyList<Type> InstallAfter =>
             InstallationDependencies;
 
+        private GameFeatureContent _content = GameFeatureContent.Empty;
+
+        internal override void Extend(GameFeatureContent content)
+        {
+            _content = content ?? throw new ArgumentNullException(nameof(content));
+        }
+
         protected override void ValidateFeature()
         {
             Require(localizationConfig, nameof(localizationConfig))
@@ -33,7 +40,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddLocalization(
-                localizationConfig.CreateTables(),
+                LocalizationTableMerge.Merge(localizationConfig.CreateTables(), _content.Localization),
                 localizationConfig.DefaultLocale,
                 localizationConfig.FallbackLocale);
         }

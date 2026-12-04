@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Configuration;
 using Game.Debugging;
-using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -105,7 +104,8 @@ namespace Game.Bootstrap.Tests
                 Assert.That(gameFeatures, Is.Not.Null);
                 Assert.That(developmentFeatures, Is.Not.Null);
                 Assert.That(scenePresentation, Is.Not.Null);
-                Assert.That(gameFeatures.GetComponent<GameplayFeatureInstaller>(), Is.Not.Null);
+                Assert.That(gameFeatures.GetComponents<GameFeatureInstaller>(), Is.Empty,
+                    "A game template installs through its feature set, never by editing this scene.");
                 Assert.That(applicationFeatures.GetComponent< ApplicationRoutingFeatureInstaller>(), Is.Not.Null);
                 Assert.That(
                     scenePresentation.Find("Main Camera"),
@@ -515,6 +515,7 @@ namespace Game.Bootstrap.Tests
 
             GameApplicationCompositionRoot root = _rootObject.AddComponent<
                 GameApplicationCompositionRoot>();
+            root.UseFeatureSets();
             using (SerializedObject serialized = new SerializedObject(root))
             {
                 serialized.FindProperty("gameRuntimeConfig").objectReferenceValue =

@@ -15,6 +15,11 @@ namespace Game.Bootstrap
         public virtual IReadOnlyList<Type> InstallAfter =>
             NoInstallDependencies;
 
+        /// <summary>Receives what feature sets add, before installation. Only shell installers consume it.</summary>
+        internal virtual void Extend(GameFeatureContent content)
+        {
+        }
+
         internal void Install(
             ApplicationBuilder builder,
             UnityApplicationContext context)

@@ -39,12 +39,34 @@ namespace Game.Editor
         {
             if (!_localizationResolved)
             {
-                _localization = FindUniqueAsset<LocalizationConfig>(
-                    "t:LocalizationConfig");
+                _localization = FindMainLocalization();
                 _localizationResolved = true;
             }
 
             return _localization;
+        }
+
+        private static LocalizationConfig FindMainLocalization()
+        {
+            LocalizationConfig main = null;
+            foreach (string guid in AssetDatabase.FindAssets("t:LocalizationConfig"))
+            {
+                LocalizationConfig config =
+                    AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config == null || config.IsExtension)
+                {
+                    continue;
+                }
+
+                if (main != null)
+                {
+                    return null;
+                }
+
+                main = config;
+            }
+
+            return main;
         }
 
         public static QualityConfig FindQuality()

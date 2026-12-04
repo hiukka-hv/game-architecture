@@ -15,6 +15,8 @@ namespace Game.Menu
 
         void SetStartInteractable(bool isInteractable);
 
+        void SetStartVisible(bool isVisible);
+
         void SetSettingsBusy(bool isBusy);
 
         void SetSettingsInteractable(bool isInteractable);

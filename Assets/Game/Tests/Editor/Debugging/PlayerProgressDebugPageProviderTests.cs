@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.IO;
 using System.Threading;
@@ -6,7 +7,6 @@ using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Configuration;
 using UnityEngine;
-using Game.Gameplay;
 using Game.Persistent;
 using Game.PlayerProgress.Tests;
 using NUnit.Framework;
@@ -72,14 +72,14 @@ namespace Game.Debugging.Tests
         public async Task ImportOldData_UsesConfiguredInitialRouteAndProgressEligibility(string routeId)
         {
             _services.EnableLegacyImport(routeId);
-            await _context.Legacy.SaveAsync(MissionLegacyProgressImporter.ResultKey,
-                new MissionResultData { LastSequence = 3 });
+            await _context.Legacy.SaveAsync(SampleLegacyImporter.ResultKey,
+                new SampleResultData { LastSequence = 3 });
 
             var import = (DebugButton)Find(_page, "Import old data");
             Assert.That(import.VisibleWhen(), Is.True);
             await import.ExecuteAsync();
 
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
             Assert.That(import.VisibleWhen(), Is.False);
         }
 
@@ -88,7 +88,7 @@ namespace Game.Debugging.Tests
         {
             PlayerProgressSession original = _context.Owner.Session;
             PlayerProgressDraft draft = original.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 12 });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 12 });
             Assert.That((await _context.Owner.CommitAsync(original, draft, false)).Success, Is.True);
             Assert.That(((DebugValue)Find(_page, "Unsaved changes")).GetValue(), Is.EqualTo("Yes"));
             await ((DebugButton)Find(_page, "Save local")).ExecuteAsync();
@@ -96,7 +96,7 @@ namespace Game.Debugging.Tests
             Assert.That(((DebugValue)Find(_page, "Unsaved changes")).GetValue(), Is.EqualTo("No"));
             Assert.That(((DebugValue)Find(_page, "Result")).GetValue(), Is.EqualTo("Progress saved locally."));
             await _context.ReopenAsync();
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
         }
 
         [Test]
@@ -113,7 +113,7 @@ namespace Game.Debugging.Tests
         public async Task SaveLocal_WhenStorageFails_ShowsErrorAndAllowsRetry()
         {
             PlayerProgressDraft draft = _context.Owner.Session.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 4 });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 4 });
             await _context.Owner.CommitAsync(_context.Owner.Session, draft, false);
             _context.Save.FailWrites = true;
             await ExpectFailure<IOException>(((DebugButton)Find(_page, "Save local")).ExecuteAsync());
@@ -163,10 +163,10 @@ namespace Game.Debugging.Tests
             Assert.That(Find(_page, "Use player copy").VisibleWhen(), Is.True);
             await ((DebugButton)Find(_page, "Use player copy")).ExecuteAsync();
             Assert.That(_context.Owner.Session.Profile.Kind, Is.EqualTo(PlayerProgressProfileKind.QaCopy));
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
             Assert.That(_services.Routes.Restarts, Is.EqualTo(1));
             await ((DebugButton)Find(_page, "Exit player copy")).ExecuteAsync();
-            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
             Assert.That(_services.Routes.Restarts, Is.EqualTo(2));
             ((DebugTextField)Find(_page, "Player ID")).SetValue("changed");
             Assert.That(Find(_page, "Use player copy").VisibleWhen(), Is.False);
@@ -232,7 +232,7 @@ namespace Game.Debugging.Tests
                 routing.ApplyModifiedPropertiesWithoutUndo();
 
                 _legacyImport = new PlayerProgressLegacyImport(
-                    new IPlayerProgressLegacyImporter[] { new MissionLegacyProgressImporter() },
+                    new IPlayerProgressLegacyImporter[] { new SampleLegacyImporter() },
                     _context.Owner, _context.Legacy, _context.Save);
             }
 

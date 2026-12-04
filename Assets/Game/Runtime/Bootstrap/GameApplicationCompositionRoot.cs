@@ -16,6 +16,14 @@ namespace Game.Bootstrap
         [SerializeField]
         private GameRuntimeConfig gameRuntimeConfig;
 
+        private IReadOnlyList<GameFeatureSet> _featureSets;
+
+        /// <summary>Composes with exactly these feature sets instead of the ones found in the project.</summary>
+        internal void UseFeatureSets(params GameFeatureSet[] featureSets)
+        {
+            _featureSets = featureSets ?? throw new ArgumentNullException(nameof(featureSets));
+        }
+
         public override void Install(
             ApplicationBuilder builder,
             UnityApplicationContext context)
@@ -30,8 +38,12 @@ namespace Game.Bootstrap
                 throw new ArgumentNullException(nameof(context));
             }
 
-            GameFeatureInstaller[] featureInstallers =
-                GetComponentsInChildren<GameFeatureInstaller>(true);
+            GameFeatureContent content = _featureSets == null
+                ? GameFeatureContent.Load()
+                : GameFeatureContent.Combine(_featureSets);
+            var featureInstallers = new List<GameFeatureInstaller>(
+                GetComponentsInChildren<GameFeatureInstaller>(true));
+            featureInstallers.AddRange(content.Installers);
 
             IReadOnlyList<GameFeatureInstaller> orderedInstallers =
                 ResolveInstallOrder(featureInstallers);
@@ -59,6 +71,7 @@ namespace Game.Bootstrap
                     coreInstaller.ConfigureLogConfig(gameRuntimeConfig.LogConfig);
                 }
 
+                orderedInstallers[index].Extend(content);
                 orderedInstallers[index].Install(
                     builder,
                     context);

@@ -1,10 +1,10 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Debugging.Tests;
-using Game.Gameplay;
 using Game.Persistent;
 using Game.Settings;
 using UnityArchitect.Platforms.Unity.PlayerProgress;
@@ -247,9 +247,9 @@ namespace Game.PlayerProgress.Tests
                 Assert.That(local.Settings.SoundVolume, Is.EqualTo(0.43f));
                 Assert.That(local.Settings.QualityPresetId, Is.EqualTo("high"));
                 Assert.That(local.Settings.VibrationEnabled, Is.True);
-                Assert.That(local.Context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence,
+                Assert.That(local.Context.Owner.Session.Read(SampleProgressDefinitions.Results).LastSequence,
                     Is.EqualTo(19));
-                Assert.That(local.Context.Owner.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance,
+                Assert.That(local.Context.Owner.Session.Read(SampleProgressDefinitions.Rewards).CoinBalance,
                     Is.EqualTo(410));
                 EnsureActive();
                 await local.Service.SaveAsync();
@@ -363,9 +363,9 @@ namespace Game.PlayerProgress.Tests
                 Settings.SetQualityPresetId("high");
                 Settings.SetVibrationEnabled(true);
                 PlayerProgressDraft draft = Context.Owner.Session.BeginEdit();
-                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = sequence });
-                draft.Set(MissionProgressDefinitions.Rewards,
-                    new MissionRewardData { CoinBalance = coins, LastClaimedSequence = sequence });
+                draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = sequence });
+                draft.Set(SampleProgressDefinitions.Rewards,
+                    new SampleRewardData { CoinBalance = coins, LastClaimedSequence = sequence });
                 Assert.That((await Context.Owner.CommitAsync(Context.Owner.Session, draft, false)).Success, Is.True);
             }
 

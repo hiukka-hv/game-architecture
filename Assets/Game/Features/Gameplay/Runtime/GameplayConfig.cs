@@ -7,7 +7,7 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityArchitect.Systems.Advertising;
 
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("UnityArchitect.Game.Tests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("UnityArchitect.Game.Template.Tests")]
 
 namespace Game.Gameplay
 {

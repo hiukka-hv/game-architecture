@@ -29,6 +29,10 @@ namespace Game.ApplicationRouting
         [SerializeField]
         private ApplicationRoute[] routes = Array.Empty<ApplicationRoute>();
 
+        [Tooltip("Where the Menu's Play button goes. Empty hides the button; a feature set usually supplies it.")]
+        [SerializeField]
+        private ApplicationRoute playRoute;
+
         [Header("Route Overrides")]
         [Tooltip("Directional pairs only. Pairs not listed use Navigation Loading. " +
                  "Overrides change loading presentation, not permission to navigate.")]
@@ -61,6 +65,9 @@ namespace Game.ApplicationRouting
         public GameScene NavigationLoadingScene => navigationLoadingScene;
 
         public ApplicationRoute InitialRoute => initialRoute;
+
+        /// <summary>The route that starts a game, or null while the application has none.</summary>
+        public ApplicationRoute PlayRoute => playRoute;
 
         public IReadOnlyList<ApplicationRoute> GetRoutes()
         {
@@ -111,6 +118,33 @@ namespace Game.ApplicationRouting
             }
 
             return false;
+        }
+
+        /// <summary>This config when nothing is added, otherwise an unsaved copy that includes the additions.</summary>
+        internal ApplicationRoutingConfig CreateExtended(
+            IReadOnlyList<ApplicationRoute> addedRoutes,
+            IReadOnlyList<ApplicationRouteTransition> addedOverrides,
+            ApplicationRoute addedPlayRoute)
+        {
+            if (addedRoutes.Count == 0 && addedOverrides.Count == 0 && addedPlayRoute == null)
+            {
+                return this;
+            }
+
+            ApplicationRoutingConfig extended = Instantiate(this);
+            extended.name = name;
+            extended.hideFlags = HideFlags.DontSave;
+            extended.routes = Append(routes, addedRoutes);
+            extended.routeOverrides = Append(routeOverrides, addedOverrides);
+            extended.playRoute = addedPlayRoute != null ? addedPlayRoute : playRoute;
+            return extended;
+        }
+
+        private static T[] Append<T>(T[] existing, IReadOnlyList<T> additions)
+        {
+            var result = new List<T>(existing ?? Array.Empty<T>());
+            result.AddRange(additions);
+            return result.ToArray();
         }
 
         internal float ScaleNavigationSceneProgress(float sceneProgress)
@@ -223,6 +257,12 @@ namespace Game.ApplicationRouting
                 }
 
                 foundInitialRoute |= ReferenceEquals(route, initialRoute);
+            }
+
+            if (playRoute != null && !Contains(playRoute))
+            {
+                throw new InvalidOperationException(
+                    $"Play route '{playRoute.name}' is not registered in the route list.");
             }
 
             if (!foundInitialRoute)

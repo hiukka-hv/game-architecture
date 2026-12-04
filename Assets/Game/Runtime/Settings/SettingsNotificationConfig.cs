@@ -36,11 +36,11 @@ namespace Game.Settings
             "notification.engagement.body";
 
         [SerializeField]
-        private string fallbackTitle = "Your next mission is ready";
+        private string fallbackTitle = "We saved your spot";
 
         [SerializeField]
         [TextArea]
-        private string fallbackBody = "Come back and continue your adventure.";
+        private string fallbackBody = "Come back whenever you are ready.";
 
         public string NotificationId => notificationId ?? string.Empty;
 

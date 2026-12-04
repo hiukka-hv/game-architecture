@@ -1,9 +1,9 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityArchitect.Core.Application;
@@ -267,7 +267,7 @@ namespace Game.PlayerProgress.Tests
         {
             PlayerProgressSession session = _fixture.Context.Owner.Session;
             PlayerProgressDraft draft = session.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 17 });
+            draft.Set(SampleProgressDefinitions.Results, new SampleResultData { LastSequence = 17 });
             await _fixture.Context.Owner.CommitAsync(session, draft, false);
             byte[] before = _fixture.Context.ReadProfileFile();
             _fixture.Context.Save.FailWrites = true;

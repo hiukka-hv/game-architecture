@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -216,6 +217,7 @@ namespace Game.Tests
                     new NoopLogService());
                 builder.Services.AddSingleton<IApplicationRouteNavigator>(
                     new NoopRouteNavigator());
+                builder.Services.AddSingleton(SampleRouting.Load());
                 builder.Services.AddSingleton<IUiSensoryFeedbackService>(
                     new NoopSensoryFeedbackService());
                 builder.Services.AddSingleton<IUnityResourceService>(

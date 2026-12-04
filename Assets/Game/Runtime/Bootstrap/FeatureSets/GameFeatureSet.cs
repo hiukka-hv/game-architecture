@@ -1,0 +1,61 @@
+using System;
+using System.Collections.Generic;
+using Game.ApplicationRouting;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Scene;
+
+namespace Game.Bootstrap
+{
+    /// <summary>
+    /// Everything a game template adds to the application shell. It is found in any
+    /// <c>Resources/GameFeatures</c> folder, so a template branch adds assets and never edits a shell asset.
+    /// Read once while the application is composed; main thread only.
+    /// </summary>
+    [CreateAssetMenu(fileName = "GameFeatureSet", menuName = "Unity Architect/Application/Game Feature Set")]
+    public sealed class GameFeatureSet : ScriptableObject
+    {
+        public const string ResourcesFolder = "GameFeatures";
+
+        [Tooltip("Prefab holding this feature's installers. They install from the prefab asset, so they may " +
+                 "only read serialized references.")]
+        [SerializeField]
+        private GameObject installers;
+
+        [SerializeField]
+        private GameScene[] scenes = Array.Empty<GameScene>();
+
+        [SerializeField]
+        private ApplicationRoute[] routes = Array.Empty<ApplicationRoute>();
+
+        [SerializeField]
+        private ApplicationRouteTransition[] routeOverrides = Array.Empty<ApplicationRouteTransition>();
+
+        [Tooltip("Where the Menu's Play button goes. Only one feature set may supply it.")]
+        [SerializeField]
+        private ApplicationRoute playRoute;
+
+        [Tooltip("Extra text. Each config must be marked as extending another config.")]
+        [SerializeField]
+        private LocalizationConfig[] localization = Array.Empty<LocalizationConfig>();
+
+        [Tooltip("Extra action maps, merged with the shell's input actions.")]
+        [SerializeField]
+        private InputActionAsset[] inputActions = Array.Empty<InputActionAsset>();
+
+        public GameObject Installers => installers;
+
+        public IReadOnlyList<GameScene> Scenes => scenes;
+
+        public IReadOnlyList<ApplicationRoute> Routes => routes;
+
+        public IReadOnlyList<ApplicationRouteTransition> RouteOverrides => routeOverrides;
+
+        public ApplicationRoute PlayRoute => playRoute;
+
+        public IReadOnlyList<LocalizationConfig> Localization => localization;
+
+        public IReadOnlyList<InputActionAsset> InputActions => inputActions;
+    }
+}

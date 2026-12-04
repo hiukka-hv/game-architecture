@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -33,7 +34,8 @@ namespace Game.Tests
                 AssetDatabase.LoadAssetAtPath<LocalizationConfig>(ConfigPath);
             Assert.That(config, Is.Not.Null, $"Missing '{ConfigPath}'.");
 
-            IReadOnlyList<LocalizationTable> tables = config.CreateTables();
+            IReadOnlyList<LocalizationTable> tables =
+                LocalizationTableMerge.Merge(config.CreateTables(), FindExtensions());
             SortedSet<string> keys = CollectRuntimeKeyLiterals();
             Assert.That(
                 keys,
@@ -56,6 +58,22 @@ namespace Game.Tests
                 missing,
                 Is.Empty,
                 "Localization keys used by Game runtime code are missing from LocalizationConfig.");
+        }
+
+        private static List<LocalizationConfig> FindExtensions()
+        {
+            var extensions = new List<LocalizationConfig>();
+            foreach (string guid in AssetDatabase.FindAssets("t:LocalizationConfig", new[] { GameRootPath }))
+            {
+                LocalizationConfig config =
+                    AssetDatabase.LoadAssetAtPath<LocalizationConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config.IsExtension)
+                {
+                    extensions.Add(config);
+                }
+            }
+
+            return extensions;
         }
 
         private static SortedSet<string> CollectRuntimeKeyLiterals()

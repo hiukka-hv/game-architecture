@@ -1,3 +1,4 @@
+using Game.Tests.Samples;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -22,8 +23,6 @@ namespace Game.Tests.ApplicationRouting
 {
     public sealed class ApplicationRouteNavigatorTests
     {
-        private const string RoutingConfigPath =
-            "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset";
         private const string TransitionConfigPath =
             "Assets/Game/Configs/Presentation/TransitionConfig.asset";
         private const string NavigationLoadingScenePath =
@@ -461,7 +460,7 @@ namespace Game.Tests.ApplicationRouting
         public async Task NavigationTiming_OptionalLoggingDoesNotChangeOutcome(bool enabled, bool throwOnGate, bool throwOnLog, int expectedLogs)
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute target = FindRoute(config, "gameplay");
+            ApplicationRoute target = FindRoute(config, SampleRouting.RouteId);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
             await EnterInitialRouteAsync(_navigator);
@@ -490,20 +489,20 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_ReleaseOnExit_ReleasesLeaseAndScene()
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
+            ApplicationRoute sampleRoute = FindRoute(config, SampleRouting.RouteId);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             RecordingContributor contributor =
-                new RecordingContributor(gameplayRoute);
+                new RecordingContributor(sampleRoute);
             _navigator = CreateNavigator(
                 config,
                 scenes,
                 contributor);
             await EnterInitialRouteAsync(_navigator);
 
-            await _navigator.NavigateAsync(gameplayRoute);
+            await _navigator.NavigateAsync(sampleRoute);
 
-            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(sampleRoute));
             Assert.That(
                 scenes.IsLoaded(config.InitialRoute.Scene.Id),
                 Is.False);
@@ -520,7 +519,7 @@ namespace Game.Tests.ApplicationRouting
                 Is.SameAs(config.InitialRoute));
             Assert.That(contributor.LastLease.ReleaseCount, Is.EqualTo(1));
             Assert.That(
-                scenes.IsLoaded(gameplayRoute.Scene.Id),
+                scenes.IsLoaded(sampleRoute.Scene.Id),
                 Is.False);
         }
 
@@ -528,7 +527,7 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WhenSceneUnloadFailsAfterLeaseRelease_BlocksReentry()
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute route = FindRoute(config, "gameplay");
+            ApplicationRoute route = FindRoute(config, SampleRouting.RouteId);
             var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             var contributor = new RecordingContributor(route);
             _navigator = CreateNavigator(config, scenes, contributor);
@@ -558,14 +557,14 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WithBundleCopyOfRegisteredRoute_UsesRegisteredRoute()
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
-            ApplicationRoute bundleCopy = UnityEngine.Object.Instantiate(gameplayRoute);
+            ApplicationRoute sampleRoute = FindRoute(config, SampleRouting.RouteId);
+            ApplicationRoute bundleCopy = UnityEngine.Object.Instantiate(sampleRoute);
             try
             {
                 RecordingSceneService scenes =
                     new RecordingSceneService(config.StartupLoadingScene.Id);
                 RecordingContributor contributor =
-                    new RecordingContributor(gameplayRoute);
+                    new RecordingContributor(sampleRoute);
                 _navigator = CreateNavigator(
                     config,
                     scenes,
@@ -575,7 +574,7 @@ namespace Game.Tests.ApplicationRouting
                 Assert.That(config.Contains(bundleCopy), Is.True);
                 await _navigator.NavigateAsync(bundleCopy);
 
-                Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+                Assert.That(_navigator.CurrentRoute, Is.SameAs(sampleRoute));
                 Assert.That(contributor.PrepareCount, Is.EqualTo(1));
             }
             finally
@@ -588,8 +587,8 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WithoutLoadingOwner_CoversTargetPreparation()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             GameScene navigationLoadingScene =
                 AssetDatabase.LoadAssetAtPath<GameScene>(
                     NavigationLoadingScenePath);
@@ -599,15 +598,15 @@ namespace Game.Tests.ApplicationRouting
                 null,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
             await EnterInitialRouteAsync(_navigator);
 
-            await _navigator.NavigateAsync(gameplayRoute);
+            await _navigator.NavigateAsync(sampleRoute);
 
-            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(sampleRoute));
             Assert.That(
                 scenes.WasLoadRequested(navigationLoadingScene.Id),
                 Is.False);
@@ -615,7 +614,7 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(_loadingFlow.ShowCount, Is.Zero);
             Assert.That(_loadingFlow.ReportProgressCount, Is.Zero);
             Assert.That(
-                scenes.WasPreparedWhileCovered(gameplayRoute.Scene.Id),
+                scenes.WasPreparedWhileCovered(sampleRoute.Scene.Id),
                 Is.True);
             Assert.That(_transitionService.IsCovered, Is.False);
             Assert.That(_gameClock.AcquireCount, Is.EqualTo(1));
@@ -626,18 +625,18 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WithoutLoadingOwner_WhenPreparationFails_RestoresSource()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             ApplicationRoutingConfig config = CreateConfig(
                 projectConfig.StartupLoadingScene,
                 null,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             RecordingContributor contributor =
-                new RecordingContributor(gameplayRoute)
+                new RecordingContributor(sampleRoute)
                 {
                     PrepareException =
                         new InvalidOperationException("failed")
@@ -649,10 +648,10 @@ namespace Game.Tests.ApplicationRouting
             await EnterInitialRouteAsync(_navigator);
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await _navigator.NavigateAsync(gameplayRoute));
+                await _navigator.NavigateAsync(sampleRoute));
 
             Assert.That(
-                scenes.WasPreparedWhileCovered(gameplayRoute.Scene.Id),
+                scenes.WasPreparedWhileCovered(sampleRoute.Scene.Id),
                 Is.True);
             Assert.That(
                 _navigator.CurrentRoute,
@@ -661,7 +660,7 @@ namespace Game.Tests.ApplicationRouting
                 scenes.ActiveSceneId,
                 Is.EqualTo(config.InitialRoute.Scene.Id));
             Assert.That(
-                scenes.IsLoaded(gameplayRoute.Scene.Id),
+                scenes.IsLoaded(sampleRoute.Scene.Id),
                 Is.False);
             Assert.That(_transitionService.IsCovered, Is.False);
         }
@@ -670,8 +669,8 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WithLoadingOwner_UsesAndReleasesScene()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             GameScene navigationLoadingScene =
                 AssetDatabase.LoadAssetAtPath<GameScene>(
                     NavigationLoadingScenePath);
@@ -681,16 +680,16 @@ namespace Game.Tests.ApplicationRouting
                 navigationLoadingScene,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             SetProgressWeights(config, 50f, 30f, 20f);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
             await EnterInitialRouteAsync(_navigator);
 
-            await _navigator.NavigateAsync(gameplayRoute);
+            await _navigator.NavigateAsync(sampleRoute);
 
-            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(sampleRoute));
             Assert.That(
                 scenes.WasLoadRequested(navigationLoadingScene.Id),
                 Is.True);
@@ -712,8 +711,8 @@ namespace Game.Tests.ApplicationRouting
         public async Task Navigate_WhenContributorFails_RestoresSourceOwner()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             GameScene navigationLoadingScene =
                 AssetDatabase.LoadAssetAtPath<GameScene>(
                     NavigationLoadingScenePath);
@@ -723,11 +722,11 @@ namespace Game.Tests.ApplicationRouting
                 navigationLoadingScene,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             RecordingContributor contributor =
-                new RecordingContributor(gameplayRoute)
+                new RecordingContributor(sampleRoute)
                 {
                     PrepareException =
                         new InvalidOperationException("failed")
@@ -739,7 +738,7 @@ namespace Game.Tests.ApplicationRouting
             await EnterInitialRouteAsync(_navigator);
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await _navigator.NavigateAsync(gameplayRoute));
+                await _navigator.NavigateAsync(sampleRoute));
 
             Assert.That(
                 _navigator.CurrentRoute,
@@ -755,15 +754,15 @@ namespace Game.Tests.ApplicationRouting
                 Is.False);
             Assert.That(_loadingFlow.WaitUntilReadyCount, Is.EqualTo(1));
             Assert.That(_loadingFlow.ShowCount, Is.EqualTo(1));
-            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+            Assert.That(scenes.IsLoaded(sampleRoute.Scene.Id), Is.False);
         }
 
         [Test]
         public async Task Navigate_WhenSourceRecoveryFails_KeepsProtectiveOwner()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             GameScene navigationLoadingScene =
                 AssetDatabase.LoadAssetAtPath<GameScene>(
                     NavigationLoadingScenePath);
@@ -772,13 +771,13 @@ namespace Game.Tests.ApplicationRouting
                 navigationLoadingScene,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             InvalidOperationException preparationFailure =
                 new InvalidOperationException("preparation failed");
             RecordingContributor contributor =
-                new RecordingContributor(gameplayRoute)
+                new RecordingContributor(sampleRoute)
                 {
                     PrepareException = preparationFailure
                 };
@@ -790,7 +789,7 @@ namespace Game.Tests.ApplicationRouting
             AggregateException caught = null;
             try
             {
-                await _navigator.NavigateAsync(gameplayRoute);
+                await _navigator.NavigateAsync(sampleRoute);
             }
             catch (AggregateException exception)
             {
@@ -809,15 +808,15 @@ namespace Game.Tests.ApplicationRouting
                 scenes.ActiveSceneId,
                 Is.EqualTo(navigationLoadingScene.Id));
             Assert.That(_transitionService.IsCovered, Is.True);
-            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+            Assert.That(scenes.IsLoaded(sampleRoute.Scene.Id), Is.False);
         }
 
         [Test]
         public async Task Navigate_RetainedSource_KeepsSceneUntilShutdown()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute projectGameplay =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute projectSample =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             ApplicationRoute retainedMenu = CreateRoute(
                 "retained-menu",
                 projectConfig.InitialRoute.Scene,
@@ -825,7 +824,7 @@ namespace Game.Tests.ApplicationRouting
                 ApplicationRouteRetention.RetainUntilShutdown);
             ApplicationRoute gameplay = CreateRoute(
                 "temporary-gameplay",
-                projectGameplay.Scene,
+                projectSample.Scene,
                 "ui.loading.enter_gameplay",
                 ApplicationRouteRetention.ReleaseOnExit);
             ApplicationRoutingConfig config = CreateConfig(
@@ -1051,21 +1050,21 @@ namespace Game.Tests.ApplicationRouting
         public async Task Shutdown_DuringReveal_SkipsDestroyedVisualRollback()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
-            ApplicationRoute gameplayRoute =
-                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute sampleRoute =
+                FindRoute(projectConfig, SampleRouting.RouteId);
             ApplicationRoutingConfig config = CreateConfig(
                 projectConfig.StartupLoadingScene,
                 null,
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
-                gameplayRoute);
+                sampleRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
             await EnterInitialRouteAsync(_navigator);
             _transitionService.BlockNextReveal();
 
-            Task navigationTask = _navigator.NavigateAsync(gameplayRoute)
+            Task navigationTask = _navigator.NavigateAsync(sampleRoute)
                 .AsTask();
             await _transitionService.WaitUntilRevealBlockedAsync();
             Task shutdownTask = _navigator.ShutdownAsync();
@@ -1088,7 +1087,7 @@ namespace Game.Tests.ApplicationRouting
         public async Task Shutdown_WhenLeaseReleaseFails_ContinuesAndRetainsFailure(bool exitFirst)
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute gameplay = FindRoute(config, "gameplay");
+            ApplicationRoute gameplay = FindRoute(config, SampleRouting.RouteId);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             RecordingContributor first = new RecordingContributor(gameplay);
             RecordingContributor second = new RecordingContributor(gameplay);
@@ -1123,7 +1122,7 @@ namespace Game.Tests.ApplicationRouting
             bool returnsWithoutFailure)
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute route = FindRoute(config, "gameplay");
+            ApplicationRoute route = FindRoute(config, SampleRouting.RouteId);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             PendingLease pending = new PendingLease { ReturnsWithoutFailure = returnsWithoutFailure };
             RecordingContributor first = new RecordingContributor(route);
@@ -1167,7 +1166,7 @@ namespace Game.Tests.ApplicationRouting
             bool initialRoute)
         {
             ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute route = initialRoute ? config.InitialRoute : FindRoute(config, "gameplay");
+            ApplicationRoute route = initialRoute ? config.InitialRoute : FindRoute(config, SampleRouting.RouteId);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             PendingLease pending = new PendingLease();
             RecordingContributor first = new RecordingContributor(route) { LeaseOverride = pending };
@@ -1363,12 +1362,7 @@ namespace Game.Tests.ApplicationRouting
 
         private static ApplicationRoutingConfig LoadConfig()
         {
-            ApplicationRoutingConfig config =
-                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
-                    RoutingConfigPath);
-            Assert.That(config, Is.Not.Null);
-            Assert.DoesNotThrow(config.Validate);
-            return config;
+            return SampleRouting.Load();
         }
 
         private static ApplicationRoute FindRoute(
@@ -1401,7 +1395,7 @@ namespace Game.Tests.ApplicationRouting
                 serialized.FindProperty("id").stringValue = "custom-navigation";
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
-            ApplicationRoute target = FindRoute(config, "gameplay");
+            ApplicationRoute target = FindRoute(config, SampleRouting.RouteId);
             ApplicationRoutingConfigTests.SetOverride(config, config.InitialRoute, target,
                 custom);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
@@ -1432,7 +1426,7 @@ namespace Game.Tests.ApplicationRouting
         {
             ApplicationRoutingConfig config = ApplicationRoutingConfigTests.CloneWithoutOverrides(LoadConfig());
             _temporaryAssets.Add(config);
-            ApplicationRoute target = FindRoute(config, "gameplay");
+            ApplicationRoute target = FindRoute(config, SampleRouting.RouteId);
             ApplicationRoutingConfigTests.SetOverride(config, config.InitialRoute, target,
                 null);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
@@ -1485,7 +1479,7 @@ namespace Game.Tests.ApplicationRouting
             ApplicationRoutingConfig authored = LoadConfig();
             ApplicationRoute first = CreateRoute("custom-start", authored.InitialRoute.Scene,
                 authored.InitialRoute.LoadingMessageKey, ApplicationRouteRetention.RetainUntilShutdown);
-            ApplicationRoute other = CreateRoute("custom-other", FindRoute(authored, "gameplay").Scene,
+            ApplicationRoute other = CreateRoute("custom-other", FindRoute(authored, SampleRouting.RouteId).Scene,
                 authored.InitialRoute.LoadingMessageKey, ApplicationRouteRetention.RetainUntilShutdown);
             ApplicationRoutingConfig config = CreateConfig(authored.StartupLoadingScene, null, first, first, other);
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
@@ -1562,7 +1556,7 @@ namespace Game.Tests.ApplicationRouting
             scenes.SetActiveFailureSceneId = null;
             try
             {
-                await _navigator.NavigateAsync(FindRoute(config, "gameplay"));
+                await _navigator.NavigateAsync(FindRoute(config, SampleRouting.RouteId));
                 Assert.Fail("Navigation must be blocked until recovery finishes.");
             }
             catch (InvalidOperationException)

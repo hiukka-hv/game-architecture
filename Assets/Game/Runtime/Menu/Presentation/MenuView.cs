@@ -44,6 +44,12 @@ namespace Game.Menu
             ResolveStartButton().SetInteractable(isInteractable);
         }
 
+        public void SetStartVisible(bool isVisible)
+        {
+            ResolveStartButton();
+            startButton.gameObject.SetActive(isVisible);
+        }
+
         public void SetSettingsBusy(bool isBusy)
         {
             ResolveSettingsButton().SetBusy(isBusy);

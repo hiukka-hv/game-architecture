@@ -13,8 +13,6 @@ namespace Game.Tests
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string LocalizedTextPath =
             "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
-        private const string GameplayScreenPath =
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab";
 
         [Test]
         public void ActionButton_LabelIsNestedLocalizedTextPrefab()
@@ -70,22 +68,6 @@ namespace Game.Tests
                     .FindProperty("localizationKey")
                     .stringValue,
                 Is.Empty);
-        }
-
-        [Test]
-        public void GameplayScreen_ReturnButtonOverridesNestedBinding()
-        {
-            GameObject gameplayScreen = LoadPrefab(GameplayScreenPath);
-            Transform returnButton = gameplayScreen.transform.Find(
-                "View/VisualRoot/ReturnToMenuButton");
-
-            Assert.That(returnButton, Is.Not.Null);
-            UnityLocalizedText binding =
-                returnButton.GetComponentInChildren<UnityLocalizedText>(true);
-            Assert.That(binding, Is.Not.Null);
-            Assert.That(
-                binding.LocalizationKey,
-                Is.EqualTo("ui.gameplay.back"));
         }
 
         private static MonoBehaviour FindRequiredBehaviour(

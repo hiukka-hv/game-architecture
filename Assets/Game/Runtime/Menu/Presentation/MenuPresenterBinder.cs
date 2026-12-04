@@ -23,9 +23,6 @@ namespace Game.Menu
         [SerializeField, PopupRoute]
         private string shopPopupRoute;
 
-        [SerializeField]
-        private ApplicationRoute startRoute;
-
         [SerializeField, InputMapId]
         private string inputMapId = "Menu";
 
@@ -57,7 +54,7 @@ namespace Game.Menu
                     IApplicationRouteNavigator>(),
                 serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                startRoute,
+                serviceProvider.GetRequiredService<ApplicationRoutingConfig>().PlayRoute,
                 inputMapId,
                 startActionId,
                 settingsPopupRoute,

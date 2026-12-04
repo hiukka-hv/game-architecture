@@ -18,5 +18,5 @@ MonoBehaviour:
   dailyMinute: 0
   titleLocalizationKey: notification.engagement.title
   bodyLocalizationKey: notification.engagement.body
-  fallbackTitle: Your next mission is ready
-  fallbackBody: Come back and continue your adventure.
+  fallbackTitle: We saved your spot
+  fallbackBody: Come back whenever you are ready.

@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Debugging.Tests;
-using Game.Gameplay;
 using Game.Persistent;
 using Game.Settings;
 using Game.Menu;
@@ -39,6 +38,9 @@ namespace Game.Bootstrap.Tests
     [TestFixture]
     public sealed class ApplicationStartupFlowTests
     {
+        private const float UnsavedVolume = 0.99f;
+        private const float RestoredVolume = 0.21f;
+        private const float EditedVolume = 0.55f;
         private const string BootstrapSceneName = "Bootstrap";
         private const string LoadingSceneId = "loading";
         private const string LoadingSceneName = "Loading";
@@ -295,14 +297,14 @@ namespace Game.Bootstrap.Tests
             GamePlayerProgressService progress = bootstrap.Application.Services
                 .GetRequiredService<ISharedServiceProvider>().GetRequiredService<GamePlayerProgressService>();
             Assert.That(progress.IsOpen, Is.True);
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.Zero);
+            float savedVolume = StoredVolume(progress);
+            Assert.That(savedVolume, Is.Not.EqualTo(UnsavedVolume));
 
             // Exercise the actual local-load handoff without resetting the application or its shared services.
             PlayerProgressSession oldProgress = progress.Session;
             int oldMenuHandle = SceneManager.GetSceneByName(MenuSceneName).handle;
             PlayerProgressDraft unsaved = oldProgress.BeginEdit();
-            unsaved.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 99 });
+            SetStoredVolume(unsaved, bootstrap, UnsavedVolume);
             Task<PlayerProgressCommitResult> edit = progress.CommitAsync(oldProgress, unsaved, false);
             yield return WaitForTask(edit, "unsaved progress edit");
             Assert.That(edit.GetAwaiter().GetResult().Success, Is.True);
@@ -312,7 +314,7 @@ namespace Game.Bootstrap.Tests
             yield return WaitForTask(reload, "saved progress load and route rebuild");
             reload.GetAwaiter().GetResult();
             Assert.That(progress.Session, Is.Not.SameAs(oldProgress));
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+            Assert.That(StoredVolume(progress), Is.EqualTo(savedVolume));
             Assert.That(bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>()
                 .GetRequiredService<GamePlayerProgressService>(), Is.SameAs(progress));
             Assert.That(bootstrap.Application.Services.GetRequiredService<ISceneService>(), Is.SameAs(sceneService));
@@ -321,30 +323,26 @@ namespace Game.Bootstrap.Tests
             Assert.That(SceneManager.GetSceneByName(MenuSceneName).handle, Is.Not.EqualTo(oldMenuHandle));
             Assert.That(progress.CanEditData, Is.True);
 
-            ApplicationRoutingConfig routingConfig = bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>();
-            ApplicationRoute gameplayRoute = null;
-            foreach (ApplicationRoute route in routingConfig.GetRoutes())
+            ApplicationRoutingConfig routingConfig =
+                bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>();
+            ApplicationRoute playRoute = routingConfig.PlayRoute;
+            if (playRoute != null)
             {
-                if (route.Id == "gameplay")
-                {
-                    gameplayRoute = route;
-                }
+                Task play = routeNavigator.NavigateAsync(playRoute).AsTask();
+                yield return WaitForTask(play, "enter the play route before progress load");
+                play.GetAwaiter().GetResult();
+                PlayerProgressSession playProgress = progress.Session;
+                Task reloadFromPlay = loadFlow.LoadSavedAsync(
+                    bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+                yield return WaitForTask(reloadFromPlay, "load progress from the play route");
+                reloadFromPlay.GetAwaiter().GetResult();
+                Assert.That(progress.Session, Is.Not.SameAs(playProgress));
+                Assert.That(routeNavigator.CurrentRoute, Is.SameAs(routingConfig.InitialRoute));
+                Assert.That(sceneService.IsLoaded(playRoute.Scene.Id), Is.False);
+                Assert.That(progress.CanEditData, Is.True);
             }
-            Assert.That(gameplayRoute, Is.Not.Null, "The sample gameplay route is required for restart coverage.");
-            Task enterGameplay = routeNavigator.NavigateAsync(gameplayRoute).AsTask();
-            yield return WaitForTask(enterGameplay, "enter gameplay before progress load");
-            enterGameplay.GetAwaiter().GetResult();
-            PlayerProgressSession gameplayProgress = progress.Session;
-            Task reloadFromGameplay = loadFlow.LoadSavedAsync(
-                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
-            yield return WaitForTask(reloadFromGameplay, "load progress from gameplay");
-            reloadFromGameplay.GetAwaiter().GetResult();
-            Assert.That(progress.Session, Is.Not.SameAs(gameplayProgress));
-            Assert.That(routeNavigator.CurrentRoute, Is.SameAs(routingConfig.InitialRoute));
-            Assert.That(sceneService.IsLoaded(gameplayRoute.Scene.Id), Is.False);
-            Assert.That(progress.CanEditData, Is.True);
 
-            yield return VerifyCloudRestore(bootstrap, progress, routeNavigator, sceneService, gameplayRoute);
+            yield return VerifyCloudRestore(bootstrap, progress, routeNavigator, sceneService, playRoute);
             yield return VerifyAccountCloudControls(bootstrap, progress);
 
             Assert.That(sceneService.IsLoaded(PersistentSceneId), Is.True);
@@ -548,7 +546,7 @@ namespace Game.Bootstrap.Tests
 
         private IEnumerator VerifyCloudRestore(UnityApplicationBootstrap bootstrap,
             GamePlayerProgressService progress, IApplicationRouteNavigator navigator,
-            ISceneService scenes, ApplicationRoute gameplayRoute)
+            ISceneService scenes, ApplicationRoute playRoute)
         {
             Assert.That(_testCloud, Is.Not.Null);
             ISharedServiceProvider shared = bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>();
@@ -557,7 +555,7 @@ namespace Game.Bootstrap.Tests
             ISaveSerializer serializer = shared.GetRequiredService<ISaveSerializer>();
             GameSettingsData expectedSettings = settings.CreateData();
             expectedSettings.LanguageCode = settings.LanguageCode == "en" ? "vi" : "en";
-            expectedSettings.MasterVolume = 0.21f;
+            expectedSettings.MasterVolume = RestoredVolume;
             expectedSettings.MusicVolume = 0.32f;
             expectedSettings.SoundVolume = 0.43f;
             PlayerProgressSnapshot baseline = progress.Session.DurableCheckpoint.Snapshot;
@@ -565,18 +563,7 @@ namespace Game.Bootstrap.Tests
             foreach (PlayerProgressSection section in baseline.Sections)
             {
                 byte[] payload = null;
-                if (section.Id == MissionProgressDefinitions.Results.Id)
-                {
-                    payload = serializer.Serialize(new MissionResultData { LastSequence = 12 });
-                }
-                else if (section.Id == MissionProgressDefinitions.Rewards.Id)
-                {
-                    payload = serializer.Serialize(new MissionRewardData
-                    {
-                        CoinBalance = 250, LastClaimedSequence = 12
-                    });
-                }
-                else if (section.Id == GameSettingsProgressDefinition.Definition.Id)
+                if (section.Id == GameSettingsProgressDefinition.Definition.Id)
                 {
                     payload = serializer.Serialize(new GameSettingsProgressDefinition
                     {
@@ -603,9 +590,12 @@ namespace Game.Bootstrap.Tests
                         envelope.Parents, envelope.Selections)
                 });
 
-            Task enter = navigator.NavigateAsync(gameplayRoute).AsTask();
-            yield return WaitForTask(enter, "gameplay before cloud restore");
-            enter.GetAwaiter().GetResult();
+            if (playRoute != null)
+            {
+                Task enter = navigator.NavigateAsync(playRoute).AsTask();
+                yield return WaitForTask(enter, "play route before cloud restore");
+                enter.GetAwaiter().GetResult();
+            }
             int menuHandle = SceneManager.GetSceneByName(MenuSceneName).handle;
             PlayerProgressSession oldSession = progress.Session;
             PlayerProgressDraft oldDraft = oldSession.BeginEdit();
@@ -616,7 +606,7 @@ namespace Game.Bootstrap.Tests
             Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.AwaitingLoad));
             Assert.That(progress.Session, Is.SameAs(oldSession));
             Assert.That(settings.LanguageCode, Is.EqualTo(oldLanguage));
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+            Assert.That(StoredVolume(progress), Is.Not.EqualTo(expectedSettings.MasterVolume));
 
             Task restore = cloud.ConfirmLoadAsync(bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
             yield return WaitForTask(restore, "cloud confirmation and real Init route rebuild");
@@ -627,15 +617,14 @@ namespace Game.Bootstrap.Tests
             Assert.That(_testCloud.Remote.Writes, Is.Zero);
             Assert.That(progress.Session, Is.Not.SameAs(oldSession));
             Assert.That(progress.Session.Profile.StorageKey, Is.EqualTo(profile.StorageKey));
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
+            Assert.That(StoredVolume(progress), Is.EqualTo(expectedSettings.MasterVolume));
             Assert.That(settings.LanguageCode, Is.EqualTo(expectedSettings.LanguageCode));
             Assert.That(settings.MasterVolume, Is.EqualTo(expectedSettings.MasterVolume));
             Assert.That(settings.MusicVolume, Is.EqualTo(expectedSettings.MusicVolume));
             Assert.That(settings.SoundVolume, Is.EqualTo(expectedSettings.SoundVolume));
             Assert.That(navigator.CurrentRoute,
                 Is.SameAs(bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>().InitialRoute));
-            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+            Assert.That(playRoute == null || !scenes.IsLoaded(playRoute.Scene.Id), Is.True);
             Assert.That(SceneManager.GetSceneByName(MenuSceneName).handle, Is.Not.EqualTo(menuHandle));
             Assert.That(shared.GetRequiredService<GamePlayerProgressService>(), Is.SameAs(progress));
             Assert.That(shared.GetRequiredService<GameSettings>(), Is.SameAs(settings));
@@ -644,7 +633,23 @@ namespace Game.Bootstrap.Tests
             Task staleWrite = RejectOldDraftAsync(progress, oldSession, oldDraft);
             yield return WaitForTask(staleWrite, "stale cloud restore draft rejection");
             staleWrite.GetAwaiter().GetResult();
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+            Assert.That(StoredVolume(progress), Is.EqualTo(expectedSettings.MasterVolume));
+        }
+
+        private static float StoredVolume(GamePlayerProgressService progress)
+        {
+            GameSettingsProgressDefinition stored = progress.Session.Read(GameSettingsProgressDefinition.Definition);
+            return stored.HasValue ? stored.Value.MasterVolume : -1f;
+        }
+
+        private static void SetStoredVolume(
+            PlayerProgressDraft draft, UnityApplicationBootstrap bootstrap, float volume)
+        {
+            GameSettingsData value = bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>()
+                .GetRequiredService<GameSettings>().CreateData();
+            value.MasterVolume = volume;
+            draft.Set(GameSettingsProgressDefinition.Definition,
+                new GameSettingsProgressDefinition { HasValue = true, Value = value });
         }
 
         private IEnumerator VerifyAccountCloudControls(UnityApplicationBootstrap bootstrap,
@@ -689,19 +694,15 @@ namespace Game.Bootstrap.Tests
             Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.Ready));
             Assert.That(view == null || !view.gameObject.activeInHierarchy, Is.True,
                 "The old popup must leave the active route.");
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
-            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
+            Assert.That(StoredVolume(progress), Is.EqualTo(RestoredVolume));
             yield return OpenAccountPopup();
             view = FindActiveView<AccountSettingsView>();
             yield return WaitForUi(() => CloudButton(view, "save").interactable, "restored save control");
             Assert.That(ConfirmationVisible(view), Is.False);
             Assert.That(ReferenceComponent<Transform>(view, "providerRoot").gameObject.activeSelf, Is.False);
-            PlayerProgressSession current = progress.Session;
-            PlayerProgressDraft draft = current.BeginEdit();
-            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 13 });
-            Task<PlayerProgressCommitResult> edit = progress.CommitAsync(current, draft, false);
-            yield return WaitForTask(edit, "test data edit before manual cloud save");
-            Assert.That(edit.GetAwaiter().GetResult().Success, Is.True);
+            // A manual save first stores the running settings, so the edit has to be made through them.
+            bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>()
+                .GetRequiredService<GameSettings>().SetMasterVolume(EditedVolume);
             yield return ClickAccountButton(CloudButton(view, "save"));
             yield return WaitForUi(() => _testCloud.Remote.Writes == 1 && !cloud.IsBusy &&
                 CloudButton(view, "save").interactable, "manual save acknowledgement");

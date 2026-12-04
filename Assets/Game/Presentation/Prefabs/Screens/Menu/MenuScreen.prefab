@@ -396,7 +396,6 @@ MonoBehaviour:
   view: {fileID: 114104}
   settingsPopupRoute: settings
   shopPopupRoute: shop
-  startRoute: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
   inputMapId: Menu
   startActionId: Start
 --- !u!114 &114106

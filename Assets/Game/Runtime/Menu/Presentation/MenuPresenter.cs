@@ -47,8 +47,7 @@ namespace Game.Menu
                 ?? throw new ArgumentNullException(nameof(popupService));
             _routeNavigator = routeNavigator
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
-            _startRoute = startRoute
-                ?? throw new ArgumentNullException(nameof(startRoute));
+            _startRoute = startRoute;
             _input = input
                 ?? throw new ArgumentNullException(nameof(input));
             _logging = logging
@@ -58,7 +57,11 @@ namespace Game.Menu
                 new UINavigationRequest(settingsPopupRoute);
             _shopRequest = new UINavigationRequest(shopPopupRoute);
 
-            _startRoute.Validate();
+            if (_startRoute != null)
+            {
+                _startRoute.Validate();
+            }
+
             ValidateValue(inputMapId, nameof(inputMapId));
             ValidateValue(startActionId, nameof(startActionId));
             _inputMapId = inputMapId;
@@ -74,6 +77,7 @@ namespace Game.Menu
         {
             View.SetStartBusy(false);
             View.SetStartInteractable(true);
+            View.SetStartVisible(_startRoute != null);
             View.SetSettingsBusy(false);
             View.SetSettingsInteractable(true);
             View.SetShopBusy(false);
@@ -162,7 +166,7 @@ namespace Game.Menu
 
         private async void OnStartRequested()
         {
-            if (!_interactionGate.TryEnter(out IDisposable lease))
+            if (_startRoute == null || !_interactionGate.TryEnter(out IDisposable lease))
             {
                 return;
             }
