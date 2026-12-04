@@ -14,10 +14,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private void DrawFontsTab()
         {
             _fontScroll = EditorGUILayout.BeginScrollView(_fontScroll);
-            EditorGUILayout.HelpBox(
-                "Check every real localized string against the project's TMP primary and fallback fonts. Font " +
-                "files remain owned by the consuming game; Localization never downloads or bundles a font.",
-                MessageType.Info);
+            EditorUiPage.Hint(
+                "Checks every localized string against the project's TMP primary and fallback fonts. Font files " +
+                "stay owned by the game; Localization never downloads or bundles one.");
 
             DrawCoverageProfile();
 
@@ -35,18 +34,15 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawCoverageProfile()
         {
-            EditorUiLayout.DrawSectionHeader("Coverage Profile");
-
-            if (EditorGUIUtility.currentViewWidth < 420f)
+            using (EditorUiPage.Card("Coverage Profile"))
             {
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                if (EditorGUIUtility.currentViewWidth < 420f)
                 {
                     DrawCoverageProfileSelection(true);
+                    return;
                 }
-            }
-            else
-            {
-                using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+
+                using (new EditorGUILayout.HorizontalScope())
                 {
                     DrawCoverageProfileSelection(false);
                 }
@@ -60,11 +56,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 EditorGUILayout.HelpBox("The selected profile belongs to a different LocalizationConfig.", MessageType.Error);
             }
 
-            DrawFontProfileProperties();
+            using (EditorUiPage.Card("Fonts"))
+            {
+                DrawFontProfileProperties();
+            }
+
             DrawFontChainSummary();
-            DrawFontDefaultActions();
-            DrawCheckAllLanguages();
-            DrawFontExportActions();
+            DrawFontActions();
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
 
             if (!string.IsNullOrEmpty(_fontPopulationStatus))
             {
@@ -94,12 +93,16 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        private void DrawFontDefaultActions()
+        // One row on a wide window; the primary check keeps its own line when the window is narrow.
+        private void DrawFontActions()
         {
-            if (EditorGUIUtility.currentViewWidth < 420f)
+            if (EditorGUIUtility.currentViewWidth < 480f)
             {
+                DrawCheckAllLanguages(true);
                 DrawUseTmpDefaultAction(true);
                 DrawApplyFallbacksAction(true);
+                DrawExportCharacterSetAction(true);
+                DrawCreateDynamicFontAction(true);
                 return;
             }
 
@@ -107,14 +110,22 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             {
                 DrawUseTmpDefaultAction(false);
                 DrawApplyFallbacksAction(false);
+                DrawExportCharacterSetAction(false);
+                DrawCreateDynamicFontAction(false);
+                GUILayout.FlexibleSpace();
+                DrawCheckAllLanguages(false);
             }
         }
 
-        private void DrawCheckAllLanguages()
+        // In the shared row the button takes its neighbours' height so the row stays level.
+        private void DrawCheckAllLanguages(bool ownLine)
         {
             using (new EditorGUI.DisabledScope(_fontProfile.PrimaryFont == null))
             {
-                if (EditorUiLayout.PrimaryButton("Check All Languages"))
+                bool clicked = ownLine
+                    ? EditorUiLayout.PrimaryButton("Check All Languages")
+                    : EditorUiLayout.CompactButton("Check All Languages", 160f);
+                if (clicked)
                 {
                     ExecuteFontAction(CheckAllLanguages);
                 }
@@ -127,22 +138,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             _fontReport = LocalizationFontCoverageUtility.Analyze(_fontProfile);
             _fontPopulationStatus = BuildFontPopulationStatus(population);
             _status = _fontReport.IsReady ? "Font coverage is ready." : "Font coverage needs attention.";
-        }
-
-        private void DrawFontExportActions()
-        {
-            if (EditorGUIUtility.currentViewWidth < 480f)
-            {
-                DrawExportCharacterSetAction(true);
-                DrawCreateDynamicFontAction(true);
-                return;
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                DrawExportCharacterSetAction(false);
-                DrawCreateDynamicFontAction(false);
-            }
         }
 
         private void DrawCoverageProfileSelection(bool expand)
@@ -362,9 +357,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawFontChainSummary()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card("Configured Font Chain"))
             {
-                EditorGUILayout.LabelField("Configured Font Chain", EditorStyles.boldLabel);
                 DrawFontModeRow("Primary", _fontProfile.PrimaryFont);
                 for (int index = 0;
                      index < _fontProfile.FallbackFonts.Count;

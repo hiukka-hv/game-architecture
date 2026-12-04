@@ -29,20 +29,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private const string LoadedStatusPrefix = "Loaded ";
         private const double DocumentRefreshDebounceSeconds = 0.15d;
         private const float TranslationWideThreshold = 640f;
+        private const float KeyLabelWidth = 56f;
         private static readonly string[] TabLabels =
         {
             "Languages",
             "Keys",
             "Tools",
             "Fonts"
-        };
-        private static readonly GUILayoutOption[] ToolbarOptions =
-        {
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
-        private static readonly GUILayoutOption[] ConfigLabelOptions =
-        {
-            GUILayout.Width(128f)
         };
         private static readonly GUILayoutOption[] FixedKeyListOptions =
         {
@@ -59,9 +52,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             GUILayout.ExpandWidth(true),
             GUILayout.ExpandHeight(true)
         };
+        private static readonly GUILayoutOption[] KeyFieldOptions =
+        {
+            GUILayout.Height(EditorGUIUtility.singleLineHeight),
+            GUILayout.ExpandWidth(true)
+        };
         private static readonly GUILayoutOption[] LocaleLabelOptions =
         {
-            GUILayout.Width(52f)
+            GUILayout.Width(KeyLabelWidth)
         };
         private static readonly GUILayoutOption[] TranslationEstimateOptions =
         {
@@ -380,7 +378,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _focusRenamedKeyField = false;
             }
 
-            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            using (EditorUiPage.Page())
+            {
+                DrawPage();
+            }
+        }
+
+        private void DrawPage()
+        {
             EditorUiLayout.DrawPageHeader(
                 "Localization Manager",
                 "Manage languages, translation keys, CSV workflows, and " +
@@ -394,8 +399,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return;
             }
 
-            _selectedTab = (ManagerTab)GUILayout.Toolbar((int)_selectedTab, TabLabels, ToolbarOptions);
-            EditorGUILayout.Space(5f);
+            _selectedTab = (ManagerTab)EditorUiPage.Tabs((int)_selectedTab, TabLabels);
 
             bool editorBusy = IsEditorBusy();
             if (editorBusy)
@@ -403,58 +407,63 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 EditorGUILayout.HelpBox(GetEditingLockMessage(), MessageType.Info);
             }
 
+            using (new EditorGUILayout.VerticalScope(GUILayout.ExpandHeight(true)))
             using (new EditorGUI.DisabledScope(editorBusy))
             {
-                switch (_selectedTab)
-                {
-                    case ManagerTab.Languages:
-                        DrawLanguagesTab();
-                        break;
-                    case ManagerTab.TextAndKeys:
-                        DrawTranslationsTab();
-                        break;
-                    case ManagerTab.Tools:
-                        DrawToolsTab();
-                        break;
-                    case ManagerTab.Fonts:
-                        DrawFontsTab();
-                        break;
-                }
+                DrawSelectedTab();
             }
 
             DrawFooter();
         }
 
+        private void DrawSelectedTab()
+        {
+            switch (_selectedTab)
+            {
+                case ManagerTab.Languages:
+                    DrawLanguagesTab();
+                    break;
+                case ManagerTab.TextAndKeys:
+                    DrawTranslationsTab();
+                    break;
+                case ManagerTab.Tools:
+                    DrawToolsTab();
+                    break;
+                case ManagerTab.Fonts:
+                    DrawFontsTab();
+                    break;
+            }
+        }
+
         private void DrawConfigBar()
         {
-            bool stacked = EditorGUIUtility.currentViewWidth < 420f;
-            if (stacked)
+            using (EditorUiPage.Card())
             {
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                if (EditorGUIUtility.currentViewWidth < 420f)
                 {
-                    EditorGUILayout.LabelField("Localization Config", EditorUiStyles.SectionTitle);
                     DrawConfigSelector();
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         GUILayout.FlexibleSpace();
                         DrawConfigActions();
                     }
-                }
-                return;
-            }
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
-            {
-                EditorGUILayout.LabelField("Localization Config", EditorUiStyles.SectionTitle, ConfigLabelOptions);
-                DrawConfigSelector();
-                DrawConfigActions();
+                    return;
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawConfigSelector();
+                    DrawConfigActions();
+                }
             }
         }
 
         private void DrawConfigSelector()
         {
             LocalizationConfig selected =
-                (LocalizationConfig)EditorGUILayout.ObjectField(_config, typeof(LocalizationConfig), false);
+                (LocalizationConfig)EditorGUILayout.ObjectField(
+                    "Localization Config", _config, typeof(LocalizationConfig), false);
             if (selected == _config)
             {
                 return;

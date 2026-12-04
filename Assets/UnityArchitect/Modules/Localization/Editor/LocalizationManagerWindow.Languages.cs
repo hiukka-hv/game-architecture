@@ -11,12 +11,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
     public sealed partial class LocalizationManagerWindow : EditorWindow
     {
+        private static readonly GUIContent LanguageHeaderContent = new GUIContent(
+            "Display Name", "Shown to players in language pickers. Leave empty to use the culture name.");
+        private static GUIStyle _centeredHeader;
+
         private void DrawLanguagesTab()
         {
-            EditorGUILayout.HelpBox(
-                "Every language listed here is available to the app and " +
-                "appears automatically for every translation key.",
-                MessageType.Info);
+            EditorUiPage.Hint("Every language listed here is available to the app and to every translation key.");
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -78,7 +79,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             _languageScroll = EditorGUILayout.BeginScrollView(_languageScroll);
             _localeList?.DoLayoutList();
             EditorGUILayout.EndScrollView();
@@ -118,6 +119,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static void DrawLocaleHeader(Rect rect)
         {
+            // Rows start after the drag handle; the header has to start at the same place.
+            rect.xMin += ReorderableList.Defaults.dragHandleWidth - ReorderableList.Defaults.padding;
             GetLocaleColumnRects(
                 rect,
                 out Rect localeRect,
@@ -128,10 +131,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             EditorGUI.LabelField(localeRect, "Locale");
             if (languageRect.width > 0f)
             {
-                EditorGUI.LabelField(languageRect, "Language");
+                EditorGUI.LabelField(languageRect, LanguageHeaderContent);
             }
-            EditorGUI.LabelField(defaultRect, defaultRect.width >= 48f ? "Default" : "Def");
-            EditorGUI.LabelField(fallbackRect, fallbackRect.width >= 52f ? "Fallback" : "Back");
+            EditorGUI.LabelField(defaultRect, defaultRect.width >= 48f ? "Default" : "Def", CenteredHeader);
+            EditorGUI.LabelField(fallbackRect, fallbackRect.width >= 52f ? "Fallback" : "Back", CenteredHeader);
         }
 
         private void DrawLocaleRow(Rect rect, int index, bool isActive, bool isFocused)
@@ -155,11 +158,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             EditorGUI.LabelField(localeRect, locale.Locale);
             if (languageRect.width > 0f)
             {
-                EditorGUI.LabelField(languageRect, GetLocaleDisplayName(locale.Locale));
+                DrawLocaleDisplayName(languageRect, locale);
             }
 
             bool isDefault = string.Equals(locale.Locale, _document.DefaultLocale, StringComparison.OrdinalIgnoreCase);
-            if (EditorGUI.Toggle(defaultRect, isDefault) && !isDefault)
+            if (EditorGUI.Toggle(CenterToggle(defaultRect), isDefault) && !isDefault)
             {
                 _document.DefaultLocale = locale.Locale;
                 MarkDocumentChanged();
@@ -169,7 +172,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 locale.Locale,
                 _document.FallbackLocale,
                 StringComparison.OrdinalIgnoreCase);
-            if (EditorGUI.Toggle(fallbackRect, isFallback) && !isFallback)
+            if (EditorGUI.Toggle(CenterToggle(fallbackRect), isFallback) && !isFallback)
             {
                 _document.FallbackLocale = locale.Locale;
                 MarkDocumentChanged();
@@ -185,6 +188,36 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
+        // Empty keeps the culture name, shown as a placeholder.
+        private void DrawLocaleDisplayName(Rect rect, LocalizationEditorLocale locale)
+        {
+            EditorGUI.BeginChangeCheck();
+            string next = EditorGUI.TextField(rect, locale.DisplayName ?? string.Empty);
+            if (EditorGUI.EndChangeCheck())
+            {
+                locale.DisplayName = next;
+                ScheduleDocumentRefresh();
+            }
+
+            if (string.IsNullOrEmpty(next) && Event.current.type == EventType.Repaint)
+            {
+                Rect placeholder = new Rect(rect.x + 3f, rect.y, rect.width - 3f, rect.height);
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    GUI.Label(placeholder, GetLocaleDisplayName(locale.Locale));
+                }
+            }
+        }
+
+        private static GUIStyle CenteredHeader =>
+            _centeredHeader ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter };
+
+        private static Rect CenterToggle(Rect column)
+        {
+            float size = EditorGUIUtility.singleLineHeight;
+            return new Rect(column.x + (column.width - size) * 0.5f, column.y, size, column.height);
+        }
+
         private static void GetLocaleColumnRects(
             Rect rect,
             out Rect localeRect,
@@ -193,10 +226,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             out Rect fallbackRect,
             out Rect removeRect)
         {
-            const float gap = 5f;
+            const float gap = EditorUiMetrics.SectionSpacing;
             bool showLanguage = rect.width >= 380f;
-            float defaultWidth = rect.width >= 300f ? 48f : 38f;
-            float fallbackWidth = rect.width >= 300f ? 52f : 42f;
+            float defaultWidth = rect.width >= 300f ? 60f : 38f;
+            float fallbackWidth = rect.width >= 300f ? 60f : 42f;
             float removeWidth = rect.width >= 340f ? 64f : 42f;
             int gapCount = showLanguage ? 4 : 3;
             float availableForText = Mathf.Max(

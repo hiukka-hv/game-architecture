@@ -20,7 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawTranslationSettings()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card())
             {
                 DrawTranslationHeader();
                 EditorGUILayout.LabelField(
@@ -51,7 +51,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             {
                 EditorGUILayout.LabelField("Google Cloud Translation", EditorUiStyles.SectionTitle);
                 GUILayout.FlexibleSpace();
-                EditorGUILayout.LabelField(GetCredentialStatus(), EditorStyles.miniLabel, GUILayout.Width(138f));
+                GUILayout.Label(GetCredentialStatus(), EditorStyles.miniLabel);
+                GUILayout.Space(EditorUiMetrics.SectionSpacing);
 
                 if (EditorUiLayout.CompactButton("Setup", 52f))
                 {
@@ -116,9 +117,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawCsvTools()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (EditorUiPage.Card("CSV"))
             {
-                EditorUiLayout.DrawSectionHeader("CSV");
                 _csvPolicy = (LocalizationCsvImportPolicy)EditorGUILayout.EnumPopup("Import Policy", _csvPolicy);
 
                 using (new EditorGUILayout.HorizontalScope())

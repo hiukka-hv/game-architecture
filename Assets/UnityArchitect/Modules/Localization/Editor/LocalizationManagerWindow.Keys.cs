@@ -17,7 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (EditorGUIUtility.currentViewWidth < TranslationWideThreshold)
             {
                 DrawKeyList(false);
-                GUILayout.Space(6f);
+                GUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawSelectedKey();
                 return;
             }
@@ -25,20 +25,15 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 DrawKeyList(true);
-                GUILayout.Space(6f);
+                GUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawSelectedKey();
             }
         }
 
         private void DrawKeyList(bool fixedWidth)
         {
-            using (new EditorGUILayout.VerticalScope(
-                       EditorStyles.helpBox,
-                       fixedWidth
-                           ? FixedKeyListOptions
-                           : FlexibleKeyListOptions))
+            using (EditorUiPage.Card("Keys", fixedWidth ? FixedKeyListOptions : FlexibleKeyListOptions))
             {
-                EditorUiLayout.DrawSectionHeader("Keys");
                 _filter = EditorGUILayout.TextField(GUIContent.none, _filter, EditorStyles.toolbarSearchField);
 
                 using (new EditorGUILayout.HorizontalScope())
@@ -79,7 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawSelectedKey()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox, SelectedKeyOptions))
+            using (EditorUiPage.Card("Selected Key", SelectedKeyOptions))
             {
                 if (string.IsNullOrEmpty(_selectedKey) ||
                     !_document.ContainsKey(_selectedKey))
@@ -88,7 +83,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     return;
                 }
 
-                EditorUiLayout.DrawSectionHeader("Selected Key");
                 bool stacked = EditorGUIUtility.currentViewWidth < 420f;
                 if (stacked)
                 {
@@ -101,7 +95,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
                 else
                 {
-                    using (new EditorGUILayout.HorizontalScope())
+                    using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
                     {
                         DrawSelectedKeyField();
                         DrawSelectedKeyActions(false);
@@ -114,7 +108,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     DrawLocaleValue(_localeValueRows[index]);
                 }
 
-                EditorGUILayout.Space(6f);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawKeyTranslation();
                 EditorGUILayout.EndScrollView();
             }
@@ -122,18 +116,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawSelectedKeyField()
         {
+            EditorGUILayout.LabelField(SelectedKeyLabelContent, EditorStyles.boldLabel, LocaleLabelOptions);
             if (!_isRenamingSelectedKey)
             {
-                Rect position = EditorGUILayout.GetControlRect();
-                Rect valuePosition = EditorGUI.PrefixLabel(position, SelectedKeyLabelContent);
-                EditorGUI.SelectableLabel(valuePosition, _selectedKey, EditorStyles.textField);
+                EditorGUILayout.SelectableLabel(_selectedKey, EditorStyles.textField, KeyFieldOptions);
                 return;
             }
 
-            _renamedKey = EditorUiLayout.DrawFocusedTextField(
-                SelectedKeyLabelContent,
-                _renamedKey,
-                SelectedKeyRenameControlName);
+            _renamedKey = EditorUiLayout.DrawFocusedTextField(GUIContent.none, _renamedKey, SelectedKeyRenameControlName);
             if (_focusRenamedKeyField &&
                 Event.current.type == EventType.Repaint)
             {
@@ -307,7 +297,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             if (string.IsNullOrEmpty(EffectiveApiKey))
             {
-                EditorGUILayout.HelpBox("Configure a Google Cloud API key in Tools.", MessageType.Info);
+                EditorUiPage.Hint("Configure a Google Cloud API key in Tools.");
             }
             else if (sourceEntry == null ||
                      string.IsNullOrEmpty(sourceEntry.Value))

@@ -13,7 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         private void DrawFooter()
         {
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             UpdateStatusContent();
             if (EditorGUIUtility.currentViewWidth < 480f)
             {

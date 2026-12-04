@@ -16,6 +16,10 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         private static GUIStyle _compactButton;
         private static GUIStyle _primaryButton;
         private static GUIStyle _toolbarButton;
+        private static GUIStyle _page;
+        private static GUIStyle _card;
+        private static GUIStyle _hint;
+        private static GUIStyle _hintText;
 
         public static GUIStyle PageTitle =>
             _pageTitle ??= CreatePageTitle();
@@ -47,6 +51,18 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         public static GUIStyle ToolbarButton =>
             _toolbarButton ??= CreateToolbarButton();
 
+        public static GUIStyle Page =>
+            _page ??= CreatePage();
+
+        public static GUIStyle Card =>
+            _card ??= CreateCard();
+
+        public static GUIStyle Hint =>
+            _hint ??= CreateHint();
+
+        public static GUIStyle HintText =>
+            _hintText ??= CreateHintText();
+
         public static Color SelectionFillColor =>
             EditorGUIUtility.isProSkin
                 ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
@@ -54,6 +70,41 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public static Color SelectionAccentColor =>
             new Color(0.20f, 0.58f, 0.95f, 1f);
+
+        private static GUIStyle CreatePage()
+        {
+            int padding = (int)EditorUiMetrics.OuterPadding;
+            return new GUIStyle { padding = new RectOffset(padding, padding, padding, padding) };
+        }
+
+        private static GUIStyle CreateCard()
+        {
+            int padding = (int)EditorUiMetrics.CardPadding;
+            return new GUIStyle(EditorStyles.helpBox)
+            {
+                padding = new RectOffset(padding, padding, (int)EditorUiMetrics.SectionSpacing, padding),
+                margin = new RectOffset(0, 0, 0, (int)EditorUiMetrics.SectionSpacing)
+            };
+        }
+
+        private static GUIStyle CreateHint()
+        {
+            int inner = (int)EditorUiMetrics.InnerSpacing;
+            return new GUIStyle
+            {
+                padding = new RectOffset(0, 0, 0, inner),
+                margin = new RectOffset(0, 0, 0, inner)
+            };
+        }
+
+        private static GUIStyle CreateHintText()
+        {
+            return new GUIStyle(EditorStyles.wordWrappedMiniLabel)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                margin = new RectOffset((int)EditorUiMetrics.InnerSpacing, 0, 1, 0)
+            };
+        }
 
         private static GUIStyle CreatePageTitle()
         {

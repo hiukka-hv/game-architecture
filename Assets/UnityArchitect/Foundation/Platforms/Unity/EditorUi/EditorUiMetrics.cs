@@ -28,6 +28,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         public const float ListMaximumBadgeWidth = 96f;
         public const float InspectorHorizontalMargin = 40f;
         public const float InspectorIndentWidth = 15f;
+        public const float PageLabelWidth = 150f;
+        public const float CardPadding = 8f;
+        public const float HintIconSize = 16f;
 
         public static readonly Vector2 DefaultManagerMinSize =
             new Vector2(680f, 460f);
