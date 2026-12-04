@@ -49,7 +49,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
             }
 
             Exception unbindFailure = null;
-            if (!_unbound)
+            if (!_unbound || HasPendingUnbind)
             {
                 _unbound = true;
                 try
@@ -60,6 +60,12 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
                 {
                     unbindFailure = exception;
                 }
+            }
+
+            if (HasPendingUnbind)
+            {
+                throw unbindFailure ?? new InvalidOperationException(
+                    $"Content bound to level '{instance.Key}' still owns cleanup.");
             }
 
             Exception releaseFailure = null;
@@ -96,6 +102,13 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
 
             return new AggregateException("Releasing the level failed.", first, second);
         }
+
+        /// <summary>
+        /// True while content bound in <see cref="UnbindLevelAsync"/> could not be released yet. The level instance
+        /// is then kept and the next release calls <see cref="UnbindLevelAsync"/> again, which must retry only what
+        /// is still pending.
+        /// </summary>
+        protected virtual bool HasPendingUnbind => false;
 
         protected abstract Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token);
 
