@@ -26,6 +26,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- Audio registration rollback no longer drops a moved entry from its source group.
+- Tests that need a drawing Editor report skipped or inconclusive in batch mode instead of failing.
 - Editor windows: consistent padding, sections and tabs; Remote Config no longer overflows horizontally; duplicated
   headings in Local Notifications; the Optimizer follows the Editor theme.
 - Event observer failures are reported through the log service in Play Mode only, so Edit Mode builds no longer

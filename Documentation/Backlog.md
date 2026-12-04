@@ -5,17 +5,17 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Editor và công cụ
 
-- Drawer "chọn ID" mới chuyển `ResourceAddress` sang `EditorUiSelectorDrawer`. Còn Audio, RemoteConfig, IAP, Privacy,
-  Localization (ba cái sau cần thêm hàng chọn config trên lớp nền). SaveKey, Advertising, Input giữ riêng.
+- Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
+  SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
 - Bump phiên bản gói `editor-ui` trước bản phát hành: nội dung đã đổi.
 - Chưa rà bằng mắt: inspector, khung chỉ hiện khi có dữ liệu, giao diện sáng, Hierarchy và Asset Finder.
 
-## Test còn hỏng khi chạy cả bộ (4032 ca, batch mode)
+## Test trong batch mode
 
-- `SaveKeyPropertyDrawerTests` 6 ca: 3 đòi Editor tương tác, 3 `NullReferenceException` vì `EditorStyles` ngoài GUI.
-- `AudioAddressableEditorUtilityTests.Folder_MutationFailure_RevertsRecordedGroups`: `NullReferenceException`, chưa rõ.
-- `UnityLifecycleTests.HostContracts_WhenIsolatedPlayMode_VerifiesCallbacksAndCleanup`: đòi scene đã lưu để vào Play.
-- Test có thể để lại `Assets/StartupSceneReferenceTest*.unity` nếu bị ngắt, và làm đầy atlas font trong `Assets/Game/Fonts`.
+- Lượt cả bộ ngày 2026-12-04: 4033 ca, 4023 đạt, 7 bỏ qua và 2 không kết luận vì cần Editor có giao diện hoặc Play
+  Mode, 1 ca Audio hỏng đã sửa và chạy lại đạt (221/221).
+- Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
+  trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
 
 ## Chưa đọc mã
 
