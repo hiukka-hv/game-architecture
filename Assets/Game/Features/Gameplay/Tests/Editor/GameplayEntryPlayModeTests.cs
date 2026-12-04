@@ -28,6 +28,7 @@ using UnityArchitect.Systems.Time;
 namespace Game.Tests.Gameplay
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class GameplayEntryPlayModeTests
     {
         private const string BootstrapSceneName = "Bootstrap";
