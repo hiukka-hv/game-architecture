@@ -12,63 +12,39 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplayConfigAuthoringTests
     {
+        private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+
         [Test]
         public void GameplayConfig_WhenInspected_UsesFieldOwnedSelectors()
         {
-            const BindingFlags Flags =
-                BindingFlags.Instance | BindingFlags.NonPublic;
-            FieldInfo level = typeof(GameplayConfig).GetField(
-                "levelAddress",
-                Flags);
-            FieldInfo player = typeof(GameplayConfig).GetField(
-                "playerAddress",
-                Flags);
-            FieldInfo gameplayMap = typeof(GameplayConfig).GetField(
-                "gameplayInputMapId",
-                Flags);
-            FieldInfo rewardedPlacement = typeof(GameplayConfig).GetField(
-                "rewardedAdPlacementId",
-                Flags);
-            FieldInfo returnAction = typeof(GameplayConfig).GetField(
-                "returnToMenuActionId",
-                Flags);
-            FieldInfo moveAction = typeof(GameplayConfig).GetField(
-                "moveActionId",
-                Flags);
-
-            ResourceAddressAttribute levelAttribute =
-                level.GetCustomAttribute<ResourceAddressAttribute>();
+            ResourceAddressAttribute levelAttribute = typeof(GameplayConfig).GetField("levelAddress", Flags)
+                .GetCustomAttribute<ResourceAddressAttribute>();
             Assert.That(levelAttribute, Is.Not.Null);
             Assert.That(levelAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
-            Assert.That(
-                levelAttribute.AddressPrefix,
-                Is.EqualTo("gameplay/levels/"));
-            ResourceAddressAttribute playerAttribute =
-                player.GetCustomAttribute<ResourceAddressAttribute>();
+            Assert.That(levelAttribute.AddressPrefix, Is.EqualTo("gameplay/levels/"));
+            Assert.That(typeof(GameplayConfig).GetField("gameplayInputMapId", Flags)
+                .GetCustomAttribute<InputMapIdAttribute>(), Is.Not.Null);
+            Assert.That(typeof(GameplayConfig).GetField("returnToMenuActionId", Flags)
+                .GetCustomAttribute<InputActionIdAttribute>().MapPropertyName, Is.EqualTo("gameplayInputMapId"));
+        }
+
+        [Test]
+        public void MissionModeConfig_WhenInspected_UsesFieldOwnedSelectors()
+        {
+            ResourceAddressAttribute playerAttribute = typeof(MissionModeConfig).GetField("playerAddress", Flags)
+                .GetCustomAttribute<ResourceAddressAttribute>();
             Assert.That(playerAttribute, Is.Not.Null);
             Assert.That(playerAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
-            Assert.That(
-                playerAttribute.AddressPrefix,
-                Is.EqualTo("gameplay/players/"));
-            Assert.That(
-                gameplayMap.GetCustomAttribute<InputMapIdAttribute>(),
-                Is.Not.Null);
-            AdvertisingPlacementIdAttribute rewardedAttribute =
-                rewardedPlacement.GetCustomAttribute<
-                    AdvertisingPlacementIdAttribute>();
-            Assert.That(rewardedAttribute, Is.Not.Null);
-            Assert.That(rewardedAttribute.HasBehaviorFilter, Is.True);
-            Assert.That(
-                rewardedAttribute.Behavior,
-                Is.EqualTo(AdvertisingBehavior.Rewarded));
-            Assert.That(
-                moveAction.GetCustomAttribute<InputActionIdAttribute>()
-                    .MapPropertyName,
-                Is.EqualTo("gameplayInputMapId"));
-            Assert.That(
-                returnAction.GetCustomAttribute<InputActionIdAttribute>()
-                    .MapPropertyName,
-                Is.EqualTo("gameplayInputMapId"));
+            Assert.That(playerAttribute.AddressPrefix, Is.EqualTo("gameplay/players/"));
+            Assert.That(typeof(MissionModeConfig).GetField("inputMapId", Flags)
+                .GetCustomAttribute<InputMapIdAttribute>(), Is.Not.Null);
+            Assert.That(typeof(MissionModeConfig).GetField("moveActionId", Flags)
+                .GetCustomAttribute<InputActionIdAttribute>().MapPropertyName, Is.EqualTo("inputMapId"));
+            AdvertisingPlacementIdAttribute rewarded = typeof(MissionModeConfig)
+                .GetField("rewardedAdPlacementId", Flags).GetCustomAttribute<AdvertisingPlacementIdAttribute>();
+            Assert.That(rewarded, Is.Not.Null);
+            Assert.That(rewarded.HasBehaviorFilter, Is.True);
+            Assert.That(rewarded.Behavior, Is.EqualTo(AdvertisingBehavior.Rewarded));
         }
 
         [Test]

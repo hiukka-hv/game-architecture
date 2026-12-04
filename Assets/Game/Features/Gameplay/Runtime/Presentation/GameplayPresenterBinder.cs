@@ -49,14 +49,16 @@ namespace Game.Gameplay
 
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
+            MissionModeConfig mission =
+                serviceProvider.GetRequiredService<MissionModeConfig>();
             MissionSensoryFeedback sensoryFeedback =
                 new MissionSensoryFeedback(
                     serviceProvider.GetRequiredService<
                         IUiSensoryFeedbackService>());
             MissionNotificationCoordinator notifications =
                 new MissionNotificationCoordinator(
-                    config.MissionConfig,
-                    config.MissionSnapshotChannel,
+                    mission.MissionConfig,
+                    mission.MissionSnapshotChannel,
                     serviceProvider.GetRequiredService<
                         IInAppNotificationService>(),
                     sensoryFeedback,
@@ -79,7 +81,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<MissionSessionFactory>(),
                 notifications,
                 serviceProvider.GetRequiredService<ILogService>(),
-                config);
+                config,
+                mission);
         }
     }
 }

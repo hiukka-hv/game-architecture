@@ -12,7 +12,7 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// The sample mode: spawns the player, reads movement input and runs a mission session over the loaded level;
-    /// a completed mission snapshot reports the outcome. Settings come from <see cref="GameplayConfig"/>.
+    /// a completed mission snapshot reports the outcome. Settings come from <see cref="MissionModeConfig"/>.
     /// Main thread only; one session at a time.
     /// </summary>
     [Serializable]
@@ -24,7 +24,7 @@ namespace Game.Gameplay
 
         public override async Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
         {
-            var config = session.GetService<GameplayConfig>();
+            var config = session.GetService<MissionModeConfig>();
             var resources = session.GetService<IUnityResourceService>();
             var missions = session.GetService<MissionSessionFactory>();
             var attempt = new Attempt(missions, session.Services?.GetService(typeof(ILogService)) as ILogService);
@@ -37,7 +37,7 @@ namespace Game.Gameplay
                 ?? throw new InvalidOperationException(
                     $"Gameplay player '{config.PlayerAddress}' requires {nameof(GameplayPlayerMotor)}.");
             attempt.Input = new GameplayInputReader(
-                session.GetService<IInputService>(), config.GameplayInputMapId, config.MoveActionId);
+                session.GetService<IInputService>(), config.InputMapId, config.MoveActionId);
             attempt.Motor.Initialize(attempt.Input, session.GetService<IUnityLifecycle>(),
                 session.GetService<IGameClock>(), session.Scene.MovementBounds, config.PlayerSpeed);
             attempt.Motor.ResetPosition();

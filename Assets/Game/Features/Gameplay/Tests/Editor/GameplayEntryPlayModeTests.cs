@@ -136,8 +136,8 @@ namespace Game.Tests.Gameplay
                 services.GetRequiredService<ILocalizationService>();
             IUnityResourceDiagnostics resources =
                 services.GetRequiredService<IUnityResourceDiagnostics>();
-            GameplayConfig gameplayConfig =
-                services.GetRequiredService<GameplayConfig>();
+            MissionModeConfig missionConfig =
+                services.GetRequiredService<MissionModeConfig>();
 
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button startButton = RequireButton(
@@ -177,7 +177,7 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 resources.ActiveInstanceCount,
                 Is.EqualTo(
-                    2 + gameplayConfig.MissionConfig.ActiveOrbCount));
+                    2 + missionConfig.MissionConfig.ActiveOrbCount));
             Assert.That(
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);
@@ -285,10 +285,10 @@ namespace Game.Tests.Gameplay
                 Assert.That(notifications.Dismiss(toastIds[index]), Is.True);
             }
 
-            gameplayConfig.MissionSnapshotChannel.Raise(
+            missionConfig.MissionSnapshotChannel.Raise(
                 new MissionSnapshot(
-                    gameplayConfig.MissionConfig.TargetEnergy,
-                    gameplayConfig.MissionConfig.TargetEnergy,
+                    missionConfig.MissionConfig.TargetEnergy,
+                    missionConfig.MissionConfig.TargetEnergy,
                     7f,
                     false,
                     true,
@@ -337,7 +337,7 @@ namespace Game.Tests.Gameplay
             IUnityGameObjectPoolService pool =
                 services.GetRequiredService<IUnityGameObjectPoolService>();
             Assert.That(FindLoaded<EnergyOrbView>(true), Is.Empty);
-            Assert.That(pool.InstanceCount, Is.EqualTo(gameplayConfig.MissionConfig.ActiveOrbCount));
+            Assert.That(pool.InstanceCount, Is.EqualTo(missionConfig.MissionConfig.ActiveOrbCount));
             Assert.That(resources.ActiveInstanceCount, Is.EqualTo(pool.InstanceCount),
                 "Only inactive application-owned pooled orbs may remain after leaving Gameplay.");
             Assert.That(

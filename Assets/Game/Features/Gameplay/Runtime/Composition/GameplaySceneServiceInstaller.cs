@@ -34,8 +34,8 @@ namespace Game.Gameplay
             services.AddSingleton<MissionRewardedAdClaimService>(
                 serviceProvider =>
                 {
-                    GameplayConfig config = serviceProvider
-                        .GetRequiredService<GameplayConfig>();
+                    MissionModeConfig config = serviceProvider
+                        .GetRequiredService<MissionModeConfig>();
                     return new MissionRewardedAdClaimService(
                         serviceProvider.GetRequiredService<
                             IAdvertisingService>(),

@@ -25,6 +25,12 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplayRouteContributorTests
     {
+        private const string MissionConfigPath =
+            "Assets/Game/Features/Gameplay/Configs/MissionModeConfig.asset";
+
+        private static MissionModeConfig Mission =>
+            AssetDatabase.LoadAssetAtPath<MissionModeConfig>(MissionConfigPath);
+
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
 
@@ -96,7 +102,7 @@ namespace Game.Tests.Gameplay
             IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
             Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Playing));
 
-            config.MissionSnapshotChannel.Raise(new MissionSnapshot(0, 3, 0f, false, true, false));
+            Mission.MissionSnapshotChannel.Raise(new MissionSnapshot(0, 3, 0f, false, true, false));
 
             Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Lost));
             Assert.That(contributor.HasNext, Is.False);
@@ -120,7 +126,7 @@ namespace Game.Tests.Gameplay
             Attach(contributor);
             IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
 
-            config.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
+            Mission.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
             await Task.Yield();
 
             Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Won));
@@ -178,10 +184,10 @@ namespace Game.Tests.Gameplay
             await AsyncAssert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
-            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(Mission.MissionConfig.ActiveOrbCount));
             await AsyncAssert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
-            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(Mission.MissionConfig.ActiveOrbCount));
         }
 
         [Test]
@@ -190,7 +196,7 @@ namespace Game.Tests.Gameplay
             GameplayConfig config = LoadConfig();
             RecordingUnityResourceService resources = new RecordingUnityResourceService
             {
-                ReleaseFailureKey = config.PlayerAddress
+                ReleaseFailureKey = Mission.PlayerAddress
             };
             GameplayRouteContributor contributor = CreateContributor(
                 config, resources);
@@ -201,7 +207,7 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
             await AsyncAssert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
 
@@ -212,7 +218,7 @@ namespace Game.Tests.Gameplay
             RecordingGameObjectPoolService pool = new RecordingGameObjectPoolService();
             RecordingUnityResourceService resources = new RecordingUnityResourceService
             {
-                PendingReleaseKey = config.PlayerAddress,
+                PendingReleaseKey = Mission.PlayerAddress,
                 PendingReleaseFailures = 1
             };
             GameplayRouteContributor contributor = CreateContributor(
@@ -224,10 +230,10 @@ namespace Game.Tests.Gameplay
             Assert.That(cleanup.HasPendingCleanup, Is.False);
             await AsyncAssert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(cleanup.HasPendingCleanup, Is.True);
-            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(Mission.MissionConfig.ActiveOrbCount));
             int returnAttempts = pool.ReturnAttempts;
             Assert.That(resources.ActiveInstanceCount, Is.EqualTo(2));
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts.ContainsKey(config.LevelAddress), Is.False);
 
             await lease.ReleaseAsync();
@@ -235,7 +241,7 @@ namespace Game.Tests.Gameplay
 
             Assert.That(cleanup.HasPendingCleanup, Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(2));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(2));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
             Assert.That(pool.ReturnAttempts, Is.EqualTo(returnAttempts));
         }
@@ -263,7 +269,7 @@ namespace Game.Tests.Gameplay
 
             Assert.That(cleanup.HasPendingCleanup, Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(2));
         }
 
@@ -274,7 +280,7 @@ namespace Game.Tests.Gameplay
             RecordingGameObjectPoolService pool = new RecordingGameObjectPoolService();
             RecordingUnityResourceService resources = new RecordingUnityResourceService
             {
-                PendingReleaseKey = config.PlayerAddress,
+                PendingReleaseKey = Mission.PlayerAddress,
                 PendingReleaseFailures = 1
             };
             GameplayRouteContributor contributor = CreateContributor(
@@ -299,7 +305,7 @@ namespace Game.Tests.Gameplay
             Assert.That(cleanup.HasPendingCleanup, Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(pool.ReturnAttempts, Is.EqualTo(returnAttempts));
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(2));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(2));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
 
@@ -310,7 +316,7 @@ namespace Game.Tests.Gameplay
             InvalidOperationException playerFailure = new InvalidOperationException("player failed");
             RecordingUnityResourceService resources = new RecordingUnityResourceService
             {
-                InstantiateFailureKey = config.PlayerAddress,
+                InstantiateFailureKey = Mission.PlayerAddress,
                 InstantiateException = playerFailure,
                 ReleaseFailureKey = config.LevelAddress
             };
@@ -336,7 +342,7 @@ namespace Game.Tests.Gameplay
             Task nested = null;
             resources.OnRelease = key =>
             {
-                if (key == config.PlayerAddress)
+                if (key == Mission.PlayerAddress)
                 {
                     nested = lease.ReleaseAsync().AsTask();
                 }
@@ -344,7 +350,7 @@ namespace Game.Tests.Gameplay
             await lease.ReleaseAsync();
             Assert.That(nested, Is.Not.Null);
             await nested;
-            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[Mission.PlayerAddress], Is.EqualTo(1));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
 
@@ -372,7 +378,7 @@ namespace Game.Tests.Gameplay
             Attach(contributor);
             resources.OnInstantiate = _ => UnityEngine.Object.DestroyImmediate(_contentRoot);
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await contributor.PrepareAsync(config.Route));
-            Assert.That(resources.ParentByKey.ContainsKey(config.PlayerAddress), Is.False);
+            Assert.That(resources.ParentByKey.ContainsKey(Mission.PlayerAddress), Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
         }
 
@@ -408,8 +414,8 @@ namespace Game.Tests.Gameplay
             RecordingGameClock gameClock = new RecordingGameClock();
             MissionSessionFactory missionSessions =
                 new MissionSessionFactory(
-                    config.MissionConfig,
-                    config.MissionSnapshotChannel,
+                    Mission.MissionConfig,
+                    Mission.MissionSnapshotChannel,
                     pool,
                     lifecycle,
                     new RecordingScheduler(),
@@ -417,6 +423,7 @@ namespace Game.Tests.Gameplay
                     new RecordingDispatcher());
             return new GameplayRouteContributor(
                 config,
+                Mission,
                 unityResources,
                 new RecordingInputService(config),
                 lifecycle,
@@ -633,7 +640,7 @@ namespace Game.Tests.Gameplay
             {
                 _map = new RecordingInputMap(
                     config.GameplayInputMapId,
-                    config.MoveActionId);
+                    Mission.MoveActionId);
             }
 
             public bool ContainsMap(string mapId) =>

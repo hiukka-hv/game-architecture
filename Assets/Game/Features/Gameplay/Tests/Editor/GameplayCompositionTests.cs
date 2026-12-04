@@ -167,15 +167,19 @@ namespace Game.Tests.Gameplay
                 config.Route.Scene.Address,
                 Is.EqualTo("scenes/gameplay"));
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
-            Assert.That(config.MissionConfig, Is.Not.Null);
-            Assert.That(config.MissionSnapshotChannel, Is.Not.Null);
-            Assert.That(config.RewardedAdPlacementId, Is.EqualTo("reward"));
-            Assert.That(config.RewardedAdCoinAmount, Is.EqualTo(25));
+            MissionModeConfig mission = AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
+                "Assets/Game/Features/Gameplay/Configs/MissionModeConfig.asset");
+            Assert.That(mission, Is.Not.Null);
+            Assert.DoesNotThrow(mission.Validate);
+            Assert.That(mission.MissionConfig, Is.Not.Null);
+            Assert.That(mission.MissionSnapshotChannel, Is.Not.Null);
+            Assert.That(mission.RewardedAdPlacementId, Is.EqualTo("reward"));
+            Assert.That(mission.RewardedAdCoinAmount, Is.EqualTo(25));
             Assert.That(config.PausePopupRoute, Is.EqualTo("gameplay.pause"));
             Assert.That(config.WinPopupRoute, Is.EqualTo("gameplay.win"));
             Assert.That(config.LosePopupRoute, Is.EqualTo("gameplay.lose"));
             Assert.That(
-                config.MissionConfig.EnergyOrbAddress,
+                mission.MissionConfig.EnergyOrbAddress,
                 Is.EqualTo("gameplay/orbs/energy"));
             Assert.That(level.name, Is.EqualTo("Level01"));
             Assert.That(

@@ -16,15 +16,8 @@ MonoBehaviour:
   returnRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
   modeCatalog: {fileID: 11400000, guid: 5cb6e0fcd87e4114b8343577bfb748f7, type: 2}
   levelAddress: gameplay/levels/level-01
-  playerAddress: gameplay/players/default
-  playerSpeed: 360
-  missionConfig: {fileID: 11400000, guid: df7e6c40d7ae4130ad4848adbc9edaf1, type: 2}
-  missionSnapshotChannel: {fileID: 11400000, guid: b3b3b4829abf4df293fbaae9ab30095c, type: 2}
-  rewardedAdPlacementId: reward
-  rewardedAdCoinAmount: 25
   pausePopupRoute: gameplay.pause
   winPopupRoute: gameplay.win
   losePopupRoute: gameplay.lose
   gameplayInputMapId: Gameplay
-  moveActionId: Move
   returnToMenuActionId: ReturnToMenu

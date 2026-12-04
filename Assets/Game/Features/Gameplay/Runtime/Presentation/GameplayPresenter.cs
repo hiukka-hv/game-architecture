@@ -48,7 +48,8 @@ namespace Game.Gameplay
             MissionSessionFactory missionSessions,
             MissionNotificationCoordinator notifications,
             ILogService logging,
-            GameplayConfig config)
+            GameplayConfig config,
+            MissionModeConfig mission)
             : base(view)
         {
             _routeNavigator = routeNavigator
@@ -79,8 +80,8 @@ namespace Game.Gameplay
             _inputMapId = config.GameplayInputMapId;
             _returnRoute = config.ReturnRoute;
             _pausePopupRoute = config.PausePopupRoute;
-            _missionConfig = config.MissionConfig;
-            _snapshots = config.MissionSnapshotChannel;
+            _missionConfig = (mission ?? throw new ArgumentNullException(nameof(mission))).MissionConfig;
+            _snapshots = mission.MissionSnapshotChannel;
             _returnAction = _input
                 .GetMap(_inputMapId)
                 .GetAction(config.ReturnToMenuActionId);
