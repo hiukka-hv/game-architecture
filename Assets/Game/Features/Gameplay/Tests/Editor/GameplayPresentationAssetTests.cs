@@ -1,6 +1,8 @@
 using System.Linq;
+using Game.Gameplay;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Systems.Localization;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,6 +15,8 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPresentationAssetTests
     {
         private const string ScenePath = "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity";
+        private const string ResultPopupPath =
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/ResultPopup.prefab";
         private const string ScreenPath =
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab";
 
@@ -35,6 +39,25 @@ namespace Game.Tests.Gameplay
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void ResultPopup_RetryButtonIsAssignedAndLocalizedInEveryLocale()
+        {
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(ResultPopupPath);
+            var view = popup.GetComponentInChildren<ResultPopupView>(true);
+            var retry = new SerializedObject(view).FindProperty("retryButton").objectReferenceValue as Component;
+
+            Assert.That(retry, Is.Not.Null);
+            Assert.That(retry.gameObject.name, Is.EqualTo("RetryButton"));
+            UnityLocalizedText label = retry.GetComponentInChildren<UnityLocalizedText>(true);
+            Assert.That(label.LocalizationKey, Is.EqualTo("ui.gameplay.result.retry"));
+            var localization = AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
+                "Assets/Game/Features/Gameplay/Configs/GameplayLocalizationConfig.asset");
+            foreach (LocalizationTable table in localization.CreateTables())
+            {
+                Assert.That(table.Entries.ContainsKey(label.LocalizationKey), Is.True, table.Locale);
             }
         }
 

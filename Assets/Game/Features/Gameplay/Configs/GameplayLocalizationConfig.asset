@@ -55,6 +55,8 @@ MonoBehaviour:
       value: Reward could not be granted. Try again.
     - key: ui.gameplay.return_menu
       value: Return to Menu
+    - key: ui.gameplay.result.retry
+      value: Retry
     - key: ui.gameplay.notification.low_time
       value: Time is running out
     - key: ui.gameplay.notification.milestone
@@ -105,6 +107,8 @@ MonoBehaviour:
         l\u1EA1i."
     - key: ui.gameplay.return_menu
       value: "V\u1EC1 menu"
+    - key: ui.gameplay.result.retry
+      value: "Ch\u01A1i l\u1EA1i"
     - key: ui.gameplay.notification.low_time
       value: "S\u1EAFp h\u1EBFt th\u1EDDi gian"
     - key: ui.gameplay.notification.milestone
@@ -150,6 +154,8 @@ MonoBehaviour:
       value: "\u65E0\u6CD5\u53D1\u653E\u5956\u52B1\uFF0C\u8BF7\u91CD\u8BD5\u3002"
     - key: ui.gameplay.return_menu
       value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
+    - key: ui.gameplay.result.retry
+      value: "\u91CD\u8BD5"
     - key: ui.gameplay.notification.low_time
       value: "\u65F6\u95F4\u5373\u5C06\u7528\u5C3D"
     - key: ui.gameplay.notification.milestone
@@ -199,6 +205,8 @@ MonoBehaviour:
       value: "\u5831\u916C\u3092\u4ED8\u4E0E\u3067\u304D\u307E\u305B\u3093\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
     - key: ui.gameplay.return_menu
       value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
+    - key: ui.gameplay.result.retry
+      value: "\u30EA\u30C8\u30E9\u30A4"
     - key: ui.gameplay.notification.low_time
       value: "\u6B8B\u308A\u6642\u9593\u304C\u308F\u305A\u304B\u3067\u3059"
     - key: ui.gameplay.notification.milestone
@@ -252,6 +260,8 @@ MonoBehaviour:
         \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
     - key: ui.gameplay.return_menu
       value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
+    - key: ui.gameplay.result.retry
+      value: "\uB2E4\uC2DC \uC2DC\uB3C4"
     - key: ui.gameplay.notification.low_time
       value: "\uC2DC\uAC04\uC774 \uC5BC\uB9C8 \uB0A8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
     - key: ui.gameplay.notification.milestone
