@@ -13,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
         private readonly IUnityResourceService _resources;
         private readonly Transform _parent;
         private IUnityResourceInstanceHandle _instance;
+        private bool _unbound;
 
         protected AddressableLevelFlowBase(
             ILevelProgression progression,
@@ -33,22 +34,67 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
             await ConfigureLevelAsync(run, _instance.Instance, token);
         }
 
+        /// <summary>
+        /// True while the level instance could not be released yet; the next release retries it without
+        /// unbinding again.
+        /// </summary>
+        public bool HasPendingCleanup => _instance != null && _unbound;
+
         protected sealed override async Task ReleaseGameplayAsync(LevelRun run)
         {
-            if (_instance == null)
+            IUnityResourceInstanceHandle instance = _instance;
+            if (instance == null)
             {
                 return;
             }
 
+            Exception unbindFailure = null;
+            if (!_unbound)
+            {
+                _unbound = true;
+                try
+                {
+                    await UnbindLevelAsync(run, instance.Instance);
+                }
+                catch (Exception exception)
+                {
+                    unbindFailure = exception;
+                }
+            }
+
+            Exception releaseFailure = null;
             try
             {
-                await UnbindLevelAsync(run, _instance.Instance);
+                instance.Release();
             }
-            finally
+            catch (Exception exception)
             {
-                _instance.Release();
-                _instance = null;
+                releaseFailure = exception;
             }
+
+            if (!instance.IsReleased)
+            {
+                releaseFailure ??= new InvalidOperationException(
+                    $"Level instance '{instance.Key}' still owns cleanup.");
+                throw Combine(unbindFailure, releaseFailure);
+            }
+
+            _instance = null;
+            _unbound = false;
+            if (unbindFailure != null || releaseFailure != null)
+            {
+                throw Combine(unbindFailure, releaseFailure);
+            }
+        }
+
+        private static Exception Combine(Exception first, Exception second)
+        {
+            if (first == null || second == null)
+            {
+                return first ?? second;
+            }
+
+            return new AggregateException("Releasing the level failed.", first, second);
         }
 
         protected abstract Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token);
