@@ -1,0 +1,10 @@
+{
+    "name": "UnityArchitect.Platforms.Unity.Inspector",
+    "rootNamespace": "UnityArchitect.Platforms.Unity.Inspector",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

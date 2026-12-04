@@ -21,6 +21,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         private static GUIStyle _hint;
         private static GUIStyle _row;
         private static GUIStyle _wrappedTextArea;
+        private static GUIStyle _errorNote;
         private static GUIStyle _hintText;
 
         public static GUIStyle PageTitle =>
@@ -64,6 +65,9 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
 
         public static GUIStyle WrappedTextArea =>
             _wrappedTextArea ??= new GUIStyle(EditorStyles.textArea) { wordWrap = true };
+
+        public static GUIStyle ErrorNote =>
+            _errorNote ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleLeft };
 
         public static GUIStyle Hint =>
             _hint ??= CreateHint();
