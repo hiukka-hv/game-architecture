@@ -7,7 +7,10 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.LevelFlow
 {
-    /// <summary>Owns an Addressable level instance for each attempt on the Unity main thread.</summary>
+    /// <summary>
+    /// Owns an Addressable level instance for each attempt on the Unity main thread. A null parent puts the level at
+    /// the root of the active scene, for levels made of world objects.
+    /// </summary>
     public abstract class AddressableLevelFlowBase : LevelFlowBase
     {
         private readonly IUnityResourceService _resources;
@@ -23,7 +26,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
             : base(progression, revive)
         {
             _resources = resources ?? throw new ArgumentNullException(nameof(resources));
-            _parent = parent ? parent : throw new ArgumentNullException(nameof(parent));
+            _parent = parent;
         }
 
         protected sealed override async Task PrepareLevelAsync(LevelRun run, CancellationToken token)
