@@ -57,6 +57,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.haptics` | 0.1.0-beta.2 | Semantic haptics contracts, enable and rate-limit policy, and a main-thread-safe Unity mobile vibration provider for Unity Architect projects. |
 | `com.unityarchitect.iap` | 0.1.0-beta.7 | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. |
 | `com.unityarchitect.input` | 0.1.0-beta.2 | Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects. |
+| `com.unityarchitect.inspector` | 0.1.0-beta.1 | Reusable Inspector attributes, Hierarchy decoration and an asset reference finder. |
 | `com.unityarchitect.lifecycle` | 0.1.0-beta.1 | Unity application callbacks, thread-safe lifecycle subscriptions, low-memory signaling, and deterministic shutdown for Unity Architect projects. |
 | `com.unityarchitect.local-notifications` | 0.1.0-beta.7 | Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling. |
 | `com.unityarchitect.localization` | 0.1.0-beta.8 | Immutable localization tables, deterministic fallback and formatting, config-driven composition, and an Editor workflow for locale authoring, CSV exchange, and reviewed Google Cloud translation. |

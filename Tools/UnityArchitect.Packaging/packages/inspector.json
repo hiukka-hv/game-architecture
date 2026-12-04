@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.inspector",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Inspector",
+  "description": "Reusable Inspector attributes, Hierarchy decoration and an asset reference finder for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Inspector/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Inspector/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Inspector/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Inspector/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Inspector/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Inspector/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.inspector",
+  "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1"
+  },
+  "consumerDependencies": {},
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/inspector-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/inspector-package-CHANGELOG.md"
+  }
+}

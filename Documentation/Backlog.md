@@ -3,6 +3,20 @@
 Chỉ ghi việc chưa xong và quyết định còn hiệu lực. Làm xong mục nào thì xóa mục đó; hết mục thì xóa file.
 Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được trong git tại commit `19e122d` (`Documentation/Audit/`).
 
+## Editor và công cụ
+
+- Drawer "chọn ID" mới chuyển `ResourceAddress` sang `EditorUiSelectorDrawer`. Còn Audio, RemoteConfig, IAP, Privacy,
+  Localization (ba cái sau cần thêm hàng chọn config trên lớp nền). SaveKey, Advertising, Input giữ riêng.
+- Bump phiên bản gói `editor-ui` trước bản phát hành: nội dung đã đổi.
+- Chưa rà bằng mắt: inspector, khung chỉ hiện khi có dữ liệu, giao diện sáng, Hierarchy và Asset Finder.
+
+## Test còn hỏng khi chạy cả bộ (4032 ca, batch mode)
+
+- `SaveKeyPropertyDrawerTests` 6 ca: 3 đòi Editor tương tác, 3 `NullReferenceException` vì `EditorStyles` ngoài GUI.
+- `AudioAddressableEditorUtilityTests.Folder_MutationFailure_RevertsRecordedGroups`: `NullReferenceException`, chưa rõ.
+- `UnityLifecycleTests.HostContracts_WhenIsolatedPlayMode_VerifiesCallbacksAndCleanup`: đòi scene đã lưu để vào Play.
+- Test có thể để lại `Assets/StartupSceneReferenceTest*.unity` nếu bị ngắt, và làm đầy atlas font trong `Assets/Game/Fonts`.
+
 ## Chưa đọc mã
 
 - Game: các trang Debugging còn lại, `AccountSettings*`, Identity còn lại, PlayerProgress, phần lớn

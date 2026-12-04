@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `Inspector` module (`com.unityarchitect.inspector`): field attributes, Hierarchy decoration and the Asset Finder.
+- Shared editor page frame (`EditorUiPage`) used by the authoring windows and inspectors, and a base class for
+  string selector drawers.
 - Root README and this changelog.
 - READMEs for Core, Automation and quick-start examples for Bootstrap, GameFlow and PackageManagement.
 - Provider-failure reporting in Advertising (`AdvertisingFailureStage.Policy`) when a custom access policy throws.
@@ -23,6 +26,10 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- Editor windows: consistent padding, sections and tabs; Remote Config no longer overflows horizontally; duplicated
+  headings in Local Notifications; the Optimizer follows the Editor theme.
+- Event observer failures are reported through the log service in Play Mode only, so Edit Mode builds no longer
+  redirect the global reporter.
 - Package catalog: removed the mapping to the deleted `Core/Editor/AgentInstructions` folder, so the catalog validates again.
 - Packaging tests no longer depend on text positions that moved during refactors.
 - Removed the `AGENTS.md` shipped by the Core package, its template and the `managesAgentInstructions` option (the installer that used it no longer exists). Documentation no longer describes it.
