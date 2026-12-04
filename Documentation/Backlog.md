@@ -27,8 +27,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Test trong batch mode
 
-- Lượt cả bộ ngày 2026-12-04 khi gameplay còn chung nhánh: 4042 ca, 4033 đạt, 0 hỏng; 9 ca bỏ qua hoặc không kết
-  luận vì cần Editor có giao diện hoặc Play Mode.
+- Lượt cả bộ ngày 2026-12-04: `main` 3941 ca, 3932 đạt, 0 hỏng. `template/level-base` 4042 ca, 1 ca gameplay hỏng đã
+  sửa rồi chạy lại cả assembly template (101/101). 9 ca còn lại bỏ qua hoặc không kết luận vì cần Editor có giao
+  diện hoặc Play Mode.
 - Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
   trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
 
