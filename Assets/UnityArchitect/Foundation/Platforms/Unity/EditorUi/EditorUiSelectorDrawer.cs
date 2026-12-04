@@ -17,19 +17,21 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         /// <summary>What the selector shows for the current value.</summary>
         protected readonly struct Selection
         {
-            public Selection(
-                string value, EditorUiProperty.SelectorState state, string tooltip = null, string warning = null)
+            public Selection(string value, EditorUiProperty.SelectorState state, string tooltip = null,
+                string warning = null, bool canOpen = true)
             {
                 Value = value;
                 State = state;
                 Tooltip = tooltip;
                 Warning = warning;
+                CanOpen = canOpen;
             }
 
             public string Value { get; }
             public EditorUiProperty.SelectorState State { get; }
             public string Tooltip { get; }
             public string Warning { get; }
+            public bool CanOpen { get; }
         }
 
         /// <summary>Text shown while no value is chosen, such as "Select Resource…".</summary>
@@ -43,6 +45,13 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return property.propertyType == SerializedPropertyType.String;
         }
 
+        /// <summary>True when a line above the field holds Editor-only context, such as which config lists the IDs.</summary>
+        protected virtual bool HasContextRow => false;
+
+        protected virtual void DrawContextRow(Rect row)
+        {
+        }
+
         protected abstract Selection Describe(SerializedProperty property);
 
         protected abstract void ShowPicker(SerializedProperty property, Rect anchor, string currentValue);
@@ -50,9 +59,23 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
         public sealed override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
             using (new EditorGUI.PropertyScope(position, label, property))
-            using (EditorUiProperty.ContentScope scope = new EditorUiProperty.ContentScope(position))
             {
-                Draw(scope.Position, property, label);
+                if (HasContextRow && Supports(property))
+                {
+                    Rect row = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
+                    using (EditorUiProperty.AuthoringBusyScope())
+                    {
+                        DrawContextRow(row);
+                    }
+
+                    position.y += ContextRowHeight;
+                    position.height -= ContextRowHeight;
+                }
+
+                using (EditorUiProperty.ContentScope scope = new EditorUiProperty.ContentScope(position))
+                {
+                    Draw(scope.Position, property, label);
+                }
             }
         }
 
@@ -65,9 +88,13 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 return EditorUiProperty.GetHelpBoxHeight(SchemaContent, width);
             }
 
-            return EditorUiProperty.GetHeight(width, EditorGUIUtility.singleLineHeight,
-                EditorUiProperty.GetLabelWidth(label), false, 0f, MessageHeight(Describe(property).Warning, width));
+            return (HasContextRow ? ContextRowHeight : 0f) + EditorUiProperty.GetHeight(width,
+                EditorGUIUtility.singleLineHeight, EditorUiProperty.GetLabelWidth(label), false, 0f,
+                MessageHeight(Describe(property).Warning, width));
         }
+
+        private static float ContextRowHeight =>
+            EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
 
         private void Draw(Rect position, SerializedProperty property, GUIContent label)
         {
@@ -89,7 +116,7 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 SelectorContent, selection.Value, Placeholder, selection.State, selection.Tooltip);
             using (EditorUiProperty.AuthoringBusyScope())
             {
-                if (EditorUiProperty.DrawSelector(layout.Control, content, selection.State))
+                if (EditorUiProperty.DrawSelector(layout.Control, content, selection.State, selection.CanOpen))
                 {
                     ShowPicker(property, layout.Control, selection.Value);
                 }

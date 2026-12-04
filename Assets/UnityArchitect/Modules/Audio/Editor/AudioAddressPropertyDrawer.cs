@@ -7,12 +7,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 {
     /// <summary>Inspector drawer that picks an Addressables audio address.</summary>
     [CustomPropertyDrawer(typeof(AudioAddressAttribute))]
-    public sealed class AudioAddressPropertyDrawer : PropertyDrawer
+    public sealed class AudioAddressPropertyDrawer : EditorUiSelectorDrawer
     {
-        private static readonly GUIContent SchemaErrorContent = new GUIContent("AudioAddress can only be used on a string field.");
-
-        private readonly GUIContent _selectorContent = new GUIContent();
-        private readonly GUIContent _warningContent = new GUIContent();
         private string _warningAddress = string.Empty;
         private int _warningKind;
         private int _warningMatchCount;
@@ -21,81 +17,28 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         private string _tooltipAddress = string.Empty;
         private string _tooltip = string.Empty;
 
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        protected override string Placeholder => "Select Audio…";
+        protected override string SchemaError => "AudioAddress can only be used on a string field.";
+
+        protected override Selection Describe(SerializedProperty property)
         {
-            EditorGUI.BeginProperty(position, label, property);
-            var contentScope = new EditorUiProperty.ContentScope(position);
-
-            try
-            {
-                Rect contentPosition = contentScope.Position;
-
-                if (property.propertyType != SerializedPropertyType.String)
-                {
-                    EditorGUI.HelpBox(contentPosition, SchemaErrorContent.text, MessageType.Error);
-                    return;
-                }
-
-                DrawSelector(contentPosition, property, label, ReadFieldState(property));
-            }
-            finally
-            {
-                contentScope.Dispose();
-                EditorGUI.EndProperty();
-            }
+            FieldState field = ReadFieldState(property);
+            EditorUiProperty.SelectorState state =
+                ResolveState(field.HasMixedValues, field.CacheReady, field.Address, field.MatchCount);
+            return new Selection(field.Address, state,
+                GetTooltip(field.Address, field.Entries, field.CacheReady, field.Warning), field.Warning, field.CacheReady);
         }
 
-        private void DrawSelector(Rect contentPosition, SerializedProperty property, GUIContent label, FieldState field)
+        protected override void ShowPicker(SerializedProperty property, Rect anchor, string currentValue)
         {
-            float messageHeight = GetMessageHeight(field.Warning, contentPosition.width);
-            EditorUiProperty.Layout layout = EditorUiProperty.CalculateLayout(
-                contentPosition,
-                EditorGUIUtility.singleLineHeight,
-                EditorUiProperty.GetLabelWidth(label),
-                false,
-                0f,
-                messageHeight);
-
-            if (layout.Label.width > 0f)
-            {
-                EditorGUI.LabelField(layout.Label, label);
-            }
-
-            EditorUiProperty.SelectorState state = ResolveState(
-                field.HasMixedValues,
-                field.CacheReady,
-                field.Address,
-                field.MatchCount);
-            EditorUiProperty.UpdateSelectorContent(
-                _selectorContent,
-                field.Address,
-                "Select Audio…",
-                state,
-                GetTooltip(field.Address, field.Entries, field.CacheReady, field.Warning));
-
-            using (EditorUiProperty.AuthoringBusyScope())
-            {
-                if (EditorUiProperty.DrawSelector(layout.Control, _selectorContent, state, field.CacheReady))
-                {
-                    ShowPicker(layout.Control, property, field);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(field.Warning))
-            {
-                EditorGUI.HelpBox(layout.Message, field.Warning, MessageType.Warning);
-            }
-        }
-
-        private static void ShowPicker(Rect control, SerializedProperty property, FieldState field)
-        {
+            FieldState field = ReadFieldState(property);
             UnityEngine.Object[] targets = property.serializedObject.targetObjects;
             string propertyPath = property.propertyPath;
             property.serializedObject.ApplyModifiedProperties();
             var snapshot = new EditorUiSelectionSnapshot(targets);
             AudioEntryInfo[] entries = field.Entries;
             PopupWindow.Show(
-                control,
+                anchor,
                 new AudioAddressPicker(
                     entries,
                     field.Address,
@@ -131,24 +74,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             bool ambiguous = checkable && field.MatchCount > 1;
             field.Warning = GetWarningMessage(field.Address, missing, ambiguous, field.MatchCount);
             return field;
-        }
-
-        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
-        {
-            float availableWidth = EditorUiProperty.GetCurrentContentWidth();
-
-            if (property.propertyType != SerializedPropertyType.String)
-            {
-                return EditorUiProperty.GetHelpBoxHeight(SchemaErrorContent, availableWidth);
-            }
-
-            return EditorUiProperty.GetHeight(
-                availableWidth,
-                EditorGUIUtility.singleLineHeight,
-                EditorUiProperty.GetLabelWidth(label),
-                false,
-                0f,
-                GetMessageHeight(ReadFieldState(property).Warning, availableWidth));
         }
 
         internal static bool TryApplySelection(
@@ -363,17 +288,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                   $"{matchCount} direct Addressables entries. Keep one owner " +
                   "before using this address.";
             return _warningMessage;
-        }
-
-        private float GetMessageHeight(string message, float width)
-        {
-            if (string.IsNullOrEmpty(message))
-            {
-                return 0f;
-            }
-
-            _warningContent.text = message;
-            return EditorUiProperty.GetHelpBoxHeight(_warningContent, width);
         }
 
         private static int FindCurrentIndex(AudioEntryInfo[] entries, string address)
