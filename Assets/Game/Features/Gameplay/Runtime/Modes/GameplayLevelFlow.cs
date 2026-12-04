@@ -5,6 +5,7 @@ using UnityArchitect.Platforms.Unity.LevelFlow;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.LevelFlow;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Gameplay
 {
@@ -52,6 +53,7 @@ namespace Game.Gameplay
         protected override async Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token)
         {
             _verify?.Invoke(token);
+            KeepInGameplayScene(instance);
             Session = new LevelSession(run, instance, _scene, _services, runId => ReportWinAsync(runId), ReportLose);
             _boundLevel = instance;
             foreach (ILevelSessionReceiver receiver in instance.GetComponentsInChildren<ILevelSessionReceiver>(true))
@@ -87,6 +89,17 @@ namespace Game.Gameplay
                 {
                     Session = null;
                 }
+            }
+        }
+
+        // A world level has no parent, so Unity puts it in whichever scene is active while the route prepares,
+        // which navigation may unload. Move it into the gameplay scene so it lives as long as the route.
+        private void KeepInGameplayScene(GameObject instance)
+        {
+            if (instance.transform.parent == null && _scene != null && _scene.gameObject.scene.IsValid() &&
+                instance.scene != _scene.gameObject.scene)
+            {
+                SceneManager.MoveGameObjectToScene(instance, _scene.gameObject.scene);
             }
         }
 

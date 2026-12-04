@@ -7,7 +7,9 @@ using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.LevelFlow;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Tests.Gameplay
 {
@@ -65,6 +67,31 @@ namespace Game.Tests.Gameplay
 
             Assert.That(mode.Session.Level.transform.parent, Is.Null);
             await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task WorldSpaceLevel_IsMovedIntoTheGameplayScene()
+        {
+            Scene active = SceneManager.GetActiveScene();
+            Scene gameplay = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var contextObject = new GameObject("Context");
+                SceneManager.MoveGameObjectToScene(contextObject, gameplay);
+                GameplaySceneContext context = contextObject.AddComponent<GameplaySceneContext>();
+                var mode = new RecordingMode();
+                var flow = new GameplayLevelFlow(mode, new Progression(), _resources, null, context);
+
+                Assert.That(await flow.StartAsync(First), Is.True);
+
+                Assert.That(mode.Session.Level.scene, Is.EqualTo(gameplay));
+                Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(active));
+                await flow.ExitAsync();
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(gameplay);
+            }
         }
 
         [Test]
