@@ -59,6 +59,10 @@ layer conventions.
 
 ## Genre Template Consumption
 
+- Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and data
+  through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature. The one
+  exception is `Resources/GameFeatures`, which holds `GameFeatureSet` assets.
+
 - Branch rules and the `GameFeatureSet` extension point are in
   `Documentation/Templates.md`. On a `template/*` branch add files only; add an
   extension point on `main` instead of editing a shell scene, prefab or asset.

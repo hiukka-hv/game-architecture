@@ -32,6 +32,7 @@ required check only after a real run of it has passed.
 python -B Tools/UnityArchitect.Validation/run_unity_tests.py                 # quick: skips the Integration category
 python -B Tools/UnityArchitect.Validation/run_unity_tests.py --profile full  # everything except LiveSandbox
 python -B Tools/UnityArchitect.Validation/run_unity_tests.py --assembly UnityArchitect.Game.Tests
+python -B Tools/UnityArchitect.Validation/run_unity_tests.py --filter ContentLoadingRulesTests
 ```
 
 It needs the Editor version in `ProjectSettings/ProjectVersion.txt` under the Unity Hub folder and the project closed

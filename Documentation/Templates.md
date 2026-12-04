@@ -31,6 +31,12 @@ Create `Assets/Game/Features/<Genre>/` with its own assembly, and one `GameFeatu
 (*Create > Unity Architect > Application > Game Feature Set*) under `Features/<Genre>/Resources/GameFeatures/`.
 The shell finds it at composition; no shell asset refers to it.
 
+`Resources/GameFeatures` is the **only** use of a `Resources` folder: the shell reads the feature sets synchronously
+before Addressables starts. Everything else a template ships (prefabs, sprites, configs, level data) is registered in
+its own Addressables group and loaded with `IResourceService` or `IUnityResourceService`, and released when its route
+ends. Anything under `Resources` is packed into every build and indexed at startup whether or not it is used.
+`ContentLoadingRulesTests` fails when a template breaks this rule.
+
 | Field | What the shell does with it |
 | --- | --- |
 | Installers | Prefab whose `GameFeatureInstaller` components install with the shell's, ordered by `InstallAfter`. They run on the prefab asset, so they may only read serialized references. |
