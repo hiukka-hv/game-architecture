@@ -16,12 +16,12 @@ It runs:
   package definitions, source directories, internal dependency versions and cycles.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
-  that suite) and `Validation`.
+  that suite), `Templates` and `Validation`.
 
 It does not compile C#, run Unity tests, check PublicApi snapshot drift
 (`dotnet run --project Tools/UnityArchitect.PublicApi -- --check`), verify real
 provider or device behavior, or review design. Those need their own evidence.
 
-There is no hosted CI workflow in this repository. If you add one, run this
-command as a job and select that job as a required check only after a real pull
-request run has passed.
+`.github/workflows/checks.yml` runs this command and the
+[template checks](../UnityArchitect.Templates/README.md) on GitHub. Make a job a
+required check only after a real run of it has passed.

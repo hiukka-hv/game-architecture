@@ -48,7 +48,11 @@ internals and test fixtures to that name. Shell tests must not refer to a templa
 
 ```sh
 git switch -c template/<genre> main
+python -B Tools/UnityArchitect.Templates/new_template_feature.py <Genre> --apply
 ```
+
+The [template tools](../Tools/UnityArchitect.Templates/README.md) also check that no template edits a file of `main`
+and that `main` still merges into each one.
 
 `template/level-base` is the working example: a feature set, its installer prefab, route, scene, input map,
 localization, Addressables group and tests.
