@@ -33,12 +33,25 @@ def category_filter(profile: str) -> str:
 
 
 def build_command(unity: Path, repository: Path, profile: str, assemblies: list[str], results: Path,
-                  log: Path) -> list[str]:
+                  log: Path, test_filter: str = '') -> list[str]:
     command = [str(unity), '-batchmode', '-projectPath', str(repository), '-runTests', '-testPlatform', 'EditMode',
                '-testCategory', category_filter(profile), '-testResults', str(results), '-logFile', str(log)]
     if assemblies:
         command += ['-assemblyNames', ';'.join(assemblies)]
+    if test_filter:
+        command += ['-testFilter', test_filter]
     return command
+
+
+def explain_missing_results(log: Path, exit_code: int) -> str:
+    """Names the real cause when Unity produced no results: compile errors first, then a project already open."""
+    text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
+    errors = sorted({line.strip() for line in text.splitlines() if 'error CS' in line})
+    if errors:
+        return f'Scripts do not compile ({len(errors)} errors). First: {errors[0]}. Log: {log}'
+    if 'another Unity instance' in text:
+        return f'The project is open in another Editor: close it and run again. Log: {log}'
+    return f'Unity exited {exit_code} without results. Log: {log}'
 
 
 def summarize(results: Path) -> dict:
@@ -54,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--profile', choices=('quick', 'full'), default='quick',
                         help='quick skips the Integration category; run full before merging into main.')
     parser.add_argument('--assembly', action='append', default=[], help='Test assembly name; default: all.')
+    parser.add_argument('--filter', default='', help='Unity test filter, for example a class name such as MyTests.')
     parser.add_argument('--repository', type=Path, default=REPOSITORY_ROOT)
     parser.add_argument('--output', type=Path, default=None, help='Folder for results.xml and the Unity log.')
     arguments = parser.parse_args(argv)
@@ -66,11 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     output.mkdir(parents=True, exist_ok=True)
     results, log = output / 'results.xml', output / 'unity.log'
     results.unlink(missing_ok=True)
-    command = build_command(unity, repository, arguments.profile, arguments.assembly, results, log)
+    command = build_command(unity, repository, arguments.profile, arguments.assembly, results, log, arguments.filter)
     exit_code = subprocess.run(command, cwd=repository, check=False).returncode
     if not results.is_file():
-        print(json.dumps({'passed': False, 'error': f'Unity exited {exit_code} without results. Most often the project is '
-                          f'still open in the Editor: close it and run again. Log: {log}'}, indent=2))
+        print(json.dumps({'passed': False, 'error': explain_missing_results(log, exit_code)}, indent=2))
         return 1
     summary = summarize(results)
     summary.update({'profile': arguments.profile, 'passed': summary['failed'] == 0 and summary['total'] > 0,

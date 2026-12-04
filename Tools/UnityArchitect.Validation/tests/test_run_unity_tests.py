@@ -28,6 +28,9 @@ class RunUnityTestsTests(unittest.TestCase):
         some = runner.build_command(unity, repo, 'full', ['A', 'B'], out / 'r.xml', out / 'l.log')
 
         self.assertNotIn('-assemblyNames', every)
+        self.assertNotIn('-testFilter', every)
+        filtered = runner.build_command(unity, repo, 'quick', [], out / 'r.xml', out / 'l.log', 'MyTests')
+        self.assertEqual(filtered[filtered.index('-testFilter') + 1], 'MyTests')
         self.assertEqual(some[some.index('-assemblyNames') + 1], 'A;B')
         self.assertEqual(some[some.index('-testCategory') + 1], '!LiveSandbox')
 
@@ -40,6 +43,18 @@ class RunUnityTestsTests(unittest.TestCase):
 
         self.assertEqual((summary['total'], summary['passed'], summary['failed'], summary['skipped']), (3, 1, 1, 1))
         self.assertEqual(summary['failedTests'], ['A.Fails'])
+
+    def test_missing_results_are_explained_by_compile_errors_before_anything_else(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / 'unity.log'
+            log.write_text('Assets/A.cs(3,1): error CS1002: ; expected\nScripts have compiler errors.\n', encoding='utf-8')
+            message = runner.explain_missing_results(log, 1)
+
+            self.assertIn('do not compile', message)
+            self.assertIn('error CS1002', message)
+            log.write_text('Aborting: another Unity instance is running with this project open.\n', encoding='utf-8')
+            self.assertIn('open in another Editor', runner.explain_missing_results(log, 1))
+            self.assertIn('exited 1', runner.explain_missing_results(Path(folder) / 'none.log', 1))
 
     def test_project_version_is_read_from_the_project_settings(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
