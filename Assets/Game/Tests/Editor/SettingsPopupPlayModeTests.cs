@@ -23,6 +23,7 @@ using UnityArchitect.Systems.Localization;
 namespace Game.Tests
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class SettingsPopupPlayModeTests
     {
         private const string BootstrapSceneName = "Bootstrap";

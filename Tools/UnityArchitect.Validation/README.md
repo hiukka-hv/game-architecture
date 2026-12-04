@@ -25,3 +25,19 @@ provider or device behavior, or review design. Those need their own evidence.
 `.github/workflows/checks.yml` runs this command and the
 [template checks](../UnityArchitect.Templates/README.md) on GitHub. Make a job a
 required check only after a real run of it has passed.
+
+## Unity tests
+
+```sh
+python -B Tools/UnityArchitect.Validation/run_unity_tests.py                 # quick: skips the Integration category
+python -B Tools/UnityArchitect.Validation/run_unity_tests.py --profile full  # everything except LiveSandbox
+python -B Tools/UnityArchitect.Validation/run_unity_tests.py --assembly UnityArchitect.Game.Tests
+```
+
+It needs the Editor version in `ProjectSettings/ProjectVersion.txt` under the Unity Hub folder and the project closed
+in Unity. Results and the Unity log go to `Build/UnityArchitect/TestRuns`, and it prints a JSON summary with the
+failed tests. Run **full** before merging into `main`.
+
+The `Integration` category marks Play Mode tests that boot the whole application (10 to 30 seconds each). Mark a
+new test class that does the same with `[Category("Integration")]`. A full run also dirties font atlases under
+`Assets/Game/Fonts`; discard those changes.

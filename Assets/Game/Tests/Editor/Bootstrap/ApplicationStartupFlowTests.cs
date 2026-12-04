@@ -36,6 +36,7 @@ using UnityArchitect.Systems.PlayerProgress;
 namespace Game.Bootstrap.Tests
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class ApplicationStartupFlowTests
     {
         private const float UnsavedVolume = 0.99f;
