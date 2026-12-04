@@ -14,6 +14,7 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 namespace Game.Tests
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class ShopPopupPlayModeTests
     {
         private const string BootstrapSceneName = "Bootstrap";

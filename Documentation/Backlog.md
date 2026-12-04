@@ -60,6 +60,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Chưa kiểm được trong batch mode
 
+- Chạy nhanh hằng ngày: `python -B Tools/UnityArchitect.Validation/run_unity_tests.py` (bỏ nhóm `Integration`);
+  chạy `--profile full` trước khi merge vào `main`.
 - Lưu ý khi chạy: cả bộ `UnityArchitect.Game.Tests` (1307 ca) mất khoảng 8 phút; trường `duration` của `test-run`
   trong file kết quả không phải thời gian đó.
 - Cần Editor có giao diện: các cửa sổ, inspector, drawer, picker của mọi module; ca

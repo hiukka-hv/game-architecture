@@ -8,6 +8,7 @@ using UnityEngine.TestTools;
 namespace UnityArchitect.Platforms.Unity.MVP.Tests
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class ViewRootUnityLifecycleTests
     {
         [UnityTearDown]

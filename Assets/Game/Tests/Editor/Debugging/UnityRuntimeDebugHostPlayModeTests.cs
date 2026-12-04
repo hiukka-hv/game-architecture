@@ -15,6 +15,7 @@ using UnityArchitect.Platforms.Unity.Diagnostics;
 namespace Game.Debugging.Tests
 {
     [TestFixture]
+    [Category("Integration")]
     public sealed class UnityRuntimeDebugHostPlayModeTests
     {
         private const string SnapshotKey = "UnityArchitect.Tests.Diagnostics.PlayModeSceneSnapshot";
