@@ -28,9 +28,13 @@ namespace Game.Gameplay
             GameplayRouteBinding binding, CancellationToken cancellationToken)
         {
             LevelModeDefinition definition = LevelModeCatalog.Resolve(_config.ModeCatalog);
-            var campaign = new LevelCampaignProgress(binding.SceneContext.LevelProgress, _config.LevelAddress);
-            var flow = new GameplayLevelFlow(definition.Mode, campaign, _unityResources,
-                binding.SceneContext.LevelRoot, binding.SceneContext, _services,
+            LevelMode mode = definition.Mode;
+            GameplaySceneContext scene = binding.SceneContext;
+            ILevelCampaign campaign = mode.CreateCampaign(new LevelCampaignContext(
+                    definition.ModeId, _config.LevelAddress, scene.LevelProgress, _services))
+                ?? new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
+            var flow = new GameplayLevelFlow(mode, campaign, _unityResources,
+                mode.UsesWorldSpace ? null : scene.LevelRoot, scene, _services,
                 token => CheckPreparation(binding, token));
             var lease = new LevelRouteLease(flow, () => ClearFlow(flow));
             _levelFlow = flow;

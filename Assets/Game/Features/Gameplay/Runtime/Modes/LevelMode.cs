@@ -13,6 +13,18 @@ namespace Game.Gameplay
     [Serializable]
     public abstract class LevelMode
     {
+        /// <summary>
+        /// True when the level prefab is made of world objects: it is placed at the scene root and seen through the
+        /// main camera instead of under the UI level root.
+        /// </summary>
+        public virtual bool UsesWorldSpace => false;
+
+        /// <summary>The campaign of this mode; null uses the default single-address campaign.</summary>
+        public virtual ILevelCampaign CreateCampaign(LevelCampaignContext context)
+        {
+            return null;
+        }
+
         /// <summary>Wires the loaded level: find its components, spawn extra objects, subscribe to rules.</summary>
         public virtual Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
         {

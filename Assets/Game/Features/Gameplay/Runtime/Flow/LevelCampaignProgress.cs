@@ -10,7 +10,7 @@ namespace Game.Gameplay
 {
     // Registers the campaign data and commits level wins for the active profile on the game thread. Without a
     // progress service (isolated tests) nothing is read or saved and the campaign starts at level one.
-    internal sealed class LevelCampaignProgress : IPlayerProgressDefinitionContributor, ILevelProgression
+    internal sealed class LevelCampaignProgress : IPlayerProgressDefinitionContributor, ILevelCampaign
     {
         // One level prefab ships with the template; add levels by raising this and giving each its own address.
         private const int LastLevel = 1;

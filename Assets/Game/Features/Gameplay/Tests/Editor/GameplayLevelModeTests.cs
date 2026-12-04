@@ -56,6 +56,18 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task WorldSpaceLevel_WithoutARoot_IsPlacedAtTheSceneRoot()
+        {
+            var mode = new RecordingMode();
+            var flow = new GameplayLevelFlow(mode, new Progression(), _resources, null);
+
+            Assert.That(await flow.StartAsync(First), Is.True);
+
+            Assert.That(mode.Session.Level.transform.parent, Is.Null);
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public async Task ModeReportsWin_SavesProgressAndOffersTheNextLevel()
         {
             var mode = new RecordingMode();
