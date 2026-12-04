@@ -123,9 +123,15 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
         }
 
         [Test]
-        public void Constructor_RequiresAParent()
+        public async Task Start_WithoutAParent_PutsTheLevelAtTheSceneRoot()
         {
-            Assert.Throws<ArgumentNullException>(() => new Flow(_resources, null));
+            var flow = new Flow(_resources, null);
+
+            Assert.That(await flow.StartAsync(First), Is.True);
+
+            Assert.That(flow.Configured.transform.parent, Is.Null);
+            await flow.ExitAsync();
+            Assert.That(_resources.Handles[0].IsReleased, Is.True);
         }
 
         // Test flow on the Unity main thread.
