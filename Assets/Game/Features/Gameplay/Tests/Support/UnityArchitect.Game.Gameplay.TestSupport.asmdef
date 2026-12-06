@@ -1,0 +1,23 @@
+{
+    "name": "UnityArchitect.Game.Gameplay.TestSupport",
+    "rootNamespace": "Game.Tests",
+    "references": [
+        "UnityArchitect.Core",
+        "UnityArchitect.Platforms.Unity.Bootstrap",
+        "UniTask"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
