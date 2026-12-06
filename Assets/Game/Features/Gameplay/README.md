@@ -1,0 +1,72 @@
+# Gameplay
+
+The level base of `template/level-base`. It owns the gameplay route: it loads a level prefab, runs the rules of a
+mode on it, saves progress per mode, and shows the result. Mission is only the sample mode; a game adds its own
+modes next to it.
+
+## Flow
+
+1. **Enter gameplay.** The route resolves the selected mode from `GameplayConfig > Mode Catalog` and creates its
+   campaign. The first match wins: the mode's own `CreateCampaign`, then the editor's Play This Level override,
+   then the mode's `LevelCatalog`, then the config's single `Level Address`.
+2. **Load.** The Addressable level prefab is instantiated. A world-space mode (`UsesWorldSpace`) is placed in the
+   gameplay scene; a UI mode is placed under the level root. Every `ILevelSessionReceiver` in the prefab is bound,
+   then the mode runs `PrepareAsync` and `Begin`, and the next level is preloaded.
+3. **Play.** The mode reports the outcome through `LevelSession.ReportWinAsync` or `ReportLose`. A win is saved
+   under `gameplay.campaign.<modeId>`.
+4. **Result.** After the mode's `Win Delay` or `Lose Delay` (game time, so it stops while paused),
+   `IGameplayLevels.OutcomeSettled` is raised and the result popup opens.
+5. **Next.** `NextAsync`, `RetryAsync`, `SkipAsync` (a loss counts as passed when the catalog allows it) and
+   `PlayLevelAsync(n)` replace the current level. Leaving the route releases the level and the preload.
+
+## Add a mode
+
+1. Derive from `LevelMode`. Override only what the mode needs:
+
+   | Member | Default | Override when |
+   | --- | --- | --- |
+   | `UsesWorldSpace` | false | The level is made of world objects seen by the main camera |
+   | `UsesOwnHud` | false | The level draws its own HUD; the gameplay screen hides its controls |
+   | `ShowsResultPopup` | true | The mode presents its own results |
+   | `CreateCampaign` | null | Levels come from somewhere other than a `LevelCatalog` |
+   | `PrepareAsync`, `Begin`, `ReleaseAsync` | nothing | Wire, start and undo the level |
+   | `CanRevive`, `TryReviveAsync` | no revive | A lost attempt can continue |
+
+   Per-attempt state lives in `[NonSerialized]` fields reset in `PrepareAsync`. Get scene and app services with
+   `session.GetService<T>()` and level components with `session.Require<T>()`.
+2. Create **Game > Gameplay > Level Mode**, set its id, pick the class under *Mode* and add it
+   to the mode catalog.
+3. Optional settings on the definition: `Unlock At Level` and `Unlock By Mode Id`, the win and lose delays, and popup
+   routes that replace the shared ones for this mode.
+
+## Add levels
+
+1. Make each level a prefab (variants of one base prefab work well) and mark it Addressable.
+2. Create **Game > Gameplay > Level Catalog**, list the addresses in play order and assign it to the mode definition.
+3. Catalog options:
+   - `Loop From`: the 1-based level the loop restarts from after the last one; 0 ends the campaign.
+   - `Loop Order`: `InOrder` or `Shuffle`. A shuffle is seeded by `Shuffle Seed` and the round, so it is the same
+     on every device.
+   - `Next Level When Lose`: offers Skip after a loss.
+   - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets.
+
+Objects that should be saved to a level JSON implement `ILevelDataParticipant` or derive `LevelDataBehaviour<T>`; see
+the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data).
+
+## Results
+
+`LevelResultPopup` (route `gameplay.level-result`) is shared by every mode. It shows the title and level number and
+offers Next, Retry, Skip and Menu according to the outcome. To change it:
+
+- Restyle the prefab, or derive from `LevelResultPopupView` for extra controls.
+- Give one mode its own popup through the win or lose route on its definition. The popup receives a `LevelOutcome`.
+- Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
+  Mission does this.
+
+## Test a level
+
+Select a level prefab and choose **Assets > Play This Level**. Play Mode starts from Bootstrap and opens gameplay
+on that level without saving progress.
+
+Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
+`UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.
