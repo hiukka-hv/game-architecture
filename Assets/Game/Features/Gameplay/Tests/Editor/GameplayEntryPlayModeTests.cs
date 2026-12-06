@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -72,6 +73,7 @@ namespace Game.Tests.Gameplay
             yield return WaitForTask(startup, "level template startup");
             startup.GetAwaiter().GetResult();
             IServiceProvider services = bootstrap.Application.Services;
+            SelectMissionMode(services);
             var navigator = services.GetRequiredService<IApplicationRouteNavigator>();
             var config = services.GetRequiredService<GameplayConfig>();
             var resources = services.GetRequiredService<IUnityResourceDiagnostics>();
@@ -126,6 +128,7 @@ namespace Game.Tests.Gameplay
 
             EventSystem eventSystem = FindSingleLoaded<EventSystem>(false);
             IServiceProvider services = bootstrap.Application.Services;
+            SelectMissionMode(services);
             IInputService input =
                 services.GetRequiredService<IInputService>();
             IApplicationRouteNavigator routeNavigator =
@@ -387,6 +390,7 @@ namespace Game.Tests.Gameplay
             yield return WaitForTask(startup, "shutdown fixture startup");
             startup.GetAwaiter().GetResult();
             IServiceProvider services = bootstrap.Application.Services;
+            SelectMissionMode(services);
             IApplicationRouteNavigator navigator = services.GetRequiredService<IApplicationRouteNavigator>();
             GameplayConfig config = services.GetRequiredService<GameplayConfig>();
             IUnityGameObjectPoolService pool = services.GetRequiredService<IUnityGameObjectPoolService>();
@@ -704,6 +708,23 @@ namespace Game.Tests.Gameplay
                    !SceneManager.GetSceneByName(unloadedSceneName).isLoaded &&
                    input.GetMap(enabledMapName).IsEnabled &&
                    !input.GetMap(disabledMapName).IsEnabled;
+        }
+
+        // These tests exercise the shipped Mission sample; a game that lists other modes first still runs them on
+        // Mission, and one without Mission skips them.
+        private static void SelectMissionMode(IServiceProvider services)
+        {
+            LevelModeCatalog catalog = services.GetRequiredService<GameplayConfig>().ModeCatalog;
+            LevelModeDefinition mission = catalog?.Modes.FirstOrDefault(mode => mode != null && mode.Mode is MissionMode);
+            if (catalog != null && mission == null)
+            {
+                Assert.Ignore("The game ships no Mission mode.");
+            }
+
+            if (mission != null)
+            {
+                services.GetRequiredService<IGameplayModeSelector>().Select(mission.ModeId);
+            }
         }
 
         private static IEnumerator WaitForTask(
