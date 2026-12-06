@@ -3,6 +3,10 @@
     "rootNamespace": "Game.Gameplay.Editor",
     "references": [
         "UnityArchitect.Game.Gameplay",
+        "UnityArchitect.Game",
+        "UnityArchitect.Core",
+        "UnityArchitect.Platforms.Unity.Bootstrap",
+        "UniTask",
         "Unity.Addressables",
         "Unity.Addressables.Editor"
     ],
