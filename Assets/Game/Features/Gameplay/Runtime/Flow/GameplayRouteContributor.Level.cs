@@ -52,7 +52,7 @@ namespace Game.Gameplay
                 OutcomeSettled?.Invoke(outcome);
                 if (mode.ShowsResultPopup)
                 {
-                    _ = ShowResultAsync(definition, outcome);
+                    _ = ShowResultAsync(definition, scene, outcome);
                 }
             };
             binding.View.SetHudVisible(!mode.UsesOwnHud);

@@ -8,14 +8,17 @@ namespace Game.Gameplay
 {
     internal sealed partial class GameplayRouteContributor
     {
-        // Opens the mode's win or lose popup, or the shared level result popup, with the settled outcome.
-        private async Task ShowResultAsync(LevelModeDefinition definition, LevelOutcome outcome)
+        // Opens the mode's win or lose popup, or the shared level result popup, with the settled outcome. Popups
+        // are scene services of the gameplay scene, so they are looked up there first.
+        private async Task ShowResultAsync(LevelModeDefinition definition, GameplaySceneContext scene,
+            LevelOutcome outcome)
         {
             string fallback = _config.LevelResultPopupRoute;
             string route = outcome.Won ? definition.WinPopupRoute(fallback) : definition.LosePopupRoute(fallback);
             try
             {
-                var popups = (IUIPopupService)_services.GetService(typeof(IUIPopupService));
+                var popups = (scene.SceneServices?.GetService(typeof(IUIPopupService)) ??
+                    _services.GetService(typeof(IUIPopupService))) as IUIPopupService;
                 if (popups == null)
                 {
                     throw new InvalidOperationException("No popup service is registered for the level result.");
