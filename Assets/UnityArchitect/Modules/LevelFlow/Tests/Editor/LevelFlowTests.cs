@@ -27,6 +27,24 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
         }
 
         [Test]
+        public async Task PlayAsync_AfterALossOrWhilePlaying_StartsTheGivenLevelAsANewAttempt()
+        {
+            var second = new LevelSelection("campaign", 2, "level/two");
+            var flow = new TestFlow(new Progression());
+            Assert.That(await flow.PlayAsync(second), Is.False, "Nothing to replace while idle.");
+            await flow.StartAsync(First);
+            LevelRun first = flow.Run;
+
+            Assert.That(flow.ReportLose(first.Id), Is.True);
+            Assert.That(await flow.PlayAsync(second), Is.True);
+            Assert.That(flow.Run.Selection, Is.SameAs(second));
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            Assert.That(await flow.PlayAsync(First), Is.True, "Switching while playing is allowed.");
+            Assert.That(flow.Run.Selection, Is.SameAs(First));
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public async Task SaveFailureKeepsRunAndAllowsOnlyOneSuccessfulAdvance()
         {
             var progression = new Progression { Fail = true };
