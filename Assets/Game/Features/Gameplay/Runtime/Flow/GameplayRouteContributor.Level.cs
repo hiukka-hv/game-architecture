@@ -36,7 +36,12 @@ namespace Game.Gameplay
             var flow = new GameplayLevelFlow(mode, campaign, _unityResources,
                 mode.UsesWorldSpace ? null : scene.LevelRoot, scene, _services,
                 token => CheckPreparation(binding, token));
-            var lease = new LevelRouteLease(flow, () => ClearFlow(flow));
+            binding.View.SetHudVisible(!mode.UsesOwnHud);
+            var lease = new LevelRouteLease(flow, () =>
+            {
+                binding.View.SetHudVisible(true);
+                ClearFlow(flow);
+            });
             _levelFlow = flow;
             try
             {

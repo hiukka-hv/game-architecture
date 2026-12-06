@@ -19,6 +19,9 @@ namespace Game.Gameplay
         /// </summary>
         public virtual bool UsesWorldSpace => false;
 
+        /// <summary>True when the level draws its own HUD, so the gameplay screen hides its controls and texts.</summary>
+        public virtual bool UsesOwnHud => false;
+
         /// <summary>The campaign of this mode; null uses the default single-address campaign.</summary>
         public virtual ILevelCampaign CreateCampaign(LevelCampaignContext context)
         {

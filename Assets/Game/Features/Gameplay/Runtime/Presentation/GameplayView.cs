@@ -22,6 +22,10 @@ namespace Game.Gameplay
         [SerializeField]
         private MonoBehaviour objectiveText;
 
+        [SerializeField]
+        [Tooltip("The screen's controls and texts; hidden while a mode draws its own HUD.")]
+        private GameObject hudRoot;
+
         private IActionButtonView _returnToMenuButton;
         private IActionButtonView _pauseButton;
         private IUiTextContent _timerText;
@@ -77,6 +81,14 @@ namespace Game.Gameplay
         {
             ResolveReferences();
             _timerText.SetLiteralText(value);
+        }
+
+        public void SetHudVisible(bool isVisible)
+        {
+            if (hudRoot != null)
+            {
+                hudRoot.SetActive(isVisible);
+            }
         }
 
         public void SetObjectiveText(string value)

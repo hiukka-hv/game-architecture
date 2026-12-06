@@ -278,6 +278,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayView
   contentRoot: {fileID: 224200}
+  hudRoot: {fileID: 100120}
   returnToMenuButton: {fileID: 114300}
   pauseButton: {fileID: 114500}
   timerText: {fileID: 114600}

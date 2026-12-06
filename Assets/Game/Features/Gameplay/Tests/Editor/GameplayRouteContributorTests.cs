@@ -494,6 +494,10 @@ namespace Game.Tests.Gameplay
 
         private sealed class RecordingGameplayView : IGameplayView
         {
+            public bool HudVisible { get; private set; } = true;
+
+            public void SetHudVisible(bool isVisible) => HudVisible = isVisible;
+
             public event Action ReturnToMenuRequested
             {
                 add { }
