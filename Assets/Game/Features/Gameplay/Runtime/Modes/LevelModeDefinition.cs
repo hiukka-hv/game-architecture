@@ -12,12 +12,17 @@ namespace Game.Gameplay
     {
         [SerializeField] private string modeId = "campaign";
         [SerializeReference, SubclassSelector] private LevelMode mode = new DefaultLevelMode();
+
+        [SerializeField]
+        [Tooltip("The levels of this mode. Empty uses the gameplay config's single level, or the mode's own campaign.")]
+        private LevelCatalog levels;
         [SerializeField] private string winPopupRoute;
         [SerializeField] private string losePopupRoute;
         [SerializeField] private string pausePopupRoute;
 
         public string ModeId => modeId;
         public LevelMode Mode => mode ?? (mode = new DefaultLevelMode());
+        public LevelCatalog Levels => levels;
 
         public string WinPopupRoute(string fallback) => Pick(winPopupRoute, fallback);
 

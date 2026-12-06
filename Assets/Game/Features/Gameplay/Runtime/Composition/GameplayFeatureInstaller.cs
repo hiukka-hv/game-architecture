@@ -56,6 +56,9 @@ namespace Game.Gameplay
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new MissionPlayerProgressDefinitionContributor());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new LevelCampaignProgress());
+            builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
+                new LevelCampaignDefinitions(CatalogModeIds()));
+            builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
             builder.Services.AddSingletonToCollection<IPlayerProgressLegacyImporter>(
                 new MissionLegacyProgressImporter());
             builder.Services.AddSingleton(missionModeConfig.MissionConfig);
@@ -86,7 +89,8 @@ namespace Game.Gameplay
                         serviceProvider.GetRequiredService<
                             MissionSessionFactory>(),
                         serviceProvider.GetService<ILogService>(),
-                        serviceProvider));
+                        serviceProvider,
+                        serviceProvider.GetRequiredService<IGameplayModeSelector>()));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationRouteContributor>(
@@ -113,6 +117,24 @@ namespace Game.Gameplay
                         serviceProvider.GetRequiredService<IInputService>(),
                         serviceProvider.GetRequiredService<
                             GameplayRouteContributor>()));
+        }
+
+        // Mode ids that keep campaign progress of their own, so the save can hold one record per mode.
+        private System.Collections.Generic.IReadOnlyList<string> CatalogModeIds()
+        {
+            var ids = new System.Collections.Generic.List<string>();
+            if (gameplayConfig.ModeCatalog != null)
+            {
+                foreach (LevelModeDefinition mode in gameplayConfig.ModeCatalog.Modes)
+                {
+                    if (mode != null && mode.Levels != null && !ids.Contains(mode.ModeId))
+                    {
+                        ids.Add(mode.ModeId);
+                    }
+                }
+            }
+
+            return ids;
         }
 
         private sealed class GameplayCompositionValidator :

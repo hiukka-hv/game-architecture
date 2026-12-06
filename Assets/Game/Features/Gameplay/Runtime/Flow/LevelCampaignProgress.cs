@@ -71,6 +71,13 @@ namespace Game.Gameplay
             return run.Selection.Number < LastLevel ? Select(run.Selection.Number + 1) : null;
         }
 
+        public LevelSelection Preview(int number) => number >= 1 && number <= LastLevel ? Select(number) : null;
+
+        public bool AdvancesOnLoss => false;
+
+        public Task<LevelSelection> CommitLossAsync(LevelRun run, CancellationToken token) =>
+            Task.FromResult<LevelSelection>(null);
+
         private static Data ReadOrDefault(PlayerProgressDraft draft)
         {
             try

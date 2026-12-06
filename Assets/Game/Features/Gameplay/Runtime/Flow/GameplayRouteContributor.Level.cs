@@ -20,6 +20,14 @@ namespace Game.Gameplay
 
         public Task<bool> NextAsync() => _levelFlow?.NextAsync() ?? Task.FromResult(false);
 
+        public int LevelNumber => _levelFlow?.Run?.Selection.Number ?? 0;
+
+        public bool CanSkip => _levelFlow?.CanSkip == true;
+
+        public Task<bool> SkipAsync() => _levelFlow?.SkipAsync() ?? Task.FromResult(false);
+
+        public Task<bool> PlayLevelAsync(int number) => _levelFlow?.PlayLevelAsync(number) ?? Task.FromResult(false);
+
         /// <summary>
         /// Resolves the mode, starts its flow on the bound scene and returns a lease that exits the flow when
         /// navigation leaves gameplay. A failed start releases everything it acquired.
@@ -27,18 +35,17 @@ namespace Game.Gameplay
         private async UniTask<IApplicationRouteLease> OpenLevelAsync(
             GameplayRouteBinding binding, CancellationToken cancellationToken)
         {
-            LevelModeDefinition definition = LevelModeCatalog.Resolve(_config.ModeCatalog);
+            LevelModeDefinition definition = LevelModeCatalog.Resolve(_config.ModeCatalog, _modes?.SelectedModeId);
             LevelMode mode = definition.Mode;
             GameplaySceneContext scene = binding.SceneContext;
-            ILevelCampaign campaign = mode.CreateCampaign(new LevelCampaignContext(
-                    definition.ModeId, _config.LevelAddress, scene.LevelProgress, _services))
-                ?? new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
+            ILevelCampaign campaign = CreateCampaign(definition, scene);
             var flow = new GameplayLevelFlow(mode, campaign, _unityResources,
                 mode.UsesWorldSpace ? null : scene.LevelRoot, scene, _services,
                 token => CheckPreparation(binding, token));
             binding.View.SetHudVisible(!mode.UsesOwnHud);
             var lease = new LevelRouteLease(flow, () =>
             {
+                flow.ReleasePreload();
                 binding.View.SetHudVisible(true);
                 ClearFlow(flow);
             });
@@ -61,6 +68,21 @@ namespace Game.Gameplay
 
                 throw;
             }
+        }
+
+        // The mode's own campaign first, then its level catalog, then the gameplay config's single level.
+        private ILevelCampaign CreateCampaign(LevelModeDefinition definition, GameplaySceneContext scene)
+        {
+            ILevelCampaign own = definition.Mode.CreateCampaign(new LevelCampaignContext(
+                definition.ModeId, _config.LevelAddress, scene.LevelProgress, _services));
+            if (own != null)
+            {
+                return own;
+            }
+
+            return definition.Levels != null && definition.Levels.Count > 0
+                ? new LevelCampaign(definition.ModeId, definition.Levels, scene.LevelProgress)
+                : new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
         }
 
         private void ClearFlow(GameplayLevelFlow flow)

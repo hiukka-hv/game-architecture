@@ -15,6 +15,8 @@ namespace Game.Gameplay
         [SerializeField] private LevelModeDefinition[] modes = Array.Empty<LevelModeDefinition>();
         [SerializeField] private LevelModeDefinition defaultMode;
 
+        public System.Collections.Generic.IReadOnlyList<LevelModeDefinition> Modes => modes;
+
         /// <summary>The mode with this id, the default mode for an empty id, or a rule-free fallback.</summary>
         public static LevelModeDefinition Resolve(LevelModeCatalog catalog, string modeId = null)
         {

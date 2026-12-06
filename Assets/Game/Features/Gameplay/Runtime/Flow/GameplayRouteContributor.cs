@@ -21,6 +21,7 @@ namespace Game.Gameplay
         private readonly GameplayConfig _config;
         private readonly IUnityResourceService _unityResources;
         private readonly IServiceProvider _services;
+        private readonly IGameplayModeSelector _modes;
         private readonly object _viewLock = new object();
 
         private UniTaskCompletionSource<GameplayRouteBinding> _bindingSource =
@@ -38,7 +39,8 @@ namespace Game.Gameplay
             IGameClock gameClock,
             MissionSessionFactory missionSessions,
             ILogService logging = null,
-            IServiceProvider services = null)
+            IServiceProvider services = null,
+            IGameplayModeSelector modes = null)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -52,6 +54,7 @@ namespace Game.Gameplay
                 gameClock ?? throw new ArgumentNullException(nameof(gameClock)),
                 missionSessions ?? throw new ArgumentNullException(nameof(missionSessions)),
                 logging);
+            _modes = modes;
             _config.Validate();
         }
 

@@ -1,0 +1,290 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Gameplay;
+using NUnit.Framework;
+using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Systems.LevelFlow;
+using UnityArchitect.Systems.Resource;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Tests.Gameplay
+{
+    public sealed class GameplayLevelCatalogTests
+    {
+        private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            _created.ForEach(UnityEngine.Object.DestroyImmediate);
+            _created.Clear();
+        }
+
+        [Test]
+        public void Catalog_WithoutLoop_EndsAfterTheLastLevel()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b", "c" }, 0, LevelLoopOrder.InOrder);
+
+            Assert.That(Enumerable.Range(1, 3).Select(catalog.AddressOf), Is.EqualTo(new[] { "a", "b", "c" }));
+            Assert.That(catalog.Has(4), Is.False);
+        }
+
+        [Test]
+        public void Catalog_LoopingInOrder_RepeatsFromTheLoopLevel()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b", "c", "d" }, 2, LevelLoopOrder.InOrder);
+
+            Assert.That(Enumerable.Range(1, 10).Select(catalog.AddressOf),
+                Is.EqualTo(new[] { "a", "b", "c", "d", "b", "c", "d", "b", "c", "d" }));
+        }
+
+        [Test]
+        public void Catalog_Shuffled_PlaysEveryLoopLevelOncePerRoundTheSameWayEachTime()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b", "c", "d", "e", "f" }, 3, LevelLoopOrder.Shuffle);
+            LevelCatalog again = Catalog(new[] { "a", "b", "c", "d", "e", "f" }, 3, LevelLoopOrder.Shuffle);
+
+            string[] round = Enumerable.Range(7, 4).Select(catalog.AddressOf).ToArray();
+
+            Assert.That(round, Is.EquivalentTo(new[] { "c", "d", "e", "f" }));
+            Assert.That(Enumerable.Range(7, 40).Select(again.AddressOf),
+                Is.EqualTo(Enumerable.Range(7, 40).Select(catalog.AddressOf)), "Seeded: the same sequence every time.");
+            Assert.That(Enumerable.Range(1, 6).Select(catalog.AddressOf), Is.EqualTo(new[] { "a", "b", "c", "d", "e", "f" }));
+        }
+
+        [Test]
+        public async Task Campaign_SavesProgressPerModeAndContinuesFromTheNextLevel()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b" }, 1, LevelLoopOrder.InOrder);
+            var campaign = new LevelCampaign("daily", catalog, null);
+
+            LevelSelection first = campaign.Continue();
+            Assert.That((first.ModeId, first.Number, first.ContentKey), Is.EqualTo(("daily", 1, "a")));
+            LevelSelection next = await campaign.CommitWinAsync(Run(first), CancellationToken.None);
+
+            Assert.That((next.Number, next.ContentKey), Is.EqualTo((2, "b")));
+            Assert.That(campaign.Continue().Number, Is.EqualTo(2));
+            Assert.That(campaign.Preview(3).ContentKey, Is.EqualTo("a"), "Looping keeps numbering upward.");
+            Assert.That(LevelCampaign.DefinitionFor("daily"), Is.SameAs(LevelCampaign.DefinitionFor("daily")));
+            Assert.That(LevelCampaign.DefinitionFor("daily"), Is.Not.SameAs(LevelCampaign.DefinitionFor("campaign")));
+        }
+
+        [Test]
+        public async Task Campaign_AdvancesOnLossOnlyWhenTheCatalogSaysSo()
+        {
+            var keep = new LevelCampaign("keep", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder), null);
+            var skip = new LevelCampaign("skip", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder, true), null);
+
+            Assert.That(await keep.CommitLossAsync(Run(keep.Continue()), CancellationToken.None), Is.Null);
+            Assert.That((await skip.CommitLossAsync(Run(skip.Continue()), CancellationToken.None)).ContentKey, Is.EqualTo("b"));
+            Assert.That(skip.Continue().Number, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ModeSelector_AcceptsOnlyModesOfTheCatalogAndReportsChanges()
+        {
+            var daily = Track(ScriptableObject.CreateInstance<LevelModeDefinition>());
+            Set(daily, "modeId", "daily");
+            var catalog = Track(ScriptableObject.CreateInstance<LevelModeCatalog>());
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("modes").arraySize = 1;
+            serialized.FindProperty("modes").GetArrayElementAtIndex(0).objectReferenceValue = daily;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            IGameplayModeSelector selector = new GameplayModeSelector(catalog);
+            string changed = null;
+            selector.Changed += id => changed = id;
+
+            selector.Select("daily");
+
+            Assert.That(selector.SelectedModeId, Is.EqualTo("daily"));
+            Assert.That(changed, Is.EqualTo("daily"));
+            Assert.That(LevelModeCatalog.Resolve(catalog, selector.SelectedModeId), Is.SameAs(daily));
+            Assert.Throws<ArgumentException>(() => selector.Select("missing"));
+            selector.Select(null);
+            Assert.That(selector.SelectedModeId, Is.Null);
+        }
+
+        [Test]
+        public async Task Flow_PlaysAnyLevelSkipsALossWhenAllowedAndPreloadsTheNextLevel()
+        {
+            var root = Track(new GameObject("Root"));
+            var instances = new FakeInstances();
+            var loads = new FakeLoads();
+            var services = new Services(loads);
+            var campaign = new LevelCampaign("skip", Catalog(new[] { "a", "b", "c" }, 0, LevelLoopOrder.InOrder, true), null);
+            var flow = new GameplayLevelFlow(new DefaultLevelMode(), campaign, instances, root.transform, null, services);
+
+            await flow.StartAsync(campaign.Continue());
+            Assert.That(loads.Loaded, Is.EqualTo(new[] { "b" }), "The next level is preloaded.");
+
+            Assert.That(flow.ReportLose(flow.Run.Id), Is.True);
+            Assert.That(flow.CanSkip, Is.True);
+            Assert.That(await flow.SkipAsync(), Is.True);
+            Assert.That(flow.Run.Selection.ContentKey, Is.EqualTo("b"));
+            Assert.That(loads.Loaded.Last(), Is.EqualTo("c"));
+            Assert.That(loads.Handles.First().IsReleased, Is.True, "The used preload is replaced.");
+
+            Assert.That(await flow.PlayLevelAsync(1), Is.True);
+            Assert.That(flow.Run.Selection.ContentKey, Is.EqualTo("a"));
+            Assert.That(await flow.PlayLevelAsync(9), Is.False);
+            await flow.ExitAsync();
+            flow.ReleasePreload();
+            Assert.That(loads.Handles.All(handle => handle.IsReleased), Is.True);
+            instances.ReleaseAll();
+        }
+
+        private LevelCatalog Catalog(string[] levels, int loopFrom, LevelLoopOrder order, bool nextWhenLose = false)
+        {
+            var catalog = Track(ScriptableObject.CreateInstance<LevelCatalog>());
+            var serialized = new SerializedObject(catalog);
+            SerializedProperty list = serialized.FindProperty("levels");
+            list.arraySize = levels.Length;
+            for (int index = 0; index < levels.Length; index++)
+            {
+                list.GetArrayElementAtIndex(index).stringValue = levels[index];
+            }
+
+            serialized.FindProperty("loopFrom").intValue = loopFrom;
+            serialized.FindProperty("loopOrder").enumValueIndex = (int)order;
+            serialized.FindProperty("nextLevelWhenLose").boolValue = nextWhenLose;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return catalog;
+        }
+
+        private static void Set(UnityEngine.Object target, string field, string value)
+        {
+            var serialized = new SerializedObject(target);
+            serialized.FindProperty(field).stringValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private T Track<T>(T created) where T : UnityEngine.Object
+        {
+            _created.Add(created);
+            return created;
+        }
+
+        private static LevelRun Run(LevelSelection selection)
+        {
+            var flow = new RunFactory();
+            return flow.Make(selection);
+        }
+
+        // Builds a LevelRun through a flow, since runs are only created by flows.
+        private sealed class RunFactory : LevelFlowBase
+        {
+            public RunFactory() : base(new NoProgression())
+            {
+            }
+
+            public LevelRun Make(LevelSelection selection)
+            {
+                StartAsync(selection).GetAwaiter().GetResult();
+                return Run;
+            }
+
+            protected override Task PrepareLevelAsync(LevelRun run, CancellationToken token) => Task.CompletedTask;
+
+            protected override void BeginGameplay(LevelRun run)
+            {
+            }
+
+            protected override Task ReleaseGameplayAsync(LevelRun run) => Task.CompletedTask;
+        }
+
+        private sealed class NoProgression : ILevelProgression
+        {
+            public Task<LevelSelection> CommitWinAsync(LevelRun run, CancellationToken cancellationToken) =>
+                Task.FromResult<LevelSelection>(null);
+        }
+
+        private sealed class Services : IServiceProvider
+        {
+            private readonly IResourceService _resources;
+
+            public Services(IResourceService resources) => _resources = resources;
+
+            public object GetService(Type serviceType) => serviceType == typeof(IResourceService) ? _resources : null;
+        }
+
+        private sealed class FakeLoads : IResourceService
+        {
+            public List<string> Loaded { get; } = new List<string>();
+            public List<Handle<GameObject>> Handles { get; } = new List<Handle<GameObject>>();
+
+            public Task<bool> ExistsAsync<TResource>(string key, CancellationToken cancellationToken = default) =>
+                Task.FromResult(true);
+
+            public Task<IResourceHandle<TResource>> LoadAsync<TResource>(string key, CancellationToken cancellationToken = default)
+            {
+                Loaded.Add(key);
+                var handle = new Handle<TResource>(key);
+                if (handle is Handle<GameObject> gameObject)
+                {
+                    Handles.Add(gameObject);
+                }
+
+                return Task.FromResult<IResourceHandle<TResource>>(handle);
+            }
+        }
+
+        private sealed class Handle<T> : IResourceHandle<T>
+        {
+            public Handle(string key) => Key = key;
+
+            public string Key { get; }
+            public Type ResourceType => typeof(T);
+            public bool IsReleased { get; private set; }
+            public T Value => default;
+            object IResourceHandle.Value => Value;
+
+            public void Release() => IsReleased = true;
+
+            public void Dispose() => Release();
+        }
+
+        private sealed class FakeInstances : IUnityResourceService
+        {
+            private readonly List<GameObject> _made = new List<GameObject>();
+
+            public Task<IUnityResourceInstanceHandle> InstantiateHandleAsync(string key, Transform parent = null,
+                bool instantiateInWorldSpace = false, CancellationToken cancellationToken = default)
+            {
+                var instance = new GameObject(key);
+                instance.transform.SetParent(parent, false);
+                _made.Add(instance);
+                return Task.FromResult<IUnityResourceInstanceHandle>(new InstanceHandle(key, instance));
+            }
+
+            public void ReleaseAll() => _made.ForEach(UnityEngine.Object.DestroyImmediate);
+        }
+
+        private sealed class InstanceHandle : IUnityResourceInstanceHandle
+        {
+            public InstanceHandle(string key, GameObject instance)
+            {
+                Key = key;
+                Instance = instance;
+            }
+
+            public string Key { get; }
+            public GameObject Instance { get; private set; }
+            public bool IsReleased { get; private set; }
+
+            public void Release()
+            {
+                if (!IsReleased)
+                {
+                    IsReleased = true;
+                    UnityEngine.Object.DestroyImmediate(Instance);
+                }
+            }
+
+            public void Dispose() => Release();
+        }
+    }
+}

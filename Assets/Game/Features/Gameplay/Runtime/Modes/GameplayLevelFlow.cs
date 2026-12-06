@@ -13,7 +13,7 @@ namespace Game.Gameplay
     /// The base level flow: loads the level prefab under the level root, binds the level's session receivers and
     /// runs the chosen <see cref="LevelMode"/>. Owned by the gameplay route; main thread only.
     /// </summary>
-    public sealed class GameplayLevelFlow : AddressableLevelFlowBase
+    public sealed partial class GameplayLevelFlow : AddressableLevelFlowBase
     {
         private readonly LevelMode _mode;
         private readonly GameplaySceneContext _scene;
@@ -42,6 +42,9 @@ namespace Game.Gameplay
             _scene = scene;
             _services = services;
             _verify = verify;
+            _campaign = progression as ILevelCampaign;
+            _preloader = services?.GetService(typeof(UnityArchitect.Systems.Resource.IResourceService))
+                as UnityArchitect.Systems.Resource.IResourceService;
             revive.Flow = this;
         }
 
@@ -71,6 +74,7 @@ namespace Game.Gameplay
         protected override void BeginGameplay(LevelRun run)
         {
             _mode.Begin(Session);
+            PreloadNext(run);
         }
 
         protected override async Task UnbindLevelAsync(LevelRun run, GameObject instance)

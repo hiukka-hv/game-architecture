@@ -223,6 +223,13 @@ namespace Game.Tests.Gameplay
             }
 
             public Task<bool> NextAsync() => Task.FromResult(false);
+
+            public int LevelNumber => 1;
+            public bool CanSkip => false;
+
+            public Task<bool> SkipAsync() => Task.FromResult(false);
+
+            public Task<bool> PlayLevelAsync(int number) => Task.FromResult(false);
         }
 
         private IActionButtonView GetButton(string fieldName)
