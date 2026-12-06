@@ -137,6 +137,62 @@ namespace Game.Tests.Gameplay
             instances.ReleaseAll();
         }
 
+        [Test]
+        public async Task Campaign_AppendsTheRemoteVariantAndTestOverridesPlayOneLevelWithoutSaving()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder);
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("remoteVariantKey").stringValue = "level_variant";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var campaign = new LevelCampaign("main", catalog, null, key => key == "level_variant" ? "_b" : null);
+
+            Assert.That(campaign.Continue().ContentKey, Is.EqualTo("a_b"));
+
+            ILevelCampaign test = new LevelTestCampaign("main", catalog, "b");
+            LevelSelection first = test.Continue();
+            Assert.That((first.Number, first.ContentKey), Is.EqualTo((2, "b")));
+            Assert.That(await test.CommitWinAsync(Run(first), CancellationToken.None), Is.Null, "The last level ends the test.");
+        }
+
+        [Test]
+        public void TestOverride_IsSetAndClearedInTheEditorSession()
+        {
+            LevelTestOverride.Set("levels/one");
+            try
+            {
+                Assert.That(LevelTestOverride.TryGet(out string address) && address == "levels/one", Is.True);
+            }
+            finally
+            {
+                LevelTestOverride.Clear();
+            }
+
+            Assert.That(LevelTestOverride.TryGet(out _), Is.False);
+        }
+
+        [Test]
+        public void ModeSelector_OpensAModeOnlyFromItsUnlockLevel()
+        {
+            var main = Track(ScriptableObject.CreateInstance<LevelModeDefinition>());
+            Set(main, "modeId", "main");
+            var daily = Track(ScriptableObject.CreateInstance<LevelModeDefinition>());
+            Set(daily, "modeId", "daily");
+            var serializedDaily = new SerializedObject(daily);
+            serializedDaily.FindProperty("unlockAtLevel").intValue = 3;
+            serializedDaily.ApplyModifiedPropertiesWithoutUndo();
+            var catalog = Track(ScriptableObject.CreateInstance<LevelModeCatalog>());
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("modes").arraySize = 2;
+            serialized.FindProperty("modes").GetArrayElementAtIndex(0).objectReferenceValue = main;
+            serialized.FindProperty("modes").GetArrayElementAtIndex(1).objectReferenceValue = daily;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            IGameplayModeSelector selector = new GameplayModeSelector(catalog);
+
+            Assert.That(selector.IsUnlocked("main", null), Is.True);
+            Assert.That(selector.IsUnlocked("daily", null), Is.False, "Level 1 of the main mode has not reached 3.");
+            Assert.That(selector.IsUnlocked("missing", null), Is.False);
+        }
+
         private LevelCatalog Catalog(string[] levels, int loopFrom, LevelLoopOrder order, bool nextWhenLose = false)
         {
             var catalog = Track(ScriptableObject.CreateInstance<LevelCatalog>());

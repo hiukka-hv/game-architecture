@@ -13,6 +13,9 @@ namespace Game.Gameplay
 
         /// <summary>Selects a mode of the catalog by id, or the default mode for null.</summary>
         void Select(string modeId);
+
+        /// <summary>Whether a mode is open: its unlock level was reached in the mode that unlocks it.</summary>
+        bool IsUnlocked(string modeId, Game.Persistent.GamePlayerProgressService progress);
     }
 
     /// <summary>The selected mode of the gameplay route, checked against the configured catalog. Main thread only.</summary>
@@ -40,6 +43,19 @@ namespace Game.Gameplay
 
             SelectedModeId = modeId;
             Changed?.Invoke(modeId);
+        }
+
+        public bool IsUnlocked(string modeId, Game.Persistent.GamePlayerProgressService progress)
+        {
+            LevelModeDefinition mode = _catalog?.Modes.FirstOrDefault(entry => entry != null && entry.ModeId == modeId);
+            if (mode == null || mode.UnlockAtLevel <= 1)
+            {
+                return mode != null || modeId == null;
+            }
+
+            string by = string.IsNullOrWhiteSpace(mode.UnlockByModeId)
+                ? LevelModeCatalog.Resolve(_catalog).ModeId : mode.UnlockByModeId;
+            return LevelCampaign.CompletedOf(by, progress) + 1 >= mode.UnlockAtLevel;
         }
     }
 }

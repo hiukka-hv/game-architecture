@@ -34,9 +34,14 @@ namespace Game.Gameplay
         [Tooltip("When on, a lost level counts as passed and the player moves on to the next one.")]
         private bool nextLevelWhenLose;
 
+        [SerializeField]
+        [Tooltip("Optional remote config key; its string value is appended to every level address (A/B variants).")]
+        private string remoteVariantKey;
+
         public int Count => levels.Length;
         public bool Loops => loopFrom >= 1 && loopFrom <= levels.Length;
         public bool NextLevelWhenLose => nextLevelWhenLose;
+        public string RemoteVariantKey => remoteVariantKey;
 
         /// <summary>Whether player level <paramref name="number"/> (1-based, unbounded when looping) exists.</summary>
         public bool Has(int number) => number >= 1 && (number <= levels.Length || Loops);

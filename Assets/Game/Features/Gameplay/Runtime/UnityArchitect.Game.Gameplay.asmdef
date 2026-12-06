@@ -13,6 +13,7 @@
         "UnityArchitect.Systems.Logging",
         "UnityArchitect.Systems.PlayerProgress",
         "UnityArchitect.Systems.Presentation",
+        "UnityArchitect.Systems.RemoteConfig",
         "UnityArchitect.Systems.Resource",
         "UnityArchitect.Systems.Save",
         "UnityArchitect.Systems.Scheduling",

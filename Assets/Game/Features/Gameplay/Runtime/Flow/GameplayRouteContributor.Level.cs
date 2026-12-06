@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Systems.LevelFlow;
+using UnityArchitect.Systems.RemoteConfig;
 
 namespace Game.Gameplay
 {
@@ -80,9 +81,21 @@ namespace Game.Gameplay
                 return own;
             }
 
-            return definition.Levels != null && definition.Levels.Count > 0
-                ? new LevelCampaign(definition.ModeId, definition.Levels, scene.LevelProgress)
-                : new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
+            if (definition.Levels == null || definition.Levels.Count == 0)
+            {
+                return new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
+            }
+
+            var remote = _services.GetService(typeof(IRemoteConfigService)) as IRemoteConfigService;
+            Func<string, string> variant = remote == null ? (Func<string, string>)null
+                : key => remote.Current != null && remote.Current.TryGetValue(key, out RemoteConfigValue value) &&
+                    value.TryGetString(out string text) ? text : null;
+            if (LevelTestOverride.TryGet(out string address))
+            {
+                return new LevelTestCampaign(definition.ModeId, definition.Levels, address);
+            }
+
+            return new LevelCampaign(definition.ModeId, definition.Levels, scene.LevelProgress, variant);
         }
 
         private void ClearFlow(GameplayLevelFlow flow)

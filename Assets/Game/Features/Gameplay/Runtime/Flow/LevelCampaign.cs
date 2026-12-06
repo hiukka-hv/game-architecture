@@ -21,10 +21,14 @@ namespace Game.Gameplay
         private readonly string _modeId;
         private readonly LevelCatalog _catalog;
         private readonly GamePlayerProgressService _progress;
+        private readonly Func<string, string> _remote;
         private int _completedInMemory;
 
-        public LevelCampaign(string modeId, LevelCatalog catalog, GamePlayerProgressService progress)
+        /// <param name="remote">Reads a remote config string by key, for level variants; null without remote config.</param>
+        public LevelCampaign(string modeId, LevelCatalog catalog, GamePlayerProgressService progress,
+            Func<string, string> remote = null)
         {
+            _remote = remote;
             _modeId = !string.IsNullOrWhiteSpace(modeId) ? modeId : throw new ArgumentException("A mode id is required.");
             _catalog = catalog != null && catalog.Count > 0
                 ? catalog : throw new ArgumentException($"Mode '{modeId}' has no levels in its catalog.");
@@ -53,7 +57,31 @@ namespace Game.Gameplay
         }
 
         public LevelSelection Preview(int number) =>
-            _catalog.Has(number) ? new LevelSelection(_modeId, number, _catalog.AddressOf(number)) : null;
+            _catalog.Has(number) ? new LevelSelection(_modeId, number, _catalog.AddressOf(number) + Variant()) : null;
+
+        /// <summary>The highest level number of <paramref name="modeId"/> the player has passed.</summary>
+        public static int CompletedOf(string modeId, GamePlayerProgressService progress)
+        {
+            if (progress == null)
+            {
+                return 0;
+            }
+
+            try
+            {
+                return progress.Session.BeginEdit().Read(DefinitionFor(modeId)).Completed;
+            }
+            catch (KeyNotFoundException)
+            {
+                return 0;
+            }
+        }
+
+        private string Variant()
+        {
+            string key = _catalog.RemoteVariantKey;
+            return string.IsNullOrWhiteSpace(key) || _remote == null ? string.Empty : _remote(key.Trim()) ?? string.Empty;
+        }
 
         public async Task<LevelSelection> CommitWinAsync(LevelRun run, CancellationToken cancellationToken)
         {

@@ -16,6 +16,14 @@ namespace Game.Gameplay
         [SerializeField]
         [Tooltip("The levels of this mode. Empty uses the gameplay config's single level, or the mode's own campaign.")]
         private LevelCatalog levels;
+
+        [SerializeField, Min(0)]
+        [Tooltip("The mode opens once the player reaches this level of the unlocking mode; 0 or 1 is always open.")]
+        private int unlockAtLevel;
+
+        [SerializeField]
+        [Tooltip("The mode whose progress unlocks this one; empty uses the catalog's default mode.")]
+        private string unlockByModeId;
         [SerializeField] private string winPopupRoute;
         [SerializeField] private string losePopupRoute;
         [SerializeField] private string pausePopupRoute;
@@ -23,6 +31,8 @@ namespace Game.Gameplay
         public string ModeId => modeId;
         public LevelMode Mode => mode ?? (mode = new DefaultLevelMode());
         public LevelCatalog Levels => levels;
+        public int UnlockAtLevel => unlockAtLevel;
+        public string UnlockByModeId => unlockByModeId;
 
         public string WinPopupRoute(string fallback) => Pick(winPopupRoute, fallback);
 
