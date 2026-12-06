@@ -47,7 +47,14 @@ namespace Game.Gameplay
                 token => CheckPreparation(binding, token));
             flow.WinDelay = definition.WinDelay;
             flow.LoseDelay = definition.LoseDelay;
-            flow.OutcomeSettled += outcome => OutcomeSettled?.Invoke(outcome);
+            flow.OutcomeSettled += outcome =>
+            {
+                OutcomeSettled?.Invoke(outcome);
+                if (mode.ShowsResultPopup)
+                {
+                    _ = ShowResultAsync(definition, outcome);
+                }
+            };
             binding.View.SetHudVisible(!mode.UsesOwnHud);
             var lease = new LevelRouteLease(flow, () =>
             {

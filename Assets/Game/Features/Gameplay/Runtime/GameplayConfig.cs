@@ -45,6 +45,11 @@ namespace Game.Gameplay
         [PopupRoute]
         private string losePopupRoute = "gameplay.lose";
 
+        [SerializeField]
+        [PopupRoute]
+        [Tooltip("The result popup for modes without their own win or lose popup route.")]
+        private string levelResultPopupRoute = "gameplay.level-result";
+
         [Header("Input")]
         [SerializeField]
         [InputMapId]
@@ -62,6 +67,8 @@ namespace Game.Gameplay
         public string WinPopupRoute => winPopupRoute;
 
         public string LosePopupRoute => losePopupRoute;
+
+        public string LevelResultPopupRoute => levelResultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string ReturnToMenuActionId => returnToMenuActionId;
 
@@ -76,11 +83,16 @@ namespace Game.Gameplay
             ValidateValue(pausePopupRoute, nameof(pausePopupRoute));
             ValidateValue(winPopupRoute, nameof(winPopupRoute));
             ValidateValue(losePopupRoute, nameof(losePopupRoute));
+            ValidateValue(levelResultPopupRoute, nameof(levelResultPopupRoute));
 
-            if (new HashSet<string>(StringComparer.Ordinal) { pausePopupRoute, winPopupRoute, losePopupRoute }.Count != 3)
+            var popupRoutes = new HashSet<string>(StringComparer.Ordinal)
+            {
+                pausePopupRoute, winPopupRoute, losePopupRoute, levelResultPopupRoute,
+            };
+            if (popupRoutes.Count != 4)
             {
                 throw new InvalidOperationException(
-                    "Gameplay pause, win and lose popup routes must be distinct.");
+                    "Gameplay pause, win, lose and level result popup routes must be distinct.");
             }
 
             if (ReferenceEquals(route, returnRoute))

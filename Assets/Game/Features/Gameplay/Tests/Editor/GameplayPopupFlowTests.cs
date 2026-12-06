@@ -27,6 +27,11 @@ namespace Game.Tests.Gameplay
             "Popups/Result/LosePopup.prefab",
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
+        [TestCase(
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "Popups/LevelResult/LevelResultPopup.prefab",
+            typeof(LevelResultPopupView),
+            typeof(LevelResultPopupPresenterBinder))]
         public void GameplayPopup_WhenImported_HasScopedNavigationComposition(
             string path,
             System.Type viewType,
@@ -81,6 +86,7 @@ namespace Game.Tests.Gameplay
                     "gameplay.pause",
                     "gameplay.win",
                     "gameplay.lose",
+                    "gameplay.level-result",
                 }));
         }
 

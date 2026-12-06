@@ -28,3 +28,8 @@ MonoBehaviour:
     resourceKey: 54f96a7df9371084591d4bdf273957dc
     loadPolicy: 1
     preloadMode: 0
+  - route: gameplay.level-result
+    displayName: Gameplay Level Result
+    resourceKey: 5370b25db573452e9c7be9747a086828
+    loadPolicy: 1
+    preloadMode: 0

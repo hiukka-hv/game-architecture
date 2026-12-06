@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
+using Game.Gameplay;
+using NUnit.Framework;
+using UnityArchitect.Systems.LevelFlow;
+using UnityArchitect.Systems.Localization;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Presentation;
+using UnityArchitect.Systems.UINavigation;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Tests.Gameplay
+{
+    /// <summary>The shared level result popup: its prefab wiring and the commands each outcome offers.</summary>
+    public sealed class LevelResultPopupTests
+    {
+        private const string PrefabPath =
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/LevelResult/LevelResultPopup.prefab";
+        private const string ConfigPath = "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
+
+        private GameObject _host;
+        private LevelResultPopupView _view;
+        private LevelResultPopupPresenter _presenter;
+        private Levels _levels;
+        private Popups _popups;
+        private LevelResultPopupNavigationTarget _target;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _host = new GameObject("LevelResultHost");
+            _host.SetActive(false);
+            GameObject popup = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath),
+                _host.transform);
+            _view = popup.GetComponentInChildren<LevelResultPopupView>(true);
+            var target = popup.GetComponent<LevelResultPopupNavigationTarget>();
+            _levels = new Levels();
+            _popups = new Popups();
+            _presenter = new LevelResultPopupPresenter(_view, target, new Text(), _popups, new Navigator(),
+                AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ReturnRoute, _levels, new Logs());
+            _presenter.Initialize();
+            _target = target;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _presenter.Dispose();
+            UnityEngine.Object.DestroyImmediate(_host);
+        }
+
+        [Test]
+        public void Prefab_WiresTheBinderViewTargetAndEveryButton()
+        {
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var view = popup.GetComponentInChildren<LevelResultPopupView>(true);
+            var binder = new SerializedObject(popup.GetComponentInChildren<LevelResultPopupPresenterBinder>(true));
+
+            Assert.That(binder.FindProperty("view").objectReferenceValue, Is.SameAs(view));
+            Assert.That(binder.FindProperty("navigationTarget").objectReferenceValue,
+                Is.SameAs(popup.GetComponent<LevelResultPopupNavigationTarget>()));
+            Assert.DoesNotThrow(view.ValidateConfiguration);
+        }
+
+        [Test]
+        public async Task WonWithANextLevel_OffersNextAndOpensIt()
+        {
+            await Open(new LevelOutcome("mode", 3, true, true, false));
+
+            Assert.That(Visible("nextButton"), Is.True);
+            Assert.That(Visible("retryButton"), Is.False);
+            Assert.That(Visible("skipButton"), Is.False);
+            Click("OnNext");
+            await _levels.Called.Task;
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+            Assert.That(_popups.Dismissed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task LostWithSkip_OffersRetryAndSkipAndSkips()
+        {
+            await Open(new LevelOutcome("mode", 3, false, false, true));
+
+            Assert.That(Visible("nextButton"), Is.False);
+            Assert.That(Visible("retryButton"), Is.True);
+            Assert.That(Visible("skipButton"), Is.True);
+            Click("OnSkip");
+            await _levels.Called.Task;
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "skip" }));
+        }
+
+        private async Task Open(LevelOutcome outcome)
+        {
+            MethodInfo prepare = typeof(LevelResultPopupNavigationTarget).GetMethod("OnPrepareAsync",
+                BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new[] { typeof(LevelOutcome), typeof(CancellationToken) }, null);
+            await (UniTask)prepare.Invoke(_target, new object[] { outcome, CancellationToken.None });
+            _presenter.Activate();
+        }
+
+        private bool Visible(string field) => ((IActionButtonView)typeof(LevelResultPopupView)
+            .GetField("_" + field.Replace("Button", string.Empty), BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(_view)).IsVisible;
+
+        private void Click(string handler) => typeof(LevelResultPopupView)
+            .GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_view, null);
+
+        private sealed class Levels : IGameplayLevels
+        {
+            public List<string> Calls { get; } = new List<string>();
+            public TaskCompletionSource<bool> Called { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public LevelFlowState State => LevelFlowState.Won;
+            public bool HasNext => true;
+            public int LevelNumber => 3;
+            public bool CanSkip => true;
+            public event Action<LevelOutcome> OutcomeSettled { add { } remove { } }
+            public Task<bool> RetryAsync() => Record("retry");
+            public Task<bool> NextAsync() => Record("next");
+            public Task<bool> SkipAsync() => Record("skip");
+            public Task<bool> PlayLevelAsync(int number) => Record("play");
+
+            private Task<bool> Record(string call)
+            {
+                Calls.Add(call);
+                Called.TrySetResult(true);
+                return Task.FromResult(true);
+            }
+        }
+
+        private sealed class Popups : IUIPopupService
+        {
+            public int Dismissed { get; private set; }
+            public string CurrentRoute => string.Empty;
+            public int Depth => 0;
+            public int QueuedCount => 0;
+            public bool IsNavigating => false;
+            public event Action Changed { add { } remove { } }
+            public Task PresentAsync(UINavigationRequest request,
+                UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
+                CancellationToken cancellationToken = default) => Task.CompletedTask;
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default) =>
+                Task.FromResult(true);
+            public Task<bool> DismissAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+            public UINavigationSnapshot GetSnapshot() => default;
+
+            public Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default)
+            {
+                Dismissed++;
+                return Task.CompletedTask;
+            }
+        }
+
+        private sealed class Navigator : IApplicationRouteNavigator
+        {
+            public ApplicationRoute CurrentRoute => null;
+            public bool IsNavigating => false;
+            public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default) =>
+                UniTask.CompletedTask;
+        }
+
+        private sealed class Text : ILocalizationService
+        {
+            public string CurrentLocale => "en";
+            public string FallbackLocale => "en";
+            public IReadOnlyList<string> AvailableLocales => new[] { "en" };
+            public event Action<string> LocaleChanged { add { } remove { } }
+            public void SetLocale(string locale) { }
+            public bool TryGet(string key, out string value)
+            {
+                value = key;
+                return true;
+            }
+
+            public string Get(string key, string fallback = null) => key;
+            public string Format(string key, params object[] arguments) => key;
+        }
+
+        private sealed class Logs : ILogService
+        {
+            public ILogService ForSource(string source) => this;
+            public bool IsEnabled(LogLevel level) => true;
+            public void Log(LogLevel level, string message) => Fail(level, message, null);
+            public void Log(LogLevel level, string message, Exception exception) => Fail(level, message, exception);
+
+            private static void Fail(LogLevel level, string message, Exception exception)
+            {
+                if (level >= LogLevel.Error)
+                {
+                    Assert.Fail(message + " " + exception);
+                }
+            }
+        }
+    }
+}

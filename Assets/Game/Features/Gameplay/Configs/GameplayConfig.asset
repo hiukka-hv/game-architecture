@@ -19,5 +19,6 @@ MonoBehaviour:
   pausePopupRoute: gameplay.pause
   winPopupRoute: gameplay.win
   losePopupRoute: gameplay.lose
+  levelResultPopupRoute: gameplay.level-result
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu

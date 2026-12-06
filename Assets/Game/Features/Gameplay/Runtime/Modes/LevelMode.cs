@@ -22,6 +22,12 @@ namespace Game.Gameplay
         /// <summary>True when the level draws its own HUD, so the gameplay screen hides its controls and texts.</summary>
         public virtual bool UsesOwnHud => false;
 
+        /// <summary>
+        /// True when the gameplay route opens the result popup after each settled outcome. Return false when the
+        /// mode presents its own results.
+        /// </summary>
+        public virtual bool ShowsResultPopup => true;
+
         /// <summary>The campaign of this mode; null uses the default single-address campaign.</summary>
         public virtual ILevelCampaign CreateCampaign(LevelCampaignContext context)
         {

@@ -20,6 +20,9 @@ namespace Game.Gameplay
     {
         [NonSerialized] private Attempt _attempt;
 
+        // Mission results open from MissionNotificationCoordinator with the mission's own payload.
+        public override bool ShowsResultPopup => false;
+
         public override bool HasPendingCleanup => _attempt?.Player != null;
 
         public override async Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)

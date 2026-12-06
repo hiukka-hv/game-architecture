@@ -40,6 +40,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5370b25db573452e9c7be9747a086828
+    m_Address: ui/gameplay/popups/level-result
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f8b35415a9604c54addca8a9d6d4bf39
     m_Address: ui/gameplay/popups/pause
     m_ReadOnly: 0
