@@ -15,31 +15,44 @@ namespace Game.Tests
     /// and for player frames, and shut it down. Yield the <c>EnterPlayMode</c> and <c>ExitPlayMode</c> instructions
     /// from the test itself. In these tests <c>yield return null</c> is an editor tick, not a player frame, so
     /// objects released with <c>Destroy</c> may still exist; <see cref="WaitTask"/> waits for player frames after
-    /// the task. Editor main thread only.
+    /// the task. Entering Play Mode reloads the domain and restores the test by serialization, which drops closures
+    /// created earlier; keep the test method to <c>yield return new EnterPlayMode()</c> followed by a separate
+    /// enumerator that holds the steps and their lambdas. Editor main thread only.
     /// </summary>
     public static class GameplayPlayModeHarness
     {
         public const float TimeoutSeconds = 90f;
         private const string BootstrapScene = "Bootstrap";
 
-        /// <summary>Finds or loads the Bootstrap scene, waits for startup and hands over the app services.</summary>
-        public static IEnumerator StartApplication(Action<IServiceProvider> ready)
+        /// <summary>
+        /// The running application's services, set by <see cref="StartApplication"/>. A static instead of a callback
+        /// because entering Play Mode reloads the domain and restores the test by serialization, which drops
+        /// closures created before the reload.
+        /// </summary>
+        public static IServiceProvider Services { get; private set; }
+
+        /// <summary>Finds or loads the Bootstrap scene, waits for startup and sets <see cref="Services"/>.</summary>
+        public static IEnumerator StartApplication()
         {
+            Services = null;
+            // Asynchronous operations yielded from a nested enumerator are not awaited by Edit Mode tests, so
+            // the scene load and the bootstrap are polled.
             UnityApplicationBootstrap bootstrap = FindBootstrap();
             if (bootstrap == null)
             {
-                yield return SceneManager.LoadSceneAsync(BootstrapScene, LoadSceneMode.Single);
-                bootstrap = FindBootstrap();
+                AsyncOperation load = SceneManager.LoadSceneAsync(BootstrapScene, LoadSceneMode.Single);
+                yield return WaitUntil(() => load.isDone, "the Bootstrap scene loads");
             }
 
-            Assert.That(bootstrap, Is.Not.Null, "The Bootstrap scene has no application bootstrap.");
+            yield return WaitUntil(() => (bootstrap = FindBootstrap()) != null, "the application bootstrap appears");
             yield return WaitTask(bootstrap.WaitForStartupAsync().AsTask(), "application startup");
-            ready(bootstrap.Application.Services);
+            Services = bootstrap.Application.Services;
         }
 
         /// <summary>Shuts the running application down; call from the tear down before exiting Play Mode.</summary>
         public static IEnumerator ShutdownApplication()
         {
+            Services = null;
             UnityApplicationBootstrap bootstrap = Application.isPlaying ? FindBootstrap() : null;
             if (bootstrap != null && bootstrap.Application != null)
             {
