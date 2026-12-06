@@ -1,12 +1,14 @@
 using System;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityArchitect.Systems.LevelFlow;
 
 namespace Game.Gameplay
 {
     /// <summary>
     /// Raises <see cref="OutcomeSettled"/> once a win is saved or a loss is final, after the configured delay, so
-    /// presenters show results only when the board's own feedback is done. A newer attempt cancels a pending one.
+    /// presenters show results only when the board's own feedback is done. The delay runs on game time, so it follows
+    /// the time scale and stops while paused. A newer attempt cancels a pending one.
     /// </summary>
     public sealed partial class GameplayLevelFlow
     {
@@ -17,6 +19,9 @@ namespace Game.Gameplay
 
         /// <summary>Seconds to wait after a final loss before raising the outcome.</summary>
         public float LoseDelay { get; set; }
+
+        /// <summary>Waits out an outcome delay; game time by default, replaceable for tests.</summary>
+        public Func<TimeSpan, Task> WaitOutcomeDelay { get; set; } = WaitGameTimeAsync;
 
         public event Action<LevelOutcome> OutcomeSettled;
 
@@ -48,7 +53,7 @@ namespace Game.Gameplay
             LevelRun run = Run;
             if (delay > 0f)
             {
-                await Task.Delay(TimeSpan.FromSeconds(delay));
+                await WaitOutcomeDelay(TimeSpan.FromSeconds(delay));
             }
 
             if (version != _outcomeVersion || run == null || !ReferenceEquals(run, Run))
@@ -58,5 +63,8 @@ namespace Game.Gameplay
 
             OutcomeSettled?.Invoke(new LevelOutcome(run.Selection.ModeId, run.Selection.Number, won, HasNext, CanSkip));
         }
+
+        private static Task WaitGameTimeAsync(TimeSpan delay) =>
+            UniTask.Delay(delay, DelayType.DeltaTime).AsTask();
     }
 }

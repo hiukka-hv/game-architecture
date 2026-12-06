@@ -200,7 +200,18 @@ namespace Game.Tests.Gameplay
             var instances = new FakeInstances();
             var campaign = new LevelCampaign("main", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder), null);
             var mode = new ReportingMode();
-            var flow = new GameplayLevelFlow(mode, campaign, instances, root.transform) { WinDelay = 0.05f, LoseDelay = 0f };
+            var delays = new List<TimeSpan>();
+            var gate = new TaskCompletionSource<bool>();
+            var flow = new GameplayLevelFlow(mode, campaign, instances, root.transform)
+            {
+                WinDelay = 0.05f,
+                LoseDelay = 0f,
+                WaitOutcomeDelay = delay =>
+                {
+                    delays.Add(delay);
+                    return gate.Task;
+                },
+            };
             var outcomes = new List<LevelOutcome>();
             flow.OutcomeSettled += outcomes.Add;
 
@@ -211,7 +222,9 @@ namespace Game.Tests.Gameplay
             Assert.That(await flow.RetryAsync(), Is.True);
             Assert.That(await mode.Session.ReportWinAsync(), Is.True);
             Assert.That(outcomes, Has.Count.EqualTo(1), "The win waits for its delay.");
-            await Task.Delay(150);
+            Assert.That(delays, Is.EqualTo(new[] { TimeSpan.FromSeconds(0.05f) }), "Only the win waits.");
+            gate.SetResult(true);
+            await Task.Yield();
             Assert.That(outcomes, Has.Count.EqualTo(2));
             Assert.That((outcomes[1].Won, outcomes[1].HasNext, outcomes[1].LevelNumber), Is.EqualTo((true, true, 1)));
             await flow.ExitAsync();
