@@ -95,6 +95,38 @@ namespace Game.Tests.Gameplay
             Assert.That(_levels.Calls, Is.EqualTo(new[] { "skip" }));
         }
 
+        [Test]
+        public void Request_UsesTheModeRouteWhenSetAndTheSharedRouteOtherwise()
+        {
+            var definition = ScriptableObject.CreateInstance<LevelModeDefinition>();
+            var serialized = new SerializedObject(definition);
+            serialized.FindProperty("winPopupRoute").stringValue = "mode.win";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                Assert.That(LevelResultPopupRequest.RouteFor(definition, "shared",
+                    new LevelOutcome("mode", 1, true, true, false)), Is.EqualTo("mode.win"));
+                Assert.That(LevelResultPopupRequest.RouteFor(definition, "shared",
+                    new LevelOutcome("mode", 1, false, false, false)), Is.EqualTo("shared"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(definition);
+            }
+        }
+
+        [Test]
+        public void Request_FindsThePopupServiceInTheGameplaySceneBeforeTheApplication()
+        {
+            var scene = new Popups();
+            var app = new Popups();
+
+            Assert.That(LevelResultPopupRequest.FindPopups(new Services(scene), new Services(app)), Is.SameAs(scene));
+            Assert.That(LevelResultPopupRequest.FindPopups(new Services(null), new Services(app)), Is.SameAs(app));
+            Assert.Throws<InvalidOperationException>(() =>
+                LevelResultPopupRequest.FindPopups(null, new Services(null)));
+        }
+
         private async Task Open(LevelOutcome outcome)
         {
             MethodInfo prepare = typeof(LevelResultPopupNavigationTarget).GetMethod("OnPrepareAsync",
@@ -155,6 +187,15 @@ namespace Game.Tests.Gameplay
                 Dismissed++;
                 return Task.CompletedTask;
             }
+        }
+
+        private sealed class Services : IServiceProvider
+        {
+            private readonly IUIPopupService _popups;
+
+            public Services(IUIPopupService popups) => _popups = popups;
+
+            public object GetService(Type serviceType) => serviceType == typeof(IUIPopupService) ? _popups : null;
         }
 
         private sealed class Navigator : IApplicationRouteNavigator
