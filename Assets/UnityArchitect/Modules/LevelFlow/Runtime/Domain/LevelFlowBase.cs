@@ -37,6 +37,22 @@ namespace UnityArchitect.Systems.LevelFlow
                 : Task.FromResult(false);
         }
 
+        /// <summary>
+        /// Replaces the current attempt with another level, for example the next one after a loss or a level the
+        /// player picked. Allowed while playing or after an outcome; the current attempt is released first.
+        /// </summary>
+        public Task<bool> PlayAsync(LevelSelection selection, CancellationToken token = default)
+        {
+            if (selection == null)
+            {
+                throw new ArgumentNullException(nameof(selection));
+            }
+
+            bool settled = State == LevelFlowState.Playing || State == LevelFlowState.Won ||
+                State == LevelFlowState.Lost || State == LevelFlowState.LoadFailed;
+            return settled ? ExecuteAsync(ct => LoadAsync(selection, ct), token) : Task.FromResult(false);
+        }
+
         public Task<bool> NextAsync(CancellationToken token = default)
         {
             return HasNext ? ExecuteAsync(ct => LoadAsync(_next, ct), token) : Task.FromResult(false);
