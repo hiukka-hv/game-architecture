@@ -18,6 +18,18 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.
 - Tách core thành gói UPM hoặc repo riêng (hoãn).
 
+### `template/level-base`
+
+- Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
+- Chưa kiểm cấu hình trong Editor: địa chỉ trong `LevelCatalog` có trong Addressables không, prefab level có đủ
+  component mode cần không.
+- Chưa có công cụ Editor export/import level JSON; mới có API `LevelData.Export` và `LevelData.ImportAsync`.
+- Popup kết quả có hai họ: Win/Lose của Mission (payload `MissionResult`) và `LevelResultPopup` (`LevelOutcome`).
+  Gộp: Mission kế thừa `LevelResultPopupView`, chỉ thêm phần thưởng quảng cáo.
+- `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
+- Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
+- Play This Level chưa có test tự động (cần Editor có giao diện).
+
 ## Editor và công cụ
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
@@ -27,9 +39,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Test trong batch mode
 
-- Lượt cả bộ ngày 2026-12-04: `main` 3941 ca, 3932 đạt, 0 hỏng. `template/level-base` 4042 ca, 1 ca gameplay hỏng đã
-  sửa rồi chạy lại cả assembly template (101/101). 9 ca còn lại bỏ qua hoặc không kết luận vì cần Editor có giao
-  diện hoặc Play Mode.
+- Lượt nhanh ngày 2026-12-06: `template/level-base` 4095 ca, 0 hỏng; assembly template 139/139.
+  `project/yarn-streak` 4137 ca, 0 hỏng. Các ca bỏ qua hoặc không kết luận cần Editor có giao diện hoặc Play Mode.
 - Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
   trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
 

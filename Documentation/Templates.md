@@ -64,7 +64,8 @@ The [template tools](../Tools/UnityArchitect.Templates/README.md) also check tha
 and that `main` still merges into each one.
 
 `template/level-base` is the working example: a feature set, its installer prefab, route, scene, input map,
-localization, Addressables group and tests.
+localization, Addressables group and tests. Its `Assets/Game/Features/Gameplay/README.md` explains the level flow, modes,
+level catalogs and result popups that a level game builds on.
 
 ## Update a template
 
