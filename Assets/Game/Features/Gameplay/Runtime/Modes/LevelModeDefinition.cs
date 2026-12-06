@@ -24,6 +24,14 @@ namespace Game.Gameplay
         [SerializeField]
         [Tooltip("The mode whose progress unlocks this one; empty uses the catalog's default mode.")]
         private string unlockByModeId;
+        [SerializeField, Min(0f)]
+        [Tooltip("Seconds between a win and the result being shown, so the board can finish its feedback.")]
+        private float winDelay = 1f;
+
+        [SerializeField, Min(0f)]
+        [Tooltip("Seconds between a loss and the result being shown.")]
+        private float loseDelay = 0.5f;
+
         [SerializeField] private string winPopupRoute;
         [SerializeField] private string losePopupRoute;
         [SerializeField] private string pausePopupRoute;
@@ -32,6 +40,8 @@ namespace Game.Gameplay
         public LevelMode Mode => mode ?? (mode = new DefaultLevelMode());
         public LevelCatalog Levels => levels;
         public int UnlockAtLevel => unlockAtLevel;
+        public float WinDelay => winDelay;
+        public float LoseDelay => loseDelay;
         public string UnlockByModeId => unlockByModeId;
 
         public string WinPopupRoute(string fallback) => Pick(winPopupRoute, fallback);

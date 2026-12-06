@@ -193,6 +193,42 @@ namespace Game.Tests.Gameplay
             Assert.That(selector.IsUnlocked("missing", null), Is.False);
         }
 
+        [Test]
+        public async Task Flow_RaisesTheOutcomeAfterTheConfiguredDelay()
+        {
+            var root = Track(new GameObject("Root"));
+            var instances = new FakeInstances();
+            var campaign = new LevelCampaign("main", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder), null);
+            var mode = new ReportingMode();
+            var flow = new GameplayLevelFlow(mode, campaign, instances, root.transform) { WinDelay = 0.05f, LoseDelay = 0f };
+            var outcomes = new List<LevelOutcome>();
+            flow.OutcomeSettled += outcomes.Add;
+
+            await flow.StartAsync(campaign.Continue());
+            Assert.That(mode.Session.ReportLose(), Is.True);
+            Assert.That(outcomes.Single().Won, Is.False);
+
+            Assert.That(await flow.RetryAsync(), Is.True);
+            Assert.That(await mode.Session.ReportWinAsync(), Is.True);
+            Assert.That(outcomes, Has.Count.EqualTo(1), "The win waits for its delay.");
+            await Task.Delay(150);
+            Assert.That(outcomes, Has.Count.EqualTo(2));
+            Assert.That((outcomes[1].Won, outcomes[1].HasNext, outcomes[1].LevelNumber), Is.EqualTo((true, true, 1)));
+            await flow.ExitAsync();
+            instances.ReleaseAll();
+        }
+
+        private sealed class ReportingMode : LevelMode
+        {
+            public LevelSession Session { get; private set; }
+
+            public override Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
+            {
+                Session = session;
+                return Task.CompletedTask;
+            }
+        }
+
         private LevelCatalog Catalog(string[] levels, int loopFrom, LevelLoopOrder order, bool nextWhenLose = false)
         {
             var catalog = Track(ScriptableObject.CreateInstance<LevelCatalog>());

@@ -230,6 +230,12 @@ namespace Game.Tests.Gameplay
             public Task<bool> SkipAsync() => Task.FromResult(false);
 
             public Task<bool> PlayLevelAsync(int number) => Task.FromResult(false);
+
+            public event System.Action<LevelOutcome> OutcomeSettled
+            {
+                add { }
+                remove { }
+            }
         }
 
         private IActionButtonView GetButton(string fieldName)

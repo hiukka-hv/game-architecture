@@ -29,6 +29,8 @@ namespace Game.Gameplay
 
         public Task<bool> PlayLevelAsync(int number) => _levelFlow?.PlayLevelAsync(number) ?? Task.FromResult(false);
 
+        public event Action<LevelOutcome> OutcomeSettled;
+
         /// <summary>
         /// Resolves the mode, starts its flow on the bound scene and returns a lease that exits the flow when
         /// navigation leaves gameplay. A failed start releases everything it acquired.
@@ -43,6 +45,9 @@ namespace Game.Gameplay
             var flow = new GameplayLevelFlow(mode, campaign, _unityResources,
                 mode.UsesWorldSpace ? null : scene.LevelRoot, scene, _services,
                 token => CheckPreparation(binding, token));
+            flow.WinDelay = definition.WinDelay;
+            flow.LoseDelay = definition.LoseDelay;
+            flow.OutcomeSettled += outcome => OutcomeSettled?.Invoke(outcome);
             binding.View.SetHudVisible(!mode.UsesOwnHud);
             var lease = new LevelRouteLease(flow, () =>
             {

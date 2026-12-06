@@ -22,5 +22,8 @@ namespace Game.Gameplay
 
         /// <summary>Opens player level <paramref name="number"/> of the current mode's campaign.</summary>
         Task<bool> PlayLevelAsync(int number);
+
+        /// <summary>Raised after the mode's win or lose delay, when the result of an attempt should be shown.</summary>
+        event System.Action<LevelOutcome> OutcomeSettled;
     }
 }
