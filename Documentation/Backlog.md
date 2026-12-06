@@ -21,14 +21,11 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ### `template/level-base`
 
 - Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
-- Chưa kiểm cấu hình trong Editor: địa chỉ trong `LevelCatalog` có trong Addressables không, prefab level có đủ
-  component mode cần không.
-- Chưa có công cụ Editor export/import level JSON; mới có API `LevelData.Export` và `LevelData.ImportAsync`.
 - Popup kết quả có hai họ: Win/Lose của Mission (payload `MissionResult`) và `LevelResultPopup` (`LevelOutcome`).
   Gộp: Mission kế thừa `LevelResultPopupView`, chỉ thêm phần thưởng quảng cáo.
 - `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
-- Play This Level chưa có test tự động (cần Editor có giao diện).
+- Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
 
 ## Editor và công cụ
 
