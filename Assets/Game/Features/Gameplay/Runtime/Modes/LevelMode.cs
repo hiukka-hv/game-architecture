@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -27,6 +28,12 @@ namespace Game.Gameplay
         /// mode presents its own results.
         /// </summary>
         public virtual bool ShowsResultPopup => true;
+
+        /// <summary>
+        /// Components every level prefab of this mode must contain, such as the board the mode requires from the
+        /// session. The editor checks the mode's level catalog against them.
+        /// </summary>
+        public virtual IReadOnlyList<Type> RequiredLevelComponents => Array.Empty<Type>();
 
         /// <summary>The campaign of this mode; null uses the default single-address campaign.</summary>
         public virtual ILevelCampaign CreateCampaign(LevelCampaignContext context)

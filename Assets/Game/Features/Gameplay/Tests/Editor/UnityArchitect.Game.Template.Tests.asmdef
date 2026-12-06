@@ -6,6 +6,7 @@
         "UnityArchitect.Game",
         "UnityArchitect.Game.Tests",
         "UnityArchitect.Game.Gameplay",
+        "UnityArchitect.Game.Gameplay.Editor",
         "UnityArchitect.Systems.LevelFlow",
         "UnityArchitect.Platforms.Unity.LevelFlow",
         "UnityArchitect.Game.Editor",

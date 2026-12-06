@@ -31,12 +31,15 @@ modes next to it.
    | `CreateCampaign` | null | Levels come from somewhere other than a `LevelCatalog` |
    | `PrepareAsync`, `Begin`, `ReleaseAsync` | nothing | Wire, start and undo the level |
    | `CanRevive`, `TryReviveAsync` | no revive | A lost attempt can continue |
+   | `RequiredLevelComponents` | none | Level prefabs must contain components the mode requires |
 
    Per-attempt state lives in `[NonSerialized]` fields reset in `PrepareAsync`. Get scene and app services with
    `session.GetService<T>()` and level components with `session.Require<T>()`.
 2. Create **Game > Gameplay > Level Mode**, set its id, pick the class under *Mode* and add it
    to the mode catalog.
-3. Optional settings on the definition: `Unlock At Level` and `Unlock By Mode Id`, the win and lose delays, and popup
+3. The mode inspector lists authoring mistakes: blank, repeated or non-Addressable level addresses, a loop start
+   past the last level and level prefabs without the mode's required components. A test fails on the same issues.
+4. Optional settings on the definition: `Unlock At Level` and `Unlock By Mode Id`, the win and lose delays, and popup
    routes that replace the shared ones for this mode.
 
 ## Add levels
@@ -51,7 +54,9 @@ modes next to it.
    - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets.
 
 Objects that should be saved to a level JSON implement `ILevelDataParticipant` or derive `LevelDataBehaviour<T>`; see
-the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data).
+the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data). In the editor, right-click the
+level root in the Hierarchy (or in Prefab Mode) and choose **Level Data > Export JSON** or **Import JSON**; an import
+can be undone.
 
 ## Results
 
