@@ -21,7 +21,7 @@ Core -> Systems (engine-independent modules) -> Platforms.Unity (Unity adapters)
 
 No runtime code under `Assets/UnityArchitect` references `Assets/Game` types; the only link left is a test-assembly exception in PlayerProgress (see the changelog). Your own content goes under `Assets/Game` (scene, config and popup authoring tools default to that folder).
 
-For code navigation and local indexing, see [Graphify](graphify/README.md).
+For code navigation and local indexing, see [Graphify](Graphity/README.md).
 
 ## Game templates
 
