@@ -37,6 +37,7 @@ namespace Game.ApplicationRouting
         private readonly ILoadingFlow _loading;
         private readonly ILogService _logging;
         private readonly IApplicationRouteContributor[] _contributors;
+        private readonly IApplicationRouteContentLoader[] _contentLoaders;
         private readonly IUnityAssetMemory _assetMemory;
         private readonly Dictionary<ApplicationRoute, RouteState> _states = new Dictionary<ApplicationRoute, RouteState>();
         private readonly SemaphoreSlim _operationGate = new SemaphoreSlim(1, 1);
@@ -79,7 +80,8 @@ namespace Game.ApplicationRouting
             IReadOnlyList<IApplicationRouteContributor> contributors,
             ILogService logging,
             IGameClock gameClock,
-            IUnityAssetMemory assetMemory = null)
+            IUnityAssetMemory assetMemory = null,
+            IReadOnlyList<IApplicationRouteContentLoader> contentLoaders = null)
         {
             _assetMemory = assetMemory;
             _config = config
@@ -98,36 +100,37 @@ namespace Game.ApplicationRouting
             _logging = logging
                 ?.For<ApplicationRouteNavigator>()
                 ?? throw new ArgumentNullException(nameof(logging));
-            _contributors = CopyAndSortContributors(contributors);
+            _contributors = CopyAndSort(contributors, contributor => contributor.Order, "Route contributor");
+            _contentLoaders = CopyAndSort(contentLoaders ?? Array.Empty<IApplicationRouteContentLoader>(),
+                loader => loader.Order, "Route content loader");
 
             _config.Validate();
         }
 
-        private static IApplicationRouteContributor[]
-            CopyAndSortContributors(IReadOnlyList<IApplicationRouteContributor> contributors)
+        // A stable insertion sort: entries with the same order keep their registration order.
+        private static T[] CopyAndSort<T>(IReadOnlyList<T> items, Func<T, int> order, string label)
+            where T : class
         {
-            if (contributors == null)
+            if (items == null)
             {
-                throw new ArgumentNullException(nameof(contributors));
+                throw new ArgumentNullException(nameof(items));
             }
 
-            IApplicationRouteContributor[] result = new IApplicationRouteContributor[contributors.Count];
+            T[] result = new T[items.Count];
 
-            for (int index = 0; index < contributors.Count; index++)
+            for (int index = 0; index < items.Count; index++)
             {
-                result[index] = contributors[index]
-                    ?? throw new ArgumentException(
-                        $"Route contributor at index {index} is null.",
-                        nameof(contributors));
+                result[index] = items[index]
+                    ?? throw new ArgumentException($"{label} at index {index} is null.", nameof(items));
             }
 
             for (int index = 1; index < result.Length; index++)
             {
-                IApplicationRouteContributor value = result[index];
+                T value = result[index];
                 int insertionIndex = index - 1;
 
                 while (insertionIndex >= 0 &&
-                       result[insertionIndex].Order > value.Order)
+                       order(result[insertionIndex]) > order(value))
                 {
                     result[insertionIndex + 1] = result[insertionIndex];
                     insertionIndex--;

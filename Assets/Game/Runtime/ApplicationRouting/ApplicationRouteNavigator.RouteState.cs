@@ -41,12 +41,13 @@ namespace Game.ApplicationRouting
 
             try
             {
-                if (state.Leases.Count > 0)
+                if (state.OwnsLeases)
                 {
                     throw new InvalidOperationException($"Application route '{route.Id}' owns content but its scene is no longer loaded.");
                 }
 
                 state.IsPrepared = false;
+                await LoadContentAsync(route, state, cancellationToken);
                 SceneRequestBuilder requestBuilder = new SceneRequestBuilder(route.Scene.Id);
                 if (progress != null)
                 {
@@ -58,7 +59,9 @@ namespace Game.ApplicationRouting
             }
             catch
             {
-                if (state.Leases.Count > 0 || _scenes.IsLoaded(route.Scene.Id))
+                // The scene never initialized, so its content can go now; a failure stays for shutdown to retry.
+                await ReleaseContentAsync(route, state);
+                if (state.OwnsLeases || _scenes.IsLoaded(route.Scene.Id))
                 {
                     state.IsPrepared = false;
                     state.IsReleasing = true;
@@ -123,6 +126,48 @@ namespace Game.ApplicationRouting
                 throw new InvalidOperationException(
                     $"Application route '{route.Id}' scene preparation did not establish readiness.");
             }
+        }
+
+        private async UniTask LoadContentAsync(ApplicationRoute route, RouteState state, CancellationToken cancellationToken)
+        {
+            for (int index = 0; index < _contentLoaders.Length; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                IApplicationRouteContentLoader loader = _contentLoaders[index];
+                if (!loader.AppliesTo(route))
+                {
+                    continue;
+                }
+
+                IApplicationRouteLease lease = await loader.LoadContentAsync(route, cancellationToken);
+                if (lease == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Route content loader '{loader.GetType().FullName}' returned no lease for route '{route.Id}'.");
+                }
+
+                // Own a returned lease before observing cancellation so rollback can release it.
+                state.ContentLeases.Add(lease);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+
+        // Releases content leases in reverse order and logs each failure; returns the failures.
+        private async UniTask<List<Exception>> ReleaseContentAsync(ApplicationRoute route, RouteState state)
+        {
+            if (state.ContentLeases.Count == 0)
+            {
+                return new List<Exception>();
+            }
+
+            List<Exception> failures = await ReleaseLeasesAsync(state, state.ContentLeases);
+            foreach (Exception failure in failures)
+            {
+                LogCleanupFailureSafely($"Releasing application route '{route.Id}' content failed.", failure);
+            }
+
+            RefreshPendingCleanup();
+            return failures;
         }
 
         private async UniTask PrepareContributorsAsync(
@@ -227,7 +272,7 @@ namespace Game.ApplicationRouting
 
                 state.IsReleasing = true;
                 state.IsPrepared = false;
-                exceptions = await ReleaseLeasesAsync(state);
+                exceptions = await ReleaseLeasesAsync(state, state.Leases);
                 state.CleanupFailures = exceptions;
                 RefreshPendingCleanup();
 
@@ -263,8 +308,19 @@ namespace Game.ApplicationRouting
                 }
             }
 
+            // Content outlives the scene that reads it; a scene that failed to unload keeps its content.
+            bool sceneGone = !unloadScene || !_scenes.IsLoaded(route.Scene.Id);
+            if (state != null && sceneGone)
+            {
+                exceptions.AddRange(await ReleaseContentAsync(route, state));
+                if (state.ContentLeases.Count > 0)
+                {
+                    return exceptions;
+                }
+            }
+
             // SceneService may retain a failed unload for shutdown. Block route re-entry while it owns that scene.
-            if (!unloadScene || !_scenes.IsLoaded(route.Scene.Id))
+            if (sceneGone)
             {
                 _states.Remove(route);
             }
@@ -272,10 +328,9 @@ namespace Game.ApplicationRouting
             return exceptions;
         }
 
-        private async UniTask<List<Exception>> ReleaseLeasesAsync(RouteState state)
+        private async UniTask<List<Exception>> ReleaseLeasesAsync(RouteState state, List<IApplicationRouteLease> leases)
         {
             List<Exception> exceptions = new List<Exception>();
-            List<IApplicationRouteLease> leases = state.Leases;
             state.PendingCleanupFailure = null;
 
             for (int index = leases.Count - 1;
@@ -316,7 +371,7 @@ namespace Game.ApplicationRouting
         {
             foreach (RouteState state in _states.Values)
             {
-                if (state.IsReleasing && state.Leases.Count > 0)
+                if (state.IsReleasing && state.OwnsLeases)
                 {
                     _hasPendingCleanup = true;
                     return;

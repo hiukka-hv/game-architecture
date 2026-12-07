@@ -68,6 +68,11 @@ namespace Game.ApplicationRouting
             public List<IApplicationRouteLease> Leases { get; } =
                 new List<IApplicationRouteLease>();
 
+            /// <summary>Leases of <see cref="IApplicationRouteContentLoader"/>; released after the scene unloads.</summary>
+            public List<IApplicationRouteLease> ContentLeases { get; } = new List<IApplicationRouteLease>();
+
+            public bool OwnsLeases => Leases.Count > 0 || ContentLeases.Count > 0;
+
             public bool IsPrepared { get; set; }
 
             public bool IsReleasing { get; set; }
