@@ -7,6 +7,8 @@ Start here when working on the project:
 - [Project Structure](ProjectStructure.md): source layout and locations.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
+- [Graphify](../graphify/README.md) explains how to build and query the repository-wide
+  code index.
 
 ## Reading rules
 
