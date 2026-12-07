@@ -68,14 +68,9 @@ namespace Game.Gameplay.Editor
                     LevelEditorActions.ExportJson(root);
                 }
 
-                if (GUILayout.Button("Import JSON"))
+                if (GUILayout.Button(new GUIContent("Import JSON", "Apply a file in Prefab Mode; save or undo it there")))
                 {
                     LevelEditorActions.ImportJson(prefab);
-                }
-
-                if (GUILayout.Button(new GUIContent("View JSON", "Apply a file in Prefab Mode without saving")))
-                {
-                    LevelEditorActions.ViewJson(prefab);
                 }
             }
         }

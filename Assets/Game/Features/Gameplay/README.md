@@ -77,8 +77,8 @@ level panel with the same commands.
   rows, and see the mode's authoring issues. Each row opens or plays its level.
 - **Play** enters Play Mode from Bootstrap and opens gameplay on that level without saving progress (also
   **Assets > Play This Level** on a prefab).
-- **Export JSON** writes the level data; **Import JSON** applies a file to the prefab and saves it; **View JSON**
-  opens the prefab in Prefab Mode and applies the file without saving, so it can be inspected, saved or undone.
+- **Export JSON** writes the level data; **Import JSON** opens the prefab in Prefab Mode and applies the file
+  there without saving, so it can be inspected, then saved or undone.
   These need components that implement `ILevelDataParticipant`.
 - A Level Catalog asset shows its levels as prefabs too, and a Level Mode asset has an **Open Levels Window** button.
 

@@ -15,8 +15,7 @@ namespace Game.Gameplay.Editor
 {
     /// <summary>
     /// The level authoring commands shared by the Levels window and the level prefab panel: find modes and their
-    /// levels, add a prefab to a catalog (making it Addressable), open, play, and export, import or view level data
-    /// JSON. Stateless; editor main thread only.
+    /// levels, add a prefab to a catalog (making it Addressable), open, play, and export or import level data JSON. Stateless; editor main thread only.
     /// </summary>
     [InitializeOnLoad]
     public static class LevelEditorActions
@@ -173,23 +172,13 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        /// <summary>Applies a JSON file to a prefab asset and saves the prefab.</summary>
-        public static void ImportJson(GameObject prefab)
-        {
-            string json = ReadJson("Import Level Data");
-            if (json != null)
-            {
-                _ = ImportIntoAssetAsync(prefab, json);
-            }
-        }
-
         /// <summary>
         /// Opens the prefab in Prefab Mode and applies a JSON file there without saving, so it can be inspected and
         /// then saved or discarded. Undo reverts it.
         /// </summary>
-        public static void ViewJson(GameObject prefab)
+        public static void ImportJson(GameObject prefab)
         {
-            string json = ReadJson("View Level Data");
+            string json = ReadJson("Import Level Data");
             if (json == null)
             {
                 return;
@@ -204,28 +193,11 @@ namespace Game.Gameplay.Editor
 
             if (stage != null)
             {
-                _ = ApplyAsync(stage.prefabContentsRoot, json, "View Level Data");
+                _ = ApplyAsync(stage.prefabContentsRoot, json, "Import Level Data");
             }
         }
 
-        private static async Task ImportIntoAssetAsync(GameObject prefab, string json)
-        {
-            string path = AssetDatabase.GetAssetPath(prefab);
-            GameObject contents = PrefabUtility.LoadPrefabContents(path);
-            try
-            {
-                if (await ApplyAsync(contents, json, "Import Level Data"))
-                {
-                    PrefabUtility.SaveAsPrefabAsset(contents, path);
-                }
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(contents);
-            }
-        }
-
-        private static async Task<bool> ApplyAsync(GameObject root, string json, string action)
+        private static async Task ApplyAsync(GameObject root, string json, string action)
         {
             try
             {
@@ -246,16 +218,14 @@ namespace Game.Gameplay.Editor
                 if (!result.Succeeded)
                 {
                     Debug.LogError(summary + " Errors: " + string.Join("; ", result.Errors), root);
-                    return false;
+                    return;
                 }
 
                 Debug.Log(summary, root);
-                return true;
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception, root);
-                return false;
             }
         }
 
