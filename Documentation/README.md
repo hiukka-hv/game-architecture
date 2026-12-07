@@ -12,18 +12,24 @@ Start here when working on the project:
 
 ## Working on a part of the project
 
-1. Start with [Architecture](Architecture.md) to identify which layer or module
-   owns the behavior and which dependencies it may use.
-2. For a deeper change, use [Project Structure](ProjectStructure.md) to find
-   the relevant module or feature. Read its README or design notes when
-   available, then trace the entry point, callers and dependencies. If a
-   [Graphify](../graphify/README.md) index is available for the current branch,
-   use it to find those paths faster. Otherwise, follow the same boundaries
-   using the project files and source search.
-3. Verify the relevant behavior in source and, where applicable, in assembly
-   definitions, scene or prefab wiring, and tests. Update the owning
-   documentation when a responsibility, dependency rule or documented
-   flow changes.
+1. **Before editing**, read the relevant part of [Architecture](Architecture.md)
+   to identify the owner and allowed dependencies. For example, GameFlow
+   coordinates startup steps, while Core owns dependency injection and
+   engine-independent lifecycle.
+2. **Find the change points.** Use [Project Structure](ProjectStructure.md)
+   and the relevant module README or design notes to locate the implementation.
+   If a [Graphify](../graphify/README.md) index is available for the current
+   branch, use it to look up symbols, callers and call chains. For startup,
+   begin with UnityApplicationBootstrap or BootstrapApplicationComposer.
+   When names repeat, select the source path for the active game, such as
+   Assets/Game when working on the reference game. If the index is unavailable,
+   trace the same entry points and callers through source search.
+3. **Before wrapping up**, open the source identified during the analysis.
+   If the change crosses a module boundary, check the relevant assembly
+   definitions, installers, and scene or prefab wiring. After editing code,
+   refresh the current branch's Graphify index if you use one. Update
+   [Architecture](Architecture.md) when a responsibility, dependency rule,
+   or flow documented there changes.
 
 ## Reading rules
 
