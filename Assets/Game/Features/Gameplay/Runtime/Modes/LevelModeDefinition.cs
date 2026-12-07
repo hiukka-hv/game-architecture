@@ -1,4 +1,5 @@
 using UnityArchitect.Platforms.Unity.Inspector;
+using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityEngine;
 
 namespace Game.Gameplay
@@ -32,9 +33,9 @@ namespace Game.Gameplay
         [Tooltip("Seconds between a loss and the result being shown.")]
         private float loseDelay = 0.5f;
 
-        [SerializeField] private string winPopupRoute;
-        [SerializeField] private string losePopupRoute;
-        [SerializeField] private string pausePopupRoute;
+        [SerializeField, PopupRoute] private string winPopupRoute;
+        [SerializeField, PopupRoute] private string losePopupRoute;
+        [SerializeField, PopupRoute] private string pausePopupRoute;
 
         public string ModeId => modeId;
         public LevelMode Mode => mode ?? (mode = new DefaultLevelMode());
