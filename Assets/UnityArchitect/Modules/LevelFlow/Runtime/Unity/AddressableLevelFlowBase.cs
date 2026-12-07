@@ -16,6 +16,9 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
         private readonly IUnityResourceService _resources;
         private readonly Transform _parent;
         private IUnityResourceInstanceHandle _instance;
+        // Read once at creation: leaving Play Mode or quitting can destroy it before the release runs, and the
+        // handle then refuses to return it.
+        private GameObject _levelObject;
         private bool _unbound;
 
         protected AddressableLevelFlowBase(
@@ -33,8 +36,9 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
         {
             _instance = await _resources.InstantiateHandleAsync(
                 run.Selection.ContentKey, _parent, cancellationToken: token);
+            _levelObject = _instance.Instance;
             token.ThrowIfCancellationRequested();
-            await ConfigureLevelAsync(run, _instance.Instance, token);
+            await ConfigureLevelAsync(run, _levelObject, token);
         }
 
         /// <summary>
@@ -57,7 +61,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
                 _unbound = true;
                 try
                 {
-                    await UnbindLevelAsync(run, instance.Instance);
+                    await UnbindLevelAsync(run, _levelObject);
                 }
                 catch (Exception exception)
                 {
@@ -89,6 +93,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
             }
 
             _instance = null;
+            _levelObject = null;
             _unbound = false;
             if (unbindFailure != null || releaseFailure != null)
             {
@@ -115,6 +120,10 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow
 
         protected abstract Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token);
 
+        /// <summary>
+        /// Undoes <see cref="ConfigureLevelAsync"/>. The instance may already be destroyed (it compares equal to
+        /// null) when Play Mode ends or the application quits; release what was bound without touching it.
+        /// </summary>
         protected virtual Task UnbindLevelAsync(LevelRun run, GameObject instance)
         {
             return Task.CompletedTask;
