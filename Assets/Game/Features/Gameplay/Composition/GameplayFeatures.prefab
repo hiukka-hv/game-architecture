@@ -45,4 +45,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayFeatureInstaller
   gameplayConfig: {fileID: 11400000, guid: 8c02cd218c1f4ca093b4eb8e7336f2de, type: 2}
-  missionModeConfig: {fileID: 11400000, guid: c5f5b36e4b8a459891bfe3c9e1886bed, type: 2}

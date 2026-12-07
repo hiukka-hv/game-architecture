@@ -32,12 +32,11 @@ namespace Game.Gameplay
 
         public GameplayRouteContributor(
             GameplayConfig config,
-            MissionModeConfig missionConfig,
+            IServiceProvider content,
             IUnityResourceService unityResources,
             IInputService input,
             IUnityLifecycle lifecycle,
             IGameClock gameClock,
-            MissionSessionFactory missionSessions,
             ILogService logging = null,
             IServiceProvider services = null,
             IGameplayModeSelector modes = null)
@@ -46,13 +45,12 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(config));
             _unityResources = unityResources
                 ?? throw new ArgumentNullException(nameof(unityResources));
-            // The mission services stay explicit until the sample mode moves to its own feature.
+            // Modes resolve route content (mode configs and the services built from them) through `content`.
             _services = new GameplayServices(services, config,
-                missionConfig ?? throw new ArgumentNullException(nameof(missionConfig)), unityResources,
+                content ?? throw new ArgumentNullException(nameof(content)), unityResources,
                 input ?? throw new ArgumentNullException(nameof(input)),
                 lifecycle ?? throw new ArgumentNullException(nameof(lifecycle)),
                 gameClock ?? throw new ArgumentNullException(nameof(gameClock)),
-                missionSessions ?? throw new ArgumentNullException(nameof(missionSessions)),
                 logging);
             _modes = modes;
             _config.Validate();

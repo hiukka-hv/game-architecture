@@ -8,13 +8,9 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Lifecycle;
-using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
-using UnityArchitect.Systems.Resource;
-using UnityArchitect.Systems.Scheduling;
-using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
 namespace Game.Gameplay
@@ -36,14 +32,9 @@ namespace Game.Gameplay
         [SerializeField]
         private GameplayConfig gameplayConfig;
 
-        [SerializeField]
-        private MissionModeConfig missionModeConfig;
-
         protected override void ValidateFeature()
         {
             Require(gameplayConfig, nameof(gameplayConfig))
-                .Validate();
-            Require(missionModeConfig, nameof(missionModeConfig))
                 .Validate();
         }
 
@@ -52,7 +43,13 @@ namespace Game.Gameplay
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(gameplayConfig);
-            builder.Services.AddSingleton(missionModeConfig);
+            // Route-only data and the services built from it load with the gameplay route, not at boot.
+            builder.Services.AddSingleton<GameplayContentLoader>(
+                serviceProvider => new GameplayContentLoader(gameplayConfig, serviceProvider));
+            builder.Services.AddSingleton<IGameplayContent>(
+                serviceProvider => serviceProvider.GetRequiredService<GameplayContentLoader>());
+            builder.Services.AddSingletonToCollection<IApplicationRouteContentLoader>(
+                serviceProvider => serviceProvider.GetRequiredService<GameplayContentLoader>());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new MissionPlayerProgressDefinitionContributor());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new LevelCampaignProgress());
@@ -61,33 +58,16 @@ namespace Game.Gameplay
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
             builder.Services.AddSingletonToCollection<IPlayerProgressLegacyImporter>(
                 new MissionLegacyProgressImporter());
-            builder.Services.AddSingleton(missionModeConfig.MissionConfig);
-            builder.Services.AddSingleton(missionModeConfig.MissionSnapshotChannel);
-            builder.Services.AddSingleton<MissionSessionFactory>(
-                serviceProvider =>
-                    new MissionSessionFactory(
-                        missionModeConfig.MissionConfig,
-                        missionModeConfig.MissionSnapshotChannel,
-                        serviceProvider.GetRequiredService<
-                            IUnityGameObjectPoolService>(),
-                        serviceProvider.GetRequiredService<IUnityLifecycle>(),
-                        serviceProvider.GetRequiredService<IScheduler>(),
-                        serviceProvider.GetRequiredService<IGameClock>(),
-                        serviceProvider.GetRequiredService<
-                            IMainThreadDispatcher>()));
-
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
                     new GameplayRouteContributor(
                         gameplayConfig,
-                        missionModeConfig,
+                        serviceProvider.GetRequiredService<GameplayContentLoader>(),
                         serviceProvider.GetRequiredService<
                             IUnityResourceService>(),
                         serviceProvider.GetRequiredService<IInputService>(),
                         serviceProvider.GetRequiredService<IUnityLifecycle>(),
                         serviceProvider.GetRequiredService<IGameClock>(),
-                        serviceProvider.GetRequiredService<
-                            MissionSessionFactory>(),
                         serviceProvider.GetService<ILogService>(),
                         serviceProvider,
                         serviceProvider.GetRequiredService<IGameplayModeSelector>()));
@@ -113,7 +93,6 @@ namespace Game.Gameplay
                 serviceProvider =>
                     new GameplayCompositionValidator(
                         gameplayConfig,
-                        missionModeConfig,
                         serviceProvider.GetRequiredService<IInputService>(),
                         serviceProvider.GetRequiredService<
                             GameplayRouteContributor>()));
@@ -141,19 +120,16 @@ namespace Game.Gameplay
             IApplicationCompositionValidator
         {
             private readonly GameplayConfig _config;
-            private readonly MissionModeConfig _mission;
             private readonly IInputService _input;
 
+            // Route content (mission settings and its input) is checked when it loads, by GameplayContentLoader.
             public GameplayCompositionValidator(
                 GameplayConfig config,
-                MissionModeConfig mission,
                 IInputService input,
                 GameplayRouteContributor contributor)
             {
                 _config = config
                     ?? throw new ArgumentNullException(nameof(config));
-                _mission = mission
-                    ?? throw new ArgumentNullException(nameof(mission));
                 _input = input
                     ?? throw new ArgumentNullException(nameof(input));
                 _ = contributor
@@ -163,13 +139,6 @@ namespace Game.Gameplay
             public void Validate()
             {
                 _config.Validate();
-                _mission.Validate();
-
-                _input
-                    .GetMap(_mission.InputMapId)
-                    .GetValueAction<System.Numerics.Vector2>(
-                        _mission.MoveActionId);
-
                 _input
                     .GetMap(_config.GameplayInputMapId)
                     .GetAction(_config.ReturnToMenuActionId);

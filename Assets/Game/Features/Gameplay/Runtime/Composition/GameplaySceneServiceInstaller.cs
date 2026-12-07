@@ -22,6 +22,12 @@ namespace Game.Gameplay
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            // Gameplay route content, loaded before this scene initializes and released after it unloads.
+            services.AddSingleton(serviceProvider => Content(serviceProvider).Require<MissionModeConfig>());
+            services.AddSingleton(serviceProvider => Content(serviceProvider).Require<MissionConfig>());
+            services.AddSingleton(serviceProvider => Content(serviceProvider).Require<MissionSnapshotEventChannel>());
+            services.AddSingleton(serviceProvider => Content(serviceProvider).Require<MissionSessionFactory>());
+
             MissionCommitRetryConfig captured = new MissionCommitRetryConfig(
                 (commitRetry ?? new MissionCommitRetryConfig()).MaxAttempts);
             services.AddSingleton<MissionResultRepository>(
@@ -45,5 +51,8 @@ namespace Game.Gameplay
                         config.RewardedAdCoinAmount);
                 });
         }
+
+        private static IGameplayContent Content(System.IServiceProvider serviceProvider) =>
+            serviceProvider.GetRequiredService<IGameplayContent>();
     }
 }

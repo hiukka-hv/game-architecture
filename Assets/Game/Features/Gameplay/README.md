@@ -19,6 +19,30 @@ modes next to it.
 5. **Next.** `NextAsync`, `RetryAsync`, `SkipAsync` (a loss counts as passed when the catalog allows it) and
    `PlayLevelAsync(n)` replace the current level. Leaving the route releases the level and the preload.
 
+## Route content
+
+Data that only gameplay reads is not loaded at boot. `GameplayContent` (address `gameplay/content`, set in
+`GameplayConfig > Content Address`) holds it and is loaded by `GameplayContentLoader` before the gameplay scene, then
+released after the scene unloads (see the route flow in [Game README](../../README.md#application-routing)).
+
+| Where | What | Example |
+| --- | --- | --- |
+| `GameplayConfig` (boot) | Routes, mode catalog, popup routes: what the menu and the save need | Mode ids, unlock rules |
+| `GameplayContent` (route) | Settings only gameplay uses | `MissionModeConfig` and the configs it references |
+| `GameplayContentLoader` | Checks the content and builds services that depend on it | `MissionSessionFactory` |
+| `GameplaySceneServiceInstaller` | Registers route content for the scene | `Require<MissionModeConfig>()` |
+
+Mission is the reference. To give a mode its own settings:
+
+1. Add a field for its config to `GameplayContent` and check it in `Validate`.
+2. If the mode needs a service built from that config, create it in `GameplayContentLoader.Build` and add it to the
+   returned list; nothing is created at boot.
+3. In `GameplaySceneServiceInstaller`, register what scene code needs with
+   `services.AddSingleton(sp => sp.GetRequiredService<IGameplayContent>().Require<T>())`.
+4. In the mode, read it with `session.GetService<T>()`. Outside gameplay, `IGameplayContent.Require<T>()` throws.
+
+Never register route content in a feature installer: that loads it at boot and keeps it for the whole session.
+
 ## Add a mode
 
 1. Derive from `LevelMode`. Override only what the mode needs:

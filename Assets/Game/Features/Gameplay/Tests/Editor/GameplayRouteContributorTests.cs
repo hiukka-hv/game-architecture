@@ -23,7 +23,7 @@ using UnityArchitect.Systems.Time;
 
 namespace Game.Tests.Gameplay
 {
-    public sealed class GameplayRouteContributorTests
+    public sealed partial class GameplayRouteContributorTests
     {
         private const string MissionModePath = "Assets/Game/Features/Gameplay/Configs/MissionMode.asset";
 
@@ -439,14 +439,16 @@ namespace Game.Tests.Gameplay
                     new RecordingScheduler(),
                     gameClock,
                     new RecordingDispatcher());
+            // Stands in for the loaded gameplay content the route resolves mode settings from.
+            var content = new GameplayServices(null, Mission, Mission.MissionConfig, Mission.MissionSnapshotChannel,
+                missionSessions);
             return new GameplayRouteContributor(
                 config,
-                Mission,
+                content,
                 unityResources,
                 new RecordingInputService(config),
                 lifecycle,
-                gameClock,
-                missionSessions);
+                gameClock);
         }
 
         private void Attach(GameplayRouteContributor contributor)

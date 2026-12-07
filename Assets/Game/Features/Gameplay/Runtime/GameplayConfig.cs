@@ -32,6 +32,11 @@ namespace Game.Gameplay
         [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
         private string levelAddress;
 
+        [SerializeField]
+        [ResourceAddress(typeof(GameplayContent), "gameplay/")]
+        [Tooltip("The route-only gameplay data, loaded when gameplay opens and released when it closes.")]
+        private string contentAddress = "gameplay/content";
+
         [Header("Presentation")]
         [SerializeField]
         [PopupRoute]
@@ -63,6 +68,7 @@ namespace Game.Gameplay
         public ApplicationRoute ReturnRoute => returnRoute;
         public LevelModeCatalog ModeCatalog => modeCatalog;
         public string LevelAddress => levelAddress;
+        public string ContentAddress => contentAddress;
         public string PausePopupRoute => pausePopupRoute;
         public string WinPopupRoute => winPopupRoute;
 
@@ -78,6 +84,7 @@ namespace Game.Gameplay
             RequireRoute(returnRoute, nameof(returnRoute));
 
             ValidateValue(levelAddress, nameof(levelAddress));
+            ValidateValue(contentAddress, nameof(contentAddress));
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
             ValidateValue(pausePopupRoute, nameof(pausePopupRoute));

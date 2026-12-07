@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Gameplay
   m_GUID: 3a36c74eaafc34bc193ae0e7f3b98e0e
   m_SerializeEntries:
+  - m_GUID: 2645bc88ec574405bf162286dfad5c26
+    m_Address: gameplay/content
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0406fc229dfd46a3923da136b5b6a9df
     m_Address: gameplay/orbs/energy
     m_ReadOnly: 0

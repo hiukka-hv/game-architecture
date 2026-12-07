@@ -139,8 +139,8 @@ namespace Game.Tests.Gameplay
                 services.GetRequiredService<ILocalizationService>();
             IUnityResourceDiagnostics resources =
                 services.GetRequiredService<IUnityResourceDiagnostics>();
-            MissionModeConfig missionConfig =
-                services.GetRequiredService<MissionModeConfig>();
+            IGameplayContent content = services.GetRequiredService<IGameplayContent>();
+            Assert.That(content.IsLoaded, Is.False, "Gameplay content is not loaded at boot.");
 
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button startButton = RequireButton(
@@ -168,6 +168,7 @@ namespace Game.Tests.Gameplay
 
             GameplayView gameplayView =
                 FindSingleLoaded<GameplayView>(true);
+            MissionModeConfig missionConfig = content.Require<MissionModeConfig>();
             Assert.That(
                 SceneManager.GetActiveScene().name,
                 Is.EqualTo("Gameplay"));
@@ -176,7 +177,9 @@ namespace Game.Tests.Gameplay
                 Is.SameAs(eventSystem));
             Assert.That(input.GetMap("Menu").IsEnabled, Is.False);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.True);
-            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles));
+            Assert.That(content.IsLoaded, Is.True, "Gameplay content loads with the gameplay route.");
+            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles + 1),
+                "Gameplay content is the only asset handle the route adds.");
             Assert.That(
                 resources.ActiveInstanceCount,
                 Is.EqualTo(
@@ -337,6 +340,7 @@ namespace Game.Tests.Gameplay
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
             Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles));
+            Assert.That(content.IsLoaded, Is.False, "Gameplay content is released with the gameplay route.");
             IUnityGameObjectPoolService pool =
                 services.GetRequiredService<IUnityGameObjectPoolService>();
             Assert.That(FindLoaded<EnergyOrbView>(true), Is.Empty);
@@ -395,11 +399,12 @@ namespace Game.Tests.Gameplay
             GameplayConfig config = services.GetRequiredService<GameplayConfig>();
             IUnityGameObjectPoolService pool = services.GetRequiredService<IUnityGameObjectPoolService>();
             IUnityResourceDiagnostics resources = services.GetRequiredService<IUnityResourceDiagnostics>();
-            MissionSessionFactory sessions = services.GetRequiredService<MissionSessionFactory>();
             Task enter = navigator.NavigateAsync(config.Route).AsTask();
             yield return WaitForTask(enter, "enter Gameplay before shutdown");
             enter.GetAwaiter().GetResult();
             Assert.That(navigator.CurrentRoute, Is.SameAs(config.Route));
+            MissionSessionFactory sessions = services.GetRequiredService<IGameplayContent>()
+                .Require<MissionSessionFactory>();
             Assert.That(resources.ActiveInstanceCount, Is.GreaterThanOrEqualTo(2));
             Assert.That(pool.InstanceCount, Is.GreaterThan(0));
 
