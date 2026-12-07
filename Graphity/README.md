@@ -6,11 +6,10 @@ Run these commands from the repository root. Install the CLI once per machine.
 uv tool install --python 3.12 graphifyy==0.9.127
 ```
 
-Run the same two commands for the first build and after source changes:
+Build or refresh the index after source changes:
 
 ```sh
 graphify extract . --code-only --out Graphity
-graphify cluster-only Graphity --no-label --no-viz
 ```
 
 Use the stored graph for queries:
@@ -19,12 +18,16 @@ Use the stored graph for queries:
 graphify query "UnityApplicationBootstrap" --graph Graphity/graphify-out/graph.json
 ```
 
-The code-only index is built locally without an API key. Open
-`Graphity/graphify-out/GRAPH_REPORT.md` for an overview. The graph,
-report, and cache stay together in the Git-ignored `graphify-out/` subfolder.
-Confirm C# references in source and verify Unity assembly dependencies and
-serialized scene or prefab references in their project files.
+Generate or refresh the Markdown report when you need it:
 
-In Codex, ask it to read [SKILL.md](SKILL.md) and use Graphify. The repository
-`AGENTS.md` points to this file. Graphify reads `.graphifyignore` from the
-source tree root.
+```sh
+graphify cluster-only Graphity --no-label --no-viz
+```
+
+The report is at `Graphity/graphify-out/GRAPH_REPORT.md`. The graph, report,
+and cache stay together in the Git-ignored `graphify-out/` subfolder.
+The code-only build runs locally without an API key and reads
+`.graphifyignore` from the source tree root.
+
+See the [project workflow](../Documentation/README.md#working-on-a-part-of-the-project)
+for how to use Graphify during project changes.
