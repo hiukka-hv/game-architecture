@@ -7,13 +7,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
     internal sealed class PopupRoutePropertyDrawer :
         UINavigationRoutePropertyDrawer<UINavigationCatalogEditorUtility.PopupOption>
     {
+        public PopupRoutePropertyDrawer()
+        {
+            Context.UsesProjectCatalogs = true;
+        }
+
         private Type _requiredTypeErrorType;
         private string _requiredTypeError;
 
         protected override string PropertyTypeError => "PopupRoute can only be used on a string field.";
         protected override string SelectorPlaceholder => "Select Popup…";
         protected override string PickerTitle => "Select Popup Route";
-        protected override string AmbiguousDetail => "The selected installer has duplicate popup routes.";
+        protected override string AmbiguousDetail => "More than one catalog in the project lists this popup route.";
 
         private Type RequiredType => ((PopupRouteAttribute)attribute).RequiredTargetType;
 
@@ -54,12 +59,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         protected override string MissingWarning(string value)
         {
-            return $"Popup route '{value}' is not present in a valid catalog assigned to the selected installer.";
+            return $"Popup route '{value}' is not listed by any UI navigation catalog in the project.";
         }
 
         protected override string AmbiguousWarning(string value)
         {
-            return $"Popup route '{value}' is present in more than one catalog assigned to the selected installer.";
+            return $"Popup route '{value}' is listed by more than one UI navigation catalog in the project.";
         }
     }
 }
