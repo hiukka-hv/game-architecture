@@ -9,7 +9,7 @@ description: "Use for any question about a codebase, its architecture, file rela
 
 For this repository, follow [the project workflow](README.md)
 for builds, refreshes, and queries. It sets the code-only mode and the output
-directory under `graphify`.
+directory under `Graphity`.
 
 Turn any folder of files into a navigable knowledge graph with community detection, an honest audit trail, and three outputs: interactive HTML, GraphRAG-ready JSON, and a plain-language GRAPH_REPORT.md.
 

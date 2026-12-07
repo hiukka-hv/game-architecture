@@ -7,7 +7,7 @@ Start here when working on the project:
 - [Project Structure](ProjectStructure.md): source layout and locations.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
-- [Graphify](../graphify/README.md) explains how to build and query the repository-wide
+- [Graphify](../Graphity/README.md) explains how to build and query the repository-wide
   code index.
 
 ## Working on a part of the project
@@ -16,7 +16,7 @@ Start here when working on the project:
    to determine which layer or module owns the behavior and what it may depend on.
 2. **Trace the current implementation.** Use [Project Structure](ProjectStructure.md)
    and the relevant module documentation to locate entry points and
-   dependencies. If a [Graphify](../graphify/README.md) index is available for
+   dependencies. If a [Graphify](../Graphity/README.md) index is available for
    the current branch, use it to find symbols, callers, and call chains.
    Otherwise, trace them through source search. Resolve duplicate names by
    checking the path and the context where the item is used.
