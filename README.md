@@ -21,6 +21,8 @@ Core -> Systems (engine-independent modules) -> Platforms.Unity (Unity adapters)
 
 No runtime code under `Assets/UnityArchitect` references `Assets/Game` types; the only link left is a test-assembly exception in PlayerProgress (see the changelog). Your own content goes under `Assets/Game` (scene, config and popup authoring tools default to that folder).
 
+For code navigation and local indexing, see [Graphify](graphify/README.md).
+
 ## Game templates
 
 `main` is the core plus the application shell. Each game genre is a `template/<genre>` branch that adds its own feature folder; `template/level-base` is the first. Changes to the core or the startup flow are made on `main` and merged into the templates. Rules and steps: [Templates and branches](Documentation/Templates.md); scaffolding and branch checks: [Template tools](Tools/UnityArchitect.Templates/README.md).

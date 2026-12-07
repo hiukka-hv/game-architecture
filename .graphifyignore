@@ -1,0 +1,12 @@
+# Unity-generated content and bundled SDKs
+/Assets/GeneratedLocalRepo/
+/Assets/MaxSdk/
+/Assets/Plugins/
+/Assets/TextMesh Pro/
+/UserSettings/
+
+# Service configuration and signing material
+google-services*.json
+GoogleService-Info*.plist
+*.keystore
+*.jks
