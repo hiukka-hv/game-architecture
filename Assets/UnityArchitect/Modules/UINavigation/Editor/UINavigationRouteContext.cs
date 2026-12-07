@@ -33,6 +33,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             Undo.postprocessModifications += OnModified;
         }
 
+        /// <summary>
+        /// True for consumers that pick from every UI navigation catalog in the project (popup routes, which live in
+        /// catalog assets) instead of the catalogs of a loaded scene installer; no installer needs to be chosen.
+        /// </summary>
+        internal bool UsesProjectCatalogs { get; set; }
+
         internal UnityUINavigationInstaller Installer
         {
             get => _installer;
@@ -48,13 +54,20 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        internal bool IsReady => _installer != null &&
+        internal bool IsReady => UsesProjectCatalogs || IsInstallerReady;
+
+        private bool IsInstallerReady => _installer != null &&
             !EditorUtility.IsPersistent(_installer) &&
             _installer.gameObject.scene.IsValid() &&
             _installer.gameObject.scene.isLoaded;
 
         internal void Draw(ref Rect position)
         {
+            if (UsesProjectCatalogs)
+            {
+                return;
+            }
+
             float height = EditorGUIUtility.singleLineHeight;
             using (EditorUiProperty.AuthoringBusyScope())
             {
@@ -134,6 +147,22 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private UINavigationCatalog[] GetCatalogs()
         {
+            if (UsesProjectCatalogs)
+            {
+                string[] guids = AssetDatabase.FindAssets("t:" + nameof(UINavigationCatalog));
+                var found = new List<UINavigationCatalog>(guids.Length);
+                foreach (string guid in guids)
+                {
+                    var catalog = AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (catalog != null)
+                    {
+                        found.Add(catalog);
+                    }
+                }
+
+                return found.ToArray();
+            }
+
             if (!IsReady)
             {
                 return Array.Empty<UINavigationCatalog>();
@@ -170,11 +199,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return;
             }
 
-            UINavigationRouteEditorUtility.RefreshRegisteredScreenOptions();
-            using (SerializedObject owner = new SerializedObject(Installer))
+            _screens = Array.Empty<UINavigationRouteEditorUtility.ScreenOption>();
+            if (IsInstallerReady)
             {
-                _screens = UINavigationRouteEditorUtility.GetAssignedScreenOptions(
-                    owner.FindProperty("targets"));
+                UINavigationRouteEditorUtility.RefreshRegisteredScreenOptions();
+                using (SerializedObject owner = new SerializedObject(Installer))
+                {
+                    _screens = UINavigationRouteEditorUtility.GetAssignedScreenOptions(
+                        owner.FindProperty("targets"));
+                }
             }
 
             UINavigationCatalog[] catalogs = GetCatalogs();

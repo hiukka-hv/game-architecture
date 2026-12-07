@@ -75,8 +75,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             RouteState state = Evaluate(property);
             float availableWidth = EditorUiProperty.GetCurrentContentWidth();
             float messageHeight = GetMessageHeight(GetWarning(state), availableWidth);
-            return EditorGUIUtility.singleLineHeight +
-                EditorGUIUtility.standardVerticalSpacing +
+            float contextHeight = Context.UsesProjectCatalogs
+                ? 0f
+                : EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+            return contextHeight +
                 EditorUiProperty.GetHeight(
                     availableWidth,
                     EditorGUIUtility.singleLineHeight,
