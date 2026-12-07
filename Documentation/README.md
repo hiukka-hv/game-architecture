@@ -26,7 +26,7 @@ Start here when working on the project:
    For example, when adding an asset, inspect an asset of that kind and its
    references to determine what to reuse, what to override, and how the new
    asset will be registered or used.
-4. **Verify the change.** Check behavior in source and, where applicable, in
+4. **Verify the change.** Confirm tool results and behavior in source and, where applicable, in
    assembly definitions, asset wiring, and tests. After editing code, refresh
    the current branch's Graphify index if you use one. Update
    [Architecture](Architecture.md) when a responsibility, dependency rule,

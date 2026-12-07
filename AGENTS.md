@@ -1,7 +1,6 @@
-# Graphify
+# Working in this repository
 
-When asked to use Graphify, read [the Graphify skill](Graphity/SKILL.md). Then
-follow [the Graphify workflow](Graphity/README.md) for build and
-query commands. The code-only graph lives at
-`Graphity/graphify-out/graph.json`. Confirm relationships against
-source, Unity assembly definitions, and serialized assets as appropriate.
+- Follow the [project workflow](Documentation/README.md#working-on-a-part-of-the-project)
+  when planning and verifying changes.
+- When asked to use Graphify, read [the Graphify skill](Graphity/SKILL.md) and
+  follow the [CLI instructions](Graphity/README.md).
