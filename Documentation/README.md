@@ -12,24 +12,25 @@ Start here when working on the project:
 
 ## Working on a part of the project
 
-1. **Before editing**, read the relevant part of [Architecture](Architecture.md)
-   to identify the owner and allowed dependencies. For example, GameFlow
-   coordinates startup steps, while Core owns dependency injection and
-   engine-independent lifecycle.
-2. **Find the change points.** Use [Project Structure](ProjectStructure.md)
-   and the relevant module README or design notes to locate the implementation.
-   If a [Graphify](../graphify/README.md) index is available for the current
-   branch, use it to look up symbols, callers and call chains. For startup,
-   begin with UnityApplicationBootstrap or BootstrapApplicationComposer.
-   When names repeat, select the source path for the active game, such as
-   Assets/Game when working on the reference game. If the index is unavailable,
-   trace the same entry points and callers through source search.
-3. **Before wrapping up**, open the source identified during the analysis.
-   If the change crosses a module boundary, check the relevant assembly
-   definitions, installers, and scene or prefab wiring. After editing code,
-   refresh the current branch's Graphify index if you use one. Update
+1. **Identify the owner.** Read the relevant part of [Architecture](Architecture.md)
+   to determine which layer or module owns the behavior and what it may depend on.
+2. **Trace the current implementation.** Use [Project Structure](ProjectStructure.md)
+   and the relevant module documentation to locate entry points and
+   dependencies. If a [Graphify](../graphify/README.md) index is available for
+   the current branch, use it to find symbols, callers, and call chains.
+   Otherwise, trace them through source search. Resolve duplicate names by
+   checking the path and the context where the item is used.
+3. **Inspect a comparable example before planning.** Open an existing
+   implementation or asset with a similar role. Check how it is created,
+   configured, and used, including authoring tools and shared components.
+   For example, when adding an asset, inspect an asset of that kind and its
+   references to determine what to reuse, what to override, and how the new
+   asset will be registered or used.
+4. **Verify the change.** Check behavior in source and, where applicable, in
+   assembly definitions, asset wiring, and tests. After editing code, refresh
+   the current branch's Graphify index if you use one. Update
    [Architecture](Architecture.md) when a responsibility, dependency rule,
-   or flow documented there changes.
+   or documented flow changes.
 
 ## Reading rules
 
