@@ -584,51 +584,11 @@ namespace Game.Tests.Gameplay
 
         private sealed class RecordingGameplayView : IGameplayView
         {
-            public bool HudVisible { get; private set; } = true;
-
-            public void SetHudVisible(bool isVisible) => HudVisible = isVisible;
-
-            public event Action ReturnToMenuRequested
-            {
-                add { }
-                remove { }
-            }
-
-            public event Action PauseRequested
-            {
-                add { }
-                remove { }
-            }
-
             public Transform ContentRoot { get; }
 
             public RecordingGameplayView(Transform contentRoot)
             {
                 ContentRoot = contentRoot;
-            }
-
-            public void SetReturnToMenuBusy(bool isBusy)
-            {
-            }
-
-            public void SetReturnToMenuInteractable(bool isInteractable)
-            {
-            }
-
-            public void SetPauseBusy(bool isBusy)
-            {
-            }
-
-            public void SetPauseInteractable(bool isInteractable)
-            {
-            }
-
-            public void SetTimerText(string value)
-            {
-            }
-
-            public void SetObjectiveText(string value)
-            {
             }
         }
 

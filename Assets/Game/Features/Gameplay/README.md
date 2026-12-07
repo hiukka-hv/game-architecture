@@ -43,12 +43,16 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    | Member | Default | Override when |
    | --- | --- | --- |
    | `UsesWorldSpace` | false | The level is made of world objects seen by the main camera |
-   | `UsesOwnHud` | false | The level draws its own HUD; the gameplay screen hides its controls |
+   | `EnterAsync`, `ExitAsync` | nothing | Create and release what lives for the whole route, such as the HUD |
    | `ShowsResultPopup` | true | The mode presents its own results |
    | `CreateCampaign` | null | Levels come from somewhere other than a `LevelCatalog` |
    | `PrepareAsync`, `Begin`, `ReleaseAsync` | nothing | Wire, start and undo the level |
    | `CanRevive`, `TryReviveAsync` | no revive | A lost attempt can continue |
    | `RequiredLevelComponents` | none | Level prefabs must contain components the mode requires |
+
+   The gameplay screen has no controls of its own. A mode that wants pause or return-to-menu puts the buttons in
+   its HUD (created in `EnterAsync` under `route.Scene.ModeHudRoot`) with a `GameplayControlButtons` component and
+   binds it to `route.FindService<IGameplayControls>()`; Mission does this.
 
    Per-attempt state lives in `[NonSerialized]` fields reset in `PrepareAsync`. Get scene and app services with
    `session.GetService<T>()` and level components with `session.Require<T>()`.

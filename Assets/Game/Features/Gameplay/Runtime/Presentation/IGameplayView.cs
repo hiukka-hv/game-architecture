@@ -1,25 +1,14 @@
-using System;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.MVP;
 
 namespace Game.Gameplay
 {
+    /// <summary>
+    /// The gameplay screen: only where UI levels go. Its controls (pause, return to menu) belong to each mode's HUD,
+    /// which drives them through <see cref="IGameplayControls"/>.
+    /// </summary>
     public interface IGameplayView : IPresenterView
     {
-        event Action ReturnToMenuRequested;
-        event Action PauseRequested;
-
         Transform ContentRoot { get; }
-
-        void SetReturnToMenuBusy(bool isBusy);
-
-        void SetReturnToMenuInteractable(bool isInteractable);
-
-        void SetPauseBusy(bool isBusy);
-
-        void SetPauseInteractable(bool isInteractable);
-
-        /// <summary>Shows or hides the screen's own controls and texts, for modes that draw their own HUD.</summary>
-        void SetHudVisible(bool isVisible);
     }
 }

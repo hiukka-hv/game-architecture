@@ -29,8 +29,6 @@ namespace Game.Tests.Gameplay
             "Level01.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
-        private const string ActionButtonPath =
-            "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SceneGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/Scenes.asset";
         private const string ContentGroupPath =
@@ -120,13 +118,6 @@ namespace Game.Tests.Gameplay
                     sceneContext.LevelRoot,
                     Is.SameAs(view.ContentRoot));
 
-                Transform returnButton =
-                    view.transform.Find("VisualRoot/ReturnToMenuButton");
-                Assert.That(returnButton, Is.Not.Null);
-                Assert.That(
-                    PrefabUtility.GetCorrespondingObjectFromOriginalSource(
-                        returnButton.gameObject),
-                    Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromSource(
                         uiScope.gameObject),

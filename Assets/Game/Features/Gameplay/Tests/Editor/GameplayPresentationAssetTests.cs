@@ -44,6 +44,16 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void Screen_HasNoControlsOfItsOwn()
+        {
+            GameObject screen = AssetDatabase.LoadAssetAtPath<GameObject>(ScreenPath);
+
+            Assert.That(screen.GetComponentsInChildren<UGuiActionButtonView>(true), Is.Empty,
+                "Pause and return-to-menu belong to each mode's HUD.");
+            Assert.That(screen.GetComponentInChildren<GameplaySceneContext>(true).ModeHudRoot, Is.Not.Null);
+        }
+
+        [Test]
         public void LosePopup_RetryButtonIsAssignedAndLocalizedInEveryLocale()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(LosePopupPath);
@@ -63,15 +73,20 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void Screen_ReturnButtonOverridesNestedBinding()
+        public void MissionHud_OffersPauseAndReturnToMenuThroughTheGameplayControls()
         {
-            GameObject screen = AssetDatabase.LoadAssetAtPath<GameObject>(ScreenPath);
-            Transform returnButton = screen.transform.Find("View/VisualRoot/ReturnToMenuButton");
+            GameObject hud = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Features/Mission/Presentation/Prefabs/Hud/MissionHud.prefab");
+            var controls = new SerializedObject(hud.GetComponent<GameplayControlButtons>());
+            var pause = (Component)controls.FindProperty("pauseButton").objectReferenceValue;
+            var back = (Component)controls.FindProperty("returnToMenuButton").objectReferenceValue;
 
-            Assert.That(returnButton, Is.Not.Null);
-            UnityLocalizedText binding = returnButton.GetComponentInChildren<UnityLocalizedText>(true);
-            Assert.That(binding, Is.Not.Null);
-            Assert.That(binding.LocalizationKey, Is.EqualTo("ui.gameplay.back"));
+            Assert.That(pause.gameObject.name, Is.EqualTo("PauseButton"));
+            Assert.That(back.gameObject.name, Is.EqualTo("ReturnToMenuButton"));
+            Assert.That(back.GetComponentInChildren<UnityLocalizedText>(true).LocalizationKey,
+                Is.EqualTo("ui.gameplay.back"));
+            Assert.That(pause.GetComponentInChildren<UnityLocalizedText>(true).LocalizationKey,
+                Is.EqualTo("ui.gameplay.pause"));
         }
     }
 }

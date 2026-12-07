@@ -9,7 +9,11 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
 {
-    public sealed class GameplayPresenter : Presenter<IGameplayView>
+    /// <summary>
+    /// The gameplay screen's presenter: attaches the route host and runs the route's own actions (pause, return to
+    /// menu) as <see cref="IGameplayControls"/> for the mode HUD's buttons and the return input action.
+    /// </summary>
+    public sealed class GameplayPresenter : Presenter<IGameplayView>, IGameplayControls
     {
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly IGameplayRouteHost _routeHost;
@@ -27,6 +31,14 @@ namespace Game.Gameplay
         private IInputMapHandle _inputMapHandle;
         private bool _observing;
         private int _activationVersion;
+        private bool _pausing;
+        private bool _returning;
+
+        public event Action StateChanged;
+
+        public bool IsInteractable => _observing && !_pausing && !_returning;
+        public bool IsPausing => _pausing;
+        public bool IsReturningToMenu => _returning;
 
         internal GameplayPresenter(
             IGameplayView view,
@@ -66,12 +78,12 @@ namespace Game.Gameplay
                 .GetAction(config.ReturnToMenuActionId);
         }
 
+        public void RequestPause() => OnPauseRequested();
+
+        public void RequestReturnToMenu() => OnReturnToMenuRequested();
+
         protected override void OnInitialize()
         {
-            View.SetReturnToMenuBusy(false);
-            View.SetReturnToMenuInteractable(true);
-            View.SetPauseBusy(false);
-            View.SetPauseInteractable(true);
             _routeHost.Attach(View, _sceneContext);
         }
 
@@ -79,36 +91,37 @@ namespace Game.Gameplay
         {
             _observing = true;
             _activationVersion++;
-            View.ReturnToMenuRequested += OnReturnToMenuRequested;
-            View.PauseRequested += OnPauseRequested;
             _returnAction.Performed += OnReturnToMenuRequested;
             _inputMapHandle = _input.AcquireMap(_inputMapId);
+            SetState(false, false);
         }
 
         protected override void OnDeactivate()
         {
             _observing = false;
             _activationVersion++;
-            View.ReturnToMenuRequested -= OnReturnToMenuRequested;
-            View.PauseRequested -= OnPauseRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
             ReleaseInputMap();
-            View.SetReturnToMenuBusy(false);
-            View.SetPauseBusy(false);
+            SetState(false, false);
         }
 
         protected override void OnDispose()
         {
             _observing = false;
             _activationVersion++;
-            View.ReturnToMenuRequested -= OnReturnToMenuRequested;
-            View.PauseRequested -= OnPauseRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
             ReleaseInputMap();
             _routeHost.Detach(View, _sceneContext);
             _interactionGate.Dispose();
-            View.SetReturnToMenuBusy(false);
-            View.SetPauseBusy(false);
+            SetState(false, false);
+            StateChanged = null;
+        }
+
+        private void SetState(bool pausing, bool returning)
+        {
+            _pausing = pausing;
+            _returning = returning;
+            StateChanged?.Invoke();
         }
 
         private async void OnPauseRequested()
@@ -124,7 +137,7 @@ namespace Game.Gameplay
             {
                 try
                 {
-                    View.SetPauseBusy(true);
+                    SetState(true, false);
                     await _popupService.PresentAsync(
                         new UINavigationRequest(_pausePopupRoute),
                         UIPopupPresentationMode.Stack,
@@ -144,7 +157,7 @@ namespace Game.Gameplay
                 {
                     if (_observing && version == _activationVersion && !IsDisposed)
                     {
-                        View.SetPauseBusy(false);
+                        SetState(false, false);
                     }
                 }
             }
@@ -163,7 +176,7 @@ namespace Game.Gameplay
             {
                 try
                 {
-                    View.SetReturnToMenuBusy(true);
+                    SetState(false, true);
                     await _routeNavigator.NavigateAsync(
                         _returnRoute,
                         token);
@@ -183,7 +196,7 @@ namespace Game.Gameplay
                 {
                     if (_observing && version == _activationVersion && !IsDisposed)
                     {
-                        View.SetReturnToMenuBusy(false);
+                        SetState(false, false);
                     }
                 }
             }

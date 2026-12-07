@@ -43,11 +43,9 @@ namespace Game.Gameplay
 
             sceneContext.ValidateConfiguration();
             sceneContext.LevelProgress = serviceProvider.GetRequiredService<GamePlayerProgressService>();
-            sceneContext.SceneServices = serviceProvider;
-
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
-            return new GameplayPresenter(
+            var presenter = new GameplayPresenter(
                 view,
                 sceneContext,
                 serviceProvider.GetRequiredService<
@@ -57,6 +55,10 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
                 config);
+
+            // Mode HUDs reach the route's pause and return-to-menu through the scene services.
+            sceneContext.SceneServices = new GameplayServices(serviceProvider, presenter);
+            return presenter;
         }
     }
 }

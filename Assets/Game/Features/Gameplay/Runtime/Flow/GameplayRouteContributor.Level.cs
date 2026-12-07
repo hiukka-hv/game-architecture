@@ -55,13 +55,11 @@ namespace Game.Gameplay
                     _ = ShowResultAsync(definition, scene, outcome);
                 }
             };
-            binding.View.SetHudVisible(!mode.UsesOwnHud);
             var route = new LevelModeRoute(definition.ModeId, scene,
                 scene.SceneServices != null ? new GameplayServices(scene.SceneServices, _services) : _services);
             var lease = new LevelRouteLease(flow, () => mode.ExitAsync(route), () =>
             {
                 flow.ReleasePreload();
-                binding.View.SetHudVisible(true);
                 ClearFlow(flow);
             });
             _levelFlow = flow;

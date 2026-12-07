@@ -190,9 +190,11 @@ namespace Game.Tests.Mission
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);
 
+            Transform missionHud = FindSingleLoaded<MissionHudView>(true).transform;
+            Assert.That(missionHud.IsChildOf(gameplayView.transform), Is.True, "The mission HUD lives in the screen.");
             Button returnButton = RequireButton(
-                gameplayView.transform,
-                "VisualRoot/ReturnToMenuButton");
+                missionHud,
+                "ReturnToMenuButton");
             Assert.That(
                 ReadText(returnButton.transform),
                 Is.EqualTo(localization.Get("ui.gameplay.back")));
@@ -206,8 +208,8 @@ namespace Game.Tests.Mission
                 Is.EqualTo(localization.Get("ui.gameplay.level.sample")));
 
             Button pauseButton = RequireButton(
-                gameplayView.transform,
-                "VisualRoot/PauseButton");
+                missionHud,
+                "PauseButton");
             for (int iteration = 0; iteration < 2; iteration++)
             {
                 ClickThroughEventSystem(eventSystem, pauseButton);
@@ -412,8 +414,8 @@ namespace Game.Tests.Mission
 
             if (pause)
             {
-                GameplayView view = FindSingleLoaded<GameplayView>(true);
-                Button button = RequireButton(view.transform, "VisualRoot/PauseButton");
+                MissionHudView hud = FindSingleLoaded<MissionHudView>(true);
+                Button button = RequireButton(hud.transform, "PauseButton");
                 ClickThroughEventSystem(FindSingleLoaded<EventSystem>(false), button);
                 yield return WaitForLoadedCount<PausePopupView>(1, true, "pause before shutdown");
                 Assert.That(services.GetRequiredService<IGameClock>().IsPaused, Is.True);

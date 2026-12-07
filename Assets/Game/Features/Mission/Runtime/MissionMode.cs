@@ -53,6 +53,12 @@ namespace Game.Mission
                     $"Mission HUD '{config.HudAddress}' requires {nameof(MissionHudView)}.");
             presentation.Hud = new MissionHud(view, config.MissionConfig, config.MissionSnapshotChannel,
                 route.GetService<ILocalizationService>());
+            presentation.Controls = presentation.Instance.Instance.GetComponent<GameplayControlButtons>();
+            if (presentation.Controls != null && route.FindService<IGameplayControls>() is IGameplayControls controls)
+            {
+                presentation.Controls.Bind(controls);
+            }
+
             presentation.Notifications = new MissionNotificationCoordinator(
                 config.MissionConfig,
                 config.MissionSnapshotChannel,
@@ -127,12 +133,18 @@ namespace Game.Mission
         {
             public IUnityResourceInstanceHandle Instance { get; set; }
             public MissionHud Hud { get; set; }
+            public GameplayControlButtons Controls { get; set; }
             public MissionNotificationCoordinator Notifications { get; set; }
 
             public void Release()
             {
                 try
                 {
+                    if (Controls != null)
+                    {
+                        Controls.Unbind();
+                    }
+
                     Notifications?.Dispose();
                     Hud?.Dispose();
                 }
