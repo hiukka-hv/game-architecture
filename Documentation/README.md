@@ -10,6 +10,21 @@ Start here when working on the project:
 - [Graphify](../graphify/README.md) explains how to build and query the repository-wide
   code index.
 
+## Working on a part of the project
+
+1. Start with [Architecture](Architecture.md) to identify which layer or module
+   owns the behavior and which dependencies it may use.
+2. For a deeper change, use [Project Structure](ProjectStructure.md) to find
+   the relevant module or feature. Read its README or design notes when
+   available, then trace the entry point, callers and dependencies. If a
+   [Graphify](../graphify/README.md) index is available for the current branch,
+   use it to find those paths faster. Otherwise, follow the same boundaries
+   using the project files and source search.
+3. Verify the relevant behavior in source and, where applicable, in assembly
+   definitions, scene or prefab wiring, and tests. Update the owning
+   documentation when a responsibility, dependency rule or documented
+   flow changes.
+
 ## Reading rules
 
 The architecture is a target, not proof that every implementation conforms.
