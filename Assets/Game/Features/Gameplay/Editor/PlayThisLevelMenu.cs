@@ -34,20 +34,24 @@ namespace Game.Gameplay.Editor
         private static bool CanPlay() => !EditorApplication.isPlayingOrWillChangePlaymode && Entry() != null;
 
         [MenuItem(MenuPath, false, 30)]
-        private static void Play()
+        private static void PlaySelected() => Play(Entry()?.address);
+
+        /// <summary>Enters Play Mode and opens gameplay on the level at this Addressables address.</summary>
+        internal static void Play(string address)
         {
-            AddressableAssetEntry entry = Entry();
             string bootstrap = EditorBuildSettings.scenes.FirstOrDefault(scene => scene.enabled)?.path;
-            if (entry == null || string.IsNullOrEmpty(bootstrap))
+            if (string.IsNullOrEmpty(address) || string.IsNullOrEmpty(bootstrap) ||
+                EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                Debug.LogError("Play This Level needs an Addressable prefab and an enabled first scene in Build Settings.");
+                Debug.LogError("Play This Level needs an Addressable level, an enabled first scene in Build Settings " +
+                    "and Edit Mode.");
                 return;
             }
 
-            LevelTestOverride.Set(entry.address);
+            LevelTestOverride.Set(address);
             SessionState.SetString(PreviousStartScene, AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(bootstrap);
-            Debug.Log($"Playing level '{entry.address}' through {bootstrap}.");
+            Debug.Log($"Playing level '{address}' through {bootstrap}.");
             EditorApplication.EnterPlaymode();
         }
 

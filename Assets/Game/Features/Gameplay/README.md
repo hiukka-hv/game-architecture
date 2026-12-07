@@ -54,9 +54,8 @@ modes next to it.
    - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets.
 
 Objects that should be saved to a level JSON implement `ILevelDataParticipant` or derive `LevelDataBehaviour<T>`; see
-the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data). In the editor, right-click the
-level root in the Hierarchy (or in Prefab Mode) and choose **Level Data > Export JSON** or **Import JSON**; an import
-can be undone.
+the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data). The [level tools](#level-tools)
+export and import it.
 
 ## Results
 
@@ -68,10 +67,20 @@ offers Next, Retry, Skip and Menu according to the outcome. To change it:
 - Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
   Mission does this.
 
-## Test a level
+## Level tools
 
-Select a level prefab and choose **Assets > Play This Level**. Play Mode starts from Bootstrap and opens gameplay
-on that level without saving progress.
+Open **Window > Game > Levels**, or select a level prefab (or open it in Prefab Mode): the Inspector then shows a
+level panel with the same commands.
+
+- **Levels window**: pick a mode and edit its catalog. Drag level prefabs into the list (a prefab that is not
+  Addressable yet joins the group of the catalog's first level under the same address folder), reorder or remove
+  rows, and see the mode's authoring issues. Each row opens or plays its level.
+- **Play** enters Play Mode from Bootstrap and opens gameplay on that level without saving progress (also
+  **Assets > Play This Level** on a prefab).
+- **Export JSON** writes the level data; **Import JSON** applies a file to the prefab and saves it; **View JSON**
+  opens the prefab in Prefab Mode and applies the file without saving, so it can be inspected, saved or undone.
+  These need components that implement `ILevelDataParticipant`.
+- A Level Catalog asset shows its levels as prefabs too, and a Level Mode asset has an **Open Levels Window** button.
 
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 `UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.

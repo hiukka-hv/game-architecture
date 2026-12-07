@@ -10,6 +10,11 @@ namespace Game.Gameplay.Editor
         public override void OnInspectorGUI()
         {
             DrawDefaultInspector();
+            if (UnityEngine.GUILayout.Button("Open Levels Window"))
+            {
+                LevelEditorWindow.Show((LevelModeDefinition)target);
+            }
+
             IReadOnlyList<string> issues = LevelModeValidator.Check((LevelModeDefinition)target);
             if (issues.Count == 0)
             {
