@@ -181,10 +181,11 @@ namespace Game.Tests.Mission
             Assert.That(content.IsLoaded, Is.True, "Gameplay content loads with the gameplay route.");
             Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles + 1),
                 "Gameplay content is the only asset handle the route adds.");
+            // Level, player and the route's one HUD, plus the orbs.
             Assert.That(
                 resources.ActiveInstanceCount,
                 Is.EqualTo(
-                    2 + missionConfig.MissionConfig.ActiveOrbCount));
+                    3 + missionConfig.MissionConfig.ActiveOrbCount));
             Assert.That(
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);

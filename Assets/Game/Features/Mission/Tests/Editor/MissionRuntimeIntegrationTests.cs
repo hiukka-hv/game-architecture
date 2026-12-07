@@ -460,6 +460,7 @@ namespace Game.Tests.Mission
             SetField(context, "playerRoot", playerRoot);
             SetField(context, "runtimeEntitiesRoot", runtimeRoot);
             SetField(context, "movementBounds", root);
+            SetField(context, "modeHudRoot", CreateRoot("ModeHudRoot", root));
             return context;
         }
 

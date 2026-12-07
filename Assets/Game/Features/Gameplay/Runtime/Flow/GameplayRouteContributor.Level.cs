@@ -56,7 +56,9 @@ namespace Game.Gameplay
                 }
             };
             binding.View.SetHudVisible(!mode.UsesOwnHud);
-            var lease = new LevelRouteLease(flow, () =>
+            var route = new LevelModeRoute(definition.ModeId, scene,
+                scene.SceneServices != null ? new GameplayServices(scene.SceneServices, _services) : _services);
+            var lease = new LevelRouteLease(flow, () => mode.ExitAsync(route), () =>
             {
                 flow.ReleasePreload();
                 binding.View.SetHudVisible(true);
@@ -65,6 +67,7 @@ namespace Game.Gameplay
             _levelFlow = flow;
             try
             {
+                await mode.EnterAsync(route, cancellationToken);
                 await flow.StartAsync(campaign.Continue(), cancellationToken);
                 return lease;
             }
@@ -123,13 +126,15 @@ namespace Game.Gameplay
         private sealed class LevelRouteLease : IApplicationRouteLease, IShutdownCleanupState
         {
             private readonly GameplayLevelFlow _flow;
+            private readonly Func<Task> _exitMode;
             private readonly Action _released;
             private Task _release;
             private bool _finished;
 
-            public LevelRouteLease(GameplayLevelFlow flow, Action released)
+            public LevelRouteLease(GameplayLevelFlow flow, Func<Task> exitMode, Action released)
             {
                 _flow = flow;
+                _exitMode = exitMode;
                 _released = released;
             }
 
@@ -150,23 +155,40 @@ namespace Game.Gameplay
 
             private async Task CompleteAsync(TaskCompletionSource<bool> completion)
             {
+                Exception failure = null;
                 try
                 {
                     await _flow.ExitAsync();
-                    _finished = true;
-                    _released();
-                    completion.TrySetResult(true);
                 }
                 catch (Exception exception)
                 {
-                    if (!_flow.HasPendingCleanup)
+                    failure = exception;
+                }
+
+                // The mode leaves the route once its last level is gone, even when that release failed for good.
+                if (!_flow.HasPendingCleanup)
+                {
+                    try
                     {
-                        _finished = true;
-                        _released();
+                        await _exitMode();
+                    }
+                    catch (Exception exception)
+                    {
+                        failure = failure == null ? exception : new AggregateException(failure, exception);
                     }
 
-                    completion.TrySetException(exception as AggregateException
-                        ?? new AggregateException("Gameplay content cleanup failed.", exception));
+                    _finished = true;
+                    _released();
+                }
+
+                if (failure == null)
+                {
+                    completion.TrySetResult(true);
+                }
+                else
+                {
+                    completion.TrySetException(failure as AggregateException
+                        ?? new AggregateException("Gameplay content cleanup failed.", failure));
                 }
             }
         }

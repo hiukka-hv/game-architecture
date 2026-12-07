@@ -18,19 +18,61 @@ namespace Game.Mission
 {
     /// <summary>
     /// The sample mode: spawns the player, reads movement input and runs a mission session over the loaded level;
-    /// a completed mission snapshot reports the outcome. Each attempt also drives the level's
-    /// <see cref="MissionHudView"/> and the mission notifications and result popups. Settings and services come from
+    /// a completed mission snapshot reports the outcome. The HUD (<see cref="MissionHudView"/>), notifications and
+    /// result popups are created once per gameplay route in <see cref="EnterAsync"/>, shared by every level. Settings and services come from
     /// <see cref="MissionContentLoader"/>. Main thread only; one session at a time.
     /// </summary>
     [Serializable]
     public sealed class MissionMode : LevelMode
     {
         [NonSerialized] private Attempt _attempt;
+        [NonSerialized] private Presentation _presentation;
 
         // Mission results open from MissionNotificationCoordinator with the mission's own payload.
         public override bool ShowsResultPopup => false;
 
         public override bool HasPendingCleanup => _attempt?.Player != null;
+
+        // The HUD and the mission notifications and result popups need the gameplay scene's UI; a route without one
+        // (a headless test) runs the rules only.
+        public override async Task EnterAsync(LevelModeRoute route, CancellationToken cancellationToken)
+        {
+            if (route.FindService<IUIPopupService>() is not IUIPopupService popups)
+            {
+                return;
+            }
+
+            var content = route.GetService<MissionContentLoader>();
+            var config = content.Require<MissionModeConfig>();
+            var presentation = new Presentation();
+            _presentation = presentation;
+            presentation.Instance = await route.GetService<IUnityResourceService>().InstantiateHandleAsync(
+                config.HudAddress, route.Scene.ModeHudRoot, false, cancellationToken);
+            MissionHudView view = presentation.Instance.Instance.GetComponent<MissionHudView>()
+                ?? throw new InvalidOperationException(
+                    $"Mission HUD '{config.HudAddress}' requires {nameof(MissionHudView)}.");
+            presentation.Hud = new MissionHud(view, config.MissionConfig, config.MissionSnapshotChannel,
+                route.GetService<ILocalizationService>());
+            presentation.Notifications = new MissionNotificationCoordinator(
+                config.MissionConfig,
+                config.MissionSnapshotChannel,
+                route.GetService<IInAppNotificationService>(),
+                new MissionSensoryFeedback(route.GetService<IUiSensoryFeedbackService>()),
+                content.CreateResults(route.GetService<GamePlayerProgressService>()),
+                popups,
+                config.WinPopupRoute,
+                config.LosePopupRoute,
+                route.GetService<ILogService>());
+            presentation.Notifications.Activate();
+        }
+
+        public override Task ExitAsync(LevelModeRoute route)
+        {
+            Presentation presentation = _presentation;
+            _presentation = null;
+            presentation?.Release();
+            return Task.CompletedTask;
+        }
 
         public override async Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
         {
@@ -41,24 +83,6 @@ namespace Game.Mission
             var logging = session.Services?.GetService(typeof(ILogService)) as ILogService;
             var attempt = new Attempt(missions, logging);
             _attempt = attempt;
-
-            // The HUD, notifications and result popups need the gameplay scene's UI; a headless session runs without.
-            if (session.Services?.GetService(typeof(IUIPopupService)) is IUIPopupService popups)
-            {
-                attempt.Hud = new MissionHud(session.Require<MissionHudView>(), config.MissionConfig,
-                    config.MissionSnapshotChannel, session.GetService<ILocalizationService>());
-                attempt.Notifications = new MissionNotificationCoordinator(
-                    config.MissionConfig,
-                    config.MissionSnapshotChannel,
-                    session.GetService<IInAppNotificationService>(),
-                    new MissionSensoryFeedback(session.GetService<IUiSensoryFeedbackService>()),
-                    content.CreateResults(session.GetService<GamePlayerProgressService>()),
-                    popups,
-                    config.WinPopupRoute,
-                    config.LosePopupRoute,
-                    logging);
-                attempt.Notifications.Activate();
-            }
 
             attempt.Player = await resources.InstantiateHandleAsync(
                 config.PlayerAddress, session.Scene.PlayerRoot, false, cancellationToken);
@@ -98,6 +122,27 @@ namespace Game.Mission
             }
         }
 
+        // What the route owns: one HUD instance and the notifications, shared by every level and retry.
+        private sealed class Presentation
+        {
+            public IUnityResourceInstanceHandle Instance { get; set; }
+            public MissionHud Hud { get; set; }
+            public MissionNotificationCoordinator Notifications { get; set; }
+
+            public void Release()
+            {
+                try
+                {
+                    Notifications?.Dispose();
+                    Hud?.Dispose();
+                }
+                finally
+                {
+                    Instance?.Release();
+                }
+            }
+        }
+
         // Everything one attempt owns. Mission, motor and input are released once; a player instance whose
         // release stays pending is kept for the next release, and earlier failures are reported once it is done.
         private sealed class Attempt
@@ -118,8 +163,6 @@ namespace Game.Mission
             public GameplayInputReader Input { get; set; }
             public MissionSession Mission { get; set; }
             public IDisposable Subscription { get; set; }
-            public MissionHud Hud { get; set; }
-            public MissionNotificationCoordinator Notifications { get; set; }
 
             public void OnSnapshot(LevelSession session, MissionSnapshot snapshot)
             {
@@ -208,12 +251,8 @@ namespace Game.Mission
 
                 Try(() => Motor?.Dispose());
                 Try(() => Input?.Dispose());
-                Try(() => Hud?.Dispose());
-                Try(() => Notifications?.Dispose());
                 Motor = null;
                 Input = null;
-                Hud = null;
-                Notifications = null;
             }
 
             private void Try(Action action)

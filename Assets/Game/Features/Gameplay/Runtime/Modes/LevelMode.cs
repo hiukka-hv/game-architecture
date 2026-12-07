@@ -35,6 +35,24 @@ namespace Game.Gameplay
         /// </summary>
         public virtual IReadOnlyList<Type> RequiredLevelComponents => Array.Empty<Type>();
 
+        /// <summary>
+        /// Called once when gameplay opens with this mode, before the first level: create what lives as long as the
+        /// route and is shared by every level, such as a HUD under <see cref="GameplaySceneContext.ModeHudRoot"/>.
+        /// </summary>
+        public virtual Task EnterAsync(LevelModeRoute route, CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// Called once when gameplay closes, after the last level is released, also when entering failed part-way:
+        /// release what <see cref="EnterAsync"/> created.
+        /// </summary>
+        public virtual Task ExitAsync(LevelModeRoute route)
+        {
+            return Task.CompletedTask;
+        }
+
         /// <summary>The campaign of this mode; null uses the default single-address campaign.</summary>
         public virtual ILevelCampaign CreateCampaign(LevelCampaignContext context)
         {

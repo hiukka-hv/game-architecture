@@ -413,6 +413,34 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Route_WhenLevelsAreRetried_EntersAndExitsTheModeOnce()
+        {
+            GameplayConfig config = LoadConfig();
+            var mode = new RouteRecordingMode();
+            var definition = ScriptableObject.CreateInstance<LevelModeDefinition>();
+            SetField(definition, "mode", mode);
+            _assets.Add(definition);
+            SetField(config.ModeCatalog, "modes", new[] { definition });
+            RecordingUnityResourceService unityResources = new RecordingUnityResourceService();
+            GameplayRouteContributor contributor = CreateContributor(config, unityResources);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+
+            Assert.That(mode.Entered, Is.EqualTo(1));
+            Assert.That(mode.HudRoot, Is.Not.Null, "The route gives the mode the screen's shared HUD root.");
+            Assert.That(mode.Session.ReportLose(), Is.True);
+            Assert.That(await contributor.RetryAsync(), Is.True);
+            Assert.That(mode.Prepared, Is.EqualTo(2));
+            Assert.That(mode.Entered, Is.EqualTo(1), "A retry keeps the route's HUD.");
+            Assert.That(mode.Exited, Is.Zero);
+
+            await lease.ReleaseAsync();
+
+            Assert.That(mode.Exited, Is.EqualTo(1));
+            Assert.That(mode.ExitedAfterLastRelease, Is.True);
+        }
+
+        [Test]
         public void MissionModeAsset_DefinesTheMissionModeAndIsListedInTheShippedCatalog()
         {
             LevelModeDefinition definition = LoadMissionMode();
@@ -421,6 +449,46 @@ namespace Game.Tests.Gameplay
             Assert.That(definition.Mode, Is.TypeOf<MissionMode>());
             Assert.That(definition.ModeId, Is.EqualTo("campaign"));
             Assert.That(LevelModeCatalog.Resolve(shipped.ModeCatalog, "campaign"), Is.SameAs(definition));
+        }
+
+        // Counts the route and level hooks the gameplay route calls.
+        private sealed class RouteRecordingMode : LevelMode
+        {
+            private int _released;
+
+            public int Entered { get; private set; }
+            public int Exited { get; private set; }
+            public int Prepared { get; private set; }
+            public bool ExitedAfterLastRelease { get; private set; }
+            public Transform HudRoot { get; private set; }
+            public LevelSession Session { get; private set; }
+
+            public override Task EnterAsync(LevelModeRoute route, CancellationToken cancellationToken)
+            {
+                Entered++;
+                HudRoot = route.Scene.ModeHudRoot;
+                return Task.CompletedTask;
+            }
+
+            public override Task ExitAsync(LevelModeRoute route)
+            {
+                Exited++;
+                ExitedAfterLastRelease = _released == Prepared;
+                return Task.CompletedTask;
+            }
+
+            public override Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
+            {
+                Prepared++;
+                Session = session;
+                return Task.CompletedTask;
+            }
+
+            public override Task ReleaseAsync(LevelSession session)
+            {
+                _released++;
+                return Task.CompletedTask;
+            }
         }
 
         // A copy of the shipped config that always opens the mission mode, so these tests keep working when a
@@ -487,6 +555,7 @@ namespace Game.Tests.Gameplay
             SetField(context, "playerRoot", playerRoot);
             SetField(context, "runtimeEntitiesRoot", runtimeEntitiesRoot);
             SetField(context, "movementBounds", root);
+            SetField(context, "modeHudRoot", CreateRoot("ModeHudRoot", root));
             contributor.Attach(
                 new RecordingGameplayView(root),
                 context);

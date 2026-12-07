@@ -19,6 +19,10 @@ namespace Game.Gameplay
         [SerializeField]
         private RectTransform movementBounds;
 
+        [SerializeField]
+        [Tooltip("Where a mode puts its HUD and controls: one instance for the whole route, shared by every level.")]
+        private RectTransform modeHudRoot;
+
         internal GamePlayerProgressService LevelProgress { get; set; }
 
         /// <summary>The services of the gameplay scene, including the persistent scene's; set by the screen binder.</summary>
@@ -34,12 +38,15 @@ namespace Game.Gameplay
         public RectTransform MovementBounds =>
             Require(movementBounds, nameof(movementBounds));
 
+        public Transform ModeHudRoot => Require(modeHudRoot, nameof(modeHudRoot));
+
         public void ValidateConfiguration()
         {
             _ = LevelRoot;
             _ = PlayerRoot;
             _ = RuntimeEntitiesRoot;
             _ = MovementBounds;
+            _ = ModeHudRoot;
 
             if (ReferenceEquals(playerRoot, runtimeEntitiesRoot))
             {

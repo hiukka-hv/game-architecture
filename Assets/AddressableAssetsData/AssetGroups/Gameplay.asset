@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Gameplay
   m_GUID: 3a36c74eaafc34bc193ae0e7f3b98e0e
   m_SerializeEntries:
+  - m_GUID: 83e5203e896648c181a4a9295ea1dcd4
+    m_Address: ui/mission/hud
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c5f5b36e4b8a459891bfe3c9e1886bed
     m_Address: mission/config
     m_ReadOnly: 0

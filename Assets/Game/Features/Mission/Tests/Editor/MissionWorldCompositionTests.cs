@@ -18,6 +18,8 @@ namespace Game.Tests.Mission
             "GameplayScreen.prefab";
         private const string LevelPath =
             "Assets/Game/Features/Mission/Presentation/Prefabs/Levels/Level01.prefab";
+        private const string HudPath =
+            "Assets/Game/Features/Mission/Presentation/Prefabs/Hud/MissionHud.prefab";
         private const string MovementJoystickPath =
             "Assets/Game/Features/Mission/Presentation/Prefabs/Controls/" +
             "MovementJoystick.prefab";
@@ -54,7 +56,7 @@ namespace Game.Tests.Mission
         }
 
         [Test]
-        public void GameplayScreen_WhenImported_OwnsWorldRootsAndTheLevelOwnsTheJoystick()
+        public void GameplayScreen_WhenImported_OwnsWorldRootsAndTheModeHudOwnsTheJoystick()
         {
             GameObject screen = LoadPrefab(GameplayScreenPath);
             GameplaySceneContext context =
@@ -69,10 +71,18 @@ namespace Game.Tests.Mission
 
             Assert.That(screen.GetComponentInChildren<OnScreenStick>(true), Is.Null,
                 "Mode controls belong to the mode's level, not the shared screen.");
+            Assert.That(context.ModeHudRoot.name, Is.EqualTo("ModeHudRoot"));
             GameObject level = LoadPrefab(LevelPath);
-            Assert.DoesNotThrow(level.GetComponent<MissionHudView>().ValidateConfiguration);
+            Assert.That(level.GetComponentInChildren<OnScreenStick>(true), Is.Null,
+                "Levels hold level content only; the mode's HUD is shared by every level.");
+            Assert.That(level.GetComponentInChildren<MissionHudView>(true), Is.Null);
+            GameObject hud = LoadPrefab(HudPath);
+            Assert.DoesNotThrow(hud.GetComponent<MissionHudView>().ValidateConfiguration);
+            Assert.That(AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
+                "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("ui/mission/hud"));
+            StringAssert.Contains("m_Address: ui/mission/hud", System.IO.File.ReadAllText(ContentGroupPath));
             OnScreenStick joystick =
-                level.GetComponentInChildren<OnScreenStick>(true);
+                hud.GetComponentInChildren<OnScreenStick>(true);
             Assert.That(joystick, Is.Not.Null);
             Assert.That(joystick.controlPath, Is.EqualTo("<Gamepad>/leftStick"));
             Assert.That(

@@ -16,6 +16,12 @@ namespace Game.Mission
     [CreateAssetMenu(fileName = "MissionModeConfig", menuName = "Game/Mission/Mission Mode Config")]
     public sealed class MissionModeConfig : ScriptableObject
     {
+        [Header("HUD")]
+        [SerializeField]
+        [ResourceAddress(typeof(GameObject), "ui/mission/")]
+        [Tooltip("The timer, objective and joystick, created once per gameplay route and shared by every level.")]
+        private string hudAddress = "ui/mission/hud";
+
         [Header("Player")]
         [SerializeField]
         [ResourceAddress(typeof(GameObject), "gameplay/players/")]
@@ -58,6 +64,8 @@ namespace Game.Mission
         [Min(1)]
         private int rewardedAdCoinAmount = 25;
 
+        public string HudAddress => hudAddress;
+
         public string PlayerAddress => playerAddress;
         public float PlayerSpeed => playerSpeed;
         public string InputMapId => inputMapId;
@@ -71,6 +79,7 @@ namespace Game.Mission
 
         public void Validate()
         {
+            Require(hudAddress, nameof(hudAddress));
             Require(playerAddress, nameof(playerAddress));
             Require(inputMapId, nameof(inputMapId));
             Require(moveActionId, nameof(moveActionId));
