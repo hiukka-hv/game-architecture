@@ -569,12 +569,14 @@ namespace Game.Tests.ApplicationRouting
             _contentLoaders.Add(loader);
             _navigator = CreateNavigator(config, scenes);
             await EnterInitialRouteAsync(_navigator);
-            scenes.LoadFailure = new InvalidOperationException("scene load failed");
+            // Fail the route scene itself, not the loading scene that may load first.
+            loader.OnLoad = () => scenes.LoadFailure = new InvalidOperationException("scene load failed");
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await _navigator.NavigateAsync(route));
 
             Assert.That(loader.LastLease.ReleaseCount, Is.EqualTo(1));
             Assert.That(_navigator.HasPendingCleanup, Is.False);
+            loader.OnLoad = null;
             scenes.LoadFailure = null;
             await _navigator.NavigateAsync(route);
             Assert.That(_navigator.CurrentRoute, Is.SameAs(route));
