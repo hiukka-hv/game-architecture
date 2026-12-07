@@ -59,7 +59,8 @@ namespace Game.ApplicationRouting
                     provider.GetServices<IApplicationRouteContributor>(),
                     provider.GetRequiredService<ILogService>(),
                     provider.GetRequiredService<IGameClock>(),
-                    provider.GetService<IUnityAssetMemory>()));
+                    provider.GetService<IUnityAssetMemory>(),
+                    provider.GetServices<IApplicationRouteContentLoader>()));
             services.AddSingleton<IApplicationRouteNavigator>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
             services.AddSingleton<IApplicationRouteStartup>(

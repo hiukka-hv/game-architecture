@@ -266,6 +266,21 @@ never simultaneously exposed. Failure before commit restores or preserves the
 previous route owner, releases partial target ownership, and reveals the
 transition.
 
+A route has two kinds of extension, run in this order:
+
+```
+content  IApplicationRouteContentLoader.LoadContentAsync  data the scene reads while it initializes
+load     target scene loads
+prepare  scene activates and initializes (scene services resolve the loaded content)
+         IApplicationRouteContributor.PrepareAsync         work on the initialized scene, e.g. level instances
+commit, cleanup, reveal
+exit     contributor leases (reverse) -> scene unload -> content leases (reverse)
+```
+
+Put route-only configs and catalogs behind a content loader instead of registering them at boot: they load
+with the route and are released after its scene unloads. If the scene fails to load, the content is released
+at once; if the scene fails to unload, the content stays with it until shutdown.
+
 Features extend route preparation through ordered
 `IApplicationRouteContributor` registrations and return a non-null
 `IApplicationRouteLease` for each successful preparation. A returned lease

@@ -36,6 +36,8 @@ namespace Game.Tests.ApplicationRouting
         private RecordingGameClock _gameClock;
         private RecordingAssetMemory _assetMemory;
         private RecordingLogService _logService;
+        private readonly List<IApplicationRouteContentLoader> _contentLoaders =
+            new List<IApplicationRouteContentLoader>();
 
         [TearDown]
         public async Task TearDown()
@@ -59,6 +61,7 @@ namespace Game.Tests.ApplicationRouting
             }
 
             _temporaryAssets.Clear();
+            _contentLoaders.Clear();
         }
 
         [Test]
@@ -521,6 +524,61 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(
                 scenes.IsLoaded(sampleRoute.Scene.Id),
                 Is.False);
+        }
+
+        [Test]
+        public async Task Navigate_LoadsContentBeforeTheSceneAndReleasesItAfterTheSceneUnloads()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute route = FindRoute(config, SampleRouting.RouteId);
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var contributor = new RecordingContributor(route);
+            var loader = new RecordingContentLoader(route);
+            _contentLoaders.Add(loader);
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await EnterInitialRouteAsync(_navigator);
+            bool sceneRequestedBeforeContent = true;
+            loader.OnLoad = () => sceneRequestedBeforeContent = scenes.WasLoadRequested(route.Scene.Id);
+
+            await _navigator.NavigateAsync(route);
+
+            Assert.That(loader.LoadCount, Is.EqualTo(1));
+            Assert.That(sceneRequestedBeforeContent, Is.False, "Content loads before the scene.");
+            bool sceneLoadedAtRelease = true;
+            int contributorReleasesAtContentRelease = -1;
+            loader.LastLease.OnRelease = () =>
+            {
+                sceneLoadedAtRelease = scenes.IsLoaded(route.Scene.Id);
+                contributorReleasesAtContentRelease = contributor.LastLease.ReleaseCount;
+            };
+
+            await _navigator.NavigateAsync(config.InitialRoute);
+
+            Assert.That(loader.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(sceneLoadedAtRelease, Is.False, "Content is released after the scene unloads.");
+            Assert.That(contributorReleasesAtContentRelease, Is.EqualTo(1), "Contributor leases go first.");
+        }
+
+        [Test]
+        public async Task Navigate_WhenSceneLoadFails_ReleasesLoadedContentAndAllowsRetry()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute route = FindRoute(config, SampleRouting.RouteId);
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var loader = new RecordingContentLoader(route);
+            _contentLoaders.Add(loader);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+            scenes.LoadFailure = new InvalidOperationException("scene load failed");
+
+            await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await _navigator.NavigateAsync(route));
+
+            Assert.That(loader.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(_navigator.HasPendingCleanup, Is.False);
+            scenes.LoadFailure = null;
+            await _navigator.NavigateAsync(route);
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(route));
+            Assert.That(loader.LoadCount, Is.EqualTo(2));
         }
 
         [Test]
@@ -1638,7 +1696,8 @@ namespace Game.Tests.ApplicationRouting
                 contributors,
                 _logService,
                 _gameClock,
-                _assetMemory);
+                _assetMemory,
+                _contentLoaders);
         }
 
         private ApplicationRoute CreateRoute(
@@ -1753,6 +1812,29 @@ namespace Game.Tests.ApplicationRouting
                     return UniTask.FromResult(LeaseOverride);
                 }
 
+                LastLease = new RecordingLease();
+                return UniTask.FromResult<IApplicationRouteLease>(LastLease);
+            }
+        }
+
+        private sealed class RecordingContentLoader : IApplicationRouteContentLoader
+        {
+            private readonly ApplicationRoute _route;
+
+            public RecordingContentLoader(ApplicationRoute route) => _route = route;
+
+            public int Order => 0;
+            public int LoadCount { get; private set; }
+            public RecordingLease LastLease { get; private set; }
+            public Action OnLoad { get; set; }
+
+            public bool AppliesTo(ApplicationRoute route) => ReferenceEquals(route, _route);
+
+            public UniTask<IApplicationRouteLease> LoadContentAsync(
+                ApplicationRoute route, CancellationToken cancellationToken = default)
+            {
+                LoadCount++;
+                OnLoad?.Invoke();
                 LastLease = new RecordingLease();
                 return UniTask.FromResult<IApplicationRouteLease>(LastLease);
             }
