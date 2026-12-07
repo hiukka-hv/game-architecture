@@ -83,10 +83,17 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             var changes = new List<SceneStateChange>();
             service.SceneStateChanged += changes.Add;
 
-            Assert.That(
-                async () => await service.LoadAsync(new SceneRequest("Menu", true, true)),
-                Throws.TypeOf<InvalidOperationException>());
+            InvalidOperationException failure = null;
+            try
+            {
+                await service.LoadAsync(new SceneRequest("Menu", true, true));
+            }
+            catch (InvalidOperationException exception)
+            {
+                failure = exception;
+            }
 
+            Assert.That(failure, Is.Not.Null);
             Assert.That(changes, Is.Empty);
             Assert.That(service.GetState("Menu"), Is.EqualTo(SceneState.Unloaded));
         }
