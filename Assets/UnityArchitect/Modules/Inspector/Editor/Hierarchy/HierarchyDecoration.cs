@@ -39,7 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Inspector.Editor
         private static void Draw(int instanceId, Rect row)
         {
             if (!HierarchySettings.Enabled ||
-                !(EditorUtility.InstanceIDToObject(instanceId) is GameObject target))
+                !(EditorUtility.EntityIdToObject(instanceId) is GameObject target))
             {
                 return;
             }
@@ -102,7 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Inspector.Editor
 
         private static void DrawHeader(Rect row, string title, int instanceId)
         {
-            bool selected = System.Array.IndexOf(Selection.instanceIDs, instanceId) >= 0;
+            bool selected = System.Array.IndexOf(Selection.entityIds, (EntityId)instanceId) >= 0;
             Color band = EditorGUIUtility.isProSkin ? new Color(0.17f, 0.17f, 0.17f, 1f) : new Color(0.68f, 0.68f, 0.68f, 1f);
             if (selected)
             {
