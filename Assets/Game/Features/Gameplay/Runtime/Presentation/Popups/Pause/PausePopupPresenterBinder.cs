@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Time;
 using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
@@ -33,7 +34,7 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<GameplayConfig>();
             return new PausePopupPresenter(
                 view,
-                serviceProvider.GetRequiredService<MissionSessionFactory>(),
+                serviceProvider.GetRequiredService<IGameClock>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),

@@ -19,10 +19,6 @@ namespace Game.Gameplay
 
         void SetPauseInteractable(bool isInteractable);
 
-        void SetTimerText(string value);
-
-        void SetObjectiveText(string value);
-
         /// <summary>Shows or hides the screen's own controls and texts, for modes that draw their own HUD.</summary>
         void SetHudVisible(bool isVisible);
     }

@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Gameplay;
+using Game.Mission;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -18,12 +19,12 @@ namespace Game.Tests.Gameplay
             typeof(PausePopupView),
             typeof(PausePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "Assets/Game/Features/Mission/Presentation/Prefabs/" +
             "Popups/Result/WinPopup.prefab",
             typeof(WinPopupView),
             typeof(WinPopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "Assets/Game/Features/Mission/Presentation/Prefabs/" +
             "Popups/Result/LosePopup.prefab",
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
@@ -84,8 +85,6 @@ namespace Game.Tests.Gameplay
                 Is.EquivalentTo(new[]
                 {
                     "gameplay.pause",
-                    "gameplay.win",
-                    "gameplay.lose",
                     "gameplay.level-result",
                 }));
         }
@@ -94,7 +93,7 @@ namespace Game.Tests.Gameplay
         public void LosePopup_WhenImported_OffersRetryAndHasNoReward()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+                "Assets/Game/Features/Mission/Presentation/Prefabs/" +
                 "Popups/Result/LosePopup.prefab");
 
             LosePopupView view = popup.GetComponentInChildren<LosePopupView>(true);
@@ -115,7 +114,7 @@ namespace Game.Tests.Gameplay
         public void WinPopup_WhenImported_UsesTypedMissionResultPayload()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+                "Assets/Game/Features/Mission/Presentation/Prefabs/" +
                 "Popups/Result/WinPopup.prefab");
 
             Assert.That(popup, Is.Not.Null);

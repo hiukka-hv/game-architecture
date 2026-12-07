@@ -16,10 +16,7 @@ MonoBehaviour:
   returnRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
   modeCatalog: {fileID: 11400000, guid: 5cb6e0fcd87e4114b8343577bfb748f7, type: 2}
   levelAddress: gameplay/levels/level-01
-  contentAddress: gameplay/content
   pausePopupRoute: gameplay.pause
-  winPopupRoute: gameplay.win
-  losePopupRoute: gameplay.lose
   levelResultPopupRoute: gameplay.level-result
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu

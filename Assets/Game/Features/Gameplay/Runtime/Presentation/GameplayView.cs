@@ -17,19 +17,11 @@ namespace Game.Gameplay
         private MonoBehaviour pauseButton;
 
         [SerializeField]
-        private MonoBehaviour timerText;
-
-        [SerializeField]
-        private MonoBehaviour objectiveText;
-
-        [SerializeField]
         [Tooltip("The screen's controls and texts; hidden while a mode draws its own HUD.")]
         private GameObject hudRoot;
 
         private IActionButtonView _returnToMenuButton;
         private IActionButtonView _pauseButton;
-        private IUiTextContent _timerText;
-        private IUiTextContent _objectiveText;
         private bool _isListening;
 
         public event Action ReturnToMenuRequested;
@@ -77,24 +69,12 @@ namespace Game.Gameplay
             _pauseButton.SetInteractable(isInteractable);
         }
 
-        public void SetTimerText(string value)
-        {
-            ResolveReferences();
-            _timerText.SetLiteralText(value);
-        }
-
         public void SetHudVisible(bool isVisible)
         {
             if (hudRoot != null)
             {
                 hudRoot.SetActive(isVisible);
             }
-        }
-
-        public void SetObjectiveText(string value)
-        {
-            ResolveReferences();
-            _objectiveText.SetLiteralText(value);
         }
 
         private void OnEnable()
@@ -148,10 +128,6 @@ namespace Game.Gameplay
             _pauseButton = Resolve<IActionButtonView>(
                 pauseButton,
                 nameof(pauseButton));
-            _timerText = Resolve<IUiTextContent>(timerText, nameof(timerText));
-            _objectiveText = Resolve<IUiTextContent>(
-                objectiveText,
-                nameof(objectiveText));
         }
 
         private T Resolve<T>(MonoBehaviour value, string fieldName)

@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Gameplay;
+using Game.Mission;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Systems.Localization;
@@ -16,7 +17,7 @@ namespace Game.Tests.Gameplay
     {
         private const string ScenePath = "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity";
         private const string LosePopupPath =
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/LosePopup.prefab";
+            "Assets/Game/Features/Mission/Presentation/Prefabs/Popups/Result/LosePopup.prefab";
         private const string ScreenPath =
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab";
 

@@ -1,8 +1,8 @@
 # Gameplay
 
 The level base of `template/level-base`. It owns the gameplay route: it loads a level prefab, runs the rules of a
-mode on it, saves progress per mode, and shows the result. Mission is only the sample mode; a game adds its own
-modes next to it.
+mode on it, saves progress per mode, and shows the result. The sample mode lives in its own feature,
+[Mission](../Mission/README.md); a game adds its modes as features next to it.
 
 ## Flow
 
@@ -21,27 +21,20 @@ modes next to it.
 
 ## Route content
 
-Data that only gameplay reads is not loaded at boot. `GameplayContent` (address `gameplay/content`, set in
-`GameplayConfig > Content Address`) holds it and is loaded by `GameplayContentLoader` before the gameplay scene, then
-released after the scene unloads (see the route flow in [Game README](../../README.md#application-routing)).
+Data that only a mode reads is not loaded at boot. Each mode feature derives a loader from
+`GameplayRouteContentLoader<TContent>` and registers it as an `IApplicationRouteContentLoader`: the navigator loads
+it before the gameplay scene and releases it after the scene unloads (see the route flow in
+[Game README](../../README.md#application-routing)). Gameplay itself knows no mode.
 
 | Where | What | Example |
 | --- | --- | --- |
-| `GameplayConfig` (boot) | Routes, mode catalog, popup routes: what the menu and the save need | Mode ids, unlock rules |
-| `GameplayContent` (route) | Settings only gameplay uses | `MissionModeConfig` and the configs it references |
-| `GameplayContentLoader` | Checks the content and builds services that depend on it | `MissionSessionFactory` |
-| `GameplaySceneServiceInstaller` | Registers route content for the scene | `Require<MissionModeConfig>()` |
+| `GameplayConfig` (boot) | Routes, mode catalog, pause and result popups: what the menu and the save need | Mode ids, unlock rules |
+| Mode content asset (route) | Settings only that mode uses, Addressable | `MissionModeConfig` at `mission/config` |
+| Mode content loader | Checks the asset in `Build` and returns what it serves | `MissionContentLoader` |
 
-Mission is the reference. To give a mode its own settings:
-
-1. Add a field for its config to `GameplayContent` and check it in `Validate`.
-2. If the mode needs a service built from that config, create it in `GameplayContentLoader.Build` and add it to the
-   returned list; nothing is created at boot.
-3. In `GameplaySceneServiceInstaller`, register what scene code needs with
-   `services.AddSingleton(sp => sp.GetRequiredService<IGameplayContent>().Require<T>())`.
-4. In the mode, read it with `session.GetService<T>()`. Outside gameplay, `IGameplayContent.Require<T>()` throws.
-
-Never register route content in a feature installer: that loads it at boot and keeps it for the whole session.
+Use [Mission](../Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
+`session.GetService<TLoader>()` and read content with `Require<T>()`, which throws outside gameplay. Never register
+route content itself in a feature installer: that loads it at boot and keeps it for the whole session.
 
 ## Add a mode
 

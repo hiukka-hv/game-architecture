@@ -1,14 +1,11 @@
 using System;
 using Game.ApplicationRouting;
 using Game.Persistent;
-using Game.Persistent.ApplicationUi.InAppNotifications;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Input;
-using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
-using UnityArchitect.Systems.Presentation;
 using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
@@ -50,26 +47,6 @@ namespace Game.Gameplay
 
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
-            MissionModeConfig mission =
-                serviceProvider.GetRequiredService<MissionModeConfig>();
-            MissionSensoryFeedback sensoryFeedback =
-                new MissionSensoryFeedback(
-                    serviceProvider.GetRequiredService<
-                        IUiSensoryFeedbackService>());
-            MissionNotificationCoordinator notifications =
-                new MissionNotificationCoordinator(
-                    mission.MissionConfig,
-                    mission.MissionSnapshotChannel,
-                    serviceProvider.GetRequiredService<
-                        IInAppNotificationService>(),
-                    sensoryFeedback,
-                    serviceProvider.GetRequiredService<
-                        MissionResultRepository>(),
-                    serviceProvider.GetRequiredService<IUIPopupService>(),
-                    config.WinPopupRoute,
-                    config.LosePopupRoute,
-                    serviceProvider.GetRequiredService<ILogService>());
-
             return new GameplayPresenter(
                 view,
                 sceneContext,
@@ -78,12 +55,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<IGameplayRouteHost>(),
                 serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
-                serviceProvider.GetRequiredService<ILocalizationService>(),
-                serviceProvider.GetRequiredService<MissionSessionFactory>(),
-                notifications,
                 serviceProvider.GetRequiredService<ILogService>(),
-                config,
-                mission);
+                config);
         }
     }
 }

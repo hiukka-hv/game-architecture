@@ -5,13 +5,14 @@ using Game.ApplicationRouting;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
+using UnityArchitect.Systems.Time;
 using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
 {
     public sealed class PausePopupPresenter : Presenter<PausePopupView>
     {
-        private readonly MissionSessionFactory _missionSessions;
+        private readonly IGameClock _gameClock;
         private readonly IUIPopupService _popups;
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly ApplicationRoute _returnRoute;
@@ -19,21 +20,20 @@ namespace Game.Gameplay
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
 
-        private MissionSession _pausedSession;
+        private IGamePauseHandle _pause;
         private bool _observing;
         private int _activationVersion;
 
         internal PausePopupPresenter(
             PausePopupView view,
-            MissionSessionFactory missionSessions,
+            IGameClock gameClock,
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
             ApplicationRoute returnRoute,
             ILogService logging)
             : base(view)
         {
-            _missionSessions = missionSessions
-                ?? throw new ArgumentNullException(nameof(missionSessions));
+            _gameClock = gameClock ?? throw new ArgumentNullException(nameof(gameClock));
             _popups = popups ?? throw new ArgumentNullException(nameof(popups));
             _routeNavigator = routeNavigator
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
@@ -57,17 +57,8 @@ namespace Game.Gameplay
             View.SetReturnToMenuBusy(false);
             View.SetControlsInteractable(true);
 
-            if (!_missionSessions.TryGetActiveSession(out MissionSession session))
-            {
-                throw new InvalidOperationException("The pause popup requires an active mission session.");
-            }
-
-            _pausedSession = session;
-            if (!session.TrySetPaused(true))
-            {
-                throw new InvalidOperationException("The pause popup requires an active mission session.");
-            }
-
+            // The game clock pauses the running mode, whichever it is, while the popup is open.
+            _pause ??= _gameClock.AcquirePause();
             _observing = true;
             _activationVersion++;
             View.ResumeRequested += OnResumeRequested;
@@ -92,7 +83,7 @@ namespace Game.Gameplay
             await RunAsync(
                 true,
                 token => _popups.DismissAsync(_popups.CurrentRoute, token),
-                "Resuming the mission failed.");
+                "Resuming gameplay failed.");
         }
 
         private async void OnReturnToMenuRequested()
@@ -173,9 +164,9 @@ namespace Game.Gameplay
 
         private void ReleasePause()
         {
-            MissionSession session = _pausedSession;
-            _pausedSession = null;
-            session?.TrySetPaused(false);
+            IGamePauseHandle pause = _pause;
+            _pause = null;
+            pause?.Dispose();
         }
     }
 }

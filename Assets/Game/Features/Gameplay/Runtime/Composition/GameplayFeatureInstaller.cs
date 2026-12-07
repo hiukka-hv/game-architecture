@@ -43,26 +43,14 @@ namespace Game.Gameplay
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(gameplayConfig);
-            // Route-only data and the services built from it load with the gameplay route, not at boot.
-            builder.Services.AddSingleton<GameplayContentLoader>(
-                serviceProvider => new GameplayContentLoader(gameplayConfig, serviceProvider));
-            builder.Services.AddSingleton<IGameplayContent>(
-                serviceProvider => serviceProvider.GetRequiredService<GameplayContentLoader>());
-            builder.Services.AddSingletonToCollection<IApplicationRouteContentLoader>(
-                serviceProvider => serviceProvider.GetRequiredService<GameplayContentLoader>());
-            builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
-                new MissionPlayerProgressDefinitionContributor());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new LevelCampaignProgress());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
-            builder.Services.AddSingletonToCollection<IPlayerProgressLegacyImporter>(
-                new MissionLegacyProgressImporter());
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
                     new GameplayRouteContributor(
                         gameplayConfig,
-                        serviceProvider.GetRequiredService<GameplayContentLoader>(),
                         serviceProvider.GetRequiredService<
                             IUnityResourceService>(),
                         serviceProvider.GetRequiredService<IInputService>(),
@@ -122,7 +110,7 @@ namespace Game.Gameplay
             private readonly GameplayConfig _config;
             private readonly IInputService _input;
 
-            // Route content (mission settings and its input) is checked when it loads, by GameplayContentLoader.
+            // Mode content (settings and its input) is checked when it loads, by that mode's route content loader.
             public GameplayCompositionValidator(
                 GameplayConfig config,
                 IInputService input,

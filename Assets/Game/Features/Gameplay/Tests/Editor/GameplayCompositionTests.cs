@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Gameplay;
+using Game.Mission;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -24,12 +25,10 @@ namespace Game.Tests.Gameplay
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
             "GameplayScreen.prefab";
         private const string Level01Path =
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/Levels/" +
+            "Assets/Game/Features/Mission/Presentation/Prefabs/Levels/" +
             "Level01.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
-        private const string LocalizationConfigPath =
-            "Assets/Game/Features/Gameplay/Configs/GameplayLocalizationConfig.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SceneGroupPath =
@@ -48,8 +47,6 @@ namespace Game.Tests.Gameplay
                 UnitySceneRoot root = FindSingle<UnitySceneRoot>(scene);
                 UnityLocalSceneServiceScope scope =
                     FindSingle<UnityLocalSceneServiceScope>(scene);
-                GameplaySceneServiceInstaller gameplayServices =
-                    FindSingle<GameplaySceneServiceInstaller>(scene);
                 GameplayView view = FindSingle<GameplayView>(scene);
                 GameplayPresenterBinder binder =
                     FindSingle<GameplayPresenterBinder>(scene);
@@ -66,9 +63,6 @@ namespace Game.Tests.Gameplay
                     FindSingle<UnityUINavigationScreen>(scene);
 
                 Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
-                Assert.That(
-                    gameplayServices.gameObject,
-                    Is.SameAs(scope.gameObject));
                 Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
                 Assert.That(
                     binder.transform.parent.name,
@@ -168,7 +162,7 @@ namespace Game.Tests.Gameplay
                 Is.EqualTo("scenes/gameplay"));
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             MissionModeConfig mission = AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
-                "Assets/Game/Features/Gameplay/Configs/MissionModeConfig.asset");
+                "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset");
             Assert.That(mission, Is.Not.Null);
             Assert.DoesNotThrow(mission.Validate);
             Assert.That(mission.MissionConfig, Is.Not.Null);
@@ -176,8 +170,8 @@ namespace Game.Tests.Gameplay
             Assert.That(mission.RewardedAdPlacementId, Is.EqualTo("reward"));
             Assert.That(mission.RewardedAdCoinAmount, Is.EqualTo(25));
             Assert.That(config.PausePopupRoute, Is.EqualTo("gameplay.pause"));
-            Assert.That(config.WinPopupRoute, Is.EqualTo("gameplay.win"));
-            Assert.That(config.LosePopupRoute, Is.EqualTo("gameplay.lose"));
+            Assert.That(mission.WinPopupRoute, Is.EqualTo("gameplay.win"));
+            Assert.That(mission.LosePopupRoute, Is.EqualTo("gameplay.lose"));
             Assert.That(
                 mission.MissionConfig.EnergyOrbAddress,
                 Is.EqualTo("gameplay/orbs/energy"));
@@ -189,7 +183,7 @@ namespace Game.Tests.Gameplay
 
             LocalizationConfig localization =
                 AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                    LocalizationConfigPath);
+                    "Assets/Game/Features/Mission/Configs/MissionLocalizationConfig.asset");
             Assert.That(localization, Is.Not.Null);
             string[] rewardKeys =
             {

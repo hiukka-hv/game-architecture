@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Game.ApplicationRouting;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Input;
@@ -32,23 +31,10 @@ namespace Game.Gameplay
         [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
         private string levelAddress;
 
-        [SerializeField]
-        [ResourceAddress(typeof(GameplayContent), "gameplay/")]
-        [Tooltip("The route-only gameplay data, loaded when gameplay opens and released when it closes.")]
-        private string contentAddress = "gameplay/content";
-
         [Header("Presentation")]
         [SerializeField]
         [PopupRoute]
         private string pausePopupRoute = "gameplay.pause";
-
-        [SerializeField]
-        [PopupRoute]
-        private string winPopupRoute = "gameplay.win";
-
-        [SerializeField]
-        [PopupRoute]
-        private string losePopupRoute = "gameplay.lose";
 
         [SerializeField]
         [PopupRoute]
@@ -68,12 +54,7 @@ namespace Game.Gameplay
         public ApplicationRoute ReturnRoute => returnRoute;
         public LevelModeCatalog ModeCatalog => modeCatalog;
         public string LevelAddress => levelAddress;
-        public string ContentAddress => contentAddress;
         public string PausePopupRoute => pausePopupRoute;
-        public string WinPopupRoute => winPopupRoute;
-
-        public string LosePopupRoute => losePopupRoute;
-
         public string LevelResultPopupRoute => levelResultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string ReturnToMenuActionId => returnToMenuActionId;
@@ -84,22 +65,15 @@ namespace Game.Gameplay
             RequireRoute(returnRoute, nameof(returnRoute));
 
             ValidateValue(levelAddress, nameof(levelAddress));
-            ValidateValue(contentAddress, nameof(contentAddress));
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
             ValidateValue(pausePopupRoute, nameof(pausePopupRoute));
-            ValidateValue(winPopupRoute, nameof(winPopupRoute));
-            ValidateValue(losePopupRoute, nameof(losePopupRoute));
             ValidateValue(levelResultPopupRoute, nameof(levelResultPopupRoute));
 
-            var popupRoutes = new HashSet<string>(StringComparer.Ordinal)
-            {
-                pausePopupRoute, winPopupRoute, losePopupRoute, levelResultPopupRoute,
-            };
-            if (popupRoutes.Count != 4)
+            if (string.Equals(pausePopupRoute, levelResultPopupRoute, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
-                    "Gameplay pause, win, lose and level result popup routes must be distinct.");
+                    "Gameplay pause and level result popup routes must be distinct.");
             }
 
             if (ReferenceEquals(route, returnRoute))

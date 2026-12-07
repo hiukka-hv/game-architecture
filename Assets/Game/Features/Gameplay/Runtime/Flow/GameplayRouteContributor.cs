@@ -32,7 +32,6 @@ namespace Game.Gameplay
 
         public GameplayRouteContributor(
             GameplayConfig config,
-            IServiceProvider content,
             IUnityResourceService unityResources,
             IInputService input,
             IUnityLifecycle lifecycle,
@@ -45,9 +44,8 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(config));
             _unityResources = unityResources
                 ?? throw new ArgumentNullException(nameof(unityResources));
-            // Modes resolve route content (mode configs and the services built from them) through `content`.
-            _services = new GameplayServices(services, config,
-                content ?? throw new ArgumentNullException(nameof(content)), unityResources,
+            // Modes resolve their own route content through the loader their feature registered in `services`.
+            _services = new GameplayServices(services, config, unityResources,
                 input ?? throw new ArgumentNullException(nameof(input)),
                 lifecycle ?? throw new ArgumentNullException(nameof(lifecycle)),
                 gameClock ?? throw new ArgumentNullException(nameof(gameClock)),

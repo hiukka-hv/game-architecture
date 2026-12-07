@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using Cysharp.Threading.Tasks;
 using Game.Gameplay;
+using Game.Mission;
+using Game.PlayerProgress.Tests;
 using NUnit.Framework;
 using UnityArchitect.Systems.LevelFlow;
 using UnityEditor;
@@ -25,12 +27,12 @@ namespace Game.Tests.Gameplay
 {
     public sealed partial class GameplayRouteContributorTests
     {
-        private const string MissionModePath = "Assets/Game/Features/Gameplay/Configs/MissionMode.asset";
+        private const string MissionModePath = "Assets/Game/Features/Mission/Configs/MissionMode.asset";
 
         private readonly List<UnityEngine.Object> _assets = new List<UnityEngine.Object>();
 
         private const string MissionConfigPath =
-            "Assets/Game/Features/Gameplay/Configs/MissionModeConfig.asset";
+            "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset";
 
         private static MissionModeConfig Mission =>
             AssetDatabase.LoadAssetAtPath<MissionModeConfig>(MissionConfigPath);
@@ -42,9 +44,30 @@ namespace Game.Tests.Gameplay
         private readonly List<RecordingGameObjectPoolService> _pools =
             new List<RecordingGameObjectPoolService>();
 
+        private GamePlayerProgressIntegrationTests.Context _progress;
+        private readonly List<IApplicationRouteLease> _contentLeases = new List<IApplicationRouteLease>();
+
+        [SetUp]
+        public async Task SetUp()
+        {
+            _progress = await MissionProgressFixture.CreateAsync();
+        }
+
         [TearDown]
         public async Task TearDown()
         {
+            foreach (IApplicationRouteLease lease in _contentLeases)
+            {
+                await lease.ReleaseAsync();
+            }
+
+            _contentLeases.Clear();
+            if (_progress != null)
+            {
+                await _progress.DisposeAsync();
+                _progress = null;
+            }
+
             foreach (RecordingGameObjectPoolService pool in _pools)
             {
                 await pool.ReleaseAllAsync();
@@ -430,25 +453,21 @@ namespace Game.Tests.Gameplay
             _pools.Add(pool);
             RecordingLifecycle lifecycle = new RecordingLifecycle();
             RecordingGameClock gameClock = new RecordingGameClock();
-            MissionSessionFactory missionSessions =
-                new MissionSessionFactory(
-                    Mission.MissionConfig,
-                    Mission.MissionSnapshotChannel,
-                    pool,
-                    lifecycle,
-                    new RecordingScheduler(),
-                    gameClock,
-                    new RecordingDispatcher());
-            // Stands in for the loaded gameplay content the route resolves mode settings from.
-            var content = new GameplayServices(null, Mission, Mission.MissionConfig, Mission.MissionSnapshotChannel,
-                missionSessions);
+            var input = new RecordingInputService(config);
+            // The mission's route content, loaded as the navigator would before the gameplay scene opens.
+            var application = new GameplayServices(null, new RecordingContentResources(Mission), input, pool,
+                lifecycle, new RecordingScheduler(), gameClock, new RecordingDispatcher(), _progress.Owner,
+                new Game.Tests.Mission.MissionPresenterLifecycleTests.RecordingAdvertisingService());
+            var content = new MissionContentLoader(config, application, "mission/config",
+                new MissionCommitRetryConfig());
+            _contentLeases.Add(content.LoadContentAsync(config.Route).AsTask().GetAwaiter().GetResult());
             return new GameplayRouteContributor(
                 config,
-                content,
                 unityResources,
-                new RecordingInputService(config),
+                input,
                 lifecycle,
-                gameClock);
+                gameClock,
+                services: new GameplayServices(null, content));
         }
 
         private void Attach(GameplayRouteContributor contributor)
