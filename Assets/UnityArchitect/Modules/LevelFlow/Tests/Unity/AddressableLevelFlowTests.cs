@@ -46,6 +46,21 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
         }
 
         [Test]
+        public async Task Exit_WhenTheLevelWasDestroyedOutsideTheFlow_UnbindsAndReleasesWithoutThrowing()
+        {
+            var flow = new Flow(_resources, null);
+            await flow.StartAsync(First);
+            // Leaving Play Mode or quitting destroys scene objects before the asynchronous route release runs.
+            UnityEngine.Object.DestroyImmediate(flow.Configured);
+
+            await flow.ExitAsync();
+
+            Assert.That(flow.Unbound, Is.EqualTo(1));
+            Assert.That(flow.UnboundInstanceWasDestroyed, Is.True);
+            Assert.That(_resources.Handles[0].IsReleased, Is.True);
+        }
+
+        [Test]
         public async Task Retry_ReleasesThePreviousInstanceBeforeCreatingTheNext()
         {
             var flow = new Flow(_resources, _parent.transform);
@@ -149,6 +164,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             protected override bool HasPendingUnbind => Unbound < UnbindsUntilClean;
             public GameObject Configured { get; private set; }
             public int Unbound { get; private set; }
+            public bool UnboundInstanceWasDestroyed { get; private set; }
 
             protected override Task ConfigureLevelAsync(LevelRun run, GameObject instance, CancellationToken token)
             {
@@ -161,6 +177,7 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             protected override Task UnbindLevelAsync(LevelRun run, GameObject instance)
             {
                 Unbound++;
+                UnboundInstanceWasDestroyed = instance == null;
                 return FailUnbind
                     ? Task.FromException(new InvalidOperationException("Unbind failed."))
                     : Task.CompletedTask;
@@ -213,7 +230,23 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
             }
 
             public string Key { get; }
-            public GameObject Instance { get; private set; }
+            // Like the real handle: reading a level destroyed outside the handle throws.
+            public GameObject Instance
+            {
+                get
+                {
+                    if (!IsReleased && _instance == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Resource instance '{Key}' was destroyed outside its ownership handle.");
+                    }
+
+                    return _instance;
+                }
+                private set => _instance = value;
+            }
+
+            private GameObject _instance;
             public bool IsReleased { get; private set; }
             public bool StayPending { get; set; }
 
@@ -225,8 +258,12 @@ namespace UnityArchitect.Platforms.Unity.LevelFlow.Tests
                 }
 
                 IsReleased = true;
-                UnityEngine.Object.DestroyImmediate(Instance);
-                Instance = null;
+                if (_instance != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(_instance);
+                }
+
+                _instance = null;
             }
 
             public void Dispose() => Release();
