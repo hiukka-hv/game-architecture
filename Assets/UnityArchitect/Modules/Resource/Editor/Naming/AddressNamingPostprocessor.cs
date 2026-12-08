@@ -88,6 +88,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             try
             {
                 AddressNaming.Apply(settings, renames);
+                WarnAboutSharedAddresses(settings, renames);
                 IReadOnlyDictionary<string, string> changed = AddressReferences.Renames(renames);
                 if (changed.Count > 0)
                 {
@@ -102,6 +103,22 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             finally
             {
                 _applying = false;
+            }
+        }
+
+        // Two assets with one address load unpredictably; say so as soon as the rule creates the clash.
+        private static void WarnAboutSharedAddresses(AddressableAssetSettings settings,
+            IReadOnlyList<AddressRename> renames)
+        {
+            var created = new HashSet<string>(renames.Select(rename => rename.NewAddress));
+            foreach (KeyValuePair<string, IReadOnlyList<string>> shared in
+                AddressNaming.Duplicates(settings, System.Array.Empty<AddressRename>()))
+            {
+                if (created.Contains(shared.Key))
+                {
+                    UnityEngine.Debug.LogWarning($"Addressable address '{shared.Key}' is used by " +
+                        $"{string.Join(", ", shared.Value)}. Rename one file so each address is unique.");
+                }
             }
         }
     }
