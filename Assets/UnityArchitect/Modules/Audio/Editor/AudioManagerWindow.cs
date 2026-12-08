@@ -21,7 +21,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         private string _selectedGroupGuid = string.Empty;
         private string _address = string.Empty;
         private DefaultAsset _folder;
-        private string _folderPrefix = "Audio";
         private ExistingAudioEntryPolicy _existingPolicy = ExistingAudioEntryPolicy.Keep;
         private AudioFolderPreview _folderPreview;
         private string _search = string.Empty;
@@ -137,7 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
 
             _folderPreview =
-                AudioAddressableEditorUtility.PreviewFolder(_folder, GetSelectedGroup(), _folderPrefix, _existingPolicy);
+                AudioAddressableEditorUtility.PreviewFolder(_folder, GetSelectedGroup(), _existingPolicy);
         }
 
         private void Execute(Action action)

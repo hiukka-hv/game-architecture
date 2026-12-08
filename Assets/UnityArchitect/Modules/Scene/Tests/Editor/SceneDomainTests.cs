@@ -24,15 +24,15 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         [Test]
         public void Contracts_WhenConfigured_PreserveValidatedSceneIdentityAndOrder()
         {
-            SceneDefinition menu = new SceneDefinition("Menu", "scenes/menu");
+            SceneDefinition menu = new SceneDefinition("Menu", "Menu");
             SceneDefinition gameplay =
-                new SceneDefinition("Gameplay", "scenes/gameplay", true);
+                new SceneDefinition("Gameplay", "Gameplay", true);
             SceneRegistry registry = new SceneRegistry()
                 .Add(menu)
                 .Add(gameplay);
 
             Assert.That(menu.Id, Is.EqualTo("Menu"));
-            Assert.That(menu.Asset, Is.EqualTo("scenes/menu"));
+            Assert.That(menu.Asset, Is.EqualTo("Menu"));
             Assert.That(menu.Persistent, Is.False);
             Assert.That(gameplay.Persistent, Is.True);
             Assert.That(registry.Count, Is.EqualTo(2));
@@ -46,10 +46,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             Assert.That(registry.Get("Gameplay"), Is.SameAs(gameplay));
 
             Assert.That(
-                () => registry.Add(new SceneDefinition("Menu", "scenes/other")),
+                () => registry.Add(new SceneDefinition("Menu", "Other")),
                 Throws.InvalidOperationException.With.Message.Contains("Menu"));
             Assert.That(
-                () => new SceneDefinition(" Menu", "scenes/menu"),
+                () => new SceneDefinition(" Menu", "Menu"),
                 Throws.ArgumentException);
         }
 
@@ -75,7 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Service_WhenLoadIsRepeated_ReusesThenUnloadsOwnedOperation()
         {
             SceneDefinition definition =
-                new SceneDefinition("Gameplay", "scenes/gameplay");
+                new SceneDefinition("Gameplay", "Gameplay");
             SceneRegistry registry = new SceneRegistry().Add(definition);
             RecordingSceneOperation operation =
                 new RecordingSceneOperation("Gameplay");
@@ -115,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Service_WhenLoadFailsAfterOwnership_CleansOperationAndAllowsRetry()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Gameplay", "scenes/gameplay"));
+                .Add(new SceneDefinition("Gameplay", "Gameplay"));
             RecordingSceneOperation failing =
                 new RecordingSceneOperation("Gameplay")
                 {
@@ -148,8 +148,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             bool cleanupFails)
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"))
-                .Add(new SceneDefinition("Target", "scenes/target"));
+                .Add(new SceneDefinition("Menu", "Menu"))
+                .Add(new SceneDefinition("Target", "Target"));
             RecordingSceneOperation menu = new RecordingSceneOperation("Menu");
             InvalidOperationException unloadFailure =
                 new InvalidOperationException("rejected unload failed");
@@ -231,8 +231,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Shutdown_WhenCancellationCallbackThrows_StillCleansAndPreservesFailures()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"))
-                .Add(new SceneDefinition("Target", "scenes/target"));
+                .Add(new SceneDefinition("Menu", "Menu"))
+                .Add(new SceneDefinition("Target", "Target"));
             InvalidOperationException cancellationFailure =
                 new InvalidOperationException("cancellation callback failed");
             InvalidOperationException unloadFailure =
@@ -322,8 +322,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Service_WhenActiveSceneExitFails_RestoresPreviousScene()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"))
-                .Add(new SceneDefinition("Gameplay", "scenes/gameplay"));
+                .Add(new SceneDefinition("Menu", "Menu"))
+                .Add(new SceneDefinition("Gameplay", "Gameplay"));
             InvalidOperationException exitFailure =
                 new InvalidOperationException("exit failed");
             RecordingSceneOperation menu =
@@ -368,7 +368,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             bool shutdown)
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             RecordingSceneOperation operation = new RecordingSceneOperation("Menu");
             TaskCompletionSource<ISceneOperation> completion =
                 new TaskCompletionSource<ISceneOperation>();
@@ -442,8 +442,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Service_WhenEntryRollbackAndCleanupFail_PreservesErrorsAndOwnership()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"))
-                .Add(new SceneDefinition("Target", "scenes/target"));
+                .Add(new SceneDefinition("Menu", "Menu"))
+                .Add(new SceneDefinition("Target", "Target"));
             InvalidOperationException entryFailure = new InvalidOperationException("enter failed");
             InvalidOperationException rollbackFailure = new InvalidOperationException("rollback failed");
             InvalidOperationException unloadFailure = new InvalidOperationException("unload failed");
@@ -497,7 +497,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Service_WhenSameSceneLoadsOverlap_SharesOneOwnedOperation()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             RecordingSceneOperation operation = new RecordingSceneOperation("Menu");
             TaskCompletionSource<ISceneOperation> completion =
                 new TaskCompletionSource<ISceneOperation>();
@@ -537,9 +537,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Shutdown_WhenUnloadFails_PreservesEarlierScenesAndRetriesOnlyOwnedScenes()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("First", "scenes/first"))
-                .Add(new SceneDefinition("Middle", "scenes/middle"))
-                .Add(new SceneDefinition("Last", "scenes/last"));
+                .Add(new SceneDefinition("First", "First"))
+                .Add(new SceneDefinition("Middle", "Middle"))
+                .Add(new SceneDefinition("Last", "Last"));
             List<string> unloadOrder = new List<string>();
             InvalidOperationException firstFailure = new InvalidOperationException("first failed");
             InvalidOperationException lastFailure = new InvalidOperationException("last failed");
@@ -624,7 +624,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task ApplicationShutdown_WhenSceneUnloadFails_RetainsOwnerUntilRetryCompletes()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             RecordingSceneOperation operation = new RecordingSceneOperation("Menu")
             {
                 UnloadException = new InvalidOperationException("retry unload")
@@ -665,9 +665,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             string queuedOperation)
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Source", "scenes/source"))
-                .Add(new SceneDefinition("Target", "scenes/target"))
-                .Add(new SceneDefinition("Other", "scenes/other"));
+                .Add(new SceneDefinition("Source", "Source"))
+                .Add(new SceneDefinition("Target", "Target"))
+                .Add(new SceneDefinition("Other", "Other"));
             RecordingSceneOperation source = new RecordingSceneOperation("Source");
             RecordingSceneOperation target = new RecordingSceneOperation("Target");
             RecordingSceneOperation other = new RecordingSceneOperation("Other");
@@ -742,7 +742,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public void Module_WhenRegistryBecomesOwned_SealsConfiguration()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             SceneModule module = new SceneModule(registry);
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton<ISceneLoader>(
@@ -752,7 +752,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
             Assert.That(module.Dependencies, Is.Empty);
             Assert.That(
-                () => registry.Add(new SceneDefinition("Other", "scenes/other")),
+                () => registry.Add(new SceneDefinition("Other", "Other")),
                 Throws.InvalidOperationException.With.Message.Contains("sealed"));
             Assert.That(
                 () => module.ConfigureServices(null),

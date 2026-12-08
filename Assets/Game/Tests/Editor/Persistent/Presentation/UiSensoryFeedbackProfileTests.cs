@@ -31,7 +31,7 @@ namespace Game.Tests.Persistent.Presentation
             ConfigureBinding(
                 0,
                 UiSensoryFeedbackCue.Confirm,
-                "audio/ui/click",
+                "Click",
                 true,
                 HapticPattern.Light);
 
@@ -45,7 +45,7 @@ namespace Game.Tests.Persistent.Presentation
 
             Assert.That(found, Is.True);
             Assert.That(_profile.BindingCount, Is.EqualTo(1));
-            Assert.That(audioAddress, Is.EqualTo("audio/ui/click"));
+            Assert.That(audioAddress, Is.EqualTo("Click"));
             Assert.That(playHaptics, Is.True);
             Assert.That(hapticPattern, Is.EqualTo(HapticPattern.Light));
         }
@@ -56,7 +56,7 @@ namespace Game.Tests.Persistent.Presentation
             ConfigureBinding(
                 0,
                 UiSensoryFeedbackCue.Confirm,
-                "audio/ui/click",
+                "Click",
                 false,
                 HapticPattern.Selection);
             ConfigureBinding(
@@ -86,7 +86,6 @@ namespace Game.Tests.Persistent.Presentation
             InvalidOperationException exception = Assert.Throws<
                 InvalidOperationException>(_profile.Validate);
 
-            Assert.That(exception.Message, Does.Contain("lowercase"));
             Assert.That(exception.Message, Does.Contain("forward slashes"));
         }
 

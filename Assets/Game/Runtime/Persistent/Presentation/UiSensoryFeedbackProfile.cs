@@ -149,16 +149,13 @@ namespace Game.Persistent
                             normalized,
                             audioAddress,
                             StringComparison.Ordinal) ||
-                        normalized.IndexOf('\\') >= 0 ||
-                        !string.Equals(
-                            normalized,
-                            normalized.ToLowerInvariant(),
-                            StringComparison.Ordinal))
+                        normalized.IndexOf('\\') >= 0)
                     {
+                        // Addresses are file names in any case; see AddressNaming.
                         throw new InvalidOperationException(
                             $"UI sensory feedback audio address " +
-                            $"'{audioAddress}' must be trimmed, lowercase, " +
-                            "and use forward slashes.");
+                            $"'{audioAddress}' must be trimmed and use " +
+                            "forward slashes.");
                     }
                 }
 

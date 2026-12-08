@@ -89,22 +89,22 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         [Test]
         public void Register_MoveAndRename_UndoRestoresSourceAndAddress()
         {
-            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "audio/old");
-            AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "audio/new");
+            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "Old");
+            AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "New");
             Assert.That(FindDirectEntry(_source), Is.Null);
-            Assert.That(FindDirectEntry(_destination).address, Is.EqualTo("audio/new"));
+            Assert.That(FindDirectEntry(_destination).address, Is.EqualTo("New"));
 
             Undo.PerformUndo();
             Assert.That(FindDirectEntry(_destination), Is.Null);
-            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("audio/old"));
+            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("Old"));
         }
 
         [Test]
         public void Register_UnchangedEntry_DoesNotCreateUndoGroup()
         {
-            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "audio/click");
+            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "Click");
             int group = Undo.GetCurrentGroup();
-            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "audio/click");
+            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "Click");
             Assert.That(Undo.GetCurrentGroup(), Is.EqualTo(group));
             Assert.That(_source.entries.Count, Is.EqualTo(1));
         }
@@ -115,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             AudioClip transient = AudioClip.Create("Transient", 1, 1, 44100, false);
             try
             {
-                Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, transient, _source, "audio/transient"));
+                Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, transient, _source, "Transient"));
                 Assert.That(_source.entries.Count, Is.Zero);
             }
             finally
@@ -137,7 +137,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         public void Register_RejectsReadOnlyDestination()
         {
             AddressableAssetGroup readOnly = _settings.CreateGroup("ReadOnly", false, true, false, null);
-            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, readOnly, "audio/click"));
+            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, readOnly, "Click"));
             Assert.That(readOnly.entries.Count, Is.Zero);
         }
 
@@ -145,9 +145,9 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         public void Register_ReadOnlyEntry_CannotBeMovedOrRenamed()
         {
             AddressableAssetEntry existing = _settings.CreateOrMoveEntry(ClipGuid, _source, true, false);
-            existing.SetAddress("audio/old", false);
-            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "audio/new"));
-            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("audio/old"));
+            existing.SetAddress("Old", false);
+            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "New"));
+            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("Old"));
             Assert.That(FindDirectEntry(_destination), Is.Null);
         }
 
@@ -158,8 +158,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             File.WriteAllText(path, "test");
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             AddressableAssetEntry other = _settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), _source, false, false);
-            other.SetAddress("audio/click", false);
-            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "audio/click"));
+            other.SetAddress("Click", false);
+            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.Register(_settings, _clip, _destination, "Click"));
             Assert.That(FindDirectEntry(_destination), Is.Null);
         }
 
@@ -191,14 +191,14 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             File.WriteAllText(path, "test");
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             AddressableAssetEntry other = _settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), _destination, false, false);
-            other.SetAddress("audio/missing", false);
+            other.SetAddress("Missing", false);
 
             var entries = new List<AudioEntryInfo>();
             var issues = new List<string>();
             AudioAddressableEditorUtility.CollectEntries(_settings, entries, issues);
             Assert.That(entries, Is.Empty);
             Dictionary<string, int> counts = AudioAddressableEditorUtility.BuildMatchCounts(_settings, entries);
-            Assert.That(counts.ContainsKey("audio/missing"), Is.False);
+            Assert.That(counts.ContainsKey("Missing"), Is.False);
         }
 
         [TestCase(ExistingAudioEntryPolicy.Keep, AudioFolderEntryAction.Keep)]
@@ -207,23 +207,23 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         public void Folder_PolicyPreservesOrRebuildsAddress(ExistingAudioEntryPolicy policy, AudioFolderEntryAction action)
         {
             AudioAddressableEditorUtility.Register(_settings, _clip, _source, "custom/click");
-            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, "Audio", policy);
+            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, policy);
             Assert.That(preview.Issues, Is.Empty);
             Assert.That(preview.Entries.Count, Is.EqualTo(1));
             Assert.That(preview.Entries[0].Action, Is.EqualTo(action));
-            AudioFolderRegistrationResult result = AudioAddressableEditorUtility.RegisterFolder(_settings, _folder, _destination, "Audio", policy);
+            AudioFolderRegistrationResult result = AudioAddressableEditorUtility.RegisterFolder(_settings, _folder, _destination, policy);
             Assert.That(result.Skipped, Is.EqualTo(policy == ExistingAudioEntryPolicy.Keep ? 1 : 0));
             AddressableAssetEntry entry = policy == ExistingAudioEntryPolicy.Keep ? FindDirectEntry(_source) : FindDirectEntry(_destination);
-            Assert.That(entry.address, Is.EqualTo(policy == ExistingAudioEntryPolicy.RebuildAddressAndMove ? "Audio/Click" : "custom/click"));
+            Assert.That(entry.address, Is.EqualTo(policy == ExistingAudioEntryPolicy.RebuildAddressAndMove ? "Click" : "custom/click"));
         }
 
         [Test]
         public void Folder_InvalidPolicy_RejectsBeforeRegistration()
         {
             ExistingAudioEntryPolicy invalid = (ExistingAudioEntryPolicy)(-1);
-            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, "Audio", invalid);
+            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, invalid);
             Assert.That(preview.Issues, Is.Not.Empty);
-            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.RegisterFolder(_settings, _folder, _destination, "Audio", invalid));
+            Assert.Throws<InvalidOperationException>(() => AudioAddressableEditorUtility.RegisterFolder(_settings, _folder, _destination, invalid));
             Assert.That(_destination.entries.Count, Is.Zero);
         }
 
@@ -231,29 +231,29 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         public void Folder_KeepReadOnlyEntry_DoesNotMutate()
         {
             AddressableAssetEntry entry = _settings.CreateOrMoveEntry(ClipGuid, _source, true, false);
-            entry.SetAddress("audio/keep", false);
-            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, "Audio", ExistingAudioEntryPolicy.Keep);
+            entry.SetAddress("Keep", false);
+            AudioFolderPreview preview = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, ExistingAudioEntryPolicy.Keep);
             Assert.That(preview.Issues, Is.Empty);
             Assert.That(preview.KeepCount, Is.EqualTo(1));
-            AudioFolderPreview move = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, "Audio", ExistingAudioEntryPolicy.MoveToSelectedGroup);
+            AudioFolderPreview move = AudioAddressableEditorUtility.PreviewFolder(_settings, _folder, _destination, ExistingAudioEntryPolicy.MoveToSelectedGroup);
             Assert.That(move.Issues, Is.Not.Empty);
         }
 
         [Test]
         public void Folder_MutationFailure_RevertsRecordedGroups()
         {
-            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "audio/old");
+            AudioAddressableEditorUtility.Register(_settings, _clip, _source, "Old");
             var expected = new InvalidOperationException("Injected registration failure.");
             InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() =>
                 AudioAddressableEditorUtility.ExecuteRegistration(_settings, new[] { _source, _destination }, "Test Audio Undo", () =>
                 {
                     AddressableAssetEntry entry = _settings.CreateOrMoveEntry(ClipGuid, _destination, false, true);
-                    entry.SetAddress("audio/new", true);
+                    entry.SetAddress("New", true);
                     throw expected;
                 }));
             Assert.That(failure, Is.SameAs(expected));
             Assert.That(FindDirectEntry(_destination), Is.Null);
-            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("audio/old"));
+            Assert.That(FindDirectEntry(_source).address, Is.EqualTo("Old"));
         }
 
         private string ClipGuid => AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(_clip));

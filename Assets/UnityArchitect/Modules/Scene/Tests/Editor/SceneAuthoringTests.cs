@@ -174,8 +174,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         [Test]
         public void Catalog_WhenConfigured_CreatesValidatedRegistry()
         {
-            _menu = CreateGameScene("Menu", "scenes/menu", true);
-            _gameplay = CreateGameScene("Gameplay", "scenes/gameplay", false);
+            _menu = CreateGameScene("Menu", "Menu", true);
+            _gameplay = CreateGameScene("Gameplay", "Gameplay", false);
             _catalog = ScriptableObject.CreateInstance<SceneCatalog>();
             SerializedObject serializedCatalog = new SerializedObject(_catalog);
             SerializedProperty scenes = serializedCatalog.FindProperty("scenes");
@@ -188,14 +188,14 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
             Assert.That(registry.Count, Is.EqualTo(2));
             Assert.That(registry.Get("Menu").Persistent, Is.True);
-            Assert.That(_gameplay.CreateDefinition().Asset, Is.EqualTo("scenes/gameplay"));
+            Assert.That(_gameplay.CreateDefinition().Asset, Is.EqualTo("Gameplay"));
         }
 
         [Test]
         public void Catalog_WhenEntriesDuplicate_FailsWithActionableIdentity()
         {
-            _menu = CreateGameScene("Menu", "scenes/menu", false);
-            _gameplay = CreateGameScene("Menu", "scenes/gameplay", false);
+            _menu = CreateGameScene("Menu", "Menu", false);
+            _gameplay = CreateGameScene("Menu", "Gameplay", false);
             _catalog = ScriptableObject.CreateInstance<SceneCatalog>();
             SerializedObject serializedCatalog = new SerializedObject(_catalog);
             SerializedProperty scenes = serializedCatalog.FindProperty("scenes");
@@ -225,7 +225,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         [Test]
         public void GameScene_WhenSelected_UsesWorkflowInspector()
         {
-            _menu = CreateGameScene("Menu", "scenes/menu", true);
+            _menu = CreateGameScene("Menu", "Menu", true);
 
             UnityEditor.Editor editor =
                 UnityEditor.Editor.CreateEditor(_menu);
@@ -236,7 +236,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 Assert.That(
                     editor.GetType().Name,
                     Is.EqualTo("GameSceneEditor"));
-                Assert.That(_menu.Address, Is.EqualTo("scenes/menu"));
+                Assert.That(_menu.Address, Is.EqualTo("Menu"));
             }
             finally
             {
@@ -261,7 +261,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                     null,
                     new object[]
                     {
-                        "scenes/gameplay",
+                        "Gameplay",
                         "Gameplay",
                         "Scenes Assets/Game/Scenes/Gameplay.unity",
                         "gameplay"
@@ -272,7 +272,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                     null,
                     new object[]
                     {
-                        "scenes/gameplay",
+                        "Gameplay",
                         "Gameplay",
                         "Scenes",
                         "settings"

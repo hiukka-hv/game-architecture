@@ -24,9 +24,9 @@ namespace Game.Tests.Persistent.Presentation
             SerializedObject serialized = new SerializedObject(_profile);
             SerializedProperty bindings = serialized.FindProperty("bindings");
             bindings.arraySize = 3;
-            SetBinding(bindings, 0, UiSensoryFeedbackCue.Confirm, "audio/ui/click");
-            SetBinding(bindings, 1, UiSensoryFeedbackCue.Cancel, "audio/ui/click");
-            SetBinding(bindings, 2, UiSensoryFeedbackCue.Warning, "audio/ui/warn");
+            SetBinding(bindings, 0, UiSensoryFeedbackCue.Confirm, "Click");
+            SetBinding(bindings, 1, UiSensoryFeedbackCue.Cancel, "Click");
+            SetBinding(bindings, 2, UiSensoryFeedbackCue.Warning, "Warn");
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -41,7 +41,7 @@ namespace Game.Tests.Persistent.Presentation
         {
             Assert.That(
                 _profile.GetAudioAddresses(),
-                Is.EqualTo(new[] { "audio/ui/click", "audio/ui/warn" }));
+                Is.EqualTo(new[] { "Click", "Warn" }));
         }
 
         [Test]
@@ -52,24 +52,24 @@ namespace Game.Tests.Persistent.Presentation
                 new UiSensoryFeedbackAudioPreloader(_profile, bank, new NullLog());
 
             await preloader.InitializeAsync();
-            Assert.That(bank.Preloaded, Is.EqualTo(new[] { "audio/ui/click", "audio/ui/warn" }));
+            Assert.That(bank.Preloaded, Is.EqualTo(new[] { "Click", "Warn" }));
 
             await preloader.ShutdownAsync();
-            Assert.That(bank.Released, Is.EqualTo(new[] { "audio/ui/click", "audio/ui/warn" }));
+            Assert.That(bank.Released, Is.EqualTo(new[] { "Click", "Warn" }));
         }
 
         [Test]
         public async Task Initialize_WhenOneSoundFails_KeepsTheRestAndReleasesOnlyLoaded()
         {
-            RecordingBank bank = new RecordingBank { FailingKey = "audio/ui/click" };
+            RecordingBank bank = new RecordingBank { FailingKey = "Click" };
             UiSensoryFeedbackAudioPreloader preloader =
                 new UiSensoryFeedbackAudioPreloader(_profile, bank, new NullLog());
 
             await preloader.InitializeAsync();
             await preloader.ShutdownAsync();
 
-            Assert.That(bank.Preloaded, Is.EqualTo(new[] { "audio/ui/warn" }));
-            Assert.That(bank.Released, Is.EqualTo(new[] { "audio/ui/warn" }));
+            Assert.That(bank.Preloaded, Is.EqualTo(new[] { "Warn" }));
+            Assert.That(bank.Released, Is.EqualTo(new[] { "Warn" }));
         }
 
         [Test]

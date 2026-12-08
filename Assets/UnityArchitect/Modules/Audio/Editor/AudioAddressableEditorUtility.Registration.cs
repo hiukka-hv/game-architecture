@@ -91,14 +91,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public static AudioFolderRegistrationResult RegisterFolder(
             DefaultAsset folder,
             AddressableAssetGroup group,
-            string addressPrefix,
             ExistingAudioEntryPolicy existingPolicy)
         {
             return RegisterFolder(
                 AddressableAssetSettingsDefaultObject.Settings,
                 folder,
                 group,
-                addressPrefix,
                 existingPolicy);
         }
 
@@ -106,11 +104,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             AddressableAssetSettings settings,
             DefaultAsset folder,
             AddressableAssetGroup group,
-            string addressPrefix,
             ExistingAudioEntryPolicy existingPolicy)
         {
             EnsureEditorCanMutate();
-            AudioFolderPreview preview = PreviewFolder(settings, folder, group, addressPrefix, existingPolicy);
+            AudioFolderPreview preview = PreviewFolder(settings, folder, group, existingPolicy);
             if (preview.Issues.Count > 0)
             {
                 throw new InvalidOperationException(string.Join(Environment.NewLine, preview.Issues));
