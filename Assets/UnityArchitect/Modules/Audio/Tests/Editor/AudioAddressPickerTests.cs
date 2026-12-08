@@ -35,16 +35,16 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             AudioClip second = AudioClip.Create("Second", 1, 1, 44100, false);
             try
             {
-                var original = new[] { new AudioEntryInfo("audio/test", "", "", first) };
-                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "audio/test"), Is.True);
+                var original = new[] { new AudioEntryInfo("Test", "", "", first) };
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "Test"), Is.True);
                 Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
-                    new AudioEntryInfo[0], "audio/test"), Is.False);
+                    new AudioEntryInfo[0], "Test"), Is.False);
                 Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
-                    new[] { new AudioEntryInfo("audio/test", "", "", second) }, "audio/test"), Is.False);
+                    new[] { new AudioEntryInfo("Test", "", "", second) }, "Test"), Is.False);
                 Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
-                    new[] { original[0], original[0] }, "audio/test"), Is.False);
+                    new[] { original[0], original[0] }, "Test"), Is.False);
                 UnityEngine.Object.DestroyImmediate(first);
-                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "audio/test"), Is.False);
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "Test"), Is.False);
             }
             finally
             {
@@ -56,13 +56,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         [Test]
         public void Selection_RejectsChangedTargetBeforeClearing()
         {
-            AudioAddressTestAsset target = CreateAsset("audio/original");
+            AudioAddressTestAsset target = CreateAsset("Original");
             UnityEngine.Object[] targets = { target };
             var snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(targets);
-            target.SetAudioAddress("audio/newer");
+            target.SetAudioAddress("Newer");
             Assert.That(AudioAddressPropertyDrawer.TryApplySelection(targets, "audioAddress", "",
                 snapshot, new AudioEntryInfo[0]), Is.False);
-            Assert.That(target.AudioAddress, Is.EqualTo("audio/newer"));
+            Assert.That(target.AudioAddress, Is.EqualTo("Newer"));
         }
 
         [Test]
@@ -70,7 +70,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         {
             AudioClip clip = AudioClip.Create("ButtonConfirm", 1, 1, 44100, false);
             _createdObjects.Add(clip);
-            var entry = new AudioEntryInfo("audio/ui/confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", clip);
+            var entry = new AudioEntryInfo("Confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", clip);
 
             Assert.That(AudioAddressPicker.MatchesSearch(entry, "AUDIO/UI"), Is.True);
             Assert.That(AudioAddressPicker.MatchesSearch(entry, "effects"), Is.True);
@@ -84,29 +84,29 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         {
             AudioEntryInfo[] entries =
             {
-                new AudioEntryInfo("audio/ui/confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", null)
+                new AudioEntryInfo("Confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", null)
             };
 
             Assert.That(AudioAddressPropertyDrawer.BuildDisplayText(string.Empty, false, true, entries), Is.EqualTo("None"));
-            Assert.That(AudioAddressPropertyDrawer.BuildDisplayText("audio/ui/missing", false, true, entries), Is.EqualTo("Missing: audio/ui/missing"));
+            Assert.That(AudioAddressPropertyDrawer.BuildDisplayText("Missing", false, true, entries), Is.EqualTo("Missing: Missing"));
             Assert.That(
-                AudioAddressPropertyDrawer.BuildDisplayText("audio/ui/confirm", false, false, Array.Empty<AudioEntryInfo>()),
-                Is.EqualTo("audio/ui/confirm"));
+                AudioAddressPropertyDrawer.BuildDisplayText("Confirm", false, false, Array.Empty<AudioEntryInfo>()),
+                Is.EqualTo("Confirm"));
             Assert.That(AudioAddressPropertyDrawer.BuildDisplayText(string.Empty, true, true, entries), Is.EqualTo("—"));
         }
 
         [Test]
         public void SelectorState_WhenLoadingOrDuplicated_PreservesDistinctState()
         {
-            Assert.That(AudioAddressPropertyDrawer.ResolveState(false, false, "audio/ui/confirm", 0), Is.EqualTo(EditorUiProperty.SelectorState.Loading));
-            Assert.That(AudioAddressPropertyDrawer.ResolveState(false, true, "audio/ui/confirm", 2), Is.EqualTo(EditorUiProperty.SelectorState.Ambiguous));
+            Assert.That(AudioAddressPropertyDrawer.ResolveState(false, false, "Confirm", 0), Is.EqualTo(EditorUiProperty.SelectorState.Loading));
+            Assert.That(AudioAddressPropertyDrawer.ResolveState(false, true, "Confirm", 2), Is.EqualTo(EditorUiProperty.SelectorState.Ambiguous));
 
             AudioEntryInfo[] duplicates =
             {
-                new AudioEntryInfo("audio/ui/confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", null),
-                new AudioEntryInfo("audio/ui/confirm", "Duplicate Effects", "Assets/Game/Audio/UI/ButtonConfirmDuplicate.wav", null)
+                new AudioEntryInfo("Confirm", "Interface Effects", "Assets/Game/Audio/UI/ButtonConfirm.wav", null),
+                new AudioEntryInfo("Confirm", "Duplicate Effects", "Assets/Game/Audio/UI/ButtonConfirmDuplicate.wav", null)
             };
-            Assert.That(AudioAddressPropertyDrawer.BuildDisplayText("audio/ui/confirm", false, true, duplicates), Is.EqualTo("Ambiguous: audio/ui/confirm"));
+            Assert.That(AudioAddressPropertyDrawer.BuildDisplayText("Confirm", false, true, duplicates), Is.EqualTo("Ambiguous: Confirm"));
             Assert.That(AudioAddressPicker.IsOptionSelectable(1), Is.True);
             Assert.That(AudioAddressPicker.IsOptionSelectable(2), Is.False);
         }
@@ -114,23 +114,23 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         [Test]
         public void ApplySelection_WhenMultipleTargetsSelected_WritesAllAndUndoes()
         {
-            AudioAddressTestAsset first = CreateAsset("audio/ui/first");
-            AudioAddressTestAsset second = CreateAsset("audio/ui/second");
+            AudioAddressTestAsset first = CreateAsset("First");
+            AudioAddressTestAsset second = CreateAsset("Second");
 
             Undo.IncrementCurrentGroup();
             AudioAddressPropertyDrawer.ApplySelection(
                 new UnityEngine.Object[] { first, second },
                 "audioAddress",
-                "audio/ui/confirm");
+                "Confirm");
 
-            Assert.That(first.AudioAddress, Is.EqualTo("audio/ui/confirm"));
-            Assert.That(second.AudioAddress, Is.EqualTo("audio/ui/confirm"));
+            Assert.That(first.AudioAddress, Is.EqualTo("Confirm"));
+            Assert.That(second.AudioAddress, Is.EqualTo("Confirm"));
 
             Undo.FlushUndoRecordObjects();
             Undo.PerformUndo();
 
-            Assert.That(first.AudioAddress, Is.EqualTo("audio/ui/first"));
-            Assert.That(second.AudioAddress, Is.EqualTo("audio/ui/second"));
+            Assert.That(first.AudioAddress, Is.EqualTo("First"));
+            Assert.That(second.AudioAddress, Is.EqualTo("Second"));
         }
 
         [Test]
@@ -168,7 +168,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         public void MatchesSearch_DestroyedClip_UsesRemainingFields()
         {
             AudioClip clip = AudioClip.Create("DestroyedClip", 1, 1, 44100, false);
-            var entry = new AudioEntryInfo("audio/keep", "Effects", "Assets/Keep.wav", clip);
+            var entry = new AudioEntryInfo("Keep", "Effects", "Assets/Keep.wav", clip);
             UnityEngine.Object.DestroyImmediate(clip);
             Assert.That(AudioAddressPicker.MatchesSearch(entry, "keep"), Is.True);
             Assert.That(AudioAddressPicker.MatchesSearch(entry, "DestroyedClip"), Is.False);
@@ -180,7 +180,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             AudioClip clip = AudioClip.Create("ExactClip", 1, 1, 44100, false);
             _createdObjects.Add(clip);
             var original = new[] { new AudioEntryInfo("Audio/Test", "", "", clip) };
-            var changed = new[] { new AudioEntryInfo("audio/test", "", "", clip) };
+            var changed = new[] { new AudioEntryInfo("Test", "", "", clip) };
             Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, changed, "Audio/Test"), Is.False);
             Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, null, "Audio/Test"), Is.False);
             Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(null, null, ""), Is.True);
@@ -189,7 +189,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         [Test]
         public void Selection_DestroyedOwner_RejectsBeforeClearing()
         {
-            AudioAddressTestAsset target = CreateAsset("audio/old");
+            AudioAddressTestAsset target = CreateAsset("Old");
             UnityEngine.Object[] targets = { target };
             var snapshot = new EditorUiSelectionSnapshot(targets);
             UnityEngine.Object.DestroyImmediate(target);

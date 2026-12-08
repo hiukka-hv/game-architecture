@@ -25,7 +25,6 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             bool isMixed = property.hasMultipleDifferentValues;
             bool cacheReady = ResourceAddressEditorUtility.TryGetCachedOptions(
                 addressAttribute.AssetType,
-                addressAttribute.AddressPrefix,
                 out ResourceAddressEditorUtility.ResourceOption[] options);
             string value = isMixed ? string.Empty : property.stringValue;
             int matches = cacheReady && !isMixed ? ResourceAddressEditorUtility.CountMatches(options, value) : 0;
@@ -42,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         {
             ResourceAddressAttribute addressAttribute = (ResourceAddressAttribute)attribute;
             ResourceAddressEditorUtility.ResourceOption[] pickerOptions =
-                ResourceAddressEditorUtility.GetOptions(addressAttribute.AssetType, addressAttribute.AddressPrefix);
+                ResourceAddressEditorUtility.GetOptions(addressAttribute.AssetType);
             UnityEngine.Object[] targets = property.serializedObject.targetObjects;
             string propertyPath = property.propertyPath;
             property.serializedObject.ApplyModifiedProperties();
@@ -58,8 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                         selected,
                         snapshot,
                         pickerOptions,
-                        addressAttribute.AssetType,
-                        addressAttribute.AddressPrefix)));
+                        addressAttribute.AssetType)));
         }
 
         private string GetWarning(string value, bool missing, bool ambiguous)
@@ -78,7 +76,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             _warningKind = kind;
             _warningValue = value;
             _warning = missing
-                ? $"Address '{value}' is not compatible with this resource field's type and prefix filters."
+                ? $"Address '{value}' is not compatible with this resource field's asset type."
                 : $"Address '{value}' is registered more than once and is ambiguous.";
             return _warning;
         }

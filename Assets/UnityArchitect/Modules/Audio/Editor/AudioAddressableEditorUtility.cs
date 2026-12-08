@@ -7,6 +7,7 @@ using UnityEditor.AddressableAssets.Settings;
 using UnityEditorInternal;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
+using UnityArchitect.Platforms.Unity.Resource.Editor;
 
 namespace UnityArchitect.Platforms.Unity.Audio.Editor
 {
@@ -57,17 +58,15 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public static AudioFolderPreview PreviewFolder(
             DefaultAsset folder,
             AddressableAssetGroup group,
-            string addressPrefix,
             ExistingAudioEntryPolicy existingPolicy)
         {
-            return PreviewFolder(AddressableAssetSettingsDefaultObject.Settings, folder, group, addressPrefix, existingPolicy);
+            return PreviewFolder(AddressableAssetSettingsDefaultObject.Settings, folder, group, existingPolicy);
         }
 
         internal static AudioFolderPreview PreviewFolder(
             AddressableAssetSettings settings,
             DefaultAsset folder,
             AddressableAssetGroup group,
-            string addressPrefix,
             ExistingAudioEntryPolicy existingPolicy)
         {
             var issues = new List<string>();
@@ -77,10 +76,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 settings,
                 folder,
                 group,
-                addressPrefix,
                 existingPolicy,
-                out string folderPath,
-                out string prefix);
+                out string folderPath);
 
             if (inputError != null)
             {
@@ -98,8 +95,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     settings,
                     group,
                     existingPolicy,
-                    folderPath,
-                    prefix,
                     assetPaths[index],
                     addressIndex,
                     plannedAddresses,
@@ -124,13 +119,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             AddressableAssetSettings settings,
             DefaultAsset folder,
             AddressableAssetGroup group,
-            string addressPrefix,
             ExistingAudioEntryPolicy existingPolicy,
-            out string folderPath,
-            out string prefix)
+            out string folderPath)
         {
             folderPath = null;
-            prefix = null;
 
             if (settings == null)
             {
@@ -156,8 +148,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return "Select a folder inside the project's Assets folder.";
             }
 
-            prefix = NormalizeAddressPrefix(addressPrefix);
-            return string.IsNullOrEmpty(prefix) ? "Address prefix cannot be empty." : null;
+            return null;
         }
 
         private static List<string> CollectAudioAssetPaths(string folderPath)
@@ -189,8 +180,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             AddressableAssetSettings settings,
             AddressableAssetGroup group,
             ExistingAudioEntryPolicy existingPolicy,
-            string folderPath,
-            string prefix,
             string assetPath,
             Dictionary<string, List<AddressableAssetEntry>> addressIndex,
             Dictionary<string, string> plannedAddresses,
@@ -206,7 +195,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             bool rebuildAddress = existingPolicy == ExistingAudioEntryPolicy.RebuildAddressAndMove;
             string address = existing != null && !rebuildAddress
                 ? existing.address
-                : BuildFolderAddress(folderPath, assetPath, prefix);
+                : AddressNaming.AddressOf(assetPath);
             AudioFolderEntryAction action = ResolveFolderAction(existing, group, address, existingPolicy);
 
             if (action != AudioFolderEntryAction.Keep)
@@ -260,23 +249,6 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             {
                 plannedAddresses[address] = assetPath;
             }
-        }
-
-        private static string BuildFolderAddress(string folderPath, string assetPath, string prefix)
-        {
-            string relativePath = assetPath.Substring(folderPath.Length)
-                .TrimStart('/');
-            string withoutExtension = Path.ChangeExtension(relativePath, null)
-                .Replace('\\', '/');
-            return $"{prefix}/{withoutExtension}";
-        }
-
-        private static string NormalizeAddressPrefix(string prefix)
-        {
-            return (prefix ?? string.Empty)
-                .Trim()
-                .Replace('\\', '/')
-                .Trim('/');
         }
 
         private static AudioFolderEntryAction ResolveFolderAction(

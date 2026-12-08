@@ -39,9 +39,9 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             ScheduleCacheRefresh();
         }
 
-        internal static bool TryGetCachedOptions(Type assetType, string addressPrefix, out ResourceOption[] options)
+        internal static bool TryGetCachedOptions(Type assetType, out ResourceOption[] options)
         {
-            FilterKey key = new FilterKey(assetType, addressPrefix);
+            FilterKey key = new FilterKey(assetType);
             KnownFilters.Add(key);
             if (_snapshot == null)
             {
@@ -60,14 +60,14 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return false;
         }
 
-        internal static ResourceOption[] GetOptions(Type assetType, string addressPrefix)
+        internal static ResourceOption[] GetOptions(Type assetType)
         {
             EnsureSnapshot();
-            FilterKey key = new FilterKey(assetType, addressPrefix);
+            FilterKey key = new FilterKey(assetType);
             KnownFilters.Add(key);
             if (!FilteredOptionCache.TryGetValue(key, out ResourceOption[] options))
             {
-                options = Filter(_snapshot, key.AssetType, key.AddressPrefix);
+                options = Filter(_snapshot, key.AssetType);
                 FilteredOptionCache.Add(key, options);
                 CacheMatches(options);
             }
@@ -142,8 +142,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             string value,
             EditorUiSelectionSnapshot snapshot,
             ResourceOption[] original,
-            Type assetType,
-            string prefix)
+            Type assetType)
         {
             if (!snapshot.IsCurrent())
             {
@@ -151,7 +150,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             }
 
             InvalidateCache();
-            if (!IsSelectionCurrent(original, GetOptions(assetType, prefix), value))
+            if (!IsSelectionCurrent(original, GetOptions(assetType), value))
             {
                 return false;
             }
@@ -242,18 +241,13 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             return options.ToArray();
         }
 
-        private static ResourceOption[] Filter(ResourceOption[] options, Type assetType, string addressPrefix)
+        private static ResourceOption[] Filter(ResourceOption[] options, Type assetType)
         {
-            string prefix = addressPrefix ?? string.Empty;
             List<ResourceOption> filtered = new List<ResourceOption>();
             for (int index = 0; index < options.Length; index++)
             {
                 ResourceOption option = options[index];
-                if (!assetType.IsAssignableFrom(option.AssetType) ||
-                    (!string.IsNullOrEmpty(prefix) &&
-                     !option.Address.StartsWith(
-                         prefix,
-                         StringComparison.Ordinal)))
+                if (!assetType.IsAssignableFrom(option.AssetType))
                 {
                     continue;
                 }
@@ -341,7 +335,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                     continue;
                 }
 
-                ResourceOption[] options = Filter(_snapshot, key.AssetType, key.AddressPrefix);
+                ResourceOption[] options = Filter(_snapshot, key.AssetType);
                 FilteredOptionCache.Add(key, options);
                 CacheMatches(options);
             }
@@ -370,29 +364,18 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         private readonly struct FilterKey : IEquatable<FilterKey>
         {
             public Type AssetType { get; }
-            public string AddressPrefix { get; }
 
-            public FilterKey(Type assetType, string addressPrefix)
+            public FilterKey(Type assetType)
             {
                 AssetType = assetType ?? typeof(UnityEngine.Object);
-                AddressPrefix = addressPrefix ?? string.Empty;
             }
 
-            public bool Equals(FilterKey other) =>
-                AssetType == other.AssetType &&
-                string.Equals(AddressPrefix, other.AddressPrefix, StringComparison.Ordinal);
+            public bool Equals(FilterKey other) => AssetType == other.AssetType;
 
             public override bool Equals(object obj) =>
                 obj is FilterKey other && Equals(other);
 
-            public override int GetHashCode()
-            {
-                unchecked
-                {
-                    return (AssetType.GetHashCode() * 397) ^
-                           StringComparer.Ordinal.GetHashCode(AddressPrefix);
-                }
-            }
+            public override int GetHashCode() => AssetType.GetHashCode();
         }
 
         private readonly struct MatchInfo

@@ -6,9 +6,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
     public sealed class ResourceAddressAttribute : PropertyAttribute
     {
         public Type AssetType { get; }
-        public string AddressPrefix { get; }
 
-        public ResourceAddressAttribute(Type assetType, string addressPrefix = null)
+        public ResourceAddressAttribute(Type assetType)
         {
             if (assetType == null ||
                 !typeof(UnityEngine.Object).IsAssignableFrom(assetType))
@@ -19,7 +18,6 @@ namespace UnityArchitect.Platforms.Unity.Resource
             }
 
             AssetType = assetType;
-            AddressPrefix = addressPrefix?.Trim() ?? string.Empty;
         }
     }
 }

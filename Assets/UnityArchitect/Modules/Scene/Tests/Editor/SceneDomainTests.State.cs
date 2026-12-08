@@ -15,8 +15,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task State_WhenSceneProgresses_ReportsEachStepAndActiveScene()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"))
-                .Add(new SceneDefinition("Gameplay", "scenes/gameplay"));
+                .Add(new SceneDefinition("Menu", "Menu"))
+                .Add(new SceneDefinition("Gameplay", "Gameplay"));
             RecordingSceneLoader loader = new RecordingSceneLoader(
                 new RecordingSceneOperation("Menu"),
                 new RecordingSceneOperation("Gameplay"));
@@ -52,7 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Events_WhenSceneChanges_ReportTransitionsOnceAndInOrder()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             ISceneService service = CreateService(
                 registry,
                 new RecordingSceneLoader(new RecordingSceneOperation("Menu")));
@@ -74,7 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Events_WhenLoadFailsAndIsCleaned_ReportNothingForTheScene()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             RecordingSceneOperation failing = new RecordingSceneOperation("Menu")
             {
                 EnterException = new InvalidOperationException("enter failed")
@@ -102,7 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Events_WhenObserverThrows_OtherObserversStillRun()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             ISceneService service = CreateService(
                 registry,
                 new RecordingSceneLoader(new RecordingSceneOperation("Menu")));
@@ -132,7 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public async Task Events_WhenObserverReadsService_DoesNotDeadlock()
         {
             SceneRegistry registry = new SceneRegistry()
-                .Add(new SceneDefinition("Menu", "scenes/menu"));
+                .Add(new SceneDefinition("Menu", "Menu"));
             ISceneService service = CreateService(
                 registry,
                 new RecordingSceneLoader(new RecordingSceneOperation("Menu")));

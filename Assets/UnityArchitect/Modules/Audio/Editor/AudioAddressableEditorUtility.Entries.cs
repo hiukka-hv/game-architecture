@@ -185,7 +185,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         public static string BuildDefaultAddress(AudioClip clip)
         {
-            return clip == null ? string.Empty : $"Audio/{clip.name}";
+            return clip == null ? string.Empty : clip.name;
         }
 
         private static Dictionary<string, List<AddressableAssetEntry>> BuildAddressIndex(AddressableAssetSettings settings)

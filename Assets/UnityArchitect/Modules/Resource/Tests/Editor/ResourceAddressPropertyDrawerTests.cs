@@ -50,11 +50,11 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
         }
 
         [Test]
-        public void Options_WhenTypeAndPrefixProvided_ReturnCompatibleEntries()
+        public void Options_WhenTypeProvided_ReturnOnlyEntriesOfThatType()
         {
             MethodInfo getOptions = GetMethod("GetOptions");
             object[] arguments =
-                { typeof(GameObject), "Settings" };
+                { typeof(SceneAsset) };
             Array options = (Array)getOptions.Invoke(null, arguments);
             Array repeated = (Array)getOptions.Invoke(null, arguments);
             string[] addresses = options.Cast<object>()
@@ -64,15 +64,13 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
                 .ToArray();
 
             Assert.That(repeated, Is.SameAs(options));
-            Assert.That(addresses, Does.Contain("SettingsPopup"));
-            Assert.That(
-                addresses.All(value => value.StartsWith("Settings", StringComparison.Ordinal)),
-                Is.True);
+            Assert.That(addresses, Does.Contain("Menu"));
+            Assert.That(addresses, Does.Not.Contain("SettingsPopup"));
         }
 
-        [TestCase(false, false, "gameplay/levels/sample", false, false,
+        [TestCase(false, false, "Level1", false, false,
             "Loading")]
-        [TestCase(false, true, "gameplay/levels/sample", false, true,
+        [TestCase(false, true, "Level1", false, true,
             "Ambiguous")]
         public void SelectorState_RepresentsCacheAndDuplicateStatus(
             bool isMixed,
@@ -150,11 +148,10 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             try
             {
                 ResourceAddressEditorUtility.ResourceOption[] options =
-                    ResourceAddressEditorUtility.GetOptions(typeof(GameObject), "Settings");
+                    ResourceAddressEditorUtility.GetOptions(typeof(GameObject));
                 EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
                 Assert.That(ResourceAddressEditorUtility.TryApplySelection(
-                    targets, "address", address, snapshot, options, typeof(GameObject),
-                    "Settings"), Is.True);
+                    targets, "address", address, snapshot, options, typeof(GameObject)), Is.True);
                 Assert.That(first.Address, Is.EqualTo(address));
                 Assert.That(second.Address, Is.EqualTo(address));
                 Undo.FlushUndoRecordObjects();
@@ -168,8 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
                 Assert.That(ResourceAddressEditorUtility.TryApplySelection(
-                    targets, "address", address, snapshot, options, typeof(GameObject),
-                    "Settings"), Is.False);
+                    targets, "address", address, snapshot, options, typeof(GameObject)), Is.False);
                 Assert.That(first.Address, Is.Empty);
                 Assert.That(second.Address, Is.EqualTo("other"));
             }

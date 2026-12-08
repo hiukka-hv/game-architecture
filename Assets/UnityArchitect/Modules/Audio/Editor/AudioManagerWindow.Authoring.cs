@@ -123,13 +123,11 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 EditorGUI.BeginChangeCheck();
                 DefaultAsset nextFolder =
                     (DefaultAsset)EditorGUILayout.ObjectField("Audio Folder", _folder, typeof(DefaultAsset), false);
-                string nextPrefix = EditorGUILayout.TextField("Address Prefix", _folderPrefix ?? string.Empty);
                 ExistingAudioEntryPolicy nextPolicy =
                     (ExistingAudioEntryPolicy)EditorGUILayout.EnumPopup("Existing Entries", _existingPolicy);
                 if (EditorGUI.EndChangeCheck())
                 {
                     _folder = nextFolder;
-                    _folderPrefix = nextPrefix;
                     _existingPolicy = nextPolicy;
                     RefreshFolderPreview();
                 }
@@ -203,7 +201,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 () =>
                 {
                     AudioFolderRegistrationResult result =
-                        AudioAddressableEditorUtility.RegisterFolder(_folder, GetSelectedGroup(), _folderPrefix, _existingPolicy);
+                        AudioAddressableEditorUtility.RegisterFolder(_folder, GetSelectedGroup(), _existingPolicy);
 
                     Debug.Log(
                         "Audio folder registration completed: " +
@@ -260,8 +258,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 case ExistingAudioEntryPolicy.RebuildAddressAndMove:
                     return "Rebuild Address And Move: existing entries move " +
                            $"to '{GetSelectedGroupName()}' and receive an " +
-                           "address generated from the folder prefix and " +
-                           "relative path.";
+                           "address from its file name.";
                 default:
                     throw new ArgumentOutOfRangeException();
             }

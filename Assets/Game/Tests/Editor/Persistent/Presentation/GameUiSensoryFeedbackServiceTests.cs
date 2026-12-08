@@ -27,7 +27,7 @@ namespace Game.Tests.Persistent.Presentation
                 ScriptableObject.CreateInstance<UiSensoryFeedbackProfile>();
             ConfigureBinding(
                 UiSensoryFeedbackCue.Confirm,
-                "audio/ui/click",
+                "Click",
                 true,
                 HapticPattern.Light);
 
@@ -66,7 +66,7 @@ namespace Game.Tests.Persistent.Presentation
                 await feedback.PlayAsync(UiSensoryFeedbackCue.Confirm);
 
                 Assert.That(audio.PlaySfxCallCount, Is.EqualTo(1));
-                Assert.That(audio.LastSfxKey, Is.EqualTo("audio/ui/click"));
+                Assert.That(audio.LastSfxKey, Is.EqualTo("Click"));
                 Assert.That(haptics.PlayCallCount, Is.EqualTo(1));
                 Assert.That(
                     haptics.LastPattern,

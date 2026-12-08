@@ -28,7 +28,7 @@ and Analyze windows for generic Addressables authoring and diagnostics.
 
 String fields that persist an existing Addressables key can use
 `ResourceAddressAttribute`. Its property drawer filters the catalog by the
-required Unity asset type and an optional address prefix, then stores the stable
+required Unity asset type, then stores the stable
 address expected by `IResourceService` or `IUnityResourceService`. It never
 creates or registers Addressable entries. Discovery is cached and invalidated
 by project and Addressables modification events rather than repeated on repaint.
@@ -128,7 +128,7 @@ its own shutdown, cancellation, or scene cleanup path.
 
 ## Editor selection freshness
 
-The resource picker uses the field's declared asset type and address prefix.
+The resource picker uses the field's declared asset type.
 Before applying a selection, it refreshes Addressables membership and checks
 that the address still identifies the same unique asset and that every selected
 owner is unchanged. If a source asset or target changes while the picker is

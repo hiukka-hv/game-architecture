@@ -116,8 +116,9 @@ layer conventions.
 - Use `<Purpose>.unity`, `<Purpose>.prefab`, `<Purpose>.mat`, and
   `<Purpose>.<audio-extension>` for scenes, prefabs, materials, and audio.
 - Preserve official product spelling such as `TMP` and `MAX`.
-- Keep runtime identifiers independent from filenames: lowercase slash paths
-  for Addressables, lowercase dotted keys for localization, physical Save keys using lowercase
+- Addressables addresses are asset file names (see the Resource module
+  README), so Addressable file names must be unique. Keep other runtime
+  identifiers independent from filenames: lowercase dotted keys for localization, physical Save keys using lowercase
   letters/digits with hyphens or underscores, and
   lowercase snake case for analytics events.
 
