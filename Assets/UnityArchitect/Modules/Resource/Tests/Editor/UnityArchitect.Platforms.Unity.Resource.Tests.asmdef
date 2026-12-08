@@ -9,7 +9,8 @@
     "UnityArchitect.Platforms.Unity.Threading",
     "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.EditorUi",
-    "UnityArchitect.Platforms.Unity.Resource.Editor"
+    "UnityArchitect.Platforms.Unity.Resource.Editor",
+    "Unity.Addressables.Editor"
   ],
   "includePlatforms": [
     "Editor"

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: MenuScene
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
   id: menu
-  address: scenes/menu
+  address: Menu
   persistent: 0

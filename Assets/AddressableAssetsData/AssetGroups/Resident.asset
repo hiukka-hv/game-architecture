@@ -16,72 +16,72 @@ MonoBehaviour:
   m_GUID: c6a8dda7d70bb452f8105f9527c1ff60
   m_SerializeEntries:
   - m_GUID: 0eba89e875774f748286ddc2b2975ec0
-    m_Address: shared/actionbuttonmotionconfig
+    m_Address: ActionButtonMotionConfig
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 107523e5eb23ada4c8ae0ad6c37b26aa
-    m_Address: shared/notosansjpsdf
+    m_Address: NotoSansJPSDF
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1df7cbe35ed61224987d04c980903b3e
-    m_Address: shared/notosanssdf
+    m_Address: NotoSansSDF
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 25929a4df4393584ebeea9320dd8bc87
-    m_Address: shared/notosans-variablefont
+    m_Address: NotoSans-VariableFont
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4e3129ba7ce04b746b5373289956215a
-    m_Address: shared/notosansjp-variablefont
+    m_Address: NotoSansJP-VariableFont
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 55e86453fda045544bc43c14647e7d94
-    m_Address: shared/roboto-variablefont
+    m_Address: Roboto-VariableFont
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5738fbbb4214f7349a48515ab5a7e296
-    m_Address: shared/notosanssc-variablefont
+    m_Address: NotoSansSC-VariableFont
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d6443415ed143ac80803d7091d9315f
-    m_Address: audio/ui/click
+    m_Address: Click
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9e79791b91db8b24babcd400a667c0f5
-    m_Address: shared/notosanskr-variablefont
+    m_Address: NotoSansKR-VariableFont
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c04d832b3f76a4a4e87eb82d31686776
-    m_Address: shared/robotosdf
+    m_Address: RobotoSDF
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cc2ddbbda8a36934eae2e7f0f73d81fa
-    m_Address: shared/notosanskrsdf
+    m_Address: NotoSansKRSDF
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d4827a38141942c46831130e3effd35c
-    m_Address: shared/notosansscsdf
+    m_Address: NotoSansSCSDF
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fe393ace9b354375a9cb14cdbbc28be4
-    m_Address: shared/tmp_sdf-mobile
+    m_Address: TMP_SDF-Mobile
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fff0e7a7dd77b9c45b471cf863a4f9e9
-    m_Address: shared/localizedfontprofile
+    m_Address: LocalizedFontProfile
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

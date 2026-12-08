@@ -16,27 +16,27 @@ MonoBehaviour:
   m_GUID: 67d239b6a9be7fb4f8d6f98af9bc4782
   m_SerializeEntries:
   - m_GUID: 1349b709d6b8b4a4685d412ac6743eac
-    m_Address: scenes/loading
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 7805f495e3e548359589687ad0aed87d
-    m_Address: scenes/navigationloading
+    m_Address: Loading
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6b6e7b5e1f9c4f4478982d9eb3888aea
-    m_Address: scenes/persistent
+    m_Address: Persistent
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 77726cfa2a4385c4c890640ac96f8547
-    m_Address: scenes/menu
+    m_Address: Menu
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7805f495e3e548359589687ad0aed87d
+    m_Address: NavigationLoading
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 848daa2ab54900746ad88900eae39d57
-    m_Address: scenes/splash
+    m_Address: Splash
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

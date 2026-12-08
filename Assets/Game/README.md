@@ -616,7 +616,7 @@ manual registration step.
 `Presentation/Prefabs/Popups/Settings/SettingsPopup.prefab` is Game-owned
 Addressable content, not a second resident screen.
 `Configs/Presentation/MenuUINavigationCatalog.asset` maps route `settings` to
-`ui/popups/settings` with KeepAlive and no preload.
+`SettingsPopup` with KeepAlive and no preload.
 The Menu presenter requests it through `IUIPopupService`; the Settings
 presenter dismisses it through the same contract. The Menu scene supplies a
 dedicated `PopupRoot`, while the navigation provider owns instantiation,
@@ -703,7 +703,7 @@ behavior.
 game-owned sensory adapter.
 `Configs/Services/Presentation/UiSensoryFeedbackProfile.asset` maps semantic
 cues to catalog-selected Addressable audio and optional haptics. The current
-Confirm cue uses `audio/ui/click`; the clip is project content under `Audio/UI`.
+Confirm cue uses `Click`; the clip is project content under `Audio/UI`.
 Click haptics are off in the shipped profile: Android's pattern fallback is a
 vibration pulse, which feels heavy on every press. Enable a binding's haptics
 only for cues that warrant it. Every profile sound is preloaded while the
