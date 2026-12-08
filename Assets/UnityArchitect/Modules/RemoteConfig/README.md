@@ -145,8 +145,11 @@ it is not silently enabled by creating the provider asset.
 
 A field marked with `RemoteConfigKey` exposes **Config Context** above its key
 picker. Choose the configuration that owns the consumer's runtime defaults. This
-is temporary Editor context, not an assignment to runtime composition. The picker
-preserves the stored key when context is absent or the key is missing.
+is temporary Editor context, not an assignment to runtime composition. When the
+project has exactly one Remote Config asset, the context starts on it, so the
+picker lists the keys declared in the Remote Config Manager without any setup;
+with several assets, choose one. The picker preserves the stored key when
+context is absent or the key is missing.
 
 Choices belong only to the selected config. Duplicate keys are counted before
 type filtering, so two entries with the same key and different types cannot look
