@@ -56,27 +56,51 @@ namespace Game.Gameplay.Editor
                 AddressFolder();
             }
 
-            string invalid = null;
-            for (int number = 1; number <= _catalog.Count && invalid == null; number++)
+            var addresses = new string[_catalog.Count];
+            var missing = new System.Collections.Generic.List<string>();
+            try
             {
-                string address;
-                try
+                for (int number = 1; number <= addresses.Length; number++)
                 {
-                    address = _catalog.AddressAt(number);
+                    addresses[number - 1] = _catalog.AddressAt(number);
+                    if (LevelEditorActions.PrefabAt(addresses[number - 1]) == null)
+                    {
+                        missing.Add($"{number} ({addresses[number - 1]})");
+                    }
                 }
-                catch (System.FormatException)
-                {
-                    invalid = "The address format is malformed; use {0} for the level number, e.g. level-{0:000}.";
-                    break;
-                }
-
-                Rect rect = EditorGUILayout.GetControlRect();
-                DrawLevel(rect, number - 1, address, false);
+            }
+            catch (System.FormatException)
+            {
+                EditorGUILayout.HelpBox("The address format is malformed; use {0} for the level number, " +
+                    "e.g. level-{0:000}.", MessageType.Error);
+                return;
             }
 
-            if (invalid != null)
+            DrawStatus(addresses.Length, missing);
+            for (int index = 0; index < addresses.Length; index++)
             {
-                EditorGUILayout.HelpBox(invalid, MessageType.Error);
+                DrawLevel(EditorGUILayout.GetControlRect(), index, addresses[index], false);
+            }
+        }
+
+        // One line saying whether every level has a prefab, and which ones do not.
+        private static void DrawStatus(int count, System.Collections.Generic.List<string> missing)
+        {
+            if (count == 0)
+            {
+                EditorGUILayout.HelpBox("Level Count is 0.", MessageType.Warning);
+            }
+            else if (missing.Count == 0)
+            {
+                EditorGUILayout.HelpBox($"All {count} levels found.", MessageType.Info);
+            }
+            else
+            {
+                const int shown = 10;
+                string list = string.Join(", ", missing.GetRange(0, System.Math.Min(shown, missing.Count)));
+                string more = missing.Count > shown ? $" and {missing.Count - shown} more" : string.Empty;
+                EditorGUILayout.HelpBox($"{count - missing.Count}/{count} levels found. Missing: {list}{more}.",
+                    MessageType.Error);
             }
         }
 
@@ -119,6 +143,12 @@ namespace Game.Gameplay.Editor
             var open = new Rect(play.x - ButtonWidth - 2f, rect.y, ButtonWidth, rect.height);
             var field = new Rect(number.xMax, rect.y, open.x - number.xMax - 4f, rect.height);
 
+            Color color = GUI.color;
+            if (prefab == null)
+            {
+                GUI.color = new Color(1f, 0.55f, 0.55f);
+            }
+
             EditorGUI.LabelField(number, (index + 1).ToString());
             using (new EditorGUI.DisabledScope(!editable))
             using (var check = new EditorGUI.ChangeCheckScope())
@@ -144,6 +174,8 @@ namespace Game.Gameplay.Editor
                     LevelEditorActions.Play(prefab);
                 }
             }
+
+            GUI.color = color;
         }
 
         private void AddSelectedOrEmpty()
