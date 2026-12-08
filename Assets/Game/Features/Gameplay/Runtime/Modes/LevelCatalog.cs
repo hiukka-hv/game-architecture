@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Systems.RemoteConfig;
 using UnityEngine;
 
 namespace Game.Gameplay
@@ -79,6 +81,7 @@ namespace Game.Gameplay
         private bool nextLevelWhenLose;
 
         [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.String)]
         [Tooltip("Optional remote config key; its string value is appended to every level address (A/B variants).")]
         private string remoteVariantKey;
 

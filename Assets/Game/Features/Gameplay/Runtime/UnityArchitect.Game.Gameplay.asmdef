@@ -14,6 +14,7 @@
         "UnityArchitect.Systems.PlayerProgress",
         "UnityArchitect.Systems.Presentation",
         "UnityArchitect.Systems.RemoteConfig",
+        "UnityArchitect.Platforms.Unity.RemoteConfig",
         "UnityArchitect.Systems.Resource",
         "UnityArchitect.Systems.Save",
         "UnityArchitect.Systems.Scheduling",

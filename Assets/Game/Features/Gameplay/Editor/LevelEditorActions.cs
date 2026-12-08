@@ -165,10 +165,27 @@ namespace Game.Gameplay.Editor
         /// </summary>
         public static void SetLevel(LevelCatalog catalog, int index, GameObject prefab)
         {
-            // A catalog named by an address format has no list to edit; its levels follow their prefabs' addresses.
-            if (catalog == null || catalog.UsesAddressFormat || prefab == null ||
-                !PrefabUtility.IsPartOfPrefabAsset(prefab))
+            if (catalog == null || prefab == null || !PrefabUtility.IsPartOfPrefabAsset(prefab))
             {
+                return;
+            }
+
+            // A catalog named by an address format has no list: the prefab only has to be Addressable under its file
+            // name, and the level count grows to include it.
+            if (catalog.UsesAddressFormat)
+            {
+                if (AddressOf(prefab) == null)
+                {
+                    MakeAddressable(catalog, prefab);
+                }
+
+                if (index + 1 > catalog.Count)
+                {
+                    var formatted = new SerializedObject(catalog);
+                    formatted.FindProperty("levelCount").intValue = index + 1;
+                    formatted.ApplyModifiedProperties();
+                }
+
                 return;
             }
 

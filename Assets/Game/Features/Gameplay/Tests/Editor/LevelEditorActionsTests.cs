@@ -47,6 +47,23 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void SetLevel_OnAFormattedCatalog_OnlyGrowsTheLevelCount()
+        {
+            var catalog = ScriptableObject.CreateInstance<LevelCatalog>();
+            _assets.Add(catalog);
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("addressFormat").stringValue = "Level{0}";
+            serialized.FindProperty("levelCount").intValue = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            GameObject prefab = LevelEditorActions.PrefabAt(ShippedLevel);
+
+            LevelEditorActions.SetLevel(catalog, 0, prefab);
+            Assert.That(catalog.Count, Is.EqualTo(2), "A level inside the count changes nothing.");
+            LevelEditorActions.SetLevel(catalog, 4, prefab);
+            Assert.That(catalog.Count, Is.EqualTo(5));
+        }
+
+        [Test]
         public void Placements_ListEveryModeThatPlaysTheLevel()
         {
             foreach (LevelModeDefinition mode in LevelEditorActions.Modes().Where(mode => mode.Levels != null))
