@@ -145,14 +145,28 @@ namespace Game.Gameplay
                 order[index] = index;
             }
 
-            var random = new System.Random(unchecked(shuffleSeed * 7919 + round * 104729));
+            // Own generator, not System.Random: its algorithm is not guaranteed across runtimes, and every player on
+            // every build must get the same order for a seed. Changing this changes shipped loop orders.
+            ulong state = unchecked((ulong)(uint)shuffleSeed << 32 | (uint)round);
             for (int index = length - 1; index > 0; index--)
             {
-                int swap = random.Next(index + 1);
+                int swap = (int)(NextRandom(ref state) % (ulong)(index + 1));
                 (order[index], order[swap]) = (order[swap], order[index]);
             }
 
             return order;
+        }
+
+        // SplitMix64: a fixed, well-mixed sequence from any 64-bit state.
+        private static ulong NextRandom(ref ulong state)
+        {
+            unchecked
+            {
+                ulong value = state += 0x9E3779B97F4A7C15UL;
+                value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL;
+                value = (value ^ (value >> 27)) * 0x94D049BB133111EBUL;
+                return value ^ (value >> 31);
+            }
         }
     }
 }

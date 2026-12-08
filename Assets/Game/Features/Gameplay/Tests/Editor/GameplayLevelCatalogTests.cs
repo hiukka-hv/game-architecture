@@ -64,6 +64,23 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void Catalog_Shuffled_GivesEveryPlayerTheSameOrderForASeed()
+        {
+            // Pinned: every device and build must agree. If this fails, shipped loop orders changed.
+            LevelCatalog catalog = Formatted("Level{0}", 20, 5);
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("loopOrder").enumValueIndex = (int)LevelLoopOrder.Shuffle;
+            serialized.FindProperty("shuffleSeed").intValue = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(Enumerable.Range(21, 20).Select(number => catalog.IndexOf(number) + 1), Is.EqualTo(new[]
+            {
+                17, 18, 19, 16, 15, 9, 5, 10, 8, 6, 11, 12, 14, 13, 20, 7,
+                18, 11, 5, 7,
+            }));
+        }
+
+        [Test]
         public void Catalog_Shuffled_PlaysEveryLoopLevelOncePerRoundTheSameWayEachTime()
         {
             LevelCatalog catalog = Catalog(new[] { "a", "b", "c", "d", "e", "f" }, 3, LevelLoopOrder.Shuffle);
