@@ -7,7 +7,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
 {
     /// <summary>
     /// Keeps the file-name address rule as assets are imported, renamed or moved and as entries are added in the
-    /// project's Addressables settings. Changes are batched to the next editor update so the rule never runs inside
+    /// project's Addressables settings, and updates serialized references to the addresses it changes. Changes are batched to the next editor update so the rule never runs inside
     /// an import or an Addressables event. Editor main thread only.
     /// </summary>
     [InitializeOnLoad]
@@ -88,6 +88,16 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             try
             {
                 AddressNaming.Apply(settings, renames);
+                IReadOnlyDictionary<string, string> changed = AddressReferences.Renames(renames);
+                if (changed.Count > 0)
+                {
+                    // Flush unsaved edits first so the rewrite never loses them, then reimport what it changed.
+                    AssetDatabase.SaveAssets();
+                    foreach (string path in AddressReferences.RewriteProject(changed))
+                    {
+                        AssetDatabase.ImportAsset(path);
+                    }
+                }
             }
             finally
             {

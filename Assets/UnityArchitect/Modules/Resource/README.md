@@ -45,10 +45,9 @@ pick from a list filtered by asset type.
 - File names must be unique across Addressable assets. Use a type suffix (`SettingsPopup`, `GameplayHud`) and
   number repeated content without zero padding (`Level1` ... `Level1000`).
 - An asset or folder with the label `manual-address` keeps the address set by hand.
+- When the rule changes an address it also updates assets, prefabs and scenes that stored the old one. Addresses
+  written as code constants are not changed; keep defaults in code empty or equal to the file name.
 - **Project Settings > Unity Architect > Address Naming** switches the rule and the manual label.
-  **Tools > Unity Architect > Assets > Use File-Name Addresses...** previews every change, refuses while two assets
-  would share an address, then renames entries and updates assets, prefabs and scenes that stored an old address.
-  Old addresses in code are listed in the Console for review.
 - `AddressNamingTests` fails when an address drifts from its file name or two assets share one.
 
 ## Ownership
