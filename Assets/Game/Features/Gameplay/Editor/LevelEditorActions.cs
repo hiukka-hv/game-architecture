@@ -105,12 +105,57 @@ namespace Game.Gameplay.Editor
         }
 
         /// <summary>
+        /// Gives every prefab directly in <paramref name="folder"/> (sorted by file name) the address the catalog's
+        /// format names for its position, in the group of the catalog's first level, and sets the level count to
+        /// match. Returns how many levels it addressed; one undo step for the count.
+        /// </summary>
+        public static int AddressFolderByFormat(LevelCatalog catalog, string folder)
+        {
+            if (catalog == null || !catalog.UsesAddressFormat || !AssetDatabase.IsValidFolder(folder))
+            {
+                return 0;
+            }
+
+            string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { folder })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => string.Equals(Path.GetDirectoryName(path)?.Replace('\\', '/'), folder,
+                    StringComparison.Ordinal))
+                .OrderBy(Path.GetFileNameWithoutExtension, StringComparer.Ordinal)
+                .ToArray();
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+            AddressableAssetGroup group = GroupOfFirstLevel(settings, catalog) ?? settings.DefaultGroup;
+            for (int index = 0; index < paths.Length; index++)
+            {
+                AddressableAssetEntry entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(paths[index]),
+                    group, false, false);
+                entry.address = LevelCatalog.FormatAddress(catalog.AddressFormat, index + 1);
+            }
+
+            settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("levelCount").intValue = paths.Length;
+            serialized.ApplyModifiedProperties();
+            ClearCache();
+            return paths.Length;
+        }
+
+        private static AddressableAssetGroup GroupOfFirstLevel(AddressableAssetSettings settings, LevelCatalog catalog)
+        {
+            GameObject first = catalog.Count > 0 ? PrefabAt(catalog.AddressAt(1)) : null;
+            return first == null ? null
+                : settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(first)))
+                    ?.parentGroup;
+        }
+
+        /// <summary>
         /// Sets catalog entry <paramref name="index"/> (or appends when it equals the count) to the prefab, making
         /// the prefab Addressable next to the catalog's other levels when it is not yet.
         /// </summary>
         public static void SetLevel(LevelCatalog catalog, int index, GameObject prefab)
         {
-            if (catalog == null || prefab == null || !PrefabUtility.IsPartOfPrefabAsset(prefab))
+            // A catalog named by an address format has no list to edit; its levels follow their prefabs' addresses.
+            if (catalog == null || catalog.UsesAddressFormat || prefab == null ||
+                !PrefabUtility.IsPartOfPrefabAsset(prefab))
             {
                 return;
             }
@@ -239,7 +284,7 @@ namespace Game.Gameplay.Editor
         private static string MakeAddressable(LevelCatalog catalog, GameObject prefab)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
-            string sibling = catalog.Count > 0 ? catalog.AddressOf(1) : null;
+            string sibling = catalog.Count > 0 ? catalog.AddressAt(1) : null;
             GameObject siblingPrefab = PrefabAt(sibling);
             AddressableAssetEntry siblingEntry = siblingPrefab != null
                 ? settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(siblingPrefab)))

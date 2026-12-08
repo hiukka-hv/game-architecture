@@ -34,13 +34,18 @@ namespace Game.Gameplay.Editor
 
         private static void CheckCatalog(LevelCatalog catalog, IReadOnlyList<Type> required, List<string> issues)
         {
+            var serialized = new SerializedObject(catalog);
+            if (catalog.UsesAddressFormat && !CheckFormat(catalog, serialized, issues))
+            {
+                return;
+            }
+
             if (catalog.Count == 0)
             {
                 issues.Add($"Level catalog '{catalog.name}' has no levels.");
                 return;
             }
 
-            var serialized = new SerializedObject(catalog);
             int loopFrom = serialized.FindProperty("loopFrom").intValue;
             if (loopFrom > catalog.Count)
             {
@@ -81,6 +86,44 @@ namespace Game.Gameplay.Editor
                     issues.Add($"Level {number}: '{prefab.name}' has no {type.Name}.");
                 }
             }
+        }
+
+        // A format must name each level differently, and every override must point at one level in range.
+        private static bool CheckFormat(LevelCatalog catalog, SerializedObject serialized, List<string> issues)
+        {
+            string first;
+            try
+            {
+                first = LevelCatalog.FormatAddress(catalog.AddressFormat, 1);
+            }
+            catch (FormatException)
+            {
+                issues.Add($"Address format '{catalog.AddressFormat}' is malformed; use {{0}} for the level number.");
+                return false;
+            }
+
+            if (first == LevelCatalog.FormatAddress(catalog.AddressFormat, 2))
+            {
+                issues.Add($"Address format '{catalog.AddressFormat}' has no {{0}}, so every level gets one address.");
+                return false;
+            }
+
+            SerializedProperty overrides = serialized.FindProperty("overrides");
+            var levels = new HashSet<int>();
+            for (int index = 0; index < overrides.arraySize; index++)
+            {
+                int level = overrides.GetArrayElementAtIndex(index).FindPropertyRelative("level").intValue;
+                if (level < 1 || level > catalog.Count)
+                {
+                    issues.Add($"Override {index + 1} names level {level}, outside 1..{catalog.Count}.");
+                }
+                else if (!levels.Add(level))
+                {
+                    issues.Add($"Level {level} is overridden more than once.");
+                }
+            }
+
+            return true;
         }
 
         private static Dictionary<string, AddressableAssetEntry> AddressableEntries()

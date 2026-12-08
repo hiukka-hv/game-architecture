@@ -11,10 +11,20 @@ namespace Game.Gameplay
         Shuffle
     }
 
+    /// <summary>Replaces the address of one catalog level when the catalog names its levels by a format.</summary>
+    [Serializable]
+    public struct LevelAddressOverride
+    {
+        [Min(1)] public int level;
+        [ResourceAddress(typeof(GameObject))] public string address;
+    }
+
     /// <summary>
     /// The levels of a mode in play order, as Addressables addresses of level prefabs, and what happens after the
     /// last one: stop, or loop from a level onward in order or reshuffled each round (seeded, so every player and
-    /// every session sees the same sequence). Edit it in the Inspector; immutable at run time.
+    /// every session sees the same sequence). Levels are either listed one by one or named by
+    /// <see cref="AddressFormat"/> and a count, with optional overrides for single levels. Edit it in the
+    /// Inspector; immutable at run time.
     /// </summary>
     [CreateAssetMenu(menuName = "Game/Gameplay/Level Catalog", fileName = "LevelCatalog")]
     public sealed class LevelCatalog : ScriptableObject
@@ -22,6 +32,19 @@ namespace Game.Gameplay
         [SerializeField]
         [ResourceAddress(typeof(GameObject))]
         private string[] levels = Array.Empty<string>();
+
+        [SerializeField]
+        [Tooltip("Names levels instead of listing them, e.g. 'food-sort/levels/level-{0:000}' for level-001 onward. " +
+            "Leave empty to use the list.")]
+        private string addressFormat;
+
+        [SerializeField, Min(0)]
+        [Tooltip("How many levels the address format names.")]
+        private int levelCount;
+
+        [SerializeField]
+        [Tooltip("Levels that use another prefab than the format names, by catalog level number.")]
+        private LevelAddressOverride[] overrides = Array.Empty<LevelAddressOverride>();
 
         [SerializeField, Min(0)]
         [Tooltip("1-based level the loop restarts from after the last level; 0 ends the campaign instead.")]
@@ -38,13 +61,15 @@ namespace Game.Gameplay
         [Tooltip("Optional remote config key; its string value is appended to every level address (A/B variants).")]
         private string remoteVariantKey;
 
-        public int Count => levels.Length;
-        public bool Loops => loopFrom >= 1 && loopFrom <= levels.Length;
+        public bool UsesAddressFormat => !string.IsNullOrWhiteSpace(addressFormat);
+        public string AddressFormat => addressFormat;
+        public int Count => UsesAddressFormat ? levelCount : levels.Length;
+        public bool Loops => loopFrom >= 1 && loopFrom <= Count;
         public bool NextLevelWhenLose => nextLevelWhenLose;
         public string RemoteVariantKey => remoteVariantKey;
 
         /// <summary>Whether player level <paramref name="number"/> (1-based, unbounded when looping) exists.</summary>
-        public bool Has(int number) => number >= 1 && (number <= levels.Length || Loops);
+        public bool Has(int number) => number >= 1 && (number <= Count || Loops);
 
         /// <summary>The level prefab address the player plays as level <paramref name="number"/>.</summary>
         public string AddressOf(int number)
@@ -54,20 +79,50 @@ namespace Game.Gameplay
                 throw new ArgumentOutOfRangeException(nameof(number), $"Level catalog '{name}' has no level {number}.");
             }
 
-            return levels[IndexOf(number)];
+            return AddressAt(IndexOf(number) + 1);
         }
+
+        /// <summary>The address of catalog level <paramref name="catalogNumber"/> (1-based, before any loop).</summary>
+        public string AddressAt(int catalogNumber)
+        {
+            if (catalogNumber < 1 || catalogNumber > Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(catalogNumber),
+                    $"Level catalog '{name}' has no catalog level {catalogNumber}.");
+            }
+
+            if (!UsesAddressFormat)
+            {
+                return levels[catalogNumber - 1];
+            }
+
+            foreach (LevelAddressOverride entry in overrides ?? Array.Empty<LevelAddressOverride>())
+            {
+                if (entry.level == catalogNumber && !string.IsNullOrWhiteSpace(entry.address))
+                {
+                    return entry.address;
+                }
+            }
+
+            return FormatAddress(addressFormat, catalogNumber);
+        }
+
+        /// <summary>The address a format gives a level; throws when the format is malformed.</summary>
+        public static string FormatAddress(string format, int catalogNumber) =>
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, format, catalogNumber);
 
         /// <summary>The 0-based catalog index of player level <paramref name="number"/>.</summary>
         public int IndexOf(int number)
         {
-            if (number <= levels.Length)
+            int count = Count;
+            if (number <= count)
             {
                 return number - 1;
             }
 
             int start = loopFrom - 1;
-            int length = levels.Length - start;
-            int offset = number - levels.Length - 1;
+            int length = count - start;
+            int offset = number - count - 1;
             int round = offset / length;
             int position = offset % length;
             return start + (loopOrder == LevelLoopOrder.Shuffle ? Shuffled(length, round)[position] : position);

@@ -25,6 +25,27 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void Catalog_WithAnAddressFormat_NamesLevelsByNumberAndAppliesOverrides()
+        {
+            LevelCatalog catalog = Formatted("levels/level-{0:00}", 12, 0, (3, "levels/boss"));
+
+            Assert.That(catalog.Count, Is.EqualTo(12));
+            Assert.That(catalog.AddressOf(1), Is.EqualTo("levels/level-01"));
+            Assert.That(catalog.AddressOf(3), Is.EqualTo("levels/boss"));
+            Assert.That(catalog.AddressOf(12), Is.EqualTo("levels/level-12"));
+            Assert.That(catalog.Has(13), Is.False);
+        }
+
+        [Test]
+        public void Catalog_WithAnAddressFormat_LoopsWithinTheLevelCount()
+        {
+            LevelCatalog catalog = Formatted("level-{0}", 3, 2);
+
+            Assert.That(Enumerable.Range(1, 6).Select(catalog.AddressOf),
+                Is.EqualTo(new[] { "level-1", "level-2", "level-3", "level-2", "level-3", "level-2" }));
+        }
+
+        [Test]
         public void Catalog_WithoutLoop_EndsAfterTheLastLevel()
         {
             LevelCatalog catalog = Catalog(new[] { "a", "b", "c" }, 0, LevelLoopOrder.InOrder);
@@ -240,6 +261,27 @@ namespace Game.Tests.Gameplay
                 Session = session;
                 return Task.CompletedTask;
             }
+        }
+
+        private LevelCatalog Formatted(string format, int count, int loopFrom,
+            params (int level, string address)[] overrides)
+        {
+            var catalog = Track(ScriptableObject.CreateInstance<LevelCatalog>());
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("addressFormat").stringValue = format;
+            serialized.FindProperty("levelCount").intValue = count;
+            serialized.FindProperty("loopFrom").intValue = loopFrom;
+            SerializedProperty list = serialized.FindProperty("overrides");
+            list.arraySize = overrides.Length;
+            for (int index = 0; index < overrides.Length; index++)
+            {
+                SerializedProperty entry = list.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("level").intValue = overrides[index].level;
+                entry.FindPropertyRelative("address").stringValue = overrides[index].address;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return catalog;
         }
 
         private LevelCatalog Catalog(string[] levels, int loopFrom, LevelLoopOrder order, bool nextWhenLose = false)

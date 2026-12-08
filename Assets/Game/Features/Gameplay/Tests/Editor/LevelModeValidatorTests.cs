@@ -49,6 +49,27 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void Check_ReportsAMalformedFormat()
+        {
+            Assert.That(FormatIssues("level-{0", 2), Has.Some.Contains("is malformed"));
+        }
+
+        [Test]
+        public void Check_ReportsAFormatWithoutTheLevelNumber()
+        {
+            Assert.That(FormatIssues("level", 2), Has.Some.Contains("has no {0}"));
+        }
+
+        [Test]
+        public void Check_ReportsOverridesOutsideTheCountOrRepeated()
+        {
+            IReadOnlyList<string> issues = FormatIssues("level-{0}", 2, 5, 1, 1);
+
+            Assert.That(issues, Has.Some.Contains("Override 1 names level 5, outside 1..2"));
+            Assert.That(issues, Has.Some.Contains("Level 1 is overridden more than once"));
+        }
+
+        [Test]
         public void Check_AcceptsAModeWithoutACatalog()
         {
             Assert.That(LevelModeValidator.Check(Definition(new DefaultLevelMode(), null, 0)), Is.Empty);
@@ -77,6 +98,26 @@ namespace Game.Tests.Gameplay
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return definition;
+        }
+
+        private IReadOnlyList<string> FormatIssues(string format, int count, params int[] overriddenLevels)
+        {
+            LevelModeDefinition definition = Definition(new DefaultLevelMode(), Array.Empty<string>(), 0);
+            var catalog = (LevelCatalog)new SerializedObject(definition).FindProperty("levels").objectReferenceValue;
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("addressFormat").stringValue = format;
+            serialized.FindProperty("levelCount").intValue = count;
+            SerializedProperty list = serialized.FindProperty("overrides");
+            list.arraySize = overriddenLevels.Length;
+            for (int index = 0; index < overriddenLevels.Length; index++)
+            {
+                SerializedProperty entry = list.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("level").intValue = overriddenLevels[index];
+                entry.FindPropertyRelative("address").stringValue = ShippedLevel;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return LevelModeValidator.Check(definition);
         }
 
         private T Track<T>(T asset) where T : UnityEngine.Object

@@ -33,17 +33,85 @@ namespace Game.Gameplay.Editor
 
         public void Draw()
         {
+            if (_catalog.UsesAddressFormat)
+            {
+                DrawFormatted();
+                return;
+            }
+
             _serialized.Update();
             _list.DoLayoutList();
             _serialized.ApplyModifiedProperties();
             HandleDrop(GUILayoutUtility.GetLastRect());
         }
 
+        // Levels named by the address format: read-only rows (change the prefab's address or add an override),
+        // and a command that addresses a whole folder of level prefabs at once.
+        private void DrawFormatted()
+        {
+            EditorGUILayout.LabelField($"Levels ({_catalog.Count}, named by '{_catalog.AddressFormat}')",
+                EditorStyles.boldLabel);
+            if (GUILayout.Button("Address Level Prefabs From Folder..."))
+            {
+                AddressFolder();
+            }
+
+            string invalid = null;
+            for (int number = 1; number <= _catalog.Count && invalid == null; number++)
+            {
+                string address;
+                try
+                {
+                    address = _catalog.AddressAt(number);
+                }
+                catch (System.FormatException)
+                {
+                    invalid = "The address format is malformed; use {0} for the level number, e.g. level-{0:000}.";
+                    break;
+                }
+
+                Rect rect = EditorGUILayout.GetControlRect();
+                DrawLevel(rect, number - 1, address, false);
+            }
+
+            if (invalid != null)
+            {
+                EditorGUILayout.HelpBox(invalid, MessageType.Error);
+            }
+        }
+
+        private void AddressFolder()
+        {
+            string absolute = EditorUtility.OpenFolderPanel("Level prefab folder", "Assets", string.Empty);
+            string root = Application.dataPath.Substring(0, Application.dataPath.Length - "Assets".Length);
+            if (string.IsNullOrEmpty(absolute) || !absolute.StartsWith(root, System.StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            string folder = absolute.Substring(root.Length);
+            if (!EditorUtility.DisplayDialog("Address level prefabs",
+                    $"Give every prefab in '{folder}', sorted by name, the address '{_catalog.AddressFormat}' names " +
+                    "for its position, and set the level count to match? Existing addresses of those prefabs change.",
+                    "Address", "Cancel"))
+            {
+                return;
+            }
+
+            int count = LevelEditorActions.AddressFolderByFormat(_catalog, folder);
+            _serialized.Update();
+            Debug.Log($"Level catalog '{_catalog.name}' now names {count} levels from '{folder}'.", _catalog);
+        }
+
         private void DrawRow(Rect rect, int index, bool active, bool focused)
         {
             rect.y += 2f;
             rect.height = EditorGUIUtility.singleLineHeight;
-            string address = _list.serializedProperty.GetArrayElementAtIndex(index).stringValue;
+            DrawLevel(rect, index, _list.serializedProperty.GetArrayElementAtIndex(index).stringValue, true);
+        }
+
+        private void DrawLevel(Rect rect, int index, string address, bool editable)
+        {
             GameObject prefab = LevelEditorActions.PrefabAt(address);
 
             var number = new Rect(rect.x, rect.y, NumberWidth, rect.height);
@@ -52,10 +120,11 @@ namespace Game.Gameplay.Editor
             var field = new Rect(number.xMax, rect.y, open.x - number.xMax - 4f, rect.height);
 
             EditorGUI.LabelField(number, (index + 1).ToString());
+            using (new EditorGUI.DisabledScope(!editable))
             using (var check = new EditorGUI.ChangeCheckScope())
             {
                 var picked = (GameObject)EditorGUI.ObjectField(field, prefab, typeof(GameObject), false);
-                if (check.changed && picked != null)
+                if (editable && check.changed && picked != null)
                 {
                     _serialized.ApplyModifiedProperties();
                     LevelEditorActions.SetLevel(_catalog, index, picked);
