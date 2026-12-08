@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityEngine;
 
@@ -11,6 +12,13 @@ namespace Game.Gameplay
         Shuffle
     }
 
+    /// <summary>One generated loop round: catalog level numbers in the order players meet them.</summary>
+    [Serializable]
+    public struct LevelLoopRound
+    {
+        public int[] levels;
+    }
+
     /// <summary>Replaces the address of one catalog level when the catalog names its levels by a format.</summary>
     [Serializable]
     public struct LevelAddressOverride
@@ -21,8 +29,8 @@ namespace Game.Gameplay
 
     /// <summary>
     /// The levels of a mode in play order, as Addressables addresses of level prefabs, and what happens after the
-    /// last one: stop, or loop from a level onward in order or reshuffled each round (seeded, so every player and
-    /// every session sees the same sequence). Levels are either listed one by one or named by
+    /// last one: stop, or loop from a level onward in order or by a generated loop order (rounds stored in the asset,
+    /// so every player on every build meets the same levels, and the order only changes when it is regenerated). Levels are either listed one by one or named by
     /// <see cref="AddressFormat"/> and a count, with optional overrides for single levels. Edit it in the
     /// Inspector; immutable at run time.
     /// </summary>
@@ -51,7 +59,20 @@ namespace Game.Gameplay
         private int loopFrom;
 
         [SerializeField] private LevelLoopOrder loopOrder = LevelLoopOrder.InOrder;
-        [SerializeField] private int shuffleSeed = 1;
+
+        [SerializeField]
+        [Tooltip("Seed of Generate Loop Order; the same seed generates the same rounds.")]
+        private int shuffleSeed = 1;
+
+        [SerializeField, Min(1)]
+        [Tooltip("How many shuffled rounds Generate Loop Order stores; play repeats them after the last one.")]
+        private int loopRoundCount = 10;
+
+        // Written by Generate Loop Order with the settings it used, so the inspector can tell when they changed.
+        [SerializeField, HideInInspector] private LevelLoopRound[] loopRounds = Array.Empty<LevelLoopRound>();
+        [SerializeField, HideInInspector] private int generatedCount;
+        [SerializeField, HideInInspector] private int generatedLoopFrom;
+        [SerializeField, HideInInspector] private int generatedSeed;
 
         [SerializeField]
         [Tooltip("When on, a lost level counts as passed and the player moves on to the next one.")]
@@ -67,6 +88,15 @@ namespace Game.Gameplay
         public bool Loops => loopFrom >= 1 && loopFrom <= Count;
         public bool NextLevelWhenLose => nextLevelWhenLose;
         public string RemoteVariantKey => remoteVariantKey;
+        public LevelLoopOrder LoopOrder => loopOrder;
+        public int LoopFrom => loopFrom;
+        public int ShuffleSeed => shuffleSeed;
+        public int LoopRoundCount => loopRoundCount;
+        public IReadOnlyList<LevelLoopRound> LoopRounds => loopRounds ?? Array.Empty<LevelLoopRound>();
+
+        /// <summary>Whether the stored loop order was generated for the current count, loop start and seed.</summary>
+        public bool LoopOrderMatchesSettings => LoopRounds.Count > 0 && generatedCount == Count &&
+            generatedLoopFrom == loopFrom && generatedSeed == shuffleSeed;
 
         /// <summary>Whether player level <paramref name="number"/> (1-based, unbounded when looping) exists.</summary>
         public bool Has(int number) => number >= 1 && (number <= Count || Loops);
@@ -123,9 +153,39 @@ namespace Game.Gameplay
             int start = loopFrom - 1;
             int length = count - start;
             int offset = number - count - 1;
-            int round = offset / length;
-            int position = offset % length;
-            return start + (loopOrder == LevelLoopOrder.Shuffle ? Shuffled(length, round)[position] : position);
+            if (loopOrder != LevelLoopOrder.Shuffle)
+            {
+                return start + offset % length;
+            }
+
+            // Play walks the stored rounds one after another and repeats them; rounds keep their own lengths so an
+            // order generated before levels were added stays valid.
+            IReadOnlyList<LevelLoopRound> rounds = LoopRounds;
+            int total = 0;
+            foreach (LevelLoopRound round in rounds)
+            {
+                total += round.levels?.Length ?? 0;
+            }
+
+            if (total == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Level catalog '{name}' shuffles its loop but has no loop order; press Generate Loop Order.");
+            }
+
+            int position = offset % total;
+            foreach (LevelLoopRound round in rounds)
+            {
+                int size = round.levels?.Length ?? 0;
+                if (position < size)
+                {
+                    return round.levels[position] - 1;
+                }
+
+                position -= size;
+            }
+
+            throw new InvalidOperationException("Unreachable loop position.");
         }
 
         internal static LevelCatalog Single(string address)
@@ -134,39 +194,6 @@ namespace Game.Gameplay
             catalog.levels = new[] { address };
             catalog.hideFlags = HideFlags.DontSave;
             return catalog;
-        }
-
-        // A permutation of 0..length-1 for one loop round, the same for a given seed and round.
-        private int[] Shuffled(int length, int round)
-        {
-            var order = new int[length];
-            for (int index = 0; index < length; index++)
-            {
-                order[index] = index;
-            }
-
-            // Own generator, not System.Random: its algorithm is not guaranteed across runtimes, and every player on
-            // every build must get the same order for a seed. Changing this changes shipped loop orders.
-            ulong state = unchecked((ulong)(uint)shuffleSeed << 32 | (uint)round);
-            for (int index = length - 1; index > 0; index--)
-            {
-                int swap = (int)(NextRandom(ref state) % (ulong)(index + 1));
-                (order[index], order[swap]) = (order[swap], order[index]);
-            }
-
-            return order;
-        }
-
-        // SplitMix64: a fixed, well-mixed sequence from any 64-bit state.
-        private static ulong NextRandom(ref ulong state)
-        {
-            unchecked
-            {
-                ulong value = state += 0x9E3779B97F4A7C15UL;
-                value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9UL;
-                value = (value ^ (value >> 27)) * 0x94D049BB133111EBUL;
-                return value ^ (value >> 31);
-            }
         }
     }
 }

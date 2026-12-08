@@ -52,6 +52,8 @@ namespace Game.Gameplay.Editor
                 issues.Add($"Loop From {loopFrom} is past the last level ({catalog.Count}).");
             }
 
+            CheckLoopOrder(catalog, issues);
+
             Dictionary<string, AddressableAssetEntry> entries = AddressableEntries(out HashSet<string> shared);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var notAddressable = new List<int>();
@@ -108,6 +110,28 @@ namespace Game.Gameplay.Editor
             foreach (KeyValuePair<Type, List<int>> entry in missing)
             {
                 issues.Add($"{Levels(entry.Value)}: the prefab has no {entry.Key.Name}.");
+            }
+        }
+
+        private static void CheckLoopOrder(LevelCatalog catalog, List<string> issues)
+        {
+            if (catalog.LoopOrder != LevelLoopOrder.Shuffle || !catalog.Loops)
+            {
+                return;
+            }
+
+            if (catalog.LoopRounds.Count == 0)
+            {
+                issues.Add("The loop shuffles but has no loop order; press Generate Loop Order on the catalog.");
+                return;
+            }
+
+            bool outOfRange = catalog.LoopRounds.Any(round =>
+                round.levels == null || round.levels.Length == 0 ||
+                round.levels.Any(level => level < 1 || level > catalog.Count));
+            if (outOfRange)
+            {
+                issues.Add($"The loop order names levels outside 1..{catalog.Count}; generate it again.");
             }
         }
 

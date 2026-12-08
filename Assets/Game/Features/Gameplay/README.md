@@ -71,8 +71,11 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    definition.
 3. Catalog options:
    - `Loop From`: the 1-based level the loop restarts from after the last one; 0 ends the campaign.
-   - `Loop Order`: `InOrder` or `Shuffle`. A shuffle is seeded by `Shuffle Seed` and the round, so it is the same
-     on every device.
+   - `Loop Order`: `InOrder` or `Shuffle`. For a shuffle press **Generate Loop Order**: it stores `Loop Round Count`
+     shuffled rounds of levels `Loop From`..last in the catalog (from `Shuffle Seed`, so the same settings give the
+     same rounds; a round never starts with the level the previous one ended on). Players meet the rounds in order
+     and then from round 1 again, on every device. The order only changes when you generate it again, so adding
+     levels does not move players already in the loop; the inspector warns when the settings no longer match.
    - `Next Level When Lose`: offers Skip after a loss.
    - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets.
 

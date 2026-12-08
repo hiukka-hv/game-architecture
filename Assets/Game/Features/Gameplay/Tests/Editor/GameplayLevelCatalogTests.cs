@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Gameplay;
+using Game.Gameplay.Editor;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.LevelFlow;
@@ -64,34 +65,53 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void Catalog_Shuffled_GivesEveryPlayerTheSameOrderForASeed()
+        public void GeneratedLoopOrder_IsTheSameForASeedOnEveryMachine()
         {
-            // Pinned: every device and build must agree. If this fails, shipped loop orders changed.
-            LevelCatalog catalog = Formatted("Level{0}", 20, 5);
-            var serialized = new SerializedObject(catalog);
-            serialized.FindProperty("loopOrder").enumValueIndex = (int)LevelLoopOrder.Shuffle;
-            serialized.FindProperty("shuffleSeed").intValue = 2;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            // Pinned: the same settings must always generate the same rounds.
+            int[][] rounds = LevelLoopOrderGenerator.Generate(20, 5, 2, 10);
 
-            Assert.That(Enumerable.Range(21, 20).Select(number => catalog.IndexOf(number) + 1), Is.EqualTo(new[]
-            {
-                17, 18, 19, 16, 15, 9, 5, 10, 8, 6, 11, 12, 14, 13, 20, 7,
-                18, 11, 5, 7,
-            }));
+            Assert.That(rounds, Has.Length.EqualTo(10));
+            Assert.That(rounds[0], Is.EqualTo(new[] { 17, 18, 19, 16, 15, 9, 5, 10, 8, 6, 11, 12, 14, 13, 20, 7 }));
+            Assert.That(rounds[1], Is.EqualTo(new[] { 18, 11, 5, 7, 19, 8, 17, 10, 9, 13, 12, 6, 15, 20, 16, 14 }));
         }
 
         [Test]
-        public void Catalog_Shuffled_PlaysEveryLoopLevelOncePerRoundTheSameWayEachTime()
+        public void GeneratedLoopOrder_PlaysEveryLoopLevelOncePerRoundAndNeverRepeatsAcrossRounds()
+        {
+            int[][] rounds = LevelLoopOrderGenerator.Generate(6, 3, 7, 50);
+
+            for (int round = 0; round < rounds.Length; round++)
+            {
+                Assert.That(rounds[round], Is.EquivalentTo(new[] { 3, 4, 5, 6 }));
+                if (round > 0)
+                {
+                    Assert.That(rounds[round][0], Is.Not.EqualTo(rounds[round - 1][3]), $"Round {round + 1}");
+                }
+            }
+        }
+
+        [Test]
+        public void Catalog_Shuffled_PlaysTheStoredRoundsAndRepeatsThem()
         {
             LevelCatalog catalog = Catalog(new[] { "a", "b", "c", "d", "e", "f" }, 3, LevelLoopOrder.Shuffle);
-            LevelCatalog again = Catalog(new[] { "a", "b", "c", "d", "e", "f" }, 3, LevelLoopOrder.Shuffle);
+            LevelLoopOrderGenerator.Apply(catalog);
+            int[][] rounds = LevelLoopOrderGenerator.Generate(6, 3, catalog.ShuffleSeed, catalog.LoopRoundCount);
+            string[] expected = rounds.SelectMany(round => round).Select(level => ((char)('a' + level - 1)).ToString())
+                .ToArray();
 
-            string[] round = Enumerable.Range(7, 4).Select(catalog.AddressOf).ToArray();
-
-            Assert.That(round, Is.EquivalentTo(new[] { "c", "d", "e", "f" }));
-            Assert.That(Enumerable.Range(7, 40).Select(again.AddressOf),
-                Is.EqualTo(Enumerable.Range(7, 40).Select(catalog.AddressOf)), "Seeded: the same sequence every time.");
             Assert.That(Enumerable.Range(1, 6).Select(catalog.AddressOf), Is.EqualTo(new[] { "a", "b", "c", "d", "e", "f" }));
+            Assert.That(Enumerable.Range(7, expected.Length).Select(catalog.AddressOf), Is.EqualTo(expected));
+            Assert.That(catalog.AddressOf(7 + expected.Length), Is.EqualTo(expected[0]), "Repeats from round 1.");
+            Assert.That(catalog.LoopOrderMatchesSettings, Is.True);
+        }
+
+        [Test]
+        public void Catalog_ShuffledWithoutALoopOrder_ThrowsAnActionableError()
+        {
+            LevelCatalog catalog = Catalog(new[] { "a", "b", "c" }, 2, LevelLoopOrder.Shuffle);
+
+            Assert.That(() => catalog.AddressOf(4),
+                Throws.InvalidOperationException.With.Message.Contains("Generate Loop Order"));
         }
 
         [Test]
