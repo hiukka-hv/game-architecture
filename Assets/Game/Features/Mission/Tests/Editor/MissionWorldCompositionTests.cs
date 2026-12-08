@@ -17,7 +17,7 @@ namespace Game.Tests.Mission
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
             "GameplayScreen.prefab";
         private const string LevelPath =
-            "Assets/Game/Features/Mission/Presentation/Prefabs/Levels/Level1.prefab";
+            "Assets/Game/Features/Mission/Presentation/Prefabs/Levels/MissionLevel1.prefab";
         private const string HudPath =
             "Assets/Game/Features/Mission/Presentation/Prefabs/Hud/MissionHud.prefab";
         private const string MovementJoystickPath =
