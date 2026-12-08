@@ -33,6 +33,24 @@ address expected by `IResourceService` or `IUnityResourceService`. It never
 creates or registers Addressable entries. Discovery is cached and invalidated
 by project and Addressables modification events rather than repeated on repaint.
 
+## Addresses are file names
+
+Every Addressable asset under `Assets` is addressed by its file name without the extension: `SettingsPopup.prefab`
+is `SettingsPopup`, `Menu.unity` is `Menu`, `Level12.prefab` is `Level12`. Nobody types addresses; address fields
+pick from a list filtered by asset type.
+
+- The rule runs on its own: make an asset Addressable, rename or move it, and its address follows the file name.
+- Groups stay yours. Mark a folder Addressable in a group (for example `Popups/` in `UI`, `Levels/Pack01/` in
+  `Levels_Pack01`) and every asset saved in that folder gets its own entry in that group, under its file name.
+- File names must be unique across Addressable assets. Use a type suffix (`SettingsPopup`, `GameplayHud`) and
+  number repeated content without zero padding (`Level1` ... `Level1000`).
+- An asset or folder with the label `manual-address` keeps the address set by hand.
+- **Project Settings > Unity Architect > Address Naming** switches the rule and the manual label.
+  **Tools > Unity Architect > Assets > Use File-Name Addresses...** previews every change, refuses while two assets
+  would share an address, then renames entries and updates assets, prefabs and scenes that stored an old address.
+  Old addresses in code are listed in the Console for review.
+- `AddressNamingTests` fails when an address drifts from its file name or two assets share one.
+
 ## Ownership
 
 - Load assets through `IResourceService.LoadAsync<T>()` and retain the returned

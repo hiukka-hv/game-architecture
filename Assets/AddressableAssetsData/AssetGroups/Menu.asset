@@ -16,12 +16,12 @@ MonoBehaviour:
   m_GUID: ca717c7c72e344ed5acd9dbc055fe36a
   m_SerializeEntries:
   - m_GUID: 0a894cd77b854058aa2552ed09e232a9
-    m_Address: ui/popups/settings
+    m_Address: SettingsPopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f97fc755e17141c081574ad8228a1931
-    m_Address: ui/popups/shop
+    m_Address: ShopPopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

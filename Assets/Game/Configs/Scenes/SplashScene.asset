@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: SplashScene
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
   id: splash
-  address: scenes/splash
+  address: Splash
   persistent: 0

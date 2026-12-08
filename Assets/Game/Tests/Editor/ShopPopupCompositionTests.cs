@@ -96,7 +96,7 @@ namespace Game.Tests
 
                 Assert.That(
                     item.FindPropertyRelative("m_Address").stringValue,
-                    Is.EqualTo("ui/popups/shop"));
+                    Is.EqualTo("ShopPopup"));
                 found = true;
             }
 

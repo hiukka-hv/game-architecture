@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.UiSensoryFeedbackProfile
   bindings:
   - cue: 2
-    audioAddress: audio/ui/click
+    audioAddress: Click
     playHaptics: 0
     hapticPattern: 1

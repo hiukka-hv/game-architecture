@@ -71,12 +71,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
         }
 
-        // Runtime identifiers use lowercase slash paths, independent of the
-        // scene file name's casing.
+        // Addressable addresses are file names (see AddressNaming), so a
+        // scene's default address is its scene name.
         private static string ToDefaultAddress(string sceneName)
         {
-            return "scenes/" +
-                   (sceneName ?? string.Empty).ToLowerInvariant();
+            return sceneName ?? string.Empty;
         }
 
         private string GetTitle()

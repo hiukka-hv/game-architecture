@@ -54,7 +54,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
         {
             MethodInfo getOptions = GetMethod("GetOptions");
             object[] arguments =
-                { typeof(GameObject), "ui/popups/" };
+                { typeof(GameObject), "Settings" };
             Array options = (Array)getOptions.Invoke(null, arguments);
             Array repeated = (Array)getOptions.Invoke(null, arguments);
             string[] addresses = options.Cast<object>()
@@ -64,9 +64,9 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
                 .ToArray();
 
             Assert.That(repeated, Is.SameAs(options));
-            Assert.That(addresses, Does.Contain("ui/popups/settings"));
+            Assert.That(addresses, Does.Contain("SettingsPopup"));
             Assert.That(
-                addresses.All(value => value.StartsWith("ui/popups/", StringComparison.Ordinal)),
+                addresses.All(value => value.StartsWith("Settings", StringComparison.Ordinal)),
                 Is.True);
         }
 
@@ -146,15 +146,15 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             AddressOwner first = ScriptableObject.CreateInstance<AddressOwner>();
             AddressOwner second = ScriptableObject.CreateInstance<AddressOwner>();
             UnityEngine.Object[] targets = { first, second };
-            const string address = "ui/popups/settings";
+            const string address = "SettingsPopup";
             try
             {
                 ResourceAddressEditorUtility.ResourceOption[] options =
-                    ResourceAddressEditorUtility.GetOptions(typeof(GameObject), "ui/popups/");
+                    ResourceAddressEditorUtility.GetOptions(typeof(GameObject), "Settings");
                 EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
                 Assert.That(ResourceAddressEditorUtility.TryApplySelection(
                     targets, "address", address, snapshot, options, typeof(GameObject),
-                    "ui/popups/"), Is.True);
+                    "Settings"), Is.True);
                 Assert.That(first.Address, Is.EqualTo(address));
                 Assert.That(second.Address, Is.EqualTo(address));
                 Undo.FlushUndoRecordObjects();
@@ -169,7 +169,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
                 }
                 Assert.That(ResourceAddressEditorUtility.TryApplySelection(
                     targets, "address", address, snapshot, options, typeof(GameObject),
-                    "ui/popups/"), Is.False);
+                    "Settings"), Is.False);
                 Assert.That(first.Address, Is.Empty);
                 Assert.That(second.Address, Is.EqualTo("other"));
             }
