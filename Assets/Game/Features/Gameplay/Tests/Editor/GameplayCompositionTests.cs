@@ -26,7 +26,7 @@ namespace Game.Tests.Gameplay
             "GameplayScreen.prefab";
         private const string Level01Path =
             "Assets/Game/Features/Mission/Presentation/Prefabs/Levels/" +
-            "Level01.prefab";
+            "Level1.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
         private const string SceneGroupPath =
@@ -166,7 +166,7 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 mission.MissionConfig.EnergyOrbAddress,
                 Is.EqualTo("gameplay/orbs/energy"));
-            Assert.That(level.name, Is.EqualTo("Level01"));
+            Assert.That(level.name, Is.EqualTo("Level1"));
             Assert.That(
                 level.GetComponentsInChildren<Transform>(true)
                     .Any(value => value.name == "LevelTitleText"),
@@ -205,7 +205,7 @@ namespace Game.Tests.Gameplay
             AssertAddressable(
                 ContentGroupPath,
                 "57f17675c8ca4383b42d4ce6c1159e4d",
-                "gameplay/levels/level-01");
+                "Level1");
             AssertAddressable(
                 ContentGroupPath,
                 "53e08febe4d54897b832126da6a5b9e1",

@@ -22,7 +22,7 @@ namespace Game.Tests.Gameplay
                 .GetCustomAttribute<ResourceAddressAttribute>();
             Assert.That(levelAttribute, Is.Not.Null);
             Assert.That(levelAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
-            Assert.That(levelAttribute.AddressPrefix, Is.EqualTo("gameplay/levels/"));
+            Assert.That(levelAttribute.AddressPrefix, Is.Empty);
             Assert.That(typeof(GameplayConfig).GetField("gameplayInputMapId", Flags)
                 .GetCustomAttribute<InputMapIdAttribute>(), Is.Not.Null);
             Assert.That(typeof(GameplayConfig).GetField("returnToMenuActionId", Flags)

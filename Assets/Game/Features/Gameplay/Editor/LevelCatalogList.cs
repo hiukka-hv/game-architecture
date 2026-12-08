@@ -39,6 +39,7 @@ namespace Game.Gameplay.Editor
                 return;
             }
 
+            DrawAddFolder();
             _serialized.Update();
             _list.DoLayoutList();
             _serialized.ApplyModifiedProperties();
@@ -51,10 +52,7 @@ namespace Game.Gameplay.Editor
         {
             EditorGUILayout.LabelField($"Levels ({_catalog.Count}, named by '{_catalog.AddressFormat}')",
                 EditorStyles.boldLabel);
-            if (GUILayout.Button("Address Level Prefabs From Folder..."))
-            {
-                AddressFolder();
-            }
+            DrawAddFolder();
 
             var addresses = new string[_catalog.Count];
             var missing = new System.Collections.Generic.List<string>();
@@ -83,6 +81,15 @@ namespace Game.Gameplay.Editor
             }
         }
 
+        private void DrawAddFolder()
+        {
+            if (GUILayout.Button(new GUIContent("Add Level Folder...", "Makes the folder's prefabs Addressable by " +
+                    "file name and names the levels by the number in those names (Level1, Level2, ...).")))
+            {
+                AddFolder();
+            }
+        }
+
         // One line saying whether every level has a prefab, and which ones do not.
         private static void DrawStatus(int count, System.Collections.Generic.List<string> missing)
         {
@@ -104,7 +111,7 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        private void AddressFolder()
+        private void AddFolder()
         {
             string absolute = EditorUtility.OpenFolderPanel("Level prefab folder", "Assets", string.Empty);
             string root = Application.dataPath.Substring(0, Application.dataPath.Length - "Assets".Length);
@@ -113,18 +120,9 @@ namespace Game.Gameplay.Editor
                 return;
             }
 
-            string folder = absolute.Substring(root.Length);
-            if (!EditorUtility.DisplayDialog("Address level prefabs",
-                    $"Give every prefab in '{folder}', sorted by name, the address '{_catalog.AddressFormat}' names " +
-                    "for its position, and set the level count to match? Existing addresses of those prefabs change.",
-                    "Address", "Cancel"))
-            {
-                return;
-            }
-
-            int count = LevelEditorActions.AddressFolderByFormat(_catalog, folder);
+            string message = LevelEditorActions.AddLevelFolder(_catalog, absolute.Substring(root.Length));
             _serialized.Update();
-            Debug.Log($"Level catalog '{_catalog.name}' now names {count} levels from '{folder}'.", _catalog);
+            EditorUtility.DisplayDialog("Add level folder", message, "OK");
         }
 
         private void DrawRow(Rect rect, int index, bool active, bool focused)

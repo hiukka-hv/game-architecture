@@ -34,7 +34,7 @@ namespace Game.Gameplay
         private string[] levels = Array.Empty<string>();
 
         [SerializeField]
-        [Tooltip("Names levels instead of listing them, e.g. 'food-sort/levels/level-{0:000}' for level-001 onward. " +
+        [Tooltip("Names levels instead of listing them, e.g. 'Level{0}' for Level1, Level2, ... (no zero padding, so more levels need no renaming). " +
             "Leave empty to use the list.")]
         private string addressFormat;
 

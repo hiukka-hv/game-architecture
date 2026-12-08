@@ -52,7 +52,7 @@ namespace Game.Gameplay.Editor
                 issues.Add($"Loop From {loopFrom} is past the last level ({catalog.Count}).");
             }
 
-            Dictionary<string, AddressableAssetEntry> entries = AddressableEntries();
+            Dictionary<string, AddressableAssetEntry> entries = AddressableEntries(out HashSet<string> shared);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             for (int number = 1; number <= catalog.Count; number++)
             {
@@ -72,6 +72,11 @@ namespace Game.Gameplay.Editor
                 {
                     issues.Add($"Level {number}: '{address}' is not an Addressable address.");
                     continue;
+                }
+
+                if (shared.Contains(address))
+                {
+                    issues.Add($"Level {number}: more than one asset has the address '{address}'; rename one file.");
                 }
 
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(entry.AssetPath);
@@ -126,9 +131,11 @@ namespace Game.Gameplay.Editor
             return true;
         }
 
-        private static Dictionary<string, AddressableAssetEntry> AddressableEntries()
+        // Every Addressable entry by address; addresses that more than one asset uses go to shared.
+        private static Dictionary<string, AddressableAssetEntry> AddressableEntries(out HashSet<string> shared)
         {
             var entries = new Dictionary<string, AddressableAssetEntry>(StringComparer.Ordinal);
+            shared = new HashSet<string>(StringComparer.Ordinal);
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
             if (settings == null)
             {
@@ -138,6 +145,11 @@ namespace Game.Gameplay.Editor
             foreach (AddressableAssetEntry entry in settings.groups.Where(group => group != null)
                 .SelectMany(group => group.entries))
             {
+                if (entries.ContainsKey(entry.address))
+                {
+                    shared.Add(entry.address);
+                }
+
                 entries[entry.address] = entry;
             }
 

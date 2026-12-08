@@ -28,7 +28,7 @@ namespace Game.Gameplay
 
         [Header("Addressable Content")]
         [SerializeField]
-        [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
+        [ResourceAddress(typeof(GameObject))]
         private string levelAddress;
 
         [Header("Presentation")]

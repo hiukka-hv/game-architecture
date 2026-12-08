@@ -98,9 +98,14 @@ level panel with the same commands.
 - **Levels window**: pick a mode and edit its catalog. Drag level prefabs into the list (a prefab that is not
   Addressable yet joins the group of the catalog's first level under the same address folder), reorder or remove
   rows, and see the mode's authoring issues. Each row opens or plays its level.
-- **Many levels**: set the catalog's **Address Format** (for example `gameplay/levels/level-{0:000}`) and
-  **Level Count** instead of listing levels; **Overrides** give single levels another address. **Address Level
-  Prefabs From Folder...** addresses every prefab in a folder by file-name order and sets the count.
+- **Many levels**: name level prefabs `Level1`, `Level2`, ... (no zero padding, so level 1000 needs no
+  renaming) and use the file name as the Addressable address. **Add Level Folder...** makes a folder's prefabs
+  Addressable that way (prefabs that already have an address keep it) and fills **Address Format** (`Level{0}`)
+  and **Level Count** from those names. **Overrides** give single levels another prefab. The inspector shows which
+  levels are missing and previews which catalog level each player level plays.
+- **Level packs**: keep each pack in its own folder and Addressables group (for example `Levels/Pack01` with
+  levels 1-50 in group `Levels_Pack01`), with assets the levels share in a separate group. File names must be
+  unique across the project; the validator reports an address that more than one asset uses.
 - **Play** enters Play Mode from Bootstrap and opens gameplay on that level without saving progress (also
   **Assets > Play This Level** on a prefab).
 - **Export JSON** writes the level data; **Import JSON** opens the prefab in Prefab Mode and applies the file

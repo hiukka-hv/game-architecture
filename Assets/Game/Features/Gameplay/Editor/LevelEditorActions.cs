@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.LevelFlow;
 using UnityEditor;
@@ -105,38 +104,51 @@ namespace Game.Gameplay.Editor
         }
 
         /// <summary>
-        /// Gives every prefab directly in <paramref name="folder"/> (sorted by file name) the address the catalog's
-        /// format names for its position, in the group of the catalog's first level, and sets the level count to
-        /// match. Returns how many levels it addressed; one undo step for the count.
+        /// Makes every prefab directly in <paramref name="folder"/> Addressable under its file name (a prefab that
+        /// already has an address keeps it), then names the catalog's levels by the format those addresses share.
+        /// Returns a message for the user: the format and count it set, or why it could not.
         /// </summary>
-        public static int AddressFolderByFormat(LevelCatalog catalog, string folder)
+        public static string AddLevelFolder(LevelCatalog catalog, string folder)
         {
-            if (catalog == null || !catalog.UsesAddressFormat || !AssetDatabase.IsValidFolder(folder))
+            if (catalog == null || !AssetDatabase.IsValidFolder(folder))
             {
-                return 0;
+                return "Pick a folder inside the project.";
             }
 
             string[] paths = AssetDatabase.FindAssets("t:Prefab", new[] { folder })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Where(path => string.Equals(Path.GetDirectoryName(path)?.Replace('\\', '/'), folder,
                     StringComparison.Ordinal))
-                .OrderBy(Path.GetFileNameWithoutExtension, StringComparer.Ordinal)
                 .ToArray();
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
             AddressableAssetGroup group = GroupOfFirstLevel(settings, catalog) ?? settings.DefaultGroup;
-            for (int index = 0; index < paths.Length; index++)
+            var addresses = new List<string>();
+            foreach (string path in paths)
             {
-                AddressableAssetEntry entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(paths[index]),
-                    group, false, false);
-                entry.address = LevelCatalog.FormatAddress(catalog.AddressFormat, index + 1);
+                string guid = AssetDatabase.AssetPathToGUID(path);
+                AddressableAssetEntry entry = settings.FindAssetEntry(guid);
+                if (entry == null)
+                {
+                    entry = settings.CreateOrMoveEntry(guid, group, false, false);
+                    entry.address = Path.GetFileNameWithoutExtension(path);
+                }
+
+                addresses.Add(entry.address);
             }
 
             settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
-            var serialized = new SerializedObject(catalog);
-            serialized.FindProperty("levelCount").intValue = paths.Length;
-            serialized.ApplyModifiedProperties();
             ClearCache();
-            return paths.Length;
+            if (!LevelAddressPattern.TryDetect(addresses, out string format, out int count))
+            {
+                return $"The {addresses.Count} prefab addresses in '{folder}' do not share one name with a level " +
+                    "number (like Level1, Level2), so the catalog was not changed.";
+            }
+
+            var serialized = new SerializedObject(catalog);
+            serialized.FindProperty("addressFormat").stringValue = format;
+            serialized.FindProperty("levelCount").intValue = count;
+            serialized.ApplyModifiedProperties();
+            return $"Levels are now named '{format}', 1 to {count}.";
         }
 
         private static AddressableAssetGroup GroupOfFirstLevel(AddressableAssetSettings settings, LevelCatalog catalog)
@@ -280,7 +292,7 @@ namespace Game.Gameplay.Editor
             return string.IsNullOrEmpty(path) ? null : File.ReadAllText(path);
         }
 
-        // Puts the prefab in the group of the catalog's first level, under the same address folder.
+        // Puts the prefab in the group of the catalog's first level, addressed by its file name.
         private static string MakeAddressable(LevelCatalog catalog, GameObject prefab)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
@@ -294,7 +306,7 @@ namespace Game.Gameplay.Editor
                 : "levels";
             string guid = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prefab));
             AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group);
-            entry.address = folder + "/" + Regex.Replace(prefab.name, @"(?<=[a-z])(?=[A-Z0-9])", "-").ToLowerInvariant();
+            entry.address = prefab.name;
             settings.SetDirty(AddressableAssetSettings.ModificationEvent.EntryMoved, entry, true);
             return entry.address;
         }

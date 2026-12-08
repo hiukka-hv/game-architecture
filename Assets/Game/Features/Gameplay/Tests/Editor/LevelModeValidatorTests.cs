@@ -12,7 +12,7 @@ namespace Game.Tests.Gameplay
     /// <summary>The editor check of mode definitions and their level catalogs.</summary>
     public sealed class LevelModeValidatorTests
     {
-        private const string ShippedLevel = "gameplay/levels/level-01";
+        private const string ShippedLevel = "Level1";
         private readonly List<UnityEngine.Object> _assets = new List<UnityEngine.Object>();
 
         [TearDown]
