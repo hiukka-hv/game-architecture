@@ -18,13 +18,13 @@ namespace Game.Mission
     {
         [Header("HUD")]
         [SerializeField]
-        [ResourceAddress(typeof(GameObject), "ui/mission/")]
+        [ResourceAddress(typeof(GameObject))]
         [Tooltip("The timer, objective and joystick, created once per gameplay route and shared by every level.")]
-        private string hudAddress = "ui/mission/hud";
+        private string hudAddress = "MissionHud";
 
         [Header("Player")]
         [SerializeField]
-        [ResourceAddress(typeof(GameObject), "gameplay/players/")]
+        [ResourceAddress(typeof(GameObject))]
         private string playerAddress;
 
         [SerializeField]

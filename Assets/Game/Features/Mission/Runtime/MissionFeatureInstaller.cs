@@ -24,9 +24,9 @@ namespace Game.Mission
             new[] { typeof(GameplayFeatureInstaller) };
 
         [SerializeField]
-        [ResourceAddress(typeof(MissionModeConfig), "mission/")]
+        [ResourceAddress(typeof(MissionModeConfig))]
         [Tooltip("The mission settings, loaded when gameplay opens.")]
-        private string configAddress = "mission/config";
+        private string configAddress = "MissionModeConfig";
 
         [SerializeField]
         private MissionCommitRetryConfig commitRetry = new MissionCommitRetryConfig();

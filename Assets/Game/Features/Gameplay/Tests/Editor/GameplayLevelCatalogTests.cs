@@ -27,12 +27,12 @@ namespace Game.Tests.Gameplay
         [Test]
         public void Catalog_WithAnAddressFormat_NamesLevelsByNumberAndAppliesOverrides()
         {
-            LevelCatalog catalog = Formatted("levels/level-{0:00}", 12, 0, (3, "levels/boss"));
+            LevelCatalog catalog = Formatted("Level{0}", 12, 0, (3, "Boss"));
 
             Assert.That(catalog.Count, Is.EqualTo(12));
-            Assert.That(catalog.AddressOf(1), Is.EqualTo("levels/level-01"));
-            Assert.That(catalog.AddressOf(3), Is.EqualTo("levels/boss"));
-            Assert.That(catalog.AddressOf(12), Is.EqualTo("levels/level-12"));
+            Assert.That(catalog.AddressOf(1), Is.EqualTo("Level1"));
+            Assert.That(catalog.AddressOf(3), Is.EqualTo("Boss"));
+            Assert.That(catalog.AddressOf(12), Is.EqualTo("Level12"));
             Assert.That(catalog.Has(13), Is.False);
         }
 
@@ -178,10 +178,10 @@ namespace Game.Tests.Gameplay
         [Test]
         public void TestOverride_IsSetAndClearedInTheEditorSession()
         {
-            LevelTestOverride.Set("levels/one");
+            LevelTestOverride.Set("Level1");
             try
             {
-                Assert.That(LevelTestOverride.TryGet(out string address) && address == "levels/one", Is.True);
+                Assert.That(LevelTestOverride.TryGet(out string address) && address == "Level1", Is.True);
             }
             finally
             {

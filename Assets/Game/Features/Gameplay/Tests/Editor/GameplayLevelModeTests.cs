@@ -15,7 +15,7 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplayLevelModeTests
     {
-        private static readonly LevelSelection First = new LevelSelection("campaign", 1, "levels/level-01");
+        private static readonly LevelSelection First = new LevelSelection("campaign", 1, "Level1");
         private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
         private GameObject _root;
         private FakeResources _resources;

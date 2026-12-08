@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71d77d890cc042ff979b46217e0912bc, type: 3}
   m_Name: MissionModeConfig
   m_EditorClassIdentifier:
-  hudAddress: ui/mission/hud
-  playerAddress: gameplay/players/default
+  hudAddress: MissionHud
+  playerAddress: PlayerCharacter
   playerSpeed: 360
   inputMapId: Gameplay
   moveActionId: Move

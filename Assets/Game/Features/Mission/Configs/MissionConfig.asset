@@ -16,7 +16,7 @@ MonoBehaviour:
   durationSeconds: 45
   lowTimeWarningSeconds: 10
   milestoneEnergyInterval: 2
-  energyOrbAddress: gameplay/orbs/energy
+  energyOrbAddress: EnergyOrb
   activeOrbCount: 3
   maximumRetainedOrbs: 4
   respawnDelaySeconds: 0.75

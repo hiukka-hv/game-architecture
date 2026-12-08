@@ -15,23 +15,23 @@ MonoBehaviour:
   m_GroupName: Gameplay
   m_GUID: 3a36c74eaafc34bc193ae0e7f3b98e0e
   m_SerializeEntries:
-  - m_GUID: 83e5203e896648c181a4a9295ea1dcd4
-    m_Address: ui/mission/hud
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: c5f5b36e4b8a459891bfe3c9e1886bed
-    m_Address: mission/config
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0406fc229dfd46a3923da136b5b6a9df
-    m_Address: gameplay/orbs/energy
+    m_Address: EnergyOrb
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5370b25db573452e9c7be9747a086828
+    m_Address: LevelResultPopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 53e08febe4d54897b832126da6a5b9e1
-    m_Address: gameplay/players/default
+    m_Address: PlayerCharacter
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 54f96a7df9371084591d4bdf273957dc
+    m_Address: LosePopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -40,28 +40,28 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f0fd1536069446f89bb649bcd72d902
+    m_Address: Gameplay
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 83e5203e896648c181a4a9295ea1dcd4
+    m_Address: MissionHud
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c5b312f602fb41fa92b75adb73b6d7e9
-    m_Address: ui/gameplay/popups/win
+    m_Address: WinPopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 54f96a7df9371084591d4bdf273957dc
-    m_Address: ui/gameplay/popups/lose
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 5370b25db573452e9c7be9747a086828
-    m_Address: ui/gameplay/popups/level-result
+  - m_GUID: c5f5b36e4b8a459891bfe3c9e1886bed
+    m_Address: MissionModeConfig
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f8b35415a9604c54addca8a9d6d4bf39
-    m_Address: ui/gameplay/popups/pause
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 6f0fd1536069446f89bb649bcd72d902
-    m_Address: scenes/gameplay
+    m_Address: PausePopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

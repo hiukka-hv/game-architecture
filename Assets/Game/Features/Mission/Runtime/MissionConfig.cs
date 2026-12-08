@@ -29,8 +29,8 @@ namespace Game.Mission
 
         [Header("Energy Orbs")]
         [SerializeField]
-        [ResourceAddress(typeof(GameObject), "gameplay/orbs/")]
-        private string energyOrbAddress = "gameplay/orbs/energy";
+        [ResourceAddress(typeof(GameObject))]
+        private string energyOrbAddress = "EnergyOrb";
 
         [SerializeField]
         [Min(1)]

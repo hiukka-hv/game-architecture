@@ -79,8 +79,8 @@ namespace Game.Tests.Mission
             GameObject hud = LoadPrefab(HudPath);
             Assert.DoesNotThrow(hud.GetComponent<MissionHudView>().ValidateConfiguration);
             Assert.That(AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
-                "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("ui/mission/hud"));
-            StringAssert.Contains("m_Address: ui/mission/hud", System.IO.File.ReadAllText(ContentGroupPath));
+                "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("MissionHud"));
+            StringAssert.Contains("m_Address: MissionHud", System.IO.File.ReadAllText(ContentGroupPath));
             OnScreenStick joystick =
                 hud.GetComponentInChildren<OnScreenStick>(true);
             Assert.That(joystick, Is.Not.Null);
@@ -102,7 +102,7 @@ namespace Game.Tests.Mission
 
             AssertAddressable(
                 "53e08febe4d54897b832126da6a5b9e1",
-                "gameplay/players/default");
+                "PlayerCharacter");
         }
 
         private static GameObject LoadPrefab(string path)

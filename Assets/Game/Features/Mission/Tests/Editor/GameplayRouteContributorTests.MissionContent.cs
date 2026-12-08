@@ -19,7 +19,7 @@ namespace Game.Tests.Gameplay
     public sealed partial class GameplayRouteContributorTests
     {
         private const string MissionContentPath = "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset";
-        private const string MissionContentAddress = "mission/config";
+        private const string MissionContentAddress = "MissionModeConfig";
 
         [Test]
         public async Task MissionContentLoader_ServesTheContentUntilItsLeaseIsReleased()

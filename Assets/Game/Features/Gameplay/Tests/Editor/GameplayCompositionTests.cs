@@ -150,7 +150,7 @@ namespace Game.Tests.Gameplay
                 Is.EqualTo("gameplay"));
             Assert.That(
                 config.Route.Scene.Address,
-                Is.EqualTo("scenes/gameplay"));
+                Is.EqualTo("Gameplay"));
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             MissionModeConfig mission = AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
                 "Assets/Game/Features/Mission/Configs/MissionModeConfig.asset");
@@ -165,7 +165,7 @@ namespace Game.Tests.Gameplay
             Assert.That(mission.LosePopupRoute, Is.EqualTo("gameplay.lose"));
             Assert.That(
                 mission.MissionConfig.EnergyOrbAddress,
-                Is.EqualTo("gameplay/orbs/energy"));
+                Is.EqualTo("EnergyOrb"));
             Assert.That(level.name, Is.EqualTo("Level1"));
             Assert.That(
                 level.GetComponentsInChildren<Transform>(true)
@@ -197,11 +197,11 @@ namespace Game.Tests.Gameplay
             AssertAddressable(
                 ContentGroupPath,
                 "6f0fd1536069446f89bb649bcd72d902",
-                "scenes/gameplay");
+                "Gameplay");
             AssertAddressable(
                 SceneGroupPath,
                 "7805f495e3e548359589687ad0aed87d",
-                "scenes/navigationloading");
+                "NavigationLoading");
             AssertAddressable(
                 ContentGroupPath,
                 "57f17675c8ca4383b42d4ce6c1159e4d",
@@ -209,23 +209,23 @@ namespace Game.Tests.Gameplay
             AssertAddressable(
                 ContentGroupPath,
                 "53e08febe4d54897b832126da6a5b9e1",
-                "gameplay/players/default");
+                "PlayerCharacter");
             AssertAddressable(
                 ContentGroupPath,
                 "0406fc229dfd46a3923da136b5b6a9df",
-                "gameplay/orbs/energy");
+                "EnergyOrb");
             AssertAddressable(
                 ContentGroupPath,
                 "f8b35415a9604c54addca8a9d6d4bf39",
-                "ui/gameplay/popups/pause");
+                "PausePopup");
             AssertAddressable(
                 ContentGroupPath,
                 "c5b312f602fb41fa92b75adb73b6d7e9",
-                "ui/gameplay/popups/win");
+                "WinPopup");
             AssertAddressable(
                 ContentGroupPath,
                 "54f96a7df9371084591d4bdf273957dc",
-                "ui/gameplay/popups/lose");
+                "LosePopup");
         }
 
         private static void AssertAddressable(

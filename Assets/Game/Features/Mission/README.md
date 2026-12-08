@@ -8,7 +8,7 @@ before the timer runs out. It depends on [Gameplay](../Gameplay/README.md); Game
 | Folder | Holds |
 | --- | --- |
 | `Composition/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `Resources/GameFeatures/MissionFeatureSet.asset` |
-| `Configs` | `MissionModeConfig` (Addressable `mission/config`), the mode definition, localization and the win/lose UI catalog |
+| `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
 | `Presentation/Prefabs` | Level, player, orb, joystick and the win/lose popups |
 | `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.Mission`) |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |

@@ -526,7 +526,7 @@ namespace Game.Tests.Gameplay
             var application = new GameplayServices(null, new RecordingContentResources(Mission), input, pool,
                 lifecycle, new RecordingScheduler(), gameClock, new RecordingDispatcher(), _progress.Owner,
                 new Game.Tests.Mission.MissionPresenterLifecycleTests.RecordingAdvertisingService());
-            var content = new MissionContentLoader(config, application, "mission/config",
+            var content = new MissionContentLoader(config, application, "MissionModeConfig",
                 new MissionCommitRetryConfig());
             _contentLeases.Add(content.LoadContentAsync(config.Route).AsTask().GetAwaiter().GetResult());
             return new GameplayRouteContributor(
@@ -624,7 +624,7 @@ namespace Game.Tests.Gameplay
                 }
 
                 ParentByKey[key] = parent;
-                GameObject instance = key.Contains("players/")
+                GameObject instance = key == Mission.PlayerAddress
                     ? CreatePlayer()
                     : new GameObject("GameplayLevel");
                 instance.transform.SetParent(parent, instantiateInWorldSpace);

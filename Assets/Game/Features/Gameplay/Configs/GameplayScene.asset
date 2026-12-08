@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: GameplayScene
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Scene::UnityArchitect.Platforms.Unity.Scene.GameScene
   id: gameplay
-  address: scenes/gameplay
+  address: Gameplay
   persistent: 0

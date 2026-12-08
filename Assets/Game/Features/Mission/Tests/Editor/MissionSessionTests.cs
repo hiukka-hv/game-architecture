@@ -32,7 +32,7 @@ namespace Game.Tests.Mission
 
             Assert.That(config, Is.Not.Null);
             Assert.DoesNotThrow(config.Validate);
-            Assert.That(config.EnergyOrbAddress, Is.EqualTo("gameplay/orbs/energy"));
+            Assert.That(config.EnergyOrbAddress, Is.EqualTo("EnergyOrb"));
             Assert.That(channel, Is.Not.Null);
             Assert.That(orb, Is.Not.Null);
             Assert.DoesNotThrow(

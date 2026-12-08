@@ -22,7 +22,6 @@ namespace Game.Tests.Gameplay
                 .GetCustomAttribute<ResourceAddressAttribute>();
             Assert.That(levelAttribute, Is.Not.Null);
             Assert.That(levelAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
-            Assert.That(levelAttribute.AddressPrefix, Is.Empty);
             Assert.That(typeof(GameplayConfig).GetField("gameplayInputMapId", Flags)
                 .GetCustomAttribute<InputMapIdAttribute>(), Is.Not.Null);
             Assert.That(typeof(GameplayConfig).GetField("returnToMenuActionId", Flags)
@@ -36,7 +35,6 @@ namespace Game.Tests.Gameplay
                 .GetCustomAttribute<ResourceAddressAttribute>();
             Assert.That(playerAttribute, Is.Not.Null);
             Assert.That(playerAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
-            Assert.That(playerAttribute.AddressPrefix, Is.EqualTo("gameplay/players/"));
             Assert.That(typeof(MissionModeConfig).GetField("inputMapId", Flags)
                 .GetCustomAttribute<InputMapIdAttribute>(), Is.Not.Null);
             Assert.That(typeof(MissionModeConfig).GetField("moveActionId", Flags)

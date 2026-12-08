@@ -29,7 +29,7 @@ it before the gameplay scene and releases it after the scene unloads (see the ro
 | Where | What | Example |
 | --- | --- | --- |
 | `GameplayConfig` (boot) | Routes, mode catalog, pause and result popups: what the menu and the save need | Mode ids, unlock rules |
-| Mode content asset (route) | Settings only that mode uses, Addressable | `MissionModeConfig` at `mission/config` |
+| Mode content asset (route) | Settings only that mode uses, Addressable | `MissionModeConfig` at `MissionModeConfig` |
 | Mode content loader | Checks the asset in `Build` and returns what it serves | `MissionContentLoader` |
 
 Use [Mission](../Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
