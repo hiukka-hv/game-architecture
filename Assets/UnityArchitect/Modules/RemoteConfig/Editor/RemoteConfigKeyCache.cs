@@ -21,6 +21,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         internal static int DiscoveryCount { get; private set; }
 
+        /// <summary>The project's only Remote Config asset, or null when there is none or more than one.</summary>
+        internal static RemoteConfigConfig SoleConfig { get; private set; }
+
         static RemoteConfigKeyCache()
         {
             EditorApplication.projectChanged += ScheduleRefresh;
@@ -164,6 +167,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
             string[] guids = AssetDatabase.FindAssets("t:RemoteConfigConfig");
             Array.Sort(guids, StringComparer.Ordinal);
+            SoleConfig = guids.Length == 1
+                ? AssetDatabase.LoadAssetAtPath<RemoteConfigConfig>(AssetDatabase.GUIDToAssetPath(guids[0]))
+                : null;
             for (int index = 0; index < guids.Length; index++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[index]);
