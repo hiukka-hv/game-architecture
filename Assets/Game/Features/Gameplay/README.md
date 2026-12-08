@@ -66,7 +66,9 @@ route content itself in a feature installer: that loads it at boot and keeps it 
 ## Add levels
 
 1. Make each level a prefab (variants of one base prefab work well) and mark it Addressable.
-2. Create **Game > Gameplay > Level Catalog**, list the addresses in play order and assign it to the mode definition.
+2. Create **Game > Gameplay > Level Catalog**, list the addresses in play order (or, for many
+   levels, set an **Address Format** and **Level Count**; see [Level tools](#level-tools)) and assign it to the mode
+   definition.
 3. Catalog options:
    - `Loop From`: the 1-based level the loop restarts from after the last one; 0 ends the campaign.
    - `Loop Order`: `InOrder` or `Shuffle`. A shuffle is seeded by `Shuffle Seed` and the round, so it is the same
