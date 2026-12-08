@@ -50,11 +50,8 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                     }
 
                     EditorGUILayout.HelpBox("Groups stay as you arrange them: mark a folder Addressable in a group " +
-                        "and every asset saved in it joins that group under its file name.", MessageType.Info);
-                    if (GUILayout.Button("Preview / Apply File-Name Addresses..."))
-                    {
-                        AddressNamingMigration.Run();
-                    }
+                        "and every asset saved in it joins that group under its file name. Assets, prefabs and " +
+                        "scenes that stored an old address are updated.", MessageType.Info);
                 },
                 keywords = new[] { "Addressables", "address", "naming" },
             };

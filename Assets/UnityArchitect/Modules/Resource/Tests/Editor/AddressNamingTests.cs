@@ -20,11 +20,24 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             var renames = new Dictionary<string, string> { ["scenes/menu"] = "Menu" };
             const string text = "  address: scenes/menu\r\n  other: scenes/menu-dark\r\n  - 'scenes/menu'\n  note: x\n";
 
-            string result = AddressNamingMigration.RewriteReferences(text, renames, out int count);
+            string result = AddressReferences.RewriteReferences(text, renames, out int count);
 
             Assert.That(count, Is.EqualTo(2));
             Assert.That(result,
                 Is.EqualTo("  address: Menu\r\n  other: scenes/menu-dark\r\n  - 'Menu'\n  note: x\n"));
+        }
+
+        [Test]
+        public void Renames_SkipAddressesThatDoNotChange()
+        {
+            var renames = new[]
+            {
+                new AddressRename("a", "Assets/Menu.unity", "scenes/menu", "Menu", "Scenes"),
+                new AddressRename("b", "Assets/Hud.prefab", "Hud", "Hud", "UI"),
+            };
+
+            Assert.That(AddressReferences.Renames(renames),
+                Is.EqualTo(new Dictionary<string, string> { ["scenes/menu"] = "Menu" }));
         }
 
         [Test]
