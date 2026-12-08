@@ -26,6 +26,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         protected override void DrawContextRow(Rect row)
         {
+            // Keys come from the Remote Config Manager's asset; with one in the project it is the context.
+            if (_configuration == null)
+            {
+                _configuration = RemoteConfigKeyCache.SoleConfig;
+            }
+
             _configuration = (RemoteConfigConfig)EditorGUI.ObjectField(row,
                 new GUIContent("Config Context", "Editor-only context; does not assign runtime composition."),
                 _configuration, typeof(RemoteConfigConfig), false);
