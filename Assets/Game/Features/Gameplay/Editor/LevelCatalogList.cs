@@ -16,6 +16,7 @@ namespace Game.Gameplay.Editor
         private readonly LevelCatalog _catalog;
         private readonly SerializedObject _serialized;
         private readonly ReorderableList _list;
+        private Vector2 _scroll;
 
         public LevelCatalogList(LevelCatalog catalog)
         {
@@ -46,39 +47,41 @@ namespace Game.Gameplay.Editor
             HandleDrop(GUILayoutUtility.GetLastRect());
         }
 
-        // Levels named by the address format: read-only rows (change the prefab's address or add an override),
-        // and a command that addresses a whole folder of level prefabs at once.
+        // Levels named by the address format. Rows and status come from the last Refresh, so the inspector stays
+        // fast with thousands of levels; only the visible rows are drawn.
         private void DrawFormatted()
         {
             EditorGUILayout.LabelField($"Levels ({_catalog.Count}, named by '{_catalog.AddressFormat}')",
                 EditorStyles.boldLabel);
-            DrawAddFolder();
-
-            var addresses = new string[_catalog.Count];
-            var missing = new System.Collections.Generic.List<string>();
-            try
+            using (new EditorGUILayout.HorizontalScope())
             {
-                for (int number = 1; number <= addresses.Length; number++)
+                DrawAddFolder();
+                if (GUILayout.Button("Refresh", GUILayout.Width(80f)))
                 {
-                    addresses[number - 1] = _catalog.AddressAt(number);
-                    if (LevelEditorActions.PrefabAt(addresses[number - 1]) == null)
-                    {
-                        missing.Add($"{number} ({addresses[number - 1]})");
-                    }
+                    LevelCheckCache.RefreshCatalog(_catalog);
                 }
             }
-            catch (System.FormatException)
+
+            LevelCheckCache.CatalogCheck check = LevelCheckCache.Catalog(_catalog);
+            if (LevelCheckCache.IsStale(check, _catalog))
             {
-                EditorGUILayout.HelpBox("The address format is malformed; use {0} for the level number, " +
-                    "e.g. level-{0:000}.", MessageType.Error);
+                EditorGUILayout.HelpBox(check == null ? "Press Refresh to check the levels."
+                    : "The catalog or Addressables changed since the last check. Press Refresh.", MessageType.Warning);
+            }
+
+            if (check == null)
+            {
                 return;
             }
 
-            DrawStatus(addresses.Length, missing);
-            for (int index = 0; index < addresses.Length; index++)
+            if (check.FormatError != null)
             {
-                DrawLevel(EditorGUILayout.GetControlRect(), index, addresses[index], false);
+                EditorGUILayout.HelpBox(check.FormatError, MessageType.Error);
+                return;
             }
+
+            DrawStatus(check);
+            DrawRows(check);
         }
 
         private void DrawAddFolder()
@@ -90,25 +93,41 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        // One line saying whether every level has a prefab, and which ones do not.
-        private static void DrawStatus(int count, System.Collections.Generic.List<string> missing)
+        private static void DrawStatus(LevelCheckCache.CatalogCheck check)
         {
+            int count = check.Addresses.Length;
             if (count == 0)
             {
                 EditorGUILayout.HelpBox("Level Count is 0.", MessageType.Warning);
             }
-            else if (missing.Count == 0)
+            else if (check.Missing.Count == 0)
             {
                 EditorGUILayout.HelpBox($"All {count} levels found.", MessageType.Info);
             }
             else
             {
-                const int shown = 10;
-                string list = string.Join(", ", missing.GetRange(0, System.Math.Min(shown, missing.Count)));
-                string more = missing.Count > shown ? $" and {missing.Count - shown} more" : string.Empty;
-                EditorGUILayout.HelpBox($"{count - missing.Count}/{count} levels found. Missing: {list}{more}.",
-                    MessageType.Error);
+                EditorGUILayout.HelpBox($"{count - check.Missing.Count}/{count} levels found. Missing: " +
+                    LevelModeValidator.Levels(check.Missing) + ".", MessageType.Error);
             }
+        }
+
+        private void DrawRows(LevelCheckCache.CatalogCheck check)
+        {
+            const int visibleRows = 15;
+            float line = EditorGUIUtility.singleLineHeight + 2f;
+            int count = check.Addresses.Length;
+            _scroll = EditorGUILayout.BeginScrollView(_scroll,
+                GUILayout.Height(Mathf.Min(count, visibleRows) * line + 4f));
+            Rect area = GUILayoutUtility.GetRect(0f, count * line, GUILayout.ExpandWidth(true));
+            int first = Mathf.Max(0, Mathf.FloorToInt(_scroll.y / line));
+            int last = Mathf.Min(count - 1, first + visibleRows + 1);
+            for (int index = first; index <= last; index++)
+            {
+                var rect = new Rect(area.x, area.y + index * line, area.width, EditorGUIUtility.singleLineHeight);
+                DrawLevel(rect, index, check.Addresses[index], check.Prefabs[index], false);
+            }
+
+            EditorGUILayout.EndScrollView();
         }
 
         private void AddFolder()
@@ -122,6 +141,7 @@ namespace Game.Gameplay.Editor
 
             string message = LevelEditorActions.AddLevelFolder(_catalog, absolute.Substring(root.Length));
             _serialized.Update();
+            LevelCheckCache.RefreshCatalog(_catalog);
             EditorUtility.DisplayDialog("Add level folder", message, "OK");
         }
 
@@ -129,12 +149,12 @@ namespace Game.Gameplay.Editor
         {
             rect.y += 2f;
             rect.height = EditorGUIUtility.singleLineHeight;
-            DrawLevel(rect, index, _list.serializedProperty.GetArrayElementAtIndex(index).stringValue, true);
+            string address = _list.serializedProperty.GetArrayElementAtIndex(index).stringValue;
+            DrawLevel(rect, index, address, LevelEditorActions.PrefabAt(address), true);
         }
 
-        private void DrawLevel(Rect rect, int index, string address, bool editable)
+        private void DrawLevel(Rect rect, int index, string address, GameObject prefab, bool editable)
         {
-            GameObject prefab = LevelEditorActions.PrefabAt(address);
 
             var number = new Rect(rect.x, rect.y, NumberWidth, rect.height);
             var play = new Rect(rect.xMax - ButtonWidth, rect.y, ButtonWidth, rect.height);

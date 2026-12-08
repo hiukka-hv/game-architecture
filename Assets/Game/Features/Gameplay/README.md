@@ -101,8 +101,9 @@ level panel with the same commands.
 - **Many levels**: name level prefabs `Level1`, `Level2`, ... (no zero padding, so level 1000 needs no
   renaming) and use the file name as the Addressable address. **Add Level Folder...** makes a folder's prefabs
   Addressable that way (prefabs that already have an address keep it) and fills **Address Format** (`Level{0}`)
-  and **Level Count** from those names. **Overrides** give single levels another prefab. The inspector shows which
-  levels are missing and previews which catalog level each player level plays.
+  and **Level Count** from those names. **Overrides** give single levels another prefab. Press **Refresh** to
+  check which levels are missing (the result stays until the next Refresh, and a warning shows when it is out of
+  date); **Find Level** shows the catalog level and prefab any player level plays, with Ping, Open and Play.
 - **Level packs**: keep each pack in its own folder and Addressables group (for example `Levels/Pack01` with
   levels 1-50 in group `Levels_Pack01`), with assets the levels share in a separate group. File names must be
   unique across the project; the validator reports an address that more than one asset uses.

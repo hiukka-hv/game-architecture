@@ -1,9 +1,8 @@
-using System.Collections.Generic;
 using UnityEditor;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>Draws a mode definition with the issues <see cref="LevelModeValidator"/> finds under it.</summary>
+    /// <summary>Draws a mode definition with the issues of its last check under it.</summary>
     [CustomEditor(typeof(LevelModeDefinition))]
     internal sealed class LevelModeDefinitionEditor : UnityEditor.Editor
     {
@@ -15,14 +14,8 @@ namespace Game.Gameplay.Editor
                 LevelEditorWindow.Show((LevelModeDefinition)target);
             }
 
-            IReadOnlyList<string> issues = LevelModeValidator.Check((LevelModeDefinition)target);
-            if (issues.Count == 0)
-            {
-                return;
-            }
-
             EditorGUILayout.Space();
-            EditorGUILayout.HelpBox(string.Join("\n", issues), MessageType.Warning);
+            LevelModeIssuesView.Draw((LevelModeDefinition)target);
         }
     }
 }

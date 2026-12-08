@@ -44,8 +44,8 @@ namespace Game.Tests.Gameplay
             Assert.That(issues, Has.Some.Contains("Loop From 5"));
             Assert.That(issues, Has.Some.Contains("Level 2 has no address"));
             Assert.That(issues, Has.Some.Contains("Level 3 repeats"));
-            Assert.That(issues, Has.Some.Contains("'missing/level' is not an Addressable address"));
-            Assert.That(issues.Count(issue => issue.Contains("has no " + nameof(Probe))), Is.EqualTo(2));
+            Assert.That(issues, Has.Some.Contains("Level 4: no Addressable asset at 'missing/level'"));
+            Assert.That(issues, Has.Some.Contains("Levels 1, 3: the prefab has no " + nameof(Probe)));
         }
 
         [Test]
@@ -67,6 +67,13 @@ namespace Game.Tests.Gameplay
 
             Assert.That(issues, Has.Some.Contains("Override 1 names level 5, outside 1..2"));
             Assert.That(issues, Has.Some.Contains("Level 1 is overridden more than once"));
+        }
+
+        [Test]
+        public void Levels_JoinsConsecutiveNumbersIntoRanges()
+        {
+            Assert.That(LevelModeValidator.Levels(new[] { 4 }), Is.EqualTo("Level 4"));
+            Assert.That(LevelModeValidator.Levels(new[] { 21, 22, 23, 30, 32, 33 }), Is.EqualTo("Levels 21-23, 30, 32-33"));
         }
 
         [Test]

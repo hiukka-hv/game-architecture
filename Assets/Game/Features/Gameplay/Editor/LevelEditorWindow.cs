@@ -79,11 +79,8 @@ namespace Game.Gameplay.Editor
             }
 
             _list.Draw();
-            IReadOnlyList<string> issues = LevelModeValidator.Check(mode);
-            if (issues.Count > 0)
-            {
-                EditorGUILayout.HelpBox(string.Join("\n", issues), MessageType.Warning);
-            }
+            EditorGUILayout.Space();
+            LevelModeIssuesView.Draw(mode);
         }
 
         private static void DrawSelectedLevel()

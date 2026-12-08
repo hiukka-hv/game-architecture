@@ -4,20 +4,20 @@ namespace Game.Gameplay.Editor
 {
     /// <summary>
     /// Draws a level catalog: how levels are named first, then its levels as prefabs with their status, then the loop
-    /// settings and a preview of which catalog level each player level plays.
+    /// settings and a finder for the catalog level any player level plays.
     /// </summary>
     [CustomEditor(typeof(LevelCatalog))]
     internal sealed class LevelCatalogEditor : UnityEditor.Editor
     {
         private static readonly string[] Naming = { "addressFormat", "levelCount", "overrides" };
         private LevelCatalogList _list;
-        private LevelCatalogPreview _preview;
+        private LevelCatalogFind _find;
 
         public override void OnInspectorGUI()
         {
             var catalog = (LevelCatalog)target;
             _list ??= new LevelCatalogList(catalog);
-            _preview ??= new LevelCatalogPreview(catalog);
+            _find ??= new LevelCatalogFind(catalog);
 
             serializedObject.Update();
             foreach (string name in Naming)
@@ -33,7 +33,7 @@ namespace Game.Gameplay.Editor
             DrawPropertiesExcluding(serializedObject, "m_Script", "levels", Naming[0], Naming[1], Naming[2]);
             serializedObject.ApplyModifiedProperties();
             EditorGUILayout.Space();
-            _preview.Draw();
+            _find.Draw();
         }
     }
 }

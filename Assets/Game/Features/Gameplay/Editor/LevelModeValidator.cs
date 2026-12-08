@@ -54,6 +54,8 @@ namespace Game.Gameplay.Editor
 
             Dictionary<string, AddressableAssetEntry> entries = AddressableEntries(out HashSet<string> shared);
             var seen = new HashSet<string>(StringComparer.Ordinal);
+            var notAddressable = new List<int>();
+            var missing = new Dictionary<Type, List<int>>();
             for (int number = 1; number <= catalog.Count; number++)
             {
                 string address = catalog.AddressOf(number);
@@ -70,7 +72,7 @@ namespace Game.Gameplay.Editor
 
                 if (!entries.TryGetValue(address, out AddressableAssetEntry entry))
                 {
-                    issues.Add($"Level {number}: '{address}' is not an Addressable address.");
+                    notAddressable.Add(number);
                     continue;
                 }
 
@@ -88,9 +90,44 @@ namespace Game.Gameplay.Editor
 
                 foreach (Type type in required.Where(type => prefab.GetComponentInChildren(type, true) == null))
                 {
-                    issues.Add($"Level {number}: '{prefab.name}' has no {type.Name}.");
+                    if (!missing.TryGetValue(type, out List<int> numbers))
+                    {
+                        missing[type] = numbers = new List<int>();
+                    }
+
+                    numbers.Add(number);
                 }
             }
+
+            if (notAddressable.Count > 0)
+            {
+                issues.Add($"{Levels(notAddressable)}: no Addressable asset at " +
+                    $"'{catalog.AddressOf(notAddressable[0])}'{(notAddressable.Count > 1 ? " and the others" : "")}.");
+            }
+
+            foreach (KeyValuePair<Type, List<int>> entry in missing)
+            {
+                issues.Add($"{Levels(entry.Value)}: the prefab has no {entry.Key.Name}.");
+            }
+        }
+
+        // "Level 4", or consecutive numbers as ranges: "Levels 21-30, 35".
+        public static string Levels(IReadOnlyList<int> numbers)
+        {
+            var parts = new List<string>();
+            for (int start = 0; start < numbers.Count;)
+            {
+                int end = start;
+                while (end + 1 < numbers.Count && numbers[end + 1] == numbers[end] + 1)
+                {
+                    end++;
+                }
+
+                parts.Add(end == start ? numbers[start].ToString() : $"{numbers[start]}-{numbers[end]}");
+                start = end + 1;
+            }
+
+            return (numbers.Count == 1 ? "Level " : "Levels ") + string.Join(", ", parts);
         }
 
         // A format must name each level differently, and every override must point at one level in range.
