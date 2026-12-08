@@ -77,7 +77,7 @@ route content itself in a feature installer: that loads it at boot and keeps it 
      and then from round 1 again, on every device. The order only changes when you generate it again, so adding
      levels does not move players already in the loop; the inspector warns when the settings no longer match.
    - `Next Level When Lose`: offers Skip after a loss.
-   - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets.
+   - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets. Pick it from the keys declared in the Remote Config Manager (a String key).
 
 Objects that should be saved to a level JSON implement `ILevelDataParticipant` or derive `LevelDataBehaviour<T>`; see
 the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data). The [level tools](#level-tools)
