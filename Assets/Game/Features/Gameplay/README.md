@@ -56,6 +56,13 @@ route content itself in a feature installer: that loads it at boot and keeps it 
 
    Per-attempt state lives in `[NonSerialized]` fields reset in `PrepareAsync`. Get scene and app services with
    `session.GetService<T>()` and level components with `session.Require<T>()`.
+
+   A world-space level that must play the same on every screen puts a `LevelScreenFrame` on its root and
+   authors everything played inside its design frame (1080x1920 portrait by default; the Scene view shows the
+   frame, what a 19.5:9 phone and a 4:3 tablet see, and in Play Mode the camera's view). The camera grows so the
+   whole frame fits the safe area; listen to `Fitted` and use `View` to stretch background art to the screen.
+   HUD parts sit on the screen edges by default; one that must stay on the play area instead gets a
+   `LevelFrameEdgeFollower` and the mode calls `Follow(frame)` with the level's `LevelScreenFrame`.
 2. Create **Game > Gameplay > Level Mode**, set its id, pick the class under *Mode* and add it
    to the mode catalog.
 3. The mode inspector lists authoring mistakes: blank, repeated or non-Addressable level addresses, a loop start
