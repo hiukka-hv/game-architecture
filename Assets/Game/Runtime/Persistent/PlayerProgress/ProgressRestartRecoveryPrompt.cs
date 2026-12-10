@@ -18,14 +18,17 @@ namespace Game.Persistent
         private readonly GamePlayerProgressQaSessionService _qa;
         private readonly GameObject _host;
         private readonly ILogService _log;
+        private readonly UnityBootFailureView _view;
         private UnityBootFailureOverlay _overlay;
 
         public ProgressRestartRecoveryPrompt(
             GamePlayerProgressLoadFlow load,
             GamePlayerProgressQaSessionService qa,
             GameObject host,
-            ILogService logging)
+            ILogService logging,
+            UnityBootFailureView view)
         {
+            _view = view;
             _load = load ?? throw new ArgumentNullException(nameof(load));
             _qa = qa ?? throw new ArgumentNullException(nameof(qa));
             _host = host;
@@ -57,11 +60,13 @@ namespace Game.Persistent
                 return;
             }
 
-            _overlay = _host.GetComponent<UnityBootFailureOverlay>();
-            if (_overlay == null)
+            if (_view == null)
             {
-                _overlay = _host.AddComponent<UnityBootFailureOverlay>();
+                _log.Error("Progress recovery needs the boot failure view from the Game Flow feature.");
+                return;
             }
+
+            _overlay = _view.Attach(_host);
 
             _overlay.ShowRecoverable(
                 "Loading Error",

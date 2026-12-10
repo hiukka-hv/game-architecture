@@ -1,0 +1,11 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="BootFailureOverlay.uss" />
+    <ui:VisualElement name="backdrop" class="boot-failure">
+        <ui:VisualElement class="boot-failure__window">
+            <ui:Label name="title" text="Startup Error" class="boot-failure__title" />
+            <ui:Label name="message" class="boot-failure__message" />
+            <ui:Button name="retry-button" text="Try again" class="boot-failure__button" />
+            <ui:Button name="quit-button" text="Quit" class="boot-failure__button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

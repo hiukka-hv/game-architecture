@@ -6,7 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityEngine.TestTools;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -100,11 +102,50 @@ namespace Game.Bootstrap.Tests
             Assert.That(_host.GetComponent<UnityBootFailureOverlay>(), Is.Not.Null);
         }
 
+        [Test]
+        public void Overlay_ShowsTheTerminalMessageWithoutRetry()
+        {
+            UnityBootFailureOverlay overlay = CreateView().Attach(_host);
+
+            overlay.Show("Unable to start.");
+
+            VisualElement root = overlay.Root;
+            Assert.That(root, Is.Not.Null);
+            Assert.That(root.Q<Label>("title").text, Is.EqualTo("Startup Error"));
+            Assert.That(root.Q<Label>("message").text, Is.EqualTo("Unable to start."));
+            Assert.That(root.Q<Button>("retry-button").style.display.value, Is.EqualTo(DisplayStyle.None));
+        }
+
+        [Test]
+        public void Overlay_RetryHidesItAndRunsTheRetryOnce()
+        {
+            UnityBootFailureOverlay overlay = CreateView().Attach(_host);
+            int retries = 0;
+            overlay.ShowRecoverable("Loading Error", "Try again.", () => retries++);
+            Assert.That(overlay.Root.Q<Label>("title").text, Is.EqualTo("Loading Error"));
+            Assert.That(overlay.Root.Q<Button>("retry-button").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+
+            overlay.Retry();
+            overlay.Retry();
+
+            Assert.That(retries, Is.EqualTo(1));
+            Assert.That(overlay.IsVisible, Is.False);
+            Assert.That(overlay.Root, Is.Null);
+        }
+
+        private static UnityBootFailureView CreateView()
+        {
+            VisualTreeAsset template = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                "Assets/Game/Runtime/Bootstrap/Presentation/BootFailureOverlay.uxml");
+            Assert.That(template, Is.Not.Null);
+            return new UnityBootFailureView(template);
+        }
+
         private UnityBootFailureHandler CreateHandler(ITransitionService transitionService, ILogService logging)
         {
             UnityApplicationContext context = new UnityApplicationContext(_host, _host.transform);
 
-            return new UnityBootFailureHandler(context, transitionService, logging);
+            return new UnityBootFailureHandler(context, transitionService, logging, CreateView());
         }
 
         private GameFlowFailure CreateFailure(bool willRetry, bool willContinue)

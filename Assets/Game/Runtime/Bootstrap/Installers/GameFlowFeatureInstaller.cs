@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Flow;
 using UnityEngine;
+using UnityEngine.UIElements;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.GameFlow;
@@ -29,10 +30,15 @@ namespace Game.Bootstrap
         [SerializeField]
         private GameFlowPipelineConfig pipelineConfig;
 
+        [Tooltip("Full-screen startup error shown when the flow cannot continue.")]
+        [SerializeField]
+        private VisualTreeAsset failureOverlayView;
+
         protected override void ValidateFeature()
         {
             Require(pipelineConfig, nameof(pipelineConfig))
                 .Validate();
+            Require(failureOverlayView, nameof(failureOverlayView));
         }
 
         protected override void InstallFeature(
@@ -40,6 +46,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(pipelineConfig);
+            builder.Services.AddSingleton(new UnityBootFailureView(failureOverlayView));
 
             builder.Services.AddSingletonToCollection<
                 IGameFlowFailureHandler>(
@@ -49,7 +56,9 @@ namespace Game.Bootstrap
                         serviceProvider.GetRequiredService<
                             ITransitionService>(),
                         serviceProvider.GetRequiredService<
-                            ILogService>()));
+                            ILogService>(),
+                        serviceProvider.GetRequiredService<
+                            UnityBootFailureView>()));
 
             builder.Modules.Add(
                 new GameFlowModule());
