@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.GameDebug;
 using Game.Persistent;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -43,6 +44,8 @@ namespace Game.Rewards
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetServices<IRewardHandler>(),
                 provider.GetServices<IRewardGrantObserver>()));
+            services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(
+                provider.GetRequiredService<RewardService>(), provider.GetRequiredService<Wallet>(), configuration));
         }
     }
 }
