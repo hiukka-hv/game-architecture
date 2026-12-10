@@ -20,19 +20,30 @@ namespace Game.Tests.Rewards
         private GamePlayerProgressService _progress;
         private RewardService _rewards;
         private Wallet _wallet;
+        private MemoryStorage _storage;
+
+        // A section the game saved before it had rewards.
+        private static readonly PlayerProgressDataDefinition<WalletData> Earlier =
+            new PlayerProgressDataDefinition<WalletData>("test.earlier", 1, () => new WalletData(), data => null);
         private readonly List<RewardGrant> _heard = new List<RewardGrant>();
 
         // NUnit here runs no async SetUp, so every test opens the progress first.
-        private async Task OpenAsync()
+        private async Task OpenAsync(bool withRewards = true)
         {
             var builder = new ApplicationBuilder();
             var serializer = new Serializer();
-            builder.Services.AddSingleton<ISaveStorage>(new MemoryStorage());
+            _storage = _storage ?? new MemoryStorage();
+            builder.Services.AddSingleton<ISaveStorage>(_storage);
             builder.Services.AddSingleton<ISaveSerializer>(serializer);
             builder.Modules.Add(new SaveModule());
             _application = builder.Build();
             var catalog = new GamePlayerProgressCatalog(serializer, 64 * 1024);
-            new RewardsProgressContributor().RegisterDefinitions(catalog);
+            catalog.Register(Earlier);
+            if (withRewards)
+            {
+                new RewardsProgressContributor().RegisterDefinitions(catalog);
+            }
+
             _progress = new GamePlayerProgressService(catalog,
                 _application.Services.GetRequiredService<IVersionedSaveService>());
             await _progress.OpenAsync(new PlayerProgressProfile("environment", "local", "guest",
@@ -48,6 +59,7 @@ namespace Game.Tests.Rewards
         public void TearDown()
         {
             _application?.Dispose();
+            _storage = null;
             _heard.Clear();
         }
 
@@ -91,6 +103,23 @@ namespace Game.Tests.Rewards
         }
 
         [Test]
+        public async Task SaveFromBeforeRewards_LoadsWithAnEmptyWalletAndTakesGrants()
+        {
+            await OpenAsync(withRewards: false);
+            Assert.That((await _progress.SaveAsync()).Success, Is.True);
+            _application.Dispose();
+
+            await OpenAsync();
+
+            Assert.That(_wallet.BalanceOf("coin"), Is.EqualTo(0), "a missing wallet reads as empty");
+            Assert.That(_rewards.WasGranted("level_win_1"), Is.False);
+            await _rewards.GrantAsync(new RewardGrant("level_win_1", RewardSource.LevelWin,
+                new[] { new RewardItem("coin", 5) }));
+            Assert.That(_wallet.BalanceOf("coin"), Is.EqualTo(5));
+            Assert.That(await _wallet.TrySpendAsync("coin", 5, SpendReason.Use), Is.True);
+        }
+
+        [Test]
         public async Task Spend_NeverGoesBelowZero()
         {
             await OpenAsync();
@@ -131,7 +160,7 @@ namespace Game.Tests.Rewards
 
             public void Apply(PlayerProgressDraft draft, RewardItem item)
             {
-                WalletData wallet = draft.Read(RewardsProgress.Wallet);
+                WalletData wallet = RewardsProgress.WalletOf(draft);
                 wallet.Add("_" + item.Kind, item.Amount);
                 draft.Set(RewardsProgress.Wallet, wallet);
             }

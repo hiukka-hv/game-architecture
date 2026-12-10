@@ -44,7 +44,7 @@ namespace Game.Rewards
             IRewardHandler[] handlers = grant.Items.Select(HandlerOf).ToArray();
             bool granted = await RewardsProgressEdit.RunAsync(_progress, draft =>
             {
-                RewardLedgerData ledger = draft.Read(RewardsProgress.Ledger);
+                RewardLedgerData ledger = RewardsProgress.LedgerOf(draft);
                 if (ledger.Contains(grant.Id))
                 {
                     return false;
@@ -70,7 +70,7 @@ namespace Game.Rewards
 
         /// <summary>Whether a grant id was already given (among the latest <see cref="RewardLedgerData.Capacity"/>).</summary>
         public bool WasGranted(string grantId) =>
-            _progress.Session?.Read(RewardsProgress.Ledger).Contains(grantId) ?? false;
+            _progress.IsOpen && RewardsProgress.LedgerOf(_progress.Session).Contains(grantId);
 
         private IRewardHandler HandlerOf(RewardItem item) =>
             _handlers.FirstOrDefault(handler => handler.CanHandle(item.Kind))

@@ -30,7 +30,7 @@ namespace Game.Rewards
 
         /// <returns>0 before a player's progress is open.</returns>
         public long BalanceOf(string currency) =>
-            _progress.IsOpen ? _progress.Session.Read(RewardsProgress.Wallet).BalanceOf(currency) : 0;
+            _progress.IsOpen ? RewardsProgress.WalletOf(_progress.Session).BalanceOf(currency) : 0;
 
         /// <param name="reason">Why it is spent: a <see cref="SpendReason"/> or a feature's own reason.</param>
         /// <param name="placement">Where the player spent it, such as <c>shop</c>; empty when unknown.</param>
@@ -41,7 +41,7 @@ namespace Game.Rewards
             var spend = new WalletSpend(currency, amount, reason, placement);
             bool spent = await RewardsProgressEdit.RunAsync(_progress, draft =>
             {
-                WalletData wallet = draft.Read(RewardsProgress.Wallet);
+                WalletData wallet = RewardsProgress.WalletOf(draft);
                 if (wallet.BalanceOf(currency) < amount)
                 {
                     return false;
