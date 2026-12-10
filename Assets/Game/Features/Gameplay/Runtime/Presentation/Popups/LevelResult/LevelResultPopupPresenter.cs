@@ -22,15 +22,18 @@ namespace Game.Gameplay
         private readonly ApplicationRoute _returnRoute;
         private readonly IGameplayLevels _levels;
         private readonly ILogService _logging;
+        private readonly LevelWinInterstitial _interstitial;
         private LevelOutcome _outcome;
         private bool _observing;
         private bool _busy;
 
         internal LevelResultPopupPresenter(LevelResultPopupView view, LevelResultPopupNavigationTarget target,
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
-            ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging)
+            ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging,
+            LevelWinInterstitial interstitial)
             : base(view)
         {
+            _interstitial = interstitial ?? throw new ArgumentNullException(nameof(interstitial));
             _target = target ?? throw new ArgumentNullException(nameof(target));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
             _popups = popups ?? throw new ArgumentNullException(nameof(popups));
@@ -90,6 +93,7 @@ namespace Game.Gameplay
                 switch (action)
                 {
                     case LevelResultAction.Next:
+                        await _interstitial.ShowAfterWinAsync(_outcome?.LevelNumber ?? 0, token);
                         await _levels.NextAsync();
                         break;
                     case LevelResultAction.Retry:

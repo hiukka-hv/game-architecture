@@ -1,9 +1,13 @@
 using System;
 using Game.ApplicationRouting;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Input;
+using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Advertising;
+using UnityArchitect.Systems.RemoteConfig;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("UnityArchitect.Game.Template.Tests")]
 
@@ -50,6 +54,40 @@ namespace Game.Gameplay
         [InputActionId(nameof(gameplayInputMapId))]
         private string returnToMenuActionId = "ReturnToMenu";
 
+        [Header("Advertising")]
+        [SerializeField]
+        [AdvertisingPlacementId(AdvertisingBehavior.Fullscreen)]
+        [Tooltip("The interstitial shown when the player goes from a won level to the next. Empty shows none. " +
+            "Leave the placement's minimum interval at 0: the cooldown below replaces it.")]
+        private string levelWinInterstitialPlacementId = string.Empty;
+
+        [SerializeField, Min(1)]
+        [Tooltip("The first level whose win can be followed by the interstitial.")]
+        private int interstitialFirstLevel = 8;
+
+        [SerializeField, Min(1)]
+        [Tooltip("Won levels between two interstitials; 1 tries after every win.")]
+        private int interstitialLevelInterval = 2;
+
+        [SerializeField, Min(0)]
+        [Tooltip("Seconds after an interstitial closed before the next one may show.")]
+        private int interstitialCooldownSeconds = 100;
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the first level.")]
+        private string interstitialFirstLevelKey = "inter_first_level";
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the level interval.")]
+        private string interstitialLevelIntervalKey = "inter_level_interval";
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the cooldown.")]
+        private string interstitialCooldownSecondsKey = "inter_cooldown_seconds";
+
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
         public LevelModeCatalog ModeCatalog => modeCatalog;
@@ -58,6 +96,11 @@ namespace Game.Gameplay
         public string LevelResultPopupRoute => levelResultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string ReturnToMenuActionId => returnToMenuActionId;
+
+        internal LevelWinInterstitialSettings LevelWinInterstitial => new LevelWinInterstitialSettings(
+            levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,
+            interstitialCooldownSeconds, interstitialFirstLevelKey, interstitialLevelIntervalKey,
+            interstitialCooldownSecondsKey);
 
         public void Validate()
         {

@@ -20,3 +20,10 @@ MonoBehaviour:
   levelResultPopupRoute: gameplay.level-result
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu
+  levelWinInterstitialPlacementId: 
+  interstitialFirstLevel: 8
+  interstitialLevelInterval: 2
+  interstitialCooldownSeconds: 100
+  interstitialFirstLevelKey: inter_first_level
+  interstitialLevelIntervalKey: inter_level_interval
+  interstitialCooldownSecondsKey: inter_cooldown_seconds

@@ -9,8 +9,10 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.RemoteConfig;
 using UnityArchitect.Systems.Time;
 
 namespace Game.Gameplay
@@ -47,6 +49,10 @@ namespace Game.Gameplay
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
+            builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
+                gameplayConfig.LevelWinInterstitial, RemoteIntegers(serviceProvider.GetService<IRemoteConfigService>()),
+                () => Time.realtimeSinceStartupAsDouble, serviceProvider.GetService<IAdvertisingService>(),
+                serviceProvider.GetRequiredService<ILogService>()));
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
                     new GameplayRouteContributor(
@@ -103,6 +109,11 @@ namespace Game.Gameplay
 
             return ids;
         }
+
+        // The current integer of a remote config key; none without the service, a fetched value or an integer.
+        private static Func<string, long?> RemoteIntegers(IRemoteConfigService remote) =>
+            key => remote?.Current != null && remote.Current.TryGetValue(key, out RemoteConfigValue value) &&
+                value.TryGetInteger(out long number) ? number : (long?)null;
 
         private sealed class GameplayCompositionValidator :
             IApplicationCompositionValidator

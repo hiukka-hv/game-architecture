@@ -43,7 +43,9 @@ namespace Game.Tests.Gameplay
             _levels = new Levels();
             _popups = new Popups();
             _presenter = new LevelResultPopupPresenter(_view, target, new Text(), _popups, new Navigator(),
-                AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ReturnRoute, _levels, new Logs());
+                AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ReturnRoute, _levels, new Logs(),
+                new LevelWinInterstitial(new LevelWinInterstitialSettings(string.Empty, 1, 1, 0), _ => null,
+                    () => 0, null, new Logs()));
             _presenter.Initialize();
             _target = target;
         }
