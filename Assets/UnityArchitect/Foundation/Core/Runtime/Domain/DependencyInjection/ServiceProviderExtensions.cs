@@ -57,6 +57,27 @@ namespace UnityArchitect.Core.DependencyInjection
             return service;
         }
 
+        /// <summary>
+        /// Every <typeparamref name="TService"/> registered with <c>AddSingletonToCollection</c> in this scope and in
+        /// all its parent scopes, this scope's first. <see cref="GetServices{TService}"/> stops at the nearest scope
+        /// that registers any; use this where features in the application scope extend a scene scope's list.
+        /// </summary>
+        public static IReadOnlyList<TService> GetServicesFromAllScopes<TService>(this IServiceProvider provider)
+            where TService : class
+        {
+            if (provider == null)
+            {
+                throw new ArgumentNullException(nameof(provider));
+            }
+
+            if (provider.GetService(typeof(AllScopesCollection<TService>)) is AllScopesCollection<TService> all)
+            {
+                return all.Typed;
+            }
+
+            return provider.GetServices<TService>();
+        }
+
         public static IReadOnlyList<TService> GetServices<TService>(this IServiceProvider provider)
             where TService : class
         {

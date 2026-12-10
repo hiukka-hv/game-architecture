@@ -42,8 +42,8 @@ namespace Game.Rewards
             services.AddSingleton(provider => new Wallet(provider.GetRequiredService<GamePlayerProgressService>()));
             services.AddSingleton(provider => new RewardService(
                 provider.GetRequiredService<GamePlayerProgressService>(),
-                provider.GetServices<IRewardHandler>(),
-                provider.GetServices<IRewardGrantObserver>()));
+                provider.GetServicesFromAllScopes<IRewardHandler>(),
+                provider.GetServicesFromAllScopes<IRewardGrantObserver>()));
             services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(
                 provider.GetRequiredService<RewardService>(), provider.GetRequiredService<Wallet>(), configuration));
         }

@@ -33,7 +33,7 @@ namespace Game.Persistent
                 GamePlayerProgressCatalog catalog = new GamePlayerProgressCatalog(
                     provider.GetRequiredService<ISaveSerializer>(), maximumPayloadBytes, maximumEnvelopeBytes);
                 IReadOnlyList<IPlayerProgressDefinitionContributor> contributors =
-                    provider.GetServices<IPlayerProgressDefinitionContributor>();
+                    provider.GetServicesFromAllScopes<IPlayerProgressDefinitionContributor>();
                 foreach (IPlayerProgressDefinitionContributor contributor in contributors)
                 {
                     contributor.RegisterDefinitions(catalog);
@@ -68,7 +68,7 @@ namespace Game.Persistent
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 provider.GetRequiredService<GamePlayerProgressQaLookupService>());
             services.AddSingleton<PlayerProgressLegacyImport>(provider => new PlayerProgressLegacyImport(
-                provider.GetServices<IPlayerProgressLegacyImporter>(),
+                provider.GetServicesFromAllScopes<IPlayerProgressLegacyImporter>(),
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetRequiredService<ISaveService>(),
                 provider.GetRequiredService<IVersionedSaveService>()));
