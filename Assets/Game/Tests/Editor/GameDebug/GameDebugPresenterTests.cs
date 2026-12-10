@@ -4,6 +4,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Game.GameDebug;
 using NUnit.Framework;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.UINavigation;
@@ -24,6 +26,25 @@ namespace Game.Tests.GameDebug
 
             Assert.That(view.Pages.ConvertAll(page => page.DisplayName), Is.EqualTo(new[] { "First", "Second" }));
             Assert.That(view.Status, Is.Empty);
+        }
+
+        [Test]
+        public void Binder_ReadsSectionsFromTheSceneAndEveryParentScope()
+        {
+            var appSection = new Section(10, "Feature");
+            var sceneSection = new Section(20, "Level");
+            var appBuilder = new ApplicationBuilder();
+            appBuilder.Services.AddSingletonToCollection<IGameDebugSection>(appSection);
+            var sceneServices = new ServiceCollection();
+            sceneServices.AddSingletonToCollection<IGameDebugSection>(sceneSection);
+
+            using (IApplication app = appBuilder.Build())
+            using (IServiceScope scene = sceneServices.BuildScope(app.Services))
+            {
+                Assert.That(GameDebugPresenterBinder.SectionsOf(scene),
+                    Is.EquivalentTo(new IGameDebugSection[] { sceneSection, appSection }),
+                    "a feature's section in the application scope shows next to the scene's own");
+            }
         }
 
         [Test]
