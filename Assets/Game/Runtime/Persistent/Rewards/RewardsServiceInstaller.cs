@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using Game.Persistent;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Analytics;
+
+namespace Game.Rewards
+{
+    /// <summary>
+    /// Adds the wallet and the reward service. Features extend it from their own installers:
+    /// <c>services.AddSingletonToCollection&lt;IRewardHandler&gt;(…)</c> for new reward kinds and
+    /// <c>IRewardGrantObserver</c> to hear grants.
+    /// </summary>
+    [AddComponentMenu("Game/Persistent Services/Rewards")]
+    [DisallowMultipleComponent]
+    public sealed class RewardsServiceInstaller : UnitySceneServiceInstaller
+    {
+        private static readonly IReadOnlyList<Type> InstallerDependencies = new[] { typeof(PlayerProgressInstaller) };
+
+        [SerializeField]
+        private RewardsConfig configuration;
+
+        public override IReadOnlyList<Type> Dependencies => InstallerDependencies;
+
+        protected override void ValidateConfiguration()
+        {
+            Require(configuration, nameof(configuration)).Validate();
+        }
+
+        protected override void ConfigureServices(ServiceCollection services)
+        {
+            services.AddSingleton(configuration);
+            services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
+                provider => new RewardsProgressContributor());
+            services.AddSingletonToCollection<IRewardHandler>(
+                provider => new CurrencyRewardHandler(configuration.CurrencyIds));
+            services.AddSingletonToCollection<IRewardGrantObserver>(provider =>
+                new RewardAnalyticsObserver(provider.GetService<IAnalyticsService>()));
+            services.AddSingleton(provider => new Wallet(provider.GetRequiredService<GamePlayerProgressService>()));
+            services.AddSingleton(provider => new RewardService(
+                provider.GetRequiredService<GamePlayerProgressService>(),
+                provider.GetServices<IRewardHandler>(),
+                provider.GetServices<IRewardGrantObserver>()));
+        }
+    }
+}
