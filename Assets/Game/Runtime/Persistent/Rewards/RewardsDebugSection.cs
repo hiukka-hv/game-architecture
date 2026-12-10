@@ -58,7 +58,7 @@ namespace Game.Rewards
 
         private async Task SpendAsync(CancellationToken token)
         {
-            if (!await _wallet.TrySpendAsync(_kind, Amount(), token))
+            if (!await _wallet.TrySpendAsync(_kind, Amount(), SpendReason.Debug, "debug_popup", token))
             {
                 throw new InvalidOperationException($"Not enough {_kind}.");
             }

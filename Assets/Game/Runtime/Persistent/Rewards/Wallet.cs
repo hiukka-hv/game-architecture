@@ -25,19 +25,21 @@ namespace Game.Rewards
             remove => _progress.Changed -= value;
         }
 
+        /// <summary>Raised after a spend is saved; analytics hears it as <c>resource_spend</c>.</summary>
+        public event Action<WalletSpend> Spent;
+
+        /// <returns>0 before a player's progress is open.</returns>
         public long BalanceOf(string currency) =>
-            _progress.Session?.Read(RewardsProgress.Wallet).BalanceOf(currency) ?? 0;
+            _progress.IsOpen ? _progress.Session.Read(RewardsProgress.Wallet).BalanceOf(currency) : 0;
 
+        /// <param name="reason">Why it is spent: a <see cref="SpendReason"/> or a feature's own reason.</param>
+        /// <param name="placement">Where the player spent it, such as <c>shop</c>; empty when unknown.</param>
         /// <returns>False when the balance is too low: nothing is spent.</returns>
-        public Task<bool> TrySpendAsync(string currency, long amount, CancellationToken cancellationToken = default)
+        public async Task<bool> TrySpendAsync(string currency, long amount, string reason, string placement = "",
+            CancellationToken cancellationToken = default)
         {
-            RewardItem.RequireKind(currency);
-            if (amount <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), "A spend must be positive.");
-            }
-
-            return RewardsProgressEdit.RunAsync(_progress, draft =>
+            var spend = new WalletSpend(currency, amount, reason, placement);
+            bool spent = await RewardsProgressEdit.RunAsync(_progress, draft =>
             {
                 WalletData wallet = draft.Read(RewardsProgress.Wallet);
                 if (wallet.BalanceOf(currency) < amount)
@@ -49,6 +51,13 @@ namespace Game.Rewards
                 draft.Set(RewardsProgress.Wallet, wallet);
                 return true;
             }, cancellationToken);
+
+            if (spent)
+            {
+                Spent?.Invoke(spend);
+            }
+
+            return spent;
         }
     }
 }
