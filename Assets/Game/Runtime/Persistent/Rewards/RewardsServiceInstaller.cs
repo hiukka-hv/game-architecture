@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.GameDebug;
 using Game.Persistent;
+using Game.Tracking;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -37,13 +38,22 @@ namespace Game.Rewards
                 provider => new RewardsProgressContributor());
             services.AddSingletonToCollection<IRewardHandler>(
                 provider => new CurrencyRewardHandler(configuration.CurrencyIds));
-            services.AddSingletonToCollection<IRewardGrantObserver>(provider =>
-                new RewardAnalyticsObserver(provider.GetService<IAnalyticsService>()));
-            services.AddSingleton(provider => new Wallet(provider.GetRequiredService<GamePlayerProgressService>()));
+            services.AddSingleton(provider =>
+                new RewardAnalyticsObserver(provider.GetService<IAnalyticsService>(), configuration.CurrencyIds));
+            services.AddSingletonToCollection<IRewardGrantObserver>(
+                provider => provider.GetRequiredService<RewardAnalyticsObserver>());
+            services.AddSingleton(provider =>
+            {
+                var wallet = new Wallet(provider.GetRequiredService<GamePlayerProgressService>());
+                wallet.Spent += provider.GetRequiredService<RewardAnalyticsObserver>().OnSpent;
+                return wallet;
+            });
             services.AddSingleton(provider => new RewardService(
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetServicesFromAllScopes<IRewardHandler>(),
                 provider.GetServicesFromAllScopes<IRewardGrantObserver>()));
+            services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
+                new WalletUserPropertySource(provider.GetRequiredService<Wallet>(), configuration.CurrencyIds));
             services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(
                 provider.GetRequiredService<RewardService>(), provider.GetRequiredService<Wallet>(), configuration));
         }

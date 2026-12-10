@@ -96,8 +96,8 @@ namespace Game.Tests.Rewards
             await OpenAsync();
             await _rewards.GrantAsync(RewardGrant.Once(RewardSource.Gift, new[] { new RewardItem("coin", 20) }));
 
-            Assert.That(await _wallet.TrySpendAsync("coin", 15), Is.True);
-            Assert.That(await _wallet.TrySpendAsync("coin", 15), Is.False);
+            Assert.That(await _wallet.TrySpendAsync("coin", 15, SpendReason.Use), Is.True);
+            Assert.That(await _wallet.TrySpendAsync("coin", 15, SpendReason.Use), Is.False);
             Assert.That(_wallet.BalanceOf("coin"), Is.EqualTo(5));
         }
 

@@ -33,14 +33,15 @@ namespace Game.GameDebug
                 serviceProvider.GetService(typeof(ILogService)) as ILogService);
         }
 
-        // A scene's own list hides the Persistent one, so both are read: app-wide sections (rewards, data) and the
-        // scene's (level actions).
-        private static IEnumerable<IGameDebugSection> SectionsOf(IServiceProvider services)
+        // Sections come from the scene and the Persistent scope, each with its parents: app-wide sections (rewards,
+        // data, features installed in the application) and the scene's (level actions). A scope's own list hides
+        // its parents', so each side is read across all its scopes.
+        internal static IEnumerable<IGameDebugSection> SectionsOf(IServiceProvider services)
         {
-            IEnumerable<IGameDebugSection> sections = services.GetServices<IGameDebugSection>();
+            IEnumerable<IGameDebugSection> sections = services.GetServicesFromAllScopes<IGameDebugSection>();
             if (services.GetService(typeof(ISharedServiceProvider)) is ISharedServiceProvider shared)
             {
-                sections = sections.Concat(shared.GetServices<IGameDebugSection>());
+                sections = sections.Concat(shared.GetServicesFromAllScopes<IGameDebugSection>());
             }
 
             return sections.Distinct();

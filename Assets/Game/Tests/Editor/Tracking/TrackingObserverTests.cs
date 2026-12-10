@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Rewards;
+using Game.Tracking;
+using NUnit.Framework;
+using UnityArchitect.Systems.Analytics;
+using UnityArchitect.Systems.IAP;
+using UnityArchitect.Systems.UINavigation;
+
+namespace Game.Tests.Tracking
+{
+    public sealed class TrackingObserverTests
+    {
+        [Test]
+        public async Task Iap_TracksNewPurchasesWithTheirPrice_NotRestores()
+        {
+            var analytics = new FakeAnalytics();
+            var iap = new FakeIap();
+            var observer = new IapTrackingObserver(iap, analytics);
+            await observer.InitializeAsync();
+
+            iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_1"));
+            iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_2", isRestored: true));
+            await observer.ShutdownAsync();
+            iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_3"));
+
+            Assert.That(analytics.Events, Has.Count.EqualTo(1), "restores and purchases after shutdown are not tracked");
+            Assert.That(analytics.Events[0].Name, Is.EqualTo("iap_purchase"));
+            Assert.That(analytics.Events[0].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("pack_small")));
+            Assert.That(analytics.Events[0].Properties["price"], Is.EqualTo(AnalyticsValue.FromNumber((double)1.99m)));
+            Assert.That(analytics.Events[0].Properties["currency"], Is.EqualTo(AnalyticsValue.FromString("USD")));
+        }
+
+        [Test]
+        public void Feature_OpensAndClosesPopupsWithPlacementAndDuration()
+        {
+            var analytics = new FakeAnalytics();
+            DateTime now = new DateTime(2026, 1, 1);
+            var observer = new FeatureTrackingObserver(new FakePopups(), analytics, () => now);
+
+            observer.OnRoutesChanged(new[] { "menu" }, new[] { "settings" });
+            now = now.AddSeconds(3);
+            observer.OnRoutesChanged(new[] { "menu" }, new[] { "settings", "shop" });
+            observer.OnRoutesChanged(new[] { "menu" }, new[] { "shop" });
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "feature_open", "feature_open", "feature_close" }));
+            Assert.That(analytics.Events[0].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("menu")));
+            Assert.That(analytics.Events[2].Properties["feature"], Is.EqualTo(AnalyticsValue.FromString("settings")));
+            Assert.That(analytics.Events[2].Properties["duration_ms"], Is.EqualTo(AnalyticsValue.FromInteger(3000)));
+        }
+
+        [Test]
+        public async Task UserProperties_SendOnlyChangedValues()
+        {
+            var analytics = new FakeAnalytics();
+            var source = new Source { Level = 1 };
+            var observer = new UserPropertyTrackingObserver(analytics,
+                new ITrackingUserPropertySource[] { new DebugUserPropertySource(true), source }, null);
+
+            await observer.InitializeAsync();
+            observer.Refresh();
+            source.Level = 2;
+            observer.Refresh();
+
+            Assert.That(analytics.Properties, Is.EqualTo(new[] { "debug", "max_level", "max_level" }));
+        }
+
+        [Test]
+        public void Rewards_TrackEarnAndSpendWithTypedResources()
+        {
+            var analytics = new FakeAnalytics();
+            var observer = new RewardAnalyticsObserver(analytics, new[] { "coin" });
+
+            observer.OnGranted(new RewardGrant("level_win_3", RewardSource.LevelWin,
+                new[] { new RewardItem("coin", 30), new RewardItem("booster_shuffle", 1) }, "win_popup"));
+            observer.OnSpent(new WalletSpend("coin", 10, SpendReason.Continue, "lose_popup"));
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "resource_earn", "resource_earn", "resource_spend" }));
+            Assert.That(analytics.Events[0].Properties["resource_type"], Is.EqualTo(AnalyticsValue.FromString("currency")));
+            Assert.That(analytics.Events[1].Properties["resource_type"], Is.EqualTo(AnalyticsValue.FromString("item")));
+            Assert.That(analytics.Events[2].Properties["resource_amount"], Is.EqualTo(AnalyticsValue.FromInteger(10)));
+            Assert.That(analytics.Events[2].Properties["reason"], Is.EqualTo(AnalyticsValue.FromString("continue")));
+            Assert.That(analytics.Events[2].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("lose_popup")));
+        }
+
+        private sealed class Source : ITrackingUserPropertySource
+        {
+            public int Level;
+
+            public void Collect(IDictionary<string, AnalyticsValue> properties) =>
+                properties["max_level"] = AnalyticsValue.FromInteger(Level);
+        }
+
+        private sealed class FakeAnalytics : IAnalyticsService
+        {
+            public readonly List<(string Name, IReadOnlyDictionary<string, AnalyticsValue> Properties)> Events =
+                new List<(string, IReadOnlyDictionary<string, AnalyticsValue>)>();
+
+            public readonly List<string> Properties = new List<string>();
+
+            public List<string> Names => Events.ConvertAll(e => e.Name);
+
+            public AnalyticsServiceSnapshot Current => null;
+
+            public event Action<AnalyticsServiceSnapshot> Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+            public AnalyticsTrackResult Track(string eventName,
+                IReadOnlyDictionary<string, AnalyticsValue> properties = null)
+            {
+                Events.Add((eventName, properties));
+                return default;
+            }
+
+            public AnalyticsTrackResult Track(AnalyticsEventRequest request) => throw new NotSupportedException();
+
+            public void SetDefaultProperties(IReadOnlyDictionary<string, AnalyticsValue> properties)
+            {
+            }
+
+            public void SetUserProperty(string name, AnalyticsValue value) => Properties.Add(name);
+
+            public void ClearUserProperty(string name)
+            {
+            }
+
+            public void SetUserProperties(IReadOnlyList<AnalyticsUserProperty> properties)
+            {
+            }
+
+            public Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default) =>
+                Task.CompletedTask;
+
+            public Task FlushAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        }
+
+        private sealed class FakeIap : IIAPService
+        {
+            public IAPServiceSnapshot Current { get; } = new IAPServiceSnapshot(IAPServiceState.Ready,
+                new[]
+                {
+                    new IAPProductSnapshot("pack_small", IAPProductType.Consumable, IAPProductAvailability.Available,
+                        "Small", "Small pack", "$1.99", 1.99m, "USD")
+                }, 0, null);
+
+            public event Action<IAPServiceSnapshot> Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action<IAPPurchaseResult> PurchaseCompleted;
+
+            public void Complete(IAPPurchaseResult result) => PurchaseCompleted?.Invoke(result);
+
+            public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+            public Task<IAPPurchaseResult> PurchaseAsync(string productId,
+                CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+            public Task<IAPRestoreResult> RestoreAsync(CancellationToken cancellationToken = default) =>
+                throw new NotSupportedException();
+
+            public Task RetryPendingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        }
+
+        private sealed class FakePopups : IUIPopupService
+        {
+            public string CurrentRoute => null;
+            public int Depth => 0;
+            public int QueuedCount => 0;
+            public bool IsNavigating => false;
+
+            public event Action Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public Task PresentAsync(UINavigationRequest request,
+                UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
+                CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+            public Task<bool> DismissAsync(CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default) =>
+                Task.FromResult(false);
+
+            public Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default) =>
+                Task.CompletedTask;
+
+            public UINavigationSnapshot GetSnapshot() => throw new NotSupportedException();
+        }
+    }
+}
