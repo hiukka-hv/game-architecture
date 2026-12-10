@@ -37,7 +37,7 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Test trong batch mode
 
 - Lượt nhanh ngày 2026-12-06: `template/level-base` 4095 ca, 0 hỏng; assembly template 139/139.
-  `project/yarn-streak` 4137 ca, 0 hỏng. Các ca bỏ qua hoặc không kết luận cần Editor có giao diện hoặc Play Mode.
+  Các ca bỏ qua hoặc không kết luận cần Editor có giao diện hoặc Play Mode.
 - Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
   trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
 
