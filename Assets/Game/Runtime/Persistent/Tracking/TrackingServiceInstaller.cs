@@ -40,7 +40,7 @@ namespace Game.Tracking
                 new DebugUserPropertySource(provider.GetService<GameRuntimeOptions>()?.IsDebugEnabled == true));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe(provider, analytics => new UserPropertyTrackingObserver(analytics,
-                    provider.GetServices<ITrackingUserPropertySource>(),
+                    provider.GetServicesFromAllScopes<ITrackingUserPropertySource>(),
                     provider.GetService<GamePlayerProgressService>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<IAdvertisingService>(provider, (ads, analytics) => new AdTrackingObserver(ads, analytics)));
