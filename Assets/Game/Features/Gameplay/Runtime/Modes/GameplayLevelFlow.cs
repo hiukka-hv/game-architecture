@@ -73,6 +73,7 @@ namespace Game.Gameplay
 
         protected override void BeginGameplay(LevelRun run)
         {
+            RaiseStarted();
             _mode.Begin(Session);
             PreloadNext(run);
         }
@@ -85,6 +86,8 @@ namespace Game.Gameplay
                 return;
             }
 
+            RaiseEnded(State == LevelFlowState.Lost || State == LevelFlowState.AwaitingRevive
+                ? LevelResult.Lose : LevelResult.Quit);
             UnbindReceivers(session);
             try
             {

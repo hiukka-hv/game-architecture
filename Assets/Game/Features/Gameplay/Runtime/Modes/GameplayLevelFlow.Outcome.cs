@@ -28,6 +28,11 @@ namespace Game.Gameplay
         private async Task<bool> ReportWinAndSettleAsync(Guid runId)
         {
             bool reported = await ReportWinAsync(runId);
+            if (reported)
+            {
+                RaiseEnded(LevelResult.Win);
+            }
+
             if (reported && State == LevelFlowState.Won)
             {
                 _ = SettleAsync(true, WinDelay);
@@ -41,6 +46,7 @@ namespace Game.Gameplay
             bool reported = ReportLose(runId);
             if (reported && State == LevelFlowState.Lost)
             {
+                RaiseEnded(LevelResult.Lose);
                 _ = SettleAsync(false, LoseDelay);
             }
 

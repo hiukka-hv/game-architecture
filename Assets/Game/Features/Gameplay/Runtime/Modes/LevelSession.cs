@@ -43,9 +43,20 @@ namespace Game.Gameplay
             return _reportWin(Run.Id);
         }
 
+        /// <summary>Why the attempt was last reported lost, such as <c>out_of_time</c>; empty when not given.</summary>
+        public string LoseReason { get; private set; } = string.Empty;
+
         /// <summary>Ends the attempt as lost, or offers revival when the mode allows it.</summary>
         public bool ReportLose()
         {
+            return ReportLose(null);
+        }
+
+        /// <summary>Ends the attempt as lost, or offers revival, and records why for analytics.</summary>
+        /// <param name="reason">A lowercase snake_case reason such as <c>out_of_time</c> or <c>no_moves</c>.</param>
+        public bool ReportLose(string reason)
+        {
+            LoseReason = reason ?? string.Empty;
             return _reportLose(Run.Id);
         }
 
