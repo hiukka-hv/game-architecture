@@ -43,6 +43,52 @@ namespace UnityArchitect.Core.Tests
         }
 
         [Test]
+        public void CollectionFromAllScopes_WhenChildAndParentBothRegister_ReturnsChildThenParentItems()
+        {
+            var parentItem = new ParentHierarchyService();
+            var childItem = new ChildHierarchyService();
+            ServiceCollection parentServices = new ServiceCollection();
+            parentServices.AddSingletonToCollection<IHierarchyService>(parentItem);
+            ServiceCollection childServices = new ServiceCollection();
+            childServices.AddSingletonToCollection<IHierarchyService>(childItem);
+
+            using (IServiceResolver parent = parentServices.Build())
+            using (IServiceResolver child = childServices.Build(parent))
+            {
+                Assert.That(child.GetServices<IHierarchyService>(), Is.EqualTo(new IHierarchyService[] { childItem }));
+                Assert.That(child.GetServicesFromAllScopes<IHierarchyService>(),
+                    Is.EqualTo(new IHierarchyService[] { childItem, parentItem }));
+            }
+        }
+
+        [Test]
+        public void CollectionFromAllScopes_InsideAFactory_SeesParentItems()
+        {
+            var parentItem = new ParentHierarchyService();
+            ServiceCollection parentServices = new ServiceCollection();
+            parentServices.AddSingletonToCollection<IHierarchyService>(parentItem);
+            ServiceCollection childServices = new ServiceCollection();
+            childServices.AddSingletonToCollection<IHierarchyService>(new ChildHierarchyService());
+            childServices.AddSingleton<HierarchyCount>(provider =>
+                new HierarchyCount(provider.GetServicesFromAllScopes<IHierarchyService>().Count));
+
+            using (IServiceResolver parent = parentServices.Build())
+            using (IServiceResolver child = childServices.Build(parent))
+            {
+                Assert.That(child.GetRequiredService<HierarchyCount>().Value, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
+        public void CollectionFromAllScopes_WhenNothingIsRegistered_IsEmpty()
+        {
+            using (IServiceResolver resolver = new ServiceCollection().Build())
+            {
+                Assert.That(resolver.GetServicesFromAllScopes<IHierarchyService>(), Is.Empty);
+            }
+        }
+
+        [Test]
         public void Resolution_WhenChildDoesNotDefineService_FallsBackToParent()
         {
             ParentHierarchyService parentService =
@@ -413,6 +459,12 @@ namespace UnityArchitect.Core.Tests
 
         private sealed class SecondOrderedService : IOrderedService
         {
+        }
+
+        private sealed class HierarchyCount
+        {
+            public HierarchyCount(int value) => Value = value;
+            public int Value { get; }
         }
 
         private sealed class ParentHierarchyService : IHierarchyService

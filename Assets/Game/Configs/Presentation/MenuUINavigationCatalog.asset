@@ -23,3 +23,8 @@ MonoBehaviour:
     resourceKey: f97fc755e17141c081574ad8228a1931
     loadPolicy: 1
     preloadMode: 0
+  - route: debug
+    displayName: Debug
+    resourceKey: 3dc529222b96c9040832361d81cbc7b1
+    loadPolicy: 1
+    preloadMode: 0

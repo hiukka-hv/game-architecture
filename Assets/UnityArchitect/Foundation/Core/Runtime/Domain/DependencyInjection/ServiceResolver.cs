@@ -116,6 +116,11 @@ namespace UnityArchitect.Core.DependencyInjection
                 return ResolveCollection(serviceType, elementType, context);
             }
 
+            if (serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == typeof(AllScopesCollection<>))
+            {
+                return ResolveAllScopes(serviceType, context);
+            }
+
             return _parentProvider?.GetService(serviceType);
         }
 
@@ -185,6 +190,34 @@ namespace UnityArchitect.Core.DependencyInjection
             {
                 context.Exit(collectionType);
             }
+        }
+
+        // This scope's own items first, then everything the parent chain holds, each instance once.
+        private object ResolveAllScopes(Type wrapperType, ResolutionContext context)
+        {
+            Type elementType = wrapperType.GetGenericArguments()[0];
+            var items = new List<object>();
+            if (_collectionDescriptors.ContainsKey(elementType))
+            {
+                foreach (object item in (Array)ResolveCollection(typeof(IReadOnlyList<>).MakeGenericType(elementType),
+                             elementType, context))
+                {
+                    items.Add(item);
+                }
+            }
+
+            if (_parentProvider?.GetService(wrapperType) is IAllScopesCollection inherited)
+            {
+                foreach (object item in inherited.Items)
+                {
+                    if (!items.Contains(item))
+                    {
+                        items.Add(item);
+                    }
+                }
+            }
+
+            return Activator.CreateInstance(wrapperType, items);
         }
 
         private object ResolveRequired(Type serviceType, ResolutionContext context)
