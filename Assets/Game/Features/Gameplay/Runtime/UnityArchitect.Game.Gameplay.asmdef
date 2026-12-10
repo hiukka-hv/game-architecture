@@ -4,6 +4,7 @@
     "references": [
         "UnityArchitect.Game",
         "UnityArchitect.Core",
+        "UnityArchitect.Systems.Analytics",
         "UnityArchitect.Systems.Advertising",
         "UnityArchitect.Systems.Input",
         "UnityArchitect.Systems.LevelFlow",

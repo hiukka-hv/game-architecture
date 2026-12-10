@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.LevelFlow;
 using UnityArchitect.Systems.RemoteConfig;
 
@@ -47,6 +50,8 @@ namespace Game.Gameplay
                 token => CheckPreparation(binding, token));
             flow.WinDelay = definition.WinDelay;
             flow.LoseDelay = definition.LoseDelay;
+            (_services.GetService(typeof(LevelAnalytics)) as LevelAnalytics)?
+                .Attach(flow, LevelAnalyticsContributors(scene));
             flow.OutcomeSettled += outcome =>
             {
                 OutcomeSettled?.Invoke(outcome);
@@ -82,6 +87,21 @@ namespace Game.Gameplay
 
                 throw;
             }
+        }
+
+        // The gameplay scene's contributors and the application's, each with its parent scopes: a scope's own list
+        // hides its parents'.
+        private IEnumerable<ILevelAnalyticsContributor> LevelAnalyticsContributors(GameplaySceneContext scene)
+        {
+            IEnumerable<ILevelAnalyticsContributor> contributors =
+                _services.GetServicesFromAllScopes<ILevelAnalyticsContributor>();
+            if (scene.SceneServices != null)
+            {
+                contributors = scene.SceneServices.GetServicesFromAllScopes<ILevelAnalyticsContributor>()
+                    .Concat(contributors);
+            }
+
+            return contributors.Distinct();
         }
 
         // The mode's own campaign first, then its level catalog, then the gameplay config's single level.

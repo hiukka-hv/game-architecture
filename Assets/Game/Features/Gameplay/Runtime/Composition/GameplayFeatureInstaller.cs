@@ -10,6 +10,7 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Advertising;
+using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.RemoteConfig;
@@ -49,6 +50,8 @@ namespace Game.Gameplay
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
+            builder.Services.AddSingleton<LevelAnalytics>(serviceProvider => new LevelAnalytics(
+                serviceProvider.GetService<IAnalyticsService>(), () => Time.realtimeSinceStartupAsDouble));
             builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
                 gameplayConfig.LevelWinInterstitial, RemoteIntegers(serviceProvider.GetService<IRemoteConfigService>()),
                 () => Time.realtimeSinceStartupAsDouble, serviceProvider.GetService<IAdvertisingService>(),
