@@ -1,0 +1,53 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DiagnosticsPanel.uss" />
+    <ui:VisualElement name="diagnostics-root" picking-mode="Ignore" class="diag-root">
+        <ui:VisualElement name="launcher" picking-mode="Ignore" class="diag-launcher">
+            <ui:Button name="fps-button" text="FPS —" class="diag-launcher__fps" />
+            <ui:Button name="errors-button" class="diag-launcher__errors" />
+        </ui:VisualElement>
+        <ui:VisualElement name="overlay" class="diag-overlay">
+            <ui:VisualElement name="panel" class="diag-panel">
+                <ui:VisualElement class="diag-toolbar">
+                    <ui:Label text="Debug Hub" class="diag-title" />
+                    <ui:Button name="close-button" text="CLOSE" class="diag-button diag-toolbar__close" />
+                </ui:VisualElement>
+                <ui:Label name="empty-label" text="No debug providers registered." class="diag-message" />
+                <ui:VisualElement name="navigation" class="diag-navigation">
+                    <ui:VisualElement name="groups" class="diag-groups" />
+                    <ui:VisualElement class="diag-pages">
+                        <ui:Button name="previous-button" text="&lt;" class="diag-button diag-pages__step" />
+                        <ui:Button name="page-button" class="diag-button diag-pages__current" />
+                        <ui:Button name="next-button" text="&gt;" class="diag-button diag-pages__step" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="page-picker" class="diag-fill">
+                    <ui:TextField name="page-search" class="diag-text-field" />
+                    <ui:ScrollView name="page-list" class="diag-fill diag-list" />
+                    <ui:Label name="page-empty" text="No pages match the current search." class="diag-message" />
+                </ui:VisualElement>
+                <ui:VisualElement name="page-body" class="diag-fill">
+                    <ui:VisualElement class="diag-tools">
+                        <ui:TextField name="search-field" class="diag-text-field diag-tools__search" />
+                        <ui:Button name="copy-button" text="Copy" class="diag-button diag-tools__button" />
+                        <ui:Button name="reload-button" text="Reload" class="diag-button diag-tools__button" />
+                    </ui:VisualElement>
+                    <ui:Label name="status-label" class="diag-status" />
+                    <ui:ScrollView name="content" class="diag-fill diag-content">
+                        <ui:VisualElement name="rows" class="diag-rows" />
+                        <ui:Label name="rows-empty" text="No controls match the current search." class="diag-message" />
+                        <ui:Label name="footer-label" class="diag-footer" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="choice-picker" class="diag-panel">
+                <ui:VisualElement class="diag-toolbar">
+                    <ui:Label name="choice-title" class="diag-title" />
+                    <ui:Button name="choice-back-button" text="Back" class="diag-button diag-toolbar__close" />
+                </ui:VisualElement>
+                <ui:TextField name="choice-search" class="diag-text-field" />
+                <ui:ScrollView name="choice-list" class="diag-fill diag-list" />
+                <ui:Label name="choice-empty" text="No matching items. Clear the search, or go Back and Reload." class="diag-message" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

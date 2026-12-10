@@ -5,6 +5,8 @@ using UnityEngine.Serialization;
 using UnityEngine.UIElements;
 using UnityArchitect.Systems.Advertising;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("UnityArchitect.Systems.Advertising.Tests")]
+
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
     [DisallowMultipleComponent]
@@ -469,10 +471,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (_fullScreen)
             {
-                _surface.style.left = safe.x;
-                _surface.style.top = safe.y;
-                _surface.style.width = safe.width;
-                _surface.style.height = safe.height;
+                ApplyFullScreenLayout(safe, panelWidth, panelHeight);
             }
             else
             {
@@ -484,6 +483,31 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             _lastSafeArea = CurrentSafeArea;
             _lastPanelWidth = panelWidth;
             _lastPanelHeight = panelHeight;
+        }
+
+        // A full-screen ad covers the whole panel like a real one; the safe area becomes padding
+        // so its close button and content stay clear of notches, as the purchase simulator does.
+        private void ApplyFullScreenLayout(Rect safe, float panelWidth, float panelHeight)
+        {
+            Vector4 padding = GetFullScreenPadding(safe, panelWidth, panelHeight);
+            _surface.style.left = 0f;
+            _surface.style.top = 0f;
+            _surface.style.width = panelWidth;
+            _surface.style.height = panelHeight;
+            _surface.style.paddingLeft = padding.x;
+            _surface.style.paddingTop = padding.y;
+            _surface.style.paddingRight = padding.z;
+            _surface.style.paddingBottom = padding.w;
+        }
+
+        // Returns left, top, right and bottom padding for a safe area given in panel units.
+        internal static Vector4 GetFullScreenPadding(Rect safe, float panelWidth, float panelHeight)
+        {
+            return new Vector4(
+                Mathf.Max(0f, safe.xMin),
+                Mathf.Max(0f, safe.yMin),
+                Mathf.Max(0f, panelWidth - safe.xMax),
+                Mathf.Max(0f, panelHeight - safe.yMax));
         }
 
         private void ApplyDisplayLayout(Rect safe, float panelWidth, float panelHeight)

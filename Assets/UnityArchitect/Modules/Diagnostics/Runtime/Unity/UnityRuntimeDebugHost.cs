@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Profiling;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.Diagnostics;
@@ -20,22 +19,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         IUnityApplicationConsumer,
         IApplicationShutdownHandler
     {
-        private const float ToolbarHeight = 72f;
-        private const float WideToolsHeight = 56f;
-        private const float PageRowHeight = 56f;
-        private const float ControlGap = 8f;
-        private const float RowHeight = 56f;
-        private const float CompactRowHeight = 96f;
-        private const float CompactWidth = 640f;
-        private const float PanelMargin = 12f;
-        private const float PanelInset = 16f;
-        private const float ContentBottomReserve = 24f;
-        private const float ScrollbarWidth = 22f;
         private const float LauncherRefreshSeconds = 0.25f;
         private const float FpsSmoothing = 0.08f;
-        private const float BackdropAlpha = 0.72f;
-
-        internal const float MinimumTouchTarget = 56f;
 
         private DiagnosticsUiConfig _config;
         private RuntimeDebugPageRegistry _pageRegistry;
@@ -45,16 +30,12 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             new Dictionary<DebugValue, string>();
         private readonly Dictionary<DebugTextArea, string> _textCache =
             new Dictionary<DebugTextArea, string>();
-        private readonly Dictionary<DebugTextArea, Vector2> _textScroll =
-            new Dictionary<DebugTextArea, Vector2>();
         private readonly HashSet<object> _reportedFailures = new HashSet<object>();
         private CancellationTokenSource _shutdownSource;
         private ILogService _log;
         private Task _activeOperation = Task.CompletedTask;
         private bool _stopped;
 
-        private Vector2 _pageListScroll;
-        private Vector2 _contentScroll;
         private bool _open;
         private bool _initialized;
         private bool _isAllowed;
@@ -63,7 +44,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private string _search = string.Empty;
         private string _pageSearch = string.Empty;
         private DebugChoice _openChoice;
-        private Vector2 _choiceScroll;
         private DebugButton _pendingDestructiveAction;
         private float _pendingDestructiveUntil;
         private float _nextValueRefresh;
@@ -77,22 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private UnityRuntimeLogBuffer _logs;
         private string _logsPageId;
         private Action _showErrors;
-        private float _expandedTextExtra;
-        private GUIStyle _fpsStyle;
-        private GUIStyle _fpsErrorStyle;
-
-        private GUIStyle _panelStyle;
-        private GUIStyle _titleStyle;
-        private GUIStyle _headerStyle;
-        private GUIStyle _labelStyle;
-        private GUIStyle _valueStyle;
-        private GUIStyle _buttonStyle;
-        private GUIStyle _dangerButtonStyle;
-        private GUIStyle _navigationStyle;
-        private GUIStyle _selectedNavigationStyle;
-        private GUIStyle _textFieldStyle;
-        private GUIStyle _textAreaStyle;
-        private GUIStyle _placeholderStyle;
+        private bool _viewDirty = true;
 
         public void ConfigureLogShortcut(UnityRuntimeLogBuffer logs, string pageId, Action showErrors)
         {
@@ -164,6 +129,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private void OnDestroy()
         {
             StopAcceptingOperations();
+            ReleaseView();
         }
 
         public async Task ShutdownAsync(CancellationToken cancellationToken)
@@ -174,7 +140,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _pageRegistry = null;
             _valueCache.Clear();
             _textCache.Clear();
-            _textScroll.Clear();
             _reportedFailures.Clear();
             _showErrors = null;
             _log = null;
@@ -191,6 +156,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _openChoice = null;
             _pendingDestructiveAction = null;
             _navigation.DismissPicker();
+            HideView();
             if (_logs != null)
             {
                 _logs.StopCapture();
@@ -240,6 +206,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return;
             }
 
+            EnsureView();
             if (_open && !_busy && _pageRegistry != null && _pageRegistry.Count > 0 &&
                 _preparedPage != _navigation.SelectedPage)
             {
@@ -251,20 +218,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if (_openChoice != null)
-                {
-                    _openChoice = null;
-                }
-                else if (!_navigation.DismissPicker())
-                {
-                    CloseHub();
-                }
-
-                return;
-            }
-
-            if (_config == null)
-            {
+                GoBack();
                 return;
             }
 
@@ -282,68 +236,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _errorText = errors == 0 ? string.Empty : errors > 999 ? "999+" : errors.ToString();
                 _nextLauncherRefresh = Time.unscaledTime + LauncherRefreshSeconds;
             }
-        }
 
-        private void OnGUI()
-        {
-            if (!_isAllowed || !_initialized || !enabled)
-            {
-                return;
-            }
-
-            EnsureStyles();
-
-            float scale = CalculateScale();
-            Matrix4x4 previousMatrix = GUI.matrix;
-            int previousDepth = GUI.depth;
-            bool previousEnabled = GUI.enabled;
-            Color previousColor = GUI.color;
-            Color previousContentColor = GUI.contentColor;
-            Color previousBackgroundColor = GUI.backgroundColor;
-            try
-            {
-                GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-                Rect safeArea = GetScaledSafeArea(scale);
-                GUI.depth = -20000;
-
-                if (!_open)
-                {
-                    // The launcher is independent of the dialog's UiScale.
-                    GUI.matrix = Matrix4x4.identity;
-                    DrawFpsLauncher();
-                    return;
-                }
-
-                RefreshValueCacheIfNeeded();
-                DrawBackdrop(safeArea);
-                if (_openChoice != null)
-                {
-                    DrawChoicePicker(safeArea);
-                }
-                else
-                {
-                    DrawPanel(safeArea);
-                }
-            }
-            catch (ExitGUIException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                ReportControlFailure(_openChoice ?? (object)this,
-                    _openChoice?.Label ?? "Diagnostics UI", exception);
-                _openChoice = null;
-            }
-            finally
-            {
-                GUI.matrix = previousMatrix;
-                GUI.depth = previousDepth;
-                GUI.enabled = previousEnabled;
-                GUI.color = previousColor;
-                GUI.contentColor = previousContentColor;
-                GUI.backgroundColor = previousBackgroundColor;
-            }
+            SyncView(_open && RefreshValueCacheIfNeeded());
         }
 
         private void RunAsync(string operationName, Func<CancellationToken, Task> operation)
