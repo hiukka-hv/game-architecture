@@ -151,7 +151,7 @@ namespace Game.Tests
                     CatalogPath);
             Assert.That(catalog, Is.Not.Null);
             catalog.Validate();
-            Assert.That(catalog.Entries, Has.Count.EqualTo(2));
+            Assert.That(catalog.Entries, Has.Count.EqualTo(3), "settings, shop and debug");
 
             UINavigationCatalogEntry entry = catalog.Entries.Single(
                 value => value.Route == "settings");
