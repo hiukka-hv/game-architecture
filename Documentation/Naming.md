@@ -15,13 +15,13 @@ is never copied as a pattern for new files.
   `TEX_`, `SFX_`, `sfx_`, `btn_`, `icon_` or `fx_`. The folder and the file
   extension already say what the asset is.
 - Name by what the asset is in the game, subject first, then an optional
-  variant, then an optional state: `Grill.png`, `GrillOff.png`,
-  `PlateRoundLarge.png`, `ButtonGreen.png`, `PotSplash.wav`.
-- Do not repeat the folder word in the file name: `Art/Food/Salmon.png`, not
-  `Art/Food/FoodSalmon.png`; `Prefabs/Hud/Hud.prefab` is fine because the
+  variant, then an optional state: `Slot.png`, `SlotLocked.png`,
+  `TileRoundLarge.png`, `ButtonGreen.png`, `TileDrop.wav`.
+- Do not repeat the folder word in the file name: `Art/Items/Star.png`, not
+  `Art/Items/ItemStar.png`; `Prefabs/Hud/Hud.prefab` is fine because the
   file is the folder's root object.
 - Number repeated pieces with two digits starting at `01`:
-  `PlateShard01.png`. A digit that is the meaning itself stays one digit:
+  `TileShard01.png`. A digit that is the meaning itself stays one digit:
   `ComboDigit0.png` to `ComboDigit9.png`.
 - Rename incoming source files (designer exports, store assets, AI output) on
   import. Never keep names such as `Layer 30 copy 3.png`, `btn_setting.png` or
@@ -48,9 +48,9 @@ is never copied as a pattern for new files.
   `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`.
 - Split `Art` by gameplay purpose, one folder per group, never a catch-all
   such as `Kit`, `Sprites`, `Textures`, `Images` or `New`:
-  - `Art/Background` for backgrounds and table or scene dressing;
-  - `Art/Board` for play-field pieces (grills, pots, plates, tray slots);
-  - `Art/Food` (or the genre's item name) for one sprite per item;
+  - `Art/Background` for backgrounds and scene dressing;
+  - `Art/Board` for play-field pieces (slots, tiles, containers);
+  - `Art/Items` (or the genre's item name) for one sprite per item;
   - `Art/Boosters` for booster buttons and icons;
   - `Art/Hud` for in-level HUD and shared UI pieces;
   - `Art/Result` for win and lose popups;
@@ -67,13 +67,13 @@ is never copied as a pattern for new files.
 
 | Kind | Pattern | Example |
 | --- | --- | --- |
-| Sprite or texture | `<Subject><Variant><State>.png` | `Art/Board/GrillOff.png` |
-| Item sprite | `<Item>.png`, item name in English | `Art/Food/BeefBelly.png` |
-| Sound effect | `<Event>.wav` | `Audio/Sfx/OrderComplete.wav` |
-| Loop or music | `<Subject>Loop.wav` / `<Subject>.ogg` | `Audio/Ambience/GrillLoop.wav` |
-| Prefab | `<Purpose>.prefab` | `Prefabs/FoodPlate.prefab` |
+| Sprite or texture | `<Subject><Variant><State>.png` | `Art/Board/SlotLocked.png` |
+| Item sprite | `<Item>.png`, item name in English | `Art/Items/Star.png` |
+| Sound effect | `<Event>.wav` | `Audio/Sfx/LevelComplete.wav` |
+| Loop or music | `<Subject>Loop.wav` / `<Subject>.ogg` | `Audio/Ambience/AmbienceLoop.wav` |
+| Prefab | `<Purpose>.prefab` | `Prefabs/ItemTile.prefab` |
 | Level prefab | `Level<Number>.prefab`, no padding | `Prefabs/Levels/Level21.prefab` |
-| ScriptableObject | `<Purpose><Role>.asset` | `Configs/FoodCatalog.asset` |
+| ScriptableObject | `<Purpose><Role>.asset` | `Configs/ItemCatalog.asset` |
 | Scene | `<Purpose>.unity` | `Scenes/Gameplay.unity` |
 | Material or shader | `<Purpose>.mat` / `<Purpose>.shader` | `Board.mat` |
 
@@ -82,7 +82,7 @@ is never copied as a pattern for new files.
 - Use `PascalCase` for GameObject names inside prefabs and scenes (`Lid`,
   `Bubble`, `PauseButton`), matching what the component code calls them.
 - Keep runtime ids independent of file names and never derive one from the
-  other: item ids are lowercase snake case (`beef_belly`); a sprite rename does
+  other: item ids are lowercase snake case (`star_gold`); a sprite rename does
   not rename the id, and an id rename needs its own level data migration.
 - Remote config keys are lowercase snake case grouped by a leading topic
   (`inter_first_level`).
