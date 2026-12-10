@@ -324,6 +324,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.GameFlowFeatureInstaller
   pipelineConfig: {fileID: 11400000, guid: d397834d4b1640b8aeb6f19aad369a96, type: 2}
+  failureOverlayView: {fileID: 9197481963319205126, guid: 7419ac0387954b7bac8290253e9c6181, type: 3}
 --- !u!114 &1312616101
 MonoBehaviour:
   m_ObjectHideFlags: 0

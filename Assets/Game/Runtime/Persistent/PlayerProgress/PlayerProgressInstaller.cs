@@ -1,4 +1,5 @@
 using System;
+using Game.Bootstrap;
 using System.Collections.Generic;
 using Game.Debugging;
 using UnityEngine;
@@ -62,7 +63,8 @@ namespace Game.Persistent
                 provider.GetRequiredService<GamePlayerProgressLoadFlow>(),
                 provider.GetRequiredService<GamePlayerProgressQaSessionService>(),
                 provider.GetService<UnityApplicationContext>()?.Host,
-                provider.GetRequiredService<ILogService>()));
+                provider.GetRequiredService<ILogService>(),
+                provider.GetService<UnityBootFailureView>()));
             services.AddSingleton<GamePlayerProgressQaLookupService>(provider =>
                 new GamePlayerProgressQaLookupService());
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
