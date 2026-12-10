@@ -5,6 +5,7 @@ Start here when working on the project:
 - [Architecture](Architecture.md): responsibilities, design rules and the
   observed composition flow.
 - [Project Structure](ProjectStructure.md): source layout and locations.
+- [Naming](Naming.md): folder, asset and identifier names for the whole repository.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 - [Graphify](../Graphity/README.md) explains how to build and query the repository-wide
