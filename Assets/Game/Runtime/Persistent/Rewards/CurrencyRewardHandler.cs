@@ -20,7 +20,7 @@ namespace Game.Rewards
 
         public void Apply(PlayerProgressDraft draft, RewardItem item)
         {
-            WalletData wallet = draft.Read(RewardsProgress.Wallet);
+            WalletData wallet = RewardsProgress.WalletOf(draft);
             wallet.Add(item.Kind, item.Amount);
             draft.Set(RewardsProgress.Wallet, wallet);
         }

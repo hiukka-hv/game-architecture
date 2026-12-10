@@ -56,18 +56,45 @@ namespace Game.Rewards
         }
     }
 
-    /// <summary>The progress sections the reward system owns.</summary>
+    /// <summary>
+    /// The progress sections the reward system owns. They are optional: saves made before a game had rewards lack
+    /// them and still load, and a missing section reads as empty.
+    /// </summary>
     public static class RewardsProgress
     {
         public static readonly PlayerProgressDataDefinition<WalletData> Wallet =
             new PlayerProgressDataDefinition<WalletData>("rewards.wallet", 1, () => new WalletData(),
                 data => data.Balances == null || data.Balances.Any(b => b == null || b.Amount < 0
-                    || string.IsNullOrEmpty(b.Currency)) ? "Invalid wallet data." : null);
+                    || string.IsNullOrEmpty(b.Currency)) ? "Invalid wallet data." : null, isRequired: false);
 
         public static readonly PlayerProgressDataDefinition<RewardLedgerData> Ledger =
             new PlayerProgressDataDefinition<RewardLedgerData>("rewards.ledger", 1, () => new RewardLedgerData(),
                 data => data.RecentGrants == null || data.RecentGrants.Count > RewardLedgerData.Capacity
-                    ? "Invalid reward ledger data." : null);
+                    ? "Invalid reward ledger data." : null, isRequired: false);
+
+        /// <summary>The wallet in the draft, or an empty one when this save has none yet.</summary>
+        public static WalletData WalletOf(PlayerProgressDraft draft) => OrNew(() => draft.Read(Wallet));
+
+        /// <summary>The saved wallet, or an empty one when this save has none yet.</summary>
+        public static WalletData WalletOf(PlayerProgressSession session) => OrNew(() => session.Read(Wallet));
+
+        /// <summary>The ledger in the draft, or an empty one when this save has none yet.</summary>
+        public static RewardLedgerData LedgerOf(PlayerProgressDraft draft) => OrNew(() => draft.Read(Ledger));
+
+        /// <summary>The saved ledger, or an empty one when this save has none yet.</summary>
+        public static RewardLedgerData LedgerOf(PlayerProgressSession session) => OrNew(() => session.Read(Ledger));
+
+        private static TData OrNew<TData>(Func<TData> read) where TData : class, new()
+        {
+            try
+            {
+                return read();
+            }
+            catch (KeyNotFoundException)
+            {
+                return new TData();
+            }
+        }
     }
 
     internal sealed class RewardsProgressContributor : IPlayerProgressDefinitionContributor
