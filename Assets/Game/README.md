@@ -105,6 +105,8 @@ A gameplay feature provides these parts, all inside its own folder:
 - When it gives the player something, grants through `RewardService` and, for
   a new reward kind, an `IRewardHandler` registered with
   `AddSingletonToCollection` (see `Runtime/Persistent/Rewards/README.md`).
+- QA actions for the Debug popup as an `IGameDebugSection` (see
+  `Runtime/GameDebug/README.md`).
 
 A feature with obsolete save keys also registers an
 `IPlayerProgressLegacyImporter` with `AddSingletonToCollection`. The Debug
