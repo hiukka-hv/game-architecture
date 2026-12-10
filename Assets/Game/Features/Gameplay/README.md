@@ -122,6 +122,8 @@ level panel with the same commands.
 - **Export JSON** writes the level data; **Import JSON** opens the prefab in Prefab Mode and applies the file
   there without saving, so it can be inspected, then saved or undone.
   These need components that implement `ILevelDataParticipant`.
+- `LevelPackActions` exports every level of a catalog to one pack JSON (each level's data by address) and imports
+  a pack back into the level prefabs at those addresses, saving them directly (no undo). Game level editors call it.
 - A Level Catalog asset shows its levels as prefabs too, and a Level Mode asset has an **Open Levels Window** button.
 
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
