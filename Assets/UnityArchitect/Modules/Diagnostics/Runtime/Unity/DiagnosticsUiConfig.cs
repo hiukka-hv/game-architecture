@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
@@ -49,7 +50,24 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         [SerializeField]
         private float destructiveConfirmationSeconds = 3f;
 
+        [Header("Views")]
+        [Tooltip("Panel layout: launcher, navigation, page body and choice picker.")]
+        [SerializeField]
+        private VisualTreeAsset panelTemplate;
+
+        [Tooltip("One row per debug control; the row's modifier class shows the parts it needs.")]
+        [SerializeField]
+        private VisualTreeAsset rowTemplate;
+
+        [Tooltip("A list button used for groups, pages, choice options and action rows.")]
+        [SerializeField]
+        private VisualTreeAsset itemTemplate;
+
         public float DestructiveConfirmationSeconds => destructiveConfirmationSeconds;
+        public VisualTreeAsset PanelTemplate => panelTemplate;
+        public VisualTreeAsset RowTemplate => rowTemplate;
+        public VisualTreeAsset ItemTemplate => itemTemplate;
+        public bool HasViews => panelTemplate != null && rowTemplate != null && itemTemplate != null;
 
         public bool StartOpen => startOpen;
         public RuntimeDebugCorner FpsCorner => fpsCorner;

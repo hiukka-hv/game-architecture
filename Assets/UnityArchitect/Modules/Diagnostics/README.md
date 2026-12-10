@@ -88,6 +88,14 @@ invalidates pending destructive confirmation. Long operation errors use a
 bounded summary region with a pointer to Logs; the region must not grow with
 the full exception text. Physical readability remains a device checkpoint.
 
+The Hub is drawn with UI Toolkit from `Runtime/Unity/Views`: `DiagnosticsPanel.uxml`
+lays out the launcher, navigation, page body and choice picker, `DiagnosticsRow.uxml`
+is one row per control (a `diag-row--<kind>` class shows the parts it needs) and
+`DiagnosticsItem.uxml` is the list button. `DiagnosticsUiConfig` references the
+three templates. UI Toolkit receives Input System touches; the earlier IMGUI panel
+did not, so it could not be tapped on phones. The overlay covers the whole screen
+and turns the safe area into padding.
+
 The host respects the device safe area, scales for phone displays, cancels
 in-flight operations when destroyed, and serializes interactive operations.
 Value callbacks are cached for the configured refresh interval while the Hub
@@ -107,7 +115,7 @@ The closed Hub does not refresh page values. Its FPS launcher samples unscaled
 frame time and updates its text at most four times per second. A separate red
 badge counts Error, Exception and Assert records since Clear; opening it selects
 Logs with the Error filter. Counts above 999 display as 999+ on the badge.
-IMGUI and device profiling calls still have a cost while visible;
+UI Toolkit layout and device profiling calls still have a cost while visible;
 measure the Hub separately from normal gameplay performance.
 
 The launcher is text without a button background. Its corner, font size in
@@ -126,9 +134,10 @@ game's are described in `Assets/Game/Runtime/Debugging/README.md`).
 
 
 `DebugActionRow`, `DebugChoice`, and `DebugTextArea` provide reusable controls
-without giving the host access to module APIs. Action rows measure labels and
-wrap into equal-sized columns. Multiline values are cached at the configured
-refresh interval and use a scrollable text area. Device keyboard, touch
+without giving the host access to module APIs. Action rows wrap into
+equal-width buttons. Multiline values are cached at the configured refresh
+interval and use a scrollable text area; an expanded area shows the whole text,
+cut at 12,000 characters to stay inside UI Toolkit's mesh budget. Device keyboard, touch
 selection, and visible layout still require phone validation.
 
 `DebugPageBuilder.OnOpen` supplies an optional asynchronous page-open operation;

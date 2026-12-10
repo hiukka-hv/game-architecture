@@ -20,3 +20,7 @@ MonoBehaviour:
   referenceShortEdge: 600
   refreshInterval: 0.25
   showPerformanceSummary: 1
+  destructiveConfirmationSeconds: 3
+  panelTemplate: {fileID: 9197481963319205126, guid: 143b75e417a34e1b8385f25fc3f239b4, type: 3}
+  rowTemplate: {fileID: 9197481963319205126, guid: 9862d49ebb4e4797930cdd86ad7d9d6b, type: 3}
+  itemTemplate: {fileID: 9197481963319205126, guid: ddce9d37785440a7a7374a2c2abdcc07, type: 3}

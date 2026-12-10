@@ -1,25 +1,13 @@
 using System;
-using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.Profiling;
-using UnityArchitect.Core.DependencyInjection;
-using UnityArchitect.Core.Application;
 using UnityArchitect.Core.Diagnostics;
-using UnityArchitect.Platforms.Unity.Bootstrap;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
     public sealed partial class UnityRuntimeDebugHost
     {
-        private static Color SeverityColor(DebugSeverity severity)
-        {
-            return severity == DebugSeverity.Error ? new Color(1f, 0.4f, 0.38f) :
-                severity == DebugSeverity.Warning ? new Color(1f, 0.82f, 0.3f) : Color.white;
-        }
-
-        private bool ControlMatches(DebugControl control)
+        internal bool ControlMatches(DebugControl control)
         {
             try
             {
@@ -54,7 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                        StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private string GetCachedValue(DebugValue value)
+        internal string GetCachedValue(DebugValue value)
         {
             if (_valueCache.TryGetValue(value, out string cached))
             {
@@ -82,7 +70,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             return current;
         }
 
-        private string GetCachedText(DebugTextArea area)
+        internal string GetCachedText(DebugTextArea area)
         {
             if (!_textCache.TryGetValue(area, out string text))
             {
@@ -109,20 +97,22 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             return string.IsNullOrEmpty(value) ? "—" : value;
         }
 
-        private void RefreshValueCacheIfNeeded()
+        // Returns true when the caches were cleared, so the view reads every value again.
+        private bool RefreshValueCacheIfNeeded()
         {
             if (Time.unscaledTime < _nextValueRefresh)
             {
-                return;
+                return false;
             }
 
             _valueCache.Clear();
             _textCache.Clear();
             _nextValueRefresh =
                 Time.unscaledTime + _config.RefreshInterval;
+            return true;
         }
 
-        private void CopySelectedPageSnapshot()
+        internal void CopySelectedPageSnapshot()
         {
             if (_pageRegistry.Count == 0)
             {

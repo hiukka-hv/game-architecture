@@ -275,6 +275,7 @@ namespace Game.Bootstrap.Tests
                     SerializedProperty property = serialized.FindProperty("debugConfig");
                     Assert.That(property.objectReferenceValue, Is.Not.Null);
                     config = UnityEngine.Object.Instantiate((DiagnosticsUiConfig)property.objectReferenceValue);
+                    Assert.That(config.HasViews, Is.True, "The debug panel needs its view templates.");
                     property.objectReferenceValue = config;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
