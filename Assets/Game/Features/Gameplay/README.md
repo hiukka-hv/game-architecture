@@ -128,3 +128,11 @@ level panel with the same commands.
 
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 `UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.
+
+## Known issues
+
+- `MissionEntryPlayModeTests` is flaky when the whole class runs: each run one test fails because the
+  EventSystem raycast misses a button (Pause, Resume, Start). Run alone it passes, and it also failed
+  before level tracking existed (2026-12-10).
+- `level_start` and `level_end` count `play_index` and `lose_index` per app session only. Saving them in
+  progress must not collide with the campaign's win commit.
