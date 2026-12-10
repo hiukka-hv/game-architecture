@@ -26,6 +26,10 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
 - Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
+- `MissionEntryPlayModeTests` chập chờn khi chạy cả lớp: mỗi lần một test hỏng vì EventSystem không raycast trúng
+  nút (Pause, Resume, Start); chạy riêng thì qua. Có cả trên bản chưa có level tracking (2026-12-10).
+- `level_start`/`level_end`: `play_index` và `lose_index` chỉ đếm trong phiên app; lưu vào progress cần tránh
+  đụng commit thắng của campaign. Tài liệu tracking chưa vào `Features/Gameplay/README.md`.
 
 ## Editor và công cụ
 
