@@ -70,6 +70,8 @@ purpose is assigned)
 
 `SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
 
+`AnalyticsServiceInstaller + AdvertisingServiceInstaller + IAPServiceInstaller + PlayerProgressInstaller -> TrackingServiceInstaller`
+
 `LocalizationServiceInstaller + NetworkServiceInstaller + SchedulerServiceInstaller -> ApplicationUiServiceInstaller`
 
 `NetworkServiceInstaller` composes the package from `UnityNetworkConfig` and

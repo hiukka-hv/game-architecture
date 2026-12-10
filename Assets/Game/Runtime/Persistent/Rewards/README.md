@@ -18,8 +18,9 @@ The shell's reward system: one way to give the player anything, for every templa
   `RewardService`, so every gain has a source.
 - `RewardsConfig` (`Configs/Services/Rewards/RewardsConfig.asset`) — the currencies; each gets a wallet
   balance and an icon. Adding `gem` or `heart` is a config row, not code.
-- `RewardAnalyticsObserver` — one `resource_earn` event per item (`resource`, `amount`, `reason`,
-  `placement`); silent when the game has no analytics.
+- `RewardAnalyticsObserver` — one `resource_earn` event per item and one `resource_spend` per wallet spend
+  (`resource_type`, `resource_name`, `resource_amount`, `reason`, `placement`); currencies are typed `currency`,
+  other kinds `item`. Silent when the game has no analytics.
 
 Progress sections: `rewards.wallet` (balances, editable in Diagnostics) and `rewards.ledger` (the latest
 256 grant ids, read-only).
@@ -30,6 +31,7 @@ Progress sections: `rewards.wallet` (balances, editable in Diagnostics) and `rew
   installer with `services.AddSingletonToCollection<IRewardHandler>(…)`.
 - React to grants (fly-to-HUD effects, sounds): subscribe to `RewardService.Granted`, or register an
   `IRewardGrantObserver`.
-- Spend: `Wallet.TrySpendAsync(currency, amount)`.
+- Spend: `Wallet.TrySpendAsync(currency, amount, reason, placement)` with a `SpendReason` or the feature's
+  own lowercase reason; `Wallet.Spent` reports each saved spend.
 
 `RewardsServiceInstaller` sits in `Scenes/Application/Persistent.unity` after `PlayerProgressInstaller`.
