@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.tutorial",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Tutorial",
+  "description": "Data-driven tutorials: start and finish conditions, step queue, input gating, saved completion, and a prefab overlay that highlights run-time or UI targets.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Tutorial/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Tutorial/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Tutorial/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Tutorial/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Tutorial/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.tutorial",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.time": "0.1.0-beta.1",
+    "com.unityarchitect.inspector": "0.1.0-beta.1",
+    "com.unityarchitect.presentation.localization.ugui": "0.1.0-beta.2",
+    "com.unity.inputsystem": "1.19.0",
+    "com.unity.ugui": "2.0.0"
+  },
+  "consumerDependencies": {},
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/tutorial-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/tutorial-package-CHANGELOG.md"
+  }
+}

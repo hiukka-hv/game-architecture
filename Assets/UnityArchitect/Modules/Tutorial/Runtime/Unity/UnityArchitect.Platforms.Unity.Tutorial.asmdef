@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Tutorial",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Tutorial",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Tutorial",
+    "UnityArchitect.Systems.Time",
+    "UnityArchitect.Platforms.Unity.Inspector",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
