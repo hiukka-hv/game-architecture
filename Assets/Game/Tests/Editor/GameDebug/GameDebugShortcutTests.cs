@@ -1,0 +1,56 @@
+using System.Threading.Tasks;
+using Game.GameDebug;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.Tests.GameDebug
+{
+    public sealed class GameDebugShortcutTests
+    {
+        [Test]
+        public void Shortcuts_AddedByAScene_GoAwayWhenItCloses()
+        {
+            var shortcuts = new GameDebugShortcuts();
+            var next = new GameDebugShortcut("Next", _ => Task.CompletedTask);
+
+            using (shortcuts.Add(new[] { next }))
+            {
+                Assert.That(shortcuts.Current, Is.EqualTo(new[] { next }));
+            }
+
+            Assert.That(shortcuts.Current, Is.Empty);
+            Assert.That(shortcuts.Version, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Bar_ShowsOneButtonPerShortcut_AndHidesThoseThatDoNotApply()
+        {
+            var shortcuts = new GameDebugShortcuts();
+            bool backApplies = false;
+            var canvas = new GameObject("Canvas", typeof(RectTransform));
+            try
+            {
+                shortcuts.Add(new[]
+                {
+                    new GameDebugShortcut("Back", _ => Task.CompletedTask, () => backApplies),
+                    new GameDebugShortcut("Next", _ => Task.CompletedTask),
+                });
+                GameDebugShortcutBar bar = GameDebugShortcutBar.Create(canvas.transform, shortcuts, null);
+
+                Button[] buttons = bar.GetComponentsInChildren<Button>(true);
+                Assert.That(bar.ButtonCount, Is.EqualTo(2));
+                Assert.That(buttons[0].gameObject.activeSelf, Is.False);
+                Assert.That(buttons[1].gameObject.activeSelf, Is.True);
+
+                backApplies = true;
+                bar.Refresh();
+                Assert.That(buttons[0].gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+    }
+}
