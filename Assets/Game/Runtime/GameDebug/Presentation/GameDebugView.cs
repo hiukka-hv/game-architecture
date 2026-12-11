@@ -10,10 +10,12 @@ namespace Game.GameDebug
     /// <summary>
     /// Builds the Debug popup's rows from section pages, using the inactive row templates under the content root:
     /// a title, a value (label and text), a button, a toggle (label and shared Toggle) and a text field (label and
-    /// input). Text is plain QA text, not localized.
+    /// input). Each section is a title that opens and folds it; runs of values or toggles sit two per line, an action
+    /// row puts its buttons side by side and a choice opens a searchable list under it. Text is plain QA text, not
+    /// localized.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class GameDebugView : MonoBehaviour, IGameDebugView
+    public sealed partial class GameDebugView : MonoBehaviour, IGameDebugView
     {
         [SerializeField] private MonoBehaviour closeButton;
         [SerializeField] private TMP_Text statusText;
@@ -52,13 +54,17 @@ namespace Game.GameDebug
         public void ShowPages(IReadOnlyList<DebugPage> pages)
         {
             Clear();
-            foreach (DebugPage page in pages)
+            for (int index = 0; index < pages.Count; index++)
             {
-                AddTitle(page.DisplayName);
-                foreach (DebugControl control in page.Controls)
+                DebugPage page = pages[index];
+                string section = page.Id;
+                if (!Expanded.ContainsKey(section))
                 {
-                    AddControl(control);
+                    Expanded[section] = index == 0;
                 }
+
+                AddSectionTitle(page.DisplayName, section);
+                AddControls(page.Controls, section);
             }
 
             RefreshValues();
@@ -68,7 +74,7 @@ namespace Game.GameDebug
         {
             foreach (Row row in _rows)
             {
-                bool visible = row.Control?.VisibleWhen == null || row.Control.VisibleWhen();
+                bool visible = IsVisible(row);
                 row.Root.SetActive(visible);
                 if (visible)
                 {
@@ -108,144 +114,28 @@ namespace Game.GameDebug
 
         private void OnCloseClicked() => CloseRequested?.Invoke();
 
-        private void AddControl(DebugControl control)
-        {
-            switch (control)
-            {
-                case DebugHeader header:
-                    AddTitle(header.Label);
-                    break;
-                case DebugButton button:
-                    AddButton(button);
-                    break;
-                case DebugToggle toggle:
-                    AddToggle(toggle);
-                    break;
-                case DebugTextField field:
-                    AddTextField(field);
-                    break;
-                case DebugChoice choice:
-                    AddChoice(choice);
-                    break;
-                case DebugValue value:
-                    AddValue(value.Label, value.GetValue, control);
-                    break;
-                default:
-                    AddValue(control.Label, () => "(not shown in the Debug popup)", control);
-                    break;
-            }
-        }
-
-        private void AddTitle(string text)
-        {
-            GameObject root = Spawn(titleRow);
-            root.GetComponentInChildren<TMP_Text>(true).text = text;
-            _rows.Add(new Row(root, null));
-        }
-
-        private void AddValue(string label, Func<string> read, DebugControl control)
-        {
-            GameObject root = Spawn(valueRow);
-            TMP_Text[] texts = root.GetComponentsInChildren<TMP_Text>(true);
-            texts[0].text = label;
-            _rows.Add(new Row(root, control) { Refresh = () => texts[texts.Length - 1].text = read() });
-        }
-
-        private void AddButton(DebugButton button)
-        {
-            GameObject root = Spawn(buttonRow);
-            IActionButtonView view = Find<IActionButtonView>(root);
-            view.SetLabel(button.Label);
-            view.Clicked += () => ButtonRequested?.Invoke(button);
-            _rows.Add(new Row(root, button) { SetInteractable = view.SetInteractable });
-        }
-
-        // A choice is a button that shows the selected option and moves to the next one on each press.
-        private void AddChoice(DebugChoice choice)
-        {
-            GameObject root = Spawn(buttonRow);
-            IActionButtonView view = Find<IActionButtonView>(root);
-            view.Clicked += () =>
-            {
-                IReadOnlyList<string> options = choice.Options();
-                if (options.Count > 0)
-                {
-                    ChoiceRequested?.Invoke(choice, (choice.Selected() + 1) % options.Count);
-                }
-            };
-            _rows.Add(new Row(root, choice)
-            {
-                Refresh = () => view.SetLabel($"{choice.Label}: {SelectedOption(choice)}  >"),
-                SetInteractable = view.SetInteractable,
-            });
-        }
-
-        private static string SelectedOption(DebugChoice choice)
-        {
-            IReadOnlyList<string> options = choice.Options();
-            int index = choice.Selected();
-            return index >= 0 && index < options.Count ? options[index] : "none";
-        }
-
-        private void AddToggle(DebugToggle toggle)
-        {
-            GameObject root = Spawn(toggleRow);
-            root.GetComponentInChildren<TMP_Text>(true).text = toggle.Label;
-            IToggleView view = Find<IToggleView>(root);
-            bool refreshing = false;
-            view.ValueChanged += value =>
-            {
-                if (!refreshing)
-                {
-                    ToggleRequested?.Invoke(toggle, value);
-                }
-            };
-            _rows.Add(new Row(root, toggle)
-            {
-                Refresh = () =>
-                {
-                    refreshing = true;
-                    view.SetIsOn(toggle.GetValue());
-                    refreshing = false;
-                },
-                SetInteractable = view.SetInteractable,
-            });
-        }
-
-        private void AddTextField(DebugTextField field)
-        {
-            GameObject root = Spawn(textFieldRow);
-            root.GetComponentInChildren<TMP_Text>(true).text = field.Label;
-            TMP_InputField input = root.GetComponentInChildren<TMP_InputField>(true);
-            if (input.placeholder is TMP_Text placeholder)
-            {
-                placeholder.text = field.Placeholder;
-            }
-
-            input.onEndEdit.AddListener(field.SetValue);
-            _rows.Add(new Row(root, field)
-            {
-                Refresh = () => input.SetTextWithoutNotify(field.GetValue()),
-                SetInteractable = value => input.interactable = value,
-            });
-        }
-
-        private GameObject Spawn(GameObject template)
-        {
-            GameObject row = Instantiate(template, content);
-            row.name = template.name;
-            row.SetActive(true);
-            return row;
-        }
-
         private void Clear()
         {
-            foreach (Row row in _rows)
+            // Built rows and grid lines are direct children of the content; the templates stay.
+            var templates = new HashSet<GameObject> { titleRow, valueRow, buttonRow, toggleRow, textFieldRow };
+            foreach (Transform child in content)
             {
-                Destroy(row.Root);
+                if (!templates.Contains(child.gameObject))
+                {
+                    if (Application.isPlaying)
+                    {
+                        Destroy(child.gameObject);
+                    }
+                    else
+                    {
+                        DestroyImmediate(child.gameObject);
+                    }
+                }
             }
 
             _rows.Clear();
+            _openChoice = null;
+            _filter = string.Empty;
         }
 
         private T Find<T>(GameObject root) where T : class
@@ -274,14 +164,21 @@ namespace Game.GameDebug
 
         private sealed class Row
         {
-            public Row(GameObject root, DebugControl control)
+            public Row(GameObject root, DebugControl control, string section)
             {
                 Root = root;
                 Control = control;
+                Section = section;
             }
 
             public GameObject Root { get; }
             public DebugControl Control { get; }
+
+            /// <summary>The section the row belongs to; null for a section title, which is always shown.</summary>
+            public string Section { get; }
+
+            /// <summary>An extra condition, such as an open choice list.</summary>
+            public Func<bool> Extra { get; set; }
             public Action Refresh { get; set; }
             public Action<bool> SetInteractable { get; set; }
         }

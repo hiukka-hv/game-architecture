@@ -50,8 +50,9 @@ namespace Game.Rewards
                 .Control(new DebugChoice("Kind", () => kinds, () => IndexOf(kinds, _kind),
                     index => _kind = kinds[index]))
                 .TextField("Amount", () => _amount, value => _amount = value?.Trim() ?? string.Empty, "100")
-                .Button("Grant", GrantAsync)
-                .Button("Spend", SpendAsync, destructive: true).When(() => _config.CurrencyIds.Contains(_kind))
+                .Control(new DebugActionRow("Presets", Preset("10"), Preset("100"), Preset("1000")))
+                .Control(new DebugActionRow("Apply", new DebugButton("Grant", GrantAsync),
+                    new DebugButton("Spend", SpendAsync, isDestructive: true)))
                 .Build();
         }
 
@@ -66,8 +67,19 @@ namespace Game.Rewards
             return _rewards.GrantAsync(RewardGrant.Once(RewardSource.Debug, new[] { item }, "debug_popup"), token);
         }
 
+        private DebugButton Preset(string amount) => new DebugButton(amount, _ =>
+        {
+            _amount = amount;
+            return Task.CompletedTask;
+        });
+
         private async Task SpendAsync(CancellationToken token)
         {
+            if (!_config.CurrencyIds.Contains(_kind))
+            {
+                throw new InvalidOperationException($"Only currencies can be spent; '{_kind}' is not one.");
+            }
+
             if (!await _wallet.TrySpendAsync(_kind, Amount(), SpendReason.Debug, "debug_popup", token))
             {
                 throw new InvalidOperationException($"Not enough {_kind}.");
