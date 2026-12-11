@@ -34,6 +34,7 @@ namespace Game.GameDebug
             View.CloseRequested += OnCloseRequested;
             View.ButtonRequested += OnButtonRequested;
             View.ToggleRequested += OnToggleRequested;
+            View.ChoiceRequested += OnChoiceRequested;
             _ = OpenAsync();
         }
 
@@ -42,6 +43,7 @@ namespace Game.GameDebug
             View.CloseRequested -= OnCloseRequested;
             View.ButtonRequested -= OnButtonRequested;
             View.ToggleRequested -= OnToggleRequested;
+            View.ChoiceRequested -= OnChoiceRequested;
         }
 
         private async Task OpenAsync()
@@ -63,6 +65,9 @@ namespace Game.GameDebug
 
         private void OnToggleRequested(DebugToggle toggle, bool value) =>
             _ = RunAsync(toggle.Label, token => toggle.SetValueAsync(value, token));
+
+        private void OnChoiceRequested(DebugChoice choice, int index) =>
+            _ = RunAsync(choice.Label, token => choice.SelectAsync(index, token), quiet: true);
 
         private async void OnCloseRequested()
         {

@@ -6,7 +6,7 @@ using UnityArchitect.Systems.PlayerProgress;
 namespace Game.Rewards
 {
     /// <summary>Stores currencies (coin, gem, heart…) in the wallet: one handler for every configured currency.</summary>
-    internal sealed class CurrencyRewardHandler : IRewardHandler
+    internal sealed class CurrencyRewardHandler : IRewardHandler, IRewardKindSource
     {
         private readonly HashSet<string> _currencies;
 
@@ -17,6 +17,8 @@ namespace Game.Rewards
         }
 
         public bool CanHandle(string kind) => _currencies.Contains(kind);
+
+        public IEnumerable<string> Kinds => _currencies;
 
         public void Apply(PlayerProgressDraft draft, RewardItem item)
         {

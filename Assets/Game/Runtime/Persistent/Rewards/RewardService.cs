@@ -33,6 +33,10 @@ namespace Game.Rewards
 
         public bool CanGrant(string kind) => _handlers.Any(handler => handler.CanHandle(kind));
 
+        /// <summary>Every kind the handlers name (<see cref="IRewardKindSource"/>), without repeats.</summary>
+        public IReadOnlyList<string> Kinds => _handlers.OfType<IRewardKindSource>().SelectMany(source => source.Kinds)
+            .Distinct(StringComparer.Ordinal).ToList();
+
         /// <returns>False when this grant id was already given: nothing changes.</returns>
         public async Task<bool> GrantAsync(RewardGrant grant, CancellationToken cancellationToken = default)
         {

@@ -11,6 +11,9 @@ namespace Game.GameDebug
         event Action<DebugButton> ButtonRequested;
         event Action<DebugToggle, bool> ToggleRequested;
 
+        /// <summary>The user picked option <c>index</c> of a choice.</summary>
+        event Action<DebugChoice, int> ChoiceRequested;
+
         /// <summary>Builds one block per page: its title, then a row per control.</summary>
         void ShowPages(IReadOnlyList<DebugPage> pages);
 
