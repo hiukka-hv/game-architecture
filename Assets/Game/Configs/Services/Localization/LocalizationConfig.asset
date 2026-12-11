@@ -19,6 +19,8 @@ MonoBehaviour:
   - locale: en
     displayName: 
     entries:
+    - key: ui.tutorial.continue
+      value: Tap anywhere to continue
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -280,6 +282,8 @@ MonoBehaviour:
   - locale: vi
     displayName: 
     entries:
+    - key: ui.tutorial.continue
+      value: Chạm vào bất kỳ đâu để tiếp tục
     - key: ui.cloud.local_changes
       value: "C\xF3 ti\u1EBFn tr\xECnh m\u1EDBi tr\xEAn thi\u1EBFt b\u1ECB ch\u01B0a
         l\u01B0u l\xEAn cloud."
@@ -571,6 +575,8 @@ MonoBehaviour:
   - locale: zh-CN
     displayName: 
     entries:
+    - key: ui.tutorial.continue
+      value: 点击任意位置继续
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -832,6 +838,8 @@ MonoBehaviour:
   - locale: ja
     displayName: 
     entries:
+    - key: ui.tutorial.continue
+      value: どこかをタップして続ける
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -1094,6 +1102,8 @@ MonoBehaviour:
   - locale: ko
     displayName: 
     entries:
+    - key: ui.tutorial.continue
+      value: 아무 곳이나 탭하여 계속하기
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
