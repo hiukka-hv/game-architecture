@@ -178,6 +178,25 @@ the active stack. A `KeepAlive` popup may remain cached as an inactive instance
 after dismissal. Its Addressables address can change without changing the
 route used by callers.
 
+### Popup prefab standard
+
+Save every popup prefab so it can be previewed by toggling one switch:
+
+- The `View` `CanvasGroup` stays at Alpha 1, Interactable and Blocks Raycasts.
+  To preview or hide the popup while editing, toggle only the `View` active
+  state. At runtime the target sets alpha and active itself, so the saved
+  values only affect editing.
+- The root `Canvas` overrides sorting, uses the project's popup sorting order
+  and enables the TexCoord1, Normal and Tangent shader channels used by
+  TextMesh Pro.
+- Assign a `UnityUINavigationTransition` (fade by default).
+- The root and `View` rects need no manual fixing: Unity saves a root overlay
+  Canvas with scale 0 and pivot 0, and `UnityUINavigationPopup` stretches both
+  to fill `Popup Root` when the popup opens.
+
+**Create Popup...** writes this shape. A game can assert it for its popup
+folder in an Editor test.
+
 Popup targets require a Canvas so the adapter can assign deterministic sorting
 orders. A target may keep the underlying visual visible but non-interactive by
 disabling `Hide When Paused`.

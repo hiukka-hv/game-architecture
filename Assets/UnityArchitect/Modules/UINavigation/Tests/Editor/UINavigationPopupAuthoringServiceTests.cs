@@ -39,9 +39,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                     Is.Not.Null);
                 Transform view = root.transform.Find("View");
                 Assert.That(view, Is.Not.Null);
-                Assert.That(
-                    view.GetComponent<CanvasGroup>(),
-                    Is.Not.Null);
+                CanvasGroup group = view.GetComponent<CanvasGroup>();
+                Assert.That(group, Is.Not.Null);
+                Assert.That(group.alpha, Is.EqualTo(1f));
+                Assert.That(group.interactable, Is.True);
+                Assert.That(group.blocksRaycasts, Is.True);
                 Assert.That(
                     view.Find("VisualRoot"),
                     Is.Not.Null);
