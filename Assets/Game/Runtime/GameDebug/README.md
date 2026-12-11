@@ -4,10 +4,15 @@ The game's Debug popup: QA actions that change the game (play a level, win now, 
 stays the low-level layer that inspects the infrastructure; this popup belongs to the shell and is extended by
 every template and game.
 
-- Shown only when `GameRuntimeOptions.IsDebugEnabled` (Sandbox builds): the launcher button hides itself
-  otherwise.
-- `Presentation/Prefabs/Popups/Debug/DebugPopup.prefab`, Addressable `DebugPopup`, route `debug`.
-  `MenuScreen` carries the launcher (`DebugButton` plus `DebugLauncher` under `MvpScope`).
+- Lives in the Persistent scene, so it opens over every scene. Any finger dragging down from the top edge pulls
+  it down and it follows the finger; past 30% or on a quick flick it stays open, otherwise it slides back. Dragging
+  up from its top or bottom strip closes it; the close button still works.
+- Only when `GameRuntimeOptions.IsDebugEnabled` (Sandbox builds): `GameDebugInstaller` binds the gesture then.
+- `Presentation/Prefabs/Popups/Debug/DebugPopup.prefab`, Addressable `DebugPopup`, route `debug` in
+  `Configs/Presentation/PersistentUINavigationCatalog.asset`. Persistent's `DebugCanvas` holds `GameDebugPullDown`,
+  an empty resident screen `DebugLayer` and `PopupRoot`; `Services/GameDebugService` holds the navigation installer
+  and `GameDebugInstaller`. The popup uses `UnityUISlideNavigationTransition`, which follows the gesture as its
+  `IUINavigationTransitionDriver`.
 - Content is a list of `IGameDebugSection`, each returning a Core `DebugPage` (title, values, buttons,
   toggles, text fields). The view builds rows from the inactive templates under `Scroll/Viewport/Content`.
   Text is plain QA text, not localized.
@@ -16,12 +21,13 @@ every template and game.
 
 ## Adding debug to a template or game
 
-1. Implement `IGameDebugSection` next to the feature it drives and register it with
-   `services.AddSingletonToCollection<IGameDebugSection>(…)`: in a Persistent installer for app-wide
-   actions, in the scene's installer for scene actions. The popup lists both.
-2. For another scene (a gameplay scene), add route `debug` → `DebugPopup` to that scene's navigation catalog
-   and put a launcher (an ActionButton plus `GameDebugLauncherBinder`, added to the screen's `ViewRoot`
-   binders) on its HUD.
+1. Implement `IGameDebugSection` next to the feature it drives.
+   - App-wide actions: register it in a Persistent installer with
+     `services.AddSingletonToCollection<IGameDebugSection>(…)`.
+   - Scene actions (a level): register it in the scene's installer with `services.AddGameDebugSection(…)`. The
+     scene hands it to the popup while it is open and takes it back when it closes.
+2. Nothing else: no route, button or catalog entry per scene.
 3. Hide controls that do not apply with `DebugPageBuilder.When`, and tag rewards with `RewardSource.Debug`.
 
-The shell registers `RewardsDebugSection` (balances, grant and spend any reward kind).
+The shell registers `RewardsDebugSection` (balances, grant and spend any reward kind) and `AdsDebugSection`
+(a "Remove" toggle per ad format in the catalog, plus the formats a purchase removed; not saved).
