@@ -5,6 +5,7 @@ using Game.Gameplay;
 using NUnit.Framework;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Tutorial;
+using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
@@ -49,6 +50,30 @@ namespace Game.Tests.Gameplay
             Assert.That(services.GetService(typeof(ITutorialService)), Is.SameAs(tutorials),
                 "a service of the Persistent scene is not in the application scope");
             Assert.That(services.GetService(typeof(string)), Is.Null);
+        }
+
+        [Test]
+        public async Task Session_AsksTheGameplaySceneBeforeTheApplication()
+        {
+            var contextObject = new GameObject("Context");
+            try
+            {
+                GameplaySceneContext context = contextObject.AddComponent<GameplaySceneContext>();
+                context.SceneServices = new MapProvider(typeof(string), "scene");
+                var mode = new RecordingMode();
+                var flow = new GameplayLevelFlow(mode, new Progression(), _resources, null, context,
+                    new MapProvider(typeof(string), "application"));
+
+                Assert.That(await flow.StartAsync(First), Is.True);
+
+                Assert.That(mode.Session.Services.GetService(typeof(string)), Is.EqualTo("scene"),
+                    "a service both have (the popup service) comes from the gameplay scene");
+                await flow.ExitAsync();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(contextObject);
+            }
         }
 
         private class MapProvider : IServiceProvider

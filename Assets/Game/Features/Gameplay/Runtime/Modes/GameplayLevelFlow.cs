@@ -57,8 +57,10 @@ namespace Game.Gameplay
         {
             _verify?.Invoke(token);
             KeepInGameplayScene(instance);
+            // The scene's services answer first (its popup service knows the mode's popup routes), then the
+            // application's and the shared ones.
             IServiceProvider services = _scene != null && _scene.SceneServices != null
-                ? new GameplayServices(_scene.SceneServices, _services)
+                ? new GameplayServices(_services, _scene.SceneServices)
                 : _services;
             Session = new LevelSession(run, instance, _scene, services, ReportWinAndSettleAsync, ReportLoseAndSettle);
             _boundLevel = instance;
