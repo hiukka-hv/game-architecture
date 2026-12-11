@@ -9,9 +9,10 @@ using UnityArchitect.Systems.LevelFlow;
 namespace Game.Gameplay
 {
     /// <summary>
-    /// Debug popup section for the level being played: play any level of the current mode, win or lose now, retry
-    /// and skip. Every action goes through the real flow, so saves, analytics, result popups and ads behave as in
-    /// play. Win and lose show only while a level is playing; a debug loss reports the reason <c>debug</c>.
+    /// Debug popup section for the level being played: go back, replay or go to the next level, win or lose now,
+    /// and play any level of the current mode. Every action goes through the real flow, so saves, analytics, result
+    /// popups and ads behave as in play. Back, Replay and Next open a level directly, from any state; the result
+    /// popup's own Retry and Skip are tried by losing. A debug loss reports the reason <c>debug</c>.
     /// </summary>
     internal sealed class LevelDebugSection : IGameDebugSection
     {
@@ -29,21 +30,32 @@ namespace Game.Gameplay
 
         public int Order => 10;
 
+        /// <summary>The floating Back and Next buttons shown over a level.</summary>
+        public GameDebugShortcut BackShortcut => new GameDebugShortcut("< Back", BackAsync, InLevel);
+
+        public GameDebugShortcut NextShortcut => new GameDebugShortcut("Next >", NextAsync, InLevel);
+
         public DebugPage CreatePage()
         {
             return new DebugPageBuilder("level", "Level")
                 .Value("Mode", () => _session()?.ModeId ?? "not in a level")
                 .Value("Level", () => _levels.LevelNumber.ToString(CultureInfo.InvariantCulture))
                 .Value("State", () => _levels.State.ToString())
+                .Control(new DebugActionRow("Go to", new DebugButton("Back", BackAsync),
+                    new DebugButton("Replay", ReplayAsync), new DebugButton("Next", NextAsync))).When(InLevel)
                 .Control(new DebugActionRow("Result", new DebugButton("Win now", WinAsync),
                     new DebugButton("Lose now", LoseAsync, isDestructive: true))).When(IsPlaying)
-                .Control(new DebugActionRow("Attempt", new DebugButton("Retry", _ => Require(_levels.RetryAsync(), "Retry")),
-                    new DebugButton("Skip", _ => Require(_levels.SkipAsync(), "Skip")))).When(InLevel)
                 .TextField("Level number", () => _number, value => _number = value?.Trim() ?? string.Empty, "1")
                 .When(InLevel)
                 .Button("Play level", PlayAsync).When(InLevel)
                 .Build();
         }
+
+        internal Task BackAsync(CancellationToken token) => GoToAsync(_levels.LevelNumber - 1);
+
+        internal Task ReplayAsync(CancellationToken token) => GoToAsync(_levels.LevelNumber);
+
+        internal Task NextAsync(CancellationToken token) => GoToAsync(_levels.LevelNumber + 1);
 
         private bool InLevel() => _session() != null;
 
@@ -68,7 +80,22 @@ namespace Game.Gameplay
                 throw new InvalidOperationException($"'{_number}' is not a level number.");
             }
 
-            return Require(_levels.PlayLevelAsync(number), $"Play level {number}");
+            return GoToAsync(number);
+        }
+
+        private Task GoToAsync(int number)
+        {
+            if (_session() == null)
+            {
+                throw new InvalidOperationException("No level is being played.");
+            }
+
+            if (number < 1)
+            {
+                throw new InvalidOperationException("This is the first level.");
+            }
+
+            return Require(_levels.PlayLevelAsync(number), $"Level {number}");
         }
 
         private LevelSession Current() =>

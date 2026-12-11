@@ -81,11 +81,17 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<
                         GameplayRouteContributor>());
 
-            builder.Services.AddSingletonToCollection<IGameDebugSection>(serviceProvider =>
+            builder.Services.AddSingleton<LevelDebugSection>(serviceProvider =>
             {
                 var levels = serviceProvider.GetRequiredService<GameplayRouteContributor>();
                 return new LevelDebugSection(levels, () => levels.Session);
             });
+            builder.Services.AddSingletonToCollection<IGameDebugSection>(
+                serviceProvider => serviceProvider.GetRequiredService<LevelDebugSection>());
+            builder.Services.AddSingletonToCollection<GameDebugShortcut>(
+                serviceProvider => serviceProvider.GetRequiredService<LevelDebugSection>().BackShortcut);
+            builder.Services.AddSingletonToCollection<GameDebugShortcut>(
+                serviceProvider => serviceProvider.GetRequiredService<LevelDebugSection>().NextShortcut);
 
             builder.Services.AddSingleton<IGameplayRouteHost>(
                 serviceProvider =>

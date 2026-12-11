@@ -45,6 +45,29 @@ namespace Game.Tests.Gameplay
             await flow.ExitAsync();
         }
 
+        [Test]
+        public async Task Debug_BackReplayAndNextOpenTheLevelsAroundTheCurrentOne_FromAnyState()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var levels = new PickedLevels(flow);
+            var section = new LevelDebugSection(levels, () => flow.Session);
+            DebugPage page = section.CreatePage();
+            await flow.StartAsync(First);
+            await Button(page, "Lose now").ExecuteAsync(CancellationToken.None);
+
+            await Button(page, "Next").ExecuteAsync(CancellationToken.None);
+            await Button(page, "Replay").ExecuteAsync(CancellationToken.None);
+            await section.NextShortcut.ExecuteAsync(CancellationToken.None);
+
+            Assert.That(levels.Picked, Is.EqualTo(new[] { 2, 1, 2 }));
+            Assert.That(section.BackShortcut.IsVisible, Is.True);
+            Assert.That(() => Button(page, "Back").ExecuteAsync(CancellationToken.None),
+                Throws.InvalidOperationException, "level 1 has no level before it");
+            await flow.ExitAsync();
+            Assert.That(section.NextShortcut.IsVisible, Is.False, "outside a level");
+        }
+
         private static DebugButton Button(DebugPage page, string label) => page.Controls.OfType<DebugActionRow>()
             .SelectMany(row => row.Buttons).Single(button => button.Label == label);
 
@@ -54,6 +77,36 @@ namespace Game.Tests.Gameplay
             DebugControl control = page.Controls.OfType<DebugActionRow>()
                 .Single(row => row.Buttons.Any(button => button.Label == label));
             return control.VisibleWhen == null || control.VisibleWhen();
+        }
+
+        // Records the levels the debug asks for; the test flow has no campaign to open them.
+        private sealed class PickedLevels : IGameplayLevels
+        {
+            private readonly GameplayLevelFlow _flow;
+
+            public PickedLevels(GameplayLevelFlow flow) => _flow = flow;
+
+            public System.Collections.Generic.List<int> Picked { get; } = new System.Collections.Generic.List<int>();
+            public LevelFlowState State => _flow.State;
+            public bool HasNext => false;
+            public int LevelNumber => _flow.Run?.Selection.Number ?? 0;
+            public bool CanSkip => false;
+
+            public event Action<LevelOutcome> OutcomeSettled
+            {
+                add { }
+                remove { }
+            }
+
+            public Task<bool> RetryAsync() => Task.FromResult(false);
+            public Task<bool> NextAsync() => Task.FromResult(false);
+            public Task<bool> SkipAsync() => Task.FromResult(false);
+
+            public Task<bool> PlayLevelAsync(int number)
+            {
+                Picked.Add(number);
+                return Task.FromResult(true);
+            }
         }
 
         private sealed class Levels : IGameplayLevels
