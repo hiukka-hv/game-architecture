@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Rewards
@@ -13,5 +14,13 @@ namespace Game.Rewards
         bool CanHandle(string kind);
 
         void Apply(PlayerProgressDraft draft, RewardItem item);
+    }
+
+    /// <summary>
+    /// Optional for a handler: lists the kinds it stores, so tools such as the Debug popup can offer them by name.
+    /// </summary>
+    public interface IRewardKindSource
+    {
+        IEnumerable<string> Kinds { get; }
     }
 }

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.GameDebug;
@@ -8,7 +10,8 @@ using UnityArchitect.Core.Diagnostics;
 namespace Game.Rewards
 {
     /// <summary>
-    /// Debug popup section: shows every currency balance and grants or spends any reward kind. Grants use the
+    /// Debug popup section: shows every currency balance, picks any reward kind the handlers name and grants or
+    /// spends an amount of it. Grants use the
     /// <see cref="RewardSource.Debug"/> source, so analytics never counts them as real earnings.
     /// </summary>
     internal sealed class RewardsDebugSection : IGameDebugSection
@@ -37,11 +40,18 @@ namespace Game.Rewards
                 page.Value(id, () => _wallet.BalanceOf(id).ToString("N0", CultureInfo.InvariantCulture));
             }
 
+            IReadOnlyList<string> kinds = _rewards.Kinds;
+            if (kinds.Count > 0 && !kinds.Contains(_kind))
+            {
+                _kind = kinds[0];
+            }
+
             return page
-                .TextField("Kind", () => _kind, value => _kind = value?.Trim() ?? string.Empty, "coin, booster_shuffle…")
+                .Control(new DebugChoice("Kind", () => kinds, () => IndexOf(kinds, _kind),
+                    index => _kind = kinds[index]))
                 .TextField("Amount", () => _amount, value => _amount = value?.Trim() ?? string.Empty, "100")
                 .Button("Grant", GrantAsync)
-                .Button("Spend", SpendAsync, destructive: true)
+                .Button("Spend", SpendAsync, destructive: true).When(() => _config.CurrencyIds.Contains(_kind))
                 .Build();
         }
 
@@ -62,6 +72,19 @@ namespace Game.Rewards
             {
                 throw new InvalidOperationException($"Not enough {_kind}.");
             }
+        }
+
+        private static int IndexOf(IReadOnlyList<string> kinds, string kind)
+        {
+            for (int index = 0; index < kinds.Count; index++)
+            {
+                if (kinds[index] == kind)
+                {
+                    return index;
+                }
+            }
+
+            return 0;
         }
 
         private long Amount()

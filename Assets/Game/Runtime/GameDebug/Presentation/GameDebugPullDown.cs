@@ -28,6 +28,8 @@ namespace Game.GameDebug
 
         public bool IsDriving => _gesture.IsDragging;
 
+        public bool IsClosing => !_gesture.IsDragging && _release != null;
+
         public float Progress => _gesture.Progress;
 
         internal void Bind(IUIPopupService popups, ILogService log)
@@ -44,6 +46,8 @@ namespace Game.GameDebug
             Release(false);
         }
 
+        // A drag that ends closed keeps its answer until the popup is dismissed: a popup that finishes loading after
+        // the finger lifted must not slide in first.
         public UniTask<bool> WaitForReleaseAsync(CancellationToken cancellationToken = default) =>
             _release == null ? UniTask.FromResult(true) : _release.Task.AttachExternalCancellation(cancellationToken);
 
@@ -93,20 +97,35 @@ namespace Game.GameDebug
         {
             bool open = _gesture.End();
             _touchId = -1;
-            Release(open);
-            if (!open)
+            UniTaskCompletionSource<bool> release = _release;
+            release?.TrySetResult(open);
+            if (open)
             {
-                Run(DismissAsync());
+                _release = null;
+            }
+            else
+            {
+                Run(DismissAsync(release));
             }
         }
 
-        private async UniTask DismissAsync()
+        private async UniTask DismissAsync(UniTaskCompletionSource<bool> release)
         {
-            await UniTask.WaitUntil(() => _popups == null || !_popups.IsNavigating,
-                cancellationToken: destroyCancellationToken);
-            if (_popups != null && IsOpen)
+            try
             {
-                await _popups.DismissAsync(route, destroyCancellationToken);
+                await UniTask.WaitUntil(() => _popups == null || !_popups.IsNavigating,
+                    cancellationToken: destroyCancellationToken);
+                if (_popups != null && IsOpen)
+                {
+                    await _popups.DismissAsync(route, destroyCancellationToken);
+                }
+            }
+            finally
+            {
+                if (ReferenceEquals(_release, release))
+                {
+                    _release = null;
+                }
             }
         }
 
