@@ -46,9 +46,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             Bind(Require(canvasGroup));
             canvasGroup.alpha = 1f;
             _shown = true;
-            if (_driver != null && _driver.IsDriving)
+            if (_driver != null)
             {
-                _progress = _driver.Progress;
+                // The finger may still hold the panel, or may have let it go before the popup finished loading.
+                _progress = _driver.IsDriving ? _driver.Progress : _progress;
                 Apply();
                 if (!await _driver.WaitForReleaseAsync(cancellationToken))
                 {
@@ -92,7 +93,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 _progress = _driver.Progress;
                 Apply();
             }
-            else if (_progress < 1f)
+            else if (_progress < 1f && (_driver == null || !_driver.IsClosing))
             {
                 SlideAsync(1f, enterDuration, this.GetCancellationTokenOnDestroy()).Forget();
             }

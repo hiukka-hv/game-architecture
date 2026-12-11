@@ -13,6 +13,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         /// <summary>True while the finger holds the target.</summary>
         bool IsDriving { get; }
 
+        /// <summary>True after a release that dismisses the target, until it is gone: the panel stays where it is.</summary>
+        bool IsClosing { get; }
+
         /// <summary>How far the target is shown: 0 hidden, 1 fully shown.</summary>
         float Progress { get; }
 
