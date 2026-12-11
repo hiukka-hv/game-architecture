@@ -129,6 +129,18 @@ level panel with the same commands.
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 `UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.
 
+## Debug
+
+In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** section,
+`Runtime/Flow/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
+
+- Mode, level number and flow state.
+- Win now and Lose now, only while a level is playing. They call `LevelSession.ReportWinAsync` and
+  `ReportLose("debug")`, so saves, analytics, result popups and ads run as in play.
+- Retry, Skip (when the mode allows it) and Play level N of the current mode.
+
+A game adds its own level actions (spawn items, fill a goal…) as another `IGameDebugSection`.
+
 ## Known issues
 
 - `MissionEntryPlayModeTests` is flaky when the whole class runs: each run one test fails because the

@@ -27,6 +27,9 @@ namespace Game.Gameplay
 
         public int LevelNumber => _levelFlow?.Run?.Selection.Number ?? 0;
 
+        /// <summary>The attempt being played, or null outside a level.</summary>
+        internal LevelSession Session => _levelFlow?.Session;
+
         public bool CanSkip => _levelFlow?.CanSkip == true;
 
         public Task<bool> SkipAsync() => _levelFlow?.SkipAsync() ?? Task.FromResult(false);

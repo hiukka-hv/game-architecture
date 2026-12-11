@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.ApplicationRouting;
 using Game.Bootstrap;
+using Game.GameDebug;
 using Game.Persistent;
 using UnityEngine;
 using UnityArchitect.Core.Application;
@@ -79,6 +80,12 @@ namespace Game.Gameplay
                 serviceProvider =>
                     serviceProvider.GetRequiredService<
                         GameplayRouteContributor>());
+
+            builder.Services.AddSingletonToCollection<IGameDebugSection>(serviceProvider =>
+            {
+                var levels = serviceProvider.GetRequiredService<GameplayRouteContributor>();
+                return new LevelDebugSection(levels, () => levels.Session);
+            });
 
             builder.Services.AddSingleton<IGameplayRouteHost>(
                 serviceProvider =>
