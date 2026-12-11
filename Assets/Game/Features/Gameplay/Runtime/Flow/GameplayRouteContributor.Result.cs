@@ -8,6 +8,22 @@ namespace Game.Gameplay
 {
     internal sealed partial class GameplayRouteContributor
     {
+        // Pays the win, then reports the outcome and shows it; the popup sees what was paid.
+        private async Task SettleOutcomeAsync(LevelModeDefinition definition, GameplaySceneContext scene,
+            LevelOutcome outcome, LevelWinRewards rewards)
+        {
+            if (rewards != null)
+            {
+                outcome = await rewards.PayAsync(outcome, definition.WinRewards);
+            }
+
+            OutcomeSettled?.Invoke(outcome);
+            if (definition.Mode.ShowsResultPopup)
+            {
+                await ShowResultAsync(definition, scene, outcome);
+            }
+        }
+
         // Opens the result popup for a settled outcome; see LevelResultPopupRequest for the route and service.
         private async Task ShowResultAsync(LevelModeDefinition definition, GameplaySceneContext scene,
             LevelOutcome outcome)

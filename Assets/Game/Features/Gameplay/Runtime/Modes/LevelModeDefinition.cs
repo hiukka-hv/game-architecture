@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Rewards;
 using UnityArchitect.Platforms.Unity.Inspector;
 using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityEngine;
@@ -33,6 +37,10 @@ namespace Game.Gameplay
         [Tooltip("Seconds between a loss and the result being shown.")]
         private float loseDelay = 0.5f;
 
+        [SerializeField]
+        [Tooltip("What a won level gives, once per level: a reward kind the Rewards handlers name (coin…) and an amount.")]
+        private List<LevelWinReward> winRewards = new List<LevelWinReward>();
+
         [SerializeField, PopupRoute] private string winPopupRoute;
         [SerializeField, PopupRoute] private string losePopupRoute;
         [SerializeField, PopupRoute] private string pausePopupRoute;
@@ -44,6 +52,11 @@ namespace Game.Gameplay
         public float WinDelay => winDelay;
         public float LoseDelay => loseDelay;
         public string UnlockByModeId => unlockByModeId;
+
+        /// <summary>The rewards a won level gives; empty when the mode gives none.</summary>
+        public IReadOnlyList<RewardItem> WinRewards =>
+            (winRewards ?? new List<LevelWinReward>()).Where(reward => reward != null).Select(reward => reward.ToItem())
+            .ToList();
 
         public string WinPopupRoute(string fallback) => Pick(winPopupRoute, fallback);
 
@@ -64,5 +77,25 @@ namespace Game.Gameplay
         {
             return string.IsNullOrWhiteSpace(value) ? fallback : value;
         }
+    }
+
+    /// <summary>One reward a won level gives, as authored on a <see cref="LevelModeDefinition"/>.</summary>
+    [Serializable]
+    public sealed class LevelWinReward
+    {
+        [SerializeField] private string kind = "coin";
+        [SerializeField, Min(1)] private long amount = 100;
+
+        public LevelWinReward()
+        {
+        }
+
+        public LevelWinReward(string kind, long amount)
+        {
+            this.kind = kind;
+            this.amount = amount;
+        }
+
+        public RewardItem ToItem() => new RewardItem(kind, amount);
     }
 }

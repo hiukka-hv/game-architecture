@@ -68,7 +68,12 @@ namespace Game.Gameplay
             View.SetActionVisible(LevelResultAction.Next, outcome.Won && outcome.HasNext);
             View.SetActionVisible(LevelResultAction.Retry, !outcome.Won);
             View.SetActionVisible(LevelResultAction.Skip, !outcome.Won && outcome.CanSkip);
+            View.SetReward(RewardAmount(outcome));
         }
+
+        // The first reward's amount: a result popup shows one, typically the coins the win paid.
+        internal static string RewardAmount(LevelOutcome outcome) => outcome.Rewards.Count == 0 ? null
+            : outcome.Rewards[0].Amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
         private void Render()
         {

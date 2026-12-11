@@ -61,14 +61,8 @@ namespace Game.Gameplay
                 new LevelTutorialSignals(tutorials, _config.Tutorial).Attach(flow);
             }
 
-            flow.OutcomeSettled += outcome =>
-            {
-                OutcomeSettled?.Invoke(outcome);
-                if (mode.ShowsResultPopup)
-                {
-                    _ = ShowResultAsync(definition, scene, outcome);
-                }
-            };
+            var rewards = _services.GetService(typeof(LevelWinRewards)) as LevelWinRewards;
+            flow.OutcomeSettled += settled => _ = SettleOutcomeAsync(definition, scene, settled, rewards);
             var route = new LevelModeRoute(definition.ModeId, scene,
                 scene.SceneServices != null ? new GameplayServices(scene.SceneServices, _services) : _services);
             var lease = new LevelRouteLease(flow, () => mode.ExitAsync(route), () =>

@@ -129,6 +129,18 @@ level panel with the same commands.
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 `UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.
 
+## Win rewards
+
+A mode pays a won level through the Rewards module: list them under **Win Rewards** on its `LevelModeDefinition`
+(a kind the Rewards handlers name, such as `coin`, and an amount).
+
+- `LevelWinRewards` grants them with the id `level_win_<mode>_<level>`, so a level pays once: a replayed or
+  re-settled win pays nothing more. Without a Rewards service, or when paying fails (logged), the result still shows.
+- The settled `LevelOutcome.Rewards` holds what this win paid; `IGameplayLevels.OutcomeSettled` and the result popup
+  see it.
+- `LevelResultPopupView` shows the first reward's amount when its optional `rewardRoot` and `rewardAmountText` are
+  set, such as a coin icon and amount on the next button; nothing shows when the win paid nothing.
+
 ## Debug
 
 In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** section,

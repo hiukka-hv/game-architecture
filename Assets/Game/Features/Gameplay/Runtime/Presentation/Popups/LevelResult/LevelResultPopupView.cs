@@ -23,9 +23,18 @@ namespace Game.Gameplay
         [SerializeField] private MonoBehaviour retryButton;
         [SerializeField] private MonoBehaviour skipButton;
 
+        [SerializeField]
+        [Tooltip("Optional: shown while the win paid a reward, such as a coin icon and amount on the next button.")]
+        private GameObject rewardRoot;
+
+        [SerializeField]
+        [Tooltip("Optional text for the amount the win paid.")]
+        private MonoBehaviour rewardAmountText;
+
         private IActionButtonView _next;
         private IActionButtonView _retry;
         private IActionButtonView _skip;
+        private IUiTextContent _rewardAmount;
 
         public event Action<LevelResultAction> ActionRequested;
 
@@ -33,6 +42,21 @@ namespace Game.Gameplay
         {
             ResolveReferences();
             Button(action).SetVisible(isVisible);
+        }
+
+        /// <summary>Shows the amount a win paid, or hides the reward when <paramref name="amount"/> is null.</summary>
+        public void SetReward(string amount)
+        {
+            ResolveReferences();
+            if (rewardRoot != null)
+            {
+                rewardRoot.SetActive(amount != null);
+            }
+
+            if (amount != null)
+            {
+                _rewardAmount?.SetLiteralText(amount);
+            }
         }
 
         public void SetActionsBusy(bool isBusy)
@@ -54,6 +78,8 @@ namespace Game.Gameplay
             _next = Resolve<IActionButtonView>(nextButton, nameof(nextButton));
             _retry = Resolve<IActionButtonView>(retryButton, nameof(retryButton));
             _skip = Resolve<IActionButtonView>(skipButton, nameof(skipButton));
+            _rewardAmount = rewardAmountText == null ? null
+                : Resolve<IUiTextContent>(rewardAmountText, nameof(rewardAmountText));
         }
 
         protected override void Listen()
