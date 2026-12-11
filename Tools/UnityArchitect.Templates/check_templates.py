@@ -15,6 +15,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 SHARED_FILES = frozenset({'Assets/AddressableAssetsData/AddressableAssetSettings.asset'})
 # A template's own content. Anything else it adds is a change to the core or the shell, which belongs on main.
 TEMPLATE_ROOTS = ('Assets/Game/Features/', 'Assets/AddressableAssetsData/AssetGroups/')
+# A template's landing page. GitHub shows .github/README.md in place of the core's root README, so main never adds it.
+TEMPLATE_FILES = frozenset({'.github/README.md'})
+
+
+def is_template_path(path: str) -> bool:
+    return path.startswith(TEMPLATE_ROOTS) or path in TEMPLATE_FILES
 
 
 class GitError(RuntimeError):
@@ -53,7 +59,7 @@ def edited_base_files(repository: Path, base: str, branch: str) -> list[str]:
 def added_outside_templates(repository: Path, base: str, branch: str) -> list[str]:
     """New files outside the template's own folder: core or shell work committed on the wrong branch."""
     return [path for status, path in changes_since_base(repository, base, branch)
-            if status == 'A' and not path.startswith(TEMPLATE_ROOTS) and not path.endswith('.meta')
+            if status == 'A' and not is_template_path(path) and not path.endswith('.meta')
             and path not in SHARED_FILES]
 
 
@@ -62,7 +68,7 @@ def uncommitted_outside_templates(repository: Path, branch: str) -> list[str]:
     if git(repository, 'branch', '--show-current').stdout.strip() != branch:
         return []
     fields = git(repository, 'status', '--porcelain', '-z', '--untracked-files=all').stdout.split('\0')
-    return [field[3:] for field in fields if len(field) > 3 and not field[3:].startswith(TEMPLATE_ROOTS)]
+    return [field[3:] for field in fields if len(field) > 3 and not is_template_path(field[3:])]
 
 
 def merge_conflicts(repository: Path, base: str, branch: str) -> list[str]:
