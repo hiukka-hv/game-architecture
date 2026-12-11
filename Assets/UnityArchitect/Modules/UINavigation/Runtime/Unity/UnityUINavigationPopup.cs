@@ -37,13 +37,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             return popupCanvas;
         }
 
+        // The root's Canvas drives its RectTransform while the prefab is an asset, so the saved scale and pivot are
+        // whatever Unity wrote (often scale 0). Under the popup root the Canvas is nested and those values apply,
+        // so the root fills its parent again here, as does the visual root.
         protected override void NormalizeTargetRectTransform()
         {
-            if (!(GetVisualRoot().transform is RectTransform rect))
+            var root = transform as RectTransform;
+            if (root != null)
             {
-                return;
+                Fill(root);
             }
 
+            if (GetVisualRoot().transform is RectTransform rect && rect != root)
+            {
+                Fill(rect);
+            }
+        }
+
+        private static void Fill(RectTransform rect)
+        {
             rect.localPosition = Vector3.zero;
             rect.localRotation = Quaternion.identity;
             rect.localScale = Vector3.one;

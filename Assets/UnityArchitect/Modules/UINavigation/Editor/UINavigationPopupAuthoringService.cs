@@ -138,9 +138,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             CanvasGroup canvasGroup =
                 viewObject.GetComponent<CanvasGroup>();
-            canvasGroup.alpha = 0f;
-            canvasGroup.interactable = false;
-            canvasGroup.blocksRaycasts = false;
+            canvasGroup.alpha = 1f;
+            canvasGroup.interactable = true;
+            canvasGroup.blocksRaycasts = true;
 
             UnityUINavigationTransition transition =
                 request.TransitionType == null
