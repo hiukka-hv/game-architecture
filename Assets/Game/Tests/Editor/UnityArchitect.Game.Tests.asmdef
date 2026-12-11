@@ -52,6 +52,8 @@
         "UnityArchitect.Systems.Scene",
         "UnityArchitect.Systems.Threading",
         "UnityArchitect.Systems.Time",
+        "UnityArchitect.Systems.Tutorial",
+        "UnityArchitect.Platforms.Unity.Tutorial",
         "UniTask",
         "Unity.InputSystem",
         "Unity.Services.Core",
