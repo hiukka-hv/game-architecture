@@ -3,6 +3,7 @@ using Game.Persistent;
 using Game.Tutorial;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Tutorial;
+using UnityArchitect.Systems.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -31,6 +32,9 @@ namespace Game.Tests.Tutorial
                     Assert.That(field.objectReferenceValue, Is.Not.Null, field.name);
                 }
             }
+
+            Assert.That(config.OverlayPrefab.GetComponent<IUiScopeParticipant>(), Is.Not.Null,
+                "the overlay's localized text needs a UI scope to be filled");
         }
 
         [Test]
