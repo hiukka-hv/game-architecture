@@ -233,9 +233,9 @@ namespace Game.Tests
                 Assert.That(root.IsEntered, Is.True);
                 Assert.That(uiScope.IsInitialized, Is.True);
                 Assert.That(uiScope.IsEntered, Is.True);
-                Assert.That(uiScope.ParticipantCount, Is.EqualTo(6), "five Menu participants and the Debug launcher button");
+                Assert.That(uiScope.ParticipantCount, Is.EqualTo(5), "five Menu participants");
                 Assert.That(localizationScope.IsInitialized, Is.True);
-                Assert.That(localizationScope.BindingCount, Is.EqualTo(5), "four Menu texts and the Debug launcher label");
+                Assert.That(localizationScope.BindingCount, Is.EqualTo(4), "four Menu texts");
                 Assert.That(
                     ReadText(screen.transform.Find(
                         "View/VisualRoot/Header/TitleText")),

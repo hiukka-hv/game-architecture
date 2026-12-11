@@ -192,6 +192,12 @@ implementation, use the built-in cancellable
 `UnityUIFadeNavigationTransition`, or leave the field empty for an immediate
 transition.
 
+`UnityUISlideNavigationTransition` slides a panel in from the top or bottom
+edge and back out. When a component implementing
+`IUINavigationTransitionDriver` sits among the target's parents (a finger
+gesture), the panel follows its `Progress` while it drives and finishes the
+slide from where the finger let go.
+
 ## Payloads
 
 `UINavigationRequest.Payload` carries immutable presentation input or a stable
