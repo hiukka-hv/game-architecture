@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.Gameplay;
 using NUnit.Framework;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Tutorial;
 
 namespace Game.Tests.Gameplay
@@ -33,6 +35,43 @@ namespace Game.Tests.Gameplay
 
             Assert.That(raised, Is.EqualTo(new[] { "intro", null, "intro" }),
                 "the level starts it, the loss stops it unsaved, the retry starts it again");
+        }
+
+        [Test]
+        public void Services_FindPersistentSceneServicesThroughTheSharedProvider()
+        {
+            var tutorials = new TutorialService(new TransientTutorialProgressStore());
+            var application = new MapProvider(typeof(ISharedServiceProvider),
+                new SharedProvider(new MapProvider(typeof(ITutorialService), tutorials)));
+
+            var services = new GameplayServices(application);
+
+            Assert.That(services.GetService(typeof(ITutorialService)), Is.SameAs(tutorials),
+                "a service of the Persistent scene is not in the application scope");
+            Assert.That(services.GetService(typeof(string)), Is.Null);
+        }
+
+        private class MapProvider : IServiceProvider
+        {
+            private readonly Type _type;
+            private readonly object _service;
+
+            public MapProvider(Type type, object service)
+            {
+                _type = type;
+                _service = service;
+            }
+
+            public object GetService(Type serviceType) => serviceType == _type ? _service : null;
+        }
+
+        private sealed class SharedProvider : ISharedServiceProvider
+        {
+            private readonly IServiceProvider _inner;
+
+            public SharedProvider(IServiceProvider inner) => _inner = inner;
+
+            public object GetService(Type serviceType) => _inner.GetService(serviceType);
         }
     }
 }
