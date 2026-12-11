@@ -13,9 +13,15 @@ every template and game.
   an empty resident screen `DebugLayer` and `PopupRoot`; `Services/GameDebugService` holds the navigation installer
   and `GameDebugInstaller`. The popup uses `UnityUISlideNavigationTransition`, which follows the gesture as its
   `IUINavigationTransitionDriver`.
-- Content is a list of `IGameDebugSection`, each returning a Core `DebugPage` (title, values, buttons,
-  toggles, text fields). The view builds rows from the inactive templates under `Scroll/Viewport/Content`.
-  Text is plain QA text, not localized.
+- Content is a list of `IGameDebugSection`, each returning a Core `DebugPage`. The view builds rows from the
+  inactive templates under `Scroll/Viewport/Content`; text is plain QA text, not localized. Layout, all in one
+  vertical list:
+  - Each section is a title: tap it to open or fold the section. Only the first starts open; the popup remembers
+    the rest for the session.
+  - Values or toggles that follow each other sit two per line (balances, one toggle per ad format).
+  - A `DebugActionRow` puts its buttons side by side (presets, Grant and Spend, Win and Lose).
+  - A `DebugChoice` shows its selection; tapping it lists the options under it, with a search field from seven
+    options on.
 - The presenter runs one action at a time, reports `Done: …` or the error in the status line, logs failures,
   and reads every value again afterwards.
 
