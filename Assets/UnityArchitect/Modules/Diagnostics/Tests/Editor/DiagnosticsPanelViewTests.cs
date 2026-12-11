@@ -256,6 +256,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics.Tests
             serialized.FindProperty("panelTemplate").objectReferenceValue = Template("DiagnosticsPanel");
             serialized.FindProperty("rowTemplate").objectReferenceValue = Template("DiagnosticsRow");
             serialized.FindProperty("itemTemplate").objectReferenceValue = Template("DiagnosticsItem");
+            serialized.FindProperty("theme").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(
+                "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity/Views/DiagnosticsRuntimeTheme.tss");
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             UnityRuntimeDebugHost host = Own(new GameObject("DiagnosticsPanelViewTests"))

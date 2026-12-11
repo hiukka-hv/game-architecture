@@ -63,11 +63,18 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         [SerializeField]
         private VisualTreeAsset itemTemplate;
 
+        [Tooltip("Runtime theme with Unity's default control styles; without it scroll views and text fields lose "
+            + "their layout. Views/DiagnosticsRuntimeTheme.tss imports the default theme.")]
+        [SerializeField]
+        private ThemeStyleSheet theme;
+
+        public ThemeStyleSheet Theme => theme;
         public float DestructiveConfirmationSeconds => destructiveConfirmationSeconds;
         public VisualTreeAsset PanelTemplate => panelTemplate;
         public VisualTreeAsset RowTemplate => rowTemplate;
         public VisualTreeAsset ItemTemplate => itemTemplate;
-        public bool HasViews => panelTemplate != null && rowTemplate != null && itemTemplate != null;
+        public bool HasViews =>
+            panelTemplate != null && rowTemplate != null && itemTemplate != null && theme != null;
 
         public bool StartOpen => startOpen;
         public RuntimeDebugCorner FpsCorner => fpsCorner;
