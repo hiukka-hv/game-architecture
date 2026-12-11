@@ -21,5 +21,6 @@ python -B Tools/UnityArchitect.Templates/check_templates.py
 ```
 
 For every `template/*` branch it reports files of `main` that the template changed or deleted (the Addressables
-settings file is allowed) and paths that would conflict when `main` is merged into it. It reads committed history
+settings file is allowed), files it added outside its own folder (`Assets/Game/Features`, new Addressables groups
+and its landing page `.github/README.md`) and paths that would conflict when `main` is merged into it. It reads committed history
 only and checks nothing out. It does not compile C# or run Unity tests; run those on the template after merging.
