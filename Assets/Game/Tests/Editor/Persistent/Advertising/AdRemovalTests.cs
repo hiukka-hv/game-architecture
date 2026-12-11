@@ -1,10 +1,12 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
 using Game.Persistent;
 using NUnit.Framework;
+using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Advertising;
 
 namespace Game.Tests.Persistent.Advertising
@@ -64,6 +66,25 @@ namespace Game.Tests.Persistent.Advertising
             removal.SetDebug("rewarded", true);
             Assert.That(await ads.ShowAsync("revive"), Is.True);
             Assert.That(service.Shows, Is.EqualTo(1), "A removed format shows no ad.");
+        }
+
+        [Test]
+        public void DebugSection_TogglesEachFormatAndShowsThePurchase()
+        {
+            var removal = new AdRemoval();
+            removal.SetPurchased(new[] { "rewarded" });
+            DebugPage page = new AdsDebugSection(removal, new Catalog()).CreatePage();
+            var toggle = (DebugToggle)page.Controls.Single(control => control.Label == "Remove rewarded");
+            var purchased = (DebugValue)page.Controls.Single(control => control.Label == "Removed by purchase");
+
+            Assert.That(purchased.GetValue(), Is.EqualTo("rewarded"));
+            Assert.That(toggle.GetValue(), Is.True);
+            toggle.SetValueAsync(false, CancellationToken.None).GetAwaiter().GetResult();
+            Assert.That(removal.IsRemoved("rewarded"), Is.True, "debug never restores a purchase");
+
+            removal.SetPurchased(Array.Empty<string>());
+            toggle.SetValueAsync(true, CancellationToken.None).GetAwaiter().GetResult();
+            Assert.That(removal.IsRemovedByDebug("rewarded"), Is.True);
         }
 
         private static AdvertisingPlacementDefinition Placement(string id, string format, AdvertisingBehavior behavior)
