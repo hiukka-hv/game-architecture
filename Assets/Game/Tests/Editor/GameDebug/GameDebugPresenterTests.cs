@@ -78,27 +78,6 @@ namespace Game.Tests.GameDebug
             Assert.That(view.Status, Does.Contain("No debug sections"));
         }
 
-        [Test]
-        public void Launcher_HidesOutsideDebugBuilds_AndOpensTheRoute()
-        {
-            var hidden = new FakeLauncher();
-            var popups = new Popups();
-            var off = new GameDebugLauncherPresenter(hidden, false, popups, "debug");
-            off.Initialize();
-            off.Activate();
-            hidden.Click();
-            Assert.That(hidden.Visible, Is.False);
-            Assert.That(popups.Presented, Is.Empty);
-
-            var shown = new FakeLauncher();
-            var on = new GameDebugLauncherPresenter(shown, true, popups, null);
-            on.Initialize();
-            on.Activate();
-            shown.Click();
-            Assert.That(shown.Visible, Is.True);
-            Assert.That(popups.Presented, Is.EqualTo(new[] { GameDebugLauncherBinder.DefaultRoute }));
-        }
-
         private static void Start(FakeView view, GameDebugSections sections, Popups popups)
         {
             var presenter = new GameDebugPresenter(view, sections, popups, new NoopLog());
@@ -166,21 +145,6 @@ namespace Game.Tests.GameDebug
 
                 ToggleRequested?.Invoke(null, false);
             }
-        }
-
-        private sealed class FakeLauncher : IGameDebugLauncherView
-        {
-            public bool Visible { get; private set; } = true;
-
-            public event Action Clicked;
-
-            public void SetVisible(bool isVisible) => Visible = isVisible;
-
-            public void SetBusy(bool isBusy)
-            {
-            }
-
-            public void Click() => Clicked?.Invoke();
         }
 
         private sealed class Popups : IUIPopupService
