@@ -6,6 +6,7 @@ Start here when working on the project:
   observed composition flow.
 - [Project Structure](ProjectStructure.md): source layout and locations.
 - [Naming](Naming.md): folder, asset and identifier names for the whole repository.
+- [Inspector Fields](InspectorFields.md): picker attributes for serialized ids, keys and routes.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 - [Graphify](../Graphity/README.md) explains how to build and query the repository-wide
@@ -26,7 +27,9 @@ Start here when working on the project:
    configured, and used, including authoring tools and shared components.
    For example, when adding an asset, inspect an asset of that kind and its
    references to determine what to reuse, what to override, and how the new
-   asset will be registered or used.
+   asset will be registered or used. A serialized field that holds an id, key,
+   route or address gets its picker attribute from
+   [Inspector Fields](InspectorFields.md).
 4. **Verify the change.** Confirm tool results and behavior in source and, where applicable, in
    assembly definitions, asset wiring, and tests. After editing code, refresh
    the current branch's Graphify index if you use one. Update
