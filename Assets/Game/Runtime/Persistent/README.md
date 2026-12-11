@@ -58,6 +58,8 @@ Current dependency graph:
 
 `AudioServiceInstaller -> UiSensoryFeedbackServiceInstaller` (Haptics is optional)
 
+`PlayerProgressInstaller -> TutorialServiceInstaller`
+
 `SaveServiceInstaller -> SettingsServiceInstaller -> LocalizationServiceInstaller`
 
 `SaveServiceInstaller -> RemoteConfigServiceInstaller`

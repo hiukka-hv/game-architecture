@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Tutorial.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Tutorial.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Tutorial",
+    "UnityArchitect.Platforms.Unity.Tutorial"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -15,4 +15,4 @@ MonoBehaviour:
   catalog: {fileID: 11400000, guid: adcafe1000014e99a001000000000101, type: 2}
   consentEnabled: 1
   primaryConsentProvider: {fileID: 11400000, guid: 5524e5689894a774da89f494f13e4679, type: 2}
-  accessPolicyFactory: {fileID: 0}
+  accessPolicyFactory: {fileID: 11400000, guid: 26ba3ddc5ac14000886f32ad59f8e72b, type: 2}

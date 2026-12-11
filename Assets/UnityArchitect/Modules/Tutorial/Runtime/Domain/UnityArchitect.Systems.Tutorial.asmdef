@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.Tutorial",
+  "rootNamespace": "UnityArchitect.Systems.Tutorial",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
