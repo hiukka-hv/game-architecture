@@ -45,12 +45,14 @@ namespace Game.Tests.Gameplay
             await flow.ExitAsync();
         }
 
-        private static DebugButton Button(DebugPage page, string label) =>
-            page.Controls.OfType<DebugButton>().Single(button => button.Label == label);
+        private static DebugButton Button(DebugPage page, string label) => page.Controls.OfType<DebugActionRow>()
+            .SelectMany(row => row.Buttons).Single(button => button.Label == label);
 
+        // A button shows with the action row that holds it.
         private static bool Visible(DebugPage page, string label)
         {
-            DebugControl control = page.Controls.Single(item => item.Label == label);
+            DebugControl control = page.Controls.OfType<DebugActionRow>()
+                .Single(row => row.Buttons.Any(button => button.Label == label));
             return control.VisibleWhen == null || control.VisibleWhen();
         }
 

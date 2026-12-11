@@ -35,10 +35,10 @@ namespace Game.Gameplay
                 .Value("Mode", () => _session()?.ModeId ?? "not in a level")
                 .Value("Level", () => _levels.LevelNumber.ToString(CultureInfo.InvariantCulture))
                 .Value("State", () => _levels.State.ToString())
-                .Button("Win now", WinAsync).When(IsPlaying)
-                .Button("Lose now", LoseAsync, destructive: true).When(IsPlaying)
-                .Button("Retry", _ => Require(_levels.RetryAsync(), "Retry")).When(InLevel)
-                .Button("Skip", _ => Require(_levels.SkipAsync(), "Skip")).When(() => _levels.CanSkip)
+                .Control(new DebugActionRow("Result", new DebugButton("Win now", WinAsync),
+                    new DebugButton("Lose now", LoseAsync, isDestructive: true))).When(IsPlaying)
+                .Control(new DebugActionRow("Attempt", new DebugButton("Retry", _ => Require(_levels.RetryAsync(), "Retry")),
+                    new DebugButton("Skip", _ => Require(_levels.SkipAsync(), "Skip")))).When(InLevel)
                 .TextField("Level number", () => _number, value => _number = value?.Trim() ?? string.Empty, "1")
                 .When(InLevel)
                 .Button("Play level", PlayAsync).When(InLevel)
