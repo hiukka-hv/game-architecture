@@ -28,6 +28,10 @@ namespace Game.Gameplay
         private GameObject rewardRoot;
 
         [SerializeField]
+        [Tooltip("Optional: shown instead of the reward when the win paid nothing, such as the plain next label.")]
+        private GameObject noRewardRoot;
+
+        [SerializeField]
         [Tooltip("Optional text for the amount the win paid.")]
         private MonoBehaviour rewardAmountText;
 
@@ -51,6 +55,11 @@ namespace Game.Gameplay
             if (rewardRoot != null)
             {
                 rewardRoot.SetActive(amount != null);
+            }
+
+            if (noRewardRoot != null)
+            {
+                noRewardRoot.SetActive(amount == null);
             }
 
             if (amount != null)

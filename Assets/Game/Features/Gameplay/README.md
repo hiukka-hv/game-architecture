@@ -139,7 +139,8 @@ A mode pays a won level through the Rewards module: list them under **Win Reward
 - The settled `LevelOutcome.Rewards` holds what this win paid; `IGameplayLevels.OutcomeSettled` and the result popup
   see it.
 - `LevelResultPopupView` shows the first reward's amount when its optional `rewardRoot` and `rewardAmountText` are
-  set, such as a coin icon and amount on the next button; nothing shows when the win paid nothing.
+  set, such as a coin icon and amount on the next button. Its optional `noRewardRoot` (the plain label) shows
+  instead when the win paid nothing.
 
 ## Debug
 
