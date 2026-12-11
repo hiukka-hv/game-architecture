@@ -34,6 +34,9 @@ namespace Game.Persistent.IAP
 
         public string ProductId { get; }
 
+        /// <summary>Raised after a purchase grants the entitlement, outside the repository's lock.</summary>
+        public event Action Granted;
+
         public async Task<bool> IsGrantedAsync(
             CancellationToken cancellationToken = default)
         {
@@ -54,6 +57,17 @@ namespace Game.Persistent.IAP
             CancellationToken cancellationToken = default)
         {
             string normalizedOrderId = RequireOrderId(orderId);
+            bool granted = await GrantLockedAsync(normalizedOrderId, cancellationToken);
+            if (granted)
+            {
+                Granted?.Invoke();
+            }
+
+            return granted;
+        }
+
+        private async Task<bool> GrantLockedAsync(string normalizedOrderId, CancellationToken cancellationToken)
+        {
             await _operationGate.WaitAsync(cancellationToken);
             try
             {

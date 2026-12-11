@@ -1,3 +1,4 @@
+using Game.Persistent.IAP;
 using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -40,6 +41,22 @@ namespace Game.Persistent
                         provider.GetService<IAudioSuspension>()));
 
             module.ConfigureServices(services);
+
+            // Removed ad formats; the access policy blocks them only when the configuration uses AdRemovalPolicyFactory.
+            services.AddSingleton(new AdRemoval());
+            services.AddSingleton(provider => new GameRewardedAds(
+                provider.GetRequiredService<IAdvertisingService>(),
+                provider.GetRequiredService<IAdvertisingCatalog>(),
+                provider.GetRequiredService<AdRemoval>()));
+            if (configuration.AccessPolicyFactory is AdRemovalPolicyFactory removal)
+            {
+                services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new AdRemovalEntitlementSync(
+                    provider.GetRequiredService<AdRemoval>(),
+                    provider.GetService<GameIAPEntitlementRepository>(),
+                    removal.RemovedByPurchase,
+                    provider.GetRequiredService<IMainThreadDispatcher>(),
+                    provider.GetRequiredService<ILogService>()));
+            }
 
             // Same dependency shape as Analytics recovery: Persistent always
             // installs Network, so the connectivity gate is required.
