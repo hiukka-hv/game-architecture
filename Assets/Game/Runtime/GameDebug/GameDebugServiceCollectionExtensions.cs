@@ -16,6 +16,25 @@ namespace Game.GameDebug
         public static ServiceCollection AddGameDebugSection(this ServiceCollection services,
             Func<IServiceProvider, IGameDebugSection> factory)
         {
+            AddPublisher(services, factory);
+            services.AddSingletonToCollection(factory);
+            return services;
+        }
+
+        /// <summary>
+        /// Registers a floating debug button in a scene installer. It shows over the game while the scene is open,
+        /// only in builds that allow debug.
+        /// </summary>
+        public static ServiceCollection AddGameDebugShortcut(this ServiceCollection services,
+            Func<IServiceProvider, GameDebugShortcut> factory)
+        {
+            AddPublisher(services, factory);
+            services.AddSingletonToCollection(factory);
+            return services;
+        }
+
+        private static void AddPublisher(ServiceCollection services, object factory)
+        {
             if (services == null)
             {
                 throw new ArgumentNullException(nameof(services));
@@ -26,40 +45,39 @@ namespace Game.GameDebug
                 throw new ArgumentNullException(nameof(factory));
             }
 
-            if (!services.ContainsCollection<IGameDebugSection>())
+            if (!services.ContainsCollection<IGameDebugSection>() && !services.ContainsCollection<GameDebugShortcut>())
             {
                 services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new Publisher(provider));
             }
-
-            services.AddSingletonToCollection(factory);
-            return services;
         }
 
         private sealed class Publisher : ISceneServiceLifetime
         {
             private readonly IServiceProvider _services;
-            private IDisposable _registration;
+            private IDisposable _sections;
+            private IDisposable _shortcuts;
 
             public Publisher(IServiceProvider services) => _services = services;
 
             public UniTask InitializeAsync(CancellationToken cancellationToken = default)
             {
-                GameDebugSceneSections sections = Find(_services);
-                _registration = sections?.Add(_services.GetServices<IGameDebugSection>());
+                _sections = Find<GameDebugSceneSections>()?.Add(_services.GetServices<IGameDebugSection>());
+                _shortcuts = Find<GameDebugShortcuts>()?.Add(_services.GetServices<GameDebugShortcut>());
                 return UniTask.CompletedTask;
             }
 
             public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
             {
-                _registration?.Dispose();
-                _registration = null;
+                _sections?.Dispose();
+                _shortcuts?.Dispose();
+                _sections = null;
+                _shortcuts = null;
                 return UniTask.CompletedTask;
             }
 
-            private static GameDebugSceneSections Find(IServiceProvider services) =>
-                services.GetService(typeof(GameDebugSceneSections)) as GameDebugSceneSections
-                ?? (services.GetService(typeof(ISharedServiceProvider)) as IServiceProvider)
-                ?.GetService(typeof(GameDebugSceneSections)) as GameDebugSceneSections;
+            private T Find<T>() where T : class =>
+                _services.GetService(typeof(T)) as T
+                ?? (_services.GetService(typeof(ISharedServiceProvider)) as IServiceProvider)?.GetService(typeof(T)) as T;
         }
     }
 }
