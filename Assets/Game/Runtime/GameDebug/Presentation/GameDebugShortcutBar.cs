@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using TMPro;
+using UnityArchitect.Systems.Logging;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.GameDebug
+{
+    /// <summary>
+    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a row of small buttons at the bottom-left of the
+    /// debug canvas, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
+    /// it builds its buttons in code, so no scene or prefab carries them.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class GameDebugShortcutBar : MonoBehaviour
+    {
+        private static readonly Vector2 ButtonSize = new Vector2(150f, 90f);
+        private const float Margin = 24f;
+        private const float Spacing = 12f;
+
+        private readonly List<(GameDebugShortcut Shortcut, Button Button)> _buttons =
+            new List<(GameDebugShortcut, Button)>();
+
+        private GameDebugShortcuts _shortcuts;
+        private ILogService _log;
+        private CancellationTokenSource _lifetime;
+        private int _version = -1;
+        private bool _running;
+
+        internal int ButtonCount => _buttons.Count;
+
+        internal static GameDebugShortcutBar Create(Transform canvas, GameDebugShortcuts shortcuts, ILogService log)
+        {
+            var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            var rect = (RectTransform)root.transform;
+            rect.SetParent(canvas, false);
+            rect.SetAsFirstSibling();
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(Margin, Margin);
+            rect.sizeDelta = new Vector2(0f, ButtonSize.y);
+            var layout = root.GetComponent<HorizontalLayoutGroup>();
+            layout.spacing = Spacing;
+            layout.childControlWidth = layout.childControlHeight = false;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+            GameDebugShortcutBar bar = root.AddComponent<GameDebugShortcutBar>();
+            bar._shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
+            bar._log = log;
+            bar.Refresh();
+            return bar;
+        }
+
+        private void OnEnable() => _lifetime = new CancellationTokenSource();
+
+        private void OnDisable()
+        {
+            _lifetime?.Cancel();
+            _lifetime?.Dispose();
+            _lifetime = null;
+        }
+
+        private void Update() => Refresh();
+
+        internal void Refresh()
+        {
+            if (_shortcuts == null)
+            {
+                return;
+            }
+
+            if (_version != _shortcuts.Version)
+            {
+                Rebuild();
+            }
+
+            float width = 0f;
+            foreach ((GameDebugShortcut shortcut, Button button) in _buttons)
+            {
+                bool visible = shortcut.IsVisible;
+                button.gameObject.SetActive(visible);
+                button.interactable = !_running;
+                width += visible ? ButtonSize.x + Spacing : 0f;
+            }
+
+            ((RectTransform)transform).sizeDelta = new Vector2(Mathf.Max(0f, width - Spacing), ButtonSize.y);
+        }
+
+        private void Rebuild()
+        {
+            foreach ((GameDebugShortcut _, Button button) in _buttons)
+            {
+                button.gameObject.SetActive(false);
+                Destroy(button.gameObject);
+            }
+
+            _buttons.Clear();
+            foreach (GameDebugShortcut shortcut in _shortcuts.Current)
+            {
+                _buttons.Add((shortcut, CreateButton(shortcut)));
+            }
+
+            _version = _shortcuts.Version;
+        }
+
+        private Button CreateButton(GameDebugShortcut shortcut)
+        {
+            var root = new GameObject(shortcut.Label, typeof(RectTransform), typeof(Image), typeof(Button));
+            var rect = (RectTransform)root.transform;
+            rect.SetParent(transform, false);
+            rect.sizeDelta = ButtonSize;
+            root.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+            var text = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var textRect = (RectTransform)text.transform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = textRect.offsetMax = Vector2.zero;
+            var label = text.GetComponent<TextMeshProUGUI>();
+            label.text = shortcut.Label;
+            label.fontSize = 34f;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = Color.white;
+            label.raycastTarget = false;
+
+            var button = root.GetComponent<Button>();
+            button.onClick.AddListener(() => RunAsync(shortcut).Forget());
+            return button;
+        }
+
+        private async UniTaskVoid RunAsync(GameDebugShortcut shortcut)
+        {
+            if (_running)
+            {
+                return;
+            }
+
+            _running = true;
+            try
+            {
+                await shortcut.ExecuteAsync(_lifetime?.Token ?? CancellationToken.None);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception exception)
+            {
+                _log?.Error($"Debug shortcut '{shortcut.Label}' failed.", exception);
+            }
+            finally
+            {
+                _running = false;
+            }
+        }
+    }
+}

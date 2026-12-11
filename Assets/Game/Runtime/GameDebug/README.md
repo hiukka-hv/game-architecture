@@ -22,6 +22,9 @@ every template and game.
   - A `DebugActionRow` puts its buttons side by side (presets, Grant and Spend, Win and Lose).
   - A `DebugChoice` shows its selection; tapping it lists the options under it, with a search field from seven
     options on.
+- Floating shortcuts: a `GameDebugShortcut` is a small button at the bottom-left of the screen, under the popup,
+  for actions QA repeats while playing (next or previous level). `GameDebugShortcutBar` builds the buttons in code
+  under `DebugCanvas`, one action at a time, and logs failures. A shortcut shows only while its condition holds.
 - The presenter runs one action at a time, reports `Done: …` or the error in the status line, logs failures,
   and reads every value again afterwards.
 
@@ -32,8 +35,10 @@ every template and game.
      `services.AddSingletonToCollection<IGameDebugSection>(…)`.
    - Scene actions (a level): register it in the scene's installer with `services.AddGameDebugSection(…)`. The
      scene hands it to the popup while it is open and takes it back when it closes.
-2. Nothing else: no route, button or catalog entry per scene.
-3. Hide controls that do not apply with `DebugPageBuilder.When`, and tag rewards with `RewardSource.Debug`.
+2. For a floating button, create a `GameDebugShortcut` the same way: `AddSingletonToCollection<GameDebugShortcut>`
+   for app-wide ones, `services.AddGameDebugShortcut(…)` in a scene installer.
+3. Nothing else: no route, button or catalog entry per scene.
+4. Hide controls that do not apply with `DebugPageBuilder.When`, and tag rewards with `RewardSource.Debug`.
 
 The shell registers `RewardsDebugSection` (balances, grant and spend any reward kind) and `AdsDebugSection`
 (a "Remove" toggle per ad format in the catalog, plus the formats a purchase removed; not saved).
