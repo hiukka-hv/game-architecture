@@ -88,6 +88,18 @@ namespace Game.Gameplay
         [Tooltip("Optional remote config key replacing the cooldown.")]
         private string interstitialCooldownSecondsKey = "inter_cooldown_seconds";
 
+        [SerializeField]
+        [Tooltip("Tutorial signal raised when a level attempt begins, with the level number as argument; empty sends none.")]
+        private string tutorialLevelStartSignal = "level.start";
+
+        [SerializeField]
+        [Tooltip("Tutorial signal raised when a level attempt ends, with the result as argument; empty sends none.")]
+        private string tutorialLevelEndSignal = "level.end";
+
+        [SerializeField]
+        [Tooltip("Stops a tutorial still running when the level ends, so it does not outlive the level.")]
+        private bool stopTutorialOnLevelEnd = true;
+
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
         public LevelModeCatalog ModeCatalog => modeCatalog;
@@ -96,6 +108,9 @@ namespace Game.Gameplay
         public string LevelResultPopupRoute => levelResultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string ReturnToMenuActionId => returnToMenuActionId;
+
+        internal LevelTutorialSettings Tutorial =>
+            new LevelTutorialSettings(tutorialLevelStartSignal, tutorialLevelEndSignal, stopTutorialOnLevelEnd);
 
         internal LevelWinInterstitialSettings LevelWinInterstitial => new LevelWinInterstitialSettings(
             levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,

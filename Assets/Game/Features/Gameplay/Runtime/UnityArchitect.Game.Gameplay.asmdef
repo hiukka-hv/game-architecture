@@ -21,6 +21,7 @@
         "UnityArchitect.Systems.Scheduling",
         "UnityArchitect.Systems.Threading",
         "UnityArchitect.Systems.Time",
+        "UnityArchitect.Systems.Tutorial",
         "UnityArchitect.Systems.UINavigation",
         "UnityArchitect.Platforms.Unity.Bootstrap",
         "UnityArchitect.Platforms.Unity.Advertising",

@@ -2,6 +2,7 @@
     "name": "UnityArchitect.Game.Template.Tests",
     "rootNamespace": "Game.Tests",
     "references": [
+        "UnityArchitect.Systems.Tutorial",
         "UnityArchitect.Core",
         "UnityArchitect.Game",
         "UnityArchitect.Game.Tests",

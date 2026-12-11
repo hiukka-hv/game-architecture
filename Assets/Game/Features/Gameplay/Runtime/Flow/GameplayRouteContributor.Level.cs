@@ -9,6 +9,7 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.LevelFlow;
 using UnityArchitect.Systems.RemoteConfig;
+using UnityArchitect.Systems.Tutorial;
 
 namespace Game.Gameplay
 {
@@ -52,6 +53,11 @@ namespace Game.Gameplay
             flow.LoseDelay = definition.LoseDelay;
             (_services.GetService(typeof(LevelAnalytics)) as LevelAnalytics)?
                 .Attach(flow, LevelAnalyticsContributors(scene));
+            if (_services.GetService(typeof(ITutorialService)) is ITutorialService tutorials)
+            {
+                new LevelTutorialSignals(tutorials, _config.Tutorial).Attach(flow);
+            }
+
             flow.OutcomeSettled += outcome =>
             {
                 OutcomeSettled?.Invoke(outcome);
