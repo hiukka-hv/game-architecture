@@ -36,6 +36,7 @@ namespace Game.GameDebug
         public event Action CloseRequested;
         public event Action<DebugButton> ButtonRequested;
         public event Action<DebugToggle, bool> ToggleRequested;
+        public event Action<DebugChoice, int> ChoiceRequested;
 
         public void ValidateConfiguration()
         {
@@ -123,6 +124,9 @@ namespace Game.GameDebug
                 case DebugTextField field:
                     AddTextField(field);
                     break;
+                case DebugChoice choice:
+                    AddChoice(choice);
+                    break;
                 case DebugValue value:
                     AddValue(value.Label, value.GetValue, control);
                     break;
@@ -154,6 +158,33 @@ namespace Game.GameDebug
             view.SetLabel(button.Label);
             view.Clicked += () => ButtonRequested?.Invoke(button);
             _rows.Add(new Row(root, button) { SetInteractable = view.SetInteractable });
+        }
+
+        // A choice is a button that shows the selected option and moves to the next one on each press.
+        private void AddChoice(DebugChoice choice)
+        {
+            GameObject root = Spawn(buttonRow);
+            IActionButtonView view = Find<IActionButtonView>(root);
+            view.Clicked += () =>
+            {
+                IReadOnlyList<string> options = choice.Options();
+                if (options.Count > 0)
+                {
+                    ChoiceRequested?.Invoke(choice, (choice.Selected() + 1) % options.Count);
+                }
+            };
+            _rows.Add(new Row(root, choice)
+            {
+                Refresh = () => view.SetLabel($"{choice.Label}: {SelectedOption(choice)}  >"),
+                SetInteractable = view.SetInteractable,
+            });
+        }
+
+        private static string SelectedOption(DebugChoice choice)
+        {
+            IReadOnlyList<string> options = choice.Options();
+            int index = choice.Selected();
+            return index >= 0 && index < options.Count ? options[index] : "none";
         }
 
         private void AddToggle(DebugToggle toggle)

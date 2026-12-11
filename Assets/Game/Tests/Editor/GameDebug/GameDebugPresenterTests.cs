@@ -114,6 +114,11 @@ namespace Game.Tests.GameDebug
             public event Action CloseRequested;
             public event Action<DebugButton> ButtonRequested;
             public event Action<DebugToggle, bool> ToggleRequested;
+            public event Action<DebugChoice, int> ChoiceRequested
+            {
+                add { }
+                remove { }
+            }
 
             public void ShowPages(IReadOnlyList<DebugPage> pages) => Pages = new List<DebugPage>(pages);
 
