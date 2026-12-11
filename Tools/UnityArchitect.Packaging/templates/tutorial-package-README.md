@@ -1,0 +1,70 @@
+# {{DISPLAY_NAME}}
+
+{{DESCRIPTION}}
+
+## Requirements
+
+- Unity {{UNITY_VERSION}} or a compatible release.
+- Unity Architect Core, Time, Inspector and UGUI Presentation Localization; Input System 1.19.0; uGUI.
+
+Data-driven tutorials. The Systems assembly runs them: what starts a tutorial, its steps in order, what finishes each
+step, which taps reach the game, and which tutorials are done. The Unity adapter authors tutorials as assets and shows
+steps through a prefab overlay. Nothing in the module knows a game: targets, styles and signals are names the game
+chooses.
+
+## Composition
+
+Add `TutorialModule`, or register `TutorialService` yourself. Supply an `ITutorialProgressStore` to remember finished
+tutorials (the Core game stores them in player progress); without one, `TransientTutorialProgressStore` forgets them
+on restart. Register tutorials with `TutorialCatalog.RegisterAll(service)` at start.
+
+Put one `TutorialOverlay` prefab instance above the game UI and call `Bind(service, gameClock)`. The overlay ticks the
+service every frame, so step delays and timed steps need a bound overlay.
+
+## Authoring a tutorial
+
+Create `Unity Architect/Tutorial/Tutorial` and add it to a `Unity Architect/Tutorial/Catalog`.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Saved once done; a new id shows the tutorial again to players who finished the old one |
+| `start` | Condition met by a signal, usually `SignalCondition` (`level.start` with argument `1`) |
+| step `textKey` | Localization key of the bubble text |
+| step `targetId` | What the step points at; empty for none |
+| step `style` | Name of a `TutorialStyle` on the overlay prefab; empty for the first |
+| step `input` | `None` every tap reaches the game; `TargetOnly` only taps on the target; `BlockAll` none |
+| step `pausesGame` | Holds game time through `IGameClock` while the step shows |
+| step `delaySeconds` | Real seconds before the step shows, so the previous move can finish |
+| step `completion` | `TapTargetCondition`, `TapAnywhereCondition`, `SignalCondition`, `DelayCondition`, or your own |
+
+The game raises signals with `service.Raise(new TutorialSignal(name, argument))`. The overlay raises
+`tutorial.tap-target` and `tutorial.tap-anywhere`.
+
+## Targets
+
+A target id is found by, in order: resolvers added with `overlay.AddResolver` (for things that exist only at run
+time, such as the item a player should tap), then an enabled `TutorialTarget` component with that id (UI elements and
+fixed scene objects, no code).
+
+## Input
+
+The overlay blocks taps by the step's `input`; taps inside the target's hole pass through. Gameplay that reads the
+pointer directly must skip taps over UI (`EventSystem.IsPointerOverGameObject`) to be blocked, and should ask
+`service.Allows(targetId)` before acting on a tap when several things share the hole.
+
+## Look
+
+The overlay prefab owns every part: blocker, four shade images, bubble with frame and text, mascot, hand and continue
+line. A game makes a prefab variant with its art. Each `TutorialStyle` names a look: shade darkness, bubble near the
+target or anchored, and which parts show. Steps pick a style by name.
+
+## Extending
+
+| Need | Add |
+| --- | --- |
+| A tutorial | A `TutorialDefinitionAsset` in the catalog |
+| A UI or scene target | A `TutorialTarget` component |
+| A run-time target | An `ITutorialTargetResolver` |
+| A new way to start or finish | A `[Serializable]` `ITutorialCondition` class; the Inspector lists it |
+| A new look | A `TutorialStyle` entry or a prefab variant |
+| Another save location | An `ITutorialProgressStore` |
