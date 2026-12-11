@@ -42,6 +42,11 @@ namespace Game.Gameplay
                 .Validate();
         }
 
+        // A service of the application, else of the Persistent scene, which the application scope cannot see itself
+        // (advertising, analytics, remote config).
+        internal static T Shared<T>(IServiceProvider services) where T : class =>
+            services.GetService<T>() ?? (services.GetService<ISharedServiceProvider>()?.GetService(typeof(T)) as T);
+
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
@@ -52,10 +57,10 @@ namespace Game.Gameplay
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
             builder.Services.AddSingleton<LevelAnalytics>(serviceProvider => new LevelAnalytics(
-                serviceProvider.GetService<IAnalyticsService>(), () => Time.realtimeSinceStartupAsDouble));
+                Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble));
             builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
-                gameplayConfig.LevelWinInterstitial, RemoteIntegers(serviceProvider.GetService<IRemoteConfigService>()),
-                () => Time.realtimeSinceStartupAsDouble, serviceProvider.GetService<IAdvertisingService>(),
+                gameplayConfig.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
+                () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),
                 serviceProvider.GetRequiredService<ILogService>()));
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
