@@ -1,0 +1,39 @@
+# Level Base template
+
+> This is the landing page of the `template/level-base` branch. The `README.md` at the root belongs to the core and
+> describes the architecture this template is built on.
+
+A starting point for level-based mobile games: the player picks a mode, plays numbered levels, wins or loses, and
+moves on. The template adds one feature folder to the core and the application shell; everything from boot to the
+Menu comes from `main`.
+
+Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/Scenes/Application/Bootstrap.unity`.
+
+## What the template adds
+
+| Folder | Purpose |
+| --- | --- |
+| [Features/Gameplay](../Assets/Game/Features/Gameplay/README.md) | The gameplay route: modes, campaigns, level loading, progress per mode, results, level tools |
+| [Features/Mission](../Assets/Game/Features/Mission/README.md) | A sample mode and the reference for writing your own |
+
+## Make a game from it
+
+1. Create the game's repository from this branch.
+2. Add each mode as a feature next to Mission: derive `LevelMode`, give it a `LevelCatalog` of level prefabs and
+   register it in the mode catalog ([Add a mode](../Assets/Game/Features/Gameplay/README.md#add-a-mode)).
+3. Author levels with the level tools ([Add levels](../Assets/Game/Features/Gameplay/README.md#add-levels),
+   [Level tools](../Assets/Game/Features/Gameplay/README.md#level-tools)).
+4. Replace the root `README.md` with the game's own page; the game is its own repository.
+
+Core changes (modules, startup flow, shell) are made in the core and arrive here by merge; this branch only adds
+files ([Templates and branches](../Documentation/Templates.md)).
+
+## Verify
+
+```sh
+python -B Tools/UnityArchitect.Validation/check_source.py
+python -B Tools/UnityArchitect.Templates/check_templates.py --branch template/level-base
+```
+
+Unity Edit Mode tests for the template run in the `UnityArchitect.Game.Tests` assembly. Known issues are listed in
+[Gameplay](../Assets/Game/Features/Gameplay/README.md#known-issues).
