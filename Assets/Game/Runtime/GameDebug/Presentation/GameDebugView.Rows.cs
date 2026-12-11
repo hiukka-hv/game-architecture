@@ -110,7 +110,7 @@ namespace Game.GameDebug
             };
             _rows.Add(new Row(root, null, null)
             {
-                Refresh = () => label.text = (Expanded.TryGetValue(section, out bool open) && open ? "v  " : ">  ")
+                Refresh = () => label.text = (Expanded.TryGetValue(section, out bool open) && open ? "-  " : "+  ")
                     + text,
             });
         }
