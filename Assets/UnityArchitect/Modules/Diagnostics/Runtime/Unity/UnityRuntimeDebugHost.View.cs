@@ -15,7 +15,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private DiagnosticsPanelView _view;
         private GameObject _viewHost;
         private PanelSettings _panelSettings;
-        private ThemeStyleSheet _theme;
         private bool _viewFailed;
 
         internal DiagnosticsUiConfig Config => _config;
@@ -52,7 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 if (!_config.HasViews)
                 {
                     throw new InvalidOperationException(
-                        "Diagnostics UI config needs its panel, row and item templates.");
+                        "Diagnostics UI config needs its theme and its panel, row and item templates.");
                 }
 
                 _panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -61,11 +60,9 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _panelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
                 _panelSettings.scale = CalculateScale(Screen.safeArea, _config.ReferenceShortEdge, _config.UiScale);
                 _panelSettings.sortingOrder = ViewSortingOrder;
-                // Every control is styled by DiagnosticsPanel.uss, as the advertising simulator does.
-                _theme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
-                _theme.name = "Diagnostics Runtime Theme";
-                _theme.hideFlags = HideFlags.DontSave;
-                _panelSettings.themeStyleSheet = _theme;
+                // Unity's default runtime theme lays out scroll views and text fields; DiagnosticsPanel.uss styles
+                // the rest.
+                _panelSettings.themeStyleSheet = _config.Theme;
 
                 _viewHost = new GameObject("Diagnostics UI");
                 _viewHost.hideFlags = HideFlags.DontSave;
@@ -120,10 +117,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _view = null;
             DestroyOwned(_viewHost);
             DestroyOwned(_panelSettings);
-            DestroyOwned(_theme);
             _viewHost = null;
             _panelSettings = null;
-            _theme = null;
         }
 
         private static void DestroyOwned(UnityEngine.Object target)
