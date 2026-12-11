@@ -8,6 +8,7 @@ using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Tutorial;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Presentation;
 using UnityArchitect.Systems.Time;
 using UnityArchitect.Systems.Tutorial;
 using UnityEngine;
@@ -45,15 +46,16 @@ namespace Game.Tutorial
                 new TutorialService(provider.GetRequiredService<ITutorialProgressStore>()));
             services.AddSingleton(provider => new TutorialOverlayHost(configuration, transform,
                 provider.GetRequiredService<ITutorialService>(), provider.GetService<IGameClock>(),
-                provider.GetService<IAnalyticsService>()));
+                provider.GetService<IAnalyticsService>(), provider));
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<TutorialOverlayHost>());
         }
     }
 
     /// <summary>
-    /// Registers the catalog's tutorials, creates the overlay below the installer and binds it, and tracks
-    /// analytics; shutdown unbinds and destroys the overlay. Main thread only.
+    /// Registers the catalog's tutorials, creates the overlay below the installer, enters its UI scope participants
+    /// (localized text) and binds it, and tracks analytics; shutdown unbinds and destroys the overlay. Main thread
+    /// only.
     /// </summary>
     public sealed class TutorialOverlayHost : ISceneServiceLifetime
     {
@@ -62,11 +64,14 @@ namespace Game.Tutorial
         private readonly ITutorialService _service;
         private readonly IGameClock _clock;
         private readonly IAnalyticsService _analytics;
+        private readonly IServiceProvider _services;
+        private IUiScopeParticipant[] _participants = Array.Empty<IUiScopeParticipant>();
         private TutorialAnalyticsObserver _observer;
 
         internal TutorialOverlayHost(TutorialConfig config, Transform parent, ITutorialService service,
-            IGameClock clock, IAnalyticsService analytics)
+            IGameClock clock, IAnalyticsService analytics, IServiceProvider services)
         {
+            _services = services;
             _config = config;
             _parent = parent;
             _service = service;
@@ -88,6 +93,14 @@ namespace Game.Tutorial
             _config.Catalog.RegisterAll(_service);
             _observer = new TutorialAnalyticsObserver(_analytics, _service);
             Overlay = UnityEngine.Object.Instantiate(_config.OverlayPrefab, _parent, false);
+            _participants = Overlay.GetComponentsInChildren<IUiScopeParticipant>(true);
+            Array.Sort(_participants, (a, b) => a.Order.CompareTo(b.Order));
+            foreach (IUiScopeParticipant participant in _participants)
+            {
+                participant.Initialize(_services);
+                participant.Enter();
+            }
+
             Overlay.Bind(_service, _clock);
             return UniTask.CompletedTask;
         }
@@ -97,6 +110,13 @@ namespace Game.Tutorial
             _service.Stop();
             _observer?.Dispose();
             _observer = null;
+            foreach (IUiScopeParticipant participant in _participants)
+            {
+                participant.Exit();
+                participant.Dispose();
+            }
+
+            _participants = Array.Empty<IUiScopeParticipant>();
             if (Overlay != null)
             {
                 Overlay.Unbind();
