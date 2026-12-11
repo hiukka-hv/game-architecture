@@ -29,4 +29,5 @@ every template and game.
 2. Nothing else: no route, button or catalog entry per scene.
 3. Hide controls that do not apply with `DebugPageBuilder.When`, and tag rewards with `RewardSource.Debug`.
 
-The shell registers `RewardsDebugSection` (balances, grant and spend any reward kind).
+The shell registers `RewardsDebugSection` (balances, grant and spend any reward kind) and `AdsDebugSection`
+(a "Remove" toggle per ad format in the catalog, plus the formats a purchase removed; not saved).

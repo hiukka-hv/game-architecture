@@ -1,3 +1,4 @@
+using Game.GameDebug;
 using Game.Persistent.IAP;
 using Game.Persistent.Network;
 using UnityEngine;
@@ -48,6 +49,8 @@ namespace Game.Persistent
                 provider.GetRequiredService<IAdvertisingService>(),
                 provider.GetRequiredService<IAdvertisingCatalog>(),
                 provider.GetRequiredService<AdRemoval>()));
+            services.AddSingletonToCollection<IGameDebugSection>(provider => new AdsDebugSection(
+                provider.GetRequiredService<AdRemoval>(), provider.GetRequiredService<IAdvertisingCatalog>()));
             if (configuration.AccessPolicyFactory is AdRemovalPolicyFactory removal)
             {
                 services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new AdRemovalEntitlementSync(
