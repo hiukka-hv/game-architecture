@@ -25,6 +25,10 @@ Addressables group adds its entry there.
 `Tools/UnityArchitect.Templates/check_templates.py` also fails when a template adds files outside its own folder
 (`Assets/Game/Features` and new Addressables groups): that is core or shell work and belongs on `main`.
 
+A template's landing page is `.github/README.md`. GitHub shows it in place of the core's root `README.md`, so the
+template describes itself without editing a file of `main`; `main` never adds that file. A game made from a template is
+its own repository and rewrites the root `README.md` instead.
+
 ## What a template adds
 
 Create `Assets/Game/Features/<Genre>/` with its own assembly, and one `GameFeatureSet`

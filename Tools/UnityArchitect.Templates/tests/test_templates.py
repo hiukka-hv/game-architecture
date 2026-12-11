@@ -74,6 +74,13 @@ class CheckTemplatesTests(unittest.TestCase):
         self.assertIn('Assets/UnityArchitect/Modules/New/b.cs', output)
         self.assertNotIn('Features/Own/a.cs"', output)
 
+    def test_template_landing_page_is_its_own_file(self) -> None:
+        self.template({'Assets/Game/Features/Own/a.cs': 'a\n', '.github/README.md': '# Template\n'})
+
+        result, output = self.run_check()
+
+        self.assertEqual(result, 0, output)
+
     def test_uncommitted_files_outside_the_template_are_reported_and_fail_when_strict(self) -> None:
         self.template({'Assets/Game/Features/Own/a.cs': 'a\n'})
         self.git('switch', '-q', 'template/sample')
