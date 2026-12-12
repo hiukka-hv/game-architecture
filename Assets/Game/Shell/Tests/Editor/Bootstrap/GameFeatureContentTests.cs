@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.ApplicationRouting;
 using Game.Bootstrap;
+using Game.Configuration;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -135,6 +136,35 @@ namespace Game.Tests
                 }));
 
             StringAssert.Contains("second startup loading scene", exception.Message);
+        }
+
+        [Test]
+        public void Combine_WithASuppliedConfig_UsesItOnlyForThatType()
+        {
+            GameRuntimeConfig own = Create<GameRuntimeConfig>();
+            GameRuntimeConfig supplied = Create<GameRuntimeConfig>();
+            GameScene ownScene = CreateScene("own");
+            GameFeatureSet featureSet = CreateSet("game", null, null);
+            SetArray(featureSet, "configs", supplied);
+
+            GameConfigOverrides overrides = GameFeatureContent.Combine(new[] { featureSet }).ConfigOverrides;
+
+            Assert.That(overrides.Resolve(own), Is.SameAs(supplied));
+            Assert.That(overrides.Resolve(ownScene), Is.SameAs(ownScene), "A type no set supplies keeps its own.");
+        }
+
+        [Test]
+        public void Combine_WhenTwoSetsSupplyTheSameConfigType_Throws()
+        {
+            GameFeatureSet first = CreateSet("a", null, null);
+            GameFeatureSet second = CreateSet("b", null, null);
+            SetArray(first, "configs", Create<GameRuntimeConfig>());
+            SetArray(second, "configs", Create<GameRuntimeConfig>());
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                GameFeatureContent.Combine(new[] { first, second }));
+
+            StringAssert.Contains("two configs of type 'GameRuntimeConfig'", exception.Message);
         }
 
         [Test]

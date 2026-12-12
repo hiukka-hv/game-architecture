@@ -9,6 +9,9 @@ All notable changes to this template. Package versions are listed in the root RE
   the application shell. See `Documentation/Templates.md`.
 - A game feature set can replace the shell's startup Loading scene, navigation Loading scene and first route
   (the Menu), so a game changes these screens without editing the shell. See `Documentation/Templates.md`.
+- A game feature set supplies settings configs (runtime, Debug and Persistent service configs) used in place of the
+  shell's, so a game keeps its settings in its own folder. Scene installers get a `PrepareConfiguration` step
+  with the parent scope before they validate. See `Documentation/Templates.md`.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

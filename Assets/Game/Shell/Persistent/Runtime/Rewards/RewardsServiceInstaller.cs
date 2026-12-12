@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using Game.GameDebug;
@@ -25,6 +26,12 @@ namespace Game.Rewards
         private RewardsConfig configuration;
 
         public override IReadOnlyList<Type> Dependencies => InstallerDependencies;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            configuration = overrides.Resolve(configuration);
+        }
 
         protected override void ValidateConfiguration()
         {

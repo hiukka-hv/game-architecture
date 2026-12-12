@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -14,6 +15,12 @@ namespace Game.Persistent
     {
         [SerializeField]
         private SaveConfig saveConfig;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            saveConfig = overrides.Resolve(saveConfig);
+        }
 
         protected override void ValidateConfiguration()
         {

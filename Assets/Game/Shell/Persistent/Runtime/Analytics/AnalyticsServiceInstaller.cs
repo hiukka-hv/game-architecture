@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using Game.Persistent.Analytics.Consent;
@@ -80,6 +81,15 @@ namespace Game.Persistent
                 : privacyPurpose.IsEmpty
                     ? BaseDependencies
                     : PrivacyPolicyDependencies;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            config = overrides.Resolve(config);
+            providerFactory = overrides.Resolve(providerFactory);
+            operationalCollectionEnabled = overrides.Resolve(operationalCollectionEnabled);
+            consentPresentationConfig = overrides.Resolve(consentPresentationConfig);
+        }
 
         protected override void ValidateConfiguration()
         {

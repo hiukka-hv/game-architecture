@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using Game.Settings;
@@ -27,6 +28,12 @@ namespace Game.Persistent
 
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            settingsDefaults = overrides.Resolve(settingsDefaults);
+        }
 
         protected override void ValidateConfiguration()
         {

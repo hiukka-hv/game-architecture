@@ -39,6 +39,11 @@ namespace Game.Bootstrap
             _isDiagnosticsEnabled = isDiagnosticsEnabled;
         }
 
+        internal override void Extend(GameFeatureContent content)
+        {
+            debugConfig = content.ConfigOverrides.Resolve(debugConfig);
+        }
+
         protected override void ValidateFeature()
         {
             Require(debugConfig, nameof(debugConfig)).Validate();

@@ -48,14 +48,16 @@ namespace Game.Bootstrap
             IReadOnlyList<GameFeatureInstaller> orderedInstallers =
                 ResolveInstallOrder(featureInstallers);
 
-            if (gameRuntimeConfig == null)
+            GameRuntimeConfig runtimeConfig = content.ConfigOverrides.Resolve(gameRuntimeConfig);
+            if (runtimeConfig == null)
             {
                 throw new InvalidOperationException(
                     "Assign GameRuntimeConfig on the application composition root.");
             }
 
-            GameRuntimeOptions runtimeOptions = gameRuntimeConfig.CreateOptions();
+            GameRuntimeOptions runtimeOptions = runtimeConfig.CreateOptions();
             builder.Services.AddSingleton(runtimeOptions);
+            builder.Services.AddSingleton(content.ConfigOverrides);
 
             for (int index = 0;
                  index < orderedInstallers.Count;
@@ -68,7 +70,7 @@ namespace Game.Bootstrap
 
                 if (orderedInstallers[index] is CoreInfrastructureFeatureInstaller coreInstaller)
                 {
-                    coreInstaller.ConfigureLogConfig(gameRuntimeConfig.LogConfig);
+                    coreInstaller.ConfigureLogConfig(runtimeConfig.LogConfig);
                 }
 
                 orderedInstallers[index].Extend(content);

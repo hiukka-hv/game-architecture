@@ -20,6 +20,7 @@ namespace Game.Bootstrap
         private readonly List<ApplicationRouteTransition> _routeOverrides = new List<ApplicationRouteTransition>();
         private readonly List<LocalizationConfig> _localization = new List<LocalizationConfig>();
         private readonly List<InputActionAsset> _inputActions = new List<InputActionAsset>();
+        private readonly List<ScriptableObject> _configs = new List<ScriptableObject>();
 
         private GameFeatureContent()
         {
@@ -51,6 +52,9 @@ namespace Game.Bootstrap
 
         public IReadOnlyList<InputActionAsset> InputActions => _inputActions;
 
+        /// <summary>Settings configs the feature sets use in place of the shell's.</summary>
+        public GameConfigOverrides ConfigOverrides { get; private set; } = GameConfigOverrides.Empty;
+
         public static GameFeatureContent Load()
         {
             return Combine(Resources.LoadAll<GameFeatureSet>(GameFeatureSet.ResourcesFolder));
@@ -76,6 +80,8 @@ namespace Game.Bootstrap
                 content.Add(featureSet);
             }
 
+            GameConfigOverrides.RejectSameType(content._configs);
+            content.ConfigOverrides = new GameConfigOverrides(content._configs);
             return content;
         }
 
@@ -87,6 +93,7 @@ namespace Game.Bootstrap
             AddAll(_routeOverrides, featureSet.RouteOverrides, featureSet, "routeOverrides");
             AddAll(_localization, featureSet.Localization, featureSet, "localization");
             AddAll(_inputActions, featureSet.InputActions, featureSet, "inputActions");
+            AddAll(_configs, featureSet.Configs, featureSet, "configs");
             PlayRoute = Single(PlayRoute, featureSet.PlayRoute, featureSet, "play route");
             StartupLoadingScene = Single(
                 StartupLoadingScene, featureSet.StartupLoadingScene, featureSet, "startup loading scene");

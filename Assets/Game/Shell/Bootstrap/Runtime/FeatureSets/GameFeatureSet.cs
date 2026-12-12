@@ -52,6 +52,11 @@ namespace Game.Bootstrap
         [SerializeField]
         private ApplicationRoute initialRoute;
 
+        [Tooltip("Settings configs (SDK keys, catalogs, defaults) used in place of the shell's config of the same " +
+                 "type. Remove one to fall back to the shell's. Only one feature set may supply each type.")]
+        [SerializeField]
+        private ScriptableObject[] configs = Array.Empty<ScriptableObject>();
+
         [Header("Additions")]
         [Tooltip("Extra text. Each config must be marked as extending another config.")]
         [SerializeField]
@@ -76,6 +81,8 @@ namespace Game.Bootstrap
         public GameScene NavigationLoadingScene => navigationLoadingScene;
 
         public ApplicationRoute InitialRoute => initialRoute;
+
+        public IReadOnlyList<ScriptableObject> Configs => configs;
 
         public IReadOnlyList<LocalizationConfig> Localization => localization;
 
