@@ -73,7 +73,7 @@ namespace Game.Bootstrap
                     coreInstaller.ConfigureLogConfig(runtimeConfig.LogConfig);
                 }
 
-                orderedInstallers[index].Extend(content);
+                orderedInstallers[index].Prepare(content);
                 orderedInstallers[index].Install(
                     builder,
                     context);
