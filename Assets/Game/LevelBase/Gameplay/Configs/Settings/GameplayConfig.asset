@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GameplayConfig
   m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayConfig
   route: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
-  returnRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
+  returnRoute: {fileID: 0}
   modeCatalog: {fileID: 11400000, guid: 5cb6e0fcd87e4114b8343577bfb748f7, type: 2}
   levelAddress: MissionLevel1
   pausePopupRoute: gameplay.pause

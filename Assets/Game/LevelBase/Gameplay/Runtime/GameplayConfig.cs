@@ -23,6 +23,8 @@ namespace Game.Gameplay
         private ApplicationRoute route;
 
         [SerializeField]
+        [Tooltip("Where leaving a level goes. Empty returns to the application's first route, so a game that " +
+                 "replaces the Menu returns to its own Menu.")]
         private ApplicationRoute returnRoute;
 
         [Header("Modes")]
@@ -102,6 +104,18 @@ namespace Game.Gameplay
 
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
+
+        /// <summary>The assigned return route, or the application's first route when none is assigned.</summary>
+        public ApplicationRoute ResolveReturnRoute(ApplicationRoutingConfig routing)
+        {
+            if (returnRoute != null)
+            {
+                return returnRoute;
+            }
+
+            return routing?.InitialRoute
+                ?? throw new InvalidOperationException("Gameplay has no return route and routing has no first route.");
+        }
         public LevelModeCatalog ModeCatalog => modeCatalog;
         public string LevelAddress => levelAddress;
         public string PausePopupRoute => pausePopupRoute;
@@ -120,7 +134,10 @@ namespace Game.Gameplay
         public void Validate()
         {
             RequireRoute(route, nameof(route));
-            RequireRoute(returnRoute, nameof(returnRoute));
+            if (returnRoute != null)
+            {
+                returnRoute.Validate();
+            }
 
             ValidateValue(levelAddress, nameof(levelAddress));
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));

@@ -72,6 +72,10 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    its HUD (created in `EnterAsync` under `route.Scene.ModeHudRoot`) with a `GameplayControlButtons` component and
    binds it to `route.FindService<IGameplayControls>()`; Mission does this.
 
+   Return-to-menu, the pause popup and the result popups go to `GameplayConfig.ReturnRoute`. It is empty in the
+   template, so they go to the application's first route: the shell Menu, or a game's own Menu when its feature set
+   replaces the first route. Assign it only to send players somewhere else, such as a level map.
+
    Per-attempt state lives in `[NonSerialized]` fields reset in `PrepareAsync`. Get scene and app services with
    `session.GetService<T>()` and level components with `session.Require<T>()`.
 

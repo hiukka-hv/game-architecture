@@ -1,3 +1,4 @@
+using Game.ApplicationRouting;
 using System.Linq;
 using Game.Gameplay;
 using Game.Mission;
@@ -151,7 +152,10 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 config.Route.Scene.Address,
                 Is.EqualTo("Gameplay"));
-            Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
+            Assert.That(config.ReturnRoute, Is.Null, "Leaving a level follows the first route, so a game Menu replaces it.");
+            ApplicationRoutingConfig routing = AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
+                "Assets/Game/Shell/Shared/Configs/Flow/ApplicationRoutingConfig.asset");
+            Assert.That(config.ResolveReturnRoute(routing), Is.SameAs(routing.InitialRoute));
             MissionModeConfig mission = AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
                 "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionModeConfig.asset");
             Assert.That(mission, Is.Not.Null);

@@ -97,13 +97,13 @@ namespace Game.Tests.Mission
             Assert.That(services.GetRequiredService<IGameplayLevels>().State,
                 Is.EqualTo(LevelFlowState.Playing));
 
-            Task exit = navigator.NavigateAsync(config.ReturnRoute).AsTask();
+            Task exit = navigator.NavigateAsync(config.ResolveReturnRoute(services.GetRequiredService<ApplicationRoutingConfig>())).AsTask();
             yield return WaitForTask(exit, "level template return to menu");
             exit.GetAwaiter().GetResult();
             Assert.That(resources.ActiveInstanceCount,
                 Is.EqualTo(residentInstances + services.GetRequiredService<IUnityGameObjectPoolService>().InstanceCount),
                 "Only inactive application-owned pooled orbs may remain after leaving Gameplay.");
-            Assert.That(navigator.CurrentRoute, Is.SameAs(config.ReturnRoute));
+            Assert.That(navigator.CurrentRoute, Is.SameAs(config.ResolveReturnRoute(services.GetRequiredService<ApplicationRoutingConfig>())));
             Assert.That(services.GetRequiredService<IGameplayLevels>().State, Is.EqualTo(LevelFlowState.Idle));
         }
 
@@ -424,7 +424,7 @@ namespace Game.Tests.Mission
             Task navigation = null;
             if (duringNavigation)
             {
-                navigation = navigator.NavigateAsync(config.ReturnRoute).AsTask();
+                navigation = navigator.NavigateAsync(config.ResolveReturnRoute(services.GetRequiredService<ApplicationRoutingConfig>())).AsTask();
                 Assert.That(navigator.IsNavigating, Is.True, "The test must interrupt a live navigation.");
             }
 

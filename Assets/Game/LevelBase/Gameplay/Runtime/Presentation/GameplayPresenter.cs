@@ -48,7 +48,8 @@ namespace Game.Gameplay
             IInputService input,
             IUIPopupService popupService,
             ILogService logging,
-            GameplayConfig config)
+            GameplayConfig config,
+            ApplicationRoute returnRoute)
             : base(view)
         {
             _routeNavigator = routeNavigator
@@ -71,7 +72,7 @@ namespace Game.Gameplay
             }
 
             _inputMapId = config.GameplayInputMapId;
-            _returnRoute = config.ReturnRoute;
+            _returnRoute = returnRoute ?? throw new ArgumentNullException(nameof(returnRoute));
             _pausePopupRoute = config.PausePopupRoute;
             _returnAction = _input
                 .GetMap(_inputMapId)

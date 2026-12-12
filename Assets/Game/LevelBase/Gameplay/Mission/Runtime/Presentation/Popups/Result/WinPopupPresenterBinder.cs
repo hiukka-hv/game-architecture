@@ -51,7 +51,7 @@ namespace Game.Mission
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
-                config.ReturnRoute,
+                config.ResolveReturnRoute(serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
                 serviceProvider.GetRequiredService<MissionContentLoader>().CreateRewardedAdClaims(
                     serviceProvider.GetRequiredService<GamePlayerProgressService>(),
                     serviceProvider.GetRequiredService<IAdvertisingService>()),

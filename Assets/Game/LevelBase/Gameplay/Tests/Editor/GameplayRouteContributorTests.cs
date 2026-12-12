@@ -91,7 +91,7 @@ namespace Game.Tests.Gameplay
                 new RecordingUnityResourceService());
 
             Assert.That(contributor.AppliesTo(config.Route), Is.True);
-            Assert.That(contributor.AppliesTo(config.ReturnRoute), Is.False);
+            Assert.That(contributor.AppliesTo(config.ResolveReturnRoute(ShellRouting())), Is.False);
             Assert.That(contributor.AppliesTo(null), Is.False);
         }
 
@@ -195,7 +195,7 @@ namespace Game.Tests.Gameplay
             Attach(contributor);
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () =>
-                await contributor.PrepareAsync(config.ReturnRoute));
+                await contributor.PrepareAsync(config.ResolveReturnRoute(ShellRouting())));
             Assert.That(resources.ParentByKey, Is.Empty);
         }
 
@@ -1115,5 +1115,9 @@ namespace Game.Tests.Gameplay
                 return orb;
             }
         }
+
+        private static ApplicationRoutingConfig ShellRouting() =>
+            AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
+                "Assets/Game/Shell/Shared/Configs/Flow/ApplicationRoutingConfig.asset");
     }
 }

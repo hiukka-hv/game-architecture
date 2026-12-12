@@ -35,7 +35,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<IApplicationRouteNavigator>(),
-                serviceProvider.GetRequiredService<GameplayConfig>().ReturnRoute,
+                serviceProvider.GetRequiredService<GameplayConfig>().ResolveReturnRoute(
+                    serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
                 serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<ILogService>(),
                 serviceProvider.GetRequiredService<LevelWinInterstitial>());

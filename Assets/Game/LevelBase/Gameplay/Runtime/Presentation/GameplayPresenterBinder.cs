@@ -54,7 +54,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                config);
+                config,
+                config.ResolveReturnRoute(serviceProvider.GetRequiredService<ApplicationRoutingConfig>()));
 
             // Mode HUDs reach the route's pause and return-to-menu through the scene services.
             sceneContext.SceneServices = new GameplayServices(serviceProvider, presenter);

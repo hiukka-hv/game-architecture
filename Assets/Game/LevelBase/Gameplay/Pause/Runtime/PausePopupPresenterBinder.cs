@@ -38,7 +38,7 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
-                config.ReturnRoute,
+                config.ResolveReturnRoute(serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
                 serviceProvider.GetRequiredService<ILogService>());
         }
     }

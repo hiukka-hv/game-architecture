@@ -56,7 +56,7 @@ namespace Game.Tests.Mission
             MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(new RecordingAdvertisingService(),
                 new MissionRewardRepository(_progress.Owner), "reward", 25);
             _presenter = new WinPopupPresenter(_view, target, new RecordingLocalization(), _popups, _navigator,
-                config.ReturnRoute, claims, new RecordingLogService());
+                config.ResolveReturnRoute(ShellRouting()), claims, new RecordingLogService());
             _presenter.Initialize();
         }
 
@@ -174,7 +174,7 @@ namespace Game.Tests.Mission
             LosePopupView view = instance.GetComponentInChildren<LosePopupView>(true);
             var presenter = new LosePopupPresenter(
                 view, instance.GetComponent<ResultPopupNavigationTarget>(), new RecordingLocalization(), _popups,
-                _navigator, config.ReturnRoute, levels, new RecordingLogService());
+                _navigator, config.ResolveReturnRoute(ShellRouting()), levels, new RecordingLogService());
             presenter.Initialize();
             return new LosePopupFixture(host, view, presenter);
         }
@@ -466,5 +466,9 @@ namespace Game.Tests.Mission
                         AdvertisingOperationStatus.Completed));
             }
         }
+
+        private static ApplicationRoutingConfig ShellRouting() =>
+            AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
+                "Assets/Game/Shell/Shared/Configs/Flow/ApplicationRoutingConfig.asset");
     }
 }
