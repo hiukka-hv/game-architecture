@@ -9,6 +9,29 @@ main                      core + application shell
 └─ template/<genre>       main + that genre's feature folder
 ```
 
+## Roles
+
+| Layer | Holds | Does not hold |
+| --- | --- | --- |
+| Core (`main`) | Modules, the application shell (boot, splash, loading, Menu, popups, startup error), default screens that run with no game, and the extension points below. | Gameplay, game names, a game's art. |
+| Template (`template/<genre>`) | What every game of one genre shares: its gameplay flow, modes, result popups and rewards, added through a feature set. It is also the working example of how a game plugs in. | A specific game's content, art or name. |
+| Game (its own repository) | One game: rules, levels, art, audio, fonts, SDK configuration, and its own screens and flow, all under `Assets/Game/Features/<Game>`. | Edits to core or template files, except where no extension point exists yet. |
+
+A game changes the shell through extension points, not by editing shell files:
+
+- **Screens and first route:** its feature set replaces the startup and navigation Loading scenes and the first
+  route (see [What a template adds](#what-a-template-adds)). The replacement scene usually holds a Prefab Variant of
+  the shell's screen, or a screen of its own when the behavior differs.
+- **New popups and routes:** a UINavigation catalog and routes in its feature set.
+- **Behavior:** services in its own installer, `IApplicationRouteContributor` for route content.
+
+When a game needs to change something no extension point covers, add the extension point on `main` and let it flow
+down, rather than editing the shell in the game. Changes flow one way:
+
+```
+main ──merge──▶ template/<genre> ──patch──▶ game repository
+```
+
 ## Rules
 
 1. Change the core, a module or the startup flow on `main` only, then merge `main` into every template branch.
