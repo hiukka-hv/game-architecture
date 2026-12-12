@@ -99,7 +99,9 @@ in the build but are never loaded while replaced.
 
 A game keeps its configs in its own folder, so the folder moves between repositories with its settings.
 A Persistent installer reads the replacement in `PrepareConfiguration`, which a scene scope calls with the parent
-scope before installers validate.
+scope before installers validate. A template's `GameFeatureInstaller` does the same by overriding
+`PrepareConfiguration(GameConfigOverrides)`, so a game can also replace the template's own configs; keep the
+result in a non-serialized field, because feature installers run on the prefab asset.
 
 When nothing is added, the shell uses its own assets unchanged. Persistent data registers through
 `IPlayerProgressDefinitionContributor`, route content through `IApplicationRouteContributor`.

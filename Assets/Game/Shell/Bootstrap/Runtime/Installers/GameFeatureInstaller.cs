@@ -20,6 +20,20 @@ namespace Game.Bootstrap
         {
         }
 
+        internal void Prepare(GameFeatureContent content)
+        {
+            PrepareConfiguration(content.ConfigOverrides);
+            Extend(content);
+        }
+
+        /// <summary>
+        /// Runs before validation. Override it to use a config a feature set supplies in place of a serialized one.
+        /// Installers run on the prefab asset, so keep the result in a non-serialized field.
+        /// </summary>
+        protected virtual void PrepareConfiguration(GameConfigOverrides overrides)
+        {
+        }
+
         internal void Install(
             ApplicationBuilder builder,
             UnityApplicationContext context)
