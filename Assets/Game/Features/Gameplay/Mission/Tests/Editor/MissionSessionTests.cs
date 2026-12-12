@@ -11,12 +11,12 @@ namespace Game.Tests.Mission
     public sealed class MissionSessionTests
     {
         private const string MissionConfigPath =
-            "Assets/Game/Features/Mission/Configs/MissionConfig.asset";
+            "Assets/Game/Features/Gameplay/Mission/Configs/MissionConfig.asset";
         private const string SnapshotChannelPath =
-            "Assets/Game/Features/Mission/Configs/" +
+            "Assets/Game/Features/Gameplay/Mission/Configs/" +
             "MissionSnapshotEventChannel.asset";
         private const string EnergyOrbPath =
-            "Assets/Game/Features/Mission/Presentation/Prefabs/World/" +
+            "Assets/Game/Features/Gameplay/Mission/Prefabs/World/" +
             "EnergyOrb.prefab";
 
         [Test]

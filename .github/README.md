@@ -14,7 +14,7 @@ Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/Sce
 | Folder | Purpose |
 | --- | --- |
 | [Features/Gameplay](../Assets/Game/Features/Gameplay/README.md) | The gameplay route: modes, campaigns, level loading, progress per mode, results, level tools |
-| [Features/Mission](../Assets/Game/Features/Mission/README.md) | A sample mode and the reference for writing your own |
+| [Features/Mission](../Assets/Game/Features/Gameplay/Mission/README.md) | A sample mode and the reference for writing your own |
 
 ## Make a game from it
 

@@ -2,7 +2,25 @@
 
 The level base of `template/level-base`. It owns the gameplay route: it loads a level prefab, runs the rules of a
 mode on it, saves progress per mode, and shows the result. The sample mode lives in its own feature,
-[Mission](../Mission/README.md); a game adds its modes as features next to it.
+[Mission](Mission/README.md); a game adds its modes in its own folder.
+
+## Layout
+
+The gameplay scene's feature, split by function ([Naming](../../../../Documentation/Naming.md#folder-layout)).
+
+| Folder | Holds |
+| --- | --- |
+| `Resources/GameFeatures` | `GameplayFeatureSet`: installers prefab, scene, route, play route, text and input |
+| `Configs` | Route, scene, popup catalog, input actions and text: structure, a game does not edit them |
+| `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
+| `Prefabs` | `GameplayFeatures` (installers) and `GameplayScreen` |
+| `Scenes` | `Gameplay.unity` |
+| `Runtime` | Installer, analytics and the gameplay screen; the assembly `UnityArchitect.Game.Gameplay` sits at this folder's root and covers every function folder |
+| `Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
+| `Result` | Result popup base, the level result popup and its prefab |
+| `Pause` | Pause popup and its prefab |
+| `Mission` | The sample mode, with its own feature set and assembly |
+| `Editor`, `Tests` | Level tools and tests, each with its own assembly |
 
 ## Flow
 
@@ -145,7 +163,7 @@ A mode pays a won level through the Rewards module: list them under **Win Reward
 ## Debug
 
 In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** section,
-`Runtime/Flow/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
+`Level/Runtime/Flow/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
 
 - Mode, level number and flow state.
 - Back, Replay and Next open the previous, same or next level of the current mode from any state, through

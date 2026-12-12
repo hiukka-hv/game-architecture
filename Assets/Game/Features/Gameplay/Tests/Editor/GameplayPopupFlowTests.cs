@@ -14,23 +14,23 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPopupFlowTests
     {
         [TestCase(
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
-            "Popups/Pause/PausePopup.prefab",
+            "Assets/Game/Features/Gameplay/Pause/Prefabs/" +
+            "PausePopup.prefab",
             typeof(PausePopupView),
             typeof(PausePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/Features/Mission/Presentation/Prefabs/" +
+            "Assets/Game/Features/Gameplay/Mission/Prefabs/" +
             "Popups/Result/WinPopup.prefab",
             typeof(WinPopupView),
             typeof(WinPopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/Features/Mission/Presentation/Prefabs/" +
+            "Assets/Game/Features/Gameplay/Mission/Prefabs/" +
             "Popups/Result/LosePopup.prefab",
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
-            "Popups/LevelResult/LevelResultPopup.prefab",
+            "Assets/Game/Features/Gameplay/Result/Prefabs/" +
+            "LevelResultPopup.prefab",
             typeof(LevelResultPopupView),
             typeof(LevelResultPopupPresenterBinder))]
         public void GameplayPopup_WhenImported_HasScopedNavigationComposition(
@@ -93,7 +93,7 @@ namespace Game.Tests.Gameplay
         public void LosePopup_WhenImported_OffersRetryAndHasNoReward()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Features/Mission/Presentation/Prefabs/" +
+                "Assets/Game/Features/Gameplay/Mission/Prefabs/" +
                 "Popups/Result/LosePopup.prefab");
 
             LosePopupView view = popup.GetComponentInChildren<LosePopupView>(true);
@@ -114,7 +114,7 @@ namespace Game.Tests.Gameplay
         public void WinPopup_WhenImported_UsesTypedMissionResultPayload()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Features/Mission/Presentation/Prefabs/" +
+                "Assets/Game/Features/Gameplay/Mission/Prefabs/" +
                 "Popups/Result/WinPopup.prefab");
 
             Assert.That(popup, Is.Not.Null);

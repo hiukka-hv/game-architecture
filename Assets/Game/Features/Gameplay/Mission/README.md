@@ -1,15 +1,16 @@
 # Mission
 
 The sample mode of `template/level-base`, and the reference for a mode feature: the player collects energy orbs
-before the timer runs out. It depends on [Gameplay](../Gameplay/README.md); Gameplay does not know it.
+before the timer runs out. It is a function of the gameplay scene, so it lives in `Gameplay/Mission`. It depends on
+[Gameplay](../README.md); Gameplay does not know it.
 
 ## Layout
 
 | Folder | Holds |
 | --- | --- |
-| `Composition/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `Resources/GameFeatures/MissionFeatureSet.asset` |
+| `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `Resources/GameFeatures/MissionFeatureSet.asset` |
 | `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
-| `Presentation/Prefabs` | Level, player, orb, joystick and the win/lose popups |
+| `Prefabs` | `Levels`, `World` (player, orb), `Controls` (joystick), `Hud` and `Popups/Result` (win/lose) |
 | `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.Mission`) |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |
 
