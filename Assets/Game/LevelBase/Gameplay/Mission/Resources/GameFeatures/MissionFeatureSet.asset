@@ -20,3 +20,7 @@ MonoBehaviour:
   localization:
   - {fileID: 11400000, guid: f3563377b9194849b0be16b733c81df5, type: 2}
   inputActions: []
+  popupCatalogs:
+  - scene: {fileID: 11400000, guid: e8ee67a5845a47379d18ece9d4fc5ece, type: 2}
+    catalogs:
+    - {fileID: 11400000, guid: 170a4d9707b44026b5a2ccbc69463c92, type: 2}

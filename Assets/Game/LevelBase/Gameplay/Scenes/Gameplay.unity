@@ -182,7 +182,6 @@ MonoBehaviour:
   targets: []
   catalogs:
   - {fileID: 11400000, guid: 1f7d5e6829ab4b3b8b3f07597ceef6f5, type: 2}
-  - {fileID: 11400000, guid: 170a4d9707b44026b5a2ccbc69463c92, type: 2}
   popupRoot: {fileID: 1888000001}
 --- !u!114 &403096264
 MonoBehaviour:
