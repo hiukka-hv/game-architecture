@@ -28,7 +28,7 @@ through the loader, because progress lives in the persistent scope, not the appl
 
 ## Making another mode feature
 
-1. Add `Features/<Mode>` with a runtime assembly that references `UnityArchitect.Game.Gameplay`.
+1. Add `Gameplay/<Mode>` (next to `Mission`) with a runtime assembly that references `UnityArchitect.Game.Gameplay`.
 2. Put the mode's settings in an Addressable asset and derive a loader from `GameplayRouteContentLoader<T>`.
 3. Register the loader (and anything the save needs at boot) in a `GameFeatureInstaller` that installs after
    `GameplayFeatureInstaller`, and list its prefab in a `GameFeatureSet` under `Resources/GameFeatures`.

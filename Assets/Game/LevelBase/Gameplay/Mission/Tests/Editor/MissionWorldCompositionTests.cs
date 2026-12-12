@@ -12,19 +12,19 @@ namespace Game.Tests.Mission
     public sealed class MissionWorldCompositionTests
     {
         private const string InputActionsPath =
-            "Assets/Game/Features/Gameplay/Configs/GameplayInputActions.inputactions";
+            "Assets/Game/LevelBase/Gameplay/Configs/GameplayInputActions.inputactions";
         private const string GameplayScreenPath =
-            "Assets/Game/Features/Gameplay/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Prefabs/" +
             "GameplayScreen.prefab";
         private const string LevelPath =
-            "Assets/Game/Features/Gameplay/Mission/Prefabs/Levels/MissionLevel1.prefab";
+            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Levels/MissionLevel1.prefab";
         private const string HudPath =
-            "Assets/Game/Features/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab";
+            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab";
         private const string MovementJoystickPath =
-            "Assets/Game/Features/Gameplay/Mission/Prefabs/Controls/" +
+            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Controls/" +
             "MovementJoystick.prefab";
         private const string PlayerPath =
-            "Assets/Game/Features/Gameplay/Mission/Prefabs/World/" +
+            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/World/" +
             "PlayerCharacter.prefab";
         private const string ContentGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
@@ -79,7 +79,7 @@ namespace Game.Tests.Mission
             GameObject hud = LoadPrefab(HudPath);
             Assert.DoesNotThrow(hud.GetComponent<MissionHudView>().ValidateConfiguration);
             Assert.That(AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
-                "Assets/Game/Features/Gameplay/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("MissionHud"));
+                "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("MissionHud"));
             StringAssert.Contains("m_Address: MissionHud", System.IO.File.ReadAllText(ContentGroupPath));
             OnScreenStick joystick =
                 hud.GetComponentInChildren<OnScreenStick>(true);

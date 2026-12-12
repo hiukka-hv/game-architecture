@@ -15,11 +15,11 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplayPresentationAssetTests
     {
-        private const string ScenePath = "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity";
+        private const string ScenePath = "Assets/Game/LevelBase/Gameplay/Scenes/Gameplay.unity";
         private const string LosePopupPath =
-            "Assets/Game/Features/Gameplay/Mission/Prefabs/Popups/Result/LosePopup.prefab";
+            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Popups/Result/LosePopup.prefab";
         private const string ScreenPath =
-            "Assets/Game/Features/Gameplay/Prefabs/GameplayScreen.prefab";
+            "Assets/Game/LevelBase/Gameplay/Prefabs/GameplayScreen.prefab";
 
         [Test]
         public void Scene_WhenImported_SeparatesServicesAndScalesItsCanvas()
@@ -65,7 +65,7 @@ namespace Game.Tests.Gameplay
             UnityLocalizedText label = retry.GetComponentInChildren<UnityLocalizedText>(true);
             Assert.That(label.LocalizationKey, Is.EqualTo("ui.gameplay.result.retry"));
             var localization = AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                "Assets/Game/Features/Gameplay/Configs/GameplayLocalizationConfig.asset");
+                "Assets/Game/LevelBase/Gameplay/Configs/GameplayLocalizationConfig.asset");
             foreach (LocalizationTable table in localization.CreateTables())
             {
                 Assert.That(table.Entries.ContainsKey(label.LocalizationKey), Is.True, table.Locale);
@@ -76,7 +76,7 @@ namespace Game.Tests.Gameplay
         public void MissionHud_OffersPauseAndReturnToMenuThroughTheGameplayControls()
         {
             GameObject hud = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/Features/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab");
+                "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab");
             var controls = new SerializedObject(hud.GetComponent<GameplayControlButtons>());
             var pause = (Component)controls.FindProperty("pauseButton").objectReferenceValue;
             var back = (Component)controls.FindProperty("returnToMenuButton").objectReferenceValue;

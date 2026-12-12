@@ -50,7 +50,7 @@ it before the gameplay scene and releases it after the scene unloads (see the ro
 | Mode content asset (route) | Settings only that mode uses, Addressable | `MissionModeConfig` at `MissionModeConfig` |
 | Mode content loader | Checks the asset in `Build` and returns what it serves | `MissionContentLoader` |
 
-Use [Mission](../Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
+Use [Mission](Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
 `session.GetService<TLoader>()` and read content with `Require<T>()`, which throws outside gameplay. Never register
 route content itself in a feature installer: that loads it at boot and keeps it for the whole session.
 

@@ -7,22 +7,22 @@ A starting point for level-based mobile games: the player picks a mode, plays nu
 moves on. The template adds one feature folder to the core and the application shell; everything from boot to the
 Menu comes from `main`.
 
-Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/Scenes/Application/Bootstrap.unity`.
+Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/Shell/Bootstrap/Scenes/Bootstrap.unity`.
 
 ## What the template adds
 
 | Folder | Purpose |
 | --- | --- |
-| [Features/Gameplay](../Assets/Game/Features/Gameplay/README.md) | The gameplay route: modes, campaigns, level loading, progress per mode, results, level tools |
-| [Features/Mission](../Assets/Game/Features/Gameplay/Mission/README.md) | A sample mode and the reference for writing your own |
+| [LevelBase/Gameplay](../Assets/Game/LevelBase/Gameplay/README.md) | The gameplay route: modes, campaigns, level loading, progress per mode, results, level tools |
+| [LevelBase/Gameplay/Mission](../Assets/Game/LevelBase/Gameplay/Mission/README.md) | A sample mode and the reference for writing your own |
 
 ## Make a game from it
 
 1. Create the game's repository from this branch.
 2. Add each mode as a feature next to Mission: derive `LevelMode`, give it a `LevelCatalog` of level prefabs and
-   register it in the mode catalog ([Add a mode](../Assets/Game/Features/Gameplay/README.md#add-a-mode)).
-3. Author levels with the level tools ([Add levels](../Assets/Game/Features/Gameplay/README.md#add-levels),
-   [Level tools](../Assets/Game/Features/Gameplay/README.md#level-tools)).
+   register it in the mode catalog ([Add a mode](../Assets/Game/LevelBase/Gameplay/README.md#add-a-mode)).
+3. Author levels with the level tools ([Add levels](../Assets/Game/LevelBase/Gameplay/README.md#add-levels),
+   [Level tools](../Assets/Game/LevelBase/Gameplay/README.md#level-tools)).
 4. Replace the root `README.md` with the game's own page; the game is its own repository.
 
 Core changes (modules, startup flow, shell) are made in the core and arrive here by merge; this branch only adds
@@ -36,4 +36,4 @@ python -B Tools/UnityArchitect.Templates/check_templates.py --branch template/le
 ```
 
 Unity Edit Mode tests for the template run in the `UnityArchitect.Game.Tests` assembly. Known issues are listed in
-[Gameplay](../Assets/Game/Features/Gameplay/README.md#known-issues).
+[Gameplay](../Assets/Game/LevelBase/Gameplay/README.md#known-issues).
