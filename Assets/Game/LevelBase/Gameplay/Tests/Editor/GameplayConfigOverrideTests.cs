@@ -1,0 +1,62 @@
+using System.Reflection;
+using Game.Bootstrap;
+using Game.Gameplay;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Tests.Gameplay
+{
+    public sealed class GameplayConfigOverrideTests
+    {
+        // A game keeps its own GameplayConfig in its project folder; the template's installer must use it.
+        [Test]
+        public void Prepare_WithASuppliedGameplayConfig_UsesItInPlaceOfTheSerializedOne()
+        {
+            GameplayConfig own = ScriptableObject.CreateInstance<GameplayConfig>();
+            GameplayConfig supplied = ScriptableObject.CreateInstance<GameplayConfig>();
+            GameObject host = new GameObject("installer");
+            try
+            {
+                GameplayFeatureInstaller installer = host.AddComponent<GameplayFeatureInstaller>();
+                SetReference(installer, "gameplayConfig", own);
+
+                installer.Prepare(GameFeatureContent.Combine(new[] { SetSupplying(supplied) }));
+                Assert.That(ConfigOf(installer), Is.SameAs(supplied));
+
+                installer.Prepare(GameFeatureContent.Combine(new GameFeatureSet[0]));
+                Assert.That(ConfigOf(installer), Is.SameAs(own), "Without a supplied config it keeps its own.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(own);
+                Object.DestroyImmediate(supplied);
+            }
+        }
+
+        private static GameFeatureSet SetSupplying(ScriptableObject config)
+        {
+            GameFeatureSet featureSet = ScriptableObject.CreateInstance<GameFeatureSet>();
+            featureSet.name = "game";
+            var serialized = new SerializedObject(featureSet);
+            SerializedProperty configs = serialized.FindProperty("configs");
+            configs.arraySize = 1;
+            configs.GetArrayElementAtIndex(0).objectReferenceValue = config;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return featureSet;
+        }
+
+        private static void SetReference(Object owner, string field, Object value)
+        {
+            var serialized = new SerializedObject(owner);
+            serialized.FindProperty(field).objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static GameplayConfig ConfigOf(GameplayFeatureInstaller installer) =>
+            (GameplayConfig)typeof(GameplayFeatureInstaller)
+                .GetProperty("Config", BindingFlags.Instance | BindingFlags.NonPublic)
+                .GetValue(installer);
+    }
+}

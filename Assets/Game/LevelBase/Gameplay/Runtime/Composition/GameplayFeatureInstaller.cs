@@ -38,9 +38,20 @@ namespace Game.Gameplay
         [SerializeField]
         private GameplayConfig gameplayConfig;
 
+        // The config a game's feature set supplies in place of the serialized one; kept off the prefab asset.
+        [NonSerialized]
+        private GameplayConfig _config;
+
+        private GameplayConfig Config => _config != null ? _config : gameplayConfig;
+
+        protected override void PrepareConfiguration(GameConfigOverrides overrides)
+        {
+            _config = overrides.Resolve(gameplayConfig);
+        }
+
         protected override void ValidateFeature()
         {
-            Require(gameplayConfig, nameof(gameplayConfig))
+            Require(Config, nameof(gameplayConfig))
                 .Validate();
         }
 
@@ -53,15 +64,15 @@ namespace Game.Gameplay
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(gameplayConfig);
+            builder.Services.AddSingleton(Config);
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new LevelCampaignProgress());
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new LevelCampaignDefinitions(CatalogModeIds()));
-            builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(gameplayConfig.ModeCatalog));
+            builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(Config.ModeCatalog));
             builder.Services.AddSingleton<LevelAnalytics>(serviceProvider => new LevelAnalytics(
                 Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble));
             builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
-                gameplayConfig.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
+                Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),
                 serviceProvider.GetRequiredService<ILogService>()));
             builder.Services.AddSingleton<LevelWinRewards>(serviceProvider =>
@@ -75,7 +86,7 @@ namespace Game.Gameplay
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
                     new GameplayRouteContributor(
-                        gameplayConfig,
+                        Config,
                         serviceProvider.GetRequiredService<
                             IUnityResourceService>(),
                         serviceProvider.GetRequiredService<IInputService>(),
@@ -117,7 +128,7 @@ namespace Game.Gameplay
                 IApplicationCompositionValidator>(
                 serviceProvider =>
                     new GameplayCompositionValidator(
-                        gameplayConfig,
+                        Config,
                         serviceProvider.GetRequiredService<IInputService>(),
                         serviceProvider.GetRequiredService<
                             GameplayRouteContributor>()));
@@ -127,9 +138,9 @@ namespace Game.Gameplay
         private System.Collections.Generic.IReadOnlyList<string> CatalogModeIds()
         {
             var ids = new System.Collections.Generic.List<string>();
-            if (gameplayConfig.ModeCatalog != null)
+            if (Config.ModeCatalog != null)
             {
-                foreach (LevelModeDefinition mode in gameplayConfig.ModeCatalog.Modes)
+                foreach (LevelModeDefinition mode in Config.ModeCatalog.Modes)
                 {
                     if (mode != null && mode.Levels != null && !ids.Contains(mode.ModeId))
                     {
