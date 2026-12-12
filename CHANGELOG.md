@@ -12,6 +12,9 @@ All notable changes to this template. Package versions are listed in the root RE
 - A game feature set supplies settings configs (runtime, Debug and Persistent service configs) used in place of the
   shell's, so a game keeps its settings in its own folder. Scene installers get a `PrepareConfiguration` step
   with the parent scope before they validate. See `Documentation/Templates.md`.
+- A game feature set adds popup catalogs to a scene it does not own, so a game mode's popups open in the
+  template's Gameplay scene without editing it. UI Navigation takes extra catalogs from an
+  `IUINavigationCatalogSource` in the parent scope. See `Documentation/Templates.md`.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

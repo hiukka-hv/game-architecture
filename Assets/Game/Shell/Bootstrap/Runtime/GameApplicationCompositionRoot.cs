@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.UINavigation;
 
 namespace Game.Bootstrap
 {
@@ -58,6 +59,7 @@ namespace Game.Bootstrap
             GameRuntimeOptions runtimeOptions = runtimeConfig.CreateOptions();
             builder.Services.AddSingleton(runtimeOptions);
             builder.Services.AddSingleton(content.ConfigOverrides);
+            builder.Services.AddSingleton<IUINavigationCatalogSource>(content.PopupCatalogs);
 
             for (int index = 0;
                  index < orderedInstallers.Count;

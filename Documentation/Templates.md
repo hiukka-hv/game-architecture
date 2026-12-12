@@ -92,6 +92,7 @@ ends. Anything under `Resources` is packed into every build and indexed at start
 | Configs | Settings configs used in place of the shell's of the same type: runtime mode and logging (`GameRuntimeConfig`), Debug, and every Persistent service config (Network, Save, Settings, Remote Config, Quality, Haptics, Local Notifications, Privacy, Analytics, Advertising, UI feedback, IAP, Player Account, Rewards, Tutorial). Two feature sets supplying the same type is an error. |
 | Localization | Extra text. Mark each config **Extends Another Config**; repeating a key is an error. |
 | Input Actions | Extra action maps, merged with the shell's. A repeated map name is an error. |
+| Popup Catalogs | Popups opened in a scene the feature does not own (for example a game mode's result popups in the template's Gameplay scene): pick the scene's `GameScene` and the catalogs. They join that scene's UI Navigation catalogs, matched by the scene's address, which is its scene name. |
 
 A replacement is a new scene in the feature's folder, usually holding a Prefab Variant of the shell's screen
 (`StartupLoadingScreen`, `NavigationLoadingScreen`, `MenuScreen`) or a screen of its own. The shell's scenes stay

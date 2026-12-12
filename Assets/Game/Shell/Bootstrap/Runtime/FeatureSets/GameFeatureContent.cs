@@ -21,6 +21,7 @@ namespace Game.Bootstrap
         private readonly List<LocalizationConfig> _localization = new List<LocalizationConfig>();
         private readonly List<InputActionAsset> _inputActions = new List<InputActionAsset>();
         private readonly List<ScriptableObject> _configs = new List<ScriptableObject>();
+        private readonly List<(string, ScenePopupCatalogs)> _popupCatalogs = new List<(string, ScenePopupCatalogs)>();
 
         private GameFeatureContent()
         {
@@ -55,6 +56,9 @@ namespace Game.Bootstrap
         /// <summary>Settings configs the feature sets use in place of the shell's.</summary>
         public GameConfigOverrides ConfigOverrides { get; private set; } = GameConfigOverrides.Empty;
 
+        /// <summary>Popup catalogs the feature sets add to scenes they do not own.</summary>
+        public GamePopupCatalogs PopupCatalogs { get; private set; } = GamePopupCatalogs.Empty;
+
         public static GameFeatureContent Load()
         {
             return Combine(Resources.LoadAll<GameFeatureSet>(GameFeatureSet.ResourcesFolder));
@@ -82,6 +86,7 @@ namespace Game.Bootstrap
 
             GameConfigOverrides.RejectSameType(content._configs);
             content.ConfigOverrides = new GameConfigOverrides(content._configs);
+            content.PopupCatalogs = new GamePopupCatalogs(content._popupCatalogs);
             return content;
         }
 
@@ -94,6 +99,10 @@ namespace Game.Bootstrap
             AddAll(_localization, featureSet.Localization, featureSet, "localization");
             AddAll(_inputActions, featureSet.InputActions, featureSet, "inputActions");
             AddAll(_configs, featureSet.Configs, featureSet, "configs");
+            foreach (ScenePopupCatalogs entry in featureSet.PopupCatalogs)
+            {
+                _popupCatalogs.Add((featureSet.name, entry));
+            }
             PlayRoute = Single(PlayRoute, featureSet.PlayRoute, featureSet, "play route");
             StartupLoadingScene = Single(
                 StartupLoadingScene, featureSet.StartupLoadingScene, featureSet, "startup loading scene");

@@ -7,6 +7,7 @@ using Game.Configuration;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityArchitect.Systems.Localization;
 using UnityEditor;
 using UnityEngine;
@@ -168,6 +169,35 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Combine_WithPopupCatalogsForAScene_GivesThemOnlyToThatScene()
+        {
+            GameScene gameplay = CreateScene("Gameplay");
+            UINavigationCatalog first = Create<UINavigationCatalog>();
+            UINavigationCatalog second = Create<UINavigationCatalog>();
+            GameFeatureSet a = CreateSet("a", null, null);
+            GameFeatureSet b = CreateSet("b", null, null);
+            SetPopupCatalogs(a, gameplay, first);
+            SetPopupCatalogs(b, gameplay, second);
+
+            GamePopupCatalogs catalogs = GameFeatureContent.Combine(new[] { b, a }).PopupCatalogs;
+
+            Assert.That(catalogs.GetCatalogs("Gameplay"), Is.EqualTo(new[] { first, second }), "In feature set order.");
+            Assert.That(catalogs.GetCatalogs("Menu"), Is.Empty);
+        }
+
+        [Test]
+        public void Combine_WhenPopupCatalogsHaveNoScene_Throws()
+        {
+            GameFeatureSet featureSet = CreateSet("game", null, null);
+            SetPopupCatalogs(featureSet, null, Create<UINavigationCatalog>());
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                GameFeatureContent.Combine(new[] { featureSet }));
+
+            StringAssert.Contains("'game' adds popup catalogs without a scene", exception.Message);
+        }
+
+        [Test]
         public void SceneCatalog_WhenExtendedWithARepeatedScene_Throws()
         {
             SceneCatalog shell = AssetDatabase.LoadAssetAtPath<SceneCatalog>(
@@ -249,6 +279,21 @@ namespace Game.Tests
                 ",\"tables\":[{\"locale\":\"en\",\"entries\":[{\"key\":\"" + key + "\",\"value\":\"" + value +
                 "\"}]}]}", config);
             return config;
+        }
+
+        private static void SetPopupCatalogs(GameFeatureSet owner, GameScene scene, UINavigationCatalog catalog)
+        {
+            using (var serialized = new SerializedObject(owner))
+            {
+                SerializedProperty entries = serialized.FindProperty("popupCatalogs");
+                entries.arraySize = 1;
+                SerializedProperty entry = entries.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("scene").objectReferenceValue = scene;
+                SerializedProperty catalogs = entry.FindPropertyRelative("catalogs");
+                catalogs.arraySize = 1;
+                catalogs.GetArrayElementAtIndex(0).objectReferenceValue = catalog;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         private static void SetArray(UnityEngine.Object owner, string field, params UnityEngine.Object[] values)

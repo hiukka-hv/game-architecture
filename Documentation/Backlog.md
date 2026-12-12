@@ -17,6 +17,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - CI chưa biên dịch và chạy test Unity: cần runner có Unity và license.
 - Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.
 - Tách core thành gói UPM hoặc repo riêng (hoãn).
+- Game chưa tắt được một service của Persistent (ví dụ không dùng IAP): installer nằm sẵn trong `Persistent.unity`.
+  Hướng: cờ bật/tắt trong config của từng service, game đặt qua Configs của feature set. Chưa game nào cần.
 
 ### `template/level-base`
 
