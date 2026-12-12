@@ -136,6 +136,52 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             }
         }
 
+        // The application adds a game's popups to a scene it does not own; the scene's installer must use them
+        // with its own catalogs. Without a Popup Root the added entry is reported, which proves it was merged.
+        [Test]
+        public async Task SceneRoot_UsesTheCatalogsTheParentAddsForItsScene()
+        {
+            List<string> calls = new List<string>();
+            UINavigationCatalog added = CreateCatalog("game.offer");
+            SceneFixture fixture = CreateSceneFixture(calls, sceneName => sceneName == ActiveSceneName
+                ? new[] { added }
+                : Array.Empty<UINavigationCatalog>());
+
+            try
+            {
+                InvalidOperationException exception =
+                    Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await fixture.Root.InitializeAsync(fixture.Application.Services));
+
+                StringAssert.Contains("Catalog 'Added'", exception.ToString());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(added);
+                await fixture.DisposeAsync();
+            }
+        }
+
+        [Test]
+        public async Task SceneRoot_IgnoresCatalogsAddedForAnotherScene()
+        {
+            List<string> calls = new List<string>();
+            UINavigationCatalog added = CreateCatalog("game.offer");
+            SceneFixture fixture = CreateSceneFixture(calls, sceneName => sceneName != ActiveSceneName
+                ? new[] { added }
+                : Array.Empty<UINavigationCatalog>());
+
+            try
+            {
+                await fixture.Root.InitializeAsync(fixture.Application.Services);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(added);
+                await fixture.DisposeAsync();
+            }
+        }
+
         [Test]
         public async Task InitializeAsync_WhenRepeated_ResolvesNavigationOnce()
         {
@@ -273,7 +319,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         }
 
         private static SceneFixture CreateSceneFixture(
-            List<string> calls)
+            List<string> calls,
+            Func<string, IReadOnlyList<UINavigationCatalog>> addedCatalogs = null)
         {
             const string route = "screens/home";
             GameObject rootObject = new GameObject("UINavigationSceneTest");
@@ -327,6 +374,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Modules.Add(new SceneModule(new SceneRegistry()));
             builder.Modules.Add(new UnitySceneModule());
+            if (addedCatalogs != null)
+            {
+                builder.Services.AddSingleton<IUINavigationCatalogSource>(
+                    new CatalogSource(addedCatalogs));
+            }
+
 
             return new SceneFixture(
                 rootObject,
@@ -335,6 +388,43 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 installer,
                 rootParticipant,
                 uiParticipant);
+        }
+
+        private static string ActiveSceneName =>
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+
+        private static UINavigationCatalog CreateCatalog(string route)
+        {
+            UINavigationCatalog catalog = ScriptableObject.CreateInstance<UINavigationCatalog>();
+            catalog.name = "Added";
+            var serialized = new UnityEditor.SerializedObject(catalog);
+            SerializedPropertyHelper.AddEntry(serialized.FindProperty("entries"), route);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return catalog;
+        }
+
+        private static class SerializedPropertyHelper
+        {
+            public static void AddEntry(UnityEditor.SerializedProperty entries, string route)
+            {
+                entries.arraySize = 1;
+                UnityEditor.SerializedProperty entry = entries.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("route").stringValue = route;
+                entry.FindPropertyRelative("displayName").stringValue = route;
+                entry.FindPropertyRelative("resourceKey").stringValue = "0123456789abcdef0123456789abcdef";
+            }
+        }
+
+        private sealed class CatalogSource : IUINavigationCatalogSource
+        {
+            private readonly Func<string, IReadOnlyList<UINavigationCatalog>> _catalogs;
+
+            public CatalogSource(Func<string, IReadOnlyList<UINavigationCatalog>> catalogs)
+            {
+                _catalogs = catalogs;
+            }
+
+            public IReadOnlyList<UINavigationCatalog> GetCatalogs(string sceneName) => _catalogs(sceneName);
         }
 
         private sealed class SceneFixture

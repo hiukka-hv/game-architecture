@@ -130,7 +130,9 @@ emit a legacy parallel tree that consumers need to rename after generation.
    group with address `UI/Popups/{PrefabName}`, generates a route from the
    prefab name, and adds the catalog entry as one rollback-safe operation. The
    tool never scans every popup into every catalog.
-6. Assign the required catalogs and Popup Root to the installer.
+6. Assign the required catalogs and Popup Root to the installer. Catalogs
+   from outside the scene come from an `IUINavigationCatalogSource` in the
+   parent scope: the installer adds the ones returned for its scene's name.
 7. Resolve `IUIScreenNavigator` or `IUIPopupService` in a presenter and await
    navigation from an explicit cancellable interaction operation.
 

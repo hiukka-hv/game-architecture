@@ -68,7 +68,7 @@ namespace Game.Tests
             UINavigationCatalog catalog =
                 Load<UINavigationCatalog>(CatalogPath);
             Assert.DoesNotThrow(catalog.Validate);
-            Assert.That(catalog.Entries, Has.Count.EqualTo(3), "settings, shop and debug");
+            Assert.That(catalog.Entries, Has.Count.EqualTo(2), "settings and shop; debug lives in the Persistent catalog");
             UINavigationCatalogEntry entry = catalog.Entries.Single(
                 value => value.Route == "shop");
             Assert.That(entry.ResourceKey, Is.EqualTo(PopupGuid));

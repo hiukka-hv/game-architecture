@@ -34,6 +34,28 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         [SerializeField]
         private Transform popupRoot;
 
+        // Catalogs the parent scope adds to this scene (IUINavigationCatalogSource); set each time the scope prepares.
+        [NonSerialized]
+        private UINavigationCatalog[] _addedCatalogs = Array.Empty<UINavigationCatalog>();
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            IReadOnlyList<UINavigationCatalog> added =
+                (parentProvider?.GetService(typeof(IUINavigationCatalogSource)) as IUINavigationCatalogSource)
+                ?.GetCatalogs(gameObject.scene.name);
+            _addedCatalogs = added == null
+                ? Array.Empty<UINavigationCatalog>()
+                : new List<UINavigationCatalog>(added).ToArray();
+        }
+
+        private UINavigationCatalog[] AllCatalogs()
+        {
+            var all = new UINavigationCatalog[catalogs.Length + _addedCatalogs.Length];
+            catalogs.CopyTo(all, 0);
+            _addedCatalogs.CopyTo(all, catalogs.Length);
+            return all;
+        }
+
         protected override void ValidateConfiguration()
         {
             string requiredInitialScreenRoute =
@@ -75,9 +97,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 throw new InvalidOperationException("UI Navigation catalog list cannot be null.");
             }
 
-            for (int index = 0; index < catalogs.Length; index++)
+            UINavigationCatalog[] allCatalogs = AllCatalogs();
+            for (int index = 0; index < allCatalogs.Length; index++)
             {
-                UINavigationCatalog catalog = catalogs[index]
+                UINavigationCatalog catalog = allCatalogs[index]
                     ?? throw new InvalidOperationException(
                         $"UI Navigation catalog at index {index} is missing.");
 
@@ -105,8 +128,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         {
             UnityUINavigationScreen[] residentSnapshot =
                 BuildResidentTargets();
-            UINavigationCatalog[] catalogSnapshot =
-                (UINavigationCatalog[])catalogs.Clone();
+            UINavigationCatalog[] catalogSnapshot = AllCatalogs();
             string requiredInitialScreenRoute =
                 new UINavigationRequest(initialScreenRoute).Route;
 

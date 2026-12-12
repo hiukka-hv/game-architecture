@@ -66,6 +66,11 @@ namespace Game.Bootstrap
         [SerializeField]
         private InputActionAsset[] inputActions = Array.Empty<InputActionAsset>();
 
+        [Tooltip("Popups this feature opens in a scene it does not own, such as a game mode's result popups in the " +
+                 "template's Gameplay scene. They join that scene's UI Navigation catalogs.")]
+        [SerializeField]
+        private ScenePopupCatalogs[] popupCatalogs = Array.Empty<ScenePopupCatalogs>();
+
         public GameObject Installers => installers;
 
         public IReadOnlyList<GameScene> Scenes => scenes;
@@ -87,5 +92,7 @@ namespace Game.Bootstrap
         public IReadOnlyList<LocalizationConfig> Localization => localization;
 
         public IReadOnlyList<InputActionAsset> InputActions => inputActions;
+
+        public IReadOnlyList<ScenePopupCatalogs> PopupCatalogs => popupCatalogs ?? Array.Empty<ScenePopupCatalogs>();
     }
 }
