@@ -3,7 +3,7 @@
 Provider-neutral account commands with a Unity Authentication implementation and a Unity Player Accounts (UPA)
 adapter. The module is independent of PlayerProgress, Cloud Save and Game: it answers "who is the player" and never
 loads, saves or uploads progress. The Game application composes it; its own setup is described in
-`Assets/Game/Runtime/Persistent/Identity/README.md`.
+`Assets/Game/Shell/Persistent/Runtime/Identity/README.md`.
 
 ## Class map
 

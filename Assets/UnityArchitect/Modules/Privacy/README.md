@@ -82,7 +82,7 @@ required purpose becomes collectable.
 ## GameFlow step
 
 `InitializePrivacyConsentGameFlowStep` lives in the Game assembly
-(`Assets/Game/Runtime/Flow/Steps`), not in this module. A project writes an
+(`Assets/Game/Shell/Shared/Flow/Steps`), not in this module. A project writes an
 equivalent step:
 
 ```csharp

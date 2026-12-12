@@ -57,7 +57,7 @@ class CheckTemplatesTests(unittest.TestCase):
         return result, output.getvalue()
 
     def test_template_that_only_adds_and_registers_a_group_passes(self) -> None:
-        self.template({'Assets/Game/Features/Own/feature.txt': 'feature\n', next(iter(checks.SHARED_FILES)): 'groups\nmore\n'})
+        self.template({'Assets/Game/Own/feature.txt': 'feature\n', next(iter(checks.SHARED_FILES)): 'groups\nmore\n'})
         self.commit({'other.txt': 'main moves on\n'})
 
         result, output = self.run_check()
@@ -65,24 +65,25 @@ class CheckTemplatesTests(unittest.TestCase):
         self.assertEqual(result, 0, output)
 
     def test_core_file_added_on_a_template_fails_but_its_own_folder_passes(self) -> None:
-        self.template({'Assets/Game/Features/Own/a.cs': 'a\n', 'Assets/Game/Features/Own/a.cs.meta': 'm\n',
-                       'Assets/UnityArchitect/Modules/New/b.cs': 'b\n'})
+        self.template({'Assets/Game/Own/a.cs': 'a\n', 'Assets/Game/Own/a.cs.meta': 'm\n',
+                       'Assets/UnityArchitect/Modules/New/b.cs': 'b\n', 'Assets/Game/Shell/New/c.cs': 'c\n'})
 
         result, output = self.run_check()
 
         self.assertEqual(result, 1)
         self.assertIn('Assets/UnityArchitect/Modules/New/b.cs', output)
-        self.assertNotIn('Features/Own/a.cs"', output)
+        self.assertIn('Assets/Game/Shell/New/c.cs', output)
+        self.assertNotIn('Own/a.cs"', output)
 
     def test_template_landing_page_is_its_own_file(self) -> None:
-        self.template({'Assets/Game/Features/Own/a.cs': 'a\n', '.github/README.md': '# Template\n'})
+        self.template({'Assets/Game/Own/a.cs': 'a\n', '.github/README.md': '# Template\n'})
 
         result, output = self.run_check()
 
         self.assertEqual(result, 0, output)
 
     def test_uncommitted_files_outside_the_template_are_reported_and_fail_when_strict(self) -> None:
-        self.template({'Assets/Game/Features/Own/a.cs': 'a\n'})
+        self.template({'Assets/Game/Own/a.cs': 'a\n'})
         self.git('switch', '-q', 'template/sample')
         (self.root / 'Assets/UnityArchitect').mkdir(parents=True)
         (self.root / 'Assets/UnityArchitect/wip.cs').write_text('wip\n', encoding='utf-8')
@@ -120,7 +121,7 @@ class NewTemplateFeatureTests(unittest.TestCase):
         script = self.root / scaffold.FEATURE_SET_SCRIPT
         script.parent.mkdir(parents=True)
         script.write_text('fileFormatVersion: 2\nguid: ' + 'a' * 32 + '\n', encoding='utf-8')
-        (self.root / scaffold.FEATURES).mkdir(parents=True)
+        (self.root / scaffold.FEATURES).mkdir(parents=True, exist_ok=True)
 
     def run_tool(self, *arguments: str) -> int:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -128,7 +129,7 @@ class NewTemplateFeatureTests(unittest.TestCase):
 
     def test_without_apply_nothing_is_written(self) -> None:
         self.assertEqual(self.run_tool('Puzzle'), 0)
-        self.assertEqual(list((self.root / scaffold.FEATURES).iterdir()), [])
+        self.assertFalse((self.root / scaffold.FEATURES / 'Puzzle').exists())
 
     def test_apply_writes_linked_assets_with_unique_guids(self) -> None:
         self.assertEqual(self.run_tool('Puzzle', '--apply'), 0)
@@ -139,10 +140,10 @@ class NewTemplateFeatureTests(unittest.TestCase):
         for path in assets:
             self.assertTrue(path.with_name(path.name + '.meta').is_file(), path)
         guids = [re.search(r'^guid: (\w+)', path.read_text(encoding='utf-8'), re.MULTILINE).group(1)
-                 for path in (self.root / scaffold.FEATURES).rglob('*.meta')]
+                 for path in feature.rglob('*.meta')]
         self.assertEqual(len(guids), len(set(guids)))
-        prefab_meta = (feature / 'Composition/PuzzleFeatures.prefab.meta').read_text(encoding='utf-8')
-        feature_set = (feature / 'Resources/GameFeatures/PuzzleFeatureSet.asset').read_text(encoding='utf-8')
+        prefab_meta = (feature / 'Gameplay/Prefabs/PuzzleFeatures.prefab.meta').read_text(encoding='utf-8')
+        feature_set = (feature / 'Gameplay/Resources/GameFeatures/PuzzleFeatureSet.asset').read_text(encoding='utf-8')
         self.assertIn(re.search(r'guid: (\w+)', prefab_meta).group(1), feature_set)
         self.assertIn('a' * 32, feature_set)
         self.assertNotRegex(''.join(path.read_text(encoding='utf-8') for path in assets if path.is_file()),
@@ -153,7 +154,7 @@ class NewTemplateFeatureTests(unittest.TestCase):
         self.assertEqual(self.run_tool('Runner', '--apply'), 1)
 
     def test_invalid_name_is_refused(self) -> None:
-        for name in ('puzzle', 'Two Words', '../Escape', 'A'):
+        for name in ('puzzle', 'Two Words', '../Escape', 'A', 'Shell'):
             with self.subTest(name=name):
                 self.assertEqual(self.run_tool(name, '--apply'), 1)
 

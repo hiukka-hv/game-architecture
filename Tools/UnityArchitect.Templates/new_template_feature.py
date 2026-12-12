@@ -15,9 +15,11 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-FEATURES = 'Assets/Game/Features'
+FEATURES = 'Assets/Game'
+SHELL = 'Shell'
+FIRST_SCENE = 'Gameplay'
 TEST_ASSEMBLY = 'UnityArchitect.Game.Template.Tests'
-FEATURE_SET_SCRIPT = 'Assets/Game/Runtime/Bootstrap/FeatureSets/GameFeatureSet.cs.meta'
+FEATURE_SET_SCRIPT = 'Assets/Game/Shell/Bootstrap/Runtime/FeatureSets/GameFeatureSet.cs.meta'
 GAME_OBJECT_ID = 4527841725671393001
 TRANSFORM_ID = 4527841725671393002
 INSTALLER_ID = 4527841725671393003
@@ -65,7 +67,7 @@ namespace Game.Tests.@NAME@
         public void FeatureSet_WhenImported_SuppliesItsInstaller()
         {
             GameFeatureSet featureSet = AssetDatabase.LoadAssetAtPath<GameFeatureSet>(
-                "Assets/Game/Features/@NAME@/Resources/GameFeatures/@NAME@FeatureSet.asset");
+                "Assets/Game/@NAME@/Gameplay/Resources/GameFeatures/@NAME@FeatureSet.asset");
 
             Assert.That(featureSet, Is.Not.Null);
             GameFeatureContent content = GameFeatureContent.Combine(new[] { featureSet });
@@ -190,6 +192,8 @@ def validate(repository: Path, name: str) -> str:
     """Returns the feature set script's GUID once the template can be created here."""
     if not re.fullmatch(r'[A-Z][A-Za-z0-9]{1,39}', name):
         raise TemplateError('Name must be PascalCase letters and digits, for example PuzzleMatch.')
+    if name == SHELL:
+        raise TemplateError(f'{FEATURES}/{SHELL} is the shell; give the template its own name.')
     features = repository / FEATURES
     script = repository / FEATURE_SET_SCRIPT
     if not features.is_dir() or not script.is_file():
@@ -205,6 +209,7 @@ def plan(repository: Path, name: str) -> dict[str, str]:
     """Every file to write, keyed by repository-relative path, including the Unity .meta files."""
     set_script = validate(repository, name)
     root = f'{FEATURES}/{name}'
+    scene = f'{root}/{FIRST_SCENE}'
     files: dict[str, str] = {}
 
     def add(path: str, content: str | None, kind: str) -> str:
@@ -214,18 +219,19 @@ def plan(repository: Path, name: str) -> dict[str, str]:
         files[f'{path}.meta'] = meta(guid, kind)
         return guid
 
-    for folder in ('', '/Runtime', '/Composition', '/Resources', '/Resources/GameFeatures', '/Tests',
-                   '/Tests/Editor'):
+    # Project, then scene, then function: the first scene holds the assembly, installer, prefab and feature set.
+    for folder in ('', f'/{FIRST_SCENE}', f'/{FIRST_SCENE}/Runtime', f'/{FIRST_SCENE}/Prefabs',
+                   f'/{FIRST_SCENE}/Resources', f'/{FIRST_SCENE}/Resources/GameFeatures', '/Tests', '/Tests/Editor'):
         add(root + folder, None, 'folder')
 
     runtime = f'UnityArchitect.Game.{name}'
-    add(f'{root}/Runtime/{runtime}.asmdef', assembly(runtime, f'Game.{name}', [
+    add(f'{scene}/{runtime}.asmdef', assembly(runtime, f'Game.{name}', [
         'UnityArchitect.Game', 'UnityArchitect.Core', 'UnityArchitect.Platforms.Unity.Bootstrap'], False), 'asmdef')
-    installer = add(f'{root}/Runtime/{name}FeatureInstaller.cs', fill(INSTALLER, NAME=name), 'script')
-    prefab = add(f'{root}/Composition/{name}Features.prefab', fill(
+    installer = add(f'{scene}/Runtime/{name}FeatureInstaller.cs', fill(INSTALLER, NAME=name), 'script')
+    prefab = add(f'{scene}/Prefabs/{name}Features.prefab', fill(
         PREFAB, NAME=name, SCRIPT=installer, GAME_OBJECT=GAME_OBJECT_ID, TRANSFORM=TRANSFORM_ID,
         INSTALLER=INSTALLER_ID), 'prefab')
-    add(f'{root}/Resources/GameFeatures/{name}FeatureSet.asset', fill(
+    add(f'{scene}/Resources/GameFeatures/{name}FeatureSet.asset', fill(
         FEATURE_SET, NAME=name, SCRIPT=set_script, PREFAB=prefab, GAME_OBJECT=GAME_OBJECT_ID), 'asset')
     add(f'{root}/Tests/Editor/{TEST_ASSEMBLY}.asmdef', assembly(TEST_ASSEMBLY, 'Game.Tests', [
         'UnityArchitect.Core', 'UnityArchitect.Game', 'UnityArchitect.Game.Tests', runtime,

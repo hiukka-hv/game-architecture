@@ -108,7 +108,7 @@ def create(repository: Path, destination: Path, extras=(), proof=False) -> dict:
                     relative = source.relative_to(templates).as_posix()
                     write_file(staging, relative, source.read_text(encoding="utf-8"))
             for filename in GAME_CONFIG_FILES:
-                source = repository / "Assets/Game/Runtime/Configuration" / filename
+                source = repository / "Assets/Game/Shell/Shared/Configuration" / filename
                 write_file(staging, "Assets/Game/Runtime/Configuration/" + source.name,
                            source.read_text(encoding="utf-8"))
             for path in sorted((staging / "Assets").rglob("*")):

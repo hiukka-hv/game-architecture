@@ -31,8 +31,9 @@ Editor tools                  -> the owners they author or validate
 | Composition, product configuration, presentation and game-specific gameplay | Game |
 | Repeated configuration, authoring and diagnosis | Editor tools |
 
-`Assets/UnityArchitect` owns the reusable platform. `Assets/Game` owns the
-reference game's composition and content. A feature moves into a shared module
+`Assets/UnityArchitect` owns the reusable platform. `Assets/Game` owns each
+project's composition and content, one folder per project: `Shell` for the
+application shell, then a template's or game's own folder. A feature moves into a shared module
 only for a demonstrated common responsibility. Folder placement alone does not
 justify an assembly, service, interface or abstraction.
 
@@ -72,7 +73,7 @@ The following is a source observation, not a verified runtime result:
 1. [UnityApplicationBootstrap](../Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap/Runtime/UnityApplicationBootstrap.cs)
    discovers installers, validates configuration, builds the application and
    initializes consumers before starting its startup owner.
-2. [GameApplicationCompositionRoot](../Assets/Game/Runtime/Bootstrap/GameApplicationCompositionRoot.cs)
+2. [GameApplicationCompositionRoot](../Assets/Game/Shell/Bootstrap/Runtime/GameApplicationCompositionRoot.cs)
    orders feature installers by their declared `InstallAfter` dependencies.
 3. [ApplicationBuilder](../Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Application/ApplicationBuilder.cs)
    builds modules and then the service resolver. Core's runtime asmdef has no

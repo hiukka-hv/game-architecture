@@ -280,7 +280,7 @@ their exact captured token. Authorization failures remain reader outcomes, never
 reason for an automatic write or resend.
 
 Registration, login UI, account coordination and the choice of which candidate to load belong
-to the consuming game (the reference game does this in `Assets/Game/Runtime/Persistent`).
+to the consuming game (the reference game does this in `Assets/Game/Shell/Persistent/Runtime`).
 
 ## Tests
 
@@ -289,7 +289,7 @@ the Unity Cloud Save codec and HTTP transport tests are in `Tests/EditorUnity`
 (`UnityArchitect.Platforms.Unity.PlayerProgress.Tests`). They use in-memory storage, test
 serializers and synthetic authentication; they do not log in, contact a provider or prove
 device, power-loss or IL2CPP behavior. The reader, writer, session-owner and progress-session
-adapters are exercised together with the reference game's fixtures in `Assets/Game/Tests`.
+adapters are exercised together with the reference game's fixtures in `Assets/Game/Shell/Tests`.
 
 ## Replaceable cloud read sessions
 
@@ -361,7 +361,7 @@ corrupt existing journals. Do not use it for implicit sign-in or account linking
 New provider implementations must supply both read and write lifetimes before exposing
 saving. `ImportAsync` itself does not require an opened session (it can restore into a fresh
 one); every other data operation does. The reference game's confirmation, backup and
-restart flow is described in `Assets/Game/Runtime/Persistent/PlayerProgress/README.md`.
+restart flow is described in `Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md`.
 
 ### Unity Cloud Save timing
 

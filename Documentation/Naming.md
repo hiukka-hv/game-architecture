@@ -43,11 +43,13 @@ is never copied as a pattern for new files.
   `Providers/<Provider>`, each with the same children again; a module keeps
   its `README.md` at its root.
 
-- Under `Assets/Game/Features`, folders go owner, then scene, then function, then asset kind:
-  - **Owner:** a template's scene feature (`Loading`, `Menu`, `Gameplay`) or a game's own folder
-    (`Features/<Game>`). A game keeps everything it owns under its folder: fonts, art, configs, scenes, code.
-  - **Scene:** inside a game's folder, one folder per scene it adds to (`Loading`, `Menu`, `Gameplay`), plus
-    `Shared` for what several scenes use (fonts, common art, popups opened from anywhere).
+- Under `Assets/Game`, folders go project, then scene, then function, then asset kind:
+  - **Project:** one folder per project, never shared: `Shell` for the application shell on `main`, the
+    template's name on a template branch (`LevelBase`), the game's name in a game repository (`<Game>`). A
+    project keeps everything it owns under its folder: fonts, art, configs, scenes, code.
+  - **Scene:** inside a project folder, one folder per scene it owns or replaces (`Bootstrap`, `Splash`,
+    `Persistent`, `Loading`, `Menu`, `Gameplay`), plus `Shared` for what several scenes use (fonts, common art,
+    routing, base controls).
   - **Function:** inside a scene folder, one folder per function (`Board`, `Boosters`, `Hud`, `Result`,
     `Tutorial`). A small scene keeps its asset-kind folders directly.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,

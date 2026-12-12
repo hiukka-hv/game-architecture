@@ -9,14 +9,17 @@ layer conventions.
 ## Ownership Model
 
 - Treat `Assets/UnityArchitect` as the reusable architecture product.
-- Treat `Assets/Game` as the current project's composition, configuration,
-  presentation, and content layer.
-- Keep application-shell code organized by lifecycle responsibility under
-  `Runtime`: `Bootstrap`, `Flow`, `Persistent`, `Debugging`, `Loading`,
-  `Splash`, and `Settings`.
-- Keep thin project feature installers under `Runtime/Bootstrap/Installers`.
+- Treat `Assets/Game` as the projects' composition, configuration,
+  presentation, and content layer. Each project owns one folder: `Shell` for
+  the application shell on `main`, a template's or game's own name otherwise.
+  Never add a file to another project's folder.
+- Inside a project folder, go scene, then function, then asset kind, as
+  [Naming](../../Documentation/Naming.md#folder-layout) describes. The shell's
+  scenes are `Bootstrap`, `Splash`, `Persistent`, `Loading` and `Menu`; what
+  several of them use lives in `Shared`.
+- Keep thin project feature installers under `Shell/Bootstrap/Runtime/Installers`.
   Keep bootstrap lifecycle owners and failure handling directly under
-  `Runtime/Bootstrap`.
+  `Shell/Bootstrap/Runtime`.
 - Keep exactly one `GameApplicationCompositionRoot` in the Bootstrap
   hierarchy. It is the only Game component that derives from
   `UnityApplicationInstaller`.
@@ -27,35 +30,33 @@ layer conventions.
   and module at the feature root, execution contracts and services under
   `Flow`, and presenters, binders, views, and presentation contracts under
   `Presentation`.
-- Group persistent project adapters under `Runtime/Persistent/<Module>`.
-  Mobile-only adapters belong under `Runtime/Persistent/Mobile/<Module>` while
+- Group persistent project adapters under `Shell/Persistent/Runtime/<Module>`.
+  Mobile-only adapters belong under `Shell/Persistent/Runtime/Mobile/<Module>` while
   the shared mobile assembly definition remains at the `Mobile` boundary.
 - Mirror the runtime responsibility below the owning test mode, such as
   `Tests/Editor/Bootstrap`. Do not mirror folders that have no tests.
-- Put game-specific vertical slices under `Features/<Feature>`.
-- Keep an asset used by only one feature inside that feature, including its
-  scripts, configs, prefabs, UI, art, audio, scenes, Editor tooling, and tests.
-- Promote content out of a feature only after multiple consumers require it
-  and a precise project-wide owner such as `Rendering`, `Audio`, or
-  `Presentation` exists.
+- Keep an asset used by only one function inside that function's folder,
+  including its scripts, configs, prefabs, art, audio and scenes.
+- Promote content to the project's `Shared` folder only after several scenes
+  require it.
 - Do not create catch-all `Common`, `Misc`, `Managers`, or `Helpers` folders.
 - Do not create empty placeholder folders. Add a focused subfolder only when
   its owner has matching content.
 
 ## Configuration Layout
 
-- Keep application flow assets under `Configs/Flow`, with `Conditions`,
-  `Scopes`, and `Steps` as focused children.
-- Keep application presentation assets under `Configs/Presentation`.
-- Keep the scene catalog and application scene descriptors under
-  `Configs/Scenes`.
+- Keep a config in the `Configs` folder of the scene or function that uses it:
+  a scene's `GameScene` and presentation tuning next to that scene, shared ones
+  (`GameRuntimeConfig`, the scene catalog, transition, application flow under
+  `Configs/Flow` with `Conditions`, `Scopes` and `Steps`) in `Shell/Shared/Configs`.
 - Keep project-level service configuration under
-  `Configs/Services/<Module>`, even when a module currently owns one asset.
-  Stable module paths are part of the reusable-base adoption contract.
+  `Shell/Persistent/Configs/Services/<Module>`, even when a module currently owns
+  one asset. A game edits these values in place, so the paths are part of the
+  adoption contract.
 - Keep Editor-only configuration under the owning `Editor` folder, never in a
   runtime configuration location.
-- Feature-owned configuration belongs to `Features/<Feature>/Configs`, not the
-  application-wide service configuration tree.
+- Feature-owned configuration belongs to that feature's `Configs` in its own
+  project folder, not the application-wide service configuration tree.
 
 ## Genre Template Consumption
 
@@ -77,7 +78,7 @@ layer conventions.
 - Customize a template through explicit `Configure`, `Replace`, ordered `Add`,
   or `Decorate` contracts. Do not bypass the owning application or genre flow.
 - Put replacement implementations under their real owner, such as
-  `Runtime/Loading/Presentation` or `Features/PlayAttempts/Runtime`. Do not
+  `<Game>/Loading/Runtime` or `<Game>/Gameplay/PlayAttempts/Runtime`. Do not
   create generic `Custom` or `Overrides` folders.
 - Use project-owned config assets for data changes and Prefab Variants or
   project-owned presenters and views for visual changes. Never edit a package

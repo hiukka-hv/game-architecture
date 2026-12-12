@@ -20,9 +20,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             _sceneName = normalized;
             _scenePath =
-                $"Assets/Game/Scenes/{normalized}.unity";
+                $"Assets/Game/{normalized}/Scenes/{normalized}.unity";
             _configPath =
-                $"Assets/Game/Configs/Scenes/{normalized}Scene.asset";
+                $"Assets/Game/{normalized}/Configs/{normalized}Scene.asset";
             _id =
                 ToCamelCase(normalized);
             _address =
@@ -42,20 +42,20 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (string.Equals(
                     _scenePath,
-                    $"Assets/Game/Scenes/{previous}.unity",
+                    $"Assets/Game/{previous}/Scenes/{previous}.unity",
                     StringComparison.Ordinal))
             {
                 _scenePath =
-                    $"Assets/Game/Scenes/{current}.unity";
+                    $"Assets/Game/{current}/Scenes/{current}.unity";
             }
 
             if (string.Equals(
                     _configPath,
-                    $"Assets/Game/Configs/Scenes/{previous}Scene.asset",
+                    $"Assets/Game/{previous}/Configs/{previous}Scene.asset",
                     StringComparison.Ordinal))
             {
                 _configPath =
-                    $"Assets/Game/Configs/Scenes/{current}Scene.asset";
+                    $"Assets/Game/{current}/Configs/{current}Scene.asset";
             }
 
             if (string.Equals(_id, ToCamelCase(previous), StringComparison.Ordinal))

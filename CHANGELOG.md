@@ -22,6 +22,10 @@ All notable changes to this template. Package versions are listed in the root RE
 - Tests for Network connectivity classification and Advertising policy failure.
 
 ### Changed
+- Each project owns one folder under `Assets/Game`: the shell moved to `Assets/Game/Shell` and goes scene, then
+  function (`Bootstrap`, `Splash`, `Persistent`, `Loading`, `Menu`, `Shared`); a template or game uses its own name
+  instead of `Assets/Game/Features`. GUIDs are unchanged. Template tools, the starter builder and the scene
+  authoring wizard's default paths follow the new layout. See `Documentation/Naming.md`.
 - The shell on `main` boots to the Menu and has no gameplay; the level-based sample moved to `template/level-base`.
 - The daily reminder notification no longer mentions missions.
 - LocalNotifications keeps its owned-notification count in sync on every restore/clear path.
