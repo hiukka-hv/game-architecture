@@ -43,11 +43,21 @@ is never copied as a pattern for new files.
   `Providers/<Provider>`, each with the same children again; a module keeps
   its `README.md` at its root.
 
-- A game feature (`Assets/Game/Features/<Feature>`) uses only these top-level folders, created when they get content:
-  `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
-  `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`.
-- Split `Art` by gameplay purpose, one folder per group, never a catch-all
-  such as `Kit`, `Sprites`, `Textures`, `Images` or `New`:
+- Under `Assets/Game/Features`, folders go owner, then scene, then function, then asset kind:
+  - **Owner:** a template's scene feature (`Loading`, `Menu`, `Gameplay`) or a game's own folder
+    (`Features/<Game>`). A game keeps everything it owns under its folder: fonts, art, configs, scenes, code.
+  - **Scene:** inside a game's folder, one folder per scene it adds to (`Loading`, `Menu`, `Gameplay`), plus
+    `Shared` for what several scenes use (fonts, common art, popups opened from anywhere).
+  - **Function:** inside a scene folder, one folder per function (`Board`, `Boosters`, `Hud`, `Result`,
+    `Tutorial`). A small scene keeps its asset-kind folders directly.
+  - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
+    `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`, created when they get content. `Editor`,
+    `Tests` and `Documentation` stay at the owner root, next to one `Resources/GameFeatures` per feature set.
+- A template's tuning values a game is meant to change (`GameplayConfig`, mode catalogs) go in
+  `Configs/Settings`; its other configs (routes, scenes, catalogs, input, text) are structure. See
+  [Templates](Templates.md#what-a-game-may-edit).
+- Split an `Art` folder that holds several purposes by gameplay purpose (inside a function folder it needs no
+  split), one folder per group, never a catch-all such as `Kit`, `Sprites`, `Textures`, `Images` or `New`:
   - `Art/Background` for backgrounds and scene dressing;
   - `Art/Board` for play-field pieces (slots, tiles, containers);
   - `Art/Items` (or the genre's item name) for one sprite per item;

@@ -25,6 +25,20 @@ A game changes the shell through extension points, not by editing shell files:
 - **New popups and routes:** a UINavigation catalog and routes in its feature set.
 - **Behavior:** services in its own installer, `IApplicationRouteContributor` for route content.
 
+### What a game may edit
+
+Every file has one role, told by its path, so the rule needs no list of names:
+
+| Role | Path | A game |
+| --- | --- | --- |
+| Structure: code, flow, scenes, routes, prefabs, input maps and text of the core, shell and templates | everything not listed below | never edits it; it overrides through its feature set |
+| Settings: values each game sets (SDK keys, defaults, catalogs) | `Assets/Game/Configs/Services/**` except `Input` and `Localization`; a template's `Configs/Settings/**` | edits the values in place, so it keeps receiving new fields |
+| Game content | `Assets/Game/Features/<Game>/**` | owns it |
+| Fixed by Unity or an SDK | `ProjectSettings/**`, `Assets/StreamingAssets/**`, `Assets/AddressableAssetsData/AddressableAssetSettings.asset` | edits it in place |
+
+`Input` and `Localization` hold the shell's own action maps and text; a game adds its own through the feature set's
+Input Actions and Localization fields.
+
 When a game needs to change something no extension point covers, add the extension point on `main` and let it flow
 down, rather than editing the shell in the game. Changes flow one way:
 
