@@ -44,6 +44,7 @@
     background-color: rgb(44, 50, 60);
     font-size: 22px;
     color: rgb(235, 238, 242);
+    -unity-text-align: middle-center;
 }
 
 .boot-failure__button:active {

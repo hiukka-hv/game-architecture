@@ -38,7 +38,7 @@ namespace Game.Tests
             Assert.That(content.Installers, Is.Empty);
             Assert.That(content.PlayRoute, Is.Null);
             Assert.That(
-                shell.CreateExtended(content.Routes, content.RouteOverrides, content.PlayRoute),
+                shell.CreateExtended(content.RoutingExtension),
                 Is.SameAs(shell));
         }
 
@@ -90,13 +90,51 @@ namespace Game.Tests
             ApplicationRoute added = CreateRoute("template-test");
 
             ApplicationRoutingConfig extended = shell.CreateExtended(
-                new[] { added }, Array.Empty<ApplicationRouteTransition>(), added);
+                new ApplicationRoutingExtension(new[] { added }, Array.Empty<ApplicationRouteTransition>(), added));
             _created.Add(extended);
 
             extended.Validate();
             Assert.That(extended.PlayRoute, Is.SameAs(added));
             Assert.That(extended.GetRoutes(), Has.Count.EqualTo(routeCount + 1));
             Assert.That(shell.GetRoutes(), Has.Count.EqualTo(routeCount));
+        }
+
+        [Test]
+        public void Extend_WithReplacements_UsesThemAndKeepsTheShellAssetUnchanged()
+        {
+            ApplicationRoutingConfig shell = LoadRouting();
+            GameScene shellStartup = shell.StartupLoadingScene;
+            ApplicationRoute shellInitial = shell.InitialRoute;
+            ApplicationRoute menu = CreateRoute("template-menu");
+            GameScene startup = CreateScene("template-startup-loading");
+            GameScene navigation = CreateScene("template-navigation-loading");
+
+            ApplicationRoutingConfig extended = shell.CreateExtended(new ApplicationRoutingExtension(
+                new[] { menu }, Array.Empty<ApplicationRouteTransition>(), null, startup, navigation, menu));
+            _created.Add(extended);
+
+            extended.Validate();
+            Assert.That(extended.StartupLoadingScene, Is.SameAs(startup));
+            Assert.That(extended.NavigationLoadingScene, Is.SameAs(navigation));
+            Assert.That(extended.InitialRoute, Is.SameAs(menu));
+            Assert.That(extended.ResolveNavigationLoadingScene(menu, shellInitial), Is.SameAs(navigation));
+            Assert.That(shell.StartupLoadingScene, Is.SameAs(shellStartup));
+            Assert.That(shell.InitialRoute, Is.SameAs(shellInitial));
+        }
+
+        [Test]
+        public void Combine_WhenTwoSetsReplaceTheSameDefault_Throws()
+        {
+            GameScene scene = CreateScene("template-replacement");
+
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+                GameFeatureContent.Combine(new[]
+                {
+                    CreateSet("a", "startupLoadingScene", scene),
+                    CreateSet("b", "startupLoadingScene", scene)
+                }));
+
+            StringAssert.Contains("second startup loading scene", exception.Message);
         }
 
         [Test]
@@ -145,7 +183,7 @@ namespace Game.Tests
             return featureSet;
         }
 
-        private ApplicationRoute CreateRoute(string id)
+        private GameScene CreateScene(string id)
         {
             GameScene scene = Create<GameScene>();
             using (var serialized = new SerializedObject(scene))
@@ -155,6 +193,12 @@ namespace Game.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            return scene;
+        }
+
+        private ApplicationRoute CreateRoute(string id)
+        {
+            GameScene scene = CreateScene(id);
             ApplicationRoute route = Create<ApplicationRoute>();
             using (var serialized = new SerializedObject(route))
             {

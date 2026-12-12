@@ -161,7 +161,10 @@ namespace Game.Bootstrap
 
         private void Bind(VisualElement root)
         {
-            root.style.unityFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // The document root does not stretch on its own: at zero height the centered window rises off screen.
+            root.style.flexGrow = 1f;
+            root.style.unityFontDefinition =
+                FontDefinition.FromFont(Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
             Require<Label>(root, "title").text = _title;
             Require<Label>(root, "message").text = _message;
             Button retry = Require<Button>(root, "retry-button");

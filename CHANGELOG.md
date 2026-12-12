@@ -7,6 +7,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Added
 - Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
   the application shell. See `Documentation/Templates.md`.
+- A game feature set can replace the shell's startup Loading scene, navigation Loading scene and first route
+  (the Menu), so a game changes these screens without editing the shell. See `Documentation/Templates.md`.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.
@@ -33,6 +35,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- A startup step no longer times out early after a long frame (Editor domain reload, asset import): step timeouts count wall-clock time.
+- The startup error overlay fills the screen and centers its window; its title and message no longer overlap.
 - Audio tests no longer leave missing groups in the project's Addressables settings; the accumulated ones are removed.
 - Audio registration rollback no longer drops a moved entry from its source group.
 - Tests that need a drawing Editor report skipped or inconclusive in batch mode instead of failing.

@@ -65,7 +65,7 @@ namespace Game.Tests.Samples
 
             GameFeatureContent content = GameFeatureContent.Combine(new[] { featureSet });
             ApplicationRoutingConfig extended =
-                shell.CreateExtended(content.Routes, content.RouteOverrides, content.PlayRoute);
+                shell.CreateExtended(content.RoutingExtension);
             extended.Validate();
             return extended;
         }

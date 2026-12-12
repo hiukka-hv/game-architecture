@@ -116,6 +116,24 @@ namespace Game.Bootstrap.Tests
             Assert.That(root.Q<Button>("retry-button").style.display.value, Is.EqualTo(DisplayStyle.None));
         }
 
+        [UnityTest]
+        public IEnumerator Overlay_CentersAReadableWindowOnTheScreen()
+        {
+            UnityBootFailureOverlay overlay = CreateView().Attach(_host);
+            overlay.Show("Unable to start.");
+            for (int frame = 0; frame < 5; frame++)
+            {
+                yield return null;
+            }
+
+            VisualElement root = overlay.Root;
+            Rect window = root.Q<Label>("title").parent.layout;
+            Assert.That(root.layout.height, Is.GreaterThan(0f), "The document must fill the screen.");
+            Assert.That(window.yMin, Is.GreaterThan(0f));
+            Assert.That(window.yMax, Is.LessThan(root.layout.height));
+            Assert.That(root.Q<Label>("title").layout.height, Is.GreaterThan(0f), "Text must take up space.");
+        }
+
         [Test]
         public void Overlay_RetryHidesItAndRunsTheRetryOnce()
         {
