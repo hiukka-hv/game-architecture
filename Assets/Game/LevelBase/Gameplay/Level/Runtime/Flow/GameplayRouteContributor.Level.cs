@@ -64,7 +64,7 @@ namespace Game.Gameplay
             var rewards = _services.GetService(typeof(LevelWinRewards)) as LevelWinRewards;
             flow.OutcomeSettled += settled => _ = SettleOutcomeAsync(definition, scene, settled, rewards);
             var route = new LevelModeRoute(definition.ModeId, scene,
-                scene.SceneServices != null ? new GameplayServices(scene.SceneServices, _services) : _services);
+                scene.SceneServices != null ? new GameplayServices(_services, scene.SceneServices) : _services);
             var lease = new LevelRouteLease(flow, () => mode.ExitAsync(route), () =>
             {
                 flow.ReleasePreload();
