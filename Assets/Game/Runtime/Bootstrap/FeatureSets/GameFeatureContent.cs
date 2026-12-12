@@ -37,6 +37,16 @@ namespace Game.Bootstrap
 
         public ApplicationRoute PlayRoute { get; private set; }
 
+        public GameScene StartupLoadingScene { get; private set; }
+
+        public GameScene NavigationLoadingScene { get; private set; }
+
+        public ApplicationRoute InitialRoute { get; private set; }
+
+        /// <summary>What the feature sets add to and replace in the shell's routing.</summary>
+        public ApplicationRoutingExtension RoutingExtension => new ApplicationRoutingExtension(
+            _routes, _routeOverrides, PlayRoute, StartupLoadingScene, NavigationLoadingScene, InitialRoute);
+
         public IReadOnlyList<LocalizationConfig> Localization => _localization;
 
         public IReadOnlyList<InputActionAsset> InputActions => _inputActions;
@@ -77,7 +87,12 @@ namespace Game.Bootstrap
             AddAll(_routeOverrides, featureSet.RouteOverrides, featureSet, "routeOverrides");
             AddAll(_localization, featureSet.Localization, featureSet, "localization");
             AddAll(_inputActions, featureSet.InputActions, featureSet, "inputActions");
-            AddPlayRoute(featureSet);
+            PlayRoute = Single(PlayRoute, featureSet.PlayRoute, featureSet, "play route");
+            StartupLoadingScene = Single(
+                StartupLoadingScene, featureSet.StartupLoadingScene, featureSet, "startup loading scene");
+            NavigationLoadingScene = Single(
+                NavigationLoadingScene, featureSet.NavigationLoadingScene, featureSet, "navigation loading scene");
+            InitialRoute = Single(InitialRoute, featureSet.InitialRoute, featureSet, "initial route");
 
             foreach (LocalizationConfig config in featureSet.Localization)
             {
@@ -107,20 +122,21 @@ namespace Game.Bootstrap
             _installers.AddRange(found);
         }
 
-        private void AddPlayRoute(GameFeatureSet featureSet)
+        private static T Single<T>(T current, T supplied, GameFeatureSet featureSet, string what)
+            where T : UnityEngine.Object
         {
-            if (featureSet.PlayRoute == null)
+            if (supplied == null)
             {
-                return;
+                return current;
             }
 
-            if (PlayRoute != null)
+            if (current != null)
             {
                 throw new InvalidOperationException(
-                    $"Feature set '{featureSet.name}' supplies a second play route; only one is allowed.");
+                    $"Feature set '{featureSet.name}' supplies a second {what}; only one is allowed.");
             }
 
-            PlayRoute = featureSet.PlayRoute;
+            return supplied;
         }
 
         private static void AddAll<T>(

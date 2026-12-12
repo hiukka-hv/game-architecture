@@ -7,6 +7,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Added
 - Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
   the application shell. See `Documentation/Templates.md`.
+- A game feature set can replace the shell's startup Loading scene, navigation Loading scene and first route
+  (the Menu), so a game changes these screens without editing the shell. See `Documentation/Templates.md`.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

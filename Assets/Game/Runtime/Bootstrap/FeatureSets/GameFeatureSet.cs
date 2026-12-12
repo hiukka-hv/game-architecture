@@ -36,6 +36,23 @@ namespace Game.Bootstrap
         [SerializeField]
         private ApplicationRoute playRoute;
 
+        [Header("Replacements")]
+        [Tooltip("Replaces the shell's startup Loading scene. List the scene in Scenes too. Only one feature set " +
+                 "may supply it.")]
+        [SerializeField]
+        private GameScene startupLoadingScene;
+
+        [Tooltip("Replaces the shell's loading scene between routes. List the scene in Scenes too. Only one " +
+                 "feature set may supply it.")]
+        [SerializeField]
+        private GameScene navigationLoadingScene;
+
+        [Tooltip("Replaces the shell's first route (the Menu), also where a restart returns. List the route in " +
+                 "Routes too. Only one feature set may supply it.")]
+        [SerializeField]
+        private ApplicationRoute initialRoute;
+
+        [Header("Additions")]
         [Tooltip("Extra text. Each config must be marked as extending another config.")]
         [SerializeField]
         private LocalizationConfig[] localization = Array.Empty<LocalizationConfig>();
@@ -53,6 +70,12 @@ namespace Game.Bootstrap
         public IReadOnlyList<ApplicationRouteTransition> RouteOverrides => routeOverrides;
 
         public ApplicationRoute PlayRoute => playRoute;
+
+        public GameScene StartupLoadingScene => startupLoadingScene;
+
+        public GameScene NavigationLoadingScene => navigationLoadingScene;
+
+        public ApplicationRoute InitialRoute => initialRoute;
 
         public IReadOnlyList<LocalizationConfig> Localization => localization;
 

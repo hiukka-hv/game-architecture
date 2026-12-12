@@ -121,12 +121,14 @@ namespace Game.ApplicationRouting
         }
 
         /// <summary>This config when nothing is added, otherwise an unsaved copy that includes the additions.</summary>
-        internal ApplicationRoutingConfig CreateExtended(
-            IReadOnlyList<ApplicationRoute> addedRoutes,
-            IReadOnlyList<ApplicationRouteTransition> addedOverrides,
-            ApplicationRoute addedPlayRoute)
+        internal ApplicationRoutingConfig CreateExtended(ApplicationRoutingExtension extension)
         {
-            if (addedRoutes.Count == 0 && addedOverrides.Count == 0 && addedPlayRoute == null)
+            if (extension == null)
+            {
+                throw new ArgumentNullException(nameof(extension));
+            }
+
+            if (extension.IsEmpty)
             {
                 return this;
             }
@@ -134,9 +136,16 @@ namespace Game.ApplicationRouting
             ApplicationRoutingConfig extended = Instantiate(this);
             extended.name = name;
             extended.hideFlags = HideFlags.DontSave;
-            extended.routes = Append(routes, addedRoutes);
-            extended.routeOverrides = Append(routeOverrides, addedOverrides);
-            extended.playRoute = addedPlayRoute != null ? addedPlayRoute : playRoute;
+            extended.routes = Append(routes, extension.Routes);
+            extended.routeOverrides = Append(routeOverrides, extension.RouteOverrides);
+            extended.playRoute = extension.PlayRoute != null ? extension.PlayRoute : playRoute;
+            extended.startupLoadingScene = extension.StartupLoadingScene != null
+                ? extension.StartupLoadingScene
+                : startupLoadingScene;
+            extended.navigationLoadingScene = extension.NavigationLoadingScene != null
+                ? extension.NavigationLoadingScene
+                : navigationLoadingScene;
+            extended.initialRoute = extension.InitialRoute != null ? extension.InitialRoute : initialRoute;
             return extended;
         }
 

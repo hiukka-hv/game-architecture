@@ -45,7 +45,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Modules.Add(new ApplicationRoutingModule(
-                routingConfig.CreateExtended(_content.Routes, _content.RouteOverrides, _content.PlayRoute)));
+                routingConfig.CreateExtended(_content.RoutingExtension)));
         }
     }
 }
