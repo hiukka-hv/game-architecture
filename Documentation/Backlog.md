@@ -39,12 +39,12 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Lượt nhanh ngày 2026-12-06: `template/level-base` 4095 ca, 0 hỏng; assembly template 139/139.
   Các ca bỏ qua hoặc không kết luận cần Editor có giao diện hoặc Play Mode.
 - Test bị ngắt giữa chừng có thể để lại `Assets/StartupSceneReferenceTest*.unity`; lượt đầy đủ làm đầy atlas font
-  trong `Assets/Game/Fonts` (bỏ thay đổi đó, đừng commit).
+  trong `Assets/Game/Shell/Shared/Fonts` (bỏ thay đổi đó, đừng commit).
 
 ## Chưa đọc mã
 
 - Game: các trang Debugging còn lại, `AccountSettings*`, Identity còn lại, PlayerProgress, phần lớn
-  Features/Gameplay, Editor, phần sau `ApplicationRouteNavigator.RouteState`, `ApplicationRoutingConfig`.
+  LevelBase/Gameplay (template), Editor, phần sau `ApplicationRouteNavigator.RouteState`, `ApplicationRoutingConfig`.
 - Foundation: EditorUi.
 - Module: UINavigation target provider, target, bridge, Screens/Popups; phần Unity của RemoteConfig; Editor của
   Events, Input, MVP, Quality; partial Pooling `.Instances`, `.State`, `.Support`.

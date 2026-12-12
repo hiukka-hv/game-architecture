@@ -325,27 +325,25 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
             string configurationPath =
                 AssetDatabase.GetAssetPath(configuration)
                     .Replace('\\', '/');
-            string[] segments = configurationPath.Split('/');
+            string directory = Path.GetDirectoryName(configurationPath)?.Replace('\\', '/');
 
-            if (segments.Length >= 2 &&
-                string.Equals(
-                    segments[0],
-                    "Assets",
-                    StringComparison.OrdinalIgnoreCase))
+            // Walk up from the configuration: the nearest owner with a Runtime/IAP folder, else its Runtime folder.
+            while (!string.IsNullOrEmpty(directory) &&
+                   directory.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
             {
-                string projectRoot = segments[0] + "/" + segments[1];
-                string iapDirectory =
-                    projectRoot + "/Runtime/Persistent/IAP";
+                string iapDirectory = directory + "/Runtime/IAP";
                 if (AssetDatabase.IsValidFolder(iapDirectory))
                 {
                     return iapDirectory;
                 }
 
-                string runtimeDirectory = projectRoot + "/Runtime";
+                string runtimeDirectory = directory + "/Runtime";
                 if (AssetDatabase.IsValidFolder(runtimeDirectory))
                 {
                     return runtimeDirectory;
                 }
+
+                directory = Path.GetDirectoryName(directory)?.Replace('\\', '/');
             }
 
             return "Assets";

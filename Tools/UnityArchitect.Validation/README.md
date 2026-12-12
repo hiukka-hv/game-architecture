@@ -41,4 +41,4 @@ failed tests. Run **full** before merging into `main`.
 
 The `Integration` category marks Play Mode tests that boot the whole application (10 to 30 seconds each). Mark a
 new test class that does the same with `[Category("Integration")]`. A full run also dirties font atlases under
-`Assets/Game/Fonts`; discard those changes.
+`Assets/Game/Shell/Shared/Fonts`; discard those changes.

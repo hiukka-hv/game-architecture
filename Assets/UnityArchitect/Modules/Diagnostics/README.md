@@ -130,7 +130,7 @@ toggle reveals activation, initialization, entry and source/address rows.
 ## Writing a page
 
 Pages are built with `DebugPageBuilder`; project pages live in the game (the reference
-game's are described in `Assets/Game/Runtime/Debugging/README.md`).
+game's are described in `Assets/Game/Shell/Persistent/Debug/Runtime/Debugging/README.md`).
 
 
 `DebugActionRow`, `DebugChoice`, and `DebugTextArea` provide reusable controls

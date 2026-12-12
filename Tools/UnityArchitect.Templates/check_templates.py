@@ -13,14 +13,19 @@ sys.dont_write_bytecode = True
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 # Adding an Addressables group edits the project's group list; no template can avoid it.
 SHARED_FILES = frozenset({'Assets/AddressableAssetsData/AddressableAssetSettings.asset'})
-# A template's own content. Anything else it adds is a change to the core or the shell, which belongs on main.
-TEMPLATE_ROOTS = ('Assets/Game/Features/', 'Assets/AddressableAssetsData/AssetGroups/')
+# Every project owns one folder under Assets/Game. The shell's is Shell; a template's or game's is its own name.
+GAME_ROOT = 'Assets/Game/'
+SHELL_ROOT = 'Assets/Game/Shell/'
+# A template's Addressables groups. Anything else it adds is a change to the core or the shell, which belongs on main.
+TEMPLATE_ROOTS = ('Assets/AddressableAssetsData/AssetGroups/',)
 # A template's landing page. GitHub shows .github/README.md in place of the core's root README, so main never adds it.
 TEMPLATE_FILES = frozenset({'.github/README.md'})
 
 
 def is_template_path(path: str) -> bool:
-    return path.startswith(TEMPLATE_ROOTS) or path in TEMPLATE_FILES
+    """A path inside a project folder of Assets/Game other than the shell, or another template-owned file."""
+    in_project = path.startswith(GAME_ROOT) and '/' in path[len(GAME_ROOT):] and not path.startswith(SHELL_ROOT)
+    return in_project or path.startswith(TEMPLATE_ROOTS) or path in TEMPLATE_FILES
 
 
 class GitError(RuntimeError):

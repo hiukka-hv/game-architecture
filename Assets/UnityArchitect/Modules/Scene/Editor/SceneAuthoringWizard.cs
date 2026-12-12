@@ -37,11 +37,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         [SerializeField]
         private string _scenePath =
-            "Assets/Game/Scenes/NewScene.unity";
+            "Assets/Game/NewScene/Scenes/NewScene.unity";
 
         [SerializeField]
         private string _configPath =
-            "Assets/Game/Configs/Scenes/NewSceneScene.asset";
+            "Assets/Game/NewScene/Configs/NewSceneScene.asset";
 
         [SerializeField]
         private string _id = "newScene";

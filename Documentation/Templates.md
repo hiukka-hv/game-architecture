@@ -1,12 +1,12 @@
 # Templates and branches
 
-`main` holds the core (`Assets/UnityArchitect`) and the application shell (`Assets/Game`): boot, splash, loading and
+`main` holds the core (`Assets/UnityArchitect`) and the application shell (`Assets/Game/Shell`): boot, splash, loading and
 the Menu, which is the initial route. Game templates live on their own branches and add to it.
 
 ```
 main                      core + application shell
-├─ template/level-base    main + Assets/Game/Features/Gameplay
-└─ template/<genre>       main + that genre's feature folder
+├─ template/level-base    main + Assets/Game/LevelBase
+└─ template/<genre>       main + Assets/Game/<Genre>
 ```
 
 ## Roles
@@ -15,7 +15,7 @@ main                      core + application shell
 | --- | --- | --- |
 | Core (`main`) | Modules, the application shell (boot, splash, loading, Menu, popups, startup error), default screens that run with no game, and the extension points below. | Gameplay, game names, a game's art. |
 | Template (`template/<genre>`) | What every game of one genre shares: its gameplay flow, modes, result popups and rewards, added through a feature set. It is also the working example of how a game plugs in. | A specific game's content, art or name. |
-| Game (its own repository) | One game: rules, levels, art, audio, fonts, SDK configuration, and its own screens and flow, all under `Assets/Game/Features/<Game>`. | Edits to core or template files, except where no extension point exists yet. |
+| Game (its own repository) | One game: rules, levels, art, audio, fonts, SDK configuration, and its own screens and flow, all under `Assets/Game/<Game>`. | Edits to core or template files, except where no extension point exists yet. |
 
 A game changes the shell through extension points, not by editing shell files:
 
@@ -32,8 +32,8 @@ Every file has one role, told by its path, so the rule needs no list of names:
 | Role | Path | A game |
 | --- | --- | --- |
 | Structure: code, flow, scenes, routes, prefabs, input maps and text of the core, shell and templates | everything not listed below | never edits it; it overrides through its feature set |
-| Settings: values each game sets (SDK keys, defaults, catalogs) | `Assets/Game/Configs/Services/**` except `Input` and `Localization`; a template's `Configs/Settings/**` | edits the values in place, so it keeps receiving new fields |
-| Game content | `Assets/Game/Features/<Game>/**` | owns it |
+| Settings: values each game sets (SDK keys, defaults, catalogs) | `Assets/Game/Shell/Persistent/Configs/Services/**` except `Input` and `Localization`; a template's `Configs/Settings/**` | edits the values in place, so it keeps receiving new fields |
+| Game content | `Assets/Game/<Game>/**` | owns it |
 | Fixed by Unity or an SDK | `ProjectSettings/**`, `Assets/StreamingAssets/**`, `Assets/AddressableAssetsData/AddressableAssetSettings.asset` | edits it in place |
 
 `Input` and `Localization` hold the shell's own action maps and text; a game adds its own through the feature set's
@@ -59,8 +59,9 @@ the scene authoring wizard proposes by default.
 The one exception to rule 2 is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
 Addressables group adds its entry there.
 
-`Tools/UnityArchitect.Templates/check_templates.py` also fails when a template adds files outside its own folder
-(`Assets/Game/Features` and new Addressables groups): that is core or shell work and belongs on `main`.
+`Tools/UnityArchitect.Templates/check_templates.py` also fails when a template adds files outside its own project
+folder (`Assets/Game/<Template>`, any folder there but `Shell`) and new Addressables groups: that is core or shell work
+and belongs on `main`.
 
 A template's landing page is `.github/README.md`. GitHub shows it in place of the core's root `README.md`, so the
 template describes itself without editing a file of `main`; `main` never adds that file. A game made from a template is
@@ -68,8 +69,9 @@ its own repository and rewrites the root `README.md` instead.
 
 ## What a template adds
 
-Create `Assets/Game/Features/<Genre>/` with its own assembly, and one `GameFeatureSet`
-(*Create > Unity Architect > Application > Game Feature Set*) under `Features/<Genre>/Resources/GameFeatures/`.
+Create `Assets/Game/<Genre>/` with a folder per scene it adds to or replaces, its own assembly, and one
+`GameFeatureSet` per scene feature (*Create > Unity Architect > Application > Game Feature Set*) under
+`<Genre>/<Scene>/Resources/GameFeatures/`.
 The shell finds it at composition; no shell asset refers to it.
 
 `Resources/GameFeatures` is the **only** use of a `Resources` folder: the shell reads the feature sets synchronously
@@ -99,7 +101,7 @@ When nothing is added, the shell uses its own assets unchanged. Persistent data 
 
 Template tests go in an Editor test assembly named `UnityArchitect.Game.Template.Tests`; the shell exposes its
 internals and test fixtures to that name. Shell tests must not refer to a template: they use the samples under
-`Assets/Game/Tests/Editor/Samples`.
+`Assets/Game/Shell/Tests/Editor/Samples`.
 
 ## Create a template
 
@@ -112,7 +114,7 @@ The [template tools](../Tools/UnityArchitect.Templates/README.md) also check tha
 and that `main` still merges into each one.
 
 `template/level-base` is the working example: a feature set, its installer prefab, route, scene, input map,
-localization, Addressables group and tests. Its `Assets/Game/Features/Gameplay/README.md` explains the level flow, modes,
+localization, Addressables group and tests. Its `Assets/Game/LevelBase/Gameplay/README.md` explains the level flow, modes,
 level catalogs and result popups that a level game builds on.
 
 ## Update a template
