@@ -169,6 +169,31 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             }
         }
 
+        [Test]
+        public async Task InitializeAsync_PreparesInstallersWithTheParentBeforeTheyValidate()
+        {
+            ScopeFixture fixture = CreateFixture(
+                null,
+                Array.Empty<ISceneServiceLifetime>(),
+                new ParentSetting("supplied"));
+
+            try
+            {
+                await fixture.Root.InitializeAsync(
+                    fixture.Application.Services);
+
+                TestInstaller installer =
+                    fixture.RootObject.GetComponentInChildren<TestInstaller>();
+                Assert.That(
+                    installer.Calls,
+                    Is.EqualTo(new[] { "prepare:supplied", "validate", "configure" }));
+            }
+            finally
+            {
+                await fixture.DisposeAsync();
+            }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public async Task ShutdownAsync_WhenLifetimeRetainsCleanup_PreservesDependencies(
@@ -284,7 +309,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
         private static ScopeFixture CreateFixture(
             ISceneServiceLifetime parentLifetime,
-            ISceneServiceLifetime[] lifetimes)
+            ISceneServiceLifetime[] lifetimes,
+            ParentSetting parentSetting = null)
         {
             GameObject rootObject = new GameObject("SceneScopeTest");
             UnitySceneRoot root = rootObject.AddComponent<UnitySceneRoot>();
@@ -305,6 +331,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 builder.Services.AddSingletonToCollection(parentLifetime);
             }
 
+            if (parentSetting != null)
+            {
+                builder.Services.AddSingleton(parentSetting);
+            }
+
             return new ScopeFixture(
                 rootObject,
                 root,
@@ -316,9 +347,23 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         {
             public ISceneServiceLifetime[] Lifetimes { get; set; }
 
+            public List<string> Calls { get; } = new List<string>();
+
+            protected override void PrepareConfiguration(IServiceProvider parentProvider)
+            {
+                ParentSetting setting = parentProvider.GetService(typeof(ParentSetting)) as ParentSetting;
+                Calls.Add("prepare:" + (setting == null ? "none" : setting.Value));
+            }
+
+            protected override void ValidateConfiguration()
+            {
+                Calls.Add("validate");
+            }
+
             protected override void ConfigureServices(
                 ServiceCollection services)
             {
+                Calls.Add("configure");
                 for (int index = 0;
                      index < Lifetimes.Length;
                      index++)
@@ -327,6 +372,16 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                         Lifetimes[index]);
                 }
             }
+        }
+
+        private sealed class ParentSetting
+        {
+            public ParentSetting(string value)
+            {
+                Value = value;
+            }
+
+            public string Value { get; }
         }
 
         private sealed class StubLifetime :

@@ -65,6 +65,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             ValidateConfiguration(installers);
 
+            for (int index = 0; index < installers.Length; index++)
+            {
+                installers[index].Prepare(parentProvider);
+            }
+
             ServiceCollection services =
                 new ServiceCollection();
 

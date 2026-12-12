@@ -67,6 +67,10 @@ depend on MVP and other presentation roots may implement the same contract.
 - scenes without a scope resolve directly from existing shared and application
   services.
 
+Before installers validate, the scope calls each installer's
+`PrepareConfiguration(parentProvider)`. An installer overrides it to swap a
+serialized config for one the parent scope supplies; the default does nothing.
+
 Scoped lifetimes initialize in registration order and shut down in reverse
 order. A local scope owns only the lifetime registrations declared by its own
 installers. It may resolve shared services from a parent provider, but it never

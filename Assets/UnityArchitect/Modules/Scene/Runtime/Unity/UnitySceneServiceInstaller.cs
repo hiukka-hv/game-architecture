@@ -42,6 +42,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
             Install(services);
         }
 
+        internal void Prepare(IServiceProvider parentProvider)
+        {
+            PrepareConfiguration(parentProvider);
+        }
+
+        /// <summary>
+        /// Runs before validation with the services of the parent scope, so an installer can use a configuration that
+        /// the application supplies in place of its own serialized one.
+        /// </summary>
+        protected virtual void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+        }
+
         protected virtual void ValidateConfiguration()
         {
         }
