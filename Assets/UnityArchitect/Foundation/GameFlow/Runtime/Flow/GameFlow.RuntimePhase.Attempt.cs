@@ -26,9 +26,11 @@ namespace UnityArchitect.GameFlow
                 {
                     using CancellationTokenSource timeoutSource = new CancellationTokenSource();
                     Task attemptTask = step.ExecuteAsync(context, attemptSource.Token).AsTask();
+                    // Wall-clock time: one long frame (Editor domain reload, asset import) would otherwise add its
+                    // whole unscaled delta and end the timeout while the step has barely run.
                     Task timeoutTask = UniTask.Delay(
                         runtimeStep.Timeout,
-                        DelayType.UnscaledDeltaTime,
+                        DelayType.Realtime,
                         PlayerLoopTiming.Update,
                         timeoutSource.Token).AsTask();
 
@@ -108,7 +110,7 @@ namespace UnityArchitect.GameFlow
                 {
                     Task graceTask = UniTask.Delay(
                             TimeSpan.FromSeconds(AbandonGraceSeconds),
-                            DelayType.UnscaledDeltaTime,
+                            DelayType.Realtime,
                             PlayerLoopTiming.Update,
                             graceSource.Token)
                         .AsTask();
