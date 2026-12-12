@@ -1,3 +1,5 @@
+using Game.Bootstrap;
+using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Privacy;
@@ -12,6 +14,12 @@ namespace Game.Persistent
     {
         [SerializeField]
         private PrivacyConfiguration configuration;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            configuration = overrides.Resolve(configuration);
+        }
 
         protected override void ValidateConfiguration()
         {

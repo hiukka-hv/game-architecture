@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,6 +22,12 @@ namespace Game.Persistent
         private PlayerAccountTimingConfig timing = new PlayerAccountTimingConfig();
 
         public override IReadOnlyList<Type> Dependencies => new[] { typeof(PlayerProgressInstaller) };
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            cloud = overrides.Resolve(cloud);
+        }
 
         protected override void ValidateConfiguration()
         {

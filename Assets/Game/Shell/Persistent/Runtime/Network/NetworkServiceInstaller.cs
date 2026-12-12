@@ -1,3 +1,5 @@
+using Game.Bootstrap;
+using System;
 using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -15,6 +17,12 @@ namespace Game.Persistent
     {
         [SerializeField]
         private UnityNetworkConfig networkConfig;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            networkConfig = overrides.Resolve(networkConfig);
+        }
 
         protected override void ValidateConfiguration()
         {

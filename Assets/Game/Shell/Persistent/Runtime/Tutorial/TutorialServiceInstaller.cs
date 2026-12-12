@@ -1,3 +1,4 @@
+using Game.Bootstrap;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -29,6 +30,12 @@ namespace Game.Tutorial
         [SerializeField] private TutorialConfig configuration;
 
         public override IReadOnlyList<Type> Dependencies => InstallerDependencies;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            configuration = overrides.Resolve(configuration);
+        }
 
         protected override void ValidateConfiguration()
         {

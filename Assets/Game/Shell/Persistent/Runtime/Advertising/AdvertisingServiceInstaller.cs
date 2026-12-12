@@ -1,3 +1,5 @@
+using Game.Bootstrap;
+using System;
 using Game.GameDebug;
 using Game.Persistent.IAP;
 using Game.Persistent.Network;
@@ -22,6 +24,12 @@ namespace Game.Persistent
     {
         [SerializeField]
         private AdvertisingConfiguration configuration;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            configuration = overrides.Resolve(configuration);
+        }
 
         protected override void ValidateConfiguration()
         {
