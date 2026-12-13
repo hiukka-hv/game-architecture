@@ -57,9 +57,9 @@ is never copied as a pattern for new files.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
     `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`, created when they get content. `Editor`,
     `Tests` and `Documentation` stay at the owner root, next to one `Resources/GameFeatures` per feature set.
-- A template's tuning values a game is meant to change (`GameplayConfig`, mode catalogs) go in
+- A template's tuning values a game replaces with its own (`GameplayConfig`, mode catalogs) go in
   `Configs/Settings`; its other configs (routes, scenes, catalogs, input, text) are structure. See
-  [Templates](Templates.md#what-a-game-may-edit).
+  [Templates](Templates.md#what-a-game-may-change).
 - Split an `Art` folder that holds several purposes by gameplay purpose (inside a function folder it needs no
   split), one folder per group, never a catch-all such as `Kit`, `Sprites`, `Textures`, `Images` or `New`:
   - `Art/Background` for backgrounds and scene dressing;

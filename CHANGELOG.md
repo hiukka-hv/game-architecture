@@ -60,6 +60,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Tests for Network connectivity classification and Advertising policy failure.
 
 ### Changed
+- `Documentation/Templates.md` describes the package model: core, template and game layers, what a game may change,
+  and how a game is set up, extended and updated.
 - Each project owns one folder under `Assets/Game`: the shell moved to `Assets/Game/Shell` and goes scene, then
   function (`Bootstrap`, `Splash`, `Persistent`, `Loading`, `Menu`, `Shared`); a template or game uses its own name
   instead of `Assets/Game/Features`. GUIDs are unchanged. Template tools, the starter builder and the scene
