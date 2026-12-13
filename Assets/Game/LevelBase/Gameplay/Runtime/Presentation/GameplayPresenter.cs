@@ -140,7 +140,7 @@ namespace Game.Gameplay
                 {
                     SetState(true, false);
                     await _popupService.PresentAsync(
-                        new UINavigationRequest(_pausePopupRoute),
+                        new UINavigationRequest(_routeHost.PausePopupRoute(_pausePopupRoute)),
                         UIPopupPresentationMode.Stack,
                         token);
                 }

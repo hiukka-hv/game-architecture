@@ -108,6 +108,15 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void PausePopupRoute_WhenTheModeNamesNone_IsTheFallback()
+        {
+            GameplayRouteContributor contributor = CreateContributor(LoadConfig(), new RecordingUnityResourceService());
+
+            Assert.That(((IGameplayRouteHost)contributor).PausePopupRoute("gameplay.pause"),
+                Is.EqualTo("gameplay.pause"));
+        }
+
+        [Test]
         public void AppliesTo_OnlyAcceptsConfiguredGameplayRoute()
         {
             GameplayConfig config = LoadConfig();

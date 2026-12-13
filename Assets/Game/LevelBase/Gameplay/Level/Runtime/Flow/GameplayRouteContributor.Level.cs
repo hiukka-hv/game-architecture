@@ -45,6 +45,9 @@ namespace Game.Gameplay
             }
         }
 
+        public string PausePopupRoute(string fallback) =>
+            LevelModeCatalog.Resolve(_config.ModeCatalog, _modes?.SelectedModeId).PausePopupRoute(fallback);
+
         /// <summary>The attempt being played, or null outside a level.</summary>
         internal LevelSession Session => _levelFlow?.Session;
 
