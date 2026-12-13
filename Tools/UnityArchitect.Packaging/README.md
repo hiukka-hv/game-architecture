@@ -39,6 +39,11 @@ project adds the registry to `Packages/manifest.json`, then lists packages by ve
 ]
 ```
 
+The registry holds only the versions published to it, so every internal pin must name a version it has. When a
+package's version goes up, run `python -B Tools/UnityArchitect.Packaging/align_dependencies.py` to preview and
+`--apply` to pin every dependent to it; each package whose pins change gets the next beta, repeating until nothing
+changes. Then export and publish them. `publish` refuses a package that pins a version the registry will not have.
+
 UniTask stays a consumer dependency (a Git URL the project adds itself), because a registry package cannot depend on
 a Git package. A package that uses a built-in Unity module (Audio, Physics, ...) declares `com.unity.modules.*`, so a
 project with that module disabled still compiles.
