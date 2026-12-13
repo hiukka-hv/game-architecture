@@ -21,6 +21,16 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
                 "canvasGroup",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
+        private static readonly FieldInfo VisualOverlayField =
+            typeof(UnityCanvasGroupFadeTransitionVisual).GetField(
+                "overlay",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static readonly FieldInfo OverlayColorField =
+            typeof(TransitionConfig).GetField(
+                "overlayColor",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
         private static readonly FieldInfo BlockerCanvasGroupField =
             typeof(UnityTransitionInputBlocker).GetField(
                 "canvasGroup",
@@ -77,6 +87,39 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
         }
 
         [Test]
+        public void Visual_WhenConfigApplied_PaintsTheOverlayWithTheConfigColor()
+        {
+            CreateHierarchy(out UnityCanvasGroupFadeTransitionVisual visual, out UnityTransitionInputBlocker _);
+            Image overlay = AddOverlay(visual);
+            var color = new Color(0.1f, 0.2f, 0.3f, 1f);
+            _config = ScriptableObject.CreateInstance<TransitionConfig>();
+            OverlayColorField.SetValue(_config, color);
+
+            visual.ApplyConfig(_config);
+
+            Assert.That(overlay.color, Is.EqualTo(color));
+        }
+
+        [Test]
+        public void Visual_WithoutAnOverlay_AppliesAConfigWithoutChangingAnything()
+        {
+            CreateHierarchy(out UnityCanvasGroupFadeTransitionVisual visual, out UnityTransitionInputBlocker _);
+            _config = ScriptableObject.CreateInstance<TransitionConfig>();
+
+            Assert.That(() => visual.ApplyConfig(_config), Throws.Nothing);
+            Assert.That(visual.Overlay, Is.Null);
+        }
+
+        [Test]
+        public void Visual_WhenTheOverlayIsOutsideItsHierarchy_FailsValidation()
+        {
+            CreateHierarchy(out UnityCanvasGroupFadeTransitionVisual visual, out UnityTransitionInputBlocker blocker);
+            VisualOverlayField.SetValue(visual, blocker.GetComponent<Image>());
+
+            Assert.That(() => visual.Validate(), Throws.InvalidOperationException);
+        }
+
+        [Test]
         public void Config_WhenDurationIsInvalid_RejectsBeforeRegistration()
         {
             _config = ScriptableObject.CreateInstance<TransitionConfig>();
@@ -125,6 +168,15 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
             Assert.That(first, Is.Not.Null);
             Assert.That(first.GetType().Name, Is.EqualTo("UGuiAdaptiveCanvasScaler"));
             Assert.That(second, Is.SameAs(first));
+        }
+
+        private static Image AddOverlay(UnityCanvasGroupFadeTransitionVisual visual)
+        {
+            var overlayObject = new GameObject("Overlay", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            overlayObject.transform.SetParent(visual.transform, false);
+            Image overlay = overlayObject.GetComponent<Image>();
+            VisualOverlayField.SetValue(visual, overlay);
+            return overlay;
         }
 
         private void CreateHierarchy(

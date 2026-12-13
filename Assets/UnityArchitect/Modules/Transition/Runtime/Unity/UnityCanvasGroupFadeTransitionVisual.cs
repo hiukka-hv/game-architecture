@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
@@ -17,7 +18,12 @@ namespace UnityArchitect.Platforms.Unity.Transition
         [SerializeField]
         private CanvasGroup canvasGroup;
 
+        [Tooltip("The opaque cover. It takes the Transition Config's overlay color; leave empty to keep its own.")]
+        [SerializeField]
+        private Graphic overlay;
+
         public CanvasGroup CanvasGroup => canvasGroup;
+        public Graphic Overlay => overlay;
         public float Alpha => canvasGroup != null ? canvasGroup.alpha : 0f;
         public override bool IsCovered => canvasGroup != null && canvasGroup.alpha >= CoveredThreshold;
 
@@ -30,6 +36,19 @@ namespace UnityArchitect.Platforms.Unity.Transition
         public override void SetCoveredImmediate() => SetAlpha(canvasGroup, 1f);
         public override void SetRevealedImmediate() => SetAlpha(canvasGroup, 0f);
 
+        public override void ApplyConfig(TransitionConfig config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            if (overlay != null)
+            {
+                overlay.color = config.OverlayColor;
+            }
+        }
+
         public override void Validate()
         {
             if (canvasGroup == null)
@@ -41,6 +60,11 @@ namespace UnityArchitect.Platforms.Unity.Transition
             if (!belongsToVisual)
             {
                 throw new InvalidOperationException("Fade Transition Visual CanvasGroup must belong to its hierarchy.");
+            }
+
+            if (overlay != null && overlay.transform != transform && !overlay.transform.IsChildOf(transform))
+            {
+                throw new InvalidOperationException("Fade Transition Visual overlay must belong to its hierarchy.");
             }
         }
 
