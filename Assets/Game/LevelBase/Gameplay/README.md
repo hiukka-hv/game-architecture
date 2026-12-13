@@ -186,7 +186,8 @@ A game adds its own level actions (spawn items, fill a goal…) as another `IGam
 The shell ships without providers. The template supplies them through `GameplayFeatureSet` Configs, from
 `Configs/Settings/Services`: the AppLovin MAX `AdvertisingConfiguration` (with its catalog, rewarded placement and
 ad removal policy), the Firebase analytics provider, and `LevelBaseRemoteConfig`, a copy of the shell's remote config
-defaults whose source is Firebase. A game replaces any of them by supplying its own config of the same type. When the
+defaults whose source is Firebase. Both LevelBase feature sets are marked Layer `Template`, so a game replaces any
+of them by supplying its own config of the same type in its own feature set. When the
 shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
 
 ## Known issues

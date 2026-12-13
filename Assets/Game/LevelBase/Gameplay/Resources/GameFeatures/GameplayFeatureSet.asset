@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2bfce4b3b9d75a4dba8a8b0c0e0fd02, type: 3}
   m_Name: GameplayFeatureSet
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.GameFeatureSet
+  layer: 1
   installers: {fileID: 4527841725671393982, guid: 239fb7fb8eeeac14aa576a295093a689, type: 3}
   scenes:
   - {fileID: 11400000, guid: e8ee67a5845a47379d18ece9d4fc5ece, type: 2}
