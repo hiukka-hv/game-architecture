@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Depends on shell 0.1.0-beta.10: text outlines that survive font changes and shortened wallet amounts.
+
+## 0.1.0-beta.9
+
 - `ILevelContinuation.NextLevelNumber` reads the level Play opens next outside gameplay, and
   `NextLevelLabelView` shows it on a Menu, e.g. "Level 10" on the Play button.
 
