@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.20
+
+- MAX consent synchronization uses the game's `AdvertisingConfiguration` under `Assets/` when a template package
+  supplies one too, instead of failing on two configurations.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.

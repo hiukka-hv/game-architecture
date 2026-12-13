@@ -171,19 +171,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
         {
             string[] guids = AssetDatabase.FindAssets("t:AdvertisingConfiguration");
 
-            if (guids.Length == 0)
+            string path = MaxAdvertisingConfigurationSelection.Select(
+                Array.ConvertAll(guids, AssetDatabase.GUIDToAssetPath));
+
+            if (path == null)
             {
                 return null;
             }
 
-            if (guids.Length > 1)
-            {
-                throw new InvalidOperationException(
-                    "Multiple AdvertisingConfiguration assets were found. " +
-                    "Keep exactly one project configuration before synchronizing MAX consent.");
-            }
-
-            string path = AssetDatabase.GUIDToAssetPath(guids[0]);
             ScriptableObject configuration =
                 AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
             var serialized = new SerializedObject(configuration);
