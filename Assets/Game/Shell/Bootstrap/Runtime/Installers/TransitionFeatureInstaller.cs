@@ -24,10 +24,20 @@ namespace Game.Bootstrap
         [SerializeField]
         private UnityTransitionSetup transitionSetup;
 
+        // A feature set's TransitionConfig in place of the setup's own. Not serialized: installers run on the
+        // prefab asset.
+        private TransitionConfig _config;
+
+        protected override void PrepareConfiguration(GameConfigOverrides overrides)
+        {
+            _config = transitionSetup != null ? overrides.Resolve(transitionSetup.Config) : null;
+        }
+
         protected override void ValidateFeature()
         {
             Require(transitionSetup, nameof(transitionSetup))
                 .ValidateSetup();
+            _config?.Validate();
         }
 
         protected override void InstallFeature(
@@ -36,7 +46,8 @@ namespace Game.Bootstrap
         {
             transitionSetup.Configure(
                 builder,
-                context.Root);
+                context.Root,
+                _config ?? transitionSetup.Config);
         }
     }
 }

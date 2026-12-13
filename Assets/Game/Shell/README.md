@@ -167,16 +167,17 @@ retains application ownership for explicit retry rather than releasing
 dependencies prematurely.
 
 Open `Tools > Unity Architect > Startup > Startup Settings` to tune Splash,
-Loading, and transition timing together. Its seamless visual handoff action
-applies one opaque color to the Unity Splash and Bootstrap transition overlay;
-validation requires the transition to start covered and both colors to match.
-Keep the platform-native Android/iOS launch screen visually aligned with this
-color when configuring a device build.
-Startup Settings selects a config automatically only when exactly one asset of
-that type exists. Choose each owner explicitly when several exist; Find never
-picks the first match. Open-window selections survive domain reload, including
-an explicitly cleared selection. Asset writes are disabled during Play Mode,
-compilation and import. Validation that inspects Bootstrap requires an idle Editor.
+Loading, and transition timing together. It edits the configs the project runs
+with: a feature set's `SplashConfig`, `LoadingConfig` or `TransitionConfig`, or
+the shell's own. In a game, the shell's configs come from a read-only package:
+**Create Game Copy** copies one into `Assets/Game/<Game>/Configs` and adds it to
+the game's feature set, which then replaces the shell's.
+The seamless visual handoff action writes one opaque color to the Unity Splash
+background and `TransitionConfig.OverlayColor`, which the transition overlay
+takes at startup; validation requires the transition to start covered and both
+colors to match. Keep the platform-native Android/iOS launch screen visually
+aligned with this color when configuring a device build. Asset writes are
+disabled during Play Mode, compilation and import.
 
 
 ## Application routing
@@ -729,26 +730,6 @@ Changes apply when the application is rebuilt; they do not retune a running game
 Persistent's `SchedulerServiceInstaller` remains a separate scoped scheduler with
 its own budget. Keep consumer service scope explicit when choosing which to tune.
 
-
-### Startup Settings scene selection
-
-In `Tools > Unity Architect > Startup > Startup Settings`, assign **Bootstrap Scene**
-to the scene that owns the startup transition overlay before using Validate or Apply.
-This is an Editor-window authoring selection, not a runtime launch-scene assignment.
-The selection is serialized with the window and supports Undo. Asset renames and moves
-are resolved through the selected SceneAsset's current path. A cleared or deleted
-selection stays unassigned; Find discovers configuration assets but does not guess a
-Bootstrap scene by name. Existing windows require this explicit scene selection on
-first use after the path-based workflow is replaced.
-
-Validate reads the overlay from that scene. Apply retains the existing safety rules:
-an already loaded dirty scene is rejected, an already loaded scene remains loaded,
-and a scene opened temporarily is closed afterward. Apply continues to save the
-selected scene and update the Unity splash background when invoked by the user.
-No build scene, runtime route or startup configuration is selected automatically.
-The focused Editor tests exercise selection, serialization, rename/move, deletion and
-Undo using temporary copied scene assets; they do not run Apply on production scenes
-or prove native picker/visual-handoff interaction.
 
 ### GameFlow observation and navigation telemetry
 

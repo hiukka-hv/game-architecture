@@ -15,3 +15,4 @@ MonoBehaviour:
   startCovered: 1
   coverDuration: 0.25
   revealDuration: 0.35
+  overlayColor: {r: 0.035, g: 0.055, b: 0.11, a: 1}
