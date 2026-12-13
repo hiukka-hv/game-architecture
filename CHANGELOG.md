@@ -75,6 +75,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- A game on packages can Play: an unsaved scene plays through Bootstrap, and the Scenes menu, Scene Catalog and
+  GameScene Inspector no longer try to open scenes from read-only packages.
 - MAX consent synchronization picks the game's `AdvertisingConfiguration` over a template package's instead of
   failing on two.
 - A startup step no longer times out early after a long frame (Editor domain reload, asset import): step timeouts count wall-clock time.

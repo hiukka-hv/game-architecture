@@ -103,7 +103,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             using (EditorUiPage.Card("Scene Actions"))
             {
-                using (new EditorGUI.DisabledScope(!resolved ||
+                bool readOnly = resolved && SceneCatalogEditorUtility.IsReadOnlyScene(scenePath);
+                if (readOnly)
+                {
+                    EditorUiPage.Hint(SceneCatalogEditorUtility.ReadOnlySceneMessage);
+                }
+
+                using (new EditorGUI.DisabledScope(!resolved || readOnly ||
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
                     if (EditorUiLayout.PrimaryButton("Open Scene"))

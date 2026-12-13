@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.PackageManager;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -356,11 +357,35 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
         }
 
+        public const string ReadOnlySceneMessage =
+            "This scene comes from a read-only package and cannot be opened. Play it through Bootstrap, or " +
+            "replace it through a feature set to change it.";
+
+        /// <summary>
+        /// True when the scene lives in a package Unity keeps read-only (from a registry, Git, a tarball or
+        /// Unity itself). Unity cannot open such a scene; an embedded or local package scene opens normally.
+        /// </summary>
+        public static bool IsReadOnlyScene(string scenePath)
+        {
+            return IsReadOnlySource(UnityEditor.PackageManager.PackageInfo.FindForAssetPath(scenePath)?.source);
+        }
+
+        internal static bool IsReadOnlySource(PackageSource? source)
+        {
+            return source.HasValue && source.Value != PackageSource.Embedded && source.Value != PackageSource.Local;
+        }
+
         public static bool OpenScene(GameScene scene)
         {
             if (!TryResolveScene(scene, out SceneAsset _, out string scenePath, out string _, out string error))
             {
                 EditorUtility.DisplayDialog("Open Catalog Scene", error, "OK");
+                return false;
+            }
+
+            if (IsReadOnlyScene(scenePath))
+            {
+                EditorUtility.DisplayDialog("Open Catalog Scene", ReadOnlySceneMessage, "OK");
                 return false;
             }
 

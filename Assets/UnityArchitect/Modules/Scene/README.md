@@ -161,3 +161,5 @@ the picker. An accepted selection supports Undo.
 ### Editor owner selection
 
 The Catalog field and the native Scenes menu share one project-scoped GUID selection. Select the catalog once in Scene Catalog; rename/move retains its identity. A deleted or explicitly cleared selection stays unassigned until repaired. Initial discovery selects only a unique catalog. GameScene registration uses this same owner. Dynamic menu labels remain unique even when scene names contain suffixes, separators or reserved menu names; asset IDs and addresses do not change.
+
+A scene from a read-only package (installed from a registry, Git or a tarball) cannot be opened: the Scenes menu marks it `(read-only package)` and disables it, and Open is disabled in Scene Catalog and the GameScene Inspector. Play still works and runs through Bootstrap without opening the scene. An unsaved scene also plays through Bootstrap, so a game whose scenes all come from packages starts with Play alone.

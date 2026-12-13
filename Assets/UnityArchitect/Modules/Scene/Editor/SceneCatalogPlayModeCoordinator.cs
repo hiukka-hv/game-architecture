@@ -53,8 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 return;
             }
 
-            if (!SceneCatalogEditorUtility.OpenScene(scene) ||
-                !TryApplyBootstrapOverride(true))
+            if (!OpenOrKeepCurrent(scene) || !TryApplyBootstrapOverride(true))
             {
                 return;
             }
@@ -68,7 +67,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             {
                 string activePath =
                     SceneManager.GetActiveScene().path;
-                if (SceneCatalogEditorUtility.IsCatalogScenePath(activePath))
+                if (ShouldPlayThroughBootstrap(activePath,
+                        SceneCatalogEditorUtility.IsCatalogScenePath(activePath)))
                 {
                     TryApplyBootstrapOverride(false);
                 }
@@ -77,6 +77,28 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             {
                 RestorePreviousStartScene();
             }
+        }
+
+        // A read-only package scene cannot be opened, and Bootstrap starts the game the same way either way, so
+        // the current scenes stay open after saving.
+        private static bool OpenOrKeepCurrent(GameScene scene)
+        {
+            if (SceneCatalogEditorUtility.TryResolveScene(scene, out SceneAsset _, out string path, out string _,
+                    out string _) && SceneCatalogEditorUtility.IsReadOnlyScene(path))
+            {
+                return EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
+            }
+
+            return SceneCatalogEditorUtility.OpenScene(scene);
+        }
+
+        /// <summary>
+        /// A catalog scene plays through Bootstrap, and so does an unsaved scene: a game whose scenes come from
+        /// read-only packages has none of its own to open, and an empty scene cannot start it.
+        /// </summary>
+        internal static bool ShouldPlayThroughBootstrap(string activeScenePath, bool isCatalogScene)
+        {
+            return isCatalogScene || string.IsNullOrEmpty(activeScenePath);
         }
 
         private static bool TryApplyBootstrapOverride(bool showDialog)

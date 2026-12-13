@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.8
+
+- Scenes from read-only packages are not opened: the Scenes menu, Scene Catalog and GameScene Inspector disable
+  Open for them, and Play runs them through Bootstrap.
+- An unsaved scene plays through Bootstrap.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.
