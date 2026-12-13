@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Game.Persistent;
+using Game.Rewards;
+using NUnit.Framework;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Systems.PlayerProgress;
+using UnityArchitect.Systems.Save;
+
+namespace Game.Tests.Rewards
+{
+    public sealed class WalletBalancePresenterTests
+    {
+        private IApplication _application;
+        private RewardService _rewards;
+        private Wallet _wallet;
+
+        // NUnit here runs no async SetUp, so every test opens the progress first.
+        private async Task OpenAsync()
+        {
+            var builder = new ApplicationBuilder();
+            var serializer = new RewardServiceTests.Serializer();
+            builder.Services.AddSingleton<ISaveStorage>(new RewardServiceTests.MemoryStorage());
+            builder.Services.AddSingleton<ISaveSerializer>(serializer);
+            builder.Modules.Add(new SaveModule());
+            _application = builder.Build();
+            var catalog = new GamePlayerProgressCatalog(serializer, 64 * 1024);
+            new RewardsProgressContributor().RegisterDefinitions(catalog);
+            var progress = new GamePlayerProgressService(catalog,
+                _application.Services.GetRequiredService<IVersionedSaveService>());
+            await progress.OpenAsync(new PlayerProgressProfile("environment", "local", "guest",
+                PlayerProgressProfileKind.Guest), true);
+            _rewards = new RewardService(progress, new IRewardHandler[]
+            {
+                new CurrencyRewardHandler(new[] { "coin", "gem" })
+            }, new IRewardGrantObserver[0]);
+            _wallet = new Wallet(progress);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _application?.Dispose();
+        }
+
+        [Test]
+        public async Task Initialize_ShowsTheBalanceOfItsCurrency()
+        {
+            await OpenAsync();
+            await GrantAsync("first", "gem", 7);
+            var view = new View("gem");
+
+            new WalletBalancePresenter(view, _wallet).Initialize();
+
+            Assert.That(view.Shown, Is.EqualTo(new long[] { 7 }));
+        }
+
+        [Test]
+        public async Task BalanceChange_UpdatesTheViewUntilDisposed()
+        {
+            await OpenAsync();
+            var view = new View("coin");
+            var presenter = new WalletBalancePresenter(view, _wallet);
+            presenter.Initialize();
+
+            await GrantAsync("first", "coin", 30);
+            long shownBeforeDispose = view.Shown[view.Shown.Count - 1];
+            int countBeforeDispose = view.Shown.Count;
+            presenter.Dispose();
+            await GrantAsync("second", "coin", 5);
+
+            Assert.That(view.Shown[0], Is.EqualTo(0));
+            Assert.That(shownBeforeDispose, Is.EqualTo(30));
+            Assert.That(view.Shown.Count, Is.EqualTo(countBeforeDispose));
+        }
+
+        private Task<bool> GrantAsync(string id, string currency, long amount) =>
+            _rewards.GrantAsync(new RewardGrant(id, RewardSource.LevelWin, new[] { new RewardItem(currency, amount) }));
+
+        private sealed class View : IWalletBalanceView
+        {
+            public View(string currency)
+            {
+                Currency = currency;
+            }
+
+            public string Currency { get; }
+
+            public List<long> Shown { get; } = new List<long>();
+
+            public void ShowBalance(long amount)
+            {
+                Shown.Add(amount);
+            }
+        }
+    }
+}
