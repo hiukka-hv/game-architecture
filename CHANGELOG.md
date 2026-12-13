@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Feature set Layer: a template's feature sets are `Template` and a game's are `Game`; when both supply a config of
+  the same type, the game's wins, so a game built on a template replaces its ad, analytics or remote config. A
+  feature set from a package must be `Template`.
 - `align_dependencies.py` pins every internal dependency to the current version of its package and bumps each
   package whose pins change; `registry.py publish` refuses a package whose pins the registry cannot resolve. 41
   packages moved to the next beta so a project installing only the shell resolves every dependency from the registry.

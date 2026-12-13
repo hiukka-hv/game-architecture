@@ -15,6 +15,7 @@ namespace Game.Bootstrap
     internal sealed class GameFeatureContent
     {
         private readonly List<GameFeatureInstaller> _installers = new List<GameFeatureInstaller>();
+        private readonly List<GameFeatureLayer> _configLayers = new List<GameFeatureLayer>();
         private readonly List<GameScene> _scenes = new List<GameScene>();
         private readonly List<ApplicationRoute> _routes = new List<ApplicationRoute>();
         private readonly List<ApplicationRouteTransition> _routeOverrides = new List<ApplicationRouteTransition>();
@@ -69,7 +70,13 @@ namespace Game.Bootstrap
             var paths = new List<string>();
             foreach (GameFeatureSet featureSet in featureSets)
             {
-                paths.Add(UnityEditor.AssetDatabase.GetAssetPath(featureSet));
+                string path = UnityEditor.AssetDatabase.GetAssetPath(featureSet);
+                paths.Add(path);
+                string mismatch = GameFeatureProjects.FindLayerMismatch(path, featureSet.Layer);
+                if (mismatch != null)
+                {
+                    throw new InvalidOperationException(mismatch);
+                }
             }
 
             string conflict = GameFeatureProjects.FindConflict(paths);
@@ -101,8 +108,9 @@ namespace Game.Bootstrap
                 content.Add(featureSet);
             }
 
-            GameConfigOverrides.RejectSameType(content._configs);
-            content.ConfigOverrides = new GameConfigOverrides(content._configs);
+            List<ScriptableObject> configs = GameConfigOverrides.ApplyLayers(content._configs, content._configLayers);
+            GameConfigOverrides.RejectSameType(configs);
+            content.ConfigOverrides = new GameConfigOverrides(configs);
             content.PopupCatalogs = new GamePopupCatalogs(content._popupCatalogs);
             return content;
         }
@@ -115,7 +123,12 @@ namespace Game.Bootstrap
             AddAll(_routeOverrides, featureSet.RouteOverrides, featureSet, "routeOverrides");
             AddAll(_localization, featureSet.Localization, featureSet, "localization");
             AddAll(_inputActions, featureSet.InputActions, featureSet, "inputActions");
+            int firstConfig = _configs.Count;
             AddAll(_configs, featureSet.Configs, featureSet, "configs");
+            for (int index = firstConfig; index < _configs.Count; index++)
+            {
+                _configLayers.Add(featureSet.Layer);
+            }
             foreach (ScenePopupCatalogs entry in featureSet.PopupCatalogs)
             {
                 _popupCatalogs.Add((featureSet.name, entry));

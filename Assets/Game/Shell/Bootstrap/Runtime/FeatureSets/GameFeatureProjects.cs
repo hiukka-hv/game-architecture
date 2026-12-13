@@ -30,6 +30,18 @@ namespace Game.Bootstrap
             return end < 0 ? null : path.Substring(GameRoot.Length, end - GameRoot.Length);
         }
 
+        /// <summary>
+        /// An error when a feature set from a package is not marked <see cref="GameFeatureLayer.Template"/>, which
+        /// would stop a game from replacing its configs; null when valid.
+        /// </summary>
+        public static string FindLayerMismatch(string featureSetPath, GameFeatureLayer layer)
+        {
+            string path = (featureSetPath ?? string.Empty).Replace('\\', '/');
+            return path.StartsWith("Packages/", StringComparison.Ordinal) && layer != GameFeatureLayer.Template
+                ? $"Feature set '{path}' comes from a package but its Layer is {layer}; set it to Template."
+                : null;
+        }
+
         /// <summary>An error naming the projects when feature sets come from more than one; null when valid.</summary>
         public static string FindConflict(IEnumerable<string> featureSetPaths)
         {

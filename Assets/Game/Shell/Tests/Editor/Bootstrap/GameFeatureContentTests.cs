@@ -180,6 +180,37 @@ namespace Game.Tests
             StringAssert.Contains("two configs of type 'GameRuntimeConfig'", exception.Message);
         }
 
+        // A game built on a template replaces the template's SDK configs with its own.
+        [Test]
+        public void Combine_WhenATemplateAndAGameSupplyTheSameConfigType_UsesTheGames()
+        {
+            GameRuntimeConfig templates = Create<GameRuntimeConfig>();
+            GameRuntimeConfig games = Create<GameRuntimeConfig>();
+            GameFeatureSet template = CreateSet("a-template", null, null);
+            GameFeatureSet game = CreateSet("b-game", null, null);
+            SetLayer(template, GameFeatureLayer.Template);
+            SetArray(template, "configs", templates);
+            SetArray(game, "configs", games);
+
+            GameConfigOverrides overrides = GameFeatureContent.Combine(new[] { template, game }).ConfigOverrides;
+
+            Assert.That(overrides.Resolve(Create<GameRuntimeConfig>()), Is.SameAs(games));
+            Assert.That(overrides.Configs, Has.No.Member(templates));
+        }
+
+        [Test]
+        public void Combine_WhenTwoTemplatesSupplyTheSameConfigType_Throws()
+        {
+            GameFeatureSet first = CreateSet("a", null, null);
+            GameFeatureSet second = CreateSet("b", null, null);
+            SetLayer(first, GameFeatureLayer.Template);
+            SetLayer(second, GameFeatureLayer.Template);
+            SetArray(first, "configs", Create<GameRuntimeConfig>());
+            SetArray(second, "configs", Create<GameRuntimeConfig>());
+
+            Assert.Throws<InvalidOperationException>(() => GameFeatureContent.Combine(new[] { first, second }));
+        }
+
         [Test]
         public void Combine_WithPopupCatalogsForAScene_GivesThemOnlyToThatScene()
         {
@@ -304,6 +335,15 @@ namespace Game.Tests
                 SerializedProperty catalogs = entry.FindPropertyRelative("catalogs");
                 catalogs.arraySize = 1;
                 catalogs.GetArrayElementAtIndex(0).objectReferenceValue = catalog;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static void SetLayer(GameFeatureSet owner, GameFeatureLayer layer)
+        {
+            using (var serialized = new SerializedObject(owner))
+            {
+                serialized.FindProperty("layer").enumValueIndex = (int)layer;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
         }
