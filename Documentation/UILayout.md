@@ -26,7 +26,28 @@ before building or reskinning a screen, popup or HUD.
   punch-hole or home indicator never covers it. Only background art stays outside the safe area.
 - On a prefab variant, an inherited object cannot move to another parent: give its current parent the fitter.
 
-## 3. Anchor each element to where it sits
+## 3. Anchor groups
+
+Inside each layer, elements that share an anchor live in one group, so a whole corner or edge moves by editing
+one rect.
+
+```
+Header (safe area)
+├── TopLeft
+├── TopCenter
+└── TopRight
+Content (safe area)
+├── Center
+└── BottomCenter
+```
+
+- Group names are fixed: `TopLeft`, `TopCenter`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`,
+  `BottomCenter`, `BottomRight`. Create only the groups a screen uses.
+- A group fills its layer (anchors 0 to 1, offsets 0); give it margins to move all its children at once.
+- An element goes in the group of the edge or corner it is anchored to. The shell's MenuScreen already has these
+  groups; a prefab variant uses them, because it cannot move an inherited object to another parent.
+
+## 4. Anchor each element to where it sits
 
 Pick the anchor from the mockup, then set the position as the element's **center offset from that anchor**,
 in mockup pixels, with a centered pivot.
@@ -43,7 +64,7 @@ in mockup pixels, with a centered pivot.
 - Size elements at the sprite's pixel size (`Image` native size) unless the mockup scales them.
 - Parts inside a widget (a counter's icon, amount and plus button) anchor to the widget, not to the screen.
 
-## 4. Text
+## 5. Text
 
 Every text must stay readable and inside its frame whatever it holds: a longer translation, a bigger number,
 a larger font.
@@ -57,13 +78,31 @@ a larger font.
   size, and a frame tall enough for the longest language; check the longest translation.
 - Amounts: `WalletBalanceView` **Compact From** (for example 100000) shortens large values to `100K` or
   `1.2M` before the text has to shrink.
-- An outline or glow from the mockup goes on `UGuiTextOutline`, not on a hand-made material: a localized font
-  swap resets the material and the component applies it again.
+- An outline or glow from the mockup is a TMP **material preset** per color, made from each font the game
+  localizes to and kept next to the font (`<Font>Outline<Color>.mat`). A `UGuiTextStyle` asset
+  (`Shared/Configs/Outline<Color>TextStyle.asset`) lists the preset of every font, and the text gets a
+  `UGuiTextStyleBinding` to it: a localized font swap then picks the same look for the new font, and texts that
+  share a style share materials. Never edit a text's own material instance.
 - Text that code fills (amounts, "Level {0}") gets its view component; never bake the value into the prefab.
 - A button that shows only an icon clears its label's localization key and text; hiding the label object does
   not hold, because the button shows it again when it stops being busy.
 
-## 5. Check before handing over
+## 6. Building blocks
+
+| Rule | Why |
+| --- | --- |
+| A widget used more than once is its own prefab (`CurrencyCounter.prefab`); screens hold instances. | One fix reaches every copy. |
+| Anything tappable is at least about 100 x 100 canvas units; a smaller icon gets a transparent hit area. | Small buttons are missed on phones. |
+| A frame that can stretch (pill, panel) is a 9-slice sprite (Sprite Editor borders) on an `Image` of type **Sliced**. | Stretching a simple sprite bends its rounded ends. |
+| A screen's UI sprites share a Sprite Atlas (`Art/Hud.spriteatlasv2`) with **Tight Packing** and **Rotation** off; full-screen backgrounds stay out. | Fewer draw calls; UI images draw the whole sprite rect, so tight packing shows neighbors. |
+| Decorative images and texts have **Raycast Target** off. | They must not swallow taps meant for a button. |
+| A RectTransform's scale stays 1; size comes from its rect. Scale is for animation only. | Scale breaks hit areas, auto size and safe area. |
+| Text that changes often (timers, rolling amounts) sits under its own child `Canvas`. | A change redraws only that canvas. |
+| A list of a varying number of items uses a Layout Group or a virtualized list, never hand-placed items. | Items come and go without manual edits. |
+| Shared colors (text brown, outline navy) live in one place: a text style or a palette config. | One color, one source. |
+| Objects are named by role (`CoinCounter`, `StartButton`), groups by anchor. | Code and tests find objects by name. |
+
+## 7. Check before handing over
 
 Render the screen at least at:
 

@@ -497,6 +497,12 @@ Locale/preset lists and Inspector validation refresh outside repaint after owner
 changes, asset changes, dirty-count changes and Undo/Redo. All defaults edits,
 import and reset are read-only during Play Mode, compilation and import.
 
+A popup that shows music, sound and vibration as on/off switches instead of sliders adds
+`SoundSettingsView` (three `IToggleView` fields, such as `UGuiSwitchView`) and
+`SoundSettingsPresenterBinder`, and lists the binder in its `ViewRoot`. A switch that is on means a volume
+above zero; turning it on sets full volume. The settings persistence saves the change on its own debounce, so
+the popup needs no Save button. Any popup can carry the block, the gameplay pause popup included.
+
 
 `GameSettings.Apply` validates a complete snapshot before publishing it, so an
 invalid value cannot leave partially applied state. Detailed change flags let
