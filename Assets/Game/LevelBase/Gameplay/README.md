@@ -18,7 +18,7 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Runtime` | Installer, analytics and the gameplay screen; the assembly `UnityArchitect.Game.LevelBase` sits at this folder's root and covers every function folder |
 | `Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
 | `Result` | Result popup base, the level result popup and its prefab |
-| `Pause` | Pause popup and its prefab |
+| `Pause` | Pause popup and its prefab: Resume, Return to Menu (Home) and Retry, which restarts the current level |
 | `Mission` | The sample mode, with its own feature set and assembly |
 | `Editor`, `Tests` | Level tools and tests, each with its own assembly |
 

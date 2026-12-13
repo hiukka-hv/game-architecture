@@ -71,6 +71,19 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public void PausePopup_WhenImported_WiresResumeHomeAndRetry()
+        {
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/LevelBase/Gameplay/Pause/Prefabs/PausePopup.prefab");
+            PausePopupView view = popup.GetComponentInChildren<PausePopupView>(true);
+
+            Assert.DoesNotThrow(view.ValidateConfiguration);
+            Assert.That(
+                popup.GetComponentsInChildren<Transform>(true).Count(value => value.name == "RetryButton"),
+                Is.EqualTo(1));
+        }
+
+        [Test]
         public void GameplayPopupCatalog_WhenImported_HasTheStableRoutes()
         {
             UINavigationCatalog catalog =

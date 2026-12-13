@@ -16,6 +16,7 @@ namespace Game.Gameplay
         private readonly IUIPopupService _popups;
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly ApplicationRoute _returnRoute;
+        private readonly IGameplayLevels _levels;
         private readonly ILogService _logging;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
@@ -30,6 +31,7 @@ namespace Game.Gameplay
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
             ApplicationRoute returnRoute,
+            IGameplayLevels levels,
             ILogService logging)
             : base(view)
         {
@@ -39,6 +41,7 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
             _returnRoute = returnRoute
                 ?? throw new ArgumentNullException(nameof(returnRoute));
+            _levels = levels ?? throw new ArgumentNullException(nameof(levels));
             _logging = logging
                 ?.For<PausePopupPresenter>()
                 ?? throw new ArgumentNullException(nameof(logging));
@@ -48,6 +51,7 @@ namespace Game.Gameplay
         {
             View.SetResumeBusy(false);
             View.SetReturnToMenuBusy(false);
+            View.SetRetryBusy(false);
             View.SetControlsInteractable(true);
         }
 
@@ -55,6 +59,7 @@ namespace Game.Gameplay
         {
             View.SetResumeBusy(false);
             View.SetReturnToMenuBusy(false);
+            View.SetRetryBusy(false);
             View.SetControlsInteractable(true);
 
             // The game clock pauses the running mode, whichever it is, while the popup is open.
@@ -63,6 +68,7 @@ namespace Game.Gameplay
             _activationVersion++;
             View.ResumeRequested += OnResumeRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
+            View.RetryRequested += OnRetryRequested;
         }
 
         protected override void OnDeactivate()
@@ -81,7 +87,7 @@ namespace Game.Gameplay
         private async void OnResumeRequested()
         {
             await RunAsync(
-                true,
+                View.SetResumeBusy,
                 token => _popups.DismissAsync(_popups.CurrentRoute, token),
                 "Resuming gameplay failed.");
         }
@@ -89,7 +95,7 @@ namespace Game.Gameplay
         private async void OnReturnToMenuRequested()
         {
             await RunAsync(
-                false,
+                View.SetReturnToMenuBusy,
                 async token =>
                 {
                     await _popups.DismissAllAsync(true, token);
@@ -99,8 +105,21 @@ namespace Game.Gameplay
                 "Returning to menu from the pause popup failed.");
         }
 
+        // The pause is released with the popup, so the retried level starts on a running clock.
+        private async void OnRetryRequested()
+        {
+            await RunAsync(
+                View.SetRetryBusy,
+                async token =>
+                {
+                    await _popups.DismissAllAsync(true, token);
+                    return await _levels.RetryAsync();
+                },
+                "Retrying the level from the pause popup failed.");
+        }
+
         private async Task RunAsync(
-            bool isResume,
+            Action<bool> setBusy,
             Func<CancellationToken, Task<bool>> operation,
             string failureMessage)
         {
@@ -116,14 +135,7 @@ namespace Game.Gameplay
                 try
                 {
                     View.SetControlsInteractable(false);
-                    if (isResume)
-                    {
-                        View.SetResumeBusy(true);
-                    }
-                    else
-                    {
-                        View.SetReturnToMenuBusy(true);
-                    }
+                    setBusy(true);
 
                     if (!await operation(token))
                     {
@@ -145,6 +157,7 @@ namespace Game.Gameplay
                     {
                         View.SetResumeBusy(false);
                         View.SetReturnToMenuBusy(false);
+                        View.SetRetryBusy(false);
                         if (IsActive)
                         {
                             View.SetControlsInteractable(true);
@@ -160,6 +173,7 @@ namespace Game.Gameplay
             _activationVersion++;
             View.ResumeRequested -= OnResumeRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
+            View.RetryRequested -= OnRetryRequested;
         }
 
         private void ReleasePause()

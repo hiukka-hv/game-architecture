@@ -39,6 +39,7 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
                 config.ResolveReturnRoute(serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
+                serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<ILogService>());
         }
     }

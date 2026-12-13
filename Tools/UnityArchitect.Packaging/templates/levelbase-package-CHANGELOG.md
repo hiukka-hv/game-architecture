@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- The pause popup has a Retry button that restarts the current level; a game's pause variant can add the shell's
+  `SoundSettingsView` switches.
+
+## 0.1.0-beta.11
+
 - Depends on shell 0.1.0-beta.12: MenuScreen anchor groups and safe area, text styles with material presets.
 
 ## 0.1.0-beta.10
