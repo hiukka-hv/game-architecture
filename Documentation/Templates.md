@@ -98,6 +98,7 @@ shell's fonts (about 40 MB with the CJK fonts) and Splash stay out of the game's
 
 | Field | What the shell does with it |
 | --- | --- |
+| Layer | `Template` for a template's feature sets, `Game` (the default) for a game's own. When both supply a config of the same type, the game's wins. A feature set from a package must be `Template`; the Editor and the build check it. |
 | Installers | Prefab whose `GameFeatureInstaller` components install with the shell's, ordered by `InstallAfter`. They run on the prefab asset, so they may only read serialized references. |
 | Scenes | Added to the scene catalog. |
 | Routes, Route Overrides | Added to application routing. |
@@ -106,7 +107,7 @@ shell's fonts (about 40 MB with the CJK fonts) and Splash stay out of the game's
 | Startup Loading Scene | Replaces the shell's startup Loading scene. List it in Scenes too. Only one feature set may supply it. |
 | Navigation Loading Scene | Replaces the shell's loading scene between routes. List it in Scenes too. Only one feature set may supply it. |
 | Initial Route | Replaces the shell's first route (the Menu); a restart also returns there. List it in Routes too. Only one feature set may supply it. |
-| Configs | Settings configs used in place of the shell's of the same type: runtime mode and logging (`GameRuntimeConfig`), Debug, and every Persistent service config (Network, Save, Settings, Remote Config, Quality, Haptics, Local Notifications, Privacy, Analytics, Advertising, UI feedback, IAP, Player Account, Rewards, Tutorial), and the `LocalizedFontProfile` every localized text uses. Two feature sets supplying the same type is an error. |
+| Configs | Settings configs used in place of the shell's of the same type: runtime mode and logging (`GameRuntimeConfig`), Debug, and every Persistent service config (Network, Save, Settings, Remote Config, Quality, Haptics, Local Notifications, Privacy, Analytics, Advertising, UI feedback, IAP, Player Account, Rewards, Tutorial), and the `LocalizedFontProfile` every localized text uses. A game's config replaces a template's of the same type (see Layer); two feature sets of one layer supplying the same type is an error. |
 | Localization | Extra text. Mark each config **Extends Another Config**; repeating a key is an error. |
 | Input Actions | Extra action maps, merged with the shell's. A repeated map name is an error. |
 | Popup Catalogs | Popups opened in a scene the feature does not own (for example a game mode's result popups in the template's Gameplay scene): pick the scene's `GameScene` and the catalogs. They join that scene's UI Navigation catalogs, matched by the scene's address, which is its scene name. |

@@ -21,6 +21,16 @@ namespace Game.Editor
             {
                 throw new BuildFailedException(conflict);
             }
+
+            foreach (string path in FindFeatureSetPaths())
+            {
+                string mismatch = GameFeatureProjects.FindLayerMismatch(
+                    path, AssetDatabase.LoadAssetAtPath<GameFeatureSet>(path).Layer);
+                if (mismatch != null)
+                {
+                    throw new BuildFailedException(mismatch);
+                }
+            }
         }
 
         internal static IReadOnlyList<string> FindFeatureSetPaths()

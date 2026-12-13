@@ -43,6 +43,42 @@ namespace Game.Bootstrap
             return own;
         }
 
+        /// <summary>
+        /// Drops each template config that a game config of the same type replaces. <paramref name="layers"/> holds
+        /// the layer of the feature set that supplied each config.
+        /// </summary>
+        internal static List<ScriptableObject> ApplyLayers(
+            IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers)
+        {
+            var kept = new List<ScriptableObject>(configs.Count);
+            for (int index = 0; index < configs.Count; index++)
+            {
+                if (layers[index] != GameFeatureLayer.Template || !ReplacedByGame(configs, layers, configs[index]))
+                {
+                    kept.Add(configs[index]);
+                }
+            }
+
+            return kept;
+        }
+
+        private static bool ReplacedByGame(
+            IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers, ScriptableObject config)
+        {
+            Type type = config.GetType();
+            for (int index = 0; index < configs.Count; index++)
+            {
+                Type other = configs[index].GetType();
+                bool sameType = type.IsAssignableFrom(other) || other.IsAssignableFrom(type);
+                if (layers[index] == GameFeatureLayer.Game && sameType)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Throws when two supplied configs fit the same type, so which one wins is never a guess.</summary>
         internal static void RejectSameType(IReadOnlyList<ScriptableObject> configs)
         {

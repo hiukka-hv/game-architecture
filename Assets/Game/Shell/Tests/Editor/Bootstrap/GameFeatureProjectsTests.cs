@@ -38,5 +38,17 @@ namespace Game.Tests
 
             StringAssert.Contains("2 projects (FoodSort, Other)", conflict);
         }
+
+        [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/A.asset",
+            GameFeatureLayer.Game, true)]
+        [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/A.asset",
+            GameFeatureLayer.Template, false)]
+        [TestCase("Assets/Game/FoodSort/Resources/GameFeatures/A.asset", GameFeatureLayer.Game, false)]
+        [TestCase("Assets/Game/LevelBase/Gameplay/Resources/GameFeatures/A.asset", GameFeatureLayer.Template, false)]
+        public void FindLayerMismatch_FlagsOnlyAPackageSetNotMarkedTemplate(
+            string path, GameFeatureLayer layer, bool mismatch)
+        {
+            Assert.That(GameFeatureProjects.FindLayerMismatch(path, layer) != null, Is.EqualTo(mismatch));
+        }
     }
 }

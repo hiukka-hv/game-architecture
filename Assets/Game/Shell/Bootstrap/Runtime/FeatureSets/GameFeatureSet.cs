@@ -18,6 +18,11 @@ namespace Game.Bootstrap
     {
         public const string ResourcesFolder = "GameFeatures";
 
+        [Tooltip("Template for a template's feature sets: a game's config of the same type then replaces the " +
+                 "template's. Game for a game's own.")]
+        [SerializeField]
+        private GameFeatureLayer layer;
+
         [Tooltip("Prefab holding this feature's installers. They install from the prefab asset, so they may " +
                  "only read serialized references.")]
         [SerializeField]
@@ -57,7 +62,8 @@ namespace Game.Bootstrap
         private ApplicationRoute initialRoute;
 
         [Tooltip("Settings configs (SDK keys, catalogs, defaults) used in place of the shell's config of the same " +
-                 "type. Remove one to fall back to the shell's. Only one feature set may supply each type.")]
+                 "type. Remove one to fall back to the shell's. A game's config replaces a template's of the same type; " +
+                 "otherwise only one feature set may supply each type.")]
         [SerializeField]
         private ScriptableObject[] configs = Array.Empty<ScriptableObject>();
 
@@ -74,6 +80,8 @@ namespace Game.Bootstrap
                  "template's Gameplay scene. They join that scene's UI Navigation catalogs.")]
         [SerializeField]
         private ScenePopupCatalogs[] popupCatalogs = Array.Empty<ScenePopupCatalogs>();
+
+        public GameFeatureLayer Layer => layer;
 
         public GameObject Installers => installers;
 
