@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 352a2817694f486d996b924a9f31fb1a, type: 3}
   m_Name: DiagnosticsUiConfig
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Diagnostics.DiagnosticsUiConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Diagnostics::UnityArchitect.Platforms.Unity.Diagnostics.DiagnosticsUiConfig
   startOpen: 0
   fpsCorner: 0
   fpsFontSize: 28

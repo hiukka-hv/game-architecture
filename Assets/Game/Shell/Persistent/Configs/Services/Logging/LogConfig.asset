@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b619cd6ca7f7425c9a43a8300149b906, type: 3}
   m_Name: LogConfig
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Logging.LogConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Logging::UnityArchitect.Platforms.Unity.Logging.LogConfig
   loggingEnabled: 1
   sourceTag: 
   enableEditorColors: 1
