@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.levelbase",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect LevelBase",
+  "description": "Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/Game/LevelBase",
+      "sourceDirectoryMeta": "Assets/Game/LevelBase.meta",
+      "targetDirectory": "LevelBase",
+      "excludedDirectories": [
+        "Gameplay/Tests",
+        "Gameplay/Mission/Tests"
+      ]
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.levelbase",
+  "dependencies": {
+    "com.unity.addressables": "2.9.1",
+    "com.unityarchitect.advertising": "0.1.0-beta.27",
+    "com.unityarchitect.advertising.applovin-max": "0.1.0-beta.18",
+    "com.unityarchitect.analytics": "0.1.0-beta.4",
+    "com.unityarchitect.analytics.firebase": "0.1.0-beta.8",
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.events": "0.1.0-beta.4",
+    "com.unityarchitect.input": "0.1.0-beta.2",
+    "com.unityarchitect.inspector": "0.1.0-beta.1",
+    "com.unityarchitect.integration.firebase": "0.1.0-beta.6",
+    "com.unityarchitect.level-flow": "0.1.0-beta.1",
+    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+    "com.unityarchitect.localization": "0.1.0-beta.8",
+    "com.unityarchitect.logging": "0.1.0-beta.2",
+    "com.unityarchitect.mvp": "0.1.0-beta.5",
+    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.8",
+    "com.unityarchitect.player-progress": "0.1.0-beta.2",
+    "com.unityarchitect.pooling": "0.1.0-beta.2",
+    "com.unityarchitect.presentation": "0.1.0-beta.3",
+    "com.unityarchitect.remote-config": "0.1.0-beta.3",
+    "com.unityarchitect.remote-config.firebase": "0.1.0-beta.3",
+    "com.unityarchitect.resource": "0.1.0-beta.3",
+    "com.unityarchitect.save": "0.1.0-beta.2",
+    "com.unityarchitect.scene": "0.1.0-beta.6",
+    "com.unityarchitect.scheduling": "0.1.0-beta.1",
+    "com.unityarchitect.shell": "0.1.0-beta.1",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unityarchitect.time": "0.1.0-beta.1",
+    "com.unityarchitect.tutorial": "0.1.0-beta.2",
+    "com.unityarchitect.ui-navigation": "0.1.0-beta.18"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
+  },
+  "consumerAssets": [
+    "Assets/TextMesh Pro"
+  ],
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/levelbase-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/levelbase-package-CHANGELOG.md"
+  }
+}
