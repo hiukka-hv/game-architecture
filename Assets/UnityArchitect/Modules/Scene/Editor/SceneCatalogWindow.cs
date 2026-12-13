@@ -309,13 +309,17 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUI.enabled = resolved &&
+                    bool readOnly = resolved && SceneCatalogEditorUtility.IsReadOnlyScene(scenePath);
+                    GUI.enabled = resolved && !readOnly &&
                                   !EditorApplication.isPlayingOrWillChangePlaymode;
 
-                    if (EditorUiLayout.CompactButton("Open", EditorUiMetrics.CompactActionWidth, "Open this scene."))
+                    if (EditorUiLayout.CompactButton("Open", EditorUiMetrics.CompactActionWidth,
+                            readOnly ? SceneCatalogEditorUtility.ReadOnlySceneMessage : "Open this scene."))
                     {
                         SceneCatalogEditorUtility.OpenScene(scene);
                     }
+
+                    GUI.enabled = resolved && !EditorApplication.isPlayingOrWillChangePlaymode;
 
                     if (EditorUiLayout.CompactButton(
                             "Play",

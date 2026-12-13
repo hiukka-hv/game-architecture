@@ -112,11 +112,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     continue;
                 }
 
-                string path = GetUniqueMenuPath(scene.name, RegisteredPaths);
+                bool readOnly = IsReadOnly(scene);
+                string path = GetUniqueMenuPath(readOnly ? scene.name + " (read-only package)" : scene.name,
+                    RegisteredPaths);
 
                 AddItem(path, string.Empty, false, 100 + index,
                     () => OpenScene(catalog, scene),
-                    () => !IsBusy() && catalog != null && scene != null);
+                    () => !readOnly && !IsBusy() && catalog != null && scene != null);
                 RegisteredPaths.Add(path);
             }
         }
@@ -135,6 +137,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         }
 
         private static bool IsBusy() => EditorUiProperty.IsAuthoringBusy();
+
+        private static bool IsReadOnly(GameScene scene) =>
+            SceneCatalogEditorUtility.TryResolveScene(scene, out SceneAsset _, out string path, out string _,
+                out string _) && SceneCatalogEditorUtility.IsReadOnlyScene(path);
 
         private static void OpenScene(SceneCatalog catalog, GameScene scene)
         {
@@ -168,6 +174,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 !SceneCatalogEditorUtility.TryResolveScene(scene,
                     out SceneAsset _, out string currentPath, out string _, out string _) || path != currentPath)
             {
+                return;
+            }
+
+            if (SceneCatalogEditorUtility.IsReadOnlyScene(path))
+            {
+                Debug.LogWarning(SceneCatalogEditorUtility.ReadOnlySceneMessage);
                 return;
             }
 
