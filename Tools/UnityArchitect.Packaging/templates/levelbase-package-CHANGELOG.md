@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Depends on shell 0.1.0-beta.4: a game on this template starts with Play, and scene tools no longer open
+  the template's read-only scenes.
+
+## 0.1.0-beta.4
+
 - Depends on applovin-max 0.1.0-beta.20: MAX consent synchronization uses a game's own advertising configuration
   over the template's.
 
