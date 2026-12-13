@@ -33,6 +33,8 @@ is never copied as a pattern for new files.
 - Addressables addresses are asset file names (see the Resource module
   README), so an Addressable file name must be unique in the project, and
   renaming it changes its address: update its references in the same change.
+  Each owner lists its Addressable assets in `<Owner>/Editor/<Owner>AddressablesManifest.asset`;
+  *Tools > Unity Architect > Sync Addressables* registers them and stops on a repeated file name.
 - Third-party files keep their vendor names (fonts such as
   `NotoSans-VariableFont.ttf`, SDK assets); they live in their own folder and
   are not models for project names.

@@ -28,7 +28,9 @@
         "UnityArchitect.Platforms.Unity.PlayerProgress",
         "UnityArchitect.Systems.Threading",
         "UnityArchitect.Platforms.Unity.Threading",
-        "UnityArchitect.Platforms.Unity.Logging"
+        "UnityArchitect.Platforms.Unity.Logging",
+        "Unity.Addressables",
+        "Unity.Addressables.Editor"
     ],
     "includePlatforms": [
         "Editor"

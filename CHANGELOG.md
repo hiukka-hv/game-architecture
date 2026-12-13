@@ -20,6 +20,9 @@ All notable changes to this template. Package versions are listed in the root RE
   Splash scene. The shell's text prefabs no longer reference its font profile.
 - One project is active at a time: feature sets from two `Assets/Game/<Project>` folders stop Play mode and the
   build with the projects named. A project may hold several feature sets, such as one per game mode.
+- Addressables manifests: the shell, each template and each project list their Addressable assets in their own
+  folder, and *Sync Addressables* registers them, so a package's assets reach the game's settings. A repeated
+  address stops the sync; a build fails when the settings differ from the manifests.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

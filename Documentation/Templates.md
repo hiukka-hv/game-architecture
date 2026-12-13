@@ -83,6 +83,13 @@ project you only borrow from outside `Assets`, or delete its `Resources/GameFeat
 before Addressables starts. Everything else a template ships (prefabs, sprites, configs, level data) is registered in
 its own Addressables group and loaded with `IResourceService` or `IUnityResourceService`, and released when its route
 ends. Anything under `Resources` is packed into every build and indexed at startup whether or not it is used.
+
+The shell, each template and each project list their Addressable assets, with a group each, in an
+`AddressablesManifest` in their own `Editor` folder. A package cannot write the game's Addressables settings, so
+*Tools > Unity Architect > Sync Addressables* registers every manifest's assets (address = file name), creates missing
+groups and removes, from the groups the manifests name, entries none lists. It stops on two assets with the same file
+name. A build and `AddressablesManifestTests` fail when the settings differ from the manifests. A project that
+registered assets by hand runs *Create Addressables Manifests From Groups* once.
 `ContentLoadingRulesTests` fails when a template breaks this rule.
 
 | Field | What the shell does with it |
