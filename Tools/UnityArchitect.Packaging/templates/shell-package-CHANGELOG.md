@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- A game's Play Route, Initial Route, Splash and Loading scenes replace a template's; one per layer.
+
+## 0.1.0-beta.4
+
 - Depends on scene 0.1.0-beta.8: a game on packages starts with Play, and scene tools no longer open the
   shell's read-only scenes.
 

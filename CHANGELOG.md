@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- A game's Play Route, Initial Route, Splash and Loading scenes replace a template's, as configs do, so a game can
+  have its own Gameplay or Menu; two of one layer is still an error.
 - Feature set Layer: a template's feature sets are `Template` and a game's are `Game`; when both supply a config of
   the same type, the game's wins, so a game built on a template replaces its ad, analytics or remote config. A
   feature set from a package must be `Template`.
