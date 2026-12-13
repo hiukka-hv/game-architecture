@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Depends on shell 0.1.0-beta.5: a game can replace the template's Gameplay route (Play Route) with its own.
+
+## 0.1.0-beta.5
+
 - Depends on shell 0.1.0-beta.4: a game on this template starts with Play, and scene tools no longer open
   the template's read-only scenes.
 

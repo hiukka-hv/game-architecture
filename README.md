@@ -66,7 +66,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.iap` | 0.1.0-beta.8 | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. |
 | `com.unityarchitect.input` | 0.1.0-beta.3 | Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects. |
 | `com.unityarchitect.inspector` | 0.1.0-beta.1 | Reusable Inspector attributes, Hierarchy decoration and an asset reference finder for Unity Architect projects. |
-| `com.unityarchitect.levelbase` | 0.1.0-beta.5 | Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config. |
+| `com.unityarchitect.levelbase` | 0.1.0-beta.6 | Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config. |
 | `com.unityarchitect.level-flow` | 0.1.0-beta.2 | Attempt lifecycle for level-based games: load, play, win with idempotent progress commit, loss, optional revival and Addressable level ownership. |
 | `com.unityarchitect.lifecycle` | 0.1.0-beta.2 | Unity application callbacks, thread-safe lifecycle subscriptions, low-memory signaling, and deterministic shutdown for Unity Architect projects. |
 | `com.unityarchitect.local-notifications` | 0.1.0-beta.8 | Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling. |
@@ -90,7 +90,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.save` | 0.1.0-beta.3 | Versioned save contracts, migration and corruption detection, atomic Unity file storage, JSON serialization, shared SaveKey authoring, and focused Editor save management for Unity Architect projects. |
 | `com.unityarchitect.scene` | 0.1.0-beta.8 | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. |
 | `com.unityarchitect.scheduling` | 0.1.0-beta.2 | Budgeted Unity-thread scheduling with scaled or unscaled time, cancellation-safe handles, repeating callbacks, and bounded failure policy for Unity Architect projects. |
-| `com.unityarchitect.shell` | 0.1.0-beta.4 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
+| `com.unityarchitect.shell` | 0.1.0-beta.5 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
 | `com.unityarchitect.threading` | 0.1.0-beta.3 | Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects. |
 | `com.unityarchitect.time` | 0.1.0-beta.2 | Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects. |
 | `com.unityarchitect.transition` | 0.1.0-beta.8 | Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup. |

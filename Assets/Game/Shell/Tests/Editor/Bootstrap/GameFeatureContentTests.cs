@@ -45,21 +45,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Combine_WhenTwoSetsSupplyPlayRoutes_Throws()
-        {
-            ApplicationRoute route = LoadRouting().InitialRoute;
-
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                GameFeatureContent.Combine(new[]
-                {
-                    CreateSet("a", "playRoute", route),
-                    CreateSet("b", "playRoute", route)
-                }));
-
-            StringAssert.Contains("second play route", exception.Message);
-        }
-
-        [Test]
         public void Combine_WhenLocalizationIsNotMarkedAsExtension_Throws()
         {
             GameFeatureSet featureSet = CreateSet("a", null, null);
@@ -124,20 +109,43 @@ namespace Game.Tests
             Assert.That(shell.InitialRoute, Is.SameAs(shellInitial));
         }
 
-        [TestCase("startupLoadingScene", "startup loading scene")]
-        [TestCase("splashScene", "splash scene")]
-        public void Combine_WhenTwoSetsReplaceTheSameDefault_Throws(string field, string what)
+        [TestCase("playRoute", "play route", GameFeatureLayer.Game)]
+        [TestCase("initialRoute", "initial route", GameFeatureLayer.Game)]
+        [TestCase("splashScene", "splash scene", GameFeatureLayer.Game)]
+        [TestCase("startupLoadingScene", "startup loading scene", GameFeatureLayer.Template)]
+        [TestCase("navigationLoadingScene", "navigation loading scene", GameFeatureLayer.Template)]
+        public void Combine_WhenTwoSetsAtOneLayerReplaceTheSameDefault_Throws(
+            string field, string what, GameFeatureLayer layer)
         {
-            GameScene scene = CreateScene("template-replacement");
+            UnityEngine.Object value = CreateReplacement(field, "replacement");
+            GameFeatureSet first = CreateSet("a", field, value);
+            GameFeatureSet second = CreateSet("b", field, value);
+            SetLayer(first, layer);
+            SetLayer(second, layer);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                GameFeatureContent.Combine(new[]
-                {
-                    CreateSet("a", field, scene),
-                    CreateSet("b", field, scene)
-                }));
+                GameFeatureContent.Combine(new[] { first, second }));
 
-            StringAssert.Contains("second " + what, exception.Message);
+            StringAssert.Contains("supply the " + what, exception.Message);
+        }
+
+        [TestCase("playRoute")]
+        [TestCase("initialRoute")]
+        [TestCase("splashScene")]
+        [TestCase("startupLoadingScene")]
+        [TestCase("navigationLoadingScene")]
+        public void Combine_WhenTemplatesAndAGameReplaceTheSameDefault_UsesTheGames(string field)
+        {
+            UnityEngine.Object own = CreateReplacement(field, "game");
+            GameFeatureSet firstTemplate = CreateSet("a-template", field, CreateReplacement(field, "first"));
+            GameFeatureSet secondTemplate = CreateSet("b-template", field, CreateReplacement(field, "second"));
+            GameFeatureSet game = CreateSet("c-game", field, own);
+            SetLayer(firstTemplate, GameFeatureLayer.Template);
+            SetLayer(secondTemplate, GameFeatureLayer.Template);
+
+            GameFeatureContent content = GameFeatureContent.Combine(new[] { firstTemplate, game, secondTemplate });
+
+            Assert.That(ReadReplacement(content, field), Is.SameAs(own));
         }
 
         [Test]
@@ -284,6 +292,21 @@ namespace Game.Tests
             }
 
             return featureSet;
+        }
+
+        private UnityEngine.Object CreateReplacement(string field, string id) =>
+            field == "playRoute" || field == "initialRoute" ? CreateRoute(id) : (UnityEngine.Object)CreateScene(id);
+
+        private static UnityEngine.Object ReadReplacement(GameFeatureContent content, string field)
+        {
+            switch (field)
+            {
+                case "playRoute": return content.PlayRoute;
+                case "initialRoute": return content.InitialRoute;
+                case "splashScene": return content.SplashScene;
+                case "startupLoadingScene": return content.StartupLoadingScene;
+                default: return content.NavigationLoadingScene;
+            }
         }
 
         private GameScene CreateScene(string id)

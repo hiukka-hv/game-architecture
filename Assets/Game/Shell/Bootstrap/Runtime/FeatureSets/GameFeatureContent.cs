@@ -23,6 +23,14 @@ namespace Game.Bootstrap
         private readonly List<InputActionAsset> _inputActions = new List<InputActionAsset>();
         private readonly List<ScriptableObject> _configs = new List<ScriptableObject>();
         private readonly List<(string, ScenePopupCatalogs)> _popupCatalogs = new List<(string, ScenePopupCatalogs)>();
+        private readonly LayeredSlot<ApplicationRoute> _playRoute = new LayeredSlot<ApplicationRoute>("play route");
+        private readonly LayeredSlot<GameScene> _splashScene = new LayeredSlot<GameScene>("splash scene");
+        private readonly LayeredSlot<GameScene> _startupLoadingScene =
+            new LayeredSlot<GameScene>("startup loading scene");
+        private readonly LayeredSlot<GameScene> _navigationLoadingScene =
+            new LayeredSlot<GameScene>("navigation loading scene");
+        private readonly LayeredSlot<ApplicationRoute> _initialRoute =
+            new LayeredSlot<ApplicationRoute>("initial route");
 
         private GameFeatureContent()
         {
@@ -111,6 +119,11 @@ namespace Game.Bootstrap
             List<ScriptableObject> configs = GameConfigOverrides.ApplyLayers(content._configs, content._configLayers);
             GameConfigOverrides.RejectSameType(configs);
             content.ConfigOverrides = new GameConfigOverrides(configs);
+            content.PlayRoute = content._playRoute.Resolve();
+            content.SplashScene = content._splashScene.Resolve();
+            content.StartupLoadingScene = content._startupLoadingScene.Resolve();
+            content.NavigationLoadingScene = content._navigationLoadingScene.Resolve();
+            content.InitialRoute = content._initialRoute.Resolve();
             content.PopupCatalogs = new GamePopupCatalogs(content._popupCatalogs);
             return content;
         }
@@ -133,13 +146,11 @@ namespace Game.Bootstrap
             {
                 _popupCatalogs.Add((featureSet.name, entry));
             }
-            PlayRoute = Single(PlayRoute, featureSet.PlayRoute, featureSet, "play route");
-            SplashScene = Single(SplashScene, featureSet.SplashScene, featureSet, "splash scene");
-            StartupLoadingScene = Single(
-                StartupLoadingScene, featureSet.StartupLoadingScene, featureSet, "startup loading scene");
-            NavigationLoadingScene = Single(
-                NavigationLoadingScene, featureSet.NavigationLoadingScene, featureSet, "navigation loading scene");
-            InitialRoute = Single(InitialRoute, featureSet.InitialRoute, featureSet, "initial route");
+            _playRoute.Add(featureSet.PlayRoute, featureSet);
+            _splashScene.Add(featureSet.SplashScene, featureSet);
+            _startupLoadingScene.Add(featureSet.StartupLoadingScene, featureSet);
+            _navigationLoadingScene.Add(featureSet.NavigationLoadingScene, featureSet);
+            _initialRoute.Add(featureSet.InitialRoute, featureSet);
 
             foreach (LocalizationConfig config in featureSet.Localization)
             {
@@ -169,21 +180,44 @@ namespace Game.Bootstrap
             _installers.AddRange(found);
         }
 
-        private static T Single<T>(T current, T supplied, GameFeatureSet featureSet, string what)
-            where T : UnityEngine.Object
+        /// <summary>
+        /// A replacement only one feature set supplies, such as the play route. A game's replaces a template's,
+        /// as configs do; two at the same layer are an error.
+        /// </summary>
+        private sealed class LayeredSlot<T> where T : UnityEngine.Object
         {
-            if (supplied == null)
+            private readonly string _what;
+            private readonly List<(T Value, GameFeatureLayer Layer, string Owner)> _supplied =
+                new List<(T, GameFeatureLayer, string)>();
+
+            public LayeredSlot(string what)
             {
-                return current;
+                _what = what;
             }
 
-            if (current != null)
+            public void Add(T supplied, GameFeatureSet featureSet)
             {
-                throw new InvalidOperationException(
-                    $"Feature set '{featureSet.name}' supplies a second {what}; only one is allowed.");
+                if (supplied != null)
+                {
+                    _supplied.Add((supplied, featureSet.Layer, featureSet.name));
+                }
             }
 
-            return supplied;
+            public T Resolve()
+            {
+                bool hasGame = _supplied.Exists(entry => entry.Layer == GameFeatureLayer.Game);
+                GameFeatureLayer layer = hasGame ? GameFeatureLayer.Game : GameFeatureLayer.Template;
+                List<(T Value, GameFeatureLayer Layer, string Owner)> winners =
+                    _supplied.FindAll(entry => entry.Layer == layer);
+                if (winners.Count > 1)
+                {
+                    throw new InvalidOperationException(
+                        $"Feature sets '{winners[0].Owner}' and '{winners[1].Owner}' both supply the {_what} as " +
+                        $"{layer}; only one may.");
+                }
+
+                return winners.Count == 1 ? winners[0].Value : null;
+            }
         }
 
         private static void AddAll<T>(

@@ -37,27 +37,28 @@ namespace Game.Bootstrap
         [SerializeField]
         private ApplicationRouteTransition[] routeOverrides = Array.Empty<ApplicationRouteTransition>();
 
-        [Tooltip("Where the Menu's Play button goes. Only one feature set may supply it.")]
+        [Tooltip("Where the Menu's Play button goes. A game's replaces a template's; one per layer.")]
         [SerializeField]
         private ApplicationRoute playRoute;
 
         [Header("Replacements")]
-        [Tooltip("Replaces the shell's Splash scene. List the scene in Scenes too. Only one feature set may supply it.")]
+        [Tooltip("Replaces the shell's Splash scene. List the scene in Scenes too. A game's replaces a template's; " +
+                 "one per layer.")]
         [SerializeField]
         private GameScene splashScene;
 
-        [Tooltip("Replaces the shell's startup Loading scene. List the scene in Scenes too. Only one feature set " +
-                 "may supply it.")]
+        [Tooltip("Replaces the shell's startup Loading scene. List the scene in Scenes too. A game's replaces " +
+                 "a template's; one per layer.")]
         [SerializeField]
         private GameScene startupLoadingScene;
 
-        [Tooltip("Replaces the shell's loading scene between routes. List the scene in Scenes too. Only one " +
-                 "feature set may supply it.")]
+        [Tooltip("Replaces the shell's loading scene between routes. List the scene in Scenes too. A game's " +
+                 "replaces a template's; one per layer.")]
         [SerializeField]
         private GameScene navigationLoadingScene;
 
         [Tooltip("Replaces the shell's first route (the Menu), also where a restart returns. List the route in " +
-                 "Routes too. Only one feature set may supply it.")]
+                 "Routes too. A game's replaces a template's; one per layer.")]
         [SerializeField]
         private ApplicationRoute initialRoute;
 
