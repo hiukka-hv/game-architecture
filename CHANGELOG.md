@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `Documentation/UILayout.md`: how to build a screen from a mockup (canvas reference, anchors, safe area,
+  checks at several screen sizes).
 - `WalletBalanceView` (with `WalletBalancePresenterBinder`) shows one currency's balance on any screen and updates
   when it changes; `[CurrencyId]` picks the currency from the Rewards config in use.
 - A game's feature set replaces the startup configs (Splash, Loading, Transition). The startup background color

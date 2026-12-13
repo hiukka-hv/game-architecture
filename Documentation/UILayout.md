@@ -1,0 +1,64 @@
+# UI Layout
+
+How to build a screen from a design mockup so it matches the mockup and fits every phone and tablet. Read it
+before building or reskinning a screen, popup or HUD.
+
+## 1. Canvas
+
+- The scene's `CanvasScaler` uses **Scale With Screen Size**, **Expand**, and a reference resolution equal to
+  the mockup in the game's orientation: `1080 x 1920` for a portrait mockup drawn at 1080 wide, `1920 x 1080`
+  for landscape.
+- Then one canvas unit is one mockup pixel: positions and sizes are read straight off the mockup, with no
+  conversion factor.
+- Expand keeps the whole reference area visible: a taller phone gets extra height, a tablet extra width. Never
+  place anything assuming the canvas is exactly the reference size.
+- A game replaces a shell or template scene whose reference is in the other orientation, in its own copy of the
+  scene (see [Templates](Templates.md#what-a-game-may-change)).
+
+## 2. Layers of a screen
+
+| Layer | Holds | Anchors | Safe area |
+| --- | --- | --- | --- |
+| Background | full-screen art, scene dressing | stretch, with `AspectRatioFitter` **Envelope Parent** at the art's ratio | no: it bleeds to the screen edges |
+| Header | currencies, avatar, settings, close | children anchored to the top edge or corner they sit on | yes |
+| Content | the main call to action, panels | children anchored to the edge or center they sit on | yes |
+| Overlay | badges, notices over the rest | as Content | yes |
+
+- Put `UGuiSafeAreaFitter` on every layer that holds something the player reads or taps, so a notch,
+  punch-hole or home indicator never covers it. Only background art stays outside the safe area.
+- On a prefab variant, an inherited object cannot move to another parent: give its current parent the fitter.
+
+## 3. Anchor each element to where it sits
+
+Pick the anchor from the mockup, then set the position as the element's **center offset from that anchor**,
+in mockup pixels, with a centered pivot.
+
+| Where it sits in the mockup | Anchor | Example |
+| --- | --- | --- |
+| A corner | that corner | avatar top-left, settings top-right |
+| The top or bottom, around the middle | top-center or bottom-center, x offset from the center | currency counters, the Play button |
+| The middle of the screen | center | a dialog panel |
+| Spans the width | stretch horizontally, with left and right margins | a top bar, a progress strip |
+
+- Offsets from the left use `x` from 0; from the center use `x - width / 2`; from the right use
+  `x - width`. Vertically, top anchors use a negative `y`, bottom anchors a positive one.
+- Size elements at the sprite's pixel size (`Image` native size) unless the mockup scales them.
+- Parts inside a widget (a counter's icon, amount and plus button) anchor to the widget, not to the screen.
+
+## 4. Text
+
+- Use the shared localized text prefab so the game's font profile applies; set the font size in mockup
+  pixels and turn auto size off unless the text must shrink to fit.
+- Text that code fills (amounts, "Level {0}") gets its view component; never bake the value into the prefab.
+
+## 5. Check before handing over
+
+Render the screen at least at:
+
+- the mockup size (`1080 x 1920`): it must overlay the mockup;
+- a tall phone with a notch (`1080 x 2340`, safe area 60 px top and 100 px bottom): controls move inside the
+  safe area, the background still fills;
+- a tablet (`1536 x 2048`): nothing stretches or leaves the screen; edge-anchored parts stay at their edges.
+
+Compare each render with the mockup and fix the offsets until the mockup-size render matches it. Use the Device
+Simulator for the same check in the Editor.
