@@ -5,8 +5,10 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
-- `UGuiTextOutline` keeps a text outline through localized font changes; `WalletBalanceView` can shorten large
-  amounts (12.5K, 1.2M).
+- MenuScreen groups its controls by anchor (TopLeft, TopCenter, TopRight, Center, BottomCenter) inside safe-area
+  layers, so a game moves a whole corner at once.
+- `UGuiTextStyle` (material presets per font) with `UGuiTextStyleBinding` keeps a text's outline through localized
+  font changes; `WalletBalanceView` can shorten large amounts (12.5K, 1.2M).
 - `Documentation/UILayout.md`: how to build a screen from a mockup (canvas reference, anchors, safe area,
   checks at several screen sizes).
 - `ILevelContinuation` gives the level Play opens next without a gameplay scene, and `NextLevelLabelView` (with

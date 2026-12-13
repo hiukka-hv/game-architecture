@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- MenuScreen groups its controls by anchor (`Header/TopLeft`, `TopCenter`, `TopRight`, `Content/Center`,
+  `BottomCenter`) and keeps Header, Content and Overlay inside the safe area.
+
+## 0.1.0-beta.10
+
 - `WalletBalanceView` can shorten large amounts (`Compact From`): 12.5K, 1.2M, 3B.
 
 ## 0.1.0-beta.8

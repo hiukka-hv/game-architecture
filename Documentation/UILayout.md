@@ -5,15 +5,13 @@ before building or reskinning a screen, popup or HUD.
 
 ## 1. Canvas
 
-- The scene's `CanvasScaler` uses **Scale With Screen Size**, **Expand**, and a reference resolution equal to
-  the mockup in the game's orientation: `1080 x 1920` for a portrait mockup drawn at 1080 wide, `1920 x 1080`
-  for landscape.
+- The scene's canvas has `UGuiAdaptiveCanvasScaler` next to its `CanvasScaler`: **Scale With Screen Size**,
+  **Expand**, reference `1080 x 1920` on a portrait screen and `1920 x 1080` on a landscape one. Keep the
+  reference of the game's orientation equal to the mockup size.
 - Then one canvas unit is one mockup pixel: positions and sizes are read straight off the mockup, with no
   conversion factor.
 - Expand keeps the whole reference area visible: a taller phone gets extra height, a tablet extra width. Never
   place anything assuming the canvas is exactly the reference size.
-- A game replaces a shell or template scene whose reference is in the other orientation, in its own copy of the
-  scene (see [Templates](Templates.md#what-a-game-may-change)).
 
 ## 2. Layers of a screen
 
@@ -47,15 +45,30 @@ in mockup pixels, with a centered pivot.
 
 ## 4. Text
 
-- Use the shared localized text prefab so the game's font profile applies; set the font size in mockup
-  pixels and turn auto size off unless the text must shrink to fit.
+Every text must stay readable and inside its frame whatever it holds: a longer translation, a bigger number,
+a larger font.
+
+- Use the shared localized text prefab so the game's font profile applies.
+- Give the text a rect that is exactly the free space of its frame: between the icon and the plus button of a
+  counter, inside the face of a button (not its rim).
+- One-line labels (buttons, counters, titles): no wrapping, **Auto Size** on with a minimum that is still
+  readable (about 60% of the maximum) and the mockup size as the maximum, **Ellipsis** overflow as the last resort.
+- Multi-line text (descriptions, messages): wrapping on, Auto Size between a readable minimum and the mockup
+  size, and a frame tall enough for the longest language; check the longest translation.
+- Amounts: `WalletBalanceView` **Compact From** (for example 100000) shortens large values to `100K` or
+  `1.2M` before the text has to shrink.
+- An outline or glow from the mockup goes on `UGuiTextOutline`, not on a hand-made material: a localized font
+  swap resets the material and the component applies it again.
 - Text that code fills (amounts, "Level {0}") gets its view component; never bake the value into the prefab.
+- A button that shows only an icon clears its label's localization key and text; hiding the label object does
+  not hold, because the button shows it again when it stops being busy.
 
 ## 5. Check before handing over
 
 Render the screen at least at:
 
 - the mockup size (`1080 x 1920`): it must overlay the mockup;
+- the longest values: a big amount, the longest translation, a three- or four-digit level;
 - a tall phone with a notch (`1080 x 2340`, safe area 60 px top and 100 px bottom): controls move inside the
   safe area, the background still fills;
 - a tablet (`1536 x 2048`): nothing stretches or leaves the screen; edge-anchored parts stay at their edges.

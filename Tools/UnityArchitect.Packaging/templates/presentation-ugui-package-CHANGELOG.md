@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- `UGuiTextStyle` and `UGuiTextStyleBinding` replace `UGuiTextOutline`: a text keeps its style's material
+  preset for whichever font it has, so outlines are shared presets that survive a localized font swap.
+
+## 0.1.0-beta.7
+
 - `UGuiTextOutline` keeps a TMP outline on a text and applies it again after every font or material change.
 
 ## 0.1.0-beta.5
