@@ -78,6 +78,8 @@ def audit(repository: Path) -> dict:
             if target is None:
                 continue  # Built-ins and SDK assets require a resolved consumer.
             for package in sorted(package_names):
+                if any(target.is_relative_to(folder) for folder in packages[package].get("consumerAssets", [])):
+                    continue  # The consumer project imports these, as the package README says.
                 if not file_owners.get(target, set()).intersection(dependency_closure(package, packages)):
                     asset_gaps.append({"package": package, "asset": path.relative_to(repository).as_posix(),
                                        "target": target.relative_to(repository).as_posix()})

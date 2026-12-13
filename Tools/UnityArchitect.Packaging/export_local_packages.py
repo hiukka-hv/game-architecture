@@ -27,8 +27,20 @@ ALLOWED_SOURCE_SUFFIXES = {
     ".cs",
     ".md",
     ".meta",
+    ".anim",
+    ".asset",
+    ".controller",
+    ".inputactions",
+    ".mat",
+    ".mp3",
+    ".ogg",
+    ".otf",
+    ".png",
     ".prefab",
     ".tss",
+    ".ttf",
+    ".unity",
+    ".wav",
     ".uss",
     ".uxml",
 }
@@ -139,6 +151,18 @@ def validate_definition(
             f"'consumerDependencies' must be a string map in {config_path}."
         )
 
+    raw_consumer_assets = definition.get("consumerAssets", [])
+    if not isinstance(raw_consumer_assets, list) or any(
+        not isinstance(value, str) for value in raw_consumer_assets
+    ):
+        raise ExportError(f"'consumerAssets' must be a string list in {config_path}.")
+    consumer_assets = []
+    for value in raw_consumer_assets:
+        folder = resolve_inside(repository_root, value, "consumerAssets entry")
+        if not folder.is_dir():
+            raise ExportError(f"Consumer asset folder does not exist: {folder}")
+        consumer_assets.append(folder)
+
     raw_documentation = definition.get("documentation")
     if not isinstance(raw_documentation, dict):
         raise ExportError(f"'documentation' must be an object in {config_path}.")
@@ -204,6 +228,23 @@ def validate_definition(
                     f"{source_directory / excluded_file}"
                 )
             excluded_files.add(excluded_file)
+        raw_excluded_directories = raw_mapping.get("excludedDirectories", [])
+        if not isinstance(raw_excluded_directories, list):
+            raise ExportError(
+                f"contentMappings[{index}].excludedDirectories must be a list."
+            )
+        for excluded_index, raw_excluded_directory in enumerate(raw_excluded_directories):
+            excluded_directory = validate_package_relative_path(
+                raw_excluded_directory,
+                f"contentMappings[{index}].excludedDirectories[{excluded_index}]",
+            )
+            if not (source_directory / excluded_directory).is_dir():
+                raise ExportError(
+                    f"Excluded source directory does not exist: "
+                    f"{source_directory / excluded_directory}"
+                )
+            excluded_files.add(excluded_directory + "/")
+            excluded_files.add(excluded_directory + ".meta")
         source_files = collect_source_files(source_directory, excluded_files)
         occupied_paths = target_files.setdefault(target_directory, set())
         for source_path in source_files:
@@ -282,8 +323,16 @@ def validate_definition(
         "outputRoot": output_root,
         "dependencies": dict(sorted(dependencies.items())),
         "consumerDependencies": dict(sorted(consumer_dependencies.items())),
+        "consumerAssets": consumer_assets,
         "documentation": documentation,
     }
+
+
+def is_excluded(relative: str, exclusions: set[str]) -> bool:
+    """Exact files, plus whole directories written with a trailing slash."""
+    return relative in exclusions or any(
+        entry.endswith("/") and relative.startswith(entry) for entry in exclusions
+    )
 
 
 def collect_source_files(
@@ -295,8 +344,7 @@ def collect_source_files(
         (
             path
             for path in source_directory.rglob("*")
-            if path.is_file()
-            and path.relative_to(source_directory).as_posix() not in exclusions
+            if path.is_file() and not is_excluded(path.relative_to(source_directory).as_posix(), exclusions)
         ),
         key=lambda path: path.relative_to(source_directory).as_posix(),
     )
@@ -310,6 +358,18 @@ def collect_source_files(
             path.relative_to(source_directory).as_posix() for path in unexpected
         )
         raise ExportError(f"Unexpected source files in package boundary: {relative}")
+    present = set(files)
+    unimported = [
+        path
+        for path in files
+        if path.suffix.lower() != ".meta" and Path(str(path) + ".meta") not in present
+    ]
+    if unimported:
+        relative = ", ".join(
+            path.relative_to(source_directory).as_posix() for path in unimported
+        )
+        # Unity ignores package files without a .meta; open the project in Unity to import them first.
+        raise ExportError(f"Source files without a .meta (not imported by Unity yet): {relative}")
     if not any(path.suffix.lower() == ".asmdef" for path in files):
         raise ExportError("Package source contains no assembly definition.")
     return files

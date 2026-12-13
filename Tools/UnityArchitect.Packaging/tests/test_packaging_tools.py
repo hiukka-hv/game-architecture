@@ -3185,6 +3185,50 @@ class PackagingToolTests(unittest.TestCase):
             ):
                 exporter.export_package(root, config)
 
+    def test_export_leaves_out_excluded_directories(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            source = root / "Assets" / "UnityArchitect" / "Core" / "Runtime" / "Domain"
+            (source / "Tests").mkdir()
+            (source / "Tests.meta").write_text("tests-folder-guid\n", encoding="utf-8")
+            (source / "Tests" / "ExampleTests.cs").write_text("class ExampleTests {}\n", encoding="utf-8")
+            (source / "Tests" / "ExampleTests.cs.meta").write_text("tests-source-guid\n", encoding="utf-8")
+            config_data = json.loads(config.read_text(encoding="utf-8"))
+            config_data["contentMappings"][0]["excludedDirectories"] = ["Tests"]
+            config.write_text(json.dumps(config_data, indent=2) + "\n", encoding="utf-8")
+
+            exporter.export_package(root, config)
+
+            output = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core" / "Runtime"
+            self.assertTrue((output / "Example.cs").is_file())
+            self.assertFalse((output / "Tests").exists())
+            self.assertFalse((output / "Tests.meta").exists())
+
+    def test_export_rejects_source_file_without_meta(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            source = root / "Assets" / "UnityArchitect" / "Core" / "Runtime" / "Domain"
+            (source / "Unimported.cs").write_text("class Unimported {}\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(exporter.ExportError, "without a .meta.*Unimported.cs"):
+                exporter.export_package(root, config)
+
+    def test_definition_rejects_missing_consumer_asset_folder(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            config_data = json.loads(config.read_text(encoding="utf-8"))
+            config_data["consumerAssets"] = ["Assets/TextMesh Pro"]
+
+            with self.assertRaisesRegex(exporter.ExportError, "Consumer asset folder does not exist"):
+                exporter.validate_definition(root, config, config_data)
+
+            (root / "Assets" / "TextMesh Pro").mkdir()
+            definition = exporter.validate_definition(root, config, config_data)
+            self.assertEqual(definition["consumerAssets"], [(root / "Assets" / "TextMesh Pro").resolve()])
+
     def test_scene_export_contains_domain_unity_editor_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

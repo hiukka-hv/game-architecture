@@ -207,7 +207,11 @@ permission-normalization failure blocks publish instead of exposing an
 unreadable package. `verify` is
 read-only. A mapping may declare exact `excludedFiles` when operational
 metadata is stored beside its assembly owner but exported separately through
-`rootFiles`; every excluded source path must exist. `bump-beta` requires the exact
+`rootFiles`; every excluded source path must exist. `excludedDirectories` leaves
+out whole folders of a mapping, with their `.meta`, such as `Tests`. A definition
+may list `consumerAssets`: repository folders the consumer project imports itself
+(such as `Assets/TextMesh Pro`); the boundary audit accepts asset references into
+them, and the package README must say how to import them. `bump-beta` requires the exact
 current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
 expected version fails without changing files. `inspect-consumer` reads the
 Unity version, manifest, lockfile, local package, all package assemblies and
