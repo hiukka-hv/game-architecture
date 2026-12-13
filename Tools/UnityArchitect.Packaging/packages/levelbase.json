@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.levelbase",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect LevelBase",
   "description": "Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config.",
   "unity": "6000.3",
@@ -21,7 +21,7 @@
   "dependencies": {
     "com.unity.addressables": "2.9.1",
     "com.unityarchitect.advertising": "0.1.0-beta.28",
-    "com.unityarchitect.advertising.applovin-max": "0.1.0-beta.19",
+    "com.unityarchitect.advertising.applovin-max": "0.1.0-beta.20",
     "com.unityarchitect.analytics": "0.1.0-beta.5",
     "com.unityarchitect.analytics.firebase": "0.1.0-beta.9",
     "com.unityarchitect.core": "0.1.0-beta.15",

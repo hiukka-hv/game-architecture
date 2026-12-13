@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Depends on applovin-max 0.1.0-beta.20: MAX consent synchronization uses a game's own advertising configuration
+  over the template's.
+
+## 0.1.0-beta.3
+
 - The feature sets are marked Layer `Template`, so a game's own ad, analytics and remote config replace the
   template's.
 
