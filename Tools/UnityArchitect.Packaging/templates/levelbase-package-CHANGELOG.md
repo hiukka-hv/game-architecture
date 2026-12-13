@@ -4,6 +4,7 @@
 
 - The pause popup has a Retry button that restarts the current level; a game's pause variant can add the shell's
   `SoundSettingsView` switches.
+- Depends on shell 0.1.0-beta.13: the `SoundSettings` on/off switches.
 
 ## 0.1.0-beta.11
 
