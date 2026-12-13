@@ -1,5 +1,9 @@
 # Changelog
 
+## [{{VERSION}}]
+
+- `UGuiTextOutline` keeps a TMP outline on a text and applies it again after every font or material change.
+
 ## 0.1.0-beta.5
 
 - Declares the Logging dependency required by the UGUI Presentation assembly.
