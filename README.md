@@ -54,8 +54,10 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.analytics.firebase` | 0.1.0-beta.8 | Google Analytics for Firebase provider adapter with event and User Property validation, collection synchronization, platform build checks, and shared Firebase initialization. |
 | `com.unityarchitect.analytics` | 0.1.0-beta.4 | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. |
 | `com.unityarchitect.audio` | 0.1.0-beta.6 | Engine-independent audio contracts, lifecycle-safe Addressable music and SFX playback, pooled Unity sources, and focused audio authoring tools for Unity Architect projects. |
+| `com.unityarchitect.authentication` | 0.1.0-beta.1 | Provider-neutral player account commands with a Unity Authentication implementation and a Unity Player Accounts adapter. |
 | `com.unityarchitect.platforms.unity.bootstrap` | 0.1.0-beta.8 | Unity application bootstrap, installer composition, scene consumer initialization, and initial-scene release ownership for Unity Architect projects. |
 | `com.unityarchitect.core` | 0.1.0-beta.15 | Engine-independent application lifecycle, dependency injection, module ordering, and diagnostics contracts for Unity Architect projects. |
+| `com.unityarchitect.diagnostics` | 0.1.0-beta.1 | Unity runtime host for the debug page contracts in Unity Architect Core: an on-device page menu, log shortcut and allow-list gate. |
 | `com.unityarchitect.editor-ui` | 0.1.0-beta.1 | Shared Editor-only authoring controls and layout contracts for Unity Architect tools. |
 | `com.unityarchitect.events` | 0.1.0-beta.4 | Authoring-friendly ScriptableObject event channels, runtime variables, constant-or-variable references, and inspectable ownership-safe subscriptions. |
 | `com.unityarchitect.integration.firebase` | 0.1.0-beta.5 | Shared process-wide Firebase App dependency validation and initialization for optional Unity Architect provider adapters. |
@@ -71,13 +73,15 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.logging` | 0.1.0-beta.2 | Engine-independent logging contracts, Unity console output, optional data-driven filtering, and focused Editor validation for Unity Architect projects. |
 | `com.unityarchitect.mvp` | 0.1.0-beta.5 | Scene-owned presenter composition, deterministic lifecycle, binder validation, and focused Unity Editor authoring for Unity Architect projects. |
 | `com.unityarchitect.network` | 0.1.0-beta.4 | Engine-independent network status, retry, and connectivity contracts with lifecycle-aware Unity interface monitoring and backend endpoint probing. |
-| `com.unityarchitect.player-progress` | 0.1.0-beta.1 | Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save. |
+| `com.unityarchitect.optimization` | 0.1.0-beta.1 | Editor-only, profile-driven import policy and size analysis that reduces imported asset cost and build size without hiding quality tradeoffs. |
+| `com.unityarchitect.player-progress` | 0.1.0-beta.2 | Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save. |
 | `com.unityarchitect.pooling` | 0.1.0-beta.2 | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. |
 | `com.unityarchitect.presentation.localization.ugui` | 0.1.0-beta.2 | Optional TextMeshPro localization bindings driven automatically by the shared Presentation UI scope. |
 | `com.unityarchitect.presentation.mvp` | 0.1.0-beta.1 | Optional MVP lifecycle integration driven by the shared Presentation UI scope. |
 | `com.unityarchitect.presentation.ugui` | 0.1.0-beta.4 | UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas. |
 | `com.unityarchitect.presentation` | 0.1.0-beta.3 | UI button and value-control contracts plus a shared Unity scope lifecycle without a concrete rendering dependency. |
 | `com.unityarchitect.privacy` | 0.1.0-beta.6 | Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition. |
+| `com.unityarchitect.privacy.app-owned` | 0.1.0-beta.1 | A privacy consent provider that stores one application-owned consent decision per purpose and invalidates it when the policy version changes. |
 | `com.unityarchitect.quality` | 0.1.0-beta.3 | Stable quality preset contracts, Unity quality-level and frame-rate application, and focused configuration authoring for Unity Architect projects. |
 | `com.unityarchitect.remote-config.firebase` | 0.1.0-beta.3 | Firebase Remote Config provider adapter with typed schema conversion, configurable fetch policy, active-config build validation, and shared Firebase initialization. |
 | `com.unityarchitect.remote-config` | 0.1.0-beta.3 | Provider-neutral typed Remote Config snapshots, JSON, platform provider-key mapping, optional cache fallback, optional Scriptable Variable outputs, Unity composition, and cached Editor authoring. |

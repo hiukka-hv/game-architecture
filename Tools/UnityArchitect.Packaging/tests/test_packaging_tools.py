@@ -5252,9 +5252,11 @@ class PackageCatalogTests(unittest.TestCase):
         )
 
         self.assertEqual(report["status"], "valid")
-        self.assertEqual(report["summary"]["packageDefinitions"], 41)
+        packages = repository_root / "Tools/UnityArchitect.Packaging/packages"
+        policy = json.loads((repository_root / "Tools/UnityArchitect.Packaging/catalog-policy.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["summary"]["packageDefinitions"], len(list(packages.glob("*.json"))))
         self.assertEqual(report["summary"]["dependencyCycles"], 0)
-        self.assertEqual(report["summary"]["pendingPackages"], 2)
+        self.assertEqual(report["summary"]["pendingPackages"], len(policy["pendingPackages"]))
         self.assertEqual(report["summary"]["errors"], 0)
 
     def test_duplicate_identity_and_output_are_rejected(self):

@@ -28,6 +28,7 @@ ALLOWED_SOURCE_SUFFIXES = {
     ".md",
     ".meta",
     ".prefab",
+    ".tss",
     ".uss",
     ".uxml",
 }

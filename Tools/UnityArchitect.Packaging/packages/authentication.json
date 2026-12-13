@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.authentication",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Authentication",
+  "description": "Provider-neutral player account commands with a Unity Authentication implementation and a Unity Player Accounts adapter.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Authentication/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Authentication/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Authentication/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Authentication/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.authentication",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unity.services.authentication": "3.8.0"
+  },
+  "consumerDependencies": {},
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/authentication-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/authentication-package-CHANGELOG.md"
+  }
+}

@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Packages `authentication`, `diagnostics`, `optimization` and `privacy.app-owned`; `player-progress` now ships its
+  Unity layer. The catalog has no pending packages left.
 - Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
   the application shell. See `Documentation/Templates.md`.
 - A game feature set can replace the shell's startup Loading scene, navigation Loading scene and first route
