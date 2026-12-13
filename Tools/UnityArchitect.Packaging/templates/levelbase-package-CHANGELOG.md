@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Depends on shell 0.1.0-beta.7: a game replaces the startup configs, including the startup background color.
+
+## 0.1.0-beta.6
+
 - Depends on shell 0.1.0-beta.5: a game can replace the template's Gameplay route (Play Route) with its own.
 
 ## 0.1.0-beta.5
