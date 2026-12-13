@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.level-flow",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Level Flow",
   "description": "Attempt lifecycle for level-based games: load, play, win with idempotent progress commit, loss, optional revival and Addressable level ownership.",
   "unity": "6000.3",
@@ -20,7 +20,7 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.level-flow",
   "dependencies": {
-    "com.unityarchitect.resource": "0.1.0-beta.3",
+    "com.unityarchitect.resource": "0.1.0-beta.4",
     "com.unity.addressables": "2.9.1"
   },
   "consumerDependencies": {},

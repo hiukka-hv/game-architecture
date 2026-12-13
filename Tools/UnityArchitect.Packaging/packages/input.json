@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.input",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect Input",
   "description": "Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects.",
   "unity": "6000.3",
@@ -32,7 +32,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.input",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.core": "0.1.0-beta.15",
     "com.unity.inputsystem": "1.19.0"
   },
   "consumerDependencies": {},

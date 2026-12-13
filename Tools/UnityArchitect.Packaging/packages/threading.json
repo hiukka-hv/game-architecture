@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.threading",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect Threading",
   "description": "Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects.",
   "unity": "6000.3",
@@ -26,8 +26,8 @@
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.threading",
   "dependencies": {
-    "com.unityarchitect.core": "0.1.0-beta.7",
-    "com.unityarchitect.logging": "0.1.0-beta.1"
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.logging": "0.1.0-beta.3"
   },
   "consumerDependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"

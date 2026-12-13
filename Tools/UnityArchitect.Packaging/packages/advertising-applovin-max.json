@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.advertising.applovin-max",
-  "version": "0.1.0-beta.18",
+  "version": "0.1.0-beta.19",
   "displayName": "Unity Architect Advertising AppLovin MAX",
   "description": "Complete AppLovin MAX provider for Unity Architect Advertising, including shared SDK initialization, advertising consent coordination, provider-native callbacks, and placement assets.",
   "unity": "6000.3",
@@ -37,7 +37,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising.applovin-max",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.advertising": "0.1.0-beta.25"
+    "com.unityarchitect.advertising": "0.1.0-beta.28"
   },
   "consumerDependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"

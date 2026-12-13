@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.quality",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect Quality",
   "description": "Stable quality preset contracts, Unity quality-level and frame-rate application, and focused configuration authoring for Unity Architect projects.",
   "unity": "6000.3",
@@ -32,8 +32,8 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.quality",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.7",
-    "com.unityarchitect.threading": "0.1.0-beta.1"
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.threading": "0.1.0-beta.3"
   },
   "consumerDependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"

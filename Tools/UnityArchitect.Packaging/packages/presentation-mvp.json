@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation.mvp",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Presentation MVP",
   "description": "Optional MVP lifecycle integration driven by the shared Presentation UI scope.",
   "unity": "6000.3",
@@ -21,8 +21,8 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.mvp",
   "dependencies": {
     "com.unityarchitect.core": "0.1.0-beta.15",
-    "com.unityarchitect.mvp": "0.1.0-beta.3",
-    "com.unityarchitect.presentation": "0.1.0-beta.2"
+    "com.unityarchitect.mvp": "0.1.0-beta.6",
+    "com.unityarchitect.presentation": "0.1.0-beta.3"
   },
   "consumerDependencies": {},
   "documentation": {
