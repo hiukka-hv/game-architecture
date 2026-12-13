@@ -7,6 +7,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Added
 - `ILevelContinuation` gives the level Play opens next without a gameplay scene, and `NextLevelLabelView` (with
   `NextLevelLabelPresenterBinder`) shows it on a Menu, such as "Level 10" on the Play button.
+- `WalletBalanceView` (with `WalletBalancePresenterBinder`) shows one currency's balance on any screen and updates
+  when it changes; `[CurrencyId]` picks the currency from the Rewards config in use.
 - A game's feature set replaces the startup configs (Splash, Loading, Transition). The startup background color
   moved from the Bootstrap scene to `TransitionConfig.OverlayColor`; Startup Settings edits the configs the project
   runs with and offers **Create Game Copy** for one from a read-only package.

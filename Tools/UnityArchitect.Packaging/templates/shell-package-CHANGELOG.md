@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- `WalletBalanceView` shows a currency's balance and follows the wallet; `[CurrencyId]` picks the currency from
+  the Rewards config the project runs with.
+
+## 0.1.0-beta.7
+
 - A feature set replaces the startup configs (`SplashConfig`, `LoadingConfig`, `TransitionConfig`). The
   startup background color lives in `TransitionConfig`, not the Bootstrap scene, and Startup Settings edits the
   configs the project runs with, copying a package's into the game first.

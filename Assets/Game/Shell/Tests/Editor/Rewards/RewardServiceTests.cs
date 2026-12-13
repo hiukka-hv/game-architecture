@@ -178,13 +178,13 @@ namespace Game.Tests.Rewards
             public void OnGranted(RewardGrant grant) => _heard.Add(grant);
         }
 
-        private sealed class Serializer : ISaveSerializer
+        internal sealed class Serializer : ISaveSerializer
         {
             public byte[] Serialize<T>(T value) => Encoding.UTF8.GetBytes(JsonUtility.ToJson(value));
             public T Deserialize<T>(byte[] bytes) => JsonUtility.FromJson<T>(Encoding.UTF8.GetString(bytes));
         }
 
-        private sealed class MemoryStorage : ISaveStorage
+        internal sealed class MemoryStorage : ISaveStorage
         {
             private readonly Dictionary<string, byte[]> _values = new Dictionary<string, byte[]>();
 

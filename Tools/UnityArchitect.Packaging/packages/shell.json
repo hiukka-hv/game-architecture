@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.shell",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "displayName": "Unity Architect Shell",
   "description": "The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets.",
   "unity": "6000.3",

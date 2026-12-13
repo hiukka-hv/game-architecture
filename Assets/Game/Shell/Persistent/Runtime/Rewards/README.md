@@ -25,6 +25,13 @@ The shell's reward system: one way to give the player anything, for every templa
 Progress sections: `rewards.wallet` (balances, editable in Diagnostics) and `rewards.ledger` (the latest
 256 grant ids, read-only).
 
+## Showing a balance
+
+Put a `WalletBalanceView` on a counter (pick the currency with the `[CurrencyId]` dropdown and give it a text
+that implements `IUiTextContent`), add a `WalletBalancePresenterBinder` that points at it, and list the binder
+in the screen's `ViewRoot` binders. The counter shows the balance when the screen opens and follows every change.
+A game's currency such as `diamond` goes in its own copy of `RewardsConfig`, supplied by its feature set.
+
 ## Extending in a template or game
 
 - New reward kind: implement `IRewardHandler` (write into the draft only) and register it from the feature's
