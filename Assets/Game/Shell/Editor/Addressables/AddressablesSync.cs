@@ -5,6 +5,8 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
+using Game.Bootstrap;
+using UnityArchitect.Platforms.Unity.Localization;
 using UnityEngine;
 
 namespace Game.Editor
@@ -16,6 +18,12 @@ namespace Game.Editor
     /// </summary>
     public static class AddressablesSync
     {
+        /// <summary>The shell's font profile and fonts; left out of the build when a game supplies its own profile.</summary>
+        public const string ShellFontsGroup = "ShellFonts";
+
+        /// <summary>The shell's Splash scene; left out of the build when a game replaces the Splash scene.</summary>
+        public const string ShellSplashGroup = "ShellSplash";
+
         internal readonly struct Wanted
         {
             public Wanted(string guid, string path, string address, string group)
@@ -45,7 +53,9 @@ namespace Game.Editor
         public static IReadOnlyList<string> Sync()
         {
             AddressableAssetSettings settings = RequireSettings();
-            IReadOnlyList<Wanted> wanted = Collect(FindManifests());
+            IReadOnlyList<Wanted> all = Collect(FindManifests());
+            IReadOnlyCollection<string> skipped = FindReplacedGroups();
+            IReadOnlyList<Wanted> wanted = all.Where(value => !skipped.Contains(value.Group)).ToList();
             var changes = new List<string>();
             foreach (string group in wanted.Select(value => value.Group).Distinct())
             {
@@ -74,7 +84,7 @@ namespace Game.Editor
                 }
             }
 
-            foreach (string stale in FindStale(settings, wanted))
+            foreach (string stale in FindStale(settings, all, wanted))
             {
                 settings.RemoveAssetEntry(stale, false);
                 changes.Add($"{AssetDatabase.GUIDToAssetPath(stale)} removed");
@@ -93,7 +103,9 @@ namespace Game.Editor
         public static IReadOnlyList<string> FindDrift()
         {
             AddressableAssetSettings settings = RequireSettings();
-            IReadOnlyList<Wanted> wanted = Collect(FindManifests());
+            IReadOnlyList<Wanted> all = Collect(FindManifests());
+            IReadOnlyCollection<string> skipped = FindReplacedGroups();
+            IReadOnlyList<Wanted> wanted = all.Where(value => !skipped.Contains(value.Group)).ToList();
             var drift = new List<string>();
             foreach (Wanted value in wanted)
             {
@@ -108,7 +120,7 @@ namespace Game.Editor
                 }
             }
 
-            drift.AddRange(FindStale(settings, wanted)
+            drift.AddRange(FindStale(settings, all, wanted)
                 .Select(guid => $"{AssetDatabase.GUIDToAssetPath(guid)} is listed by no manifest"));
             return drift;
         }
@@ -169,9 +181,39 @@ namespace Game.Editor
             return byGuid.Values.ToList();
         }
 
-        private static IEnumerable<string> FindStale(AddressableAssetSettings settings, IReadOnlyList<Wanted> wanted)
+        /// <summary>
+        /// The shell groups a game's feature set makes unused: its own font profile replaces ShellFonts, its own
+        /// Splash scene replaces ShellSplash. Their entries are removed so the build leaves them out.
+        /// </summary>
+        internal static IReadOnlyCollection<string> FindReplacedGroups()
         {
-            var managed = new HashSet<string>(wanted.Select(value => value.Group), StringComparer.Ordinal);
+            var replaced = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string path in GameFeatureProjectBuildValidator.FindFeatureSetPaths())
+            {
+                GameFeatureSet featureSet = AssetDatabase.LoadAssetAtPath<GameFeatureSet>(path);
+                if (featureSet == null)
+                {
+                    continue;
+                }
+
+                if (featureSet.Configs.Any(config => config is LocalizedFontProfile))
+                {
+                    replaced.Add(ShellFontsGroup);
+                }
+
+                if (featureSet.SplashScene != null)
+                {
+                    replaced.Add(ShellSplashGroup);
+                }
+            }
+
+            return replaced;
+        }
+
+        private static IEnumerable<string> FindStale(
+            AddressableAssetSettings settings, IReadOnlyList<Wanted> all, IReadOnlyList<Wanted> wanted)
+        {
+            var managed = new HashSet<string>(all.Select(value => value.Group), StringComparer.Ordinal);
             var listed = new HashSet<string>(wanted.Select(value => value.Guid), StringComparer.Ordinal);
             return settings.groups
                 .Where(group => group != null && managed.Contains(group.Name))

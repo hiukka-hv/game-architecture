@@ -436,15 +436,25 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
 
             public object GetService(Type serviceType)
             {
-                if (serviceType == typeof(LocalizedFontProfile))
+                if (serviceType == typeof(ILocalizedFontProfileSource))
                 {
-                    return _fontProfile;
+                    return _fontProfile == null ? null : new FontProfileSource(_fontProfile);
                 }
 
                 return serviceType == typeof(ILocalizationService)
                     ? _localization
                     : null;
             }
+        }
+
+        private sealed class FontProfileSource : ILocalizedFontProfileSource
+        {
+            public FontProfileSource(LocalizedFontProfile current)
+            {
+                Current = current;
+            }
+
+            public LocalizedFontProfile Current { get; }
         }
 
         private sealed class RecordingLocalizationService :

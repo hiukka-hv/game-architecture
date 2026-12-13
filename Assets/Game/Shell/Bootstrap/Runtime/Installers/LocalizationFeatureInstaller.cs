@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Game.Flow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Localization;
 
 namespace Game.Bootstrap
@@ -20,14 +22,15 @@ namespace Game.Bootstrap
         [SerializeField]
         private LocalizationConfig localizationConfig;
 
-        [Tooltip("Fonts of every localized text that has no profile of its own. A game supplies its own profile " +
-                 "through its feature set's Configs.")]
+        [Tooltip("Address of the shell's font profile, loaded at startup when no feature set supplies a " +
+                 "LocalizedFontProfile in its Configs. An address keeps the shell's fonts out of a game's build.")]
         [SerializeField]
-        private LocalizedFontProfile fontProfile;
+        [ResourceAddress(typeof(LocalizedFontProfile))]
+        private string fontProfileAddress = "LocalizedFontProfile";
 
-        // The profile a feature set supplies in place of the serialized one; kept off the scene object.
+        // The profile a feature set supplies; kept off the scene object.
         [NonSerialized]
-        private LocalizedFontProfile _fontProfile;
+        private LocalizedFontProfile _suppliedFontProfile;
 
         public override IReadOnlyList<Type> InstallAfter =>
             InstallationDependencies;
@@ -41,15 +44,21 @@ namespace Game.Bootstrap
 
         protected override void PrepareConfiguration(GameConfigOverrides overrides)
         {
-            _fontProfile = overrides.Resolve(fontProfile);
+            _suppliedFontProfile = overrides.Resolve<LocalizedFontProfile>(null);
         }
 
         protected override void ValidateFeature()
         {
             Require(localizationConfig, nameof(localizationConfig))
                 .Validate();
-            Require(_fontProfile != null ? _fontProfile : fontProfile, nameof(fontProfile))
-                .ValidateConfiguration();
+            if (_suppliedFontProfile != null)
+            {
+                _suppliedFontProfile.ValidateConfiguration();
+            }
+            else if (string.IsNullOrWhiteSpace(fontProfileAddress))
+            {
+                throw new InvalidOperationException("Feature reference 'fontProfileAddress' is not assigned.");
+            }
         }
 
         protected override void InstallFeature(
@@ -60,7 +69,11 @@ namespace Game.Bootstrap
                 LocalizationTableMerge.Merge(localizationConfig.CreateTables(), _content.Localization),
                 localizationConfig.DefaultLocale,
                 localizationConfig.FallbackLocale);
-            builder.Services.AddSingleton(_fontProfile != null ? _fontProfile : fontProfile);
+            LocalizedFontProfile supplied = _suppliedFontProfile;
+            string address = fontProfileAddress;
+            builder.Services.AddSingleton(_ => new GameFontProfile(supplied, address));
+            builder.Services.AddSingleton<ILocalizedFontProfileSource>(
+                provider => provider.GetRequiredService<GameFontProfile>());
         }
     }
 }

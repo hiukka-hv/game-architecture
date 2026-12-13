@@ -593,7 +593,8 @@ is never treated as the module initialization order.
 `UnityLocalizedText`; each game or feature may create a variant for its own
 material, size and layout. The prefab carries no font profile: texts take the
 profile `LocalizationFeatureInstaller` registers, which a game replaces through
-its feature set's Configs. `UnityLocalizedText`
+its feature set's Configs. The shell's own profile is loaded by address at startup
+(`LoadFontProfileGameFlowStep`, before the Loading scene), so no scene refers to its fonts. `UnityLocalizedText`
 implements the Presentation text contract, so controls use the prefab without
 depending directly on Localization. Each Screen, Popup, or view root owns one
 `UnityUIScope` and one automatically discovered `UnityLocalizationScope`.

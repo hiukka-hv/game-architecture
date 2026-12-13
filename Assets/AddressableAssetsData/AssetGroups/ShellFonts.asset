@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: ShellFonts
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: ShellFonts
+  m_GUID: 0815c78d7ccca1a46b18453777b7bbb9
+  m_SerializeEntries:
+  - m_GUID: 107523e5eb23ada4c8ae0ad6c37b26aa
+    m_Address: NotoSansJPSDF
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1df7cbe35ed61224987d04c980903b3e
+    m_Address: NotoSansSDF
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 25929a4df4393584ebeea9320dd8bc87
+    m_Address: NotoSans-VariableFont
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e3129ba7ce04b746b5373289956215a
+    m_Address: NotoSansJP-VariableFont
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 55e86453fda045544bc43c14647e7d94
+    m_Address: Roboto-VariableFont
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5738fbbb4214f7349a48515ab5a7e296
+    m_Address: NotoSansSC-VariableFont
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9e79791b91db8b24babcd400a667c0f5
+    m_Address: NotoSansKR-VariableFont
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c04d832b3f76a4a4e87eb82d31686776
+    m_Address: RobotoSDF
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cc2ddbbda8a36934eae2e7f0f73d81fa
+    m_Address: NotoSansKRSDF
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4827a38141942c46831130e3effd35c
+    m_Address: NotoSansSCSDF
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fff0e7a7dd77b9c45b471cf863a4f9e9
+    m_Address: LocalizedFontProfile
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 3352b58fab0ea684490de9dbfc4c99b9, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: f4f0b4d5ff0eef248aba86bf0e4084f1, type: 2}
+    - {fileID: 11400000, guid: b70917fc97326db4290d76f7c55cebc7, type: 2}

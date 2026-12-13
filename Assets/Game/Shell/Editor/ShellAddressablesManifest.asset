@@ -22,33 +22,33 @@ MonoBehaviour:
   - asset: {fileID: 102900000, guid: 6b6e7b5e1f9c4f4478982d9eb3888aea, type: 3}
     group: Scenes
   - asset: {fileID: 102900000, guid: 848daa2ab54900746ad88900eae39d57, type: 3}
-    group: Scenes
+    group: ShellSplash
   - asset: {fileID: 11400000, guid: fff0e7a7dd77b9c45b471cf863a4f9e9, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 8300000, guid: 7d6443415ed143ac80803d7091d9315f, type: 3}
     group: Resident
   - asset: {fileID: 11400000, guid: 0eba89e875774f748286ddc2b2975ec0, type: 2}
     group: Resident
   - asset: {fileID: 11400000, guid: 107523e5eb23ada4c8ae0ad6c37b26aa, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 12800000, guid: 4e3129ba7ce04b746b5373289956215a, type: 3}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 11400000, guid: cc2ddbbda8a36934eae2e7f0f73d81fa, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 12800000, guid: 9e79791b91db8b24babcd400a667c0f5, type: 3}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 11400000, guid: d4827a38141942c46831130e3effd35c, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 12800000, guid: 5738fbbb4214f7349a48515ab5a7e296, type: 3}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 11400000, guid: 1df7cbe35ed61224987d04c980903b3e, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 12800000, guid: 25929a4df4393584ebeea9320dd8bc87, type: 3}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 11400000, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 12800000, guid: 55e86453fda045544bc43c14647e7d94, type: 3}
-    group: Resident
+    group: ShellFonts
   - asset: {fileID: 4800000, guid: fe393ace9b354375a9cb14cdbbc28be4, type: 3}
     group: Resident
   - asset: {fileID: 100000, guid: 0a894cd77b854058aa2552ed09e232a9, type: 3}
