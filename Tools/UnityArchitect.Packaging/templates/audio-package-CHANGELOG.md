@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Declare the Unity Audio module, so a project that has it disabled gets it with the package.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.

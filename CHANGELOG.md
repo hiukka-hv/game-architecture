@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Local package registry: `Tools/UnityArchitect.Packaging/registry.py` starts Verdaccio on this machine and publishes
+  exported packages; a project installs them by version through a scoped registry. Audio and Tutorial now declare
+  the built-in Unity modules they use.
 - Packages `authentication`, `diagnostics`, `optimization` and `privacy.app-owned`; `player-progress` now ships its
   Unity layer. The catalog has no pending packages left.
 - Game feature sets: a template adds installers, scenes, routes, a play route, text and input maps without editing
