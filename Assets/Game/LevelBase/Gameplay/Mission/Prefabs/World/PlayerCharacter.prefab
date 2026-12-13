@@ -87,5 +87,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dffd14814a8344c4accca39ca752465a, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.GameplayPlayerMotor
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.GameplayPlayerMotor
   body: {fileID: 224100}

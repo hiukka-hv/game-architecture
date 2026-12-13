@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5cce80e3ee104d54a65d03f7a976fb46, type: 3}
   m_Name: GameplayLocalizationConfig
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
   extendsAnotherConfig: 1
   defaultLocale: en
   fallbackLocale: en

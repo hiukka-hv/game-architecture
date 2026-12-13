@@ -11,5 +11,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3da5d6fedc384f38bb5b00e69677dc94, type: 3}
   m_Name: MissionSnapshotEventChannel
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.MissionSnapshotEventChannel
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.MissionSnapshotEventChannel
   description: Publishes the active gameplay mission snapshot.

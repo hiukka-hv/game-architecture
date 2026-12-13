@@ -107,7 +107,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c6c8b15b722f465a95679f26a8e1a043, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.ResultPopupNavigationTarget
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.ResultPopupNavigationTarget
   canvasGroup: {fileID: 225010}
   visualRoot: {fileID: 100010}
   transition: {fileID: 114002}
@@ -266,7 +266,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e439acee40005045a2fbcb8f56c03a5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.LosePopupView
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.LosePopupView
   titleText: {fileID: 11301957}
   summaryText: {fileID: 11301929}
   returnToMenuButton: {fileID: 14971}
@@ -383,7 +383,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bae78ffad29420f44859a341876a3bc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.LosePopupPresenterBinder
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.LosePopupPresenterBinder
   view: {fileID: 114014}
   navigationTarget: {fileID: 114001}
 --- !u!1 &100020

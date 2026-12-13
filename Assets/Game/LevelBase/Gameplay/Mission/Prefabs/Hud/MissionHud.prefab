@@ -53,7 +53,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26fefe4254c244b8853030b490d02ac8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.MissionHudView
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.MissionHudView
   timerText: {fileID: 114600}
   objectiveText: {fileID: 114700}
 --- !u!114 &114110
@@ -67,7 +67,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 466fbe1affd748ccbb507861da32786f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayControlButtons
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplayControlButtons
   pauseButton: {fileID: 114900}
   returnToMenuButton: {fileID: 114800}
 --- !u!1001 &100400

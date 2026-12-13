@@ -63,7 +63,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 69b115b534654d76a567c4253d9621de, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplaySceneContext
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplaySceneContext
   levelRoot: {fileID: 224200}
   playerRoot: {fileID: 224220}
   runtimeEntitiesRoot: {fileID: 224210}
@@ -273,7 +273,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cec1f99417454055aececf4bf4dde6f7, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayView
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplayView
   contentRoot: {fileID: 224200}
 --- !u!114 &114103
 MonoBehaviour:
@@ -286,7 +286,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 23ad7d5d37d74f1ab0978f353a1093b7, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayPresenterBinder
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplayPresenterBinder
   view: {fileID: 114102}
   sceneContext: {fileID: 114106}
 --- !u!114 &114104

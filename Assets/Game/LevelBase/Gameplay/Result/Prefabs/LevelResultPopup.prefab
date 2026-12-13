@@ -107,7 +107,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 222f276d5ab04ed48dcf4e8eea2f8bdc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.LevelResultPopupNavigationTarget
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.LevelResultPopupNavigationTarget
   canvasGroup: {fileID: 225010}
   visualRoot: {fileID: 100010}
   transition: {fileID: 114002}
@@ -266,7 +266,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 798db6e9ca8843d888cfbb6c2df8be61, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.ResultPopupView
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.ResultPopupView
   titleText: {fileID: 11301957}
   summaryText: {fileID: 11301929}
   returnToMenuButton: {fileID: 14971}
@@ -385,7 +385,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 453a6fe89a82464cbaab664a2815f398, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.ResultPopupPresenterBinder
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.ResultPopupPresenterBinder
   view: {fileID: 114014}
   navigationTarget: {fileID: 114001}
 --- !u!1 &100020

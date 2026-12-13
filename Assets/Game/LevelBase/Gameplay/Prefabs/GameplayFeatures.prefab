@@ -43,5 +43,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 893e47f84d614b9bafb9a81b1e4c7827, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Gameplay::Game.Gameplay.GameplayFeatureInstaller
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplayFeatureInstaller
   gameplayConfig: {fileID: 11400000, guid: 8c02cd218c1f4ca093b4eb8e7336f2de, type: 2}

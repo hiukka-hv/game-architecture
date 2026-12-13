@@ -43,7 +43,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6a9b03d7e7a441ea958f707a740b4b16, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Game.Mission::Game.Mission.MissionFeatureInstaller
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase.Mission::Game.Mission.MissionFeatureInstaller
   configAddress: MissionModeConfig
   commitRetry:
     maxAttempts: 8
