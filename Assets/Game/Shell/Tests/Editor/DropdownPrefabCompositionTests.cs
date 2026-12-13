@@ -42,7 +42,8 @@ namespace Game.Tests
                 Is.All.SameAs(localizedTextPrefab));
             Assert.That(
                 labels.Select(value => value.FontProfile),
-                Is.All.Not.Null);
+                Is.All.Null,
+                "Labels take the font profile the application registers, so a game's profile reaches them.");
             SerializedObject dropdownSerialized =
                 new SerializedObject(dropdown);
             Assert.That(

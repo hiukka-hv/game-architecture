@@ -15,6 +15,9 @@ All notable changes to this template. Package versions are listed in the root RE
 - A game feature set adds popup catalogs to a scene it does not own, so a game mode's popups open in the
   template's Gameplay scene without editing it. UI Navigation takes extra catalogs from an
   `IUINavigationCatalogSource` in the parent scope. See `Documentation/Templates.md`.
+- Fonts per game: localized texts take the font profile the application registers unless they carry their own,
+  so a game supplies one `LocalizedFontProfile` in its feature set's Configs. A feature set can also replace the
+  Splash scene. The shell's text prefabs no longer reference its font profile.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

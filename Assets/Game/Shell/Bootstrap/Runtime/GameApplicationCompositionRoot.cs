@@ -60,6 +60,10 @@ namespace Game.Bootstrap
             builder.Services.AddSingleton(runtimeOptions);
             builder.Services.AddSingleton(content.ConfigOverrides);
             builder.Services.AddSingleton<IUINavigationCatalogSource>(content.PopupCatalogs);
+            if (content.SplashScene != null)
+            {
+                builder.Services.AddSingleton(new Game.Flow.SplashSceneReplacement(content.SplashScene));
+            }
 
             for (int index = 0;
                  index < orderedInstallers.Count;

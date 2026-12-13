@@ -68,8 +68,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
-  m_sharedMaterial: {fileID: 5342741692319303862, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -152,4 +152,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText
   target: {fileID: 11400000}
   localizationKey: 
-  fontProfile: {fileID: 11400000, guid: fff0e7a7dd77b9c45b471cf863a4f9e9, type: 2}
+  fontProfile: {fileID: 0}

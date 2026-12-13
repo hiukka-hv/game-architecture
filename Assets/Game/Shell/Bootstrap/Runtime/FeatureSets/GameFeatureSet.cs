@@ -37,6 +37,10 @@ namespace Game.Bootstrap
         private ApplicationRoute playRoute;
 
         [Header("Replacements")]
+        [Tooltip("Replaces the shell's Splash scene. List the scene in Scenes too. Only one feature set may supply it.")]
+        [SerializeField]
+        private GameScene splashScene;
+
         [Tooltip("Replaces the shell's startup Loading scene. List the scene in Scenes too. Only one feature set " +
                  "may supply it.")]
         [SerializeField]
@@ -80,6 +84,8 @@ namespace Game.Bootstrap
         public IReadOnlyList<ApplicationRouteTransition> RouteOverrides => routeOverrides;
 
         public ApplicationRoute PlayRoute => playRoute;
+
+        public GameScene SplashScene => splashScene;
 
         public GameScene StartupLoadingScene => startupLoadingScene;
 

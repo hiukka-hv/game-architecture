@@ -39,6 +39,8 @@ namespace Game.Bootstrap
 
         public ApplicationRoute PlayRoute { get; private set; }
 
+        public GameScene SplashScene { get; private set; }
+
         public GameScene StartupLoadingScene { get; private set; }
 
         public GameScene NavigationLoadingScene { get; private set; }
@@ -104,6 +106,7 @@ namespace Game.Bootstrap
                 _popupCatalogs.Add((featureSet.name, entry));
             }
             PlayRoute = Single(PlayRoute, featureSet.PlayRoute, featureSet, "play route");
+            SplashScene = Single(SplashScene, featureSet.SplashScene, featureSet, "splash scene");
             StartupLoadingScene = Single(
                 StartupLoadingScene, featureSet.StartupLoadingScene, featureSet, "startup loading scene");
             NavigationLoadingScene = Single(

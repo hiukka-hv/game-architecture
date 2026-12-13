@@ -37,6 +37,7 @@ namespace Game.Flow
 #endif
             ISceneService sceneService =
                 context.GetRequiredService<ISceneService>();
+            GameScene splashScene = SplashSceneReplacement.Resolve(context, this.splashScene);
 
             try
             {
