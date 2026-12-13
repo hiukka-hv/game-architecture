@@ -1,14 +1,40 @@
+using System.Linq;
 using System.Reflection;
 using Game.Bootstrap;
 using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
+using UnityArchitect.Platforms.Unity.RemoteConfig;
 
 namespace Game.Tests.Gameplay
 {
     public sealed class GameplayConfigOverrideTests
     {
+        private const string FeatureSetPath =
+            "Assets/Game/LevelBase/Gameplay/Resources/GameFeatures/GameplayFeatureSet.asset";
+
+        // The shell ships without providers; the template supplies its ads, analytics and remote config source.
+        [Test]
+        public void FeatureSet_WhenImported_SuppliesAdsAnalyticsAndRemoteConfigProviders()
+        {
+            var configs = new SerializedObject(AssetDatabase.LoadAssetAtPath<GameFeatureSet>(FeatureSetPath))
+                .FindProperty("configs");
+            ScriptableObject[] supplied = Enumerable.Range(0, configs.arraySize)
+                .Select(index => (ScriptableObject)configs.GetArrayElementAtIndex(index).objectReferenceValue)
+                .ToArray();
+
+            AdvertisingConfiguration ads = supplied.OfType<AdvertisingConfiguration>().Single();
+            Assert.DoesNotThrow(ads.Validate);
+            Assert.That(supplied.Count(config => IsA(config.GetType(), "UnityAnalyticsProviderFactoryAsset")),
+                Is.EqualTo(1));
+            Assert.That(supplied.OfType<RemoteConfigConfig>().Single().Source, Is.Not.Null);
+        }
+
+        private static bool IsA(System.Type type, string baseName) =>
+            type != null && (type.Name == baseName || IsA(type.BaseType, baseName));
+
         // A game keeps its own GameplayConfig in its project folder; the template's installer must use it.
         [Test]
         public void Prepare_WithASuppliedGameplayConfig_UsesItInPlaceOfTheSerializedOne()

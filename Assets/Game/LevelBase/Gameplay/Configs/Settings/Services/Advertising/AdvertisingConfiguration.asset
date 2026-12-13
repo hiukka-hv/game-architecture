@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e375d936d05045c1a9fdb1833fdc3d04, type: 3}
+  m_Name: AdvertisingConfiguration
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Advertising::UnityArchitect.Platforms.Unity.Advertising.AdvertisingConfiguration
+  catalog: {fileID: 11400000, guid: adcafe1000014e99a001000000000101, type: 2}
+  consentEnabled: 1
+  primaryConsentProvider: {fileID: 11400000, guid: 5524e5689894a774da89f494f13e4679, type: 2}
+  accessPolicyFactory: {fileID: 11400000, guid: 26ba3ddc5ac14000886f32ad59f8e72b, type: 2}

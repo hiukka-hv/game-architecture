@@ -181,6 +181,14 @@ is open (`GameDebugShortcut`, shown by the Debug canvas in Sandbox builds only).
 
 A game adds its own level actions (spawn items, fill a goal…) as another `IGameDebugSection`.
 
+## Ads, analytics and remote config
+
+The shell ships without providers. The template supplies them through `GameplayFeatureSet` Configs, from
+`Configs/Settings/Services`: the AppLovin MAX `AdvertisingConfiguration` (with its catalog, rewarded placement and
+ad removal policy), the Firebase analytics provider, and `LevelBaseRemoteConfig`, a copy of the shell's remote config
+defaults whose source is Firebase. A game replaces any of them by supplying its own config of the same type. When the
+shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
+
 ## Known issues
 
 - `MissionEntryPlayModeTests` is flaky when the whole class runs: each run one test fails because the
