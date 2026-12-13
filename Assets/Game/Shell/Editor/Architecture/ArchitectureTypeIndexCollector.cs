@@ -82,11 +82,7 @@ namespace Game.Editor
 
     internal static class ArchitectureTypeIndexCollector
     {
-        private static readonly string[] SearchFolders =
-        {
-            "Assets/UnityArchitect",
-            "Assets/Game"
-        };
+        private static string[] SearchFolders => GameShellPaths.SourceFolders;
 
         public static ArchitectureTypeInfo[] Collect()
         {

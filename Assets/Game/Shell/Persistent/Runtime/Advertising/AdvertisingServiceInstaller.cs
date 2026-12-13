@@ -22,6 +22,7 @@ namespace Game.Persistent
     public sealed class AdvertisingServiceInstaller :
         UnitySceneServiceInstaller
     {
+        [Tooltip("Usually supplied by the game's feature set. Without one, Advertising is not installed.")]
         [SerializeField]
         private AdvertisingConfiguration configuration;
 
@@ -33,12 +34,21 @@ namespace Game.Persistent
 
         protected override void ValidateConfiguration()
         {
-            Require(configuration, nameof(configuration)).Validate();
+            if (configuration != null)
+            {
+                configuration.Validate();
+            }
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            // No configuration: the game ships without ads, and consumers that ask for them optionally skip them.
+            if (configuration == null)
+            {
+                return;
+            }
+
             var module = new UnityAdvertisingModule(
                 configuration,
                 presentationGuardFactory: provider =>

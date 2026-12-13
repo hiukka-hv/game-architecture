@@ -5,6 +5,11 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Package `shell` (`0.1.0-beta.1`): the application shell installs from the registry with its scenes, prefabs and
+  configs. It needs no ad, analytics or remote config SDK: without a provider, Advertising and Analytics are not
+  installed and Remote Config serves its defaults; a game supplies providers through its feature set. The exporter
+  takes asset files, `excludedDirectories` and `consumerAssets`, and Editor tools find the shell through its
+  assembly instead of a fixed path.
 - Local package registry: `Tools/UnityArchitect.Packaging/registry.py` starts Verdaccio on this machine and publishes
   exported packages; a project installs them by version through a scoped registry. Audio and Tutorial now declare
   the built-in Unity modules they use.

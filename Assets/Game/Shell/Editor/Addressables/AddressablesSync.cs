@@ -52,11 +52,18 @@ namespace Game.Editor
         /// <summary>Applies the manifests; returns what changed.</summary>
         public static IReadOnlyList<string> Sync()
         {
-            AddressableAssetSettings settings = RequireSettings();
+            var changes = new List<string>();
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null)
+            {
+                // A new project installing the shell has none yet; create Unity's default settings.
+                settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+                changes.Add("Addressables settings created");
+            }
+
             IReadOnlyList<Wanted> all = Collect(FindManifests());
             IReadOnlyCollection<string> skipped = FindReplacedGroups();
             IReadOnlyList<Wanted> wanted = all.Where(value => !skipped.Contains(value.Group)).ToList();
-            var changes = new List<string>();
             foreach (string group in wanted.Select(value => value.Group).Distinct())
             {
                 if (settings.FindGroup(group) == null)

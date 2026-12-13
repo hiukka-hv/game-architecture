@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.RemoteConfig::UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig
   isCacheDisabled: 0
   cacheKey: remote-config
-  source: {fileID: 11400000, guid: d1ab65c51172415c8991668537703b0f, type: 2}
+  source: {fileID: 0}
   entries:
   - key: analytics_collection_enabled
     androidKeyOverride: 

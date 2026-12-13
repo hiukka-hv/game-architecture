@@ -144,7 +144,7 @@ namespace Game.Editor
                 "Persistent",
                 "Select the Persistent services scene.",
                 () => Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
-                    "Assets/Game/Shell/Persistent/Scenes/Persistent.unity"));
+                    GameShellPaths.PersistentScene));
         }
 
         private static void DrawActionRow(
