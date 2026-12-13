@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Depends on shell 0.1.0-beta.12: MenuScreen anchor groups and safe area, text styles with material presets.
+
+## 0.1.0-beta.10
+
 - Depends on shell 0.1.0-beta.10: text outlines that survive font changes and shortened wallet amounts.
 
 ## 0.1.0-beta.9
