@@ -7,6 +7,7 @@ Start here when working on the project:
 - [Project Structure](ProjectStructure.md): source layout and locations.
 - [Naming](Naming.md): folder, asset and identifier names for the whole repository.
 - [Inspector Fields](InspectorFields.md): picker attributes for serialized ids, keys and routes.
+- [UI Layout](UILayout.md): canvas, anchors and safe area when building a screen from a mockup.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 - [Graphify](../Graphity/README.md) explains how to build and query the repository-wide

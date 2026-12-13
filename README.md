@@ -79,7 +79,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.pooling` | 0.1.0-beta.4 | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. |
 | `com.unityarchitect.presentation.localization.ugui` | 0.1.0-beta.3 | Optional TextMeshPro localization bindings driven automatically by the shared Presentation UI scope. |
 | `com.unityarchitect.presentation.mvp` | 0.1.0-beta.2 | Optional MVP lifecycle integration driven by the shared Presentation UI scope. |
-| `com.unityarchitect.presentation.ugui` | 0.1.0-beta.6 | UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas. |
+| `com.unityarchitect.presentation.ugui` | 0.1.0-beta.7 | UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas. |
 | `com.unityarchitect.presentation` | 0.1.0-beta.3 | UI button and value-control contracts plus a shared Unity scope lifecycle without a concrete rendering dependency. |
 | `com.unityarchitect.privacy.app-owned` | 0.1.0-beta.2 | A privacy consent provider that stores one application-owned consent decision per purpose and invalidates it when the policy version changes. |
 | `com.unityarchitect.privacy` | 0.1.0-beta.7 | Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition. |
@@ -90,7 +90,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.save` | 0.1.0-beta.3 | Versioned save contracts, migration and corruption detection, atomic Unity file storage, JSON serialization, shared SaveKey authoring, and focused Editor save management for Unity Architect projects. |
 | `com.unityarchitect.scene` | 0.1.0-beta.8 | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. |
 | `com.unityarchitect.scheduling` | 0.1.0-beta.2 | Budgeted Unity-thread scheduling with scaled or unscaled time, cancellation-safe handles, repeating callbacks, and bounded failure policy for Unity Architect projects. |
-| `com.unityarchitect.shell` | 0.1.0-beta.8 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
+| `com.unityarchitect.shell` | 0.1.0-beta.10 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
 | `com.unityarchitect.threading` | 0.1.0-beta.3 | Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects. |
 | `com.unityarchitect.time` | 0.1.0-beta.2 | Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects. |
 | `com.unityarchitect.transition` | 0.1.0-beta.9 | Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup. |

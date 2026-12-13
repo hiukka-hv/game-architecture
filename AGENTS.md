@@ -6,5 +6,7 @@
   [Naming](Documentation/Naming.md); read it before creating or importing assets.
 - Give every serialized field that holds an id, key, route or address its picker
   attribute from [Inspector Fields](Documentation/InspectorFields.md).
+- Build every screen, popup or HUD from a mockup by [UI Layout](Documentation/UILayout.md):
+  canvas reference, anchors, safe area, and renders at several screen sizes.
 - When asked to use Graphify, read [the Graphify skill](Graphity/SKILL.md) and
   follow the [CLI instructions](Graphity/README.md).

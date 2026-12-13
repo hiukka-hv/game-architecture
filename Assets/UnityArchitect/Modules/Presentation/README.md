@@ -145,6 +145,9 @@ production adapter:
 - `UGuiButtonSensoryFeedback` is an `IUiScopeParticipant`. Placing it below a
   `UnityUIScope` is sufficient for listeners and in-flight sensory feedback to
   be entered, cancelled, and released with that scope.
+- `UGuiTextOutline` keeps a TMP outline (color, width) on a text and applies it again whenever the font
+  or material changes, so a localized font swap does not drop it. Each outlined text uses its own material
+  instance; the outline shows in Play mode.
 - `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
 - `UGuiAdaptiveCanvasScaler` configures a sibling `CanvasScaler` for
   `ScaleWithScreenSize` plus `Expand`, using `1920x1080` in landscape and

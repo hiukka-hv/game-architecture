@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation.ugui",
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.7",
   "displayName": "Unity Architect Presentation UGUI",
   "description": "UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas.",
   "unity": "6000.3",
