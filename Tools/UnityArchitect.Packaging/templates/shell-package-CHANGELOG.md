@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- A feature set replaces the startup configs (`SplashConfig`, `LoadingConfig`, `TransitionConfig`). The
+  startup background color lives in `TransitionConfig`, not the Bootstrap scene, and Startup Settings edits the
+  configs the project runs with, copying a package's into the game first.
+
+## 0.1.0-beta.5
+
 - A game's Play Route, Initial Route, Splash and Loading scenes replace a template's; one per layer.
 
 ## 0.1.0-beta.4

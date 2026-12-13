@@ -26,9 +26,18 @@ namespace Game.Bootstrap
         [SerializeField]
         private SplashConfig splashConfig;
 
+        // The config in use: a feature set's replacement or splashConfig. Not serialized: installers run on the
+        // prefab asset.
+        private SplashConfig _config;
+
+        protected override void PrepareConfiguration(GameConfigOverrides overrides)
+        {
+            _config = overrides.Resolve(splashConfig);
+        }
+
         protected override void ValidateFeature()
         {
-            Require(splashConfig, nameof(splashConfig))
+            Require(_config ?? splashConfig, nameof(splashConfig))
                 .Validate();
         }
 
@@ -36,9 +45,10 @@ namespace Game.Bootstrap
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(splashConfig);
+            SplashConfig config = _config ?? splashConfig;
+            builder.Services.AddSingleton(config);
 
-            if (splashConfig.Enabled)
+            if (config.Enabled)
             {
                 builder.Modules.Add(new SplashFlowModule());
             }

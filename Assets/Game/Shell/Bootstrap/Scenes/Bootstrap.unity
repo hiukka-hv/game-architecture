@@ -414,6 +414,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.UnityCanvasGroupFadeTransitionVisual
   canvasGroup: {fileID: 1571885081}
+  overlay: {fileID: 30268457}
 --- !u!225 &1571885081
 CanvasGroup:
   m_ObjectHideFlags: 0

@@ -1,10 +1,7 @@
 using Game.Loading;
 using Game.Splash;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Transition;
 
@@ -17,57 +14,56 @@ namespace Game.Editor
             using (EditorUiPage.Card("Configuration"))
             {
                 EditorUiPage.Hint(
-                    "Find selects only unique configs. If multiple configs exist, " +
-                    "choose the assets used by this application explicitly.");
+                    "The configs this project runs with: its feature set's replacement, otherwise the shell's. " +
+                    "A config from a read-only package is copied into the game before it is edited.");
 
-                SceneAsset nextBootstrapScene = (SceneAsset)EditorGUILayout.ObjectField(
-                    BootstrapSceneContent,
-                    bootstrapScene,
-                    typeof(SceneAsset),
-                    false);
-                if (nextBootstrapScene != bootstrapScene)
+                DrawConfigInUse("Splash Config", splashConfig, typeof(SplashConfig));
+                DrawConfigInUse("Loading Config", loadingConfig, typeof(LoadingConfig));
+                DrawConfigInUse("Transition Config", transitionConfig, typeof(TransitionConfig));
+            }
+        }
+
+        private void DrawConfigInUse(string label, ScriptableObject config, System.Type type)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(true))
                 {
-                    SelectBootstrapScene(nextBootstrapScene);
+                    EditorGUILayout.ObjectField(label, config, type, false);
                 }
 
-                if (bootstrapScene == null)
+                if (config == null || !GameConfigsInUse.IsReadOnly(config))
                 {
-                    EditorGUILayout.HelpBox(
-                        "Assign Bootstrap Scene before validating or applying the visual handoff. " +
-                        "Find does not guess a scene from its name.", MessageType.Warning);
+                    return;
                 }
 
-                SplashConfig nextSplash =
-                    (SplashConfig)EditorGUILayout.ObjectField(
-                        "Splash Config",
-                        splashConfig,
-                        typeof(SplashConfig),
-                        false);
-                LoadingConfig nextLoading =
-                    (LoadingConfig)EditorGUILayout.ObjectField(
-                        "Loading Config",
-                        loadingConfig,
-                        typeof(LoadingConfig),
-                        false);
-                TransitionConfig nextTransition =
-                    (TransitionConfig)EditorGUILayout.ObjectField(
-                        "Transition Config",
-                        transitionConfig,
-                        typeof(TransitionConfig),
-                        false);
-
-                if (nextSplash != splashConfig ||
-                    nextLoading != loadingConfig ||
-                    nextTransition != transitionConfig)
+                if (EditorUiLayout.CompactButton(
+                        "Create Game Copy",
+                        tooltip: "Copy this config into the game's Configs folder and add it to the game's feature " +
+                                 "set, so the game can edit it."))
                 {
-                    splashConfig = nextSplash;
-                    loadingConfig = nextLoading;
-                    transitionConfig = nextTransition;
-                    RecreateSerializedObjects();
-                    SetPendingStatus();
+                    CreateGameCopy(config);
                 }
             }
         }
+
+        private void CreateGameCopy(ScriptableObject config)
+        {
+            try
+            {
+                GameConfigsInUse.CreateGameCopy(config);
+                RefreshConfigs();
+                SetPendingStatus();
+            }
+            catch (System.Exception exception)
+            {
+                _status = exception.Message;
+                _statusType = MessageType.Error;
+            }
+        }
+
+        private static bool IsReadOnly(ScriptableObject config) =>
+            config != null && GameConfigsInUse.IsReadOnly(config);
 
         private void DrawSplashSettings()
         {
@@ -209,7 +205,7 @@ namespace Game.Editor
                         _startupBackgroundColor);
 
                 if (EditorUiLayout.PrimaryButton(
-                        "Apply To Unity Splash + Bootstrap Overlay"))
+                        "Apply To Unity Splash + Transition Overlay"))
                 {
                     ApplyVisualHandoff();
                 }
@@ -253,16 +249,6 @@ namespace Game.Editor
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (EditorUiLayout.CompactButton(
-                            "Find",
-                            EditorUiMetrics.StandardActionWidth,
-                            "Find missing startup configuration assets."))
-                    {
-                        DiscoverMissingConfigs();
-                        RecreateSerializedObjects();
-                        SetPendingStatus();
-                    }
-
                     if (EditorUiLayout.CompactButton(
                             "Validate",
                             EditorUiMetrics.StandardActionWidth,

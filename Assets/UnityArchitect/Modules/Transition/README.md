@@ -52,8 +52,13 @@ dependencies. Each driver must honor cancellation, settle admitted work before
 returning, and only restore visual state while its own host remains valid.
 
 For a startup flow that must never expose an unready frame, keep
-`TransitionConfig.StartCovered` enabled. The current Startup Settings tool
-validates this requirement together with the Bootstrap transition overlay.
+`TransitionConfig.StartCovered` enabled.
+
+`TransitionConfig.OverlayColor` is the cover's color. `UnityTransitionSetup`
+applies the config to its visual before the first transition: the Fade visual
+paints its **Overlay** graphic with it (leave Overlay empty to keep the
+graphic's own color). `Configure(builder, root, config)` takes a config in place
+of the setup's own, so an application can replace it without editing the scene.
 
 ## Using the service
 

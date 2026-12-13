@@ -38,120 +38,6 @@ namespace Game.Tests
         }
 
         [Test]
-        public void StartupScene_WhenRenamedMovedOrDeleted_ResolvesReferenceWithoutFallback()
-        {
-            WithStartupScene((window, scene, originalPath) =>
-            {
-                SelectStartupScene(window, scene);
-                Assert.That(ResolveStartupScene(window), Is.EqualTo(originalPath));
-                string renamedPath = AssetDatabase.GenerateUniqueAssetPath("Assets/StartupSceneRenamed.unity");
-                try
-                {
-                    Assert.That(AssetDatabase.MoveAsset(originalPath, renamedPath), Is.Empty);
-                    Assert.That(ResolveStartupScene(window), Is.EqualTo(renamedPath));
-                    string folder = AssetDatabase.GenerateUniqueAssetPath("Assets/StartupSceneMoveTest");
-                    AssetDatabase.CreateFolder("Assets", System.IO.Path.GetFileName(folder));
-                    try
-                    {
-                        string movedPath = folder + "/MovedScene.unity";
-                        Assert.That(AssetDatabase.MoveAsset(renamedPath, movedPath), Is.Empty);
-                        Assert.That(ResolveStartupScene(window), Is.EqualTo(movedPath));
-                        Assert.That(AssetDatabase.DeleteAsset(movedPath), Is.True);
-                    }
-                    finally
-                    {
-                        AssetDatabase.DeleteAsset(folder);
-                    }
-                    TargetInvocationException failure = Assert.Throws<TargetInvocationException>(
-                        () => ResolveStartupScene(window));
-                    Assert.That(failure.InnerException, Is.TypeOf<InvalidOperationException>());
-                }
-                finally
-                {
-                    AssetDatabase.DeleteAsset(renamedPath);
-                }
-            });
-        }
-
-        [Test]
-        public void StartupScene_WhenClearedOrRestoredThroughUndo_PreservesExplicitSelection()
-        {
-            WithStartupScene((window, scene, path) =>
-            {
-                SelectStartupScene(window, scene);
-                Undo.FlushUndoRecordObjects();
-                Undo.IncrementCurrentGroup();
-                SelectStartupScene(window, null);
-                Undo.FlushUndoRecordObjects();
-                Assert.Throws<TargetInvocationException>(() => ResolveStartupScene(window));
-                InvokeStartup(window, "DiscoverMissingConfigs");
-                Assert.Throws<TargetInvocationException>(() => ResolveStartupScene(window));
-                Undo.PerformUndo();
-                Assert.That(ResolveStartupScene(window), Is.EqualTo(path));
-            });
-        }
-
-        [Test]
-        public void StartupScene_WhenWindowStateRestored_RetainsReferenceAndExplicitClear()
-        {
-            WithStartupScene((window, scene, path) =>
-            {
-                SelectStartupScene(window, scene);
-                string state = EditorJsonUtility.ToJson(window);
-                SelectStartupScene(window, null);
-                EditorJsonUtility.FromJsonOverwrite(state, window);
-                Assert.That(ResolveStartupScene(window), Is.EqualTo(path));
-                SelectStartupScene(window, null);
-                InvokeStartup(window, "OnDisable");
-                InvokeStartup(window, "OnEnable");
-                Assert.Throws<TargetInvocationException>(() => ResolveStartupScene(window));
-            });
-        }
-
-        private static void WithStartupScene(Action<StartupSettingsWindow, SceneAsset, string> test)
-        {
-            string[] candidates = AssetDatabase.FindAssets("t:Scene");
-            Assert.That(candidates, Is.Not.Empty, "The Game test host requires a scene asset to copy.");
-            string path = AssetDatabase.GenerateUniqueAssetPath("Assets/StartupSceneReferenceTest.unity");
-            StartupSettingsWindow window = null;
-            try
-            {
-                Assert.That(AssetDatabase.CopyAsset(AssetDatabase.GUIDToAssetPath(candidates[0]), path), Is.True);
-                SceneAsset scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
-                Assert.That(scene, Is.Not.Null);
-                window = ScriptableObject.CreateInstance<StartupSettingsWindow>();
-                Assert.Throws<TargetInvocationException>(() => ResolveStartupScene(window));
-                test(window, scene, path);
-            }
-            finally
-            {
-                if (window != null)
-                {
-                    Undo.ClearUndo(window);
-                    UnityEngine.Object.DestroyImmediate(window);
-                }
-
-                AssetDatabase.DeleteAsset(path);
-            }
-        }
-
-        private static string ResolveStartupScene(StartupSettingsWindow window)
-        {
-            return (string)InvokeStartup(window, "ResolveBootstrapScenePath");
-        }
-
-        private static void SelectStartupScene(StartupSettingsWindow window, SceneAsset scene)
-        {
-            InvokeStartup(window, "SelectBootstrapScene", new object[] { scene });
-        }
-
-        private static object InvokeStartup(StartupSettingsWindow window, string method, params object[] args)
-        {
-            return typeof(StartupSettingsWindow).GetMethod(method,
-                BindingFlags.Instance | BindingFlags.NonPublic).Invoke(window, args);
-        }
-
-        [Test]
         public void Snapshot_WhenDefaultsIdIsMissing_StillOffersValidLocale()
         {
             Assert.That(_snapshot.Locales, Does.Contain("en"));
@@ -285,14 +171,12 @@ namespace Game.Tests
             }
         }
 
-        [TestCase(typeof(SettingsManagerWindow), "defaults")]
-        [TestCase(typeof(StartupSettingsWindow), "splashConfig")]
-        public void WindowSelection_WhenSerialized_RetainsExplicitAsset(Type windowType, string field)
+        [Test]
+        public void SettingsWindowSelection_WhenSerialized_RetainsExplicitAsset()
         {
-            EditorWindow window = (EditorWindow)ScriptableObject.CreateInstance(windowType);
-            UnityEngine.Object selected = field == "defaults"
-                ? _defaults
-                : ScriptableObject.CreateInstance<SplashConfig>();
+            const string field = "defaults";
+            EditorWindow window = ScriptableObject.CreateInstance<SettingsManagerWindow>();
+            UnityEngine.Object selected = _defaults;
             try
             {
                 using SerializedObject serialized = new SerializedObject(window);
@@ -310,10 +194,6 @@ namespace Game.Tests
             finally
             {
                 UnityEngine.Object.DestroyImmediate(window);
-                if (selected != _defaults)
-                {
-                    UnityEngine.Object.DestroyImmediate(selected);
-                }
             }
         }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.9
+
+- `TransitionConfig.OverlayColor` colors the cover: the Fade visual paints its Overlay graphic with it.
+- `UnityTransitionSetup.Configure(builder, root, config)` takes a config in place of the setup's own.
+
 ## 0.1.0-beta.7
 
 - Declares the Logging dependency required by the Transition assembly.

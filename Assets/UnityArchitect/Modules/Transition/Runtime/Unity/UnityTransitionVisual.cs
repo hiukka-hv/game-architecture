@@ -21,5 +21,10 @@ namespace UnityArchitect.Platforms.Unity.Transition
         public abstract void SetRevealedImmediate();
 
         public abstract void Validate();
+
+        /// <summary>Applies the config's look, such as the cover color, before the first transition.</summary>
+        public virtual void ApplyConfig(TransitionConfig config)
+        {
+        }
     }
 }

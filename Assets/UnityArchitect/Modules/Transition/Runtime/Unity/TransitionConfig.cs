@@ -4,7 +4,8 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.Transition
 {
     /// <summary>
-    /// Project settings for transitions: cover and reveal durations and whether the app starts covered.
+    /// Project settings for transitions: cover and reveal durations, whether the app starts covered and the
+    /// color of the cover.
     /// </summary>
     [CreateAssetMenu(
         fileName = "TransitionConfig",
@@ -25,6 +26,12 @@ namespace UnityArchitect.Platforms.Unity.Transition
         [SerializeField]
         private float revealDuration = 0.35f;
 
+        [Header("Overlay")]
+        [Tooltip("Color of the cover. Keep it opaque and equal to the Unity Splash background so startup does not " +
+                 "flash between them.")]
+        [SerializeField]
+        private Color overlayColor = Color.black;
+
         public bool StartCovered =>
             startCovered;
 
@@ -33,6 +40,9 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
         public float RevealDuration =>
             revealDuration;
+
+        public Color OverlayColor =>
+            overlayColor;
 
         public void Validate()
         {

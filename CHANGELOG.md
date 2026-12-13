@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- A game's feature set replaces the startup configs (Splash, Loading, Transition). The startup background color
+  moved from the Bootstrap scene to `TransitionConfig.OverlayColor`; Startup Settings edits the configs the project
+  runs with and offers **Create Game Copy** for one from a read-only package.
 - A game's Play Route, Initial Route, Splash and Loading scenes replace a template's, as configs do, so a game can
   have its own Gameplay or Menu; two of one layer is still an error.
 - Package `levelbase` (`0.1.0-beta.3`): the LevelBase template installs from the registry on top of the shell. Its

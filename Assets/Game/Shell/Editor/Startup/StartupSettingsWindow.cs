@@ -2,10 +2,7 @@ using System;
 using Game.Loading;
 using Game.Splash;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Transition;
 
@@ -13,26 +10,16 @@ namespace Game.Editor
 {
     public sealed partial class StartupSettingsWindow : EditorWindow
     {
-        private static readonly GUIContent BootstrapSceneContent = new GUIContent(
-            "Bootstrap Scene", "Select the scene that owns the startup transition overlay.");
-
-        [SerializeField]
-        private SceneAsset bootstrapScene;
-
-        [SerializeField]
+        // The configs the project runs with, found again whenever the project changes.
         private SplashConfig splashConfig;
-        [SerializeField]
         private LoadingConfig loadingConfig;
-        [SerializeField]
         private TransitionConfig transitionConfig;
-        [SerializeField]
-        private bool selectionInitialized;
         private SerializedObject _serializedSplash;
         private SerializedObject _serializedLoading;
         private SerializedObject _serializedTransition;
         private Color _startupBackgroundColor;
         private Vector2 _scrollPosition;
-        private string _status = "Assign startup configs, then validate.";
+        private string _status = "Validate the startup configs this project runs with.";
         private MessageType _statusType = MessageType.Info;
         private string _productName;
         private Texture2D _applicationIcon;
@@ -54,12 +41,7 @@ namespace Game.Editor
             minSize = EditorUiMetrics.DefaultManagerMinSize;
             _startupBackgroundColor =
                 PlayerSettings.SplashScreen.backgroundColor;
-            if (!selectionInitialized)
-            {
-                DiscoverMissingConfigs();
-                selectionInitialized = true;
-            }
-            RecreateSerializedObjects();
+            RefreshConfigs();
             RefreshBrandingPreview();
             Undo.undoRedoPerformed += OnSelectionUndoRedo;
             EditorApplication.projectChanged += OnSelectionUndoRedo;
@@ -128,10 +110,22 @@ namespace Game.Editor
 
             using (new EditorGUI.DisabledScope(playing))
             {
-                DrawSplashSettings();
-                DrawLoadingSettings();
-                DrawTransitionSettings();
-                DrawVisualHandoffSettings();
+                // A config from a read-only package shows its values; the game edits its own copy.
+                using (new EditorGUI.DisabledScope(IsReadOnly(splashConfig)))
+                {
+                    DrawSplashSettings();
+                }
+
+                using (new EditorGUI.DisabledScope(IsReadOnly(loadingConfig)))
+                {
+                    DrawLoadingSettings();
+                }
+
+                using (new EditorGUI.DisabledScope(IsReadOnly(transitionConfig)))
+                {
+                    DrawTransitionSettings();
+                    DrawVisualHandoffSettings();
+                }
             }
 
             DrawCombinedSummary();
@@ -159,7 +153,7 @@ namespace Game.Editor
             try
             {
                 ValidateConfigs();
-                Color overlayColor = ReadTransitionOverlayColor();
+                Color overlayColor = transitionConfig.OverlayColor;
                 Color splashColor =
                     PlayerSettings.SplashScreen.backgroundColor;
 
@@ -213,23 +207,21 @@ namespace Game.Editor
             }
         }
 
-        private void DiscoverMissingConfigs()
+        private void RefreshConfigs()
         {
-            if (splashConfig == null)
+            try
             {
-                splashConfig = SettingsEditorUtility.FindUniqueAsset<SplashConfig>("t:SplashConfig");
+                splashConfig = GameConfigsInUse.Find<SplashConfig>();
+                loadingConfig = GameConfigsInUse.Find<LoadingConfig>();
+                transitionConfig = GameConfigsInUse.Find<TransitionConfig>();
+            }
+            catch (Exception exception)
+            {
+                _status = exception.Message;
+                _statusType = MessageType.Error;
             }
 
-            if (loadingConfig == null)
-            {
-                loadingConfig = SettingsEditorUtility.FindUniqueAsset<LoadingConfig>("t:LoadingConfig");
-            }
-
-            if (transitionConfig == null)
-            {
-                transitionConfig =
-                    SettingsEditorUtility.FindUniqueAsset<TransitionConfig>("t:TransitionConfig");
-            }
+            RecreateSerializedObjects();
         }
 
         private void RecreateSerializedObjects()
@@ -250,6 +242,7 @@ namespace Game.Editor
 
         private void OnSelectionUndoRedo()
         {
+            RefreshConfigs();
             SetPendingStatus();
             Repaint();
         }

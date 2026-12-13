@@ -27,9 +27,18 @@ namespace Game.Bootstrap
         [SerializeField]
         private LoadingConfig loadingConfig;
 
+        // The config in use: a feature set's replacement or loadingConfig. Not serialized: installers run on the
+        // prefab asset.
+        private LoadingConfig _config;
+
+        protected override void PrepareConfiguration(GameConfigOverrides overrides)
+        {
+            _config = overrides.Resolve(loadingConfig);
+        }
+
         protected override void ValidateFeature()
         {
-            Require(loadingConfig, nameof(loadingConfig))
+            Require(_config ?? loadingConfig, nameof(loadingConfig))
                 .Validate();
         }
 
@@ -37,10 +46,11 @@ namespace Game.Bootstrap
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(loadingConfig);
+            LoadingConfig config = _config ?? loadingConfig;
+            builder.Services.AddSingleton(config);
 
             builder.Modules.Add(
-                new LoadingFlowModule(loadingConfig));
+                new LoadingFlowModule(config));
         }
     }
 }

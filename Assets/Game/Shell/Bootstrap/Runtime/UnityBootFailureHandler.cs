@@ -10,6 +10,7 @@ using UnityArchitect.Systems.Logging;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
 [assembly: InternalsVisibleTo("UnityArchitect.Game.Template.Tests")]
+[assembly: InternalsVisibleTo("UnityArchitect.Game.Editor")]
 
 namespace Game.Bootstrap
 {

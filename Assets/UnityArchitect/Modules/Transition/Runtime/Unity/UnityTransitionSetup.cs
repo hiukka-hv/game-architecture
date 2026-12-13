@@ -34,7 +34,11 @@ namespace UnityArchitect.Platforms.Unity.Transition
         public UnityTransitionInputBlocker InputBlocker =>
             inputBlocker;
 
-        public void Configure(ApplicationBuilder builder, Transform applicationRoot)
+        public void Configure(ApplicationBuilder builder, Transform applicationRoot) =>
+            Configure(builder, applicationRoot, transitionConfig);
+
+        /// <summary>Configures with <paramref name="config"/> in place of the setup's own, such as a game's.</summary>
+        public void Configure(ApplicationBuilder builder, Transform applicationRoot, TransitionConfig config)
         {
             if (builder == null)
             {
@@ -46,14 +50,21 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 throw new ArgumentNullException(nameof(applicationRoot));
             }
 
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
             ValidateSetup();
-            builder.Services.AddSingleton(transitionConfig);
+            config.Validate();
+            transitionVisual.ApplyConfig(config);
+            builder.Services.AddSingleton(config);
             builder.Modules.Add(
                 new UnityTransitionModule(
                     applicationRoot,
                     transitionVisual,
                     inputBlocker,
-                    transitionConfig));
+                    config));
         }
 
         public void ValidateSetup()
