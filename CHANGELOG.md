@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `UGuiTextOutline` keeps a text outline through localized font changes; `WalletBalanceView` can shorten large
+  amounts (12.5K, 1.2M).
 - `Documentation/UILayout.md`: how to build a screen from a mockup (canvas reference, anchors, safe area,
   checks at several screen sizes).
 - `WalletBalanceView` (with `WalletBalancePresenterBinder`) shows one currency's balance on any screen and updates

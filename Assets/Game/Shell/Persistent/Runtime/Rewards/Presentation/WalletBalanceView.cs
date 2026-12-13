@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 using UnityArchitect.Systems.Presentation;
 
@@ -16,11 +15,15 @@ namespace Game.Rewards
         [SerializeField]
         private MonoBehaviour amountText;
 
+        [Tooltip("Amounts from this value up are shortened, such as 12.5K or 1.2M; 0 shows every amount in full.")]
+        [SerializeField, Min(0)]
+        private long compactFrom;
+
         public string Currency => currency;
 
         public void ShowBalance(long amount)
         {
-            ResolveText().SetLiteralText(amount.ToString("N0", CultureInfo.InvariantCulture));
+            ResolveText().SetLiteralText(WalletAmountFormat.Format(amount, compactFrom));
         }
 
         public void ValidateConfiguration()
