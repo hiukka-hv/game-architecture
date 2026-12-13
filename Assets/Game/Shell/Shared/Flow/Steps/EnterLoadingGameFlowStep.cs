@@ -42,6 +42,9 @@ namespace Game.Flow
             transitionConfig.Validate();
             float coverDuration = transitionConfig.CoverDuration;
             float revealDuration = transitionConfig.RevealDuration;
+            GameScene splashScene = this.splashScene == null
+                ? null
+                : SplashSceneReplacement.Resolve(context, this.splashScene);
             bool hasSplash = splashScene != null && sceneService.IsLoaded(splashScene);
 
             if (!sceneService.IsInitialized(loadingScene))

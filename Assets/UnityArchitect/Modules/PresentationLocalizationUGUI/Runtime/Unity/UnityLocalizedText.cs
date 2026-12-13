@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
         [LocalizationKey]
         private string localizationKey = string.Empty;
 
+        [Tooltip("Fonts for this text only. Leave empty to use the profile the application registers.")]
         [SerializeField]
         private LocalizedFontProfile fontProfile;
 
@@ -123,7 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
             }
         }
 
-        internal void Render(ILocalizationService localization)
+        internal void Render(ILocalizationService localization, LocalizedFontProfile defaultProfile = null)
         {
             if (localization == null)
             {
@@ -136,7 +137,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
             }
 
             TMP_FontAsset resolvedFont =
-                fontProfile?.Resolve(localization.CurrentLocale);
+                (fontProfile != null ? fontProfile : defaultProfile)?.Resolve(localization.CurrentLocale);
             if (resolvedFont != null && target.font != resolvedFont)
             {
                 target.font = resolvedFont;

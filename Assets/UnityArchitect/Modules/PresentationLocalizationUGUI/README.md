@@ -46,8 +46,10 @@ override the nested text's key.
 Install Presentation, Localization, and this integration package. Add
 `UnityUIScope` and `UnityLocalizationScope` to a Screen, Popup, or view root,
 then add `UnityLocalizedText` beside a TMP label and select a key with its
-searchable Inspector. Assign a `LocalizedFontProfile` when the supported
-scripts require different primary fonts. Project prefabs remain responsible
+searchable Inspector. Register one `LocalizedFontProfile` with the scope's
+services to give every text without a profile of its own the font for the
+current locale; assign a profile on a text only when that text needs other
+fonts. Project prefabs remain responsible
 for font size, layout, materials, and other typography choices.
 
 The integration has no Runtime Debug page. Language selection belongs to the

@@ -124,19 +124,31 @@ namespace Game.Tests
             Assert.That(shell.InitialRoute, Is.SameAs(shellInitial));
         }
 
-        [Test]
-        public void Combine_WhenTwoSetsReplaceTheSameDefault_Throws()
+        [TestCase("startupLoadingScene", "startup loading scene")]
+        [TestCase("splashScene", "splash scene")]
+        public void Combine_WhenTwoSetsReplaceTheSameDefault_Throws(string field, string what)
         {
             GameScene scene = CreateScene("template-replacement");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 GameFeatureContent.Combine(new[]
                 {
-                    CreateSet("a", "startupLoadingScene", scene),
-                    CreateSet("b", "startupLoadingScene", scene)
+                    CreateSet("a", field, scene),
+                    CreateSet("b", field, scene)
                 }));
 
-            StringAssert.Contains("second startup loading scene", exception.Message);
+            StringAssert.Contains("second " + what, exception.Message);
+        }
+
+        [Test]
+        public void Combine_WithASplashScene_ExposesItAsTheReplacement()
+        {
+            GameScene splash = CreateScene("game-splash");
+
+            GameFeatureContent content = GameFeatureContent.Combine(new[] { CreateSet("game", "splashScene", splash) });
+
+            Assert.That(content.SplashScene, Is.SameAs(splash));
+            Assert.That(GameFeatureContent.Combine(new GameFeatureSet[0]).SplashScene, Is.Null);
         }
 
         [Test]

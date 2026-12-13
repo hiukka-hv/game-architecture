@@ -591,7 +591,9 @@ is never treated as the module initialization order.
 
 `Shared/Prefabs/Text/LocalizedText.prefab` combines TMP with
 `UnityLocalizedText`; each game or feature may create a variant for its own
-material, size, layout, and locale-aware font choices. `UnityLocalizedText`
+material, size and layout. The prefab carries no font profile: texts take the
+profile `LocalizationFeatureInstaller` registers, which a game replaces through
+its feature set's Configs. `UnityLocalizedText`
 implements the Presentation text contract, so controls use the prefab without
 depending directly on Localization. Each Screen, Popup, or view root owns one
 `UnityUIScope` and one automatically discovered `UnityLocalizationScope`.

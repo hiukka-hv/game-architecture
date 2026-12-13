@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
             new HashSet<UnityLocalizedText>();
 
         private ILocalizationService _localization;
+        private LocalizedFontProfile _fontProfile;
         private bool _initialized;
         private bool _entered;
         private bool _disposed;
@@ -52,6 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
 
             _localization =
                 serviceProvider.GetRequiredService<ILocalizationService>();
+            _fontProfile = serviceProvider.GetService(typeof(LocalizedFontProfile)) as LocalizedFontProfile;
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
             DiscoverBindings();
             _initialized = true;
@@ -122,6 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
             }
 
             _localization = null;
+            _fontProfile = null;
             _initialized = false;
             _disposed = true;
         }
@@ -145,7 +148,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
                 EnsureMainThread();
                 try
                 {
-                    binding.Render(_localization);
+                    binding.Render(_localization, _fontProfile);
                 }
                 catch
                 {
@@ -174,7 +177,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
             if (_entered && binding != null && _bindings.Contains(binding))
             {
                 EnsureMainThread();
-                binding.Render(_localization);
+                binding.Render(_localization, _fontProfile);
             }
         }
 
@@ -218,7 +221,7 @@ namespace UnityArchitect.Platforms.Unity.Localization
 
                 try
                 {
-                    binding.Render(_localization);
+                    binding.Render(_localization, _fontProfile);
                 }
                 catch (Exception exception)
                 {

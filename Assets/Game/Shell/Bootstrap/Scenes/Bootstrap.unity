@@ -726,6 +726,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.LocalizationFeatureInstaller
   localizationConfig: {fileID: 11400000, guid: fcfc4908ca5d4144b59be7e7fcab70ba, type: 2}
+  fontProfile: {fileID: 11400000, guid: fff0e7a7dd77b9c45b471cf863a4f9e9, type: 2}
 --- !u!114 &2100000205
 MonoBehaviour:
   m_ObjectHideFlags: 0

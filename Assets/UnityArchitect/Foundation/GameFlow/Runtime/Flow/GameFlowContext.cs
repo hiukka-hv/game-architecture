@@ -45,6 +45,13 @@ namespace UnityArchitect.GameFlow
             return new GameFlowContext(_serviceProvider, _sharedServices, reportProgress);
         }
 
+        /// <summary>Resolves an optional service; null when none is registered.</summary>
+        public TService GetService<TService>()
+            where TService : class
+        {
+            return _serviceProvider.GetService(typeof(TService)) as TService;
+        }
+
         public TService GetRequiredService<TService>()
             where TService : class
         {

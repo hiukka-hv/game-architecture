@@ -364,6 +364,38 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             Assert.That(_target.font, Is.SameAs(_defaultFont));
         }
 
+        // Shell prefabs carry no profile, so a game's profile reaches every text through the application.
+        [Test]
+        public void LocaleChanged_WhenTextHasNoProfile_UsesTheApplicationProfile()
+        {
+            var root = new GameObject("ApplicationProfileScope");
+            root.SetActive(false);
+            try
+            {
+                UnityUIScope uiScope = root.AddComponent<UnityUIScope>();
+                root.AddComponent<UnityLocalizationScope>();
+                var textObject = new GameObject("Text", typeof(RectTransform));
+                textObject.transform.SetParent(root.transform, false);
+                TextMeshProUGUI target = textObject.AddComponent<TextMeshProUGUI>();
+                UnityLocalizedText text = textObject.AddComponent<UnityLocalizedText>();
+                var serialized = new SerializedObject(text);
+                serialized.FindProperty("target").objectReferenceValue = target;
+                serialized.FindProperty("localizationKey").stringValue = "ui.first";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                root.SetActive(true);
+                uiScope.Initialize(new TestServiceProvider(_localization, _fontProfile));
+                uiScope.Enter();
+
+                _localization.RaiseLocaleChanged("vi");
+
+                Assert.That(target.font, Is.SameAs(_vietnameseFont));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static LocalizedFontProfile CreateFontProfile(
             TMP_FontAsset defaultFont,
             params (string Locale, TMP_FontAsset Font)[] entries)
@@ -394,14 +426,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         private sealed class TestServiceProvider : IServiceProvider
         {
             private readonly ILocalizationService _localization;
+            private readonly LocalizedFontProfile _fontProfile;
 
-            public TestServiceProvider(ILocalizationService localization)
+            public TestServiceProvider(ILocalizationService localization, LocalizedFontProfile fontProfile = null)
             {
                 _localization = localization;
+                _fontProfile = fontProfile;
             }
 
             public object GetService(Type serviceType)
             {
+                if (serviceType == typeof(LocalizedFontProfile))
+                {
+                    return _fontProfile;
+                }
+
                 return serviceType == typeof(ILocalizationService)
                     ? _localization
                     : null;

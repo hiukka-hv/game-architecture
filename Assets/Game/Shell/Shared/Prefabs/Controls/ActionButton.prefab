@@ -200,7 +200,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText
   target: {fileID: 11301928}
   localizationKey:
-  fontProfile: {fileID: 11400000, guid: fff0e7a7dd77b9c45b471cf863a4f9e9, type: 2}
+  fontProfile: {fileID: 0}
 --- !u!1001 &100200
 PrefabInstance:
   m_ObjectHideFlags: 0
