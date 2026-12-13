@@ -2,6 +2,7 @@
   "name": "UnityArchitect.Platforms.Unity.Advertising.MAX.Tests",
   "references": [
     "UnityArchitect.Platforms.Unity.Advertising.MAX",
+    "UnityArchitect.Platforms.Unity.Advertising.MAX.Editor",
     "UnityArchitect.Systems.Advertising"
   ],
   "optionalUnityReferences": [

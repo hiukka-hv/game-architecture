@@ -75,6 +75,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- MAX consent synchronization picks the game's `AdvertisingConfiguration` over a template package's instead of
+  failing on two.
 - A startup step no longer times out early after a long frame (Editor domain reload, asset import): step timeouts count wall-clock time.
 - The startup error overlay fills the screen and centers its window; its title and message no longer overlap.
 - Audio tests no longer leave missing groups in the project's Addressables settings; the accumulated ones are removed.

@@ -316,6 +316,8 @@ become eligible; policy changes never present them automatically.
 - Exactly one advertising consent provider owns consent UI. Switching between
   MAX CMP and Google UMP preserves provider settings while build synchronization
   disables the unselected interactive flow.
+- MAX consent synchronization reads the `AdvertisingConfiguration` the game runs with. A game's own under
+  `Assets/` wins over a template's from a package; two at the same layer are an error.
 - Consent changes remain authoritative after initialization. Unresolved or
   degraded consent immediately blocks new preload, show, Display, and Native
   provider operations and hides visible Display/Native placements, stopping

@@ -49,7 +49,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | Package | Version | Summary |
 | --- | --- | --- |
 | `com.unityarchitect.advertising.admob` | 0.1.0-beta.12 | Google Mobile Ads provider adapter for Unity Architect Advertising, including Google UMP advertising consent, AdMob-native callbacks, and placement assets. |
-| `com.unityarchitect.advertising.applovin-max` | 0.1.0-beta.19 | Complete AppLovin MAX provider for Unity Architect Advertising, including shared SDK initialization, advertising consent coordination, provider-native callbacks, and placement assets. |
+| `com.unityarchitect.advertising.applovin-max` | 0.1.0-beta.20 | Complete AppLovin MAX provider for Unity Architect Advertising, including shared SDK initialization, advertising consent coordination, provider-native callbacks, and placement assets. |
 | `com.unityarchitect.advertising` | 0.1.0-beta.28 | Provider-neutral advertising contracts, placement policy, lifecycle-safe presentation ownership, Unity catalog authoring, and validation tooling. |
 | `com.unityarchitect.analytics.firebase` | 0.1.0-beta.9 | Google Analytics for Firebase provider adapter with event and User Property validation, collection synchronization, platform build checks, and shared Firebase initialization. |
 | `com.unityarchitect.analytics` | 0.1.0-beta.5 | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. |
