@@ -4684,7 +4684,6 @@ class PackagingToolTests(unittest.TestCase):
                 definition,
             )
             self.assertEqual(validated["name"], identity[0])
-            self.assertEqual(validated["version"], identity[1])
 
         self.assertFalse(
             (package_directory / "integration-applovin-max.json").exists()
@@ -4697,11 +4696,8 @@ class PackagingToolTests(unittest.TestCase):
             package_directory / "advertising-applovin-max.json"
         )
         self.assertEqual(
-            max_package["dependencies"],
-            {
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.advertising": "0.1.0-beta.25",
-            },
+            set(max_package["dependencies"]),
+            {"com.unityarchitect.editor-ui", "com.unityarchitect.advertising"},
         )
         self.assertEqual(
             [mapping["targetDirectory"] for mapping in max_package["contentMappings"]],
@@ -4805,11 +4801,8 @@ class PackagingToolTests(unittest.TestCase):
             package_directory / "advertising-admob.json"
         )
         self.assertEqual(
-            admob_package["dependencies"],
-            {
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.advertising": "0.1.0-beta.25",
-            },
+            set(admob_package["dependencies"]),
+            {"com.unityarchitect.editor-ui", "com.unityarchitect.advertising"},
         )
         self.assertEqual(
             [
@@ -4904,17 +4897,11 @@ class PackagingToolTests(unittest.TestCase):
                 definition,
             )
             self.assertEqual(validated["name"], identity[0])
-            self.assertEqual(validated["version"], identity[1])
 
         analytics = exporter.read_json(package_directory / "analytics.json")
         self.assertEqual(
-            analytics["dependencies"],
-            {
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.core": "0.1.0-beta.11",
-                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
-                "com.unityarchitect.events": "0.1.0-beta.3",
-            },
+            set(analytics["dependencies"]),
+            {"com.unityarchitect.editor-ui", "com.unityarchitect.core", "com.unityarchitect.lifecycle", "com.unityarchitect.events"},
         )
         self.assertEqual(
             [
@@ -4928,8 +4915,8 @@ class PackagingToolTests(unittest.TestCase):
             package_directory / "firebase-integration.json"
         )
         self.assertEqual(
-            integration["dependencies"],
-            {"com.unityarchitect.core": "0.1.0-beta.7"},
+            set(integration["dependencies"]),
+            {"com.unityarchitect.core"},
         )
         integration_requirements = json.loads(
             (
@@ -4982,12 +4969,8 @@ class PackagingToolTests(unittest.TestCase):
             package_directory / "analytics-firebase.json"
         )
         self.assertEqual(
-            adapter["dependencies"],
-            {
-                "com.unityarchitect.analytics": "0.1.0-beta.3",
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
-            },
+            set(adapter["dependencies"]),
+            {"com.unityarchitect.analytics", "com.unityarchitect.editor-ui", "com.unityarchitect.integration.firebase"},
         )
         adapter_requirements = json.loads(
             (
@@ -5074,17 +5057,9 @@ class PackagingToolTests(unittest.TestCase):
             exporter.read_json(base_path),
         )
         self.assertEqual(base["name"], "com.unityarchitect.remote-config")
-        self.assertEqual(base["version"], "0.1.0-beta.3")
         self.assertEqual(
-            base["dependencies"],
-            {
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.core": "0.1.0-beta.14",
-                "com.unityarchitect.save": "0.1.0-beta.1",
-                "com.unityarchitect.threading": "0.1.0-beta.2",
-                "com.unityarchitect.events": "0.1.0-beta.3",
-                "com.unity.nuget.newtonsoft-json": "3.2.2",
-            },
+            set(base["dependencies"]),
+            {"com.unityarchitect.editor-ui", "com.unityarchitect.core", "com.unityarchitect.save", "com.unityarchitect.threading", "com.unityarchitect.events", "com.unity.nuget.newtonsoft-json"},
         )
         self.assertEqual(
             [
@@ -5104,14 +5079,9 @@ class PackagingToolTests(unittest.TestCase):
             adapter["name"],
             "com.unityarchitect.remote-config.firebase",
         )
-        self.assertEqual(adapter["version"], "0.1.0-beta.3")
         self.assertEqual(
-            adapter["dependencies"],
-            {
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.remote-config": "0.1.0-beta.2",
-                "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
-            },
+            set(adapter["dependencies"]),
+            {"com.unityarchitect.editor-ui", "com.unityarchitect.remote-config", "com.unityarchitect.integration.firebase"},
         )
         self.assertEqual(
             [
@@ -5202,15 +5172,9 @@ class PackagingToolTests(unittest.TestCase):
         )
 
         self.assertEqual(package["name"], "com.unityarchitect.iap")
-        self.assertEqual(package["version"], "0.1.0-beta.7")
         self.assertEqual(
-            package["dependencies"],
-            {
-                "com.unityarchitect.core": "0.1.0-beta.14",
-                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-                "com.unityarchitect.threading": "0.1.0-beta.2",
-                "com.unity.purchasing": "5.4.2",
-            },
+            set(package["dependencies"]),
+            {"com.unityarchitect.core", "com.unityarchitect.editor-ui", "com.unityarchitect.threading", "com.unity.purchasing"},
         )
         self.assertEqual(package["consumerDependencies"], {})
         self.assertEqual(

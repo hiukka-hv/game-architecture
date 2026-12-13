@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.scene",
-  "version": "0.1.0-beta.6",
+  "version": "0.1.0-beta.7",
   "displayName": "Unity Architect Scene",
   "description": "Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects.",
   "unity": "6000.3",
@@ -32,7 +32,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.scene",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.core": "0.1.0-beta.15",
     "com.unity.addressables": "2.9.1"
   },
   "consumerDependencies": {

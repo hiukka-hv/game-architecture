@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.lifecycle",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Lifecycle",
   "description": "Unity application callbacks, thread-safe lifecycle subscriptions, low-memory signaling, and deterministic shutdown for Unity Architect projects.",
   "unity": "6000.3",
@@ -15,10 +15,10 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.lifecycle",
   "dependencies": {
-    "com.unityarchitect.core": "0.1.0-beta.7",
-    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
-    "com.unityarchitect.logging": "0.1.0-beta.1",
-    "com.unityarchitect.threading": "0.1.0-beta.1"
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.9",
+    "com.unityarchitect.logging": "0.1.0-beta.3",
+    "com.unityarchitect.threading": "0.1.0-beta.3"
   },
   "consumerDependencies": {},
   "documentation": {

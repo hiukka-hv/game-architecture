@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.local-notifications",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "displayName": "Unity Architect Local Notifications",
   "description": "Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling.",
   "unity": "6000.3",
@@ -37,9 +37,9 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.local-notifications",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.14",
-    "com.unityarchitect.save": "0.1.0-beta.1",
-    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.save": "0.1.0-beta.3",
+    "com.unityarchitect.threading": "0.1.0-beta.3",
     "com.unity.mobile.notifications": "2.4.2"
   },
   "consumerDependencies": {},

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.iap",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "displayName": "Unity Architect IAP",
   "description": "Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring.",
   "unity": "6000.3",
@@ -37,8 +37,8 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.iap",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.14",
-    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.threading": "0.1.0-beta.3",
     "com.unity.purchasing": "5.4.2"
   },
   "consumerDependencies": {},

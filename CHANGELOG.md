@@ -5,9 +5,12 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
-- Package `levelbase` (`0.1.0-beta.1`): the LevelBase template installs from the registry on top of the shell. Its
+- Package `levelbase` (`0.1.0-beta.2`): the LevelBase template installs from the registry on top of the shell. Its
   feature set supplies the AppLovin MAX advertising configuration, the Firebase analytics provider and a remote
   config with the Firebase source, which the shell no longer ships.
+- `align_dependencies.py` pins every internal dependency to the current version of its package and bumps each
+  package whose pins change; `registry.py publish` refuses a package whose pins the registry cannot resolve. 41
+  packages moved to the next beta so a project installing only the shell resolves every dependency from the registry.
 - Package `shell` (`0.1.0-beta.1`): the application shell installs from the registry with its scenes, prefabs and
   configs. It needs no ad, analytics or remote config SDK: without a provider, Advertising and Analytics are not
   installed and Remote Config serves its defaults; a game supplies providers through its feature set. The exporter

@@ -13,6 +13,10 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Template
 
+- Thêm một template (vd. levelbase) vào game đã có save thì khởi động dừng ở `LoadLocalGuestProfileGameFlowStep`:
+  "A required progress section is missing". Cần tạo mặc định cho section bắt buộc mới thay vì từ chối save cũ, trước
+  khi một game đang phát hành nhận thêm tính năng có section tiến trình.
+
 - `.github/workflows/checks.yml` (kiểm mã nguồn, luật template, merge thử) chưa chạy trên GitHub lần nào.
 - CI chưa biên dịch và chạy test Unity: cần runner có Unity và license.
 - Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.

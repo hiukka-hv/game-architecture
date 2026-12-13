@@ -135,6 +135,13 @@ def definitions() -> dict[str, dict]:
     return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted(PACKAGES_DIRECTORY.glob("*.json"))}
 
 
+def unresolvable_pins(definition: dict, catalog: dict[str, dict]) -> list[str]:
+    """Internal pins that are neither published nor the catalog's current version, so UPM could not resolve them."""
+    current = {entry["name"]: entry["version"] for entry in catalog.values()}
+    return [f"{dependency}@{pin}" for dependency, pin in definition.get("dependencies", {}).items()
+            if dependency in current and pin != current[dependency] and pin not in published_versions(dependency)]
+
+
 def publish(keys: list[str]) -> int:
     require_running()
     if not npmrc_path().exists():
@@ -160,6 +167,12 @@ def publish(keys: list[str]) -> int:
             continue
         if version in published_versions(name):
             print(f"skip {name}@{version}: already published")
+            continue
+        unresolvable = unresolvable_pins(definition, catalog)
+        if unresolvable:
+            print(f"FAIL {name}@{version}: pins versions the registry will not have: {', '.join(unresolvable)}; "
+                  "run align_dependencies.py --apply")
+            failures += 1
             continue
         result = subprocess.run(
             [tool("npm"), "publish", str(output), "--registry", URL, "--userconfig", str(npmrc_path()),

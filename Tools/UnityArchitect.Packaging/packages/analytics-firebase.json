@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.analytics.firebase",
-  "version": "0.1.0-beta.8",
+  "version": "0.1.0-beta.9",
   "displayName": "Unity Architect Analytics Firebase",
   "description": "Google Analytics for Firebase provider adapter with event and User Property validation, collection synchronization, platform build checks, and shared Firebase initialization.",
   "unity": "6000.3",
@@ -27,8 +27,8 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.analytics.firebase",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.analytics": "0.1.0-beta.3",
-    "com.unityarchitect.integration.firebase": "0.1.0-beta.5"
+    "com.unityarchitect.analytics": "0.1.0-beta.5",
+    "com.unityarchitect.integration.firebase": "0.1.0-beta.7"
   },
   "consumerDependencies": {},
   "documentation": {

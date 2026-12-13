@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.localization",
-  "version": "0.1.0-beta.8",
+  "version": "0.1.0-beta.9",
   "displayName": "Unity Architect Localization",
   "description": "Immutable localization tables, deterministic fallback and formatting, config-driven composition, and an Editor workflow for locale authoring, CSV exchange, and reviewed Google Cloud translation.",
   "unity": "6000.3",
@@ -26,7 +26,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.localization",
   "dependencies": {
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
-    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.core": "0.1.0-beta.15",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0"
   },
