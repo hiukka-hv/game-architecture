@@ -61,7 +61,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.editor-ui` | 0.1.0-beta.1 | Shared Editor-only authoring controls and layout contracts for Unity Architect tools. |
 | `com.unityarchitect.events` | 0.1.0-beta.4 | Authoring-friendly ScriptableObject event channels, runtime variables, constant-or-variable references, and inspectable ownership-safe subscriptions. |
 | `com.unityarchitect.integration.firebase` | 0.1.0-beta.7 | Shared process-wide Firebase App dependency validation and initialization for optional Unity Architect provider adapters. |
-| `com.unityarchitect.gameflow` | 0.1.0-beta.6 | Ordered application startup, scene-flow steps, progress, diagnostics, failure policy, and Editor pipeline authoring for Unity Architect projects. |
+| `com.unityarchitect.gameflow` | 0.1.0-beta.7 | Ordered application startup, scene-flow steps, progress, diagnostics, failure policy, and Editor pipeline authoring for Unity Architect projects. |
 | `com.unityarchitect.haptics` | 0.1.0-beta.3 | Semantic haptics contracts, enable and rate-limit policy, and a main-thread-safe Unity mobile vibration provider for Unity Architect projects. |
 | `com.unityarchitect.iap` | 0.1.0-beta.8 | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. |
 | `com.unityarchitect.input` | 0.1.0-beta.3 | Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects. |
@@ -75,7 +75,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.network` | 0.1.0-beta.5 | Engine-independent network status, retry, and connectivity contracts with lifecycle-aware Unity interface monitoring and backend endpoint probing. |
 | `com.unityarchitect.optimization` | 0.1.0-beta.1 | Editor-only, profile-driven import policy and size analysis that reduces imported asset cost and build size without hiding quality tradeoffs. |
 | `com.unityarchitect.player-progress` | 0.1.0-beta.3 | Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save. |
-| `com.unityarchitect.pooling` | 0.1.0-beta.3 | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. |
+| `com.unityarchitect.pooling` | 0.1.0-beta.4 | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. |
 | `com.unityarchitect.presentation.localization.ugui` | 0.1.0-beta.3 | Optional TextMeshPro localization bindings driven automatically by the shared Presentation UI scope. |
 | `com.unityarchitect.presentation.mvp` | 0.1.0-beta.2 | Optional MVP lifecycle integration driven by the shared Presentation UI scope. |
 | `com.unityarchitect.presentation.ugui` | 0.1.0-beta.6 | UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas. |
@@ -87,14 +87,14 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.remote-config` | 0.1.0-beta.4 | Provider-neutral typed Remote Config snapshots, JSON, platform provider-key mapping, optional cache fallback, optional Scriptable Variable outputs, Unity composition, and cached Editor authoring. |
 | `com.unityarchitect.resource` | 0.1.0-beta.4 | Engine-independent resource ownership contracts, Addressables-backed Unity loading and instantiation, explicit handle cleanup, and leak diagnostics for Unity Architect projects. |
 | `com.unityarchitect.save` | 0.1.0-beta.3 | Versioned save contracts, migration and corruption detection, atomic Unity file storage, JSON serialization, shared SaveKey authoring, and focused Editor save management for Unity Architect projects. |
-| `com.unityarchitect.scene` | 0.1.0-beta.7 | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. |
+| `com.unityarchitect.scene` | 0.1.0-beta.8 | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. |
 | `com.unityarchitect.scheduling` | 0.1.0-beta.2 | Budgeted Unity-thread scheduling with scaled or unscaled time, cancellation-safe handles, repeating callbacks, and bounded failure policy for Unity Architect projects. |
-| `com.unityarchitect.shell` | 0.1.0-beta.3 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
+| `com.unityarchitect.shell` | 0.1.0-beta.4 | The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets. |
 | `com.unityarchitect.threading` | 0.1.0-beta.3 | Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects. |
 | `com.unityarchitect.time` | 0.1.0-beta.2 | Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects. |
 | `com.unityarchitect.transition` | 0.1.0-beta.8 | Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup. |
 | `com.unityarchitect.tutorial` | 0.1.0-beta.3 | Data-driven tutorials: start and finish conditions, step queue, input gating, saved completion, and a prefab overlay that highlights run-time or UI targets. |
-| `com.unityarchitect.ui-navigation` | 0.1.0-beta.19 | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. |
+| `com.unityarchitect.ui-navigation` | 0.1.0-beta.20 | Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects. |
 
 All packages are `0.1.0-beta.*`: the API can still change before `1.0.0`.
 

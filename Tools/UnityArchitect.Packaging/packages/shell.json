@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.shell",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect Shell",
   "description": "The application shell every game starts from: Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, services, popups and settings, extended by a game's feature sets.",
   "unity": "6000.3",
@@ -31,7 +31,7 @@
     "com.unityarchitect.diagnostics": "0.1.0-beta.2",
     "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.events": "0.1.0-beta.4",
-    "com.unityarchitect.gameflow": "0.1.0-beta.6",
+    "com.unityarchitect.gameflow": "0.1.0-beta.7",
     "com.unityarchitect.haptics": "0.1.0-beta.3",
     "com.unityarchitect.iap": "0.1.0-beta.8",
     "com.unityarchitect.input": "0.1.0-beta.3",
@@ -43,7 +43,7 @@
     "com.unityarchitect.network": "0.1.0-beta.5",
     "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.9",
     "com.unityarchitect.player-progress": "0.1.0-beta.3",
-    "com.unityarchitect.pooling": "0.1.0-beta.3",
+    "com.unityarchitect.pooling": "0.1.0-beta.4",
     "com.unityarchitect.presentation": "0.1.0-beta.3",
     "com.unityarchitect.presentation.localization.ugui": "0.1.0-beta.3",
     "com.unityarchitect.presentation.mvp": "0.1.0-beta.2",
@@ -54,13 +54,13 @@
     "com.unityarchitect.remote-config": "0.1.0-beta.4",
     "com.unityarchitect.resource": "0.1.0-beta.4",
     "com.unityarchitect.save": "0.1.0-beta.3",
-    "com.unityarchitect.scene": "0.1.0-beta.7",
+    "com.unityarchitect.scene": "0.1.0-beta.8",
     "com.unityarchitect.scheduling": "0.1.0-beta.2",
     "com.unityarchitect.threading": "0.1.0-beta.3",
     "com.unityarchitect.time": "0.1.0-beta.2",
     "com.unityarchitect.transition": "0.1.0-beta.8",
     "com.unityarchitect.tutorial": "0.1.0-beta.3",
-    "com.unityarchitect.ui-navigation": "0.1.0-beta.19"
+    "com.unityarchitect.ui-navigation": "0.1.0-beta.20"
   },
   "consumerDependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
