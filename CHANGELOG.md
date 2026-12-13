@@ -18,6 +18,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Fonts per game: localized texts take the font profile the application registers unless they carry their own,
   so a game supplies one `LocalizedFontProfile` in its feature set's Configs. A feature set can also replace the
   Splash scene. The shell's text prefabs no longer reference its font profile.
+- One project is active at a time: feature sets from two `Assets/Game/<Project>` folders stop Play mode and the
+  build with the projects named. A project may hold several feature sets, such as one per game mode.
 - Template tools: scaffold a new game template feature, and check that templates only add files and still merge.
   A GitHub workflow runs these with the source checks.
 - Scene catalogs can be extended, and a localization config can be marked as extending the main one.

@@ -74,6 +74,11 @@ Create `Assets/Game/<Genre>/` with a folder per scene it adds to or replaces, it
 `<Genre>/<Scene>/Resources/GameFeatures/`.
 The shell finds it at composition; no shell asset refers to it.
 
+One project is active at a time. A feature set belongs to the project folder it lives in (`Assets/Game/<Project>/`);
+one in a package belongs to a template. A project may hold several feature sets, for example one per game mode, but
+feature sets from two project folders stop Play mode in the Editor and stop a build, with the projects named. Keep a
+project you only borrow from outside `Assets`, or delete its `Resources/GameFeatures` folders.
+
 `Resources/GameFeatures` is the **only** use of a `Resources` folder: the shell reads the feature sets synchronously
 before Addressables starts. Everything else a template ships (prefabs, sprites, configs, level data) is registered in
 its own Addressables group and loaded with `IResourceService` or `IUnityResourceService`, and released when its route

@@ -63,7 +63,22 @@ namespace Game.Bootstrap
 
         public static GameFeatureContent Load()
         {
-            return Combine(Resources.LoadAll<GameFeatureSet>(GameFeatureSet.ResourcesFolder));
+            GameFeatureSet[] featureSets = Resources.LoadAll<GameFeatureSet>(GameFeatureSet.ResourcesFolder);
+#if UNITY_EDITOR
+            // A player build is checked before it is made (GameFeatureProjectBuildValidator).
+            var paths = new List<string>();
+            foreach (GameFeatureSet featureSet in featureSets)
+            {
+                paths.Add(UnityEditor.AssetDatabase.GetAssetPath(featureSet));
+            }
+
+            string conflict = GameFeatureProjects.FindConflict(paths);
+            if (conflict != null)
+            {
+                throw new InvalidOperationException(conflict);
+            }
+#endif
+            return Combine(featureSets);
         }
 
         public static GameFeatureContent Combine(IReadOnlyList<GameFeatureSet> featureSets)
