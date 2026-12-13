@@ -1,8 +1,8 @@
 {
-    "name": "UnityArchitect.Game.Gameplay.Editor",
+    "name": "UnityArchitect.Game.LevelBase.Editor",
     "rootNamespace": "Game.Gameplay.Editor",
     "references": [
-        "UnityArchitect.Game.Gameplay",
+        "UnityArchitect.Game.LevelBase",
         "UnityArchitect.Game",
         "UnityArchitect.Core",
         "UnityArchitect.Platforms.Unity.Bootstrap",

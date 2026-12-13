@@ -11,7 +11,7 @@ before the timer runs out. It is a function of the gameplay scene, so it lives i
 | `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `Resources/GameFeatures/MissionFeatureSet.asset` |
 | `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
 | `Prefabs` | `Levels`, `World` (player, orb), `Controls` (joystick), `Hud` and `Popups/Result` (win/lose) |
-| `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.Mission`) |
+| `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.LevelBase.Mission`) |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |
 
 ## Lifetime
@@ -28,7 +28,7 @@ through the loader, because progress lives in the persistent scope, not the appl
 
 ## Making another mode feature
 
-1. Add `Gameplay/<Mode>` (next to `Mission`) with a runtime assembly that references `UnityArchitect.Game.Gameplay`.
+1. Add `Gameplay/<Mode>` (next to `Mission`) with a runtime assembly that references `UnityArchitect.Game.LevelBase`.
 2. Put the mode's settings in an Addressable asset and derive a loader from `GameplayRouteContentLoader<T>`.
 3. Register the loader (and anything the save needs at boot) in a `GameFeatureInstaller` that installs after
    `GameplayFeatureInstaller`, and list its prefab in a `GameFeatureSet` under `Resources/GameFeatures`.

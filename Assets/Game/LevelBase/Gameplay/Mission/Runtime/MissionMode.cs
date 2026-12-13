@@ -23,6 +23,8 @@ namespace Game.Mission
     /// <see cref="MissionContentLoader"/>. Main thread only; one session at a time.
     /// </summary>
     [Serializable]
+    // Saved modes still name the assembly this class had before the template's assemblies took its name.
+    [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "Game.Mission", "UnityArchitect.Game.Mission", "MissionMode")]
     public sealed class MissionMode : LevelMode
     {
         [NonSerialized] private Attempt _attempt;

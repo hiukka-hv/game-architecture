@@ -15,7 +15,7 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
 | `Prefabs` | `GameplayFeatures` (installers) and `GameplayScreen` |
 | `Scenes` | `Gameplay.unity` |
-| `Runtime` | Installer, analytics and the gameplay screen; the assembly `UnityArchitect.Game.Gameplay` sits at this folder's root and covers every function folder |
+| `Runtime` | Installer, analytics and the gameplay screen; the assembly `UnityArchitect.Game.LevelBase` sits at this folder's root and covers every function folder |
 | `Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
 | `Result` | Result popup base, the level result popup and its prefab |
 | `Pause` | Pause popup and its prefab |
@@ -149,7 +149,7 @@ level panel with the same commands.
 - A Level Catalog asset shows its levels as prefabs too, and a Level Mode asset has an **Open Levels Window** button.
 
 Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
-`UnityArchitect.Game.Gameplay.TestSupport`); its summary explains the Play Mode reload and frame rules.
+`UnityArchitect.Game.LevelBase.TestSupport`); its summary explains the Play Mode reload and frame rules.
 
 ## Win rewards
 

@@ -22,5 +22,5 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 4527841725671400001
-      type: {class: MissionMode, ns: Game.Mission, asm: UnityArchitect.Game.Mission}
+      type: {class: MissionMode, ns: Game.Mission, asm: UnityArchitect.Game.LevelBase.Mission}
       data:

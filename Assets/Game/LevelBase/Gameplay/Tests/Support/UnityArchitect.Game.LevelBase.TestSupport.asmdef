@@ -1,5 +1,5 @@
 {
-    "name": "UnityArchitect.Game.Gameplay.TestSupport",
+    "name": "UnityArchitect.Game.LevelBase.TestSupport",
     "rootNamespace": "Game.Tests",
     "references": [
         "UnityArchitect.Core",
