@@ -18,6 +18,9 @@ All notable changes to this template. Package versions are listed in the root RE
 - Fonts per game: localized texts take the font profile the application registers unless they carry their own,
   so a game supplies one `LocalizedFontProfile` in its feature set's Configs. A feature set can also replace the
   Splash scene. The shell's text prefabs no longer reference its font profile.
+- The shell's font profile is loaded by address at startup (`LoadFontProfileGameFlowStep`), so no scene refers to
+  its fonts. Its fonts and Splash scene sit in the `ShellFonts` and `ShellSplash` Addressables groups, which Sync
+  empties when a game supplies its own font profile or Splash scene, keeping about 40 MB of fonts out of its build.
 - One project is active at a time: feature sets from two `Assets/Game/<Project>` folders stop Play mode and the
   build with the projects named. A project may hold several feature sets, such as one per game mode.
 - Addressables manifests: the shell, each template and each project list their Addressable assets in their own

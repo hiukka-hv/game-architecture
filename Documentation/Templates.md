@@ -90,6 +90,10 @@ The shell, each template and each project list their Addressable assets, with a 
 groups and removes, from the groups the manifests name, entries none lists. It stops on two assets with the same file
 name. A build and `AddressablesManifestTests` fail when the settings differ from the manifests. A project that
 registered assets by hand runs *Create Addressables Manifests From Groups* once.
+
+The shell's fonts and font profile live in the `ShellFonts` group and its Splash scene in `ShellSplash`. When a
+feature set supplies a `LocalizedFontProfile` in Configs or a Splash Scene, Sync empties the matching group, so the
+shell's fonts (about 40 MB with the CJK fonts) and Splash stay out of the game's build. Run Sync after adding either.
 `ContentLoadingRulesTests` fails when a template breaks this rule.
 
 | Field | What the shell does with it |

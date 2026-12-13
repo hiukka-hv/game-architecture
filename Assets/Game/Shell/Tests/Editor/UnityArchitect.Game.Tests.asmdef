@@ -5,6 +5,7 @@
         "UnityArchitect.Core",
         "UnityArchitect.Game",
         "UnityArchitect.Game.Editor",
+        "Unity.TextMeshPro",
         "UnityArchitect.GameFlow",
         "UnityArchitect.Systems.Advertising",
         "UnityArchitect.Systems.Analytics",
