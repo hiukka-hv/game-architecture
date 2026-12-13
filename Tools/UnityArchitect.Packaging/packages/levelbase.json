@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.levelbase",
-  "version": "0.1.0-beta.13",
+  "version": "0.1.0-beta.14",
   "displayName": "Unity Architect LevelBase",
   "description": "Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config.",
   "unity": "6000.3",
