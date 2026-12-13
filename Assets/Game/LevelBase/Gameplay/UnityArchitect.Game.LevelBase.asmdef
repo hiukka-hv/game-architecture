@@ -11,6 +11,7 @@
         "UnityArchitect.Platforms.Unity.LevelFlow",
         "UnityArchitect.Platforms.Unity.Inspector",
         "UnityArchitect.Systems.Localization",
+        "UnityArchitect.Platforms.Unity.Localization",
         "UnityArchitect.Systems.Logging",
         "UnityArchitect.Systems.PlayerProgress",
         "UnityArchitect.Systems.Presentation",

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
+using Game.Persistent;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.LevelFlow;
@@ -13,7 +14,7 @@ using UnityArchitect.Systems.Tutorial;
 
 namespace Game.Gameplay
 {
-    internal sealed partial class GameplayRouteContributor : IGameplayLevels
+    internal sealed partial class GameplayRouteContributor : IGameplayLevels, ILevelContinuation
     {
         private GameplayLevelFlow _levelFlow;
 
@@ -26,6 +27,23 @@ namespace Game.Gameplay
         public Task<bool> NextAsync() => _levelFlow?.NextAsync() ?? Task.FromResult(false);
 
         public int LevelNumber => _levelFlow?.Run?.Selection.Number ?? 0;
+
+        // The campaign Play would open, built from the saved progress without a gameplay scene.
+        public int NextLevelNumber
+        {
+            get
+            {
+                var progress = GameplayFeatureInstaller.Shared<GamePlayerProgressService>(_services);
+                if (progress == null || !progress.IsOpen)
+                {
+                    return 0;
+                }
+
+                LevelModeDefinition definition =
+                    LevelModeCatalog.Resolve(_config.ModeCatalog, _modes?.SelectedModeId);
+                return CreateCampaign(definition, progress).Continue()?.Number ?? 0;
+            }
+        }
 
         /// <summary>The attempt being played, or null outside a level.</summary>
         internal LevelSession Session => _levelFlow?.Session;
@@ -48,7 +66,7 @@ namespace Game.Gameplay
             LevelModeDefinition definition = LevelModeCatalog.Resolve(_config.ModeCatalog, _modes?.SelectedModeId);
             LevelMode mode = definition.Mode;
             GameplaySceneContext scene = binding.SceneContext;
-            ILevelCampaign campaign = CreateCampaign(definition, scene);
+            ILevelCampaign campaign = CreateCampaign(definition, scene.LevelProgress);
             var flow = new GameplayLevelFlow(mode, campaign, _unityResources,
                 mode.UsesWorldSpace ? null : scene.LevelRoot, scene, _services,
                 token => CheckPreparation(binding, token));
@@ -108,10 +126,10 @@ namespace Game.Gameplay
         }
 
         // The mode's own campaign first, then its level catalog, then the gameplay config's single level.
-        private ILevelCampaign CreateCampaign(LevelModeDefinition definition, GameplaySceneContext scene)
+        private ILevelCampaign CreateCampaign(LevelModeDefinition definition, GamePlayerProgressService progress)
         {
             ILevelCampaign own = definition.Mode.CreateCampaign(new LevelCampaignContext(
-                definition.ModeId, _config.LevelAddress, scene.LevelProgress, _services));
+                definition.ModeId, _config.LevelAddress, progress, _services));
             if (own != null)
             {
                 return own;
@@ -119,7 +137,7 @@ namespace Game.Gameplay
 
             if (definition.Levels == null || definition.Levels.Count == 0)
             {
-                return new LevelCampaignProgress(scene.LevelProgress, _config.LevelAddress);
+                return new LevelCampaignProgress(progress, _config.LevelAddress);
             }
 
             var remote = _services.GetService(typeof(IRemoteConfigService)) as IRemoteConfigService;
@@ -131,7 +149,7 @@ namespace Game.Gameplay
                 return new LevelTestCampaign(definition.ModeId, definition.Levels, address);
             }
 
-            return new LevelCampaign(definition.ModeId, definition.Levels, scene.LevelProgress, variant);
+            return new LevelCampaign(definition.ModeId, definition.Levels, progress, variant);
         }
 
         private void ClearFlow(GameplayLevelFlow flow)

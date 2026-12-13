@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- `ILevelContinuation.NextLevelNumber` reads the level Play opens next outside gameplay, and
+  `NextLevelLabelView` shows it on a Menu, e.g. "Level 10" on the Play button.
+
+## 0.1.0-beta.7
+
 - Depends on shell 0.1.0-beta.7: a game replaces the startup configs, including the startup background color.
 
 ## 0.1.0-beta.6

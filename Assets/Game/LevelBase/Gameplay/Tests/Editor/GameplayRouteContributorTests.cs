@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -80,6 +81,30 @@ namespace Game.Tests.Gameplay
 
             _assets.ForEach(UnityEngine.Object.DestroyImmediate);
             _assets.Clear();
+        }
+
+        [Test]
+        public void NextLevelNumber_WithoutOpenProgress_IsZero()
+        {
+            GameplayRouteContributor contributor = CreateContributor(LoadConfig(), new RecordingUnityResourceService());
+
+            Assert.That(contributor.NextLevelNumber, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task NextLevelNumber_ForANewPlayer_IsTheFirstLevelWithoutAGameplayScene()
+        {
+            // The application registers the campaign data through GameplayFeatureInstaller.
+            await _progress.DisposeAsync();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync(configure: catalog =>
+            {
+                Game.Mission.MissionProgressDefinitions.Register(catalog);
+                new LevelCampaignProgress().RegisterDefinitions(catalog);
+            });
+            GameplayRouteContributor contributor = CreateContributor(LoadConfig(), new RecordingUnityResourceService(),
+                null, _progress.Owner);
+
+            Assert.That(contributor.NextLevelNumber, Is.EqualTo(1));
         }
 
         [Test]
@@ -515,7 +540,8 @@ namespace Game.Tests.Gameplay
         private GameplayRouteContributor CreateContributor(
             GameplayConfig config,
             IUnityResourceService unityResources,
-            RecordingGameObjectPoolService pool = null)
+            RecordingGameObjectPoolService pool = null,
+            params object[] extraServices)
         {
             pool ??= new RecordingGameObjectPoolService();
             _pools.Add(pool);
@@ -535,7 +561,7 @@ namespace Game.Tests.Gameplay
                 input,
                 lifecycle,
                 gameClock,
-                services: new GameplayServices(null, content));
+                services: new GameplayServices(null, new object[] { content }.Concat(extraServices).ToArray()));
         }
 
         private void Attach(GameplayRouteContributor contributor)

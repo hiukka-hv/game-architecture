@@ -107,6 +107,9 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<
                         GameplayRouteContributor>());
 
+            builder.Services.AddSingleton<ILevelContinuation>(serviceProvider =>
+                serviceProvider.GetRequiredService<GameplayRouteContributor>());
+
             builder.Services.AddSingleton<LevelDebugSection>(serviceProvider =>
             {
                 var levels = serviceProvider.GetRequiredService<GameplayRouteContributor>();

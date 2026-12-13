@@ -122,6 +122,16 @@ offers Next, Retry, Skip and Menu according to the outcome. To change it:
 - Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
   Mission does this.
 
+## Next level on the Menu
+
+`ILevelContinuation.NextLevelNumber` (application scope) is the level Play opens next: the selected mode's campaign
+read from the saved progress, so it works on the Menu before any gameplay scene exists. It is 0 before the player's
+progress is open.
+
+To show it, put a `NextLevelLabelView` on the Play button's text (label key `ui.gameplay.level.summary`, "Level {0}",
+or a key of your own), add a `NextLevelLabelPresenterBinder` that points at it and list the binder in the screen's
+`ViewRoot` binders. The label is written when the screen opens and when the language changes.
+
 ## Level tools
 
 Open **Window > Game > Levels**, or select a level prefab (or open it in Prefab Mode): the Inspector then shows a
