@@ -120,7 +120,7 @@ namespace Game.Tests
                     Is.SameAs(menuScreen));
 
                 Transform title = screen.transform.Find(
-                    "View/VisualRoot/Header/TitleText");
+                    "View/VisualRoot/Content/Center/TitleText");
                 Assert.That(title, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -128,7 +128,7 @@ namespace Game.Tests
                     Is.SameAs(LoadPrefab(LocalizedTextPath)));
                 Transform startButton =
                     screen.transform.Find(
-                        "View/VisualRoot/Content/StartButton");
+                        "View/VisualRoot/Content/Center/StartButton");
                 Assert.That(startButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -136,7 +136,7 @@ namespace Game.Tests
                     Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Transform settingsButton =
                     screen.transform.Find(
-                        "View/VisualRoot/Overlay/SettingsButton");
+                        "View/VisualRoot/Header/TopRight/SettingsButton");
                 Assert.That(settingsButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -151,7 +151,7 @@ namespace Game.Tests
                 Assert.That(settingsRect.anchoredPosition.y, Is.LessThan(0f));
                 Transform shopButton =
                     screen.transform.Find(
-                        "View/VisualRoot/Overlay/ShopButton");
+                        "View/VisualRoot/Header/TopRight/ShopButton");
                 Assert.That(shopButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -238,19 +238,19 @@ namespace Game.Tests
                 Assert.That(localizationScope.BindingCount, Is.EqualTo(4), "four Menu texts");
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "View/VisualRoot/Header/TitleText")),
+                        "View/VisualRoot/Content/Center/TitleText")),
                     Is.EqualTo("Main Menu"));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "View/VisualRoot/Content/StartButton")),
+                        "View/VisualRoot/Content/Center/StartButton")),
                     Is.EqualTo("Start"));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "View/VisualRoot/Overlay/SettingsButton")),
+                        "View/VisualRoot/Header/TopRight/SettingsButton")),
                     Is.EqualTo("Settings"));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "View/VisualRoot/Overlay/ShopButton")),
+                        "View/VisualRoot/Header/TopRight/ShopButton")),
                     Is.EqualTo("Shop"));
                 Assert.That(screen.gameObject.activeSelf, Is.True);
                 Assert.That(canvasGroup.alpha, Is.EqualTo(1f));
