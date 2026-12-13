@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- `SoundSettingsView` and `SoundSettingsPresenterBinder` show music, sound and vibration as on/off switches
+  for any popup, saved through the settings persistence.
+
+## 0.1.0-beta.12
+
 - MenuScreen groups its controls by anchor (`Header/TopLeft`, `TopCenter`, `TopRight`, `Content/Center`,
   `BottomCenter`) and keeps Header, Content and Overlay inside the safe area.
 
