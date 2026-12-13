@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.1.0-beta.4
+## [{{VERSION}}]
 
 - Depends on scene 0.1.0-beta.8: a game on packages starts with Play, and scene tools no longer open the
   shell's read-only scenes.
 
-## [{{VERSION}}]
+## 0.1.0-beta.3
 
 - Feature set Layer: a game's config replaces a template's of the same type. A feature set from a package must be
   marked `Template`.
