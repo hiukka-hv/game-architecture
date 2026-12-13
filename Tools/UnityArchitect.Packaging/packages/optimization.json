@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.optimization",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Optimizer",
+  "description": "Editor-only, profile-driven import policy and size analysis that reduces imported asset cost and build size without hiding quality tradeoffs.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Optimization/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Optimization/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.optimization",
+  "dependencies": {},
+  "consumerDependencies": {},
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/optimization-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/optimization-package-CHANGELOG.md"
+  }
+}

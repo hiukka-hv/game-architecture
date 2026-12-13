@@ -1086,7 +1086,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.AnalyticsServiceInstaller
   config: {fileID: 11400000, guid: 367c0536a9fa4d2fbbcb5198d790fdcf, type: 2}
-  providerFactory: {fileID: 11400000, guid: 255ea9fbf769440e85348e8d1cb449dd, type: 2}
+  providerFactory: {fileID: 0}
   operationalCollectionEnabled: {fileID: 11400000, guid: 15cb64f17e4645f8bb9d5506cbf58b9d, type: 2}
   privacyPurpose:
     catalog: {fileID: 11400000, guid: 7d5cba7494a94a818b5999e719b92def, type: 2}
@@ -1136,7 +1136,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d69c9243f632dc498c6acd48cbc27ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.AdvertisingServiceInstaller
-  configuration: {fileID: 11400000, guid: 85cc6baf447b4da7b09af8d9d9f1bc9a, type: 2}
+  configuration: {fileID: 0}
 --- !u!1 &2045631180
 GameObject:
   m_ObjectHideFlags: 0

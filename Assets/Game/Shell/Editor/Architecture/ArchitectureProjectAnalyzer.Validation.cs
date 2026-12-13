@@ -12,7 +12,7 @@ namespace Game.Editor
 {
     internal static partial class ArchitectureProjectAnalyzer
     {
-        private const string PersistentScenePath = "Assets/Game/Shell/Persistent/Scenes/Persistent.unity";
+        private static string PersistentScenePath => GameShellPaths.PersistentScene;
 
         private static readonly KeyValuePair<Type, string>[] RequiredPersistentComponents =
         {
@@ -197,7 +197,7 @@ namespace Game.Editor
         {
             string[] guids = AssetDatabase.FindAssets(
                 "t:ScriptableObject",
-                new[] { "Assets/Game" });
+                GameShellPaths.GameFolders);
 
             for (int index = 0; index < guids.Length; index++)
             {
@@ -410,7 +410,7 @@ namespace Game.Editor
         {
             string[] guids = AssetDatabase.FindAssets(
                 "t:AssemblyDefinitionAsset",
-                new[] { "Assets/UnityArchitect", "Assets/Game" });
+                GameShellPaths.SourceFolders);
 
             for (int index = 0; index < guids.Length; index++)
             {

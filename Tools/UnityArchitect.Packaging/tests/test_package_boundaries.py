@@ -25,7 +25,8 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_unrelated_package_is_not_available(self):
         self.assertEqual({"a"}, dependency_closure("a", {"a": {}, "b": {}}))
 
-    def run_audit_fixture(self, reference, include_target, dependencies=None, asset_reference=False):
+    def run_audit_fixture(self, reference, include_target, dependencies=None, asset_reference=False,
+                          consumer_assets=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             catalog = root / "Tools/UnityArchitect.Packaging/packages"
@@ -38,14 +39,18 @@ class PackageBoundaryTests(unittest.TestCase):
                 Path(str(assembly) + ".meta").write_text("guid: " + ("a" if name == "A" else "b") * 32)
                 if name == "A" and asset_reference:
                     (folder / "Example.prefab").write_text("%YAML 1.1\nguid: " + "b" * 32)
+                    (folder / "Example.prefab.meta").write_text("guid: " + "c" * 32)
                 if name == "A" or include_target:
                     definition = {"name": name, "dependencies": dependencies or {} if name == "A" else {},
                                   "contentMappings": [{"sourceDirectory": str(folder)}]}
+                    if name == "A" and consumer_assets:
+                        definition["consumerAssets"] = [str(root / "Assets/UnityArchitect/B")]
                     (catalog / (name + ".json")).write_text(json.dumps(definition))
 
             def validated(_root, _config, definition):
                 for mapping in definition["contentMappings"]:
                     mapping["sourceDirectory"] = Path(mapping["sourceDirectory"])
+                definition["consumerAssets"] = [Path(folder).resolve() for folder in definition.get("consumerAssets", [])]
                 return definition
 
             with patch("audit_package_boundaries.exporter.validate_definition", side_effect=validated):
@@ -73,3 +78,8 @@ class PackageBoundaryTests(unittest.TestCase):
         report = self.run_audit_fixture("ExternalSdk", False, asset_reference=True)
         self.assertEqual("blocked", report["status"])
         self.assertEqual("Assets/UnityArchitect/B/B.asmdef", report["assetReferenceGaps"][0]["target"])
+
+    def test_yaml_reference_to_declared_consumer_asset_passes(self):
+        report = self.run_audit_fixture("ExternalSdk", False, asset_reference=True, consumer_assets=True)
+        self.assertEqual([], report["assetReferenceGaps"])
+        self.assertEqual("source-edges-valid", report["status"])

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.tutorial",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Tutorial",
   "description": "Data-driven tutorials: start and finish conditions, step queue, input gating, saved completion, and a prefab overlay that highlights run-time or UI targets.",
   "unity": "6000.3",
@@ -31,7 +31,9 @@
     "com.unityarchitect.inspector": "0.1.0-beta.1",
     "com.unityarchitect.presentation.localization.ugui": "0.1.0-beta.2",
     "com.unity.inputsystem": "1.19.0",
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0"
   },
   "consumerDependencies": {},
   "documentation": {

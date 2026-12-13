@@ -7,6 +7,7 @@ to the Core source before another beta is exported.
 
 ## Contents
 
+- [Local package registry](#local-package-registry)
 - [Create and distribute a Foundation starter](#create-and-distribute-a-foundation-starter)
 - [Create a module boundary](#create-a-module-boundary)
 - [Export, verify and inspect packages](#export-verify-and-inspect-packages)
@@ -14,6 +15,33 @@ to the Core source before another beta is exported.
 - [Package notes](#package-notes)
 - [Package Setup (Core)](#package-setup-core)
 - [Wrapper and tests](#wrapper-and-tests)
+
+## Local package registry
+
+Packages are distributed from a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
+`com.unityarchitect`). Its data, config and publish token live in `~/.unityarchitect-registry`, outside the repository.
+
+```powershell
+npm install -g verdaccio@6                                        # once
+python -B Tools/UnityArchitect.Packaging/registry.py start        # keep it running
+python -B Tools/UnityArchitect.Packaging/registry.py login        # once: creates the local publish account
+.\Tools\UnityArchitect.Packaging\package.ps1 export core          # then publish the exported version
+python -B Tools/UnityArchitect.Packaging/registry.py publish core # or --all
+python -B Tools/UnityArchitect.Packaging/registry.py status
+```
+
+A version already in the registry is skipped, never overwritten: bump the version to publish a change. A consumer
+project adds the registry to `Packages/manifest.json`, then lists packages by version as usual:
+
+```json
+"scopedRegistries": [
+  { "name": "Unity Architect (local)", "url": "http://127.0.0.1:4873", "scopes": ["com.unityarchitect"] }
+]
+```
+
+UniTask stays a consumer dependency (a Git URL the project adds itself), because a registry package cannot depend on
+a Git package. A package that uses a built-in Unity module (Audio, Physics, ...) declares `com.unity.modules.*`, so a
+project with that module disabled still compiles.
 
 ## Create and distribute a Foundation starter
 
@@ -179,7 +207,11 @@ permission-normalization failure blocks publish instead of exposing an
 unreadable package. `verify` is
 read-only. A mapping may declare exact `excludedFiles` when operational
 metadata is stored beside its assembly owner but exported separately through
-`rootFiles`; every excluded source path must exist. `bump-beta` requires the exact
+`rootFiles`; every excluded source path must exist. `excludedDirectories` leaves
+out whole folders of a mapping, with their `.meta`, such as `Tests`. A definition
+may list `consumerAssets`: repository folders the consumer project imports itself
+(such as `Assets/TextMesh Pro`); the boundary audit accepts asset references into
+them, and the package README must say how to import them. `bump-beta` requires the exact
 current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
 expected version fails without changing files. `inspect-consumer` reads the
 Unity version, manifest, lockfile, local package, all package assemblies and

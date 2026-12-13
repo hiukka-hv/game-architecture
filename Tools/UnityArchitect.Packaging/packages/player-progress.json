@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.player-progress",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Player Progress",
   "description": "Typed player progress sections, profile sessions, validation, and durable local checkpoints backed by Unity Architect Save.",
   "unity": "6000.3",
@@ -10,12 +10,20 @@
       "sourceDirectory": "Assets/UnityArchitect/Modules/PlayerProgress/Runtime/Domain",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PlayerProgress/Runtime/Domain.meta",
       "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PlayerProgress/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PlayerProgress/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
     }
   ],
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.player-progress",
   "dependencies": {
-    "com.unityarchitect.save": "0.1.0-beta.2"
+    "com.unityarchitect.save": "0.1.0-beta.2",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unity.services.authentication": "3.8.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "consumerDependencies": {},
   "documentation": {

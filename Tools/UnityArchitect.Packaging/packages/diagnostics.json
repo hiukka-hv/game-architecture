@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.diagnostics",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Diagnostics",
+  "description": "Unity runtime host for the debug page contracts in Unity Architect Core: an on-device page menu, log shortcut and allow-list gate.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.diagnostics",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.logging": "0.1.0-beta.2",
+    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.8",
+    "com.unity.inputsystem": "1.19.0"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
+  },
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/diagnostics-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/diagnostics-package-CHANGELOG.md"
+  }
+}

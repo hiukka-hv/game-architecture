@@ -427,9 +427,15 @@ is retried once by `RefreshRemoteConfigGameFlowStep` with a five-second timeout,
 GameFlow continues with the committed fallback snapshot.
 
 Provider SDKs implement `RemoteConfigSourceAsset` in the Unity platform layer
-and are assigned to the Persistent installer. With no provider assigned,
-startup still loads cache/defaults without contacting the network. Typed keys
-remain provider-neutral for app consumers.
+and are assigned to the `RemoteConfigConfig` a game supplies in its feature set. The shell's own config has no
+provider, so startup loads cache/defaults without contacting the network. Typed keys remain provider-neutral for app
+consumers.
+
+The shell ships with no advertising, analytics or remote config provider and needs no third-party SDK. Without an
+`AdvertisingConfiguration` or an analytics provider factory, the Advertising and Analytics installers register
+nothing; Tracking, Rewards, Tutorial and optional startup ask for those services optionally and skip them. A game
+that uses a provider installs its package and lists its `AdvertisingConfiguration`, analytics provider factory or
+`RemoteConfigConfig` in its feature set's Configs.
 
 Bootstrap contains only services required to construct the application and load
 the first flow scenes. Save, Settings, Remote Config, scheduler, network
@@ -444,7 +450,7 @@ Variables, so `RemoteConfigResumeRefresher` waits until the player is on the
 Menu route, not navigating, and online. A failed startup fetch is also retried
 by Analytics connectivity recovery when the connection returns.
 
-Optional Advertising starts after the first frame. If that start fails (for
+Optional Advertising, when the game supplies it, starts after the first frame. If that start fails (for
 example an offline launch, where consent cannot resolve),
 `AdvertisingRecoveryCoordinator` retries when the connection returns or the app
 resumes online, at most every 30 seconds.

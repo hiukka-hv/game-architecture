@@ -49,8 +49,8 @@ namespace Game.Persistent
         private AnalyticsConfig config;
 
         [Tooltip(
-            "Project analytics adapter. Collection follows the assigned " +
-            "Analytics Config and is enabled by default.")]
+            "Project analytics adapter, usually supplied by the game's feature set. " +
+            "Without one, Analytics is not installed.")]
         [SerializeField]
         private UnityAnalyticsProviderFactoryAsset providerFactory;
 
@@ -96,8 +96,10 @@ namespace Game.Persistent
             AnalyticsConfig requiredConfig =
                 Require(config, nameof(config));
             requiredConfig.Validate();
-            Require(providerFactory, nameof(providerFactory))
-                .Validate(requiredConfig);
+            if (providerFactory != null)
+            {
+                providerFactory.Validate(requiredConfig);
+            }
 
             if (!privacyPurpose.IsEmpty)
             {
@@ -120,14 +122,22 @@ namespace Game.Persistent
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            // No provider: the game ships without analytics, so nothing asks for consent, and observers that ask
+            // for analytics optionally skip it.
+            if (providerFactory == null)
+            {
+                AddConsentRequirement(services, null);
+                return;
+            }
+
+            AddConsentRequirement(services, consentPresentationConfig);
+
             new UnityAnalyticsModule(config, providerFactory)
                 .ConfigureServices(services);
 
             bool hasOperationalPolicy =
                 operationalCollectionEnabled != null;
             bool hasPrivacyPolicy = !privacyPurpose.IsEmpty;
-
-            AddConsentRequirement(services);
 
             if (!hasOperationalPolicy && !hasPrivacyPolicy)
             {
@@ -144,15 +154,15 @@ namespace Game.Persistent
             AddConnectivityRecovery(services);
         }
 
-        private void AddConsentRequirement(ServiceCollection services)
+        private void AddConsentRequirement(ServiceCollection services, AnalyticsConsentPresentationConfig presentation)
         {
-            if (consentPresentationConfig != null)
+            if (presentation != null)
             {
-                services.AddSingleton(consentPresentationConfig);
+                services.AddSingleton(presentation);
             }
 
             services.AddSingleton<AnalyticsConsentRequirement>(
-                provider => consentPresentationConfig == null
+                provider => presentation == null
                     ? new AnalyticsConsentRequirement()
                     : new AnalyticsConsentRequirement(
                         privacyPurpose.RequirePurposeId(),

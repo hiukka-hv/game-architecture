@@ -86,5 +86,4 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Unity ghim 6000.3.10f1, UniTask ghim tag 2.5.11. Giấy phép MIT.
 - Phân phối bằng gói UPM và Starter. Hai file cấu hình Firebase của repo không đi theo bản phát hành; `.gitignore` giữ
   mức tổng quan.
-- Gói `privacy.app-owned` và `diagnostics` còn pending, phải xong trước bản ổn định.
 - `ScriptableEvent.Raise` giữ ném `AggregateException`; Input giữ gọi callback trực tiếp.

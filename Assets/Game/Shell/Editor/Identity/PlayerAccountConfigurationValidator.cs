@@ -38,7 +38,7 @@ namespace Game.Editor
 
         private static void ValidateAssets(bool isBuild)
         {
-            string[] selections = AssetDatabase.FindAssets("t:PlayerCloudConfig", new[] { "Assets/Game" });
+            string[] selections = AssetDatabase.FindAssets("t:PlayerCloudConfig", GameShellPaths.GameFolders);
             foreach (string guid in selections)
             {
                 PlayerCloudConfig selection =

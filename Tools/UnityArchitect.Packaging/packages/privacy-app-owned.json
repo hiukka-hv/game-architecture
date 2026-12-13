@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.privacy.app-owned",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Privacy App-Owned Provider",
+  "description": "A privacy consent provider that stores one application-owned consent decision per purpose and invalidates it when the policy version changes.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Providers/AppOwned/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Providers/AppOwned/Runtime.meta",
+      "targetDirectory": "Runtime"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.privacy.app-owned",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.privacy": "0.1.0-beta.6"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
+  },
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/privacy-app-owned-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/privacy-app-owned-package-CHANGELOG.md"
+  }
+}
