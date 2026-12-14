@@ -39,9 +39,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [TestCase("Packages/com.example.shell/Scenes/Menu.unity", true, ExpectedResult = true)]
-        [TestCase("", false, ExpectedResult = true)]
+        [TestCase("", false, ExpectedResult = false)]
         [TestCase("Assets/Scenes/Sandbox.unity", false, ExpectedResult = false)]
-        public bool ShouldPlayThroughBootstrap_ForCatalogAndUnsavedScenesOnly(string activePath, bool isCatalogScene)
+        public bool ShouldPlayThroughBootstrap_ForCatalogScenesOnly(string activePath, bool isCatalogScene)
         {
             return SceneCatalogPlayModeCoordinator.ShouldPlayThroughBootstrap(activePath, isCatalogScene);
         }
