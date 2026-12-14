@@ -48,6 +48,11 @@ so bump first. `manifest` prints the lines a game puts in `Packages/manifest.jso
 dependencies, so a game lists every bundle it uses, the core included, plus UniTask and the SDKs its providers need
 (Firebase from `https://hiukka-hv.github.io/unityarchitect-sdk-catalog`).
 
+A new project needs no manual setup: on the first editor load the core puts its Bootstrap scene first in Build
+Settings, imports TMP Essential Resources and then syncs Addressables (`ShellProjectSetup`), and Play starts the
+game. Each game still supplies its own Firebase files (`google-services.json`, `GoogleService-Info.plist`); without
+them Firebase logs errors and the game runs on defaults.
+
 When a game moves from the per-module packages to the bundles, open it once with the editor closed beforehand, or
 the editor may drop Addressables entries and create a new URP Global Settings asset while the bundle is still
 downloading. Discard those changes in `Assets/AddressableAssetsData/AssetGroups`, `ProjectSettings/GraphicsSettings.asset`
