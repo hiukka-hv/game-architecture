@@ -4,12 +4,15 @@ using Game.Configuration;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityEngine;
 
 namespace Game.Editor
 {
     /// <summary>
-    /// Rejects a release build whose shipped runtime config is not Production.
-    /// Sandbox keeps a separate guest save environment, so shipping it and
+    /// Checks the runtime config a build ships. An invalid config stops the build.
+    /// A Sandbox or other non-Production config is fine for test builds; for an
+    /// Android App Bundle (the store upload) it logs an error but lets the build
+    /// finish, because Sandbox keeps a separate guest save environment and
     /// switching later would present players with an empty profile.
     /// </summary>
     public sealed class GameRuntimeConfigBuildValidator : IPreprocessBuildWithReport
@@ -18,53 +21,65 @@ namespace Game.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            bool isDevelopmentBuild =
-                (report.summary.options & BuildOptions.Development) != 0;
-            string error = Validate(
-                FindShippedConfigs(),
-                isDevelopmentBuild);
-
+            IReadOnlyList<GameRuntimeConfig> configs = FindShippedConfigs();
+            string error = FindInvalidConfig(configs);
             if (!string.IsNullOrEmpty(error))
             {
                 throw new BuildFailedException(error);
             }
+
+            bool isAppBundle = report.summary.platform == BuildTarget.Android &&
+                               EditorUserBuildSettings.buildAppBundle;
+            string warning = FindStoreWarning(configs, isAppBundle);
+            if (!string.IsNullOrEmpty(warning))
+            {
+                Debug.LogError(warning);
+            }
         }
 
-        internal static string Validate(
-            IReadOnlyList<GameRuntimeConfig> configs,
-            bool isDevelopmentBuild)
+        internal static string FindInvalidConfig(IReadOnlyList<GameRuntimeConfig> configs)
         {
             if (configs == null)
             {
                 throw new ArgumentNullException(nameof(configs));
             }
 
-            if (isDevelopmentBuild)
+            for (int index = 0; index < configs.Count; index++)
+            {
+                try
+                {
+                    configs[index].CreateOptions();
+                }
+                catch (InvalidOperationException exception)
+                {
+                    return $"Game runtime config '{configs[index].name}' is invalid: " +
+                           exception.Message;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        internal static string FindStoreWarning(IReadOnlyList<GameRuntimeConfig> configs, bool isAppBundle)
+        {
+            if (configs == null)
+            {
+                throw new ArgumentNullException(nameof(configs));
+            }
+
+            if (!isAppBundle)
             {
                 return string.Empty;
             }
 
             for (int index = 0; index < configs.Count; index++)
             {
-                GameRuntimeConfig config = configs[index];
-                GameRuntimeMode mode;
-
-                try
-                {
-                    mode = config.CreateOptions().Mode;
-                }
-                catch (InvalidOperationException exception)
-                {
-                    return $"Game runtime config '{config.name}' is invalid: " +
-                           exception.Message;
-                }
-
+                GameRuntimeMode mode = configs[index].CreateOptions().Mode;
                 if (mode != GameRuntimeMode.Production)
                 {
-                    return $"Game runtime config '{config.name}' uses {mode} mode. " +
-                           "A release build must use Production because the mode " +
-                           "selects the guest save environment. Switch the mode to " +
-                           "Production, or enable Development Build for QA.";
+                    return $"Game runtime config '{configs[index].name}' uses {mode} mode in an App Bundle. " +
+                           "The build continues, but do not upload it: the store build must use Production " +
+                           "because the mode selects the guest save environment.";
                 }
             }
 

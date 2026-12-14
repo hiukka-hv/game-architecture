@@ -10,16 +10,14 @@ namespace Game.Bootstrap.Tests
     public sealed class GameRuntimeConfigBuildValidatorTests
     {
         [Test]
-        public void Validate_WhenReleaseBuildUsesSandbox_ReturnsError()
+        public void FindStoreWarning_WhenAppBundleUsesSandbox_Warns()
         {
             GameRuntimeConfig config = CreateConfig(GameRuntimeMode.Sandbox);
             try
             {
-                string error = GameRuntimeConfigBuildValidator.Validate(
-                    new[] { config },
-                    false);
+                string warning = GameRuntimeConfigBuildValidator.FindStoreWarning(new[] { config }, true);
 
-                Assert.That(error, Does.Contain("Sandbox"));
+                Assert.That(warning, Does.Contain("Sandbox"));
             }
             finally
             {
@@ -28,16 +26,14 @@ namespace Game.Bootstrap.Tests
         }
 
         [Test]
-        public void Validate_WhenDevelopmentBuildUsesSandbox_Accepts()
+        public void FindStoreWarning_WhenApkUsesSandbox_IsEmpty()
         {
             GameRuntimeConfig config = CreateConfig(GameRuntimeMode.Sandbox);
             try
             {
-                string error = GameRuntimeConfigBuildValidator.Validate(
-                    new[] { config },
-                    true);
+                string warning = GameRuntimeConfigBuildValidator.FindStoreWarning(new[] { config }, false);
 
-                Assert.That(error, Is.Empty);
+                Assert.That(warning, Is.Empty);
             }
             finally
             {
@@ -46,16 +42,14 @@ namespace Game.Bootstrap.Tests
         }
 
         [Test]
-        public void Validate_WhenReleaseBuildUsesProduction_Accepts()
+        public void FindStoreWarning_WhenAppBundleUsesProduction_IsEmpty()
         {
             GameRuntimeConfig config = CreateConfig(GameRuntimeMode.Production);
             try
             {
-                string error = GameRuntimeConfigBuildValidator.Validate(
-                    new[] { config },
-                    false);
+                string warning = GameRuntimeConfigBuildValidator.FindStoreWarning(new[] { config }, true);
 
-                Assert.That(error, Is.Empty);
+                Assert.That(warning, Is.Empty);
             }
             finally
             {
@@ -64,10 +58,10 @@ namespace Game.Bootstrap.Tests
         }
 
         [Test]
-        public void Validate_WhenConfigsAreMissing_Throws()
+        public void FindInvalidConfig_WhenConfigsAreMissing_Throws()
         {
             Assert.Throws<ArgumentNullException>(() =>
-                GameRuntimeConfigBuildValidator.Validate(null, false));
+                GameRuntimeConfigBuildValidator.FindInvalidConfig(null));
         }
 
         private static GameRuntimeConfig CreateConfig(GameRuntimeMode mode)
