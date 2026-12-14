@@ -39,6 +39,47 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Tutorial_StartWaitsForTheRouteTransitionAndIsDroppedWhenTheLevelEndsFirst()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var tutorials = new TutorialService(new TransientTutorialProgressStore());
+            tutorials.Register(new TutorialDefinition("intro", new SignalCondition("level.start", "1"), new[]
+            {
+                new TutorialStep("0", "text", null, null, TutorialInputPolicy.BlockAll, false, 0.0,
+                    new TapAnywhereCondition()),
+            }));
+            bool transitioning = true;
+            new LevelTutorialSignals(tutorials, new LevelTutorialSettings("level.start", "level.end", false),
+                () => transitioning).Attach(flow);
+
+            await flow.StartAsync(First);
+            await Task.Yield();
+            Assert.That(tutorials.CurrentTutorialId, Is.Null, "the loading screen still covers the level");
+
+            transitioning = false;
+            for (int frame = 0; frame < 5 && tutorials.CurrentTutorialId == null; frame++)
+            {
+                await Task.Yield();
+            }
+
+            Assert.That(tutorials.CurrentTutorialId, Is.EqualTo("intro"));
+            tutorials.Stop();
+
+            transitioning = true;
+            await flow.RetryAsync();
+            mode.Session.ReportLose();
+            transitioning = false;
+            for (int frame = 0; frame < 5; frame++)
+            {
+                await Task.Yield();
+            }
+
+            Assert.That(tutorials.CurrentTutorialId, Is.Null, "the level ended before the transition finished");
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public void Services_FindPersistentSceneServicesThroughTheSharedProvider()
         {
             var tutorials = new TutorialService(new TransientTutorialProgressStore());

@@ -29,7 +29,10 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
    then the mode's `LevelCatalog`, then the config's single `Level Address`.
 2. **Load.** The Addressable level prefab is instantiated. A world-space mode (`UsesWorldSpace`) is placed in the
    gameplay scene; a UI mode is placed under the level root. Every `ILevelSessionReceiver` in the prefab is bound,
-   then the mode runs `PrepareAsync` and `Begin`, and the next level is preloaded.
+   then the mode runs `PrepareAsync` and `Begin`, and the next level is preloaded. The tutorial start signal
+   (`GameplayConfig > Tutorial Level Start Signal`, argument the level number) is raised once the route transition
+   ends, so a tutorial never shows over the loading screen; it is dropped if the level ends first. A mode does not
+   raise it itself.
 3. **Play.** The mode reports the outcome through `LevelSession.ReportWinAsync` or `ReportLose`. A win is saved
    under `gameplay.campaign.<modeId>`.
 4. **Result.** After the mode's `Win Delay` or `Lose Delay` (game time, so it stops while paused),
@@ -71,6 +74,10 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    The gameplay screen has no controls of its own. A mode that wants pause or return-to-menu puts the buttons in
    its HUD (created in `EnterAsync` under `route.Scene.ModeHudRoot`) with a `GameplayControlButtons` component and
    binds it to `route.FindService<IGameplayControls>()`; Mission does this.
+
+   Popup routes have one default and one override each: `GameplayConfig` holds the pause and level result routes
+   every mode uses, and a mode's entry in the mode catalog may set its own Win, Lose and Pause routes; an empty
+   entry uses the default.
 
    Return-to-menu, the pause popup and the result popups go to `GameplayConfig.ReturnRoute`. It is empty in the
    template, so they go to the application's first route: the shell Menu, or a game's own Menu when its feature set

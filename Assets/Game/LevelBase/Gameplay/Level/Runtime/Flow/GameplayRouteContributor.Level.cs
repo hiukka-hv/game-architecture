@@ -79,7 +79,9 @@ namespace Game.Gameplay
                 .Attach(flow, LevelAnalyticsContributors(scene));
             if (_services.GetService(typeof(ITutorialService)) is ITutorialService tutorials)
             {
-                new LevelTutorialSignals(tutorials, _config.Tutorial).Attach(flow);
+                var routes = _services.GetService(typeof(IApplicationRouteNavigator)) as IApplicationRouteNavigator;
+                new LevelTutorialSignals(tutorials, _config.Tutorial,
+                    routes != null ? () => routes.IsNavigating : (Func<bool>)null).Attach(flow);
             }
 
             var rewards = _services.GetService(typeof(LevelWinRewards)) as LevelWinRewards;
