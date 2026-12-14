@@ -1,0 +1,39 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+  "references": [
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Platforms.Unity.FirebaseIntegration",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITYARCHITECT_FIREBASE_ANALYTICS",
+    "UNITYARCHITECT_FIREBASE_APP",
+    "UNITYARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.google.firebase.analytics",
+      "expression": "13.15.0",
+      "define": "UNITYARCHITECT_FIREBASE_ANALYTICS"
+    },
+    {
+      "name": "com.google.firebase.app",
+      "expression": "13.15.0",
+      "define": "UNITYARCHITECT_FIREBASE_APP"
+    },
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "2.5.11",
+      "define": "UNITYARCHITECT_UNITASK"
+    }
+  ],
+  "noEngineReferences": false
+}
