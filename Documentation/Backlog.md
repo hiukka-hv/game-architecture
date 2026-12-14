@@ -20,6 +20,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - `.github/workflows/checks.yml` (kiểm mã nguồn, luật template, merge thử) chưa chạy trên GitHub lần nào.
 - CI chưa biên dịch và chạy test Unity: cần runner có Unity và license.
 - Dashboard kiến trúc chỉ liệt kê scene trong `SceneCatalog`, chưa gồm scene do feature set thêm.
+- Examples chưa phủ API: core không có thư mục `Examples` nào, `level-base` chỉ có `Gameplay/Examples/Mission`.
+  Nguyên tắc: core là phần chung, template là phần chung của thể loại, project là phần riêng; Examples là chỗ xem cách
+  dùng API của core và template, game muốn thì copy về. Cần lập danh sách module, ví dụ cho từng module và chỗ đặt.
 - Tách core thành gói UPM hoặc repo riêng (hoãn).
 - Game chưa tắt được một service của Persistent (ví dụ không dùng IAP): installer nằm sẵn trong `Persistent.unity`.
   Hướng: cờ bật/tắt trong config của từng service, game đặt qua Configs của feature set. Chưa game nào cần.

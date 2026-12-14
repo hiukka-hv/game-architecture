@@ -1,6 +1,10 @@
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
+using UnityEditor;
 using UnityEditor.PackageManager;
+using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Tests
 {
@@ -40,6 +44,51 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public bool ShouldPlayThroughBootstrap_ForCatalogAndUnsavedScenesOnly(string activePath, bool isCatalogScene)
         {
             return SceneCatalogPlayModeCoordinator.ShouldPlayThroughBootstrap(activePath, isCatalogScene);
+        }
+
+        [Test]
+        public void GetProjectScenes_AddsTheProjectScenesAfterTheCatalogOnce()
+        {
+            GameScene menu = ScriptableObject.CreateInstance<GameScene>();
+            GameScene gameMenu = ScriptableObject.CreateInstance<GameScene>();
+            SceneCatalog catalog = ScriptableObject.CreateInstance<SceneCatalog>();
+            var serialized = new SerializedObject(catalog);
+            SerializedProperty scenes = serialized.FindProperty("scenes");
+            scenes.arraySize = 1;
+            scenes.GetArrayElementAtIndex(0).objectReferenceValue = menu;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Func<IReadOnlyList<GameScene>> previous = SceneCatalogEditorUtility.ProjectSceneSource;
+            try
+            {
+                SceneCatalogEditorUtility.ProjectSceneSource = () => new[] { menu, gameMenu };
+
+                Assert.That(SceneCatalogEditorUtility.GetProjectScenes(catalog), Is.EqualTo(new[] { menu, gameMenu }));
+            }
+            finally
+            {
+                SceneCatalogEditorUtility.ProjectSceneSource = previous;
+                UnityEngine.Object.DestroyImmediate(catalog);
+                UnityEngine.Object.DestroyImmediate(menu);
+                UnityEngine.Object.DestroyImmediate(gameMenu);
+            }
+        }
+
+        [Test]
+        public void GetProjectScenes_WhenTheProjectScenesCannotBeRead_ShowsTheCatalogOnly()
+        {
+            Func<IReadOnlyList<GameScene>> previous = SceneCatalogEditorUtility.ProjectSceneSource;
+            try
+            {
+                SceneCatalogEditorUtility.ProjectSceneSource = () => throw new InvalidOperationException("broken");
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Warning,
+                    new System.Text.RegularExpressions.Regex("catalog only.*broken"));
+
+                Assert.That(SceneCatalogEditorUtility.GetProjectScenes(null), Is.Empty);
+            }
+            finally
+            {
+                SceneCatalogEditorUtility.ProjectSceneSource = previous;
+            }
         }
     }
 }
