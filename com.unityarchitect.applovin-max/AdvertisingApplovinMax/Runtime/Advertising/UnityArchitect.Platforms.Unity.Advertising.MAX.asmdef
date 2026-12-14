@@ -1,0 +1,35 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising.MAX",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.MAX",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.Platforms.Unity.AppLovinMAX",
+    "MaxSdk.Scripts",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITYARCHITECT_APPLOVIN_MAX",
+    "UNITYARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.applovin.mediation.ads",
+      "expression": "8.6.4",
+      "define": "UNITYARCHITECT_APPLOVIN_MAX"
+    },
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "2.5.11",
+      "define": "UNITYARCHITECT_UNITASK"
+    }
+  ],
+  "noEngineReferences": false
+}
