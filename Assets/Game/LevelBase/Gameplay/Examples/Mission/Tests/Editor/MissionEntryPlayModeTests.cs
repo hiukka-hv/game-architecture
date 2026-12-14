@@ -82,7 +82,7 @@ namespace Game.Tests.Mission
 
             MenuView menu = FindSingleLoaded<MenuView>(true);
             ClickThroughEventSystem(FindSingleLoaded<EventSystem>(false),
-                RequireButton(menu.transform, "VisualRoot/Content/StartButton"));
+                RequireButton(menu.transform, "VisualRoot/Content/Center/StartButton"));
 
             float deadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
             while ((!ReferenceEquals(navigator.CurrentRoute, config.Route) || navigator.IsNavigating)
@@ -146,7 +146,7 @@ namespace Game.Tests.Mission
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button startButton = RequireButton(
                 menuView.transform,
-                "VisualRoot/Content/StartButton");
+                "VisualRoot/Content/Center/StartButton");
 
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
