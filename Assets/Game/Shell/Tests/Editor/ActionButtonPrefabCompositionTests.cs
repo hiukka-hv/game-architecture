@@ -11,6 +11,8 @@ namespace Game.Tests
     {
         private const string ActionButtonPath =
             "Assets/Game/Shell/Shared/Prefabs/Controls/ActionButton.prefab";
+        private const string IconButtonPath =
+            "Assets/Game/Shell/Shared/Prefabs/Controls/IconButton.prefab";
         private const string LocalizedTextPath =
             "Assets/Game/Shell/Shared/Prefabs/Text/LocalizedText.prefab";
 
@@ -68,6 +70,21 @@ namespace Game.Tests
                     .FindProperty("localizationKey")
                     .stringValue,
                 Is.Empty);
+        }
+
+        [Test]
+        public void IconButton_HasNoTextAndKeepsTheButtonBehaviour()
+        {
+            GameObject iconButton = LoadPrefab(IconButtonPath);
+
+            Assert.That(iconButton.GetComponentsInChildren<Component>(true)
+                .Any(component => component is TMPro.TMP_Text), Is.False);
+            Assert.That(iconButton.transform.childCount, Is.Zero);
+            FindRequiredBehaviour(iconButton, "UGuiActionButtonMotion");
+            FindRequiredBehaviour(iconButton, "UGuiButtonSensoryFeedback");
+            MonoBehaviour view = FindRequiredBehaviour(iconButton, "UGuiActionButtonView");
+            Assert.That(view, Is.AssignableTo<IActionButtonView>());
+            Assert.That(new SerializedObject(view).FindProperty("label").objectReferenceValue, Is.Null);
         }
 
         private static MonoBehaviour FindRequiredBehaviour(
