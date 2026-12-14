@@ -7,6 +7,7 @@ to the Core source before another beta is exported.
 
 ## Contents
 
+- [Bundles over git (what games install)](#bundles-over-git-what-games-install)
 - [Local package registry](#local-package-registry)
 - [Create and distribute a Foundation starter](#create-and-distribute-a-foundation-starter)
 - [Create a module boundary](#create-a-module-boundary)
@@ -16,9 +17,40 @@ to the Core source before another beta is exported.
 - [Package Setup (Core)](#package-setup-core)
 - [Wrapper and tests](#wrapper-and-tests)
 
+## Bundles over git (what games install)
+
+Games install a few bundles from git, so any machine with access to `hiukka-hv/game-architecture` can use them:
+
+| Bundle | Parts (definitions in `packages/`) |
+|---|---|
+| `com.unityarchitect.core` | Every module and the shell |
+| `com.unityarchitect.levelbase` | The level-base template (defined on `template/level-base`) |
+| `com.unityarchitect.applovin-max` | `advertising-applovin-max` |
+| `com.unityarchitect.admob` | `advertising-admob` |
+| `com.unityarchitect.firebase` | `firebase-integration`, `analytics-firebase`, `remote-config-firebase` |
+
+A bundle (`bundles/<key>.json`) lists its parts. Each part goes into its own PascalCase folder, dependencies between
+parts of one bundle are dropped, and a part that needs another bundle's part requires that bundle in the bundle's
+`dependencies`. A part belongs to exactly one bundle.
+
+Releases live on the `upm` branch, checked out as a worktree next to the repository:
+
+```powershell
+git worktree add --orphan -b upm ..\game-architecture-upm                     # once
+python -B Tools/UnityArchitect.Packaging/bundle_packages.py bump core --expected-version 1.0.0-beta.1
+python -B Tools/UnityArchitect.Packaging/bundle_packages.py release core --worktree ..\game-architecture-upm
+git -C ..\game-architecture-upm push origin upm --tags                         # publishing is a manual step
+python -B Tools/UnityArchitect.Packaging/bundle_packages.py manifest core levelbase applovin-max firebase
+```
+
+`release` exports the bundle, commits it on `upm` and tags it `upm/<bundle>/<version>`; it refuses a tag that exists,
+so bump first. `manifest` prints the lines a game puts in `Packages/manifest.json`. Unity does not follow git
+dependencies, so a game lists every bundle it uses, the core included, plus UniTask and the SDKs its providers need
+(Firebase from `https://hiukka-hv.github.io/unityarchitect-sdk-catalog`).
+
 ## Local package registry
 
-Packages are distributed from a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
+The per-module packages are also published to a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
 `com.unityarchitect`). Its data, config and publish token live in `~/.unityarchitect-registry`, outside the repository.
 
 ```powershell
