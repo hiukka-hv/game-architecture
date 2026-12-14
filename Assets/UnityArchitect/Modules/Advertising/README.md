@@ -355,3 +355,16 @@ remain separate responsibilities of the Advertising Configuration.
 ### Editor owner selection
 
 The Manager automatically selects a configuration only when there is one candidate. A cleared or deleted selection stays unassigned across window serialization. Opening a specific catalog clears an unrelated configuration selection instead of silently showing that owner's catalog. Choose the intended owner in the Configuration field.
+
+## Privacy release checklist
+
+Before a store release with ads consent on:
+
+- The Privacy Policy URL (and Terms of Service URL, if any) on the consent provider asset is the game's real page.
+- AdMob: a GDPR message is published for the app in the AdMob Privacy & messaging tab; MAX's CMP shows the same
+  Google form.
+- iOS: the User Tracking Usage Description is set, and App Review notes say the tracking prompt follows the
+  consent form.
+- Test once on a device with Debug Geography set to EEA: the form appears, Settings > Account shows Privacy, and
+  Manage reopens the form. Set Debug Geography back to off before the release build.
+- Analytics: a game released in the EU sets `AnalyticsConfig` to `AlwaysAsk` (the build logs a red error otherwise).
