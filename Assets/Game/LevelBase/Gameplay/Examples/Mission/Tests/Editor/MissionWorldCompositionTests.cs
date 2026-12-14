@@ -14,17 +14,17 @@ namespace Game.Tests.Mission
         private const string InputActionsPath =
             "Assets/Game/LevelBase/Gameplay/Configs/GameplayInputActions.inputactions";
         private const string GameplayScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/" +
             "GameplayScreen.prefab";
         private const string LevelPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Levels/MissionLevel1.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/MissionLevel1.prefab";
         private const string HudPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Hud/MissionHud.prefab";
         private const string MovementJoystickPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Controls/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Controls/" +
             "MovementJoystick.prefab";
         private const string PlayerPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/World/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/World/" +
             "PlayerCharacter.prefab";
         private const string ContentGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
@@ -79,7 +79,7 @@ namespace Game.Tests.Mission
             GameObject hud = LoadPrefab(HudPath);
             Assert.DoesNotThrow(hud.GetComponent<MissionHudView>().ValidateConfiguration);
             Assert.That(AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
-                "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("MissionHud"));
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionModeConfig.asset").HudAddress, Is.EqualTo("MissionHud"));
             StringAssert.Contains("m_Address: MissionHud", System.IO.File.ReadAllText(ContentGroupPath));
             OnScreenStick joystick =
                 hud.GetComponentInChildren<OnScreenStick>(true);

@@ -14,7 +14,7 @@ Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/She
 | Folder | Purpose |
 | --- | --- |
 | [LevelBase/Gameplay](../Assets/Game/LevelBase/Gameplay/README.md) | The gameplay route: modes, campaigns, level loading, progress per mode, results, level tools |
-| [LevelBase/Gameplay/Mission](../Assets/Game/LevelBase/Gameplay/Mission/README.md) | A sample mode and the reference for writing your own |
+| [LevelBase/Gameplay/Examples/Mission](../Assets/Game/LevelBase/Gameplay/Examples/Mission/README.md) | A sample mode and the reference for writing your own |
 
 ## Make a game from it
 

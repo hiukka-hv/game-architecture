@@ -17,9 +17,9 @@ namespace Game.Tests.Gameplay
     {
         private const string ScenePath = "Assets/Game/LevelBase/Gameplay/Scenes/Gameplay.unity";
         private const string LosePopupPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Popups/Result/LosePopup.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Popups/Result/LosePopup.prefab";
         private const string ScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Prefabs/GameplayScreen.prefab";
+            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/GameplayScreen.prefab";
 
         [Test]
         public void Scene_WhenImported_SeparatesServicesAndScalesItsCanvas()
@@ -76,7 +76,7 @@ namespace Game.Tests.Gameplay
         public void MissionHud_OffersPauseAndReturnToMenuThroughTheGameplayControls()
         {
             GameObject hud = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Hud/MissionHud.prefab");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Hud/MissionHud.prefab");
             var controls = new SerializedObject(hud.GetComponent<GameplayControlButtons>());
             var pause = (Component)controls.FindProperty("pauseButton").objectReferenceValue;
             var back = (Component)controls.FindProperty("returnToMenuButton").objectReferenceValue;

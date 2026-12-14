@@ -2,7 +2,7 @@
 
 The level base of `template/level-base`. It owns the gameplay route: it loads a level prefab, runs the rules of a
 mode on it, saves progress per mode, and shows the result. The sample mode lives in its own feature,
-[Mission](Mission/README.md); a game adds its modes in its own folder.
+[Mission](Examples/Mission/README.md); a game adds its modes in its own folder.
 
 ## Layout
 
@@ -13,14 +13,17 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Resources/GameFeatures` | `GameplayFeatureSet`: installers prefab, scene, route, play route, text and input |
 | `Configs` | Route, scene, popup catalog, input actions and text: structure, a game does not edit them |
 | `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
-| `Prefabs` | `GameplayFeatures` (installers) and `GameplayScreen` |
 | `Scenes` | `Gameplay.unity` |
-| `Runtime` | Installer, analytics and the gameplay screen; the assembly `UnityArchitect.Game.LevelBase` sits at this folder's root and covers every function folder |
-| `Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
-| `Result` | Result popup base, the level result popup and its prefab |
-| `Pause` | Pause popup and its prefab: Resume, Return to Menu (Home) and Retry, which restarts the current level |
-| `Mission` | The sample mode, with its own feature set and assembly |
+| `Flow/` | **The flow every game uses and never edits.** The assembly `UnityArchitect.Game.LevelBase` sits at `Gameplay`'s root and covers it |
+| `Flow/Prefabs` | `GameplayFeatures` (installers) and `GameplayScreen` |
+| `Flow/Runtime` | Installer, analytics and the gameplay screen |
+| `Flow/Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
+| `Flow/Result` | Result popup base, the default level result popup and its prefab |
+| `Flow/Pause` | The default pause popup and its prefab: Resume, Return to Menu (Home) and Retry |
+| `Examples/` | **Examples a game copies** (*Copy Example To Game*); left out of a game's build |
+| `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly and tests |
 | `Editor`, `Tests` | Level tools and tests, each with its own assembly |
+| `../Editor` | The two Addressables manifests: the flow's, and the examples' (marked Examples) |
 
 ## Flow
 
@@ -53,7 +56,7 @@ it before the gameplay scene and releases it after the scene unloads (see the ro
 | Mode content asset (route) | Settings only that mode uses, Addressable | `MissionModeConfig` at `MissionModeConfig` |
 | Mode content loader | Checks the asset in `Build` and returns what it serves | `MissionContentLoader` |
 
-Use [Mission](Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
+Use [Mission](Examples/Mission/README.md) as the reference for a new mode feature. In the mode, resolve the loader with
 `session.GetService<TLoader>()` and read content with `Require<T>()`, which throws outside gameplay. Never register
 route content itself in a feature installer: that loads it at boot and keeps it for the whole session.
 

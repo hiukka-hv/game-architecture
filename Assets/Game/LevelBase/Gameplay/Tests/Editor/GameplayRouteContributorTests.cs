@@ -28,12 +28,12 @@ namespace Game.Tests.Gameplay
 {
     public sealed partial class GameplayRouteContributorTests
     {
-        private const string MissionModePath = "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionMode.asset";
+        private const string MissionModePath = "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionMode.asset";
 
         private readonly List<UnityEngine.Object> _assets = new List<UnityEngine.Object>();
 
         private const string MissionConfigPath =
-            "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionModeConfig.asset";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionModeConfig.asset";
 
         private static MissionModeConfig Mission =>
             AssetDatabase.LoadAssetAtPath<MissionModeConfig>(MissionConfigPath);

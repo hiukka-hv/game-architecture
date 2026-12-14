@@ -14,22 +14,22 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPopupFlowTests
     {
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Pause/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Flow/Pause/Prefabs/" +
             "PausePopup.prefab",
             typeof(PausePopupView),
             typeof(PausePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
             "Popups/Result/WinPopup.prefab",
             typeof(WinPopupView),
             typeof(WinPopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
             "Popups/Result/LosePopup.prefab",
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Result/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Flow/Result/Prefabs/" +
             "LevelResultPopup.prefab",
             typeof(LevelResultPopupView),
             typeof(LevelResultPopupPresenterBinder))]
@@ -74,7 +74,7 @@ namespace Game.Tests.Gameplay
         public void PausePopup_WhenImported_WiresResumeHomeAndRetry()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Pause/Prefabs/PausePopup.prefab");
+                "Assets/Game/LevelBase/Gameplay/Flow/Pause/Prefabs/PausePopup.prefab");
             PausePopupView view = popup.GetComponentInChildren<PausePopupView>(true);
 
             Assert.DoesNotThrow(view.ValidateConfiguration);
@@ -106,7 +106,7 @@ namespace Game.Tests.Gameplay
         public void LosePopup_WhenImported_OffersRetryAndHasNoReward()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/" +
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
                 "Popups/Result/LosePopup.prefab");
 
             LosePopupView view = popup.GetComponentInChildren<LosePopupView>(true);
@@ -127,7 +127,7 @@ namespace Game.Tests.Gameplay
         public void WinPopup_WhenImported_UsesTypedMissionResultPayload()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/" +
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
                 "Popups/Result/WinPopup.prefab");
 
             Assert.That(popup, Is.Not.Null);

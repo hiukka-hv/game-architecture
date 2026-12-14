@@ -23,10 +23,10 @@ namespace Game.Tests.Gameplay
         private const string GameplayScenePath =
             "Assets/Game/LevelBase/Gameplay/Scenes/Gameplay.unity";
         private const string GameplayScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/" +
             "GameplayScreen.prefab";
         private const string Level01Path =
-            "Assets/Game/LevelBase/Gameplay/Mission/Prefabs/Levels/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/" +
             "MissionLevel1.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";
@@ -157,7 +157,7 @@ namespace Game.Tests.Gameplay
                 "Assets/Game/Shell/Shared/Configs/Flow/ApplicationRoutingConfig.asset");
             Assert.That(config.ResolveReturnRoute(routing), Is.SameAs(routing.InitialRoute));
             MissionModeConfig mission = AssetDatabase.LoadAssetAtPath<MissionModeConfig>(
-                "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionModeConfig.asset");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionModeConfig.asset");
             Assert.That(mission, Is.Not.Null);
             Assert.DoesNotThrow(mission.Validate);
             Assert.That(mission.MissionConfig, Is.Not.Null);
@@ -178,7 +178,7 @@ namespace Game.Tests.Gameplay
 
             LocalizationConfig localization =
                 AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
-                    "Assets/Game/LevelBase/Gameplay/Mission/Configs/MissionLocalizationConfig.asset");
+                    "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionLocalizationConfig.asset");
             Assert.That(localization, Is.Not.Null);
             string[] rewardKeys =
             {

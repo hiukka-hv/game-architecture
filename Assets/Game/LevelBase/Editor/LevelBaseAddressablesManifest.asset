@@ -13,23 +13,10 @@ MonoBehaviour:
   m_Name: LevelBaseAddressablesManifest
   m_EditorClassIdentifier: UnityArchitect.Game.Editor::Game.Editor.AddressablesManifest
   entries:
-  - asset: {fileID: 11400000, guid: c5f5b36e4b8a459891bfe3c9e1886bed, type: 2}
-    group: Gameplay
-  - asset: {fileID: 100100, guid: 83e5203e896648c181a4a9295ea1dcd4, type: 3}
-    group: Gameplay
-  - asset: {fileID: 100100, guid: 57f17675c8ca4383b42d4ce6c1159e4d, type: 3}
-    group: Gameplay
-  - asset: {fileID: 100000, guid: 54f96a7df9371084591d4bdf273957dc, type: 3}
-    group: Gameplay
-  - asset: {fileID: 100000, guid: c5b312f602fb41fa92b75adb73b6d7e9, type: 3}
-    group: Gameplay
-  - asset: {fileID: 100100, guid: 0406fc229dfd46a3923da136b5b6a9df, type: 3}
-    group: Gameplay
-  - asset: {fileID: 100100, guid: 53e08febe4d54897b832126da6a5b9e1, type: 3}
-    group: Gameplay
   - asset: {fileID: 100000, guid: f8b35415a9604c54addca8a9d6d4bf39, type: 3}
     group: Gameplay
   - asset: {fileID: 100000, guid: 5370b25db573452e9c7be9747a086828, type: 3}
     group: Gameplay
   - asset: {fileID: 102900000, guid: 6f0fd1536069446f89bb649bcd72d902, type: 3}
     group: Gameplay
+  examples: 0

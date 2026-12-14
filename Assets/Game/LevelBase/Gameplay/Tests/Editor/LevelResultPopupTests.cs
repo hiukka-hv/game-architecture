@@ -21,7 +21,7 @@ namespace Game.Tests.Gameplay
     public sealed class LevelResultPopupTests
     {
         private const string PrefabPath =
-            "Assets/Game/LevelBase/Gameplay/Result/Prefabs/LevelResultPopup.prefab";
+            "Assets/Game/LevelBase/Gameplay/Flow/Result/Prefabs/LevelResultPopup.prefab";
         private const string ConfigPath = "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";
 
         private GameObject _host;
