@@ -158,8 +158,12 @@ pipeline.
 | `NeverAsk` (default) | Collects from the first launch; no prompt. |
 | `AlwaysAsk` | Shows the game's consent prompt to every player and collects only after consent. Needs a Privacy purpose on the Analytics installer. |
 
-A game shipping where the law asks for consent first (EEA, UK, Switzerland) switches to a consent mode in its own
+A game shipping where the law asks for consent first (EEA, UK, Switzerland) switches to `AlwaysAsk` in its own
 `AnalyticsConfig`, supplied through its feature set.
+
+The Advertising consent form (MAX or Google UMP) only covers ads: Analytics does not read its answer. A build with
+`NeverAsk` and an `AdvertisingConfiguration` with consent enabled therefore logs a red error and still finishes, so an
+EU release is not shipped with that pair by mistake.
 
 ## Queue and delivery
 
