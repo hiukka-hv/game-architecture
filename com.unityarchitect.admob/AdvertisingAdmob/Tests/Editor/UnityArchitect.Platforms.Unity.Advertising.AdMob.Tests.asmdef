@@ -1,0 +1,29 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising.AdMob.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Advertising.AdMob",
+    "UnityArchitect.Systems.Advertising"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITYARCHITECT_ADMOB"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.google.ads.mobile",
+      "expression": "11.2.0",
+      "define": "UNITYARCHITECT_ADMOB"
+    }
+  ],
+  "noEngineReferences": true
+}
