@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.applovin-max",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "displayName": "Unity Architect AppLovin MAX",
   "description": "AppLovin MAX advertising provider for Unity Architect.",
   "unity": "6000.3",
@@ -8,7 +8,7 @@
     "advertising-applovin-max"
   ],
   "dependencies": {
-    "com.unityarchitect.core": "1.0.0-beta.1"
+    "com.unityarchitect.core": "1.0.0-beta.6"
   },
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/applovin-max-bundle-README.md",

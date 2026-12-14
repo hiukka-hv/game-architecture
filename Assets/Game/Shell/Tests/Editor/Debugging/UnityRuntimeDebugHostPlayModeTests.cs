@@ -39,6 +39,8 @@ namespace Game.Debugging.Tests
             // SessionState survives the Enter/Exit Play Mode domain reloads.
             SessionState.SetString(SnapshotKey, JsonUtility.ToJson(snapshot));
             _setupRefused = false;
+            // Keep Play on the empty scene: the scene catalog would otherwise play it through Bootstrap.
+            SessionState.SetBool(Game.Bootstrap.Tests.ApplicationStartupFlowTests.SceneCatalogSuspendedKey, true);
             EditorSceneManager.playModeStartScene = null;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             yield return new EnterPlayMode();
@@ -74,6 +76,7 @@ namespace Game.Debugging.Tests
                 EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(snapshot.StartScenePath)
                     ? null
                     : AssetDatabase.LoadAssetAtPath<SceneAsset>(snapshot.StartScenePath);
+                SessionState.EraseBool(Game.Bootstrap.Tests.ApplicationStartupFlowTests.SceneCatalogSuspendedKey);
             }
 
             AssertRunnerScene();

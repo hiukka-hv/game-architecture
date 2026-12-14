@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
 
@@ -13,6 +14,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         [Test]
         public async Task CleanupUncommittedLoadAsync_WhenLoadFailed_CallsReleaseOnce()
         {
+            // Addressables logs a failed operation through its exception handler, on its own schedule; mute it here,
+            // since the failure is the test's input, so the result does not depend on when it runs.
+            Action<AsyncOperationHandle, Exception> previousHandler = ResourceManager.ExceptionHandler;
+            ResourceManager.ExceptionHandler = (_, _) => { };
             AsyncOperationHandle<SceneInstance> handle =
                 Addressables.ResourceManager
                     .CreateCompletedOperationWithException<SceneInstance>(
@@ -47,6 +52,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 {
                     Addressables.Release(handle);
                 }
+
+                ResourceManager.ExceptionHandler = previousHandler;
             }
         }
     }

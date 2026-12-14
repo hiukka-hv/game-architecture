@@ -18,6 +18,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private const string PreviousStartSceneSession =
             "UnityArchitect.SceneCatalog.PreviousStartScene";
 
+        /// <summary>
+        /// SessionState flag that keeps Play on the open scene for this Editor session: a test that enters Play Mode
+        /// on an empty scene to start the application itself sets it, and erases it when done.
+        /// </summary>
+        internal const string SuspendedSession = "UnityArchitect.SceneCatalog.Suspended";
+
         static SceneCatalogPlayModeCoordinator()
         {
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
@@ -63,7 +69,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
         {
-            if (state == PlayModeStateChange.ExitingEditMode && Enabled)
+            if (state == PlayModeStateChange.ExitingEditMode && Enabled &&
+                !SessionState.GetBool(SuspendedSession, false))
             {
                 string activePath =
                     SceneManager.GetActiveScene().path;

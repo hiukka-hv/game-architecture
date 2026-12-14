@@ -316,6 +316,9 @@ become eligible; policy changes never present them automatically.
 - Exactly one advertising consent provider owns consent UI. Switching between
   MAX CMP and Google UMP preserves provider settings while build synchronization
   disables the unselected interactive flow.
+- `AdvertisingConsentSnapshot.IsPrivacyOptionsRequired` says whether the player must be offered a way to change
+  consent: Google UMP reports `PrivacyOptionsRequirementStatus.Required`, MAX reports the GDPR region. Game UI shows
+  its privacy entry only then and calls `ShowPrivacyOptionsAsync`.
 - MAX consent synchronization reads the `AdvertisingConfiguration` the game runs with. A game's own under
   `Assets/` wins over a template's from a package; two at the same layer are an error.
 - Consent changes remain authoritative after initialization. Unresolved or
@@ -352,3 +355,16 @@ remain separate responsibilities of the Advertising Configuration.
 ### Editor owner selection
 
 The Manager automatically selects a configuration only when there is one candidate. A cleared or deleted selection stays unassigned across window serialization. Opening a specific catalog clears an unrelated configuration selection instead of silently showing that owner's catalog. Choose the intended owner in the Configuration field.
+
+## Privacy release checklist
+
+Before a store release with ads consent on:
+
+- The Privacy Policy URL (and Terms of Service URL, if any) on the consent provider asset is the game's real page.
+- AdMob: a GDPR message is published for the app in the AdMob Privacy & messaging tab; MAX's CMP shows the same
+  Google form.
+- iOS: the User Tracking Usage Description is set, and App Review notes say the tracking prompt follows the
+  consent form.
+- Test once on a device with Debug Geography set to EEA: the form appears, Settings > Account shows Privacy, and
+  Manage reopens the form. Set Debug Geography back to off before the release build.
+- Analytics: a game released in the EU sets `AnalyticsConfig` to `AlwaysAsk` (the build logs a red error otherwise).

@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.firebase",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "displayName": "Unity Architect Firebase",
   "description": "Firebase integration, analytics and remote config providers for Unity Architect.",
   "unity": "6000.3",
@@ -10,7 +10,7 @@
     "remote-config-firebase"
   ],
   "dependencies": {
-    "com.unityarchitect.core": "1.0.0-beta.1"
+    "com.unityarchitect.core": "1.0.0-beta.6"
   },
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/firebase-bundle-README.md",

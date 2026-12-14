@@ -64,6 +64,8 @@ namespace Game.Bootstrap.Tests
         private Task<ISceneOperation> _pendingTestLoad;
         private ISceneOperation _ownedTestOperation;
 
+        internal const string SceneCatalogSuspendedKey = "UnityArchitect.SceneCatalog.Suspended";
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -77,6 +79,8 @@ namespace Game.Bootstrap.Tests
                 AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
             SessionState.SetString(IsolationKey, directory);
             _setupRefused = false;
+            // Keep Play on the empty scene: the scene catalog would otherwise play it through Bootstrap.
+            SessionState.SetBool(SceneCatalogSuspendedKey, true);
             EditorSceneManager.playModeStartScene = null;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             yield break;
@@ -109,6 +113,7 @@ namespace Game.Bootstrap.Tests
             Assert.That(string.IsNullOrEmpty(currentScenePath) || currentScenePath == savedScenePath, Is.True,
                 "Start scene changed outside this fixture; do not overwrite it.");
             EditorSceneManager.playModeStartScene = savedScene;
+            SessionState.EraseBool(SceneCatalogSuspendedKey);
             Assert.That(AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene),
                 Is.EqualTo(savedScenePath));
             SessionState.EraseString(IsolationKey);
@@ -182,6 +187,7 @@ namespace Game.Bootstrap.Tests
             {
                 EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(startScene)
                     ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(startScene);
+                SessionState.EraseBool(SceneCatalogSuspendedKey);
             }
             UnityRuntimeDebugHostPlayModeTests.AssertRunnerScene();
             Assert.That(AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene), Is.EqualTo(startScene));
