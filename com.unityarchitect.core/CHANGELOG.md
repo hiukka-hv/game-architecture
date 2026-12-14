@@ -1,6 +1,19 @@
 # Changelog
 
+## [1.0.0-beta.6]
+
+- Settings: the Account panel has a Privacy entry that reopens the ads consent form. It shows only for players
+  the consent provider marks as needing privacy options (GDPR).
+- Advertising: `AdvertisingConsentSnapshot.IsPrivacyOptionsRequired`.
+
 ## [1.0.0-beta.5]
+
+- Analytics consent mode: `NeverAsk` (default) collects from the first launch; `AlwaysAsk` shows the consent prompt.
+- A build logs a red error when Analytics never asks while Advertising shows a consent form.
+- Font profile applies its default font to the project's prefabs; `IconButton` for icon-only buttons; template
+  examples stay out of a game's build.
+
+## [1.0.0-beta.4]
 
 - A new project runs without manual setup: the Bootstrap scene is added to Build Settings, TMP Essential Resources
   are imported and Addressables are synced on the first editor load. Play no longer hangs when Bootstrap is missing.

@@ -261,6 +261,10 @@ MonoBehaviour:
       value: High
     - key: ui.settings.notifications
       value: Daily reminders
+    - key: ui.settings.privacy
+      value: Privacy
+    - key: ui.settings.privacy.manage
+      value: Manage
     - key: ui.settings.notifications.status.loading
       value: Checking reminders...
     - key: ui.settings.notifications.status.disabled
@@ -554,6 +558,10 @@ MonoBehaviour:
       value: Cao
     - key: ui.settings.notifications
       value: "Nh\u1EAFc h\u1EB1ng ng\xE0y"
+    - key: ui.settings.privacy
+      value: Quyền riêng tư
+    - key: ui.settings.privacy.manage
+      value: Quản lý
     - key: ui.settings.notifications.status.loading
       value: "\u0110ang ki\u1EC3m tra l\u1EDDi nh\u1EAFc..."
     - key: ui.settings.notifications.status.disabled
@@ -817,6 +825,10 @@ MonoBehaviour:
       value: "\u9AD8"
     - key: ui.settings.notifications
       value: "\u6BCF\u65E5\u63D0\u9192"
+    - key: ui.settings.privacy
+      value: 隐私
+    - key: ui.settings.privacy.manage
+      value: 管理
     - key: ui.settings.notifications.status.loading
       value: "\u6B63\u5728\u68C0\u67E5\u63D0\u9192..."
     - key: ui.settings.notifications.status.disabled
@@ -1081,6 +1093,10 @@ MonoBehaviour:
       value: "\u9AD8"
     - key: ui.settings.notifications
       value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC"
+    - key: ui.settings.privacy
+      value: プライバシー
+    - key: ui.settings.privacy.manage
+      value: 管理
     - key: ui.settings.notifications.status.loading
       value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u78BA\u8A8D\u4E2D..."
     - key: ui.settings.notifications.status.disabled
@@ -1346,6 +1362,10 @@ MonoBehaviour:
       value: "\uB192\uC74C"
     - key: ui.settings.notifications
       value: "\uB9E4\uC77C \uC54C\uB9BC"
+    - key: ui.settings.privacy
+      value: 개인정보
+    - key: ui.settings.privacy.manage
+      value: 관리
     - key: ui.settings.notifications.status.loading
       value: "\uC54C\uB9BC\uC744 \uD655\uC778\uD558\uB294 \uC911..."
     - key: ui.settings.notifications.status.disabled

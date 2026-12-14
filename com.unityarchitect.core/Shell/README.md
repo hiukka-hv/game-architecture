@@ -41,6 +41,13 @@ settings apply in both modes. The Inspector shows Sandbox switches only in Sandb
 stores their values but makes them ineffective, so switching back restores the
 previous Sandbox choices.
 
+## Privacy in Settings
+
+The Settings popup's Account panel has a `PrivacySection` with a Manage button. It shows only when the advertising
+consent provider reports `IsPrivacyOptionsRequired` (a GDPR player); pressing it reopens the provider's consent form.
+Without Advertising, and always in the Editor, the section stays hidden. A game that rebuilds its own Settings popup
+adds `PrivacySettingsView` and `PrivacySettingsPresenterBinder` the same way.
+
 ## Structure
 
 The shell is the core project's folder under `Assets/Game`. It goes scene, then function, then asset kind, like a
