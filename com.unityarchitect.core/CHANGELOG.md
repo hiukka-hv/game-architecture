@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0-beta.6]
+## [1.0.0-beta.7]
 
 - Settings: the Account panel has a Privacy entry that reopens the ads consent form. It shows only for players
   the consent provider marks as needing privacy options (GDPR).
