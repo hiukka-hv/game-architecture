@@ -23,6 +23,10 @@ Unity Development Build retain their technical meaning. Runtime mode neither
 enables compiled-out code nor switches store/server environments. Before shipping,
 select Production explicitly; this asset is not an authentication boundary.
 
+Builds never stop for the mode: a Sandbox build needs no Development Build tick. An Android App Bundle
+built with a non-Production config logs a red error in the Console and still finishes, so a store upload
+is caught by eye. Only an invalid runtime config stops the build.
+
 The runtime config optionally links a `LogConfig` asset. An empty reference uses
 Logging defaults (all levels enabled, UA source tag, no Editor colors). Assigning
 an asset displays its existing Inspector inline; edits update that asset and its
