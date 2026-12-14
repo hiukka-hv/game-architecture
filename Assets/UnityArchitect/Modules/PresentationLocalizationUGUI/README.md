@@ -117,6 +117,15 @@ Choices** rebuilds the local snapshot explicitly. A menu opened before the
 profile or source changes is rejected at commit. The selected ID and font
 references remain serialized and Undo-aware.
 
+A localized text takes its locale's font only at runtime, so a prefab saved with
+another font looks different in the Editor. **Apply Default Font To Prefabs** on
+the profile gives every text in the prefabs of the project that owns the profile
+(`Assets/Game/<Project>`, else the profile's folder) the Default Font. A material
+named after the old font (`OldFont Outline`) moves to the new font's material
+with the same suffix next to the font, otherwise to the font's default material.
+It saves through Unity, so run it on a game's prefabs, not on hand-written YAML
+prefabs whose file IDs other prefabs override.
+
 Font/key authoring and Reuse/Create actions are disabled while entering/running
 Play Mode, compiling or importing. Read-only status and navigation remain
 available. The runtime profile still falls back to Default Font for an unknown
