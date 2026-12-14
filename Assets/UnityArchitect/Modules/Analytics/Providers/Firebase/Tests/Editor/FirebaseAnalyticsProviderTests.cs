@@ -289,30 +289,81 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
         }
 
         [Test]
-        public void AndroidManifest_XmlAttributeOrderAndNamespace_AcceptsFailClosedValues()
+        public void AndroidManifest_WithoutFirebaseKeys_GetsEveryDefaultFalseOnce()
         {
-            Assert.DoesNotThrow(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(ValidManifest()));
+            var document = new XmlDocument();
+            document.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerGameActivity")));
+
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+            string first = document.OuterXml;
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+
+            Assert.That(document.OuterXml, Is.EqualTo(first));
+            foreach (string key in FirebaseAnalyticsAndroidManifestPostprocessor.DisabledByDefault)
+            {
+                XmlNodeList nodes = document.SelectNodes(
+                    $"/manifest/application/meta-data[@*[local-name()='name']='{key}']");
+                Assert.That(nodes.Count, Is.EqualTo(1), key);
+                Assert.That(nodes[0].SelectSingleNode("@*[local-name()='value']").Value, Is.EqualTo("false"), key);
+            }
         }
 
         [Test]
-        public void AndroidManifest_CommentedMetadata_RejectsMissingDeclaration()
+        public void AndroidManifest_EnabledOrDuplicateKey_BecomesOneFalseKey()
         {
-            string manifest = ValidManifest().Replace(
-                "<meta-data a:value='false' a:name='firebase_analytics_collection_enabled'/>",
-                "<!-- <meta-data a:value='false' a:name='firebase_analytics_collection_enabled'/> -->");
-            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(manifest));
+            var document = new XmlDocument();
+            document.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerGameActivity") +
+                "<meta-data a:name='firebase_analytics_collection_enabled' a:value='true'/>" +
+                "<meta-data a:name='firebase_analytics_collection_enabled' a:value='false'/>"));
+
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+
+            XmlNodeList nodes = document.SelectNodes(
+                "/manifest/application/meta-data[@*[local-name()='name']='firebase_analytics_collection_enabled']");
+            Assert.That(nodes.Count, Is.EqualTo(1));
+            Assert.That(nodes[0].SelectSingleNode("@*[local-name()='value']").Value, Is.EqualTo("false"));
         }
 
         [Test]
-        public void AndroidManifest_DuplicateOrEnabledMetadata_Rejects()
+        public void AndroidManifest_WithoutOrWithTwoLaunchers_StopsTheBuild()
         {
-            string manifest = ValidManifest();
-            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(
-                manifest.Replace("a:value='false'", "a:value='true'")));
-            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsBuildValidator.ValidateFailClosedManifest(
-                manifest.Replace(
-                    "</application>",
-                    "<meta-data a:name='firebase_analytics_collection_enabled' a:value='false'/></application>")));
+            var none = new XmlDocument();
+            none.LoadXml(Manifest(string.Empty));
+            var two = new XmlDocument();
+            two.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerActivity") +
+                                 Launcher("com.unity3d.player.UnityPlayerGameActivity")));
+
+            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsAndroidManifestPostprocessor.Apply(none));
+            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsAndroidManifestPostprocessor.Apply(two));
+        }
+
+        [Test]
+        public void Consent_FollowsCollectionForAnalyticsAndKeepsAdvertisingDenied()
+        {
+            IReadOnlyDictionary<string, bool> allowed = FirebaseAnalyticsProvider.DescribeConsent(true);
+            IReadOnlyDictionary<string, bool> denied = FirebaseAnalyticsProvider.DescribeConsent(false);
+
+            Assert.That(allowed["AnalyticsStorage"], Is.True);
+            Assert.That(denied["AnalyticsStorage"], Is.False);
+            Assert.That(allowed["AdStorage"], Is.False);
+            Assert.That(allowed["AdUserData"], Is.False);
+            Assert.That(allowed["AdPersonalization"], Is.False);
+        }
+
+        [Test]
+        public void IosPlist_SetsEveryDefaultFalse()
+        {
+            var document = new XmlDocument();
+            document.LoadXml("<plist><dict><key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE</key><true/></dict></plist>");
+
+            FirebaseAnalyticsIosPostprocessor.SetDefaultsDisabled(document);
+
+            foreach (string key in FirebaseAnalyticsIosPostprocessor.DisabledByDefault)
+            {
+                XmlNodeList keys = document.SelectNodes($"/plist/dict/key[text()='{key}']");
+                Assert.That(keys.Count, Is.EqualTo(1), key);
+                Assert.That(keys[0].NextSibling.Name, Is.EqualTo("false"), key);
+            }
         }
 
         [Test]
@@ -339,13 +390,17 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
             Assert.That(devices[1].State, Is.EqualTo("unauthorized"));
         }
 
-        private static string ValidManifest()
+        private static string Manifest(string applicationContent)
         {
             return "<manifest xmlns:a='http://schemas.android.com/apk/res/android'><application>" +
-                   "<meta-data a:value='false' a:name='firebase_analytics_collection_enabled'/>" +
-                   "<meta-data a:value='false' a:name='google_analytics_adid_collection_enabled'/>" +
-                   "<meta-data a:value='false' a:name='google_analytics_default_allow_ad_personalization_signals'/>" +
-                   "</application></manifest>";
+                   applicationContent + "</application></manifest>";
+        }
+
+        private static string Launcher(string activity)
+        {
+            return $"<activity a:name='{activity}'><intent-filter>" +
+                   "<action a:name='android.intent.action.MAIN'/>" +
+                   "<category a:name='android.intent.category.LAUNCHER'/></intent-filter></activity>";
         }
 
         private static AnalyticsEvent CaptureEvent()

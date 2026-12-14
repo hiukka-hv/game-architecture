@@ -11,6 +11,16 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         private const string CollectionKey =
             "FIREBASE_ANALYTICS_COLLECTION_ENABLED";
 
+        /// <summary>Collection and every Consent Mode default start off; the runtime turns them on.</summary>
+        internal static readonly string[] DisabledByDefault =
+        {
+            CollectionKey,
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE",
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE",
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA",
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS"
+        };
+
         [PostProcessBuild(1000)]
         private static void OnPostprocessBuild(
             BuildTarget target,
@@ -33,16 +43,29 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 XmlResolver = null
             };
             document.Load(plistPath);
-            SetCollectionDisabled(document);
+            SetDefaultsDisabled(document);
             document.Save(plistPath);
+        }
+
+        internal static void SetDefaultsDisabled(XmlDocument document)
+        {
+            foreach (string key in DisabledByDefault)
+            {
+                SetFalse(document, key);
+            }
         }
 
         internal static void SetCollectionDisabled(XmlDocument document)
         {
+            SetFalse(document, CollectionKey);
+        }
+
+        private static void SetFalse(XmlDocument document, string keyName)
+        {
             XmlNode dictionary = document.SelectSingleNode("/plist/dict")
                 ?? throw new InvalidOperationException(
                     "Generated iOS Info.plist has no root dictionary.");
-            XmlNode existingKey = FindKey(dictionary, CollectionKey);
+            XmlNode existingKey = FindKey(dictionary, keyName);
 
             while (existingKey != null)
             {
@@ -54,11 +77,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
                 dictionary.RemoveChild(existingValue);
                 dictionary.RemoveChild(existingKey);
-                existingKey = FindKey(dictionary, CollectionKey);
+                existingKey = FindKey(dictionary, keyName);
             }
 
             XmlElement key = document.CreateElement("key");
-            key.InnerText = CollectionKey;
+            key.InnerText = keyName;
             XmlElement disabled = document.CreateElement("false");
             dictionary.AppendChild(key);
             dictionary.AppendChild(disabled);
