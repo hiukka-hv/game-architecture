@@ -31,10 +31,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   phần Flow không phụ thuộc Examples.
 - `check_templates.py` báo template sửa `CHANGELOG.md`, `README.md` của main và thêm 6 file đóng gói levelbase ngoài
   thư mục template (có từ trước): chuyển hoặc thêm ngoại lệ cho file đóng gói.
-- Test Play Mode fail từ trước (đã đối chứng trên commit cũ): 4 ca `ApplicationStartupFlowTests` và
-  `UnityRuntimeDebugHostPlayModeTests` gặp scene Splash đã mở sẵn ("Storage isolation must be installed"), có thể
-  từ việc tự đưa Bootstrap vào Build Settings; `UnityAddressableSceneLoaderTests.CleanupUncommittedLoadAsync_WhenLoadFailed_CallsReleaseOnce`
-  thiếu `LogAssert.Expect` cho lỗi "load failed".
 - Chưa thử trong Editor có giao diện: *Copy Example To Game*, nút *Apply Default Font To Prefabs*, `IconButton`.
 - `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
