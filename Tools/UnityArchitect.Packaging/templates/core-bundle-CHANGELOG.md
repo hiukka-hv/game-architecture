@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- A new project runs without manual setup: the Bootstrap scene is added to Build Settings, TMP Essential Resources
+  are imported and Addressables are synced on the first editor load. Play no longer hangs when Bootstrap is missing.
+- The splash icon sync no longer warns in a project without `Assets/Game`.
+
+## [1.0.0-beta.3]
+
 - Font coverage build check: an empty Dynamic font passes when its source font has the glyphs (packaged fonts
   no longer fail every locale).
 - Runtime mode build check: Sandbox builds need no Development Build; an Android App Bundle with a non-Production
