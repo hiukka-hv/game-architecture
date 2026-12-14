@@ -30,7 +30,9 @@
         "UnityArchitect.Platforms.Unity.Threading",
         "UnityArchitect.Platforms.Unity.Logging",
         "Unity.Addressables",
-        "Unity.Addressables.Editor"
+        "Unity.Addressables.Editor",
+        "UnityArchitect.Platforms.Unity.Analytics",
+        "UnityArchitect.Platforms.Unity.Advertising"
     ],
     "includePlatforms": [
         "Editor"

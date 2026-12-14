@@ -84,8 +84,11 @@ a larger font.
   `UGuiTextStyleBinding` to it: a localized font swap then picks the same look for the new font, and texts that
   share a style share materials. Never edit a text's own material instance.
 - Text that code fills (amounts, "Level {0}") gets its view component; never bake the value into the prefab.
-- A button that shows only an icon clears its label's localization key and text; hiding the label object does
-  not hold, because the button shows it again when it stops being busy.
+- A button that shows only an icon uses the shell's `IconButton` (`Shell/Shared/Prefabs/Controls`), not an
+  `ActionButton` with its label hidden: the action button shows its label again when it stops being busy. Give
+  `IconButton` its sprite on the root Image.
+- Text in a game's prefabs uses its font profile's default font, so the Editor shows what play shows: run
+  **Apply Default Font To Prefabs** on the profile after creating prefabs or changing that font.
 
 ## 6. Building blocks
 

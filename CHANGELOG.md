@@ -5,6 +5,16 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `IconButton` (`Shell/Shared/Prefabs/Controls`): an action button without a label for icon-only buttons;
+  `UGuiActionButtonView` accepts a button without a label and ignores `SetLabel` then.
+- **Apply Default Font To Prefabs** on `LocalizedFontProfile` puts the profile's default font into the prefabs of
+  the project that owns it, so the Editor shows the font play shows.
+- `Documentation/Templates.md`: the three layers at a glance (core reusable parts, template flow and examples, game)
+  and the folder layout of a template and a game; installing uses bundles over git instead of the local registry.
+
+### Changed
+- The shell's text prefabs (`LocalizedText`, the Debug popup) use Noto Sans, the shell profile's default font,
+  instead of TMP's LiberationSans.
 - MenuScreen groups its controls by anchor (TopLeft, TopCenter, TopRight, Center, BottomCenter) inside safe-area
   layers, so a game moves a whole corner at once.
 - `UGuiTextStyle` (material presets per font) with `UGuiTextStyleBinding` keeps a text's outline through localized

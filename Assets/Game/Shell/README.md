@@ -2,6 +2,13 @@
 
 This directory is the editable layer for the current game.
 
+## New project setup
+
+`Editor/Startup/ShellProjectSetup` runs once per editor load and changes nothing in a project that is set up. In a
+new project it puts the shell's Bootstrap scene first in Build Settings, imports TMP Essential Resources, and, once
+that import finishes, syncs Addressables from the manifests (`Tools/Unity Architect/Sync Addressables` does the same
+by hand). The splash icon sync skips projects without `Assets/Game`.
+
 ## Runtime permissions
 
 `Shared/Configs/GameRuntimeConfig.asset` is assigned to the Bootstrap composition root.
@@ -22,6 +29,10 @@ new config assets default to Production, while this project's asset is Sandbox.
 Unity Development Build retain their technical meaning. Runtime mode neither
 enables compiled-out code nor switches store/server environments. Before shipping,
 select Production explicitly; this asset is not an authentication boundary.
+
+Builds never stop for the mode: a Sandbox build needs no Development Build tick. An Android App Bundle
+built with a non-Production config logs a red error in the Console and still finishes, so a store upload
+is caught by eye. Only an invalid runtime config stops the build.
 
 The runtime config optionally links a `LogConfig` asset. An empty reference uses
 Logging defaults (all levels enabled, UA source tag, no Editor colors). Assigning

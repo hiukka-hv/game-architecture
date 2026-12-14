@@ -9,6 +9,7 @@
         "UnityArchitect.GameFlow",
         "UnityArchitect.Systems.Advertising",
         "UnityArchitect.Systems.Analytics",
+        "UnityArchitect.Platforms.Unity.Analytics",
         "UnityArchitect.Systems.Audio",
         "UnityArchitect.Systems.Haptics",
         "UnityArchitect.Systems.IAP",

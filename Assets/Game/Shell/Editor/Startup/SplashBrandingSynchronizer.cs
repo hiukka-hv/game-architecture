@@ -107,6 +107,11 @@ namespace Game.Editor
 
         private static void SynchronizeConfigs(BuildTarget target)
         {
+            if (!AssetDatabase.IsValidFolder("Assets/Game"))
+            {
+                return;
+            }
+
             Texture2D icon = ResolveIcon(target);
             string[] guids = AssetDatabase.FindAssets("t:SplashConfig", new[] { "Assets/Game" });
             foreach (string guid in guids)

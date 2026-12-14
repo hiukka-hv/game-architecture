@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Localization",
     "UnityArchitect.Systems.Localization",
-    "UnityArchitect.Platforms.Unity.Localization.Editor"
+    "UnityArchitect.Platforms.Unity.Localization.Editor",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

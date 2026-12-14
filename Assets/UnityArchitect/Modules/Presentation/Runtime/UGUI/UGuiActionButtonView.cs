@@ -7,7 +7,8 @@ using UnityArchitect.Systems.Presentation;
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
     /// <summary>
-    /// uGUI button that implements <see cref="IActionButtonView"/>.
+    /// uGUI button that implements <see cref="IActionButtonView"/>. The label is optional: an icon-only button
+    /// (the shell's IconButton) has none, and <see cref="SetLabel"/> then does nothing.
     /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UGUI/Action Button View")]
     [DisallowMultipleComponent]
@@ -62,7 +63,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 return;
             }
 
-            label.text = value ?? string.Empty;
+            if (label != null)
+            {
+                label.text = value ?? string.Empty;
+            }
         }
 
         public void SetInteractable(bool isInteractable)
@@ -149,7 +153,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
             bool shouldHideLabel =
                 _isBusy && hasBusyIndicator && hideLabelWhileBusy;
-            label.gameObject.SetActive(!shouldHideLabel);
+            if (label != null)
+            {
+                label.gameObject.SetActive(!shouldHideLabel);
+            }
 
             motion.SetInteractionState(effectiveInteractable, _isBusy, instant);
         }
@@ -172,11 +179,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
 
             if (button == null ||
-                label == null ||
                 motion == null)
             {
                 throw new InvalidOperationException(
-                    $"Action button view '{name}' requires a Button, label, " +
+                    $"Action button view '{name}' requires a Button " +
                     "and UGUI action button motion.");
             }
 

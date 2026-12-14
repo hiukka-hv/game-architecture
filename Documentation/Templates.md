@@ -1,12 +1,71 @@
 # Templates and branches
 
 Every game is built from three layers. Each layer is edited only in its own repository and reaches the next one as a
-package from the [local registry](../Tools/UnityArchitect.Packaging/README.md#local-package-registry):
+[bundle over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install), released on the
+`upm` branch:
 
 ```
-main                      core + application shell   ──publish──▶ com.unityarchitect.shell and the modules
-└─ template/level-base    main + Assets/Game/LevelBase ──publish──▶ com.unityarchitect.levelbase
-                                                        ──install──▶ game repository (Assets/Game/<Game>)
+main                      core + application shell     ──release──▶ com.unityarchitect.core
+└─ template/level-base    main + Assets/Game/LevelBase ──release──▶ com.unityarchitect.levelbase
+                                                          ──install──▶ game repository (Assets/Game/<Game>)
+```
+
+## Layers at a glance
+
+```
+CORE (main)               reusable parts every game uses; knows no genre or game
+  Services                 Ads · Analytics · IAP · Save · Remote Config · Audio · Localization · Tutorial · Rewards
+  Application flow         Boot → Splash → Loading → Menu → any route · screen and popup navigation
+  Shared UI                Text · ActionButton · IconButton · Toggle · Slider · popup base · text styles
+  Extension points         GameFeatureSet: Configs · Routes · Scenes · Popup Catalogs · Installers · font profile
+  Tools                    Sync Addressables · automation bridge · validators
+        │ used by
+TEMPLATE (template/<genre>)
+  Flow (required)          the genre's route and scene, its extension points (LevelMode), level flow, result,
+                           pause, tutorial signals, campaign, rewards; a game uses it and never edits it
+  Examples (to copy)       a sample mode, HUD, popups, configs and levels; a game copies what it wants into its
+                           own folder and changes it freely
+        │ followed by
+GAME (own repository, Assets/Game/<Game>)
+  Its mode on the template's extension points, rules, levels, art, audio, fonts, its copies of the examples
+  and the configs that replace the core's or the template's.
+```
+
+A fix or feature every game needs goes into the core or the template, never into a game as a patch: fix it there,
+release, and raise the game's version.
+
+## Folders
+
+Folders go project, then scene, then function, then asset kind ([Naming](Naming.md#folder-layout)). `Shared` holds
+what several scenes use.
+
+A template keeps its flow and its examples apart inside each scene:
+
+```
+Assets/Game/<Template>/
+├─ Shared/                  configs and art the template's scenes share
+├─ Gameplay/
+│  ├─ Flow/                 required: modes, level flow, result, pause, tutorial signals, campaign
+│  ├─ Scenes/  Configs/
+│  └─ Examples/             to copy: sample mode, Hud, Win/Lose/Pause popups, sample configs and levels
+├─ Editor/                  editors, validators, AddressablesManifest (flow assets only)
+├─ Tests/
+└─ Resources/GameFeatures/
+```
+
+A game follows the same split, with one folder per function inside each scene:
+
+```
+Assets/Game/<Game>/
+├─ Shared/                  Fonts (font, outline materials, text styles), Art, Audio, Prefabs,
+│                           Configs (replacement service configs, font profile), Localization
+├─ Menu/                    Scenes, Configs, Screen, Settings
+├─ Gameplay/                Configs, then one folder per function: Board, Levels, Boosters, Hud, Tutorial,
+│                           Result, Pause (each with Runtime, Prefabs, Art, Configs as needed)
+├─ Editor/                  the game's tools and AddressablesManifest
+├─ Tests/Editor/
+├─ Resources/GameFeatures/  the game's feature set
+└─ Documentation/           README and Changelog
 ```
 
 ## Roles
@@ -28,7 +87,7 @@ See [What a template adds](#what-a-template-adds) for every field.
 
 ### What a game may change
 
-A game installs the shell and its template as packages. Unity keeps a package from the registry read-only, so a game
+A game installs the shell and its template as packages. Unity keeps an installed package read-only, so a game
 cannot edit, or open, a file or scene of the core or the template; the rule needs no list of names:
 
 | Role | Path | A game |
@@ -137,8 +196,11 @@ internals and test fixtures to that name. Shell tests must not refer to a templa
 
 Set the game up once:
 
-1. Add the scoped registry `http://127.0.0.1:4873` (scope `com.unityarchitect`) and the template package, for example
-   `com.unityarchitect.levelbase`, to `Packages/manifest.json`. The template brings the shell and the modules.
+1. Add the core and template bundles to `Packages/manifest.json` as git URLs, for example
+   `https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.levelbase#upm/levelbase/<version>`.
+   `bundle_packages.py manifest` prints the lines; see
+   [Bundles over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install). Unity does not
+   follow git dependencies, so list the core next to the template.
 2. Import *TMP Essential Resources*.
 3. Create `Assets/Game/<Game>/` with its own assemblies and one `GameFeatureSet` under `Resources/GameFeatures`. Leave
    its Layer at `Game`.
@@ -152,7 +214,7 @@ Then build the game in its own folder:
 | Change a setting of the shell or the template | Copy that config into `Assets/Game/<Game>/Configs`, give it a name of the game's own and add it to the feature set's Configs. |
 | Replace a screen | Make the game's scene (a copy of the template's is a fine start) and route in its folder, list them in Scenes and Routes, and point Play Route, Initial Route or the Splash and Loading fields at them. |
 
-To take a fix or a feature from the core or the template, raise the package version in `Packages/manifest.json` and run
+To take a fix or a feature from the core or the template, raise the bundle tag in `Packages/manifest.json` and run
 Sync Addressables and the game's tests. A game's folder never changes for it.
 
 ## Create a template
@@ -180,5 +242,5 @@ Then run the Edit Mode tests. A conflict means rule 2 was broken somewhere; fix 
 file instead of resolving it again at every merge.
 
 To release it to games, run `align_dependencies.py --apply` (it moves the template to the next beta when the core's
-versions changed), then export and publish the template package as the
-[packaging tools](../Tools/UnityArchitect.Packaging/README.md#local-package-registry) describe.
+versions changed), then release the template bundle on the `upm` branch as
+[Bundles over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install) describes.

@@ -79,6 +79,40 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
 
             DrawValidation();
+            DrawApplyToPrefabs();
+        }
+
+        private void DrawApplyToPrefabs()
+        {
+            var profile = (LocalizedFontProfile)target;
+            string folder = LocalizedFontPrefabs.ProjectFolder(profile);
+            EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(
+                $"Apply Default Font gives every text in the prefabs under {folder} the default font, so the Editor " +
+                "shows what play shows. Locales still switch fonts at runtime.", MessageType.None);
+            if (!GUILayout.Button("Apply Default Font To Prefabs") || !CanAuthor())
+            {
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog("Apply Default Font",
+                    $"Change the font of every text in the prefabs under {folder}?", "Apply", "Cancel"))
+            {
+                return;
+            }
+
+            try
+            {
+                List<string> changed = LocalizedFontPrefabs.Apply(profile);
+                Debug.Log($"Applied {profile.name}'s default font to {changed.Count} texts.\n" +
+                    string.Join("\n", changed), profile);
+            }
+            catch (InvalidOperationException exception)
+            {
+                EditorUtility.DisplayDialog("Apply Default Font", exception.Message, "OK");
+            }
+
+            GUIUtility.ExitGUI();
         }
 
         /// <summary>Draws the config picker and its warnings; returns false when the selection changed.</summary>
