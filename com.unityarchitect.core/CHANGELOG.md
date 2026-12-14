@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0-beta.4]
+## [1.0.0-beta.5]
 
 - A new project runs without manual setup: the Bootstrap scene is added to Build Settings, TMP Essential Resources
   are imported and Addressables are synced on the first editor load. Play no longer hangs when Bootstrap is missing.

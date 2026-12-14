@@ -106,6 +106,12 @@ namespace Game.Persistent
                 privacyPurpose.RequirePurposeId();
             }
 
+            if (requiredConfig.ConsentMode == AnalyticsConsentMode.AlwaysAsk && privacyPurpose.IsEmpty)
+            {
+                throw new InvalidOperationException(
+                    "Analytics consent mode AlwaysAsk requires a Privacy purpose on the Analytics installer.");
+            }
+
             if (consentPresentationConfig != null)
             {
                 if (privacyPurpose.IsEmpty)
@@ -130,14 +136,14 @@ namespace Game.Persistent
                 return;
             }
 
-            AddConsentRequirement(services, consentPresentationConfig);
+            bool hasPrivacyPolicy = AsksForConsent(config.ConsentMode, !privacyPurpose.IsEmpty);
+            AddConsentRequirement(services, hasPrivacyPolicy ? consentPresentationConfig : null);
 
             new UnityAnalyticsModule(config, providerFactory)
                 .ConfigureServices(services);
 
             bool hasOperationalPolicy =
                 operationalCollectionEnabled != null;
-            bool hasPrivacyPolicy = !privacyPurpose.IsEmpty;
 
             if (!hasOperationalPolicy && !hasPrivacyPolicy)
             {
@@ -152,6 +158,12 @@ namespace Game.Persistent
             }
 
             AddConnectivityRecovery(services);
+        }
+
+        /// <summary>Only AlwaysAsk gates collection on the Privacy purpose and shows the consent prompt.</summary>
+        internal static bool AsksForConsent(AnalyticsConsentMode mode, bool hasPrivacyPurpose)
+        {
+            return mode == AnalyticsConsentMode.AlwaysAsk && hasPrivacyPurpose;
         }
 
         private void AddConsentRequirement(ServiceCollection services, AnalyticsConsentPresentationConfig presentation)

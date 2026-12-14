@@ -11,5 +11,11 @@ namespace Game.Bootstrap
 
         /// <summary>A template's feature set, which a game built on it may override.</summary>
         Template = 1,
+
+        /// <summary>
+        /// A template's example (a sample mode with its popups and text): it runs in the template's own repository and
+        /// is left out wherever a game's feature set is loaded, so a game runs only what it copied.
+        /// </summary>
+        Example = 2,
     }
 }

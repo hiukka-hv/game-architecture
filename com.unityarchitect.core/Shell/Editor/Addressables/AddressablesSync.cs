@@ -14,7 +14,8 @@ namespace Game.Editor
     /// <summary>
     /// Makes the project's Addressables match every <see cref="AddressablesManifest"/> in Assets and Packages: it
     /// creates missing groups, registers each asset under its file name and removes, from the groups the manifests
-    /// name, entries no manifest lists. Groups no manifest names are left alone.
+    /// name, entries no manifest lists. Groups no manifest names are left alone. A template's examples manifest counts
+    /// only in the template's own repository (see <see cref="AddressablesManifest.Examples"/>).
     /// </summary>
     public static class AddressablesSync
     {
@@ -137,9 +138,20 @@ namespace Game.Editor
             return AssetDatabase.FindAssets("t:" + nameof(AddressablesManifest))
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(path => path, StringComparer.Ordinal)
-                .Select(AssetDatabase.LoadAssetAtPath<AddressablesManifest>)
-                .Where(manifest => manifest != null)
+                .Select(path => (path, manifest: AssetDatabase.LoadAssetAtPath<AddressablesManifest>(path)))
+                .Where(found => Registers(found.path, found.manifest))
+                .Select(found => found.manifest)
                 .ToList();
+        }
+
+        /// <summary>
+        /// False for a missing manifest and for a template's examples installed from a package: a game copies the
+        /// examples it wants, so the package's own copies stay out of its build.
+        /// </summary>
+        internal static bool Registers(string path, AddressablesManifest manifest)
+        {
+            return manifest != null &&
+                !(manifest.Examples && path.StartsWith("Packages/", StringComparison.Ordinal));
         }
 
         /// <summary>The entries the manifests ask for; throws on an empty entry or a repeated address.</summary>

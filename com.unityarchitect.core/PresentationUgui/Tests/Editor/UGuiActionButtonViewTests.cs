@@ -124,6 +124,22 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         }
 
         [Test]
+        public void IconOnly_WithoutLabel_StaysUsable()
+        {
+            UnityEngine.Object.DestroyImmediate(_label.gameObject);
+            SerializedObject serialized = new SerializedObject(_view);
+            serialized.FindProperty("label").objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.DoesNotThrow(() => _view.ValidateConfiguration());
+            Assert.DoesNotThrow(() => _view.SetLabel("Ignored"));
+            _view.SetBusy(true);
+
+            Assert.That(_button.interactable, Is.False);
+            Assert.That(_view.Label, Is.Null);
+        }
+
+        [Test]
         public void SetLabel_WhenCalled_UpdatesText()
         {
             _view.SetLabel("Start");

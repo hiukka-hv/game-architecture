@@ -20,6 +20,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         private bool collectionEnabled = true;
 
         [Tooltip(
+            "NeverAsk collects from the first launch. AlwaysAsk shows the game's consent prompt to every player and " +
+            "collects only after consent (it needs a Privacy purpose on the Analytics installer).")]
+        [SerializeField]
+        private AnalyticsConsentMode consentMode = AnalyticsConsentMode.NeverAsk;
+
+        [Tooltip(
             "Writes each tracked event and its typed payload to the Unity " +
             "Console while running in the Editor. This does not change " +
             "provider delivery or device DebugView settings.")]
@@ -66,6 +72,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             new List<string>();
 
         public bool CollectionEnabled => collectionEnabled;
+        public AnalyticsConsentMode ConsentMode => consentMode;
         public bool LogEventsInEditor => logEventsInEditor;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
