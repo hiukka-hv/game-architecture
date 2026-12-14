@@ -1,0 +1,129 @@
+using System;
+using UnityArchitect.Systems.Presentation;
+using UnityEngine;
+
+namespace Game.Gameplay
+{
+    /// <summary>A command the level result popup offers besides returning to the menu.</summary>
+    public enum LevelResultAction
+    {
+        Next,
+        Retry,
+        Skip,
+    }
+
+    /// <summary>
+    /// The result popup every mode can use: title, summary, next, retry, skip and the way back. Derive from it for
+    /// extra controls, or point the mode definition at another popup route.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class LevelResultPopupView : ResultPopupViewBase
+    {
+        [SerializeField] private MonoBehaviour nextButton;
+        [SerializeField] private MonoBehaviour retryButton;
+        [SerializeField] private MonoBehaviour skipButton;
+
+        [SerializeField]
+        [Tooltip("Optional: shown while the win paid a reward, such as a coin icon and amount on the next button.")]
+        private GameObject rewardRoot;
+
+        [SerializeField]
+        [Tooltip("Optional: shown instead of the reward when the win paid nothing, such as the plain next label.")]
+        private GameObject noRewardRoot;
+
+        [SerializeField]
+        [Tooltip("Optional text for the amount the win paid.")]
+        private MonoBehaviour rewardAmountText;
+
+        private IActionButtonView _next;
+        private IActionButtonView _retry;
+        private IActionButtonView _skip;
+        private IUiTextContent _rewardAmount;
+
+        public event Action<LevelResultAction> ActionRequested;
+
+        public void SetActionVisible(LevelResultAction action, bool isVisible)
+        {
+            ResolveReferences();
+            Button(action).SetVisible(isVisible);
+        }
+
+        /// <summary>Shows the amount a win paid, or hides the reward when <paramref name="amount"/> is null.</summary>
+        public void SetReward(string amount)
+        {
+            ResolveReferences();
+            if (rewardRoot != null)
+            {
+                rewardRoot.SetActive(amount != null);
+            }
+
+            if (noRewardRoot != null)
+            {
+                noRewardRoot.SetActive(amount == null);
+            }
+
+            if (amount != null)
+            {
+                _rewardAmount?.SetLiteralText(amount);
+            }
+        }
+
+        public void SetActionsBusy(bool isBusy)
+        {
+            ResolveReferences();
+            foreach (IActionButtonView button in new[] { _next, _retry, _skip })
+            {
+                button.SetBusy(isBusy);
+                button.SetInteractable(!isBusy);
+            }
+
+            SetReturnToMenuBusy(isBusy);
+            SetReturnToMenuInteractable(!isBusy);
+        }
+
+        protected override void ResolveReferences()
+        {
+            base.ResolveReferences();
+            _next = Resolve<IActionButtonView>(nextButton, nameof(nextButton));
+            _retry = Resolve<IActionButtonView>(retryButton, nameof(retryButton));
+            _skip = Resolve<IActionButtonView>(skipButton, nameof(skipButton));
+            _rewardAmount = rewardAmountText == null ? null
+                : Resolve<IUiTextContent>(rewardAmountText, nameof(rewardAmountText));
+        }
+
+        protected override void Listen()
+        {
+            base.Listen();
+            _next.Clicked += OnNext;
+            _retry.Clicked += OnRetry;
+            _skip.Clicked += OnSkip;
+        }
+
+        protected override void StopListening()
+        {
+            base.StopListening();
+            _next.Clicked -= OnNext;
+            _retry.Clicked -= OnRetry;
+            _skip.Clicked -= OnSkip;
+        }
+
+        private IActionButtonView Button(LevelResultAction action)
+        {
+            switch (action)
+            {
+                case LevelResultAction.Next:
+                    return _next;
+                case LevelResultAction.Retry:
+                    return _retry;
+                default:
+                    return _skip;
+            }
+        }
+
+        private void OnNext() => ActionRequested?.Invoke(LevelResultAction.Next);
+
+        private void OnRetry() => ActionRequested?.Invoke(LevelResultAction.Retry);
+
+        private void OnSkip() => ActionRequested?.Invoke(LevelResultAction.Skip);
+    }
+}

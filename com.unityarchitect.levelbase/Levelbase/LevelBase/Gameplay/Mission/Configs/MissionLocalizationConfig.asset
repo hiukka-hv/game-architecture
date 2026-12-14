@@ -1,0 +1,199 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cce80e3ee104d54a65d03f7a976fb46, type: 3}
+  m_Name: MissionLocalizationConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
+  extendsAnotherConfig: 1
+  defaultLocale: en
+  fallbackLocale: en
+  tables:
+  - locale: en
+    displayName: 
+    entries:
+    - key: ui.gameplay.level.sample
+      value: Sample Level
+    - key: ui.gameplay.timer
+      value: 'Time: {0}'
+    - key: ui.gameplay.objective
+      value: 'Energy: {0}/{1}'
+    - key: ui.gameplay.result.success
+      value: Mission Complete
+    - key: ui.gameplay.result.failure
+      value: Mission Failed
+    - key: ui.gameplay.result.summary
+      value: Energy {0}/{1} - Time {2}s - Best {3}s
+    - key: ui.gameplay.result.reward_claim
+      value: Watch Ad
+    - key: ui.gameplay.result.reward_ready
+      value: 'Bonus +{0} coins available. Balance: {1}'
+    - key: ui.gameplay.result.reward_received
+      value: 'Received +{0} coins. Balance: {1}'
+    - key: ui.gameplay.result.reward_claimed
+      value: 'Reward already claimed. Balance: {1}'
+    - key: ui.gameplay.result.reward_unavailable
+      value: Rewarded ad is not available. Try again.
+    - key: ui.gameplay.result.reward_not_earned
+      value: Reward was not earned. Try again.
+    - key: ui.gameplay.result.reward_failed
+      value: Reward could not be granted. Try again.
+    - key: ui.gameplay.notification.low_time
+      value: Time is running out
+    - key: ui.gameplay.notification.milestone
+      value: 'Energy milestone: {0}/{1}'
+  - locale: vi
+    displayName: 
+    entries:
+    - key: ui.gameplay.level.sample
+      value: "M\xE0n ch\u01A1i m\u1EABu"
+    - key: ui.gameplay.timer
+      value: "Th\u1EDDi gian: {0}"
+    - key: ui.gameplay.objective
+      value: "N\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
+    - key: ui.gameplay.result.success
+      value: "Ho\xE0n th\xE0nh nhi\u1EC7m v\u1EE5"
+    - key: ui.gameplay.result.failure
+      value: "Nhi\u1EC7m v\u1EE5 th\u1EA5t b\u1EA1i"
+    - key: ui.gameplay.result.summary
+      value: "N\u0103ng l\u01B0\u1EE3ng {0}/{1} - Th\u1EDDi gian {2}s - T\u1ED1t
+        nh\u1EA5t {3}s"
+    - key: ui.gameplay.result.reward_claim
+      value: "Xem qu\u1EA3ng c\xE1o"
+    - key: ui.gameplay.result.reward_ready
+      value: "C\xF3 th\u1EC3 nh\u1EADn +{0} xu. S\u1ED1 d\u01B0: {1}"
+    - key: ui.gameplay.result.reward_received
+      value: "\u0110\xE3 nh\u1EADn +{0} xu. S\u1ED1 d\u01B0: {1}"
+    - key: ui.gameplay.result.reward_claimed
+      value: "\u0110\xE3 nh\u1EADn ph\u1EA7n th\u01B0\u1EDFng n\xE0y. S\u1ED1 d\u01B0:
+        {1}"
+    - key: ui.gameplay.result.reward_unavailable
+      value: "Qu\u1EA3ng c\xE1o nh\u1EADn th\u01B0\u1EDFng ch\u01B0a s\u1EB5n s\xE0ng.
+        H\xE3y th\u1EED l\u1EA1i."
+    - key: ui.gameplay.result.reward_not_earned
+      value: "Ch\u01B0a nh\u1EADn \u0111\u01B0\u1EE3c ph\u1EA7n th\u01B0\u1EDFng.
+        H\xE3y th\u1EED l\u1EA1i."
+    - key: ui.gameplay.result.reward_failed
+      value: "Kh\xF4ng th\u1EC3 trao ph\u1EA7n th\u01B0\u1EDFng. H\xE3y th\u1EED
+        l\u1EA1i."
+    - key: ui.gameplay.notification.low_time
+      value: "S\u1EAFp h\u1EBFt th\u1EDDi gian"
+    - key: ui.gameplay.notification.milestone
+      value: "M\u1ED1c n\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
+  - locale: zh-CN
+    displayName: 
+    entries:
+    - key: ui.gameplay.level.sample
+      value: "\u793A\u4F8B\u5173\u5361"
+    - key: ui.gameplay.timer
+      value: "\u65F6\u95F4: {0}"
+    - key: ui.gameplay.objective
+      value: "\u80FD\u91CF: {0}/{1}"
+    - key: ui.gameplay.result.success
+      value: "\u4EFB\u52A1\u5B8C\u6210"
+    - key: ui.gameplay.result.failure
+      value: "\u4EFB\u52A1\u5931\u8D25"
+    - key: ui.gameplay.result.summary
+      value: "\u80FD\u91CF {0}/{1} - \u65F6\u95F4 {2}\u79D2 - \u6700\u4F73 {3}\u79D2"
+    - key: ui.gameplay.result.reward_claim
+      value: "\u89C2\u770B\u5E7F\u544A"
+    - key: ui.gameplay.result.reward_ready
+      value: "\u53EF\u9886\u53D6 +{0} \u91D1\u5E01\u3002\u4F59\u989D\uFF1A{1}"
+    - key: ui.gameplay.result.reward_received
+      value: "\u5DF2\u9886\u53D6 +{0} \u91D1\u5E01\u3002\u4F59\u989D\uFF1A{1}"
+    - key: ui.gameplay.result.reward_claimed
+      value: "\u8BE5\u5956\u52B1\u5DF2\u9886\u53D6\u3002\u4F59\u989D\uFF1A{1}"
+    - key: ui.gameplay.result.reward_unavailable
+      value: "\u6FC0\u52B1\u89C6\u9891\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u91CD\u8BD5\u3002"
+    - key: ui.gameplay.result.reward_not_earned
+      value: "\u672A\u83B7\u5F97\u5956\u52B1\uFF0C\u8BF7\u91CD\u8BD5\u3002"
+    - key: ui.gameplay.result.reward_failed
+      value: "\u65E0\u6CD5\u53D1\u653E\u5956\u52B1\uFF0C\u8BF7\u91CD\u8BD5\u3002"
+    - key: ui.gameplay.notification.low_time
+      value: "\u65F6\u95F4\u5373\u5C06\u7528\u5C3D"
+    - key: ui.gameplay.notification.milestone
+      value: "\u80FD\u91CF\u91CC\u7A0B\u7891: {0}/{1}"
+  - locale: ja
+    displayName: 
+    entries:
+    - key: ui.gameplay.level.sample
+      value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB"
+    - key: ui.gameplay.timer
+      value: "\u6642\u9593: {0}"
+    - key: ui.gameplay.objective
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC: {0}/{1}"
+    - key: ui.gameplay.result.success
+      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5B8C\u4E86"
+    - key: ui.gameplay.result.failure
+      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5931\u6557"
+    - key: ui.gameplay.result.summary
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC {0}/{1} - \u6642\u9593 {2}\u79D2 - \u30D9\u30B9\u30C8
+        {3}\u79D2"
+    - key: ui.gameplay.result.reward_claim
+      value: "\u5E83\u544A\u3092\u898B\u308B"
+    - key: ui.gameplay.result.reward_ready
+      value: "+{0} \u30B3\u30A4\u30F3\u3092\u53D7\u3051\u53D6\u308C\u307E\u3059\u3002\u6B8B\u9AD8:
+        {1}"
+    - key: ui.gameplay.result.reward_received
+      value: "+{0} \u30B3\u30A4\u30F3\u3092\u53D7\u3051\u53D6\u308A\u307E\u3057\u305F\u3002\u6B8B\u9AD8:
+        {1}"
+    - key: ui.gameplay.result.reward_claimed
+      value: "\u3053\u306E\u5831\u916C\u306F\u53D7\u3051\u53D6\u308A\u6E08\u307F\u3067\u3059\u3002\u6B8B\u9AD8:
+        {1}"
+    - key: ui.gameplay.result.reward_unavailable
+      value: "\u30EA\u30EF\u30FC\u30C9\u5E83\u544A\u306F\u73FE\u5728\u5229\u7528\u3067\u304D\u307E\u305B\u3093\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
+    - key: ui.gameplay.result.reward_not_earned
+      value: "\u5831\u916C\u3092\u7372\u5F97\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
+    - key: ui.gameplay.result.reward_failed
+      value: "\u5831\u916C\u3092\u4ED8\u4E0E\u3067\u304D\u307E\u305B\u3093\u3002\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
+    - key: ui.gameplay.notification.low_time
+      value: "\u6B8B\u308A\u6642\u9593\u304C\u308F\u305A\u304B\u3067\u3059"
+    - key: ui.gameplay.notification.milestone
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC\u5230\u9054: {0}/{1}"
+  - locale: ko
+    displayName: 
+    entries:
+    - key: ui.gameplay.level.sample
+      value: "\uC0D8\uD50C \uB808\uBCA8"
+    - key: ui.gameplay.timer
+      value: "\uC2DC\uAC04: {0}"
+    - key: ui.gameplay.objective
+      value: "\uC5D0\uB108\uC9C0: {0}/{1}"
+    - key: ui.gameplay.result.success
+      value: "\uBBF8\uC158 \uC644\uB8CC"
+    - key: ui.gameplay.result.failure
+      value: "\uBBF8\uC158 \uC2E4\uD328"
+    - key: ui.gameplay.result.summary
+      value: "\uC5D0\uB108\uC9C0 {0}/{1} - \uC2DC\uAC04 {2}\uCD08 - \uCD5C\uACE0
+        {3}\uCD08"
+    - key: ui.gameplay.result.reward_claim
+      value: "\uAD11\uACE0 \uBCF4\uAE30"
+    - key: ui.gameplay.result.reward_ready
+      value: "+{0} \uCF54\uC778\uC744 \uBC1B\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4.
+        \uC794\uC561: {1}"
+    - key: ui.gameplay.result.reward_received
+      value: "+{0} \uCF54\uC778\uC744 \uBC1B\uC558\uC2B5\uB2C8\uB2E4. \uC794\uC561:
+        {1}"
+    - key: ui.gameplay.result.reward_claimed
+      value: "\uC774\uBBF8 \uBC1B\uC740 \uBCF4\uC0C1\uC785\uB2C8\uB2E4. \uC794\uC561:
+        {1}"
+    - key: ui.gameplay.result.reward_unavailable
+      value: "\uB9AC\uC6CC\uB4DC \uAD11\uACE0\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.
+        \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
+    - key: ui.gameplay.result.reward_not_earned
+      value: "\uBCF4\uC0C1\uC744 \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC
+        \uC2DC\uB3C4\uD558\uC138\uC694."
+    - key: ui.gameplay.result.reward_failed
+      value: "\uBCF4\uC0C1\uC744 \uC9C0\uAE09\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.
+        \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uC138\uC694."
+    - key: ui.gameplay.notification.low_time
+      value: "\uC2DC\uAC04\uC774 \uC5BC\uB9C8 \uB0A8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
+    - key: ui.gameplay.notification.milestone
+      value: "\uC5D0\uB108\uC9C0 \uB2EC\uC131: {0}/{1}"

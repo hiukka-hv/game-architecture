@@ -1,0 +1,189 @@
+using System;
+using Game.ApplicationRouting;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
+using UnityArchitect.Platforms.Unity.Input;
+using UnityArchitect.Platforms.Unity.RemoteConfig;
+using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Advertising;
+using UnityArchitect.Systems.RemoteConfig;
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("UnityArchitect.Game.Template.Tests")]
+
+namespace Game.Gameplay
+{
+    [CreateAssetMenu(
+        fileName = "GameplayConfig",
+        menuName = "Unity Architect/Gameplay/Gameplay Config")]
+    public sealed class GameplayConfig : ScriptableObject
+    {
+        [Header("Route")]
+        [SerializeField]
+        private ApplicationRoute route;
+
+        [SerializeField]
+        [Tooltip("Where leaving a level goes. Empty returns to the application's first route, so a game that " +
+                 "replaces the Menu returns to its own Menu.")]
+        private ApplicationRoute returnRoute;
+
+        [Header("Modes")]
+        [SerializeField]
+        [Tooltip("The modes this game offers. Empty runs every level with the rule-free default mode.")]
+        private LevelModeCatalog modeCatalog;
+
+        [Header("Addressable Content")]
+        [SerializeField]
+        [ResourceAddress(typeof(GameObject))]
+        private string levelAddress;
+
+        [Header("Presentation")]
+        [SerializeField]
+        [PopupRoute]
+        private string pausePopupRoute = "gameplay.pause";
+
+        [SerializeField]
+        [PopupRoute]
+        [Tooltip("The result popup for modes without their own win or lose popup route.")]
+        private string levelResultPopupRoute = "gameplay.level-result";
+
+        [Header("Input")]
+        [SerializeField]
+        [InputMapId]
+        private string gameplayInputMapId = "Gameplay";
+
+        [SerializeField]
+        [InputActionId(nameof(gameplayInputMapId))]
+        private string returnToMenuActionId = "ReturnToMenu";
+
+        [Header("Advertising")]
+        [SerializeField]
+        [AdvertisingPlacementId(AdvertisingBehavior.Fullscreen)]
+        [Tooltip("The interstitial shown when the player goes from a won level to the next. Empty shows none. " +
+            "Leave the placement's minimum interval at 0: the cooldown below replaces it.")]
+        private string levelWinInterstitialPlacementId = string.Empty;
+
+        [SerializeField, Min(1)]
+        [Tooltip("The first level whose win can be followed by the interstitial.")]
+        private int interstitialFirstLevel = 8;
+
+        [SerializeField, Min(1)]
+        [Tooltip("Won levels between two interstitials; 1 tries after every win.")]
+        private int interstitialLevelInterval = 2;
+
+        [SerializeField, Min(0)]
+        [Tooltip("Seconds after an interstitial closed before the next one may show.")]
+        private int interstitialCooldownSeconds = 100;
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the first level.")]
+        private string interstitialFirstLevelKey = "inter_first_level";
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the level interval.")]
+        private string interstitialLevelIntervalKey = "inter_level_interval";
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the cooldown.")]
+        private string interstitialCooldownSecondsKey = "inter_cooldown_seconds";
+
+        [SerializeField]
+        [Tooltip("Tutorial signal raised when a level attempt begins, with the level number as argument; empty sends none.")]
+        private string tutorialLevelStartSignal = "level.start";
+
+        [SerializeField]
+        [Tooltip("Tutorial signal raised when a level attempt ends, with the result as argument; empty sends none.")]
+        private string tutorialLevelEndSignal = "level.end";
+
+        [SerializeField]
+        [Tooltip("Stops a tutorial still running when the level ends, so it does not outlive the level.")]
+        private bool stopTutorialOnLevelEnd = true;
+
+        public ApplicationRoute Route => route;
+        public ApplicationRoute ReturnRoute => returnRoute;
+
+        /// <summary>The assigned return route, or the application's first route when none is assigned.</summary>
+        public ApplicationRoute ResolveReturnRoute(ApplicationRoutingConfig routing)
+        {
+            if (returnRoute != null)
+            {
+                return returnRoute;
+            }
+
+            return routing?.InitialRoute
+                ?? throw new InvalidOperationException("Gameplay has no return route and routing has no first route.");
+        }
+        public LevelModeCatalog ModeCatalog => modeCatalog;
+        public string LevelAddress => levelAddress;
+        public string PausePopupRoute => pausePopupRoute;
+        public string LevelResultPopupRoute => levelResultPopupRoute;
+        public string GameplayInputMapId => gameplayInputMapId;
+        public string ReturnToMenuActionId => returnToMenuActionId;
+
+        internal LevelTutorialSettings Tutorial =>
+            new LevelTutorialSettings(tutorialLevelStartSignal, tutorialLevelEndSignal, stopTutorialOnLevelEnd);
+
+        internal LevelWinInterstitialSettings LevelWinInterstitial => new LevelWinInterstitialSettings(
+            levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,
+            interstitialCooldownSeconds, interstitialFirstLevelKey, interstitialLevelIntervalKey,
+            interstitialCooldownSecondsKey);
+
+        public void Validate()
+        {
+            RequireRoute(route, nameof(route));
+            if (returnRoute != null)
+            {
+                returnRoute.Validate();
+            }
+
+            ValidateValue(levelAddress, nameof(levelAddress));
+            ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
+            ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
+            ValidateValue(pausePopupRoute, nameof(pausePopupRoute));
+            ValidateValue(levelResultPopupRoute, nameof(levelResultPopupRoute));
+
+            if (string.Equals(pausePopupRoute, levelResultPopupRoute, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Gameplay pause and level result popup routes must be distinct.");
+            }
+
+            if (ReferenceEquals(route, returnRoute))
+            {
+                throw new InvalidOperationException(
+                    "Gameplay and return routes must be distinct.");
+            }
+        }
+
+        private static void RequireRoute(
+            ApplicationRoute applicationRoute,
+            string fieldName)
+        {
+            if (applicationRoute == null)
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay route field '{fieldName}' is not assigned.");
+            }
+
+            applicationRoute.Validate();
+        }
+
+        private static void ValidateValue(
+            string value,
+            string fieldName)
+        {
+            if (string.IsNullOrWhiteSpace(value) ||
+                !string.Equals(
+                    value,
+                    value.Trim(),
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay field '{fieldName}' must contain a trimmed value.");
+            }
+        }
+    }
+}
