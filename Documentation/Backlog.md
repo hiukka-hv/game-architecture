@@ -27,8 +27,11 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ### `template/level-base`
 
 - Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
-- Popup kết quả có hai họ: Win/Lose của Mission (payload `MissionResult`) và `LevelResultPopup` (`LevelOutcome`).
-  Gộp: Mission kế thừa `LevelResultPopupView`, chỉ thêm phần thưởng quảng cáo.
+- `GameplayConfig` mặc định của template còn trỏ catalog tới mode Mission (nay là ví dụ); đổi sang catalog trống để
+  phần Flow không phụ thuộc Examples.
+- `check_templates.py` báo template sửa `CHANGELOG.md`, `README.md` của main và thêm 6 file đóng gói levelbase ngoài
+  thư mục template (có từ trước): chuyển hoặc thêm ngoại lệ cho file đóng gói.
+- Chưa thử trong Editor có giao diện: *Copy Example To Game*, nút *Apply Default Font To Prefabs*, `IconButton`.
 - `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
 - Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
