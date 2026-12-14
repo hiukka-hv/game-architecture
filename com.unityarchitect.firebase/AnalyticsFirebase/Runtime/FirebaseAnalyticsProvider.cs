@@ -84,7 +84,35 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
             {
                 EnsureReady(cancellationToken);
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
+                FirebaseAnalytics.SetConsent(CreateConsent(enabled));
             }
+        }
+
+        /// <summary>
+        /// Consent Mode follows collection for analytics storage. Advertising consent stays denied: no consent
+        /// source grants it yet, and the build starts every type denied.
+        /// </summary>
+        /// <summary>The consent types by name and whether each is granted, for tests that cannot see Firebase.</summary>
+        internal static IReadOnlyDictionary<string, bool> DescribeConsent(bool analyticsAllowed)
+        {
+            var result = new Dictionary<string, bool>();
+            foreach (KeyValuePair<ConsentType, ConsentStatus> entry in CreateConsent(analyticsAllowed))
+            {
+                result[entry.Key.ToString()] = entry.Value == ConsentStatus.Granted;
+            }
+
+            return result;
+        }
+
+        internal static Dictionary<ConsentType, ConsentStatus> CreateConsent(bool analyticsAllowed)
+        {
+            return new Dictionary<ConsentType, ConsentStatus>
+            {
+                { ConsentType.AnalyticsStorage, analyticsAllowed ? ConsentStatus.Granted : ConsentStatus.Denied },
+                { ConsentType.AdStorage, ConsentStatus.Denied },
+                { ConsentType.AdUserData, ConsentStatus.Denied },
+                { ConsentType.AdPersonalization, ConsentStatus.Denied }
+            };
         }
 
         public async Task SendBatchAsync(IReadOnlyList<AnalyticsEvent> events, CancellationToken cancellationToken = default)
