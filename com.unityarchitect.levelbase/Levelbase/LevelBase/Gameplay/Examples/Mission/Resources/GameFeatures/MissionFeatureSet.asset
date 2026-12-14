@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2bfce4b3b9d75a4dba8a8b0c0e0fd02, type: 3}
   m_Name: MissionFeatureSet
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.GameFeatureSet
-  layer: 1
+  layer: 2
   installers: {fileID: 5418029361447201873, guid: 79f2bb67889e4367a304ee0e0522ee14, type: 3}
   scenes: []
   routes: []

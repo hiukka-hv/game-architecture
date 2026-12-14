@@ -2,7 +2,7 @@
 
 The sample mode of `template/level-base`, and the reference for a mode feature: the player collects energy orbs
 before the timer runs out. It is a function of the gameplay scene, so it lives in `Gameplay/Mission`. It depends on
-[Gameplay](../README.md); Gameplay does not know it.
+[Gameplay](../../README.md); Gameplay does not know it.
 
 ## Layout
 
