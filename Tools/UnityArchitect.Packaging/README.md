@@ -19,7 +19,7 @@ to the Core source before another beta is exported.
 
 ## Bundles over git (what games install)
 
-Games install a few bundles from git, so any machine with access to `hiukka-hv/game-architecture` can use them:
+Games install a few bundles from git. The repository is public, so any machine can install them without signing in:
 
 | Bundle | Parts (definitions in `packages/`) |
 |---|---|
@@ -48,9 +48,15 @@ so bump first. `manifest` prints the lines a game puts in `Packages/manifest.jso
 dependencies, so a game lists every bundle it uses, the core included, plus UniTask and the SDKs its providers need
 (Firebase from `https://hiukka-hv.github.io/unityarchitect-sdk-catalog`).
 
+When a game moves from the per-module packages to the bundles, open it once with the editor closed beforehand, or
+the editor may drop Addressables entries and create a new URP Global Settings asset while the bundle is still
+downloading. Discard those changes in `Assets/AddressableAssetsData/AssetGroups`, `ProjectSettings/GraphicsSettings.asset`
+and the new `Assets/UniversalRenderPipelineGlobalSettings.asset` and `Assets/DefaultVolumeProfile.asset`, then reopen.
+The build scene path changes from `Packages/com.unityarchitect.shell/` to `Packages/com.unityarchitect.core/`; keep that.
+
 ## Local package registry
 
-The per-module packages are also published to a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
+Legacy: the per-module packages were published to a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
 `com.unityarchitect`). Its data, config and publish token live in `~/.unityarchitect-registry`, outside the repository.
 
 ```powershell
