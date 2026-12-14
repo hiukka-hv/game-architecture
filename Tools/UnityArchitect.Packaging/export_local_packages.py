@@ -19,7 +19,7 @@ from typing import Any
 CONFIG_SCHEMA_VERSION = 3
 PACKAGE_NAME_PATTERN = re.compile(r"^[a-z0-9]+(?:[.-][a-z0-9]+)+$")
 VERSION_PATTERN = re.compile(
-    r"^0\.1\.0-beta\.[1-9][0-9]*$|^[1-9][0-9]*\.[0-9]+\.[0-9]+$"
+    r"^0\.1\.0-beta\.[1-9][0-9]*$|^[1-9][0-9]*\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]*)?$"
 )
 BETA_VERSION_PATTERN = re.compile(r"^0\.1\.0-beta\.([1-9][0-9]*)$")
 ALLOWED_SOURCE_SUFFIXES = {
@@ -122,7 +122,7 @@ def validate_definition(
         raise ExportError(f"Invalid UPM package name '{package_name}'.")
     if not VERSION_PATTERN.fullmatch(version):
         raise ExportError(
-            f"Version '{version}' must be 0.1.0-beta.N or a stable SemVer release."
+            f"Version '{version}' must be 0.1.0-beta.N, X.Y.Z-beta.N or a stable SemVer release."
         )
     if not re.fullmatch(r"[0-9]+\.[0-9]+", unity_version):
         raise ExportError(f"Invalid Unity compatibility version '{unity_version}'.")

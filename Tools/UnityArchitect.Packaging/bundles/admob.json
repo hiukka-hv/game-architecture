@@ -1,0 +1,17 @@
+{
+  "name": "com.unityarchitect.admob",
+  "version": "1.0.0-beta.1",
+  "displayName": "Unity Architect AdMob",
+  "description": "Google Mobile Ads (AdMob) advertising provider for Unity Architect.",
+  "unity": "6000.3",
+  "parts": [
+    "advertising-admob"
+  ],
+  "dependencies": {
+    "com.unityarchitect.core": "1.0.0-beta.1"
+  },
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/admob-bundle-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/admob-bundle-CHANGELOG.md"
+  }
+}
