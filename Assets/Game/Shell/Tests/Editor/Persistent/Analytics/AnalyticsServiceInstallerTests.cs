@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Analytics;
 using UnityArchitect.Systems.Analytics;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
@@ -50,6 +51,15 @@ namespace Game.Tests.Persistent.Analytics
                 Object.DestroyImmediate(host);
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        [TestCase(AnalyticsConsentMode.NeverAsk, true, false)]
+        [TestCase(AnalyticsConsentMode.AlwaysAsk, true, true)]
+        [TestCase(AnalyticsConsentMode.AlwaysAsk, false, false)]
+        public void AsksForConsent_OnlyAlwaysAskWithAPurposeGatesCollection(
+            AnalyticsConsentMode mode, bool hasPurpose, bool expected)
+        {
+            Assert.That(AnalyticsServiceInstaller.AsksForConsent(mode, hasPurpose), Is.EqualTo(expected));
         }
     }
 }

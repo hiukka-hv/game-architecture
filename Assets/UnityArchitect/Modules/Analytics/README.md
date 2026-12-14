@@ -149,6 +149,18 @@ already accepted by a remote destination. Product-specific legal or privacy
 policy remains an application concern and is not coupled to this reusable
 pipeline.
 
+### Consent mode
+
+`AnalyticsConfig.consentMode` decides whether a player is asked before analytics collects:
+
+| Mode | Behaviour |
+|---|---|
+| `NeverAsk` (default) | Collects from the first launch; no prompt. |
+| `AlwaysAsk` | Shows the game's consent prompt to every player and collects only after consent. Needs a Privacy purpose on the Analytics installer. |
+
+A game shipping where the law asks for consent first (EEA, UK, Switzerland) switches to a consent mode in its own
+`AnalyticsConfig`, supplied through its feature set.
+
 ## Queue and delivery
 
 - `Track` validates and snapshots the complete event before enqueueing it,
