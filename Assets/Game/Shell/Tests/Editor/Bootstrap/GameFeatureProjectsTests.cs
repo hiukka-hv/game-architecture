@@ -43,6 +43,8 @@ namespace Game.Tests
             GameFeatureLayer.Game, true)]
         [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/A.asset",
             GameFeatureLayer.Template, false)]
+        [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Examples/Mission/Resources/GameFeatures/A.asset",
+            GameFeatureLayer.Example, false)]
         [TestCase("Assets/Game/FoodSort/Resources/GameFeatures/A.asset", GameFeatureLayer.Game, false)]
         [TestCase("Assets/Game/LevelBase/Gameplay/Resources/GameFeatures/A.asset", GameFeatureLayer.Template, false)]
         public void FindLayerMismatch_FlagsOnlyAPackageSetNotMarkedTemplate(

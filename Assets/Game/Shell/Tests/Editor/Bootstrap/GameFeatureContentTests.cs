@@ -149,6 +149,22 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Combine_RunsAnExampleOnlyWhileNoGameFeatureSetIsLoaded()
+        {
+            UnityEngine.Object sample = CreateReplacement("playRoute", "sample");
+            GameFeatureSet example = CreateSet("a-example", "playRoute", sample);
+            SetLayer(example, GameFeatureLayer.Example);
+            UnityEngine.Object own = CreateReplacement("initialRoute", "game");
+            GameFeatureSet game = CreateSet("b-game", "initialRoute", own);
+
+            Assert.That(ReadReplacement(GameFeatureContent.Combine(new[] { example }), "playRoute"),
+                Is.SameAs(sample), "the template's own repository runs its example");
+            GameFeatureContent withGame = GameFeatureContent.Combine(new[] { example, game });
+            Assert.That(ReadReplacement(withGame, "playRoute"), Is.Null, "a game runs only what it copied");
+            Assert.That(ReadReplacement(withGame, "initialRoute"), Is.SameAs(own));
+        }
+
+        [Test]
         public void Combine_WithASplashScene_ExposesItAsTheReplacement()
         {
             GameScene splash = CreateScene("game-splash");

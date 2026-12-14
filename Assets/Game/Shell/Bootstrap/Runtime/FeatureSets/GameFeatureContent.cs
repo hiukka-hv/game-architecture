@@ -109,6 +109,11 @@ namespace Game.Bootstrap
                 throw new InvalidOperationException("A game feature set is missing.");
             }
 
+            if (ordered.Exists(featureSet => featureSet.Layer == GameFeatureLayer.Game))
+            {
+                ordered.RemoveAll(featureSet => featureSet.Layer == GameFeatureLayer.Example);
+            }
+
             ordered.Sort((left, right) => string.CompareOrdinal(left.name, right.name));
             var content = new GameFeatureContent();
             foreach (GameFeatureSet featureSet in ordered)
@@ -140,7 +145,9 @@ namespace Game.Bootstrap
             AddAll(_configs, featureSet.Configs, featureSet, "configs");
             for (int index = firstConfig; index < _configs.Count; index++)
             {
-                _configLayers.Add(featureSet.Layer);
+                _configLayers.Add(featureSet.Layer == GameFeatureLayer.Example
+                    ? GameFeatureLayer.Template
+                    : featureSet.Layer);
             }
             foreach (ScenePopupCatalogs entry in featureSet.PopupCatalogs)
             {
@@ -199,7 +206,10 @@ namespace Game.Bootstrap
             {
                 if (supplied != null)
                 {
-                    _supplied.Add((supplied, featureSet.Layer, featureSet.name));
+                    GameFeatureLayer layer = featureSet.Layer == GameFeatureLayer.Example
+                        ? GameFeatureLayer.Template
+                        : featureSet.Layer;
+                    _supplied.Add((supplied, layer, featureSet.name));
                 }
             }
 
