@@ -128,6 +128,7 @@ namespace Game.Tests
             Transform accountContent = view.transform.Find(
                 "VisualRoot/Panel/AccountPanel/AccountViewport/AccountContent");
             Assert.That(accountContent.Find("Providers"), Is.Not.Null);
+            Assert.That(accountContent.Find("PrivacySection/PrivacyManageButton"), Is.Not.Null);
             Assert.That(accountContent.Find("LocalSection/LocalActions"), Is.Not.Null);
             Assert.That(accountContent.Find("CloudSection/CloudActions"), Is.Not.Null);
             Assert.That(accountContent.Find("CloudSection/LoadConfirmation/ConfirmationActions"), Is.Not.Null);
@@ -136,11 +137,11 @@ namespace Game.Tests
             AssertSharedRoots<UGuiActionButtonView>(
                 popup,
                 ActionButtonPath,
-                9);
+                10);
             AssertSharedRoots<UGuiSliderView>(popup, SliderPath, 3);
             AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 2);
             AssertSharedRoots<UGuiDropdownView>(popup, DropdownPath, 1);
-            AssertLocalizedTextRoots(popup, 25, 0);
+            AssertLocalizedTextRoots(popup, 27, 0);
         }
 
         [Test]

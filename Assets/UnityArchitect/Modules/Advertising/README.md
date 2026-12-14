@@ -316,6 +316,9 @@ become eligible; policy changes never present them automatically.
 - Exactly one advertising consent provider owns consent UI. Switching between
   MAX CMP and Google UMP preserves provider settings while build synchronization
   disables the unselected interactive flow.
+- `AdvertisingConsentSnapshot.IsPrivacyOptionsRequired` says whether the player must be offered a way to change
+  consent: Google UMP reports `PrivacyOptionsRequirementStatus.Required`, MAX reports the GDPR region. Game UI shows
+  its privacy entry only then and calls `ShowPrivacyOptionsAsync`.
 - MAX consent synchronization reads the `AdvertisingConfiguration` the game runs with. A game's own under
   `Assets/` wins over a template's from a package; two at the same layer are an error.
 - Consent changes remain authoritative after initialization. Unresolved or

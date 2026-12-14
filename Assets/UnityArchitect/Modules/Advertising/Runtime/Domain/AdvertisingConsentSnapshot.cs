@@ -9,6 +9,9 @@ namespace UnityArchitect.Systems.Advertising
         public AdvertisingConsentStatus Status { get; }
         public string LastError { get; }
 
+        /// <summary>Whether the player must be offered a way to change consent (GDPR regions).</summary>
+        public bool IsPrivacyOptionsRequired { get; }
+
         public bool CanInitializeAdvertising =>
             IsInitialized &&
             !IsDegraded &&
@@ -20,7 +23,8 @@ namespace UnityArchitect.Systems.Advertising
             bool isInitialized,
             bool isDegraded,
             AdvertisingConsentStatus status,
-            string lastError = "")
+            string lastError = "",
+            bool isPrivacyOptionsRequired = false)
         {
             if (!Enum.IsDefined(typeof(AdvertisingConsentStatus), status))
             {
@@ -31,6 +35,7 @@ namespace UnityArchitect.Systems.Advertising
             IsDegraded = isDegraded;
             Status = status;
             LastError = lastError?.Trim() ?? string.Empty;
+            IsPrivacyOptionsRequired = isPrivacyOptionsRequired;
         }
 
         public static AdvertisingConsentSnapshot Uninitialized()
