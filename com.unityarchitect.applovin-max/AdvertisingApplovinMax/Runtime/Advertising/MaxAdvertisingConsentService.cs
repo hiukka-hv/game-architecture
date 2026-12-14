@@ -180,7 +180,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 : "AppLovin MAX SDK initialization did not succeed. " +
                   "Check the SDK key and Integration Manager.";
 
-            return new AdvertisingConsentSnapshot(true, degraded, status, error);
+            bool privacyOptions = ResolveGeography(configuration) == MaxAdvertisingConsentGeography.Gdpr;
+            return new AdvertisingConsentSnapshot(true, degraded, status, error, privacyOptions);
         }
 
         private static MaxAdvertisingConsentGeography ResolveGeography(MaxSdkBase.SdkConfiguration configuration)
