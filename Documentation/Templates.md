@@ -53,6 +53,13 @@ Assets/Game/<Template>/
 └─ Resources/GameFeatures/
 ```
 
+A template lists its examples in an `AddressablesManifest` of their own with **Examples** ticked. Sync registers it in
+the template's repository, so the template still runs its sample mode, and skips it in a game that installs the
+template as a package. A game takes an example by selecting it in the package and running
+*Assets > Unity Architect > Copy Example To Game*: the copy lands in the same scene folder of `Assets/Game/<Game>`,
+named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
+uses an example from the package.
+
 A game follows the same split, with one folder per function inside each scene:
 
 ```

@@ -12,6 +12,10 @@ All notable changes to this template. Package versions are listed in the root RE
 - `Documentation/Templates.md`: the three layers at a glance (core reusable parts, template flow and examples, game)
   and the folder layout of a template and a game; installing uses bundles over git instead of the local registry.
 
+- Template examples: an `AddressablesManifest` marked **Examples** registers only in the template's own repository;
+  *Assets > Unity Architect > Copy Example To Game* copies an example into the game's scene folder under the game's
+  name; a build stops while a game's feature set uses an example from the package.
+
 ### Changed
 - The shell's text prefabs (`LocalizedText`, the Debug popup) use Noto Sans, the shell profile's default font,
   instead of TMP's LiberationSans.
