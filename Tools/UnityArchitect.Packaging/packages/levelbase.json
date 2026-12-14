@@ -12,7 +12,7 @@
       "targetDirectory": "LevelBase",
       "excludedDirectories": [
         "Gameplay/Tests",
-        "Gameplay/Mission/Tests"
+        "Gameplay/Examples/Mission/Tests"
       ]
     }
   ],
