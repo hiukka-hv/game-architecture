@@ -32,12 +32,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static bool HasCharacter(TMP_FontAsset font, string value)
         {
+            return CanRender(font, value);
+        }
+
+        /// <summary>
+        /// A dynamic font holds no glyphs until text asks for them (and a package's font asset stays empty),
+        /// so it is asked to add the glyph from its source font, as it would at runtime.
+        /// </summary>
+        internal static bool CanRender(TMP_FontAsset font, string value)
+        {
             return font != null &&
                    font.HasCharacters(
                        value,
                        out uint[] missing,
                        true,
-                       false) &&
+                       IsDynamic(font)) &&
                    (missing == null || missing.Length == 0);
         }
 

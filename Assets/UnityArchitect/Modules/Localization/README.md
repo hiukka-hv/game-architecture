@@ -90,7 +90,9 @@ checks add nothing when the chain is already current. Static fonts remain
 read-only and must be regenerated from the exported character set when glyphs
 are missing. The same workflow can create a Dynamic TMP font asset from a
 project-owned `.ttf`/`.otf` for development testing. Build blocking is opt-in
-per profile. No font is downloaded, bundled, or selected on the game's behalf,
+per profile. The build check asks a Dynamic font to add each glyph from its source
+font, as it would at runtime, so an empty Dynamic font (as shipped in a package or cleared on build) passes when
+its source covers the text. No font is downloaded, bundled, or selected on the game's behalf,
 and target-device layout and rendering still require QA.
 
 TextMeshPro UI binding is owned by the optional
