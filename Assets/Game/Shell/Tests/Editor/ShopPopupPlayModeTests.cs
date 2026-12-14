@@ -63,7 +63,7 @@ namespace Game.Tests
             MenuView menu = FindSingleLoaded<MenuView>(true);
             Button shopButton = RequireButton(
                 menu.transform,
-                "VisualRoot/Overlay/ShopButton");
+                "VisualRoot/Header/TopRight/ShopButton");
             shopButton.onClick.Invoke();
             yield return WaitForShopState(true);
 
