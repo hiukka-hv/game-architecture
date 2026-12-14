@@ -2,6 +2,13 @@
 
 This directory is the editable layer for the current game.
 
+## New project setup
+
+`Editor/Startup/ShellProjectSetup` runs once per editor load and changes nothing in a project that is set up. In a
+new project it puts the shell's Bootstrap scene first in Build Settings, imports TMP Essential Resources, and, once
+that import finishes, syncs Addressables from the manifests (`Tools/Unity Architect/Sync Addressables` does the same
+by hand). The splash icon sync skips projects without `Assets/Game`.
+
 ## Runtime permissions
 
 `Shared/Configs/GameRuntimeConfig.asset` is assigned to the Bootstrap composition root.
