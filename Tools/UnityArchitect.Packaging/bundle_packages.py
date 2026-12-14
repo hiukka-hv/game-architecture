@@ -148,7 +148,7 @@ def git(worktree: Path, *arguments: str) -> str:
 
 def release(key: str, worktree: Path) -> str:
     """Exports the bundle into the `upm` worktree, commits it and tags the release. Never pushes."""
-    if git(worktree, "rev-parse", "--abbrev-ref", "HEAD") != "upm":
+    if git(worktree, "symbolic-ref", "--short", "HEAD") != "upm":
         raise BundleError(f"{worktree} is not on the upm branch.")
     bundle = read(bundle_path(key))
     tag = tag_of(bundle)
