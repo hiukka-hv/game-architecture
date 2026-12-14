@@ -1,6 +1,15 @@
 # Changelog
 
+## [1.0.0-beta.8]
+
+- Editor: the Scene Catalog window, the Scenes menu and Play through Bootstrap include the scenes a game's feature set
+  adds, read the way the running game reads them. A game scene such as its own Menu now plays through Bootstrap.
+
 ## [1.0.0-beta.7]
+
+- Startup Play Mode tests keep Play on their empty scene; scene loader cleanup test mutes its expected log.
+
+## [1.0.0-beta.6]
 
 - Settings: the Account panel has a Privacy entry that reopens the ads consent form. It shows only for players
   the consent provider marks as needing privacy options (GDPR).
