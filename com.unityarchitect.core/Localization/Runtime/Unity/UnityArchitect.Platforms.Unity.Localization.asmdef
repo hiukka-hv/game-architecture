@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Localization",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Localization"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

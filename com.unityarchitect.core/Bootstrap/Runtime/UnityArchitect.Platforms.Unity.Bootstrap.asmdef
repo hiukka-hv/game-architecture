@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Bootstrap",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap",
+  "references": [
+    "UnityArchitect.Core",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_ARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "0.0.0",
+      "define": "UNITY_ARCHITECT_UNITASK"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -1,0 +1,52 @@
+.boot-failure {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(9, 14, 28);
+}
+
+.boot-failure__window {
+    width: 90%;
+    max-width: 560px;
+    padding: 28px;
+    border-width: 1px;
+    border-radius: 8px;
+    border-color: rgb(58, 64, 74);
+    background-color: rgb(28, 32, 40);
+}
+
+.boot-failure__title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    white-space: normal;
+}
+
+.boot-failure__message {
+    margin: 24px 0;
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    color: rgb(225, 229, 235);
+    white-space: normal;
+}
+
+.boot-failure__button {
+    min-height: 64px;
+    margin: 12px 0 0 0;
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: rgb(70, 78, 90);
+    background-color: rgb(44, 50, 60);
+    font-size: 22px;
+    color: rgb(235, 238, 242);
+    -unity-text-align: middle-center;
+}
+
+.boot-failure__button:active {
+    background-color: rgb(34, 40, 48);
+}

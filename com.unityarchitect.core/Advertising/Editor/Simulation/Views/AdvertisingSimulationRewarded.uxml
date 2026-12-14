@@ -1,0 +1,30 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="AdvertisingSimulationViews.uss" />
+    <ui:VisualElement name="surface" class="ad-surface fullscreen-surface">
+        <ui:VisualElement class="fullscreen-header">
+            <ui:VisualElement class="fullscreen-identity">
+                <ui:VisualElement class="ad-badge fullscreen-badge dynamic-accent-background">
+                    <ui:Label text="AD" class="ad-badge__label" />
+                </ui:VisualElement>
+                <ui:Label name="format-label" text="SIMULATED REWARDED" class="fullscreen-format" />
+            </ui:VisualElement>
+            <ui:Button name="close-button" text="×" class="sim-button fullscreen-close" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fullscreen-creative dynamic-accent-border">
+            <ui:Label text="★" class="fullscreen-icon dynamic-accent-foreground dynamic-accent-tint" />
+            <ui:Label text="Watch to Earn Your Reward" class="fullscreen-title" />
+            <ui:Label name="placement-label" text="Placement: preview.rewarded&#10;Provider: simulation" class="fullscreen-placement" />
+            <ui:Label text="REWARD COMPLETION SIMULATION" class="reward-hint" />
+            <ui:VisualElement class="reward-track">
+                <ui:VisualElement class="reward-fill dynamic-accent-background" />
+            </ui:VisualElement>
+            <ui:Button name="click-button" text="OPEN SIMULATED CREATIVE" class="sim-button fullscreen-cta dynamic-accent-background" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fullscreen-controls">
+            <ui:Label text="SIMULATOR CONTROLS" class="fullscreen-controls__title" />
+            <ui:Button name="reward-button" text="COMPLETE &amp; GRANT REWARD" class="sim-button reward-button" />
+            <ui:Button name="close-without-reward-button" text="CLOSE WITHOUT REWARD" class="sim-button neutral-button" />
+            <ui:Button name="fail-button" text="SIMULATE FAILURE" class="sim-button fail-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

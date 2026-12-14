@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Privacy.AppOwned",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy.AppOwned",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Privacy",
+    "UnityArchitect.Platforms.Unity.Privacy",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

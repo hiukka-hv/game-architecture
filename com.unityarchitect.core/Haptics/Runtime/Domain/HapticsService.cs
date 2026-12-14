@@ -1,0 +1,57 @@
+using System;
+using System.Threading;
+
+namespace UnityArchitect.Systems.Haptics
+{
+    internal sealed class HapticsService : IHapticsService
+    {
+        private readonly IHapticsProvider _provider;
+        private bool _enabled;
+
+        public bool IsEnabled => Volatile.Read(ref _enabled);
+
+        public HapticCapabilities Capabilities => _provider.Capabilities;
+
+        public HapticsService(IHapticsProvider provider, HapticsOptions options)
+        {
+            _provider = provider ?? throw new ArgumentNullException(nameof(provider));
+
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            _enabled = options.EnabledByDefault;
+        }
+
+        public void SetEnabled(bool enabled)
+        {
+            Volatile.Write(ref _enabled, enabled);
+        }
+
+        public HapticPlayResult TryPlay(HapticPattern pattern)
+        {
+            ValidatePattern(pattern);
+
+            if (!IsEnabled)
+            {
+                return HapticPlayResult.Disabled;
+            }
+
+            if (_provider.Capabilities == HapticCapabilities.None)
+            {
+                return HapticPlayResult.Unsupported;
+            }
+
+            return _provider.TryPlay(pattern);
+        }
+
+        private static void ValidatePattern(HapticPattern pattern)
+        {
+            if (!Enum.IsDefined(typeof(HapticPattern), pattern))
+            {
+                throw new ArgumentOutOfRangeException(nameof(pattern), pattern, "Unsupported haptic pattern.");
+            }
+        }
+    }
+}

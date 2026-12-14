@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Quality",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Quality",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Quality",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

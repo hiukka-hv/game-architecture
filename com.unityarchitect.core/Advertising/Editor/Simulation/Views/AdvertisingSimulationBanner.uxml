@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="AdvertisingSimulationViews.uss" />
+    <ui:VisualElement name="surface" class="ad-surface banner-surface dynamic-accent-border">
+        <ui:VisualElement name="ad-badge" class="ad-badge banner-badge dynamic-accent-background">
+            <ui:Label text="AD" class="ad-badge__label" />
+        </ui:VisualElement>
+        <ui:VisualElement class="banner-copy">
+            <ui:Label text="Sample Game Promotion" class="banner-title dynamic-foreground" />
+            <ui:Label name="placement-label" text="Sponsored · preview.banner" class="banner-detail dynamic-muted" />
+        </ui:VisualElement>
+        <ui:Button name="click-button" text="OPEN" class="sim-button banner-cta dynamic-accent-background" />
+    </ui:VisualElement>
+</ui:UXML>

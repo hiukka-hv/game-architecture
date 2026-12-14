@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.Editor",
+  "references": [
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.PackageManagement.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

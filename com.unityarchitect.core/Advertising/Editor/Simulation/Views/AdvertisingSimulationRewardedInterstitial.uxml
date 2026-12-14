@@ -1,0 +1,39 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="AdvertisingSimulationViews.uss" />
+    <ui:VisualElement name="surface" class="ad-surface fullscreen-surface rewarded-interstitial-surface">
+        <ui:VisualElement class="fullscreen-header rewarded-interstitial-header">
+            <ui:VisualElement class="fullscreen-identity">
+                <ui:VisualElement class="ad-badge fullscreen-badge dynamic-accent-background">
+                    <ui:Label text="AD" class="ad-badge__label" />
+                </ui:VisualElement>
+                <ui:Label name="format-label" text="SIMULATED REWARDED INTERSTITIAL" class="fullscreen-format" />
+            </ui:VisualElement>
+            <ui:Button name="close-button" text="×" class="sim-button fullscreen-close" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fullscreen-creative rewarded-interstitial-creative dynamic-accent-border">
+            <ui:Label text="BONUS BREAK" class="rewarded-interstitial-kicker dynamic-accent-foreground" />
+            <ui:VisualElement class="rewarded-interstitial-icon dynamic-accent-tint dynamic-accent-border">
+                <ui:Label text="✦" class="rewarded-interstitial-icon__glyph dynamic-accent-foreground" />
+            </ui:VisualElement>
+            <ui:Label text="A Short Ad. An Extra Reward." class="fullscreen-title rewarded-interstitial-title" />
+            <ui:Label text="Complete this interstitial break to unlock the bonus below." class="rewarded-interstitial-description" />
+            <ui:Label name="placement-label" text="Placement: preview.rewarded_interstitial&#10;Provider: simulation" class="fullscreen-placement" />
+            <ui:VisualElement class="rewarded-interstitial-offer dynamic-accent-tint dynamic-accent-border">
+                <ui:VisualElement class="rewarded-interstitial-offer__badge dynamic-accent-background">
+                    <ui:Label text="+1" class="rewarded-interstitial-offer__amount" />
+                </ui:VisualElement>
+                <ui:VisualElement class="rewarded-interstitial-offer__copy">
+                    <ui:Label text="COMPLETION BONUS" class="rewarded-interstitial-offer__eyebrow" />
+                    <ui:Label text="Granted only after the ad completes" class="rewarded-interstitial-offer__detail" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="click-button" text="OPEN SIMULATED CREATIVE" class="sim-button fullscreen-cta dynamic-accent-background" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fullscreen-controls rewarded-interstitial-controls">
+            <ui:Label text="REWARDED INTERSTITIAL CONTROLS" class="fullscreen-controls__title" />
+            <ui:Button name="reward-button" text="COMPLETE &amp; GRANT BONUS" class="sim-button reward-button" />
+            <ui:Button name="close-without-reward-button" text="CLOSE WITHOUT BONUS" class="sim-button neutral-button" />
+            <ui:Button name="fail-button" text="SIMULATE LOAD / SHOW FAILURE" class="sim-button fail-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

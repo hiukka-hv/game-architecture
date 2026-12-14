@@ -1,0 +1,342 @@
+.diag-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: rgb(235, 238, 242);
+    font-size: 20px;
+}
+
+.diag-launcher {
+    position: absolute;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.diag-launcher__fps,
+.diag-launcher__errors {
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+    -unity-text-align: upper-left;
+}
+
+.diag-launcher__errors {
+    min-width: 56px;
+    margin-left: 8px;
+    color: rgb(255, 64, 64);
+    -unity-text-align: upper-right;
+}
+
+.diag-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.72);
+}
+
+.diag-panel {
+    flex-grow: 1;
+    margin: 12px;
+    padding: 0 16px 16px 16px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgb(58, 64, 74);
+    background-color: rgb(24, 27, 32);
+}
+
+.diag-toolbar {
+    flex-direction: row;
+    align-items: center;
+    min-height: 72px;
+}
+
+.diag-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 26px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.diag-toolbar__close {
+    width: 92px;
+}
+
+.diag-button {
+    min-height: 56px;
+    margin: 0;
+    padding: 4px 12px;
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: rgb(70, 78, 90);
+    background-color: rgb(44, 50, 60);
+    color: rgb(235, 238, 242);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.diag-button:hover {
+    background-color: rgb(54, 62, 74);
+}
+
+.diag-button:active {
+    background-color: rgb(34, 40, 48);
+}
+
+.diag-button:disabled {
+    opacity: 0.45;
+}
+
+.diag-button--selected {
+    border-color: rgb(96, 160, 255);
+    background-color: rgb(36, 72, 128);
+}
+
+.diag-button--danger {
+    border-color: rgb(170, 60, 60);
+    background-color: rgb(110, 32, 32);
+}
+
+.diag-button--on {
+    border-color: rgb(80, 170, 110);
+    background-color: rgb(32, 92, 56);
+}
+
+.diag--warning {
+    color: rgb(255, 209, 77);
+}
+
+.diag--error {
+    color: rgb(255, 102, 97);
+}
+
+.diag-text-field {
+    min-height: 56px;
+    margin: 0;
+}
+
+.diag-text-field .unity-base-text-field__input {
+    flex-grow: 1;
+    padding: 4px 12px;
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: rgb(70, 78, 90);
+    background-color: rgb(14, 16, 20);
+    color: rgb(235, 238, 242);
+    -unity-text-align: middle-left;
+}
+
+.diag-message {
+    min-height: 56px;
+    color: rgb(170, 178, 190);
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+.diag-navigation {
+    flex-shrink: 0;
+}
+
+.diag-groups {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-right: -8px;
+}
+
+.diag-groups > .diag-item {
+    flex-grow: 1;
+    flex-basis: 120px;
+    margin: 0 8px 8px 0;
+}
+
+.diag-pages {
+    flex-direction: row;
+}
+
+.diag-pages__step {
+    width: 56px;
+}
+
+.diag-pages__current {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 8px;
+}
+
+.diag-fill {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-top: 8px;
+}
+
+.diag-list .diag-item {
+    margin-bottom: 8px;
+}
+
+.diag-tools {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+.diag-tools__search {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.diag-tools__button {
+    width: 96px;
+    margin-left: 6px;
+}
+
+.diag-status {
+    margin-top: 4px;
+    white-space: normal;
+}
+
+.diag-footer {
+    margin-top: 8px;
+    color: rgb(170, 178, 190);
+    white-space: normal;
+}
+
+.diag-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 56px;
+    margin-bottom: 8px;
+}
+
+.diag-row__label,
+.diag-row__value,
+.diag-row__button,
+.diag-row__slider,
+.diag-row__text-field,
+.diag-row__text-scroll,
+.diag-row__actions {
+    display: none;
+}
+
+.diag-row__label {
+    flex-basis: 40%;
+    flex-shrink: 1;
+    min-width: 160px;
+    margin-right: 12px;
+    white-space: normal;
+}
+
+.diag-row__value,
+.diag-row__button,
+.diag-row__slider,
+.diag-row__text-field {
+    flex-grow: 1;
+    flex-basis: 50%;
+    min-width: 200px;
+}
+
+.diag-row__value {
+    color: rgb(170, 200, 255);
+    white-space: normal;
+}
+
+.diag-row--header .diag-row__label {
+    display: flex;
+    flex-basis: 100%;
+    margin-top: 12px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.diag-row--value .diag-row__label,
+.diag-row--value .diag-row__value,
+.diag-row--toggle .diag-row__label,
+.diag-row--toggle .diag-row__button,
+.diag-row--slider .diag-row__label,
+.diag-row--slider .diag-row__slider,
+.diag-row--text-field .diag-row__label,
+.diag-row--text-field .diag-row__text-field,
+.diag-row--button .diag-row__button,
+.diag-row--actions .diag-row__actions {
+    display: flex;
+}
+
+.diag-row--button .diag-row__button {
+    flex-basis: 100%;
+}
+
+.diag-row--choice .diag-row__label,
+.diag-row--text-area .diag-row__label {
+    display: flex;
+    flex-basis: 100%;
+    margin-bottom: 4px;
+}
+
+.diag-row--choice .diag-row__button {
+    display: flex;
+    flex-basis: 100%;
+    min-height: 72px;
+}
+
+.diag-row--text-area .diag-row__text-scroll {
+    display: flex;
+    flex-basis: 100%;
+    max-height: 320px;
+    padding: 8px;
+    border-radius: 6px;
+    background-color: rgb(14, 16, 20);
+}
+
+.diag-row--text-area.diag-row--expand .diag-row__text-scroll {
+    max-height: none;
+}
+
+.diag-row__text {
+    white-space: normal;
+    font-size: 18px;
+}
+
+.diag-row__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    margin-right: -8px;
+}
+
+.diag-row__actions > .diag-item {
+    flex-grow: 1;
+    flex-basis: 160px;
+    margin: 0 8px 8px 0;
+}
+
+.diag-row__slider .unity-base-slider__drag-container {
+    min-height: 56px;
+    justify-content: center;
+}
+
+.diag-row__slider .unity-base-slider__tracker {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 26px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgb(70, 78, 90);
+}
+
+.diag-row__slider .unity-base-slider__dragger {
+    position: absolute;
+    top: 14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background-color: rgb(96, 160, 255);
+}

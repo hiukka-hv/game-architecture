@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Threading",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Threading",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Logging",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

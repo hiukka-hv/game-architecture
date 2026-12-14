@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Transition",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Transition",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
+    "UniTask",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

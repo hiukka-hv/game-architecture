@@ -1,0 +1,19 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="AdvertisingSimulationViews.uss" />
+    <ui:VisualElement name="surface" class="ad-surface mrec-surface dynamic-accent-border">
+        <ui:VisualElement class="mrec-identity">
+            <ui:VisualElement name="ad-badge" class="ad-badge mrec-badge dynamic-accent-background">
+                <ui:Label text="AD" class="ad-badge__label" />
+            </ui:VisualElement>
+            <ui:VisualElement class="mrec-identity-copy">
+                <ui:Label text="SAMPLE GAME PROMOTION" class="mrec-title dynamic-foreground" />
+                <ui:Label name="format-label" text="Sponsored · MREC" class="mrec-format dynamic-muted" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="mrec-creative dynamic-accent-tint">
+            <ui:Label text="MREC CREATIVE" class="mrec-creative__label dynamic-foreground" />
+        </ui:VisualElement>
+        <ui:Label name="placement-label" text="Placement: preview.mrec · Provider: simulation" class="mrec-placement dynamic-muted" />
+        <ui:Button name="click-button" text="OPEN SIMULATED CREATIVE" class="sim-button mrec-cta dynamic-accent-background" />
+    </ui:VisualElement>
+</ui:UXML>

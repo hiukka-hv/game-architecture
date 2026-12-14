@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.MVP",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.MVP",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

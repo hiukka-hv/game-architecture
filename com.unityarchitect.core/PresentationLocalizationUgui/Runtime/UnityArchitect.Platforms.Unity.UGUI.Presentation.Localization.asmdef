@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Localization",
+    "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Systems.Presentation",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

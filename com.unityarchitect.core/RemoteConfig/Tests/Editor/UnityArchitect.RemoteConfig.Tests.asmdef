@@ -1,0 +1,27 @@
+{
+  "name": "UnityArchitect.RemoteConfig.Tests",
+  "references": [
+    "UnityArchitect.Systems.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.RemoteConfig.Editor",
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Save.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

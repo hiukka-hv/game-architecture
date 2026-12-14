@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Systems.Advertising.Tests",
+  "references": [
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Platforms.Unity.Advertising.Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

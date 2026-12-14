@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Diagnostics",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Diagnostics",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UniTask",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,23 @@
+{
+    "name": "UnityArchitect.Platforms.Unity.Authentication",
+    "rootNamespace": "UnityArchitect.Platforms.Unity.Authentication",
+    "references": [
+        "UnityArchitect.Core",
+        "UnityArchitect.Systems.Authentication",
+        "UnityArchitect.Systems.Threading",
+        "Unity.Services.Authentication",
+        "Unity.Services.Authentication.PlayerAccounts",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Internal",
+        "Unity.Services.Core.Environments"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

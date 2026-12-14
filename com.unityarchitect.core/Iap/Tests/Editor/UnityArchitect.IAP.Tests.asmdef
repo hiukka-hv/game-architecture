@@ -1,0 +1,27 @@
+{
+  "name": "UnityArchitect.IAP.Tests",
+  "rootNamespace": "UnityArchitect.IAP.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.IAP",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.IAP",
+    "UnityArchitect.Platforms.Unity.IAP.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a862c86980c116499fcf1e8ac13d4c4, type: 3}
+  m_Name: MenuUINavigationCatalog
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UINavigationCatalog
+  entries:
+  - route: settings
+    displayName: Settings
+    resourceKey: 0a894cd77b854058aa2552ed09e232a9
+    loadPolicy: 1
+    preloadMode: 0
+  - route: shop
+    displayName: Shop
+    resourceKey: f97fc755e17141c081574ad8228a1931
+    loadPolicy: 1
+    preloadMode: 0

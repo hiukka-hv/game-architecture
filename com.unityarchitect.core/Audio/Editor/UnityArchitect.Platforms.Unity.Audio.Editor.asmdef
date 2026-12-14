@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Audio.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Audio.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Audio",
+    "Unity.Addressables.Editor",
+    "UnityArchitect.Platforms.Unity.Resource.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

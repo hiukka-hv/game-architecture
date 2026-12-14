@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.GameFlow.Editor",
+  "rootNamespace": "UnityArchitect.GameFlow.Editor",
+  "references": [
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

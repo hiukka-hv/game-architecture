@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.LocalNotifications.Tests",
+  "rootNamespace": "UnityArchitect.LocalNotifications.Tests",
+  "references": [
+    "UnityArchitect.Systems.LocalNotifications",
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Platforms.Unity.LocalNotifications",
+    "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

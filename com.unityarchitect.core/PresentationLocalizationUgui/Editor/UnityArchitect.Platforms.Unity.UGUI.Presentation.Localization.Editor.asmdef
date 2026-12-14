@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
+    "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Platforms.Unity.Localization.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Systems.Localization",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

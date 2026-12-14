@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.RemoteConfig.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig.Editor",
+  "references": [
+    "UnityArchitect.Systems.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

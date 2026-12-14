@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a0ea3256b3c940f8a320b201b9bda9d6, type: 3}
+  m_Name: IAPConfiguration
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.IAP::UnityArchitect.Platforms.Unity.IAP.IAPConfiguration
+  catalog: {fileID: 11400000, guid: 446212660f02403eb817e0664d75b784, type: 2}
+  purchaseProcessor: {fileID: 11400000, guid: 15fe9015ca8d47b0ae2646603d8e4147, type: 2}
+  useServerToServerVerification: 0
+  serverVerification: {fileID: 0}
+  initializationTimeoutSeconds: 60
+  callbackTimeoutSeconds: 30

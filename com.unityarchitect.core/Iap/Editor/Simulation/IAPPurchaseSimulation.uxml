@@ -1,0 +1,56 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:ui="UnityEngine.UIElements"
+         noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd"
+         editor-extension-mode="False">
+    <Style src="IAPPurchaseSimulation.uss" />
+    <ui:VisualElement name="surface" class="purchase-overlay">
+        <ui:VisualElement class="purchase-dialog">
+            <ui:VisualElement class="purchase-header">
+                <ui:VisualElement class="store-identity">
+                    <ui:Label text="✓" class="store-icon" />
+                    <ui:VisualElement class="store-copy">
+                        <ui:Label text="CONFIRM PURCHASE" class="store-title" />
+                        <ui:Label text="Secure checkout" class="store-subtitle" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Button name="close-button" class="icon-button">
+                    <ui:Label name="close-button-label" text="×" class="button-label close-button-label" />
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:ScrollView name="purchase-scroll" class="purchase-scroll">
+                <ui:VisualElement class="purchase-content">
+                    <ui:Label text="EDITOR TEST PURCHASE" class="simulation-chip" />
+                    <ui:Label name="product-title" text="Premium Access" class="product-title" />
+                    <ui:Label name="product-description" text="Unlock premium content." class="product-description" />
+                    <ui:VisualElement class="product-summary">
+                        <ui:Label text="$" class="product-icon" />
+                        <ui:VisualElement class="product-copy">
+                            <ui:Label name="product-id" text="premium_access" class="product-id" />
+                            <ui:Label name="purchase-type" text="One-time purchase" class="purchase-type" />
+                        </ui:VisualElement>
+                        <ui:Label name="product-price" text="$4.99" class="product-price" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="divider" />
+                    <ui:VisualElement class="payment-row">
+                        <ui:VisualElement>
+                            <ui:Label text="Payment method" class="payment-label" />
+                            <ui:Label text="Editor simulation" class="payment-value" />
+                        </ui:VisualElement>
+                        <ui:Label text="TEST" class="payment-badge" />
+                    </ui:VisualElement>
+                    <ui:Label
+                        text="This confirmation behaves like a store purchase, but no real payment or receipt is created."
+                        class="purchase-note" />
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:VisualElement class="purchase-actions">
+                <ui:Button name="cancel-button" class="purchase-button secondary-button">
+                    <ui:Label name="cancel-button-label" text="CANCEL" class="button-label" />
+                </ui:Button>
+                <ui:Button name="buy-button" class="purchase-button primary-button">
+                    <ui:Label name="buy-button-label" text="BUY" class="button-label" />
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

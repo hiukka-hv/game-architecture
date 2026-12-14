@@ -1,0 +1,200 @@
+.optimizer-root {
+    flex-grow: 1;
+    background-color: var(--unity-colors-window-background);
+    color: var(--unity-colors-default-text);
+}
+
+.optimizer-header {
+    min-height: 52px;
+    padding: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--unity-colors-default-border);
+}
+
+.optimizer-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--unity-colors-label-text);
+}
+
+.optimizer-subtitle {
+    margin-top: 3px;
+    opacity: 0.75;
+}
+
+.optimizer-header-actions,
+.config-strip,
+.footer {
+    flex-direction: row;
+    align-items: center;
+}
+
+.optimizer-header-actions > Button {
+    min-width: 132px;
+    height: 30px;
+    margin-left: 6px;
+}
+
+.primary-button {
+    background-color: var(--unity-colors-highlight-background);
+    color: var(--unity-colors-highlight-text);
+    -unity-font-style: bold;
+}
+
+.config-strip {
+    min-height: 42px;
+    padding: 6px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--unity-colors-default-border);
+}
+
+.section-label {
+    min-width: 94px;
+    -unity-font-style: bold;
+}
+
+.config-field-host {
+    flex-grow: 1;
+    margin-right: 6px;
+}
+
+.config-strip > Button {
+    min-width: 80px;
+    margin-left: 4px;
+}
+
+.status-banner {
+    min-height: 28px;
+    padding: 6px 8px;
+    background-color: var(--unity-colors-helpbox-background);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--unity-colors-helpbox-border);
+}
+
+.workspace {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.sidebar {
+    width: 176px;
+    padding: 8px;
+    border-right-width: 1px;
+    border-right-color: var(--unity-colors-default-border);
+}
+
+.tab-button {
+    height: 31px;
+    margin-bottom: 5px;
+    -unity-text-align: middle-left;
+}
+
+.tab-button.selected {
+    background-color: var(--unity-colors-highlight-background);
+    color: var(--unity-colors-highlight-text);
+    -unity-font-style: bold;
+}
+
+.content {
+    flex-grow: 1;
+    padding: 8px;
+}
+
+.page-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+    margin-bottom: 6px;
+}
+
+.summary-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.summary-card {
+    min-width: 156px;
+    min-height: 72px;
+    padding: 10px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    background-color: var(--unity-colors-helpbox-background);
+    border-width: 1px;
+    border-color: var(--unity-colors-helpbox-border);
+    border-radius: 3px;
+}
+
+.summary-value {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--unity-colors-label-text);
+}
+
+.summary-label,
+.muted-label {
+    opacity: 0.75;
+}
+
+.finding-row {
+    padding: 8px;
+    margin-bottom: 6px;
+    background-color: var(--unity-colors-helpbox-background);
+    border-left-width: 3px;
+    border-left-color: #65758a;
+}
+
+.finding-row.safe {
+    border-left-color: #48a868;
+}
+
+.finding-row.review {
+    border-left-color: #d49335;
+}
+
+.finding-title {
+    -unity-font-style: bold;
+    color: var(--unity-colors-label-text);
+}
+
+.finding-meta {
+    margin-top: 3px;
+    opacity: 0.75;
+}
+
+.finding-actions {
+    flex-direction: row;
+    margin-top: 5px;
+}
+
+.finding-actions > Button {
+    margin-right: 5px;
+}
+
+.empty-state {
+    padding: 16px;
+    background-color: var(--unity-colors-helpbox-background);
+}
+
+.footer {
+    min-height: 26px;
+    padding: 4px 8px;
+    border-top-width: 1px;
+    border-top-color: var(--unity-colors-default-border);
+    opacity: 0.75;
+}
+
+/* Long evidence and finding text wraps inside its row instead of running past the window. */
+.finding-row Label,
+.empty-state,
+.muted-label {
+    white-space: normal;
+}
+
+.finding-row > Button {
+    align-self: flex-start;
+    margin-left: 0;
+    margin-top: 4px;
+}

@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Logging.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Logging.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Logging",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Systems.Presentation.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

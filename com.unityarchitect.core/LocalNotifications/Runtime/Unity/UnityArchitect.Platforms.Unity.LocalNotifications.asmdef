@@ -1,0 +1,33 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.LocalNotifications",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.LocalNotifications",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.LocalNotifications",
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading",
+    "Unity.Notifications.Unified",
+    "Unity.Notifications.Android",
+    "Unity.Notifications.iOS"
+  ],
+  "includePlatforms": [
+    "Android",
+    "Editor",
+    "iOS"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.mobile.notifications",
+      "expression": "2.4.0",
+      "define": "UNITYARCHITECT_MOBILE_NOTIFICATIONS"
+    }
+  ],
+  "noEngineReferences": false
+}

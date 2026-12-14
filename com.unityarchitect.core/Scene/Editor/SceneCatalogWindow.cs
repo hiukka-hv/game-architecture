@@ -1,0 +1,367 @@
+using System;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
+using UnityArchitect.Platforms.Unity.Scene;
+
+namespace UnityArchitect.Platforms.Unity.Scene.Editor
+{
+    public sealed class SceneCatalogWindow : EditorWindow
+    {
+        private SceneCatalog _catalog;
+        private Vector2 _scroll;
+        private string _search = string.Empty;
+        private bool _catalogAssetExists;
+
+        [MenuItem("Tools/Unity Architect/Scenes/Scene Catalog")]
+        public static void Open()
+        {
+            SceneCatalogWindow window =
+                GetWindow<SceneCatalogWindow>();
+            window.titleContent = new GUIContent("Scene Catalog");
+            window.minSize = new Vector2(620f, 380f);
+            window.Show();
+        }
+
+        private void OnEnable()
+        {
+            titleContent = new GUIContent("Scene Catalog");
+            minSize = new Vector2(620f, 380f);
+            EditorApplication.projectChanged -= HandleProjectChanged;
+            EditorApplication.projectChanged += HandleProjectChanged;
+            SceneCatalogEditorUtility.ActiveSelectionChanged += RefreshAfterProjectChanged;
+            RefreshCatalogState();
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.projectChanged -= HandleProjectChanged;
+            SceneCatalogEditorUtility.ActiveSelectionChanged -= RefreshAfterProjectChanged;
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
+        }
+
+        private void HandleProjectChanged()
+        {
+            SceneCatalogEditorUtility.InvalidateCaches();
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
+            EditorApplication.delayCall += RefreshAfterProjectChanged;
+        }
+
+        private void RefreshAfterProjectChanged()
+        {
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
+
+            if (this == null)
+            {
+                return;
+            }
+
+            RefreshCatalogState();
+            Repaint();
+        }
+
+        private void RefreshCatalogState()
+        {
+            SceneCatalog existing =
+                SceneCatalogEditorUtility.FindDefaultCatalog();
+            _catalogAssetExists = existing != null;
+            _catalog = existing;
+        }
+
+        private void OnGUI()
+        {
+            using (EditorUiPage.Page())
+            {
+                DrawWindow();
+            }
+        }
+
+        private void DrawWindow()
+        {
+            EditorUiLayout.DrawPageHeader(
+                "Scene Catalog",
+                "Open Addressable scenes from the catalog. Play always starts " +
+                "Bootstrap first so services and GameFlow remain valid.");
+
+            using (EditorUiPage.Card("Catalog"))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    SceneCatalog nextCatalog = (SceneCatalog)EditorGUILayout.ObjectField(
+                        "Catalog",
+                        _catalog,
+                        typeof(SceneCatalog),
+                        false);
+                    if (nextCatalog != _catalog)
+                    {
+                        SceneCatalogEditorUtility.SetActiveConfig(nextCatalog);
+                    }
+
+                    if (_catalog != null)
+                    {
+                        _catalogAssetExists = true;
+                    }
+
+                    if (!_catalogAssetExists)
+                    {
+                        using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
+                        {
+                            if (EditorUiLayout.CompactButton(
+                                    "Create…",
+                                    EditorUiMetrics.StandardActionWidth,
+                                    "Create a Scene Catalog asset."))
+                            {
+                                CreateCatalog();
+                            }
+                        }
+                    }
+                }
+
+                bool playThroughBootstrap =
+                    EditorGUILayout.ToggleLeft(
+                        "Automatically play catalog scenes through Bootstrap",
+                        SceneCatalogPlayModeCoordinator.Enabled);
+                if (playThroughBootstrap !=
+                    SceneCatalogPlayModeCoordinator.Enabled)
+                {
+                    SceneCatalogPlayModeCoordinator.Enabled =
+                        playThroughBootstrap;
+                }
+
+                DrawSearch();
+
+                if (_catalog == null)
+                {
+                    EditorGUILayout.HelpBox("Assign or create a SceneCatalog asset.", MessageType.Warning);
+                    return;
+                }
+
+                DrawAuthoringActions(_catalog);
+                DrawValidation(_catalog);
+
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                int visibleCount = 0;
+
+                for (int index = 0;
+                     index < _catalog.Scenes.Count;
+                     index++)
+                {
+                    GameScene scene = _catalog.Scenes[index];
+                    if (!MatchesSearch(scene))
+                    {
+                        continue;
+                    }
+
+                    DrawScene(_catalog, scene, index);
+                    visibleCount++;
+                }
+
+                if (visibleCount == 0)
+                {
+                    EditorGUILayout.HelpBox("No catalog scene matches the current search.", MessageType.None);
+                }
+
+                EditorGUILayout.EndScrollView();
+            }
+        }
+
+        private void CreateCatalog()
+        {
+            try
+            {
+                SceneCatalog created =
+                    SceneCatalogEditorUtility.CreateCatalogAsset();
+                if (created == null)
+                {
+                    return;
+                }
+
+                _catalog = created;
+                _catalogAssetExists = true;
+                _scroll = Vector2.zero;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog("Create Scene Catalog", exception.Message, "OK");
+            }
+        }
+
+        private void DrawSearch()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                _search = EditorGUILayout.TextField(
+                    _search ?? string.Empty,
+                    EditorStyles.toolbarSearchField,
+                    GUILayout.Height(EditorUiMetrics.ToolbarHeight));
+
+                if (EditorUiLayout.ToolbarButton(
+                        "Clear",
+                        EditorUiMetrics.CompactActionWidth,
+                        "Clear the scene search."))
+                {
+                    _search = string.Empty;
+                    GUI.FocusControl(null);
+                }
+            }
+
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+        }
+
+        private static void DrawAuthoringActions(SceneCatalog catalog)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
+            {
+                if (EditorUiLayout.CompactButton("Create", 96f, "Create and register a new scene."))
+                {
+                    SceneAuthoringWizard.OpenCreate(catalog);
+                }
+
+                if (EditorUiLayout.CompactButton("Register", 96f, "Register an existing scene."))
+                {
+                    SceneAuthoringWizard.OpenRegister(catalog);
+                }
+            }
+
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+        }
+
+        private static void DrawValidation(SceneCatalog catalog)
+        {
+            try
+            {
+                catalog.Validate();
+
+                for (int index = 0;
+                     index < catalog.Scenes.Count;
+                     index++)
+                {
+                    if (!SceneCatalogEditorUtility.TryResolveScene(
+                            catalog.Scenes[index],
+                            out SceneAsset _,
+                            out string _,
+                            out string _,
+                            out string error))
+                    {
+                        throw new InvalidOperationException(error);
+                    }
+                }
+
+                EditorGUILayout.HelpBox(
+                    $"Catalog valid · {catalog.Scenes.Count} scene(s)",
+                    MessageType.None);
+            }
+            catch (Exception exception)
+            {
+                EditorGUILayout.HelpBox(exception.Message, MessageType.Error);
+            }
+        }
+
+        private static void DrawScene(SceneCatalog catalog, GameScene scene, int index)
+        {
+            using (EditorUiPage.Card())
+            {
+                if (scene == null)
+                {
+                    EditorGUILayout.HelpBox(
+                        $"Entry {index} is null.",
+                        MessageType.Error);
+                    return;
+                }
+
+                EditorGUILayout.LabelField(
+                    $"{scene.Id}  {(scene.Persistent ? "[Persistent]" : string.Empty)}",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("Address", scene.Address);
+
+                bool resolved =
+                    SceneCatalogEditorUtility.TryResolveScene(
+                        scene,
+                        out SceneAsset sceneAsset,
+                        out string scenePath,
+                        out string groupName,
+                        out string error);
+
+                if (resolved)
+                {
+                    EditorGUILayout.ObjectField("Scene Asset", sceneAsset, typeof(SceneAsset), false);
+                    EditorGUILayout.LabelField("Addressable Group", groupName);
+                    EditorGUILayout.LabelField("Path", scenePath, EditorStyles.miniLabel);
+                }
+                else
+                {
+                    EditorGUILayout.HelpBox(error, MessageType.Error);
+
+                    using (new EditorGUI.DisabledScope(EditorApplication .isPlayingOrWillChangePlaymode))
+                    {
+                        if (EditorUiLayout.PrimaryButton(
+                                "Repair…",
+                                tooltip:
+                                    "Repair this scene's catalog and " +
+                                    "Addressables setup."))
+                        {
+                            SceneAuthoringWizard.OpenRepair(catalog, scene);
+                        }
+                    }
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    bool readOnly = resolved && SceneCatalogEditorUtility.IsReadOnlyScene(scenePath);
+                    GUI.enabled = resolved && !readOnly &&
+                                  !EditorApplication.isPlayingOrWillChangePlaymode;
+
+                    if (EditorUiLayout.CompactButton("Open", EditorUiMetrics.CompactActionWidth,
+                            readOnly ? SceneCatalogEditorUtility.ReadOnlySceneMessage : "Open this scene."))
+                    {
+                        SceneCatalogEditorUtility.OpenScene(scene);
+                    }
+
+                    GUI.enabled = resolved && !EditorApplication.isPlayingOrWillChangePlaymode;
+
+                    if (EditorUiLayout.CompactButton(
+                            "Play",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Play this scene through Bootstrap."))
+                    {
+                        SceneCatalogPlayModeCoordinator.Play(scene);
+                    }
+
+                    GUI.enabled = resolved;
+                    if (EditorUiLayout.CompactButton(
+                            "Ping",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Reveal this Scene asset."))
+                    {
+                        EditorGUIUtility.PingObject(sceneAsset);
+                    }
+
+                    GUI.enabled = true;
+                }
+            }
+        }
+
+        private bool MatchesSearch(GameScene scene)
+        {
+            if (string.IsNullOrWhiteSpace(_search))
+            {
+                return true;
+            }
+
+            if (scene == null)
+            {
+                return false;
+            }
+
+            string query = _search.Trim();
+            return scene.Id.IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   scene.Address.IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+    }
+}

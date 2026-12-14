@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Game.Mobile",
+  "rootNamespace": "Game",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Game",
+    "UnityArchitect.Systems.Haptics",
+    "UnityArchitect.Platforms.Unity.Haptics",
+    "UnityArchitect.Platforms.Unity.LocalNotifications",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Android",
+    "Editor",
+    "iOS"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

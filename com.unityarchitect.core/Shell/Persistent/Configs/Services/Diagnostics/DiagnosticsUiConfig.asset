@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 352a2817694f486d996b924a9f31fb1a, type: 3}
+  m_Name: DiagnosticsUiConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Diagnostics::UnityArchitect.Platforms.Unity.Diagnostics.DiagnosticsUiConfig
+  startOpen: 0
+  fpsCorner: 0
+  fpsFontSize: 28
+  fpsOffset: {x: 16, y: 16}
+  uiScale: 0.75
+  referenceShortEdge: 600
+  refreshInterval: 0.25
+  showPerformanceSummary: 1
+  destructiveConfirmationSeconds: 3
+  panelTemplate: {fileID: 9197481963319205126, guid: 143b75e417a34e1b8385f25fc3f239b4, type: 3}
+  rowTemplate: {fileID: 9197481963319205126, guid: 9862d49ebb4e4797930cdd86ad7d9d6b, type: 3}
+  itemTemplate: {fileID: 9197481963319205126, guid: ddce9d37785440a7a7374a2c2abdcc07, type: 3}
+  theme: {fileID: -4733365628477956816, guid: aa83cfda16365274cb36d8ab87857611, type: 3}

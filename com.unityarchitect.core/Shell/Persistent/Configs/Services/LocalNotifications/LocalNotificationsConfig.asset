@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 746f5fa9fc7b5ec438bb0f5494b666b7, type: 3}
+  m_Name: LocalNotificationsConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.LocalNotifications::UnityArchitect.Platforms.Unity.LocalNotifications.LocalNotificationsConfig
+  registryKey: local_notifications_registry
+  androidChannelId: game_reminders
+  androidChannelName: Game reminders
+  androidChannelDescription: Optional reminders scheduled by the game.
+  alert: 1
+  badge: 1
+  sound: 1
+  vibrate: 1

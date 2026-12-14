@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Optimization.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Optimization.Editor",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

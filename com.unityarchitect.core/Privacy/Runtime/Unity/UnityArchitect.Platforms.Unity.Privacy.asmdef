@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Privacy",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Privacy"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

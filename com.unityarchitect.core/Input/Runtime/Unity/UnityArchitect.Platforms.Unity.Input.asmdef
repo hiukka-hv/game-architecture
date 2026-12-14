@@ -1,0 +1,18 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Input",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Input",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Input",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

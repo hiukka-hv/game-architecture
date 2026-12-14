@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21d69d873e674569bcfe15427173e18f, type: 3}
+  m_Name: GameFlowPipelineConfig
+  m_EditorClassIdentifier: UnityArchitect.GameFlow::UnityArchitect.GameFlow.GameFlowPipelineConfig
+  phases:
+  - name: Splash
+    executionMode: 0
+    condition: {fileID: 11400000, guid: 13d7acfc59b747fc95891ed3dca56466, type: 2}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 61550ced69f6b774bb863444865744db, type: 2}
+    - {fileID: 11400000, guid: 9babc44ce4400694f9168d029bdde99d, type: 2}
+  - name: Prepare Loading
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: c11151bdb7184bbdb4a700514cd3675f, type: 2}
+    - {fileID: 11400000, guid: 73d735c93b6b4d31ac7d264fd3d34823, type: 2}
+  - name: Enter Loading
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
+    - {fileID: 11400000, guid: a851a076006f4b26ae428f1164f2378f, type: 2}
+  - name: Initialize Persistent
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
+  - name: Load Local Guest Profile
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 438905e20ed248538a7461c4fd498d47, type: 2}
+  - name: Initialize Player Account
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: b1b2a7c4d421403085c12937d3821ee1, type: 2}
+  - name: Load Settings
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
+  - name: Apply Saved Quality
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
+  - name: Check Connectivity
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 6454e2997cb348f49512ba7c65811d38, type: 2}
+  - name: Refresh Remote Config and Preload Initial Route
+    executionMode: 1
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
+    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
+  - name: Initialize Privacy
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: eb07c1bfe42a469eb9ea4dfddbc2f94b, type: 2}
+  - name: Resolve Analytics Consent
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 7968475cc3e24d90adf3f27db8f81077, type: 2}
+  - name: Prepare Initial Route
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 11400000, guid: b98026432ca94fb43a0a2d4d4147e595, type: 2}
+    steps:
+    - {fileID: 11400000, guid: 7b30c225a8414c35b6f94573ec2c9ec1, type: 2}
+  - name: Enter Initial Route
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: a2c34f8ac90c6884787e078cda19bcfb, type: 2}
+  - name: Start Optional Services
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 8f54eb23422d4a448ccf04a72d2cba55, type: 2}

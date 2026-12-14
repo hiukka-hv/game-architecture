@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Scene.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Scene.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Scene",
+    "Unity.Addressables.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

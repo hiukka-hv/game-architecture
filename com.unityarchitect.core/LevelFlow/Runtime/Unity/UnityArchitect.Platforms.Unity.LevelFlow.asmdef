@@ -1,0 +1,18 @@
+{
+    "name": "UnityArchitect.Platforms.Unity.LevelFlow",
+    "rootNamespace": "UnityArchitect.Platforms.Unity.LevelFlow",
+    "references": [
+        "UnityArchitect.Systems.LevelFlow",
+        "UnityArchitect.Platforms.Unity.Resource",
+        "Unity.Addressables"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

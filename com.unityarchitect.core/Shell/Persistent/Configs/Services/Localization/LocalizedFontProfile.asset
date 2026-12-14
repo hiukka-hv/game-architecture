@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23744a0ceb764e8781c6af768893eb9e, type: 3}
+  m_Name: LocalizedFontProfile
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization::UnityArchitect.Platforms.Unity.Localization.LocalizedFontProfile
+  defaultFont: {fileID: 11400000, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
+  localeFonts:
+  - locale: en
+    font: {fileID: 11400000, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
+  - locale: vi
+    font: {fileID: 11400000, guid: 1df7cbe35ed61224987d04c980903b3e, type: 2}
+  - locale: zh-CN
+    font: {fileID: 11400000, guid: d4827a38141942c46831130e3effd35c, type: 2}
+  - locale: ja
+    font: {fileID: 11400000, guid: 107523e5eb23ada4c8ae0ad6c37b26aa, type: 2}
+  - locale: ko
+    font: {fileID: 11400000, guid: cc2ddbbda8a36934eae2e7f0f73d81fa, type: 2}

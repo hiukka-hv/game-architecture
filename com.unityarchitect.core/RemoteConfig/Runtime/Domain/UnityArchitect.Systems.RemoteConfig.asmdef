@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Systems.RemoteConfig",
+  "rootNamespace": "UnityArchitect.Systems.RemoteConfig",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Save"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,28 @@
+{
+  "name": "com.unityarchitect.core",
+  "version": "1.0.0-beta.1",
+  "displayName": "Unity Architect Core",
+  "description": "The application core every game installs: dependency injection, modules (save, audio, ads and analytics contracts, UI navigation, level flow and more) and the shell (Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, popups and settings).",
+  "unity": "6000.3",
+  "author": {
+    "name": "Unity Architect"
+  },
+  "keywords": [
+    "architecture",
+    "dependency-injection",
+    "modules"
+  ],
+  "dependencies": {
+    "com.unity.addressables": "2.9.1",
+    "com.unity.inputsystem": "1.19.0",
+    "com.unity.mobile.notifications": "2.4.2",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
+    "com.unity.purchasing": "5.4.2",
+    "com.unity.services.authentication": "3.8.0",
+    "com.unity.ugui": "2.0.0"
+  }
+}

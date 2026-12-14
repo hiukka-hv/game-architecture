@@ -1,0 +1,13 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="row" class="diag-row">
+        <ui:Label name="row-label" class="diag-row__label" />
+        <ui:Label name="row-value" class="diag-row__value" />
+        <ui:Button name="row-button" class="diag-button diag-row__button" />
+        <ui:Slider name="row-slider" class="diag-row__slider" />
+        <ui:TextField name="row-text-field" class="diag-text-field diag-row__text-field" />
+        <ui:ScrollView name="row-text-scroll" class="diag-row__text-scroll">
+            <ui:Label name="row-text" class="diag-row__text" />
+        </ui:ScrollView>
+        <ui:VisualElement name="row-actions" class="diag-row__actions" />
+    </ui:VisualElement>
+</ui:UXML>

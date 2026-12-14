@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Systems.Analytics;
+
+namespace UnityArchitect.Platforms.Unity.Analytics
+{
+    /// <summary>
+    /// Project settings for analytics: collection, queue limits and user property bindings.
+    /// </summary>
+    [CreateAssetMenu(
+        fileName = "AnalyticsConfig",
+        menuName = "Unity Architect/Analytics/Config")]
+    public sealed class AnalyticsConfig : ScriptableObject
+    {
+        [Tooltip(
+            "Enables provider initialization and event collection. Enabled " +
+            "by default and can be disabled per project.")]
+        [SerializeField]
+        private bool collectionEnabled = true;
+
+        [Tooltip(
+            "Writes each tracked event and its typed payload to the Unity " +
+            "Console while running in the Editor. This does not change " +
+            "provider delivery or device DebugView settings.")]
+        [SerializeField]
+        private bool logEventsInEditor;
+
+        [Min(1)]
+        [SerializeField]
+        private int queueCapacity =
+            AnalyticsOptions.DefaultQueueCapacity;
+
+        [Min(1)]
+        [SerializeField]
+        private int batchSize = AnalyticsOptions.DefaultBatchSize;
+
+        [Min(0)]
+        [SerializeField]
+        private int maximumPropertiesPerEvent =
+            AnalyticsOptions.DefaultMaximumPropertiesPerEvent;
+
+        [Min(1)]
+        [SerializeField]
+        private int maximumStringLength =
+            AnalyticsOptions.DefaultMaximumStringLength;
+
+        [Tooltip(
+            "Optional shared channel for immutable, typed Analytics event " +
+            "requests raised by gameplay.")]
+        [SerializeField]
+        private AnalyticsEventRequestChannel analyticsEventChannel;
+
+        [Tooltip(
+            "User Properties synchronized from Scriptable Variable runtime " +
+            "values. The latest value wins while the provider is not ready.")]
+        [SerializeField]
+        private List<AnalyticsUserPropertyBinding> userProperties =
+            new List<AnalyticsUserPropertyBinding>();
+
+        [Tooltip(
+            "Previous User Property names retained so providers clear values " +
+            "that may persist across app sessions.")]
+        [SerializeField]
+        private List<string> retiredUserPropertyNames =
+            new List<string>();
+
+        public bool CollectionEnabled => collectionEnabled;
+        public bool LogEventsInEditor => logEventsInEditor;
+        public int QueueCapacity => queueCapacity;
+        public int BatchSize => batchSize;
+        public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
+        public int MaximumStringLength => maximumStringLength;
+        public AnalyticsEventRequestChannel AnalyticsEventChannel =>
+            analyticsEventChannel;
+        public IReadOnlyList<AnalyticsUserPropertyBinding> UserProperties =>
+            userProperties;
+        public IReadOnlyList<string> RetiredUserPropertyNames =>
+            retiredUserPropertyNames;
+        internal bool HasUserPropertyConfiguration =>
+            userProperties.Count > 0 || retiredUserPropertyNames.Count > 0;
+
+        public AnalyticsOptions CreateOptions()
+        {
+            return new AnalyticsOptions(
+                collectionEnabled,
+                queueCapacity,
+                batchSize,
+                maximumPropertiesPerEvent,
+                maximumStringLength);
+        }
+
+        public void Validate()
+        {
+            _ = CreateOptions();
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int index = 0; index < userProperties.Count; index++)
+            {
+                AnalyticsUserPropertyBinding binding = userProperties[index]
+                    ?? throw new InvalidOperationException(
+                        $"Analytics User Property binding at index {index} " +
+                        "is missing.");
+                binding.Validate();
+                ValidatePropertyNameLength(binding.PropertyName);
+
+                if (!names.Add(binding.PropertyName))
+                {
+                    throw new InvalidOperationException(
+                        $"Analytics User Property '{binding.PropertyName}' " +
+                        "is duplicated.");
+                }
+            }
+
+            for (int index = 0;
+                 index < retiredUserPropertyNames.Count;
+                 index++)
+            {
+                string name = AnalyticsUserProperty.Clear(
+                    retiredUserPropertyNames[index]).Name;
+
+                ValidatePropertyNameLength(name);
+                if (!names.Add(name))
+                {
+                    throw new InvalidOperationException(
+                        $"Retired Analytics User Property '{name}' is " +
+                        "duplicated or still active.");
+                }
+            }
+        }
+
+        private void ValidatePropertyNameLength(string name)
+        {
+            if (name.Length > maximumStringLength)
+            {
+                throw new InvalidOperationException(
+                    $"Analytics User Property '{name}' exceeds the configured length of {maximumStringLength}.");
+            }
+        }
+
+        internal AnalyticsUserPropertyBinding[] CopyUserPropertyBindings()
+        {
+            return userProperties.ToArray();
+        }
+
+        internal string[] CopyRetiredUserPropertyNames()
+        {
+            var result = new string[retiredUserPropertyNames.Count];
+            for (int index = 0; index < result.Length; index++)
+            {
+                result[index] = retiredUserPropertyNames[index].Trim();
+            }
+
+            return result;
+        }
+    }
+}

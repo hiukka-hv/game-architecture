@@ -1,0 +1,1366 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cce80e3ee104d54a65d03f7a976fb46, type: 3}
+  m_Name: LocalizationConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
+  extendsAnotherConfig: 0
+  defaultLocale: en
+  fallbackLocale: en
+  tables:
+  - locale: en
+    displayName: 
+    entries:
+    - key: ui.tutorial.continue
+      value: Tap anywhere to continue
+    - key: ui.cloud.local_changes
+      value: This device has progress that has not been saved to cloud.
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
+    - key: ui.cloud.local_unavailable
+      value: Local progress is being recovered.
+    - key: ui.cloud.local_durable
+      value: Current progress is saved on this device.
+    - key: ui.cloud.local_dirty
+      value: Changes have not been saved on this device.
+    - key: ui.cloud.title
+      value: CLOUD PROGRESS
+    - key: ui.cloud.local_title
+      value: ON THIS DEVICE
+    - key: ui.cloud.guest
+      value: Local progress. Sign in to use cloud saves.
+    - key: ui.cloud.checking
+      value: Checking cloud progress...
+    - key: ui.cloud.confirm_load
+      value: Cloud progress is available. Choose whether to load it below.
+    - key: ui.cloud.deferred
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
+    - key: ui.cloud.empty
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
+    - key: ui.cloud.ready
+      value: Cloud saving is available for this account.
+    - key: ui.cloud.loaded
+      value: Cloud progress loaded.
+    - key: ui.cloud.loading
+      value: Loading progress and restarting the initial route...
+    - key: ui.cloud.saving
+      value: Saved locally. Saving the captured progress to cloud...
+    - key: ui.cloud.saved
+      value: Captured progress saved to cloud.
+    - key: ui.cloud.local_saved
+      value: Saved on this device.
+    - key: ui.cloud.conflict
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
+    - key: ui.cloud.unavailable
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
+    - key: ui.cloud.upload_limit
+      value: Saved on this device. The cloud backup is too large and was not updated.
+    - key: ui.cloud.read_limit
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
+    - key: ui.cloud.unknown
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
+    - key: ui.cloud.recovery
+      value: Progress recovery is pending. Retry to finish the accepted operation.
+    - key: ui.cloud.local
+      value: Save on device
+    - key: ui.cloud.save
+      value: Save to cloud
+    - key: ui.cloud.load
+      value: Load from cloud
+    - key: ui.cloud.confirm
+      value: Load and continue
+    - key: ui.cloud.later
+      value: Later
+    - key: ui.cloud.initial
+      value: Create cloud save
+    - key: ui.cloud.check
+      value: Check cloud again
+    - key: ui.cloud.retry
+      value: Retry recovery
+    - key: ui.cloud.cancel
+      value: Cancel sign-in
+    - key: ui.account.session_ended
+      value: The signed-in session has ended.
+    - key: ui.account.title
+      value: Account & progress
+    - key: ui.account.back
+      value: Back to settings
+    - key: ui.account.sign_in
+      value: Sign in
+    - key: ui.account.sign_out
+      value: Sign out
+    - key: ui.account.player_id
+      value: Player ID
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: Playing with local progress
+    - key: ui.account.not_started
+      value: Account services are starting.
+    - key: ui.account.busy
+      value: An account operation is in progress.
+    - key: ui.account.unavailable
+      value: Sign-in is unavailable. Check provider configuration.
+    - key: ui.account.recovery
+      value: Account services need recovery. Restart after checking configuration.
+    - key: ui.account.local_save_failed
+      value: Local progress could not be saved. The account was not changed.
+    - key: ui.account.signed_in
+      value: Signed in.
+    - key: ui.account.signed_out
+      value: Signed out. You can choose another account.
+    - key: ui.account.canceled
+      value: Sign-in was canceled.
+    - key: ui.account.cleanup_pending
+      value: Waiting for the previous sign-in to finish closing.
+    - key: ui.account.sign_out_first
+      value: Sign out before choosing another account.
+    - key: ui.account.failed
+      value: The account operation failed. Please check the current state.
+    - key: ui.account.local_unchanged
+      value: Signing in does not replace your current progress.
+    - key: ui.action.start
+      value: Start
+    - key: ui.menu.title
+      value: Main Menu
+    - key: ui.menu.settings
+      value: Settings
+    - key: ui.menu.shop
+      value: Shop
+    - key: ui.shop.purchase
+      value: Purchase
+    - key: ui.shop.restore
+      value: Restore Purchases
+    - key: ui.shop.close
+      value: Close
+    - key: ui.shop.product.unavailable
+      value: Product unavailable
+    - key: ui.shop.price.unavailable
+      value: Price unavailable
+    - key: ui.shop.status.initializing
+      value: Initializing purchases
+    - key: ui.shop.status.ready
+      value: Shop ready
+    - key: ui.shop.status.purchasing
+      value: Processing purchase...
+    - key: ui.shop.status.degraded
+      value: Shop available with limitations
+    - key: ui.shop.status.failed
+      value: Shop initialization failed
+    - key: ui.shop.status.unavailable
+      value: Purchases unavailable
+    - key: ui.shop.status.purchased
+      value: Purchase completed
+    - key: ui.shop.status.pending
+      value: Purchase pending
+    - key: ui.shop.status.cancelled
+      value: Purchase cancelled
+    - key: ui.shop.status.restore_requested
+      value: Restore requested
+    - key: ui.shop.status.restore_failed
+      value: Restore failed
+    - key: ui.shop.status.operation_failed
+      value: Operation failed
+    - key: ui.shop.status.purchase_failed
+      value: Purchase failed
+    - key: ui.menu.start
+      value: Start
+    - key: ui.loading.progress
+      value: Loading... {0}%
+    - key: ui.loading.return_menu
+      value: Returning to menu... {0}%
+    - key: ui.system.network.no_connection
+      value: No network connection
+    - key: ui.system.network.restored
+      value: Connection restored
+    - key: ui.system.network.required.title
+      value: Connection required
+    - key: ui.system.network.required.message
+      value: Connect to the Internet to continue.
+    - key: ui.system.network.retry
+      value: Retry
+    - key: ui.analytics.consent.title
+      value: Help improve the game
+    - key: ui.analytics.consent.message
+      value: Allow usage analytics to help improve performance and features?
+    - key: ui.analytics.consent.allow
+      value: Allow
+    - key: ui.analytics.consent.decline
+      value: Don't allow
+    - key: ui.settings.title
+      value: Settings
+    - key: ui.settings.master_volume
+      value: Master Volume
+    - key: ui.settings.music_volume
+      value: Music Volume
+    - key: ui.settings.sound_volume
+      value: Sound Volume
+    - key: ui.settings.vibration
+      value: Vibration
+    - key: ui.settings.language
+      value: Language
+    - key: ui.settings.quality
+      value: Quality
+    - key: ui.settings.reset
+      value: Reset
+    - key: ui.settings.save
+      value: Save
+    - key: ui.settings.close
+      value: Close
+    - key: ui.settings.status.not_loaded
+      value: Settings have not loaded
+    - key: ui.settings.status.read_only
+      value: Settings are read only
+    - key: ui.settings.status.failed
+      value: Saving failed
+    - key: ui.settings.status.unsaved
+      value: Unsaved changes
+    - key: ui.settings.status.saved
+      value: Saved
+    - key: ui.settings.status.ready
+      value: Ready
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: Low
+    - key: ui.settings.quality.medium
+      value: Medium
+    - key: ui.settings.quality.high
+      value: High
+    - key: ui.settings.notifications
+      value: Daily reminders
+    - key: ui.settings.notifications.status.loading
+      value: Checking reminders...
+    - key: ui.settings.notifications.status.disabled
+      value: Daily reminder disabled
+    - key: ui.settings.notifications.status.enabled
+      value: Daily reminder enabled
+    - key: ui.settings.notifications.status.denied
+      value: Notification permission was denied
+    - key: ui.settings.notifications.status.blocked
+      value: Allow notifications in system settings
+    - key: ui.settings.notifications.status.unsupported
+      value: Notifications are unavailable
+    - key: ui.settings.notifications.status.failed
+      value: Could not update the reminder
+    - key: notification.engagement.title
+      value: We saved your spot
+    - key: notification.engagement.body
+      value: Come back whenever you are ready.
+  - locale: vi
+    displayName: 
+    entries:
+    - key: ui.tutorial.continue
+      value: Chạm vào bất kỳ đâu để tiếp tục
+    - key: ui.cloud.local_changes
+      value: "C\xF3 ti\u1EBFn tr\xECnh m\u1EDBi tr\xEAn thi\u1EBFt b\u1ECB ch\u01B0a
+        l\u01B0u l\xEAn cloud."
+    - key: ui.cloud.first_save_detail
+      value: "T\u1EA1o b\u1EA3n cloud \u0111\u1EA7u ti\xEAn? Ti\u1EBFn tr\xECnh tr\xEAn
+        thi\u1EBFt b\u1ECB s\u1EBD \u0111\u01B0\u1EE3c g\u1EAFn v\u1EDBi t\xE0i kho\u1EA3n
+        n\xE0y. Game kh\u1EDFi \u0111\u1ED9ng l\u1EA1i \u0111\u1EC3 \xE1p d\u1EE5ng
+        thay \u0111\u1ED5i."
+    - key: ui.cloud.load_detail
+      value: "T\u1EA3i ti\u1EBFn tr\xECnh cloud? Ti\u1EBFn tr\xECnh hi\u1EC7n t\u1EA1i
+        s\u1EBD \u0111\u01B0\u1EE3c thay th\u1EBF. B\u1EA3n local \u0111\u01B0\u1EE3c
+        sao l\u01B0u, sau \u0111\xF3 game kh\u1EDFi \u0111\u1ED9ng l\u1EA1i \u0111\u1EC3
+        \xE1p d\u1EE5ng d\u1EEF li\u1EC7u."
+    - key: ui.cloud.local_unavailable
+      value: "\u0110ang ph\u1EE5c h\u1ED3i ti\u1EBFn tr\xECnh tr\xEAn thi\u1EBFt
+        b\u1ECB."
+    - key: ui.cloud.local_durable
+      value: "Ti\u1EBFn tr\xECnh hi\u1EC7n t\u1EA1i \u0111\xE3 l\u01B0u tr\xEAn thi\u1EBFt
+        b\u1ECB."
+    - key: ui.cloud.local_dirty
+      value: "C\xF3 thay \u0111\u1ED5i ch\u01B0a l\u01B0u tr\xEAn thi\u1EBFt b\u1ECB."
+    - key: ui.cloud.title
+      value: "TI\u1EBEN TR\xCCNH CLOUD"
+    - key: ui.cloud.local_title
+      value: "TR\xCAN THI\u1EBET B\u1ECA"
+    - key: ui.cloud.guest
+      value: "Ti\u1EBFn tr\xECnh tr\xEAn m\xE1y. \u0110\u0103ng nh\u1EADp \u0111\u1EC3
+        d\xF9ng cloud."
+    - key: ui.cloud.checking
+      value: "\u0110ang ki\u1EC3m tra ti\u1EBFn tr\xECnh cloud..."
+    - key: ui.cloud.confirm_load
+      value: "\u0110\xE3 t\xECm th\u1EA5y b\u1EA3n cloud. Ch\u1ECDn t\u1EA3i ho\u1EB7c
+        \u0111\u1EC3 sau b\xEAn d\u01B0\u1EDBi."
+    - key: ui.cloud.deferred
+      value: "B\u1EA3n cloud \u0111ang ch\u1EDD b\u1EA1n quy\u1EBFt \u0111\u1ECBnh.
+        T\u1EA1m kh\xF3a l\u01B0u l\xEAn cloud \u0111\u1EC3 b\u1EA3o v\u1EC7 d\u1EEF
+        li\u1EC7u."
+    - key: ui.cloud.empty
+      value: "Cloud ch\u01B0a c\xF3 d\u1EEF li\u1EC7u. X\xE1c nh\u1EADn l\u01B0u
+        ti\u1EBFn tr\xECnh n\xE0y v\xE0o t\xE0i kho\u1EA3n; game s\u1EBD ch\u1EA1y
+        l\u1EA1i route Init."
+    - key: ui.cloud.ready
+      value: "C\xF3 th\u1EC3 l\u01B0u ti\u1EBFn tr\xECnh l\xEAn cloud c\u1EE7a t\xE0i
+        kho\u1EA3n n\xE0y."
+    - key: ui.cloud.loaded
+      value: "\u0110\xE3 t\u1EA3i ti\u1EBFn tr\xECnh cloud."
+    - key: ui.cloud.loading
+      value: "\u0110ang t\u1EA3i ti\u1EBFn tr\xECnh v\xE0 ch\u1EA1y l\u1EA1i route
+        Init..."
+    - key: ui.cloud.saving
+      value: "\u0110\xE3 l\u01B0u tr\xEAn m\xE1y. \u0110ang l\u01B0u b\u1EA3n ti\u1EBFn
+        tr\xECnh \u0111\xE3 ch\u1EE5p l\xEAn cloud..."
+    - key: ui.cloud.saved
+      value: "\u0110\xE3 l\u01B0u b\u1EA3n ti\u1EBFn tr\xECnh \u0111\xE3 ch\u1EE5p
+        l\xEAn cloud."
+    - key: ui.cloud.local_saved
+      value: "\u0110\xE3 l\u01B0u tr\xEAn thi\u1EBFt b\u1ECB n\xE0y."
+    - key: ui.cloud.conflict
+      value: "C\xF3 nhi\u1EC1u b\u1EA3n cloud kh\xE1c nhau. \u0110\xE3 kh\xF3a l\u01B0u
+        cloud; local \u0111\u01B0\u1EE3c gi\u1EEF l\u1EA1i."
+    - key: ui.cloud.unavailable
+      value: "Thao t\xE1c ch\u01B0a ho\xE0n t\u1EA5t. Local \u0111\u01B0\u1EE3c gi\u1EEF
+        l\u1EA1i. Ki\u1EC3m tra cloud l\u1EA1i tr\u01B0\u1EDBc khi l\u01B0u."
+    - key: ui.cloud.upload_limit
+      value: "\u0110\xE3 l\u01B0u tr\xEAn m\xE1y n\xE0y. B\u1EA3n sao qu\xE1 l\u1EDBn
+        n\xEAn ch\u01B0a \u0111\u01B0\u1EE3c c\u1EADp nh\u1EADt l\xEAn cloud."
+    - key: ui.cloud.read_limit
+      value: "B\u1EA3n sao cloud qu\xE1 l\u1EDBn \u0111\u1EC3 ki\u1EC3m tra. \u0110\xE3
+        kh\xF3a l\u01B0u cloud; ti\u1EBFn tr\xECnh local \u0111\u01B0\u1EE3c gi\u1EEF
+        l\u1EA1i."
+    - key: ui.cloud.unknown
+      value: "Ch\u01B0a r\xF5 k\u1EBFt qu\u1EA3 ghi cloud. \u0110\xE3 kh\xF3a ghi
+        cloud ti\u1EBFp; v\u1EABn c\xF3 th\u1EC3 l\u01B0u tr\xEAn m\xE1y."
+    - key: ui.cloud.recovery
+      value: "C\u1EA7n ph\u1EE5c h\u1ED3i ti\u1EBFn tr\xECnh. Th\u1EED l\u1EA1i \u0111\u1EC3
+        ho\xE0n t\u1EA5t thao t\xE1c \u0111\xE3 x\xE1c nh\u1EADn."
+    - key: ui.cloud.local
+      value: "L\u01B0u tr\xEAn thi\u1EBFt b\u1ECB"
+    - key: ui.cloud.save
+      value: "L\u01B0u l\xEAn cloud"
+    - key: ui.cloud.load
+      value: "T\u1EA3i t\u1EEB cloud"
+    - key: ui.cloud.confirm
+      value: "T\u1EA3i v\xE0 ti\u1EBFp t\u1EE5c"
+    - key: ui.cloud.later
+      value: "\u0110\u1EC3 sau"
+    - key: ui.cloud.initial
+      value: "T\u1EA1o b\u1EA3n l\u01B0u cloud"
+    - key: ui.cloud.check
+      value: "Ki\u1EC3m tra cloud l\u1EA1i"
+    - key: ui.cloud.retry
+      value: "Th\u1EED ph\u1EE5c h\u1ED3i"
+    - key: ui.cloud.cancel
+      value: "H\u1EE7y \u0111\u0103ng nh\u1EADp"
+    - key: ui.account.session_ended
+      value: "Phi\xEAn \u0111\u0103ng nh\u1EADp \u0111\xE3 k\u1EBFt th\xFAc."
+    - key: ui.account.title
+      value: "T\xE0i kho\u1EA3n & ti\u1EBFn tr\xECnh"
+    - key: ui.account.back
+      value: "Quay l\u1EA1i c\xE0i \u0111\u1EB7t"
+    - key: ui.account.sign_in
+      value: "\u0110\u0103ng nh\u1EADp"
+    - key: ui.account.sign_out
+      value: "\u0110\u0103ng xu\u1EA5t"
+    - key: ui.account.player_id
+      value: "ID ng\u01B0\u1EDDi ch\u01A1i"
+    - key: ui.account.restoring
+      value: "\u0110ang kh\xF4i ph\u1EE5c \u0111\u0103ng nh\u1EADp..."
+    - key: ui.account.retry_restore
+      value: "Th\u1EED kh\xF4i ph\u1EE5c \u0111\u0103ng nh\u1EADp l\u1EA1i"
+    - key: ui.account.restore_unavailable
+      value: "Ch\u01B0a kh\xF4i ph\u1EE5c \u0111\u01B0\u1EE3c \u0111\u0103ng nh\u1EADp.
+        B\u1EA1n c\xF3 th\u1EC3 ch\u01A1i local, th\u1EED l\u1EA1i ho\u1EB7c \u0111\u0103ng
+        xu\u1EA5t."
+    - key: ui.account.session_expired
+      value: "Phi\xEAn \u0111\xE3 l\u01B0u kh\xF4ng c\xF2n hi\u1EC7u l\u1EF1c. Vui
+        l\xF2ng \u0111\u0103ng nh\u1EADp l\u1EA1i."
+    - key: ui.account.guest
+      value: "\u0110ang ch\u01A1i v\u1EDBi ti\u1EBFn tr\xECnh tr\xEAn m\xE1y"
+    - key: ui.account.not_started
+      value: "\u0110ang chu\u1EA9n b\u1ECB \u0111\u0103ng nh\u1EADp."
+    - key: ui.account.busy
+      value: "\u0110ang x\u1EED l\xFD t\xE0i kho\u1EA3n."
+    - key: ui.account.unavailable
+      value: "Ch\u01B0a th\u1EC3 \u0111\u0103ng nh\u1EADp. Ki\u1EC3m tra c\u1EA5u
+        h\xECnh provider."
+    - key: ui.account.recovery
+      value: "C\u1EA7n kh\u1EDFi \u0111\u1ED9ng l\u1EA1i sau khi ki\u1EC3m tra c\u1EA5u
+        h\xECnh t\xE0i kho\u1EA3n."
+    - key: ui.account.local_save_failed
+      value: "Ch\u01B0a l\u01B0u \u0111\u01B0\u1EE3c ti\u1EBFn tr\xECnh tr\xEAn m\xE1y.
+        T\xE0i kho\u1EA3n ch\u01B0a thay \u0111\u1ED5i."
+    - key: ui.account.signed_in
+      value: "\u0110\xE3 \u0111\u0103ng nh\u1EADp."
+    - key: ui.account.signed_out
+      value: "\u0110\xE3 \u0111\u0103ng xu\u1EA5t. B\u1EA1n c\xF3 th\u1EC3 ch\u1ECDn
+        t\xE0i kho\u1EA3n kh\xE1c."
+    - key: ui.account.canceled
+      value: "\u0110\xE3 h\u1EE7y \u0111\u0103ng nh\u1EADp."
+    - key: ui.account.cleanup_pending
+      value: "\u0110ang ch\u1EDD l\u1EA7n \u0111\u0103ng nh\u1EADp tr\u01B0\u1EDBc
+        k\u1EBFt th\xFAc."
+    - key: ui.account.sign_out_first
+      value: "H\xE3y \u0111\u0103ng xu\u1EA5t tr\u01B0\u1EDBc khi ch\u1ECDn t\xE0i
+        kho\u1EA3n kh\xE1c."
+    - key: ui.account.failed
+      value: "Thao t\xE1c t\xE0i kho\u1EA3n th\u1EA5t b\u1EA1i. H\xE3y ki\u1EC3m
+        tra tr\u1EA1ng th\xE1i hi\u1EC7n t\u1EA1i."
+    - key: ui.account.local_unchanged
+      value: "\u0110\u0103ng nh\u1EADp kh\xF4ng thay th\u1EBF ti\u1EBFn tr\xECnh
+        \u0111ang ch\u01A1i."
+    - key: ui.action.start
+      value: "B\u1EAFt \u0111\u1EA7u"
+    - key: ui.menu.title
+      value: "Menu ch\xEDnh"
+    - key: ui.menu.settings
+      value: "C\xE0i \u0111\u1EB7t"
+    - key: ui.menu.shop
+      value: "C\u1EEDa h\xE0ng"
+    - key: ui.shop.purchase
+      value: Mua
+    - key: ui.shop.restore
+      value: "Kh\xF4i ph\u1EE5c giao d\u1ECBch"
+    - key: ui.shop.close
+      value: "\u0110\xF3ng"
+    - key: ui.shop.product.unavailable
+      value: "S\u1EA3n ph\u1EA9m kh\xF4ng kh\u1EA3 d\u1EE5ng"
+    - key: ui.shop.price.unavailable
+      value: "Ch\u01B0a c\xF3 gi\xE1"
+    - key: ui.shop.status.initializing
+      value: "\u0110ang kh\u1EDFi t\u1EA1o giao d\u1ECBch mua"
+    - key: ui.shop.status.ready
+      value: "C\u1EEDa h\xE0ng \u0111\xE3 s\u1EB5n s\xE0ng"
+    - key: ui.shop.status.purchasing
+      value: "\u0110ang x\u1EED l\xFD giao d\u1ECBch mua..."
+    - key: ui.shop.status.degraded
+      value: "C\u1EEDa h\xE0ng \u0111ang ho\u1EA1t \u0111\u1ED9ng h\u1EA1n ch\u1EBF"
+    - key: ui.shop.status.failed
+      value: "Kh\xF4ng th\u1EC3 kh\u1EDFi t\u1EA1o c\u1EEDa h\xE0ng"
+    - key: ui.shop.status.unavailable
+      value: "Giao d\u1ECBch mua kh\xF4ng kh\u1EA3 d\u1EE5ng"
+    - key: ui.shop.status.purchased
+      value: "\u0110\xE3 mua th\xE0nh c\xF4ng"
+    - key: ui.shop.status.pending
+      value: "Giao d\u1ECBch \u0111ang ch\u1EDD x\u1EED l\xFD"
+    - key: ui.shop.status.cancelled
+      value: "\u0110\xE3 h\u1EE7y giao d\u1ECBch"
+    - key: ui.shop.status.restore_requested
+      value: "\u0110\xE3 g\u1EEDi y\xEAu c\u1EA7u kh\xF4i ph\u1EE5c"
+    - key: ui.shop.status.restore_failed
+      value: "Kh\xF4ng th\u1EC3 kh\xF4i ph\u1EE5c giao d\u1ECBch"
+    - key: ui.shop.status.operation_failed
+      value: "Thao t\xE1c kh\xF4ng th\xE0nh c\xF4ng"
+    - key: ui.shop.status.purchase_failed
+      value: "Mua h\xE0ng kh\xF4ng th\xE0nh c\xF4ng"
+    - key: ui.menu.start
+      value: "B\u1EAFt \u0111\u1EA7u"
+    - key: ui.loading.progress
+      value: "\u0110ang t\u1EA3i... {0}%"
+    - key: ui.loading.return_menu
+      value: "\u0110ang tr\u1EDF v\u1EC1 menu... {0}%"
+    - key: ui.system.network.no_connection
+      value: "Kh\xF4ng c\xF3 k\u1EBFt n\u1ED1i m\u1EA1ng"
+    - key: ui.system.network.restored
+      value: "\u0110\xE3 kh\xF4i ph\u1EE5c k\u1EBFt n\u1ED1i m\u1EA1ng"
+    - key: ui.system.network.required.title
+      value: "Y\xEAu c\u1EA7u k\u1EBFt n\u1ED1i"
+    - key: ui.system.network.required.message
+      value: "H\xE3y k\u1EBFt n\u1ED1i Internet \u0111\u1EC3 ti\u1EBFp t\u1EE5c."
+    - key: ui.system.network.retry
+      value: "Th\u1EED l\u1EA1i"
+    - key: ui.analytics.consent.title
+      value: "Gi\xFAp c\u1EA3i thi\u1EC7n tr\xF2 ch\u01A1i"
+    - key: ui.analytics.consent.message
+      value: "Cho ph\xE9p thu th\u1EADp d\u1EEF li\u1EC7u s\u1EED d\u1EE5ng \u0111\u1EC3
+        c\u1EA3i thi\u1EC7n hi\u1EC7u n\u0103ng v\xE0 t\xEDnh n\u0103ng?"
+    - key: ui.analytics.consent.allow
+      value: "Cho ph\xE9p"
+    - key: ui.analytics.consent.decline
+      value: "Kh\xF4ng cho ph\xE9p"
+    - key: ui.settings.title
+      value: "C\xE0i \u0111\u1EB7t"
+    - key: ui.settings.master_volume
+      value: "\xC2m l\u01B0\u1EE3ng t\u1ED5ng"
+    - key: ui.settings.music_volume
+      value: "\xC2m l\u01B0\u1EE3ng nh\u1EA1c"
+    - key: ui.settings.sound_volume
+      value: "\xC2m l\u01B0\u1EE3ng hi\u1EC7u \u1EE9ng"
+    - key: ui.settings.vibration
+      value: Rung
+    - key: ui.settings.language
+      value: "Ng\xF4n ng\u1EEF"
+    - key: ui.settings.quality
+      value: "Ch\u1EA5t l\u01B0\u1EE3ng"
+    - key: ui.settings.reset
+      value: "\u0110\u1EB7t l\u1EA1i"
+    - key: ui.settings.save
+      value: "L\u01B0u"
+    - key: ui.settings.close
+      value: "\u0110\xF3ng"
+    - key: ui.settings.status.not_loaded
+      value: "C\xE0i \u0111\u1EB7t ch\u01B0a \u0111\u01B0\u1EE3c t\u1EA3i"
+    - key: ui.settings.status.read_only
+      value: "C\xE0i \u0111\u1EB7t ch\u1EC9 \u0111\u1ECDc"
+    - key: ui.settings.status.failed
+      value: "L\u01B0u th\u1EA5t b\u1EA1i"
+    - key: ui.settings.status.unsaved
+      value: "C\xF3 thay \u0111\u1ED5i ch\u01B0a l\u01B0u"
+    - key: ui.settings.status.saved
+      value: "\u0110\xE3 l\u01B0u"
+    - key: ui.settings.status.ready
+      value: "S\u1EB5n s\xE0ng"
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: "Th\u1EA5p"
+    - key: ui.settings.quality.medium
+      value: "Trung b\xECnh"
+    - key: ui.settings.quality.high
+      value: Cao
+    - key: ui.settings.notifications
+      value: "Nh\u1EAFc h\u1EB1ng ng\xE0y"
+    - key: ui.settings.notifications.status.loading
+      value: "\u0110ang ki\u1EC3m tra l\u1EDDi nh\u1EAFc..."
+    - key: ui.settings.notifications.status.disabled
+      value: "\u0110\xE3 t\u1EAFt l\u1EDDi nh\u1EAFc h\u1EB1ng ng\xE0y"
+    - key: ui.settings.notifications.status.enabled
+      value: "\u0110\xE3 b\u1EADt l\u1EDDi nh\u1EAFc h\u1EB1ng ng\xE0y"
+    - key: ui.settings.notifications.status.denied
+      value: "Quy\u1EC1n th\xF4ng b\xE1o \u0111\xE3 b\u1ECB t\u1EEB ch\u1ED1i"
+    - key: ui.settings.notifications.status.blocked
+      value: "Cho ph\xE9p th\xF4ng b\xE1o trong c\xE0i \u0111\u1EB7t h\u1EC7 th\u1ED1ng"
+    - key: ui.settings.notifications.status.unsupported
+      value: "Th\xF4ng b\xE1o kh\xF4ng kh\u1EA3 d\u1EE5ng"
+    - key: ui.settings.notifications.status.failed
+      value: "Kh\xF4ng th\u1EC3 c\u1EADp nh\u1EADt l\u1EDDi nh\u1EAFc"
+    - key: notification.engagement.title
+      value: "Ch\xFAng t\xF4i \u0111\xE3 gi\u1EEF ch\u1ED7 cho b\u1EA1n"
+    - key: notification.engagement.body
+      value: "H\xE3y quay l\u1EA1i khi b\u1EA1n s\u1EB5n s\xE0ng."
+  - locale: zh-CN
+    displayName: 
+    entries:
+    - key: ui.tutorial.continue
+      value: 点击任意位置继续
+    - key: ui.cloud.local_changes
+      value: This device has progress that has not been saved to cloud.
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
+    - key: ui.cloud.local_unavailable
+      value: Local progress is being recovered.
+    - key: ui.cloud.local_durable
+      value: Current progress is saved on this device.
+    - key: ui.cloud.local_dirty
+      value: Changes have not been saved on this device.
+    - key: ui.cloud.title
+      value: CLOUD PROGRESS
+    - key: ui.cloud.local_title
+      value: ON THIS DEVICE
+    - key: ui.cloud.guest
+      value: Local progress. Sign in to use cloud saves.
+    - key: ui.cloud.checking
+      value: Checking cloud progress...
+    - key: ui.cloud.confirm_load
+      value: Cloud progress is available. Choose whether to load it below.
+    - key: ui.cloud.deferred
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
+    - key: ui.cloud.empty
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
+    - key: ui.cloud.ready
+      value: Cloud saving is available for this account.
+    - key: ui.cloud.loaded
+      value: Cloud progress loaded.
+    - key: ui.cloud.loading
+      value: Loading progress and restarting the initial route...
+    - key: ui.cloud.saving
+      value: Saved locally. Saving the captured progress to cloud...
+    - key: ui.cloud.saved
+      value: Captured progress saved to cloud.
+    - key: ui.cloud.local_saved
+      value: Saved on this device.
+    - key: ui.cloud.conflict
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
+    - key: ui.cloud.unavailable
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
+    - key: ui.cloud.upload_limit
+      value: Saved on this device. The cloud backup is too large and was not updated.
+    - key: ui.cloud.read_limit
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
+    - key: ui.cloud.unknown
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
+    - key: ui.cloud.recovery
+      value: Progress recovery is pending. Retry to finish the accepted operation.
+    - key: ui.cloud.local
+      value: Save on device
+    - key: ui.cloud.save
+      value: Save to cloud
+    - key: ui.cloud.load
+      value: Load from cloud
+    - key: ui.cloud.confirm
+      value: Load and continue
+    - key: ui.cloud.later
+      value: Later
+    - key: ui.cloud.initial
+      value: Create cloud save
+    - key: ui.cloud.check
+      value: Check cloud again
+    - key: ui.cloud.retry
+      value: Retry recovery
+    - key: ui.cloud.cancel
+      value: Cancel sign-in
+    - key: ui.account.session_ended
+      value: The signed-in session has ended.
+    - key: ui.account.title
+      value: Account & progress
+    - key: ui.account.back
+      value: Back to settings
+    - key: ui.account.sign_in
+      value: Sign in
+    - key: ui.account.sign_out
+      value: Sign out
+    - key: ui.account.player_id
+      value: Player ID
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: Playing with local progress
+    - key: ui.account.not_started
+      value: Account services are starting.
+    - key: ui.account.busy
+      value: An account operation is in progress.
+    - key: ui.account.unavailable
+      value: Sign-in is unavailable. Check provider configuration.
+    - key: ui.account.recovery
+      value: Account services need recovery. Restart after checking configuration.
+    - key: ui.account.local_save_failed
+      value: Local progress could not be saved. The account was not changed.
+    - key: ui.account.signed_in
+      value: Signed in.
+    - key: ui.account.signed_out
+      value: Signed out. You can choose another account.
+    - key: ui.account.canceled
+      value: Sign-in was canceled.
+    - key: ui.account.cleanup_pending
+      value: Waiting for the previous sign-in to finish closing.
+    - key: ui.account.sign_out_first
+      value: Sign out before choosing another account.
+    - key: ui.account.failed
+      value: The account operation failed. Please check the current state.
+    - key: ui.account.local_unchanged
+      value: Signing in does not replace your current progress.
+    - key: ui.action.start
+      value: "\u5F00\u59CB"
+    - key: ui.menu.title
+      value: "\u4E3B\u83DC\u5355"
+    - key: ui.menu.settings
+      value: "\u8BBE\u7F6E"
+    - key: ui.menu.shop
+      value: "\u5546\u5E97"
+    - key: ui.shop.purchase
+      value: "\u8D2D\u4E70"
+    - key: ui.shop.restore
+      value: "\u6062\u590D\u8D2D\u4E70"
+    - key: ui.shop.close
+      value: "\u5173\u95ED"
+    - key: ui.shop.product.unavailable
+      value: "\u5546\u54C1\u4E0D\u53EF\u7528"
+    - key: ui.shop.price.unavailable
+      value: "\u4EF7\u683C\u4E0D\u53EF\u7528"
+    - key: ui.shop.status.initializing
+      value: "\u6B63\u5728\u521D\u59CB\u5316\u8D2D\u4E70\u670D\u52A1"
+    - key: ui.shop.status.ready
+      value: "\u5546\u5E97\u5DF2\u5C31\u7EEA"
+    - key: ui.shop.status.purchasing
+      value: "\u6B63\u5728\u5904\u7406\u8D2D\u4E70..."
+    - key: ui.shop.status.degraded
+      value: "\u5546\u5E97\u529F\u80FD\u53D7\u9650"
+    - key: ui.shop.status.failed
+      value: "\u5546\u5E97\u521D\u59CB\u5316\u5931\u8D25"
+    - key: ui.shop.status.unavailable
+      value: "\u8D2D\u4E70\u4E0D\u53EF\u7528"
+    - key: ui.shop.status.purchased
+      value: "\u8D2D\u4E70\u6210\u529F"
+    - key: ui.shop.status.pending
+      value: "\u8D2D\u4E70\u5F85\u5904\u7406"
+    - key: ui.shop.status.cancelled
+      value: "\u8D2D\u4E70\u5DF2\u53D6\u6D88"
+    - key: ui.shop.status.restore_requested
+      value: "\u5DF2\u8BF7\u6C42\u6062\u590D\u8D2D\u4E70"
+    - key: ui.shop.status.restore_failed
+      value: "\u6062\u590D\u8D2D\u4E70\u5931\u8D25"
+    - key: ui.shop.status.operation_failed
+      value: "\u64CD\u4F5C\u5931\u8D25"
+    - key: ui.shop.status.purchase_failed
+      value: "\u8D2D\u4E70\u5931\u8D25"
+    - key: ui.menu.start
+      value: "\u5F00\u59CB"
+    - key: ui.loading.progress
+      value: "\u52A0\u8F7D\u4E2D... {0}%"
+    - key: ui.loading.return_menu
+      value: "\u6B63\u5728\u8FD4\u56DE\u4E3B\u83DC\u5355... {0}%"
+    - key: ui.system.network.no_connection
+      value: "\u65E0\u7F51\u7EDC\u8FDE\u63A5"
+    - key: ui.system.network.restored
+      value: "\u7F51\u7EDC\u8FDE\u63A5\u5DF2\u6062\u590D"
+    - key: ui.system.network.required.title
+      value: "\u9700\u8981\u7F51\u7EDC\u8FDE\u63A5"
+    - key: ui.system.network.required.message
+      value: "\u8BF7\u8FDE\u63A5\u4E92\u8054\u7F51\u540E\u7EE7\u7EED\u3002"
+    - key: ui.system.network.retry
+      value: "\u91CD\u8BD5"
+    - key: ui.analytics.consent.title
+      value: "\u5E2E\u52A9\u6539\u8FDB\u6E38\u620F"
+    - key: ui.analytics.consent.message
+      value: "\u662F\u5426\u5141\u8BB8\u6536\u96C6\u4F7F\u7528\u60C5\u51B5\u6570\u636E\uFF0C\u4EE5\u6539\u8FDB\u6027\u80FD\u548C\u529F\u80FD\uFF1F"
+    - key: ui.analytics.consent.allow
+      value: "\u5141\u8BB8"
+    - key: ui.analytics.consent.decline
+      value: "\u4E0D\u5141\u8BB8"
+    - key: ui.settings.title
+      value: "\u8BBE\u7F6E"
+    - key: ui.settings.master_volume
+      value: "\u4E3B\u97F3\u91CF"
+    - key: ui.settings.music_volume
+      value: "\u97F3\u4E50\u97F3\u91CF"
+    - key: ui.settings.sound_volume
+      value: "\u97F3\u6548\u97F3\u91CF"
+    - key: ui.settings.vibration
+      value: "\u9707\u52A8"
+    - key: ui.settings.language
+      value: "\u8BED\u8A00"
+    - key: ui.settings.quality
+      value: "\u753B\u8D28"
+    - key: ui.settings.reset
+      value: "\u91CD\u7F6E"
+    - key: ui.settings.save
+      value: "\u4FDD\u5B58"
+    - key: ui.settings.close
+      value: "\u5173\u95ED"
+    - key: ui.settings.status.not_loaded
+      value: "\u8BBE\u7F6E\u5C1A\u672A\u52A0\u8F7D"
+    - key: ui.settings.status.read_only
+      value: "\u8BBE\u7F6E\u4E3A\u53EA\u8BFB"
+    - key: ui.settings.status.failed
+      value: "\u4FDD\u5B58\u5931\u8D25"
+    - key: ui.settings.status.unsaved
+      value: "\u6709\u672A\u4FDD\u5B58\u7684\u66F4\u6539"
+    - key: ui.settings.status.saved
+      value: "\u5DF2\u4FDD\u5B58"
+    - key: ui.settings.status.ready
+      value: "\u5C31\u7EEA"
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: "\u4F4E"
+    - key: ui.settings.quality.medium
+      value: "\u4E2D"
+    - key: ui.settings.quality.high
+      value: "\u9AD8"
+    - key: ui.settings.notifications
+      value: "\u6BCF\u65E5\u63D0\u9192"
+    - key: ui.settings.notifications.status.loading
+      value: "\u6B63\u5728\u68C0\u67E5\u63D0\u9192..."
+    - key: ui.settings.notifications.status.disabled
+      value: "\u6BCF\u65E5\u63D0\u9192\u5DF2\u5173\u95ED"
+    - key: ui.settings.notifications.status.enabled
+      value: "\u6BCF\u65E5\u63D0\u9192\u5DF2\u5F00\u542F"
+    - key: ui.settings.notifications.status.denied
+      value: "\u901A\u77E5\u6743\u9650\u5DF2\u88AB\u62D2\u7EDD"
+    - key: ui.settings.notifications.status.blocked
+      value: "\u8BF7\u5728\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u901A\u77E5"
+    - key: ui.settings.notifications.status.unsupported
+      value: "\u901A\u77E5\u4E0D\u53EF\u7528"
+    - key: ui.settings.notifications.status.failed
+      value: "\u65E0\u6CD5\u66F4\u65B0\u63D0\u9192"
+    - key: notification.engagement.title
+      value: "\u6211\u4EEC\u4E3A\u4F60\u4FDD\u7559\u4E86\u8FDB\u5EA6"
+    - key: notification.engagement.body
+      value: "\u51C6\u5907\u597D\u4E86\u5C31\u56DE\u6765\u5427\u3002"
+  - locale: ja
+    displayName: 
+    entries:
+    - key: ui.tutorial.continue
+      value: どこかをタップして続ける
+    - key: ui.cloud.local_changes
+      value: This device has progress that has not been saved to cloud.
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
+    - key: ui.cloud.local_unavailable
+      value: Local progress is being recovered.
+    - key: ui.cloud.local_durable
+      value: Current progress is saved on this device.
+    - key: ui.cloud.local_dirty
+      value: Changes have not been saved on this device.
+    - key: ui.cloud.title
+      value: CLOUD PROGRESS
+    - key: ui.cloud.local_title
+      value: ON THIS DEVICE
+    - key: ui.cloud.guest
+      value: Local progress. Sign in to use cloud saves.
+    - key: ui.cloud.checking
+      value: Checking cloud progress...
+    - key: ui.cloud.confirm_load
+      value: Cloud progress is available. Choose whether to load it below.
+    - key: ui.cloud.deferred
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
+    - key: ui.cloud.empty
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
+    - key: ui.cloud.ready
+      value: Cloud saving is available for this account.
+    - key: ui.cloud.loaded
+      value: Cloud progress loaded.
+    - key: ui.cloud.loading
+      value: Loading progress and restarting the initial route...
+    - key: ui.cloud.saving
+      value: Saved locally. Saving the captured progress to cloud...
+    - key: ui.cloud.saved
+      value: Captured progress saved to cloud.
+    - key: ui.cloud.local_saved
+      value: Saved on this device.
+    - key: ui.cloud.conflict
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
+    - key: ui.cloud.unavailable
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
+    - key: ui.cloud.upload_limit
+      value: Saved on this device. The cloud backup is too large and was not updated.
+    - key: ui.cloud.read_limit
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
+    - key: ui.cloud.unknown
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
+    - key: ui.cloud.recovery
+      value: Progress recovery is pending. Retry to finish the accepted operation.
+    - key: ui.cloud.local
+      value: Save on device
+    - key: ui.cloud.save
+      value: Save to cloud
+    - key: ui.cloud.load
+      value: Load from cloud
+    - key: ui.cloud.confirm
+      value: Load and continue
+    - key: ui.cloud.later
+      value: Later
+    - key: ui.cloud.initial
+      value: Create cloud save
+    - key: ui.cloud.check
+      value: Check cloud again
+    - key: ui.cloud.retry
+      value: Retry recovery
+    - key: ui.cloud.cancel
+      value: Cancel sign-in
+    - key: ui.account.session_ended
+      value: The signed-in session has ended.
+    - key: ui.account.title
+      value: Account & progress
+    - key: ui.account.back
+      value: Back to settings
+    - key: ui.account.sign_in
+      value: Sign in
+    - key: ui.account.sign_out
+      value: Sign out
+    - key: ui.account.player_id
+      value: Player ID
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: Playing with local progress
+    - key: ui.account.not_started
+      value: Account services are starting.
+    - key: ui.account.busy
+      value: An account operation is in progress.
+    - key: ui.account.unavailable
+      value: Sign-in is unavailable. Check provider configuration.
+    - key: ui.account.recovery
+      value: Account services need recovery. Restart after checking configuration.
+    - key: ui.account.local_save_failed
+      value: Local progress could not be saved. The account was not changed.
+    - key: ui.account.signed_in
+      value: Signed in.
+    - key: ui.account.signed_out
+      value: Signed out. You can choose another account.
+    - key: ui.account.canceled
+      value: Sign-in was canceled.
+    - key: ui.account.cleanup_pending
+      value: Waiting for the previous sign-in to finish closing.
+    - key: ui.account.sign_out_first
+      value: Sign out before choosing another account.
+    - key: ui.account.failed
+      value: The account operation failed. Please check the current state.
+    - key: ui.account.local_unchanged
+      value: Signing in does not replace your current progress.
+    - key: ui.action.start
+      value: "\u30B9\u30BF\u30FC\u30C8"
+    - key: ui.menu.title
+      value: "\u30E1\u30A4\u30F3\u30E1\u30CB\u30E5\u30FC"
+    - key: ui.menu.settings
+      value: "\u8A2D\u5B9A"
+    - key: ui.menu.shop
+      value: "\u30B7\u30E7\u30C3\u30D7"
+    - key: ui.shop.purchase
+      value: "\u8CFC\u5165"
+    - key: ui.shop.restore
+      value: "\u8CFC\u5165\u3092\u5FA9\u5143"
+    - key: ui.shop.close
+      value: "\u9589\u3058\u308B"
+    - key: ui.shop.product.unavailable
+      value: "\u5546\u54C1\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.price.unavailable
+      value: "\u4FA1\u683C\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.status.initializing
+      value: "\u8CFC\u5165\u30B5\u30FC\u30D3\u30B9\u3092\u521D\u671F\u5316\u4E2D"
+    - key: ui.shop.status.ready
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u6E96\u5099\u5B8C\u4E86"
+    - key: ui.shop.status.purchasing
+      value: "\u8CFC\u5165\u3092\u51E6\u7406\u4E2D..."
+    - key: ui.shop.status.degraded
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u4E00\u90E8\u6A5F\u80FD\u304C\u5236\u9650\u3055\u308C\u3066\u3044\u307E\u3059"
+    - key: ui.shop.status.failed
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u521D\u671F\u5316\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.unavailable
+      value: "\u8CFC\u5165\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.status.purchased
+      value: "\u8CFC\u5165\u304C\u5B8C\u4E86\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.pending
+      value: "\u8CFC\u5165\u51E6\u7406\u4E2D"
+    - key: ui.shop.status.cancelled
+      value: "\u8CFC\u5165\u304C\u30AD\u30E3\u30F3\u30BB\u30EB\u3055\u308C\u307E\u3057\u305F"
+    - key: ui.shop.status.restore_requested
+      value: "\u8CFC\u5165\u306E\u5FA9\u5143\u3092\u30EA\u30AF\u30A8\u30B9\u30C8\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.restore_failed
+      value: "\u8CFC\u5165\u306E\u5FA9\u5143\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.operation_failed
+      value: "\u64CD\u4F5C\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.purchase_failed
+      value: "\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.menu.start
+      value: "\u30B9\u30BF\u30FC\u30C8"
+    - key: ui.loading.progress
+      value: "\u8AAD\u307F\u8FBC\u307F\u4E2D... {0}%"
+    - key: ui.loading.return_menu
+      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u3063\u3066\u3044\u307E\u3059...
+        {0}%"
+    - key: ui.system.network.no_connection
+      value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u3042\u308A\u307E\u305B\u3093"
+    - key: ui.system.network.restored
+      value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FA9\u65E7\u3057\u307E\u3057\u305F"
+    - key: ui.system.network.required.title
+      value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FC5\u8981\u3067\u3059"
+    - key: ui.system.network.required.message
+      value: "\u7D9A\u884C\u3059\u308B\u306B\u306F\u30A4\u30F3\u30BF\u30FC\u30CD\u30C3\u30C8\u306B\u63A5\u7D9A\u3057\u3066\u304F\u3060\u3055\u3044\u3002"
+    - key: ui.system.network.retry
+      value: "\u518D\u8A66\u884C"
+    - key: ui.analytics.consent.title
+      value: "\u30B2\u30FC\u30E0\u306E\u6539\u5584\u306B\u3054\u5354\u529B\u304F\u3060\u3055\u3044"
+    - key: ui.analytics.consent.message
+      value: "\u30D1\u30D5\u30A9\u30FC\u30DE\u30F3\u30B9\u3068\u6A5F\u80FD\u306E\u6539\u5584\u306E\u305F\u3081\u3001\u5229\u7528\u72B6\u6CC1\u30C7\u30FC\u30BF\u306E\u53CE\u96C6\u3092\u8A31\u53EF\u3057\u307E\u3059\u304B\uFF1F"
+    - key: ui.analytics.consent.allow
+      value: "\u8A31\u53EF\u3059\u308B"
+    - key: ui.analytics.consent.decline
+      value: "\u8A31\u53EF\u3057\u306A\u3044"
+    - key: ui.settings.title
+      value: "\u8A2D\u5B9A"
+    - key: ui.settings.master_volume
+      value: "\u30DE\u30B9\u30BF\u30FC\u97F3\u91CF"
+    - key: ui.settings.music_volume
+      value: "\u97F3\u697D\u97F3\u91CF"
+    - key: ui.settings.sound_volume
+      value: "\u52B9\u679C\u97F3\u97F3\u91CF"
+    - key: ui.settings.vibration
+      value: "\u632F\u52D5"
+    - key: ui.settings.language
+      value: "\u8A00\u8A9E"
+    - key: ui.settings.quality
+      value: "\u753B\u8CEA"
+    - key: ui.settings.reset
+      value: "\u30EA\u30BB\u30C3\u30C8"
+    - key: ui.settings.save
+      value: "\u4FDD\u5B58"
+    - key: ui.settings.close
+      value: "\u9589\u3058\u308B"
+    - key: ui.settings.status.not_loaded
+      value: "\u8A2D\u5B9A\u306F\u307E\u3060\u8AAD\u307F\u8FBC\u307E\u308C\u3066\u3044\u307E\u305B\u3093"
+    - key: ui.settings.status.read_only
+      value: "\u8A2D\u5B9A\u306F\u8AAD\u307F\u53D6\u308A\u5C02\u7528\u3067\u3059"
+    - key: ui.settings.status.failed
+      value: "\u4FDD\u5B58\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.settings.status.unsaved
+      value: "\u672A\u4FDD\u5B58\u306E\u5909\u66F4\u304C\u3042\u308A\u307E\u3059"
+    - key: ui.settings.status.saved
+      value: "\u4FDD\u5B58\u3057\u307E\u3057\u305F"
+    - key: ui.settings.status.ready
+      value: "\u6E96\u5099\u5B8C\u4E86"
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: "\u4F4E"
+    - key: ui.settings.quality.medium
+      value: "\u4E2D"
+    - key: ui.settings.quality.high
+      value: "\u9AD8"
+    - key: ui.settings.notifications
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC"
+    - key: ui.settings.notifications.status.loading
+      value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u78BA\u8A8D\u4E2D..."
+    - key: ui.settings.notifications.status.disabled
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u306F\u30AA\u30D5\u3067\u3059"
+    - key: ui.settings.notifications.status.enabled
+      value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u306F\u30AA\u30F3\u3067\u3059"
+    - key: ui.settings.notifications.status.denied
+      value: "\u901A\u77E5\u306E\u8A31\u53EF\u304C\u62D2\u5426\u3055\u308C\u307E\u3057\u305F"
+    - key: ui.settings.notifications.status.blocked
+      value: "\u30B7\u30B9\u30C6\u30E0\u8A2D\u5B9A\u3067\u901A\u77E5\u3092\u8A31\u53EF\u3057\u3066\u304F\u3060\u3055\u3044"
+    - key: ui.settings.notifications.status.unsupported
+      value: "\u901A\u77E5\u306F\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.settings.notifications.status.failed
+      value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u66F4\u65B0\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F"
+    - key: notification.engagement.title
+      value: "\u7D9A\u304D\u3092\u4FDD\u5B58\u3057\u3066\u3044\u307E\u3059"
+    - key: notification.engagement.body
+      value: "\u6E96\u5099\u304C\u3067\u304D\u305F\u3089\u623B\u3063\u3066\u304D\u3066\u304F\u3060\u3055\u3044\u3002"
+  - locale: ko
+    displayName: 
+    entries:
+    - key: ui.tutorial.continue
+      value: 아무 곳이나 탭하여 계속하기
+    - key: ui.cloud.local_changes
+      value: This device has progress that has not been saved to cloud.
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device\u2019s progress will be assigned
+        to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: Load cloud progress? This replaces current progress. A local backup
+        will be kept, then the game will restart to apply the data.
+    - key: ui.cloud.local_unavailable
+      value: Local progress is being recovered.
+    - key: ui.cloud.local_durable
+      value: Current progress is saved on this device.
+    - key: ui.cloud.local_dirty
+      value: Changes have not been saved on this device.
+    - key: ui.cloud.title
+      value: CLOUD PROGRESS
+    - key: ui.cloud.local_title
+      value: ON THIS DEVICE
+    - key: ui.cloud.guest
+      value: Local progress. Sign in to use cloud saves.
+    - key: ui.cloud.checking
+      value: Checking cloud progress...
+    - key: ui.cloud.confirm_load
+      value: Cloud progress is available. Choose whether to load it below.
+    - key: ui.cloud.deferred
+      value: Cloud progress is waiting for your decision. Upload is paused to protect
+        it.
+    - key: ui.cloud.empty
+      value: Cloud is empty. Confirm saving this local progress to this account;
+        the initial route will restart.
+    - key: ui.cloud.ready
+      value: Cloud saving is available for this account.
+    - key: ui.cloud.loaded
+      value: Cloud progress loaded.
+    - key: ui.cloud.loading
+      value: Loading progress and restarting the initial route...
+    - key: ui.cloud.saving
+      value: Saved locally. Saving the captured progress to cloud...
+    - key: ui.cloud.saved
+      value: Captured progress saved to cloud.
+    - key: ui.cloud.local_saved
+      value: Saved on this device.
+    - key: ui.cloud.conflict
+      value: Multiple cloud versions found. Cloud saving is blocked; local progress
+        is preserved.
+    - key: ui.cloud.unavailable
+      value: Operation could not finish. Local data is preserved. Check cloud again
+        before saving.
+    - key: ui.cloud.upload_limit
+      value: Saved on this device. The cloud backup is too large and was not updated.
+    - key: ui.cloud.read_limit
+      value: The cloud backup is too large to check. Cloud saving is blocked; local
+        progress is preserved.
+    - key: ui.cloud.unknown
+      value: Cloud write outcome is unknown. Further cloud writes are blocked; local
+        saving remains available.
+    - key: ui.cloud.recovery
+      value: Progress recovery is pending. Retry to finish the accepted operation.
+    - key: ui.cloud.local
+      value: Save on device
+    - key: ui.cloud.save
+      value: Save to cloud
+    - key: ui.cloud.load
+      value: Load from cloud
+    - key: ui.cloud.confirm
+      value: Load and continue
+    - key: ui.cloud.later
+      value: Later
+    - key: ui.cloud.initial
+      value: Create cloud save
+    - key: ui.cloud.check
+      value: Check cloud again
+    - key: ui.cloud.retry
+      value: Retry recovery
+    - key: ui.cloud.cancel
+      value: Cancel sign-in
+    - key: ui.account.session_ended
+      value: The signed-in session has ended.
+    - key: ui.account.title
+      value: Account & progress
+    - key: ui.account.back
+      value: Back to settings
+    - key: ui.account.sign_in
+      value: Sign in
+    - key: ui.account.sign_out
+      value: Sign out
+    - key: ui.account.player_id
+      value: Player ID
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: Playing with local progress
+    - key: ui.account.not_started
+      value: Account services are starting.
+    - key: ui.account.busy
+      value: An account operation is in progress.
+    - key: ui.account.unavailable
+      value: Sign-in is unavailable. Check provider configuration.
+    - key: ui.account.recovery
+      value: Account services need recovery. Restart after checking configuration.
+    - key: ui.account.local_save_failed
+      value: Local progress could not be saved. The account was not changed.
+    - key: ui.account.signed_in
+      value: Signed in.
+    - key: ui.account.signed_out
+      value: Signed out. You can choose another account.
+    - key: ui.account.canceled
+      value: Sign-in was canceled.
+    - key: ui.account.cleanup_pending
+      value: Waiting for the previous sign-in to finish closing.
+    - key: ui.account.sign_out_first
+      value: Sign out before choosing another account.
+    - key: ui.account.failed
+      value: The account operation failed. Please check the current state.
+    - key: ui.account.local_unchanged
+      value: Signing in does not replace your current progress.
+    - key: ui.action.start
+      value: "\uC2DC\uC791"
+    - key: ui.menu.title
+      value: "\uBA54\uC778 \uBA54\uB274"
+    - key: ui.menu.settings
+      value: "\uC124\uC815"
+    - key: ui.menu.shop
+      value: "\uC0C1\uC810"
+    - key: ui.shop.purchase
+      value: "\uAD6C\uB9E4"
+    - key: ui.shop.restore
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0"
+    - key: ui.shop.close
+      value: "\uB2EB\uAE30"
+    - key: ui.shop.product.unavailable
+      value: "\uC0C1\uD488\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.price.unavailable
+      value: "\uAC00\uACA9\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.initializing
+      value: "\uAD6C\uB9E4 \uC11C\uBE44\uC2A4 \uCD08\uAE30\uD654 \uC911"
+    - key: ui.shop.status.ready
+      value: "\uC0C1\uC810 \uC900\uBE44 \uC644\uB8CC"
+    - key: ui.shop.status.purchasing
+      value: "\uAD6C\uB9E4 \uCC98\uB9AC \uC911..."
+    - key: ui.shop.status.degraded
+      value: "\uC0C1\uC810 \uAE30\uB2A5\uC774 \uC81C\uD55C\uB429\uB2C8\uB2E4"
+    - key: ui.shop.status.failed
+      value: "\uC0C1\uC810 \uCD08\uAE30\uD654\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.unavailable
+      value: "\uAD6C\uB9E4\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.purchased
+      value: "\uAD6C\uB9E4\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.pending
+      value: "\uAD6C\uB9E4 \uCC98\uB9AC \uC911"
+    - key: ui.shop.status.cancelled
+      value: "\uAD6C\uB9E4\uAC00 \uCDE8\uC18C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.restore_requested
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0\uC744 \uC694\uCCAD\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.restore_failed
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.operation_failed
+      value: "\uC791\uC5C5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.purchase_failed
+      value: "\uAD6C\uB9E4\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.menu.start
+      value: "\uC2DC\uC791"
+    - key: ui.loading.progress
+      value: "\uBD88\uB7EC\uC624\uB294 \uC911... {0}%"
+    - key: ui.loading.return_menu
+      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uB294 \uC911... {0}%"
+    - key: ui.system.network.no_connection
+      value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uC5C6\uC74C"
+    - key: ui.system.network.restored
+      value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0\uC774 \uBCF5\uAD6C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.system.network.required.title
+      value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uD544\uC694"
+    - key: ui.system.network.required.message
+      value: "\uACC4\uC18D\uD558\uB824\uBA74 \uC778\uD130\uB137\uC5D0 \uC5F0\uACB0\uD558\uC138\uC694."
+    - key: ui.system.network.retry
+      value: "\uB2E4\uC2DC \uC2DC\uB3C4"
+    - key: ui.analytics.consent.title
+      value: "\uAC8C\uC784 \uAC1C\uC120\uC5D0 \uCC38\uC5EC\uD574 \uC8FC\uC138\uC694"
+    - key: ui.analytics.consent.message
+      value: "\uC131\uB2A5\uACFC \uAE30\uB2A5 \uAC1C\uC120\uC744 \uC704\uD574 \uC0AC\uC6A9
+        \uB370\uC774\uD130\uB97C \uC218\uC9D1\uD558\uB3C4\uB85D \uD5C8\uC6A9\uD558\uC2DC\uACA0\uC5B4\uC694?"
+    - key: ui.analytics.consent.allow
+      value: "\uD5C8\uC6A9"
+    - key: ui.analytics.consent.decline
+      value: "\uD5C8\uC6A9 \uC548 \uD568"
+    - key: ui.settings.title
+      value: "\uC124\uC815"
+    - key: ui.settings.master_volume
+      value: "\uC804\uCCB4 \uC74C\uB7C9"
+    - key: ui.settings.music_volume
+      value: "\uC74C\uC545 \uC74C\uB7C9"
+    - key: ui.settings.sound_volume
+      value: "\uD6A8\uACFC\uC74C \uC74C\uB7C9"
+    - key: ui.settings.vibration
+      value: "\uC9C4\uB3D9"
+    - key: ui.settings.language
+      value: "\uC5B8\uC5B4"
+    - key: ui.settings.quality
+      value: "\uD488\uC9C8"
+    - key: ui.settings.reset
+      value: "\uCD08\uAE30\uD654"
+    - key: ui.settings.save
+      value: "\uC800\uC7A5"
+    - key: ui.settings.close
+      value: "\uB2EB\uAE30"
+    - key: ui.settings.status.not_loaded
+      value: "\uC124\uC815\uC744 \uBD88\uB7EC\uC624\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.read_only
+      value: "\uC124\uC815\uC740 \uC77D\uAE30 \uC804\uC6A9\uC785\uB2C8\uB2E4"
+    - key: ui.settings.status.failed
+      value: "\uC800\uC7A5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.unsaved
+      value: "\uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD \uC0AC\uD56D\uC774
+        \uC788\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.saved
+      value: "\uC800\uC7A5\uB428"
+    - key: ui.settings.status.ready
+      value: "\uC900\uBE44\uB428"
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: "\uB0AE\uC74C"
+    - key: ui.settings.quality.medium
+      value: "\uC911\uAC04"
+    - key: ui.settings.quality.high
+      value: "\uB192\uC74C"
+    - key: ui.settings.notifications
+      value: "\uB9E4\uC77C \uC54C\uB9BC"
+    - key: ui.settings.notifications.status.loading
+      value: "\uC54C\uB9BC\uC744 \uD655\uC778\uD558\uB294 \uC911..."
+    - key: ui.settings.notifications.status.disabled
+      value: "\uB9E4\uC77C \uC54C\uB9BC\uC774 \uAEBC\uC838 \uC788\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.notifications.status.enabled
+      value: "\uB9E4\uC77C \uC54C\uB9BC\uC774 \uCF1C\uC838 \uC788\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.notifications.status.denied
+      value: "\uC54C\uB9BC \uAD8C\uD55C\uC774 \uAC70\uBD80\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.notifications.status.blocked
+      value: "\uC2DC\uC2A4\uD15C \uC124\uC815\uC5D0\uC11C \uC54C\uB9BC\uC744 \uD5C8\uC6A9\uD558\uC138\uC694"
+    - key: ui.settings.notifications.status.unsupported
+      value: "\uC54C\uB9BC\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.notifications.status.failed
+      value: "\uC54C\uB9BC\uC744 \uC5C5\uB370\uC774\uD2B8\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: notification.engagement.title
+      value: "\uC9C4\uD589 \uC0C1\uD669\uC744 \uC800\uC7A5\uD574 \uB450\uC5C8\uC5B4\uC694"
+    - key: notification.engagement.body
+      value: "\uC900\uBE44\uB418\uBA74 \uB2E4\uC2DC \uB3CC\uC544\uC624\uC138\uC694."

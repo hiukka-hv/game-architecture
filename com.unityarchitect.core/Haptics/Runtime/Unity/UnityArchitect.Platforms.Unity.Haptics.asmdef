@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Haptics",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Haptics",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Haptics",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

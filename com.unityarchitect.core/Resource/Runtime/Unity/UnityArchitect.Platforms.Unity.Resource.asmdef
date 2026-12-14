@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Resource",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Resource",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Resource",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
+    "UniTask",
+    "UniTask.Addressables",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
