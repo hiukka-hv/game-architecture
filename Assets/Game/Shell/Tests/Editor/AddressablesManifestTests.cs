@@ -26,6 +26,54 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Registers_SkipsATemplatesExamplesOnlyWhenTheyComeFromAPackage()
+        {
+            var content = ScriptableObject.CreateInstance<AddressablesManifest>();
+            var examples = ScriptableObject.CreateInstance<AddressablesManifest>();
+            var serialized = new SerializedObject(examples);
+            serialized.FindProperty("examples").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            try
+            {
+                Assert.That(AddressablesSync.Registers("Packages/com.t/Editor/Content.asset", content), Is.True);
+                Assert.That(AddressablesSync.Registers("Assets/Game/T/Editor/Examples.asset", examples), Is.True,
+                    "the template's own repository runs its examples");
+                Assert.That(AddressablesSync.Registers("Packages/com.t/Editor/Examples.asset", examples), Is.False,
+                    "a game copies the examples it wants");
+                Assert.That(AddressablesSync.Registers("Assets/x.asset", null), Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(content);
+                UnityEngine.Object.DestroyImmediate(examples);
+            }
+        }
+
+        [Test]
+        public void TemplateExamples_AreRecognisedOnlyInsideAPackage()
+        {
+            Assert.That(TemplateExampleReferences.IsPackagedExample(
+                "Packages/com.t/Gameplay/Examples/Mission/Hud.prefab"), Is.True);
+            Assert.That(TemplateExampleReferences.IsPackagedExample(
+                "Assets/Game/T/Gameplay/Examples/Mission/Hud.prefab"), Is.False, "the template's own repository");
+            Assert.That(TemplateExampleReferences.IsPackagedExample(
+                "Packages/com.t/Gameplay/Flow/Pause/PausePopup.prefab"), Is.False);
+        }
+
+        [Test]
+        public void ExampleCopy_GoesToTheSameSceneFolderOfTheGameWithItsName()
+        {
+            Assert.That(TemplateExampleCopy.Destination(
+                    "Packages/com.t/Gameplay/Examples/Mission/Prefabs/Hud/MissionHud.prefab", "Assets/Game/Fruit"),
+                Is.EqualTo("Assets/Game/Fruit/Gameplay/Mission/Prefabs/Hud/FruitMissionHud.prefab"));
+            Assert.That(TemplateExampleCopy.Destination(
+                    "Packages/com.t/Gameplay/Examples/Popups/FruitWin.prefab", "Assets/Game/Fruit"),
+                Is.EqualTo("Assets/Game/Fruit/Gameplay/Popups/FruitWin.prefab"));
+            Assert.That(TemplateExampleCopy.Destination("Packages/com.t/Gameplay/Flow/X.prefab", "Assets/Game/Fruit"),
+                Is.Null);
+        }
+
+        [Test]
         public void Collect_WhenTwoAssetsShareAFileName_Throws()
         {
             TextAsset first = CreateText("A/Same.txt");
