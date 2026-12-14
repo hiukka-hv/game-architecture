@@ -145,7 +145,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob
                 degraded
                     ? "Google UMP consent is unresolved; ads cannot be " +
                       "requested yet."
-                    : string.Empty);
+                    : string.Empty,
+                ConsentInformation.PrivacyOptionsRequirementStatus ==
+                PrivacyOptionsRequirementStatus.Required);
         }
 
         private async Task WaitForFormAsync(Action<Action<FormError>> start, CancellationToken cancellationToken)
