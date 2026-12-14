@@ -31,14 +31,15 @@ namespace Game.Bootstrap
         }
 
         /// <summary>
-        /// An error when a feature set from a package is not marked <see cref="GameFeatureLayer.Template"/>, which
-        /// would stop a game from replacing its configs; null when valid.
+        /// An error when a feature set from a package is marked <see cref="GameFeatureLayer.Game"/> instead of
+        /// Template or Example, which would stop a game from replacing its configs; null when valid.
         /// </summary>
         public static string FindLayerMismatch(string featureSetPath, GameFeatureLayer layer)
         {
             string path = (featureSetPath ?? string.Empty).Replace('\\', '/');
-            return path.StartsWith("Packages/", StringComparison.Ordinal) && layer != GameFeatureLayer.Template
-                ? $"Feature set '{path}' comes from a package but its Layer is {layer}; set it to Template."
+            return path.StartsWith("Packages/", StringComparison.Ordinal) && layer == GameFeatureLayer.Game
+                ? $"Feature set '{path}' comes from a package but its Layer is {layer}; set it to Template " +
+                    "or Example."
                 : null;
         }
 

@@ -14,7 +14,8 @@ All notable changes to this template. Package versions are listed in the root RE
 
 - Template examples: an `AddressablesManifest` marked **Examples** registers only in the template's own repository;
   *Assets > Unity Architect > Copy Example To Game* copies an example into the game's scene folder under the game's
-  name; a build stops while a game's feature set uses an example from the package.
+  name; a build stops while a game's feature set uses an example from the package. Feature set Layer `Example`
+  runs only while no game feature set is loaded.
 
 ### Changed
 - The shell's text prefabs (`LocalizedText`, the Debug popup) use Noto Sans, the shell profile's default font,
