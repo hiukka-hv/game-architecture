@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityArchitect.Platforms.Unity.MVP;
 
 namespace Game.Rewards
@@ -6,6 +7,9 @@ namespace Game.Rewards
     public interface IWalletBalanceView : IPresenterView
     {
         string Currency { get; }
+
+        /// <summary>Where earned rewards fly to, such as the counter's icon.</summary>
+        RectTransform Anchor { get; }
 
         void ShowBalance(long amount);
     }
