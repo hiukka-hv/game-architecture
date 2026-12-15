@@ -31,6 +31,14 @@ namespace Game.Persistent.IAP
         [SerializeField]
         private List<RewardEntry> rewards = new List<RewardEntry> { new RewardEntry() };
 
+        [Header("Shop")]
+        [SerializeField, Tooltip("The pack's art in the Shop, such as a coin pile; empty shows none.")]
+        private Sprite icon;
+
+        [SerializeField, Tooltip("The Shop row this pack is drawn with, such as coins or starter_pack; empty uses " +
+            "the Shop's default row.")]
+        private string shopStyle;
+
         [Header("Sale")]
         [SerializeField, Tooltip("Sold instead of the product while the sale runs; leave empty for no sale.")]
         private IAPProductReference saleProduct;
@@ -46,6 +54,8 @@ namespace Game.Persistent.IAP
         public string SaleProductId => saleProduct.IsAssigned ? saleProduct.ProductId : null;
         public int PurchaseLimit => purchaseLimit;
         public IReadOnlyList<RewardEntry> Rewards => rewards;
+        public Sprite Icon => icon;
+        public string ShopStyle => shopStyle ?? string.Empty;
 
         /// <summary>The reward kind that counts a purchase of this pack; granted with the pack's rewards.</summary>
         public string PurchaseKind => MarkerPrefix + id;
@@ -103,7 +113,8 @@ namespace Game.Persistent.IAP
 #if UNITY_EDITOR
         /// <summary>Builds a pack in memory for tests and tools.</summary>
         public static IAPPack Create(string id, string productId, int purchaseLimit, IEnumerable<RewardEntry> rewards,
-            string saleProductId = null, string saleStartsUtc = null, string saleEndsUtc = null)
+            string saleProductId = null, string saleStartsUtc = null, string saleEndsUtc = null,
+            string shopStyle = null)
         {
             var pack = CreateInstance<IAPPack>();
             pack.name = id;
@@ -114,6 +125,7 @@ namespace Game.Persistent.IAP
             pack.saleProduct = saleProductId == null ? default : new IAPProductReference(saleProductId);
             pack.saleStartsUtc = saleStartsUtc;
             pack.saleEndsUtc = saleEndsUtc;
+            pack.shopStyle = shopStyle;
             pack.hideFlags = HideFlags.DontSave;
             return pack;
         }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.18]
+
+- Shop: packs carry art (Icon, Shop Style); `ShopView` Sections draw each style with its own row template and list,
+  such as a coin grid, with reward icons (`RewardIcons`). `ShopOpenButton` / `ShopRequest` open the Shop with the
+  placement that opened it. A pack removes ads with the reward kind `remove_ads`.
+- Player progress raises `Changed` when it first opens, as it does after a reload.
+
 ## [1.0.0-beta.17]
 
 - Tracking follows the studio tracking template: `spend_resource`; `ad_impression` with revenue, `ad_source` and an

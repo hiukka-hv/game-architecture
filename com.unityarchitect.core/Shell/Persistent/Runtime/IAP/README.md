@@ -40,6 +40,24 @@ Limits: the reward ledger remembers the latest 256 grant ids of all sources, so 
 4. Every reward kind of a pack needs a handler: currencies come from the Rewards config, other kinds from the
    feature that owns them (`IRewardHandler`).
 
+5. A pack that removes ads grants the reward kind `remove_ads`. It works when the advertising configuration uses
+   `AdRemovalPolicyFactory`: the formats it lists stay off for good, on this launch and the next ones.
+
+## Shop
+
+The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Each pack can carry Shop art:
+
+- **Icon**: the pack's art, such as a coin pile, shown in the row's icon slot at its own size.
+- **Shop Style**: the row template the pack uses. `ShopView` > Sections pairs each template (its `ShopPackView`
+  names the style) with the list it fills, so bundles can sit in a column and coin packs in a grid. A pack without
+  a style uses the default row.
+
+A row drawn from art can leave the title and rewards texts empty and use the pack icon, a currency amount (such as
+4400 on a coin pile) and one `ShopRewardView` per reward: the reward kind's icon (`RewardIcons`) and its amount,
+`x1` for an item. Open the Shop with `ShopOpenButton` on any button, such as the plus of a coin counter: it sends a
+`ShopRequest` with its tracking placement, so `iap_show` and `iap_click` report where the Shop was opened from.
+Code opens it the same way: `new UINavigationRequest(route, new ShopRequest(placement))`.
+
 The shell ships an example: `Persistent/Configs/Services/IAP/Packs` (Starter Pack once, a small coin pack, a large
 coin pack with a sale) and the Shop popup that lists them. A game replaces the catalogs with its own through its
 feature set.

@@ -49,6 +49,7 @@ namespace Game.Persistent
                 throw new InvalidOperationException(
                     "Only an explicit local guest creation may initialize defaults here.");
             }
+            bool isNewSession = false;
             await _lifecycleGate.WaitAsync(cancellationToken);
             try
             {
@@ -79,6 +80,7 @@ namespace Game.Persistent
                     }
                     _session = candidate;
                     RegisterEditors(candidate);
+                    isNewSession = true;
                 }
                 catch
                 {
@@ -91,6 +93,12 @@ namespace Game.Persistent
             finally
             {
                 _lifecycleGate.Release();
+            }
+
+            // A first open is a change too, as a reload is: views and services read the opened data.
+            if (isNewSession)
+            {
+                NotifyChanged();
             }
         }
 
