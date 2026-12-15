@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+- Level tracking follows the studio tracking template: `play_type` `win_continue`, `result` `replay` for a retry
+  during play, `play_duration` in milliseconds, no `mode`; `level_exit` each time the app leaves mid-level; user
+  property `current_level_n`.
+- Core 1.0.0-beta.17: `TrackingConfig` and `[TrackingPlacement]`, tracking names from the studio template.
+
+## [1.0.0-beta.10]
+
 - Level tracking: `level_exit` once per attempt when the app goes to the background mid-level (`result` `exit`).
 - Core 1.0.0-beta.14: Adjust provider package, composite analytics, `ad_request`, `iap_show` and `iap_click`.
 
