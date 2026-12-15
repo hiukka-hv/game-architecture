@@ -107,6 +107,24 @@ namespace Game.Tests
         }
 
         [Test]
+        public void Find_ListsAPackagesSampleConfigsUnderItsModuleInSharedServices()
+        {
+            const string Sample = "Assets/UnityArchitect/Providers/Adjust/Configs/AdjustConfig.asset";
+
+            GameSetupSource source = GameSetupSources.Find(new string[0], Game)
+                .Single(candidate => candidate.Path == Sample);
+
+            Assert.That(source.Kind, Is.EqualTo(GameSetupKind.Package));
+            Assert.That(source.Label, Is.EqualTo("Package: Adjust"));
+            Assert.That(source.SelectedByDefault, Is.False);
+            Assert.That(source.IsConfigRoot, Is.False);
+            Assert.That(source.TargetPath(Game),
+                Is.EqualTo($"Assets/Game/{Game}/Shared/Configs/Services/Adjust/{Game}AdjustConfig.asset"));
+            Assert.That(GameSetupSources.ModuleOf("Packages/com.unityarchitect.adjust-integration"),
+                Is.EqualTo("Adjust"));
+        }
+
+        [Test]
         public void Create_MovesReferencesAndBareGuidsToTheCopiesAndWiresTheFeatureSet()
         {
             List<GameSetupRow> rows = CreateAll();

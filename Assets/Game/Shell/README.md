@@ -212,6 +212,10 @@ copies what a game starts from into `Assets/Game/<Game>`, where the game owns it
   installers hold, with the assets they reference.
 - **Shell**: the service configs and the Runtime, Splash, Loading and
   Transition configs, into `Shared/Configs` or `<Scene>/Configs`.
+- **Package**: the sample configs in the `Configs` folder of each installed
+  Unity Architect package (such as Adjust's config and analytics provider),
+  into `Shared/Configs/Services/<Module>`. They are not added to the feature
+  set: list them where they belong, such as in the composite analytics provider.
 
 Each copy gets a new GUID; references between copies, including bare GUID keys
 such as a popup catalog's, move to the copies. The game's feature set

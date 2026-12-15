@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into
+  `Shared/Configs/Services/<Module>`; the game lists them itself.
+
 ## [1.0.0-beta.23]
 
 - IAP: renaming a product in the IAP Manager also moves the id in every saved pack and prefab that references it.
