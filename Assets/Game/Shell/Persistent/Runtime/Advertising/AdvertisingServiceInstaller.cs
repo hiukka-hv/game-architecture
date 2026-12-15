@@ -3,6 +3,7 @@ using System;
 using Game.GameDebug;
 using Game.Persistent.IAP;
 using Game.Persistent.Network;
+using Game.Rewards;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
@@ -77,6 +78,15 @@ namespace Game.Persistent
                     removal.RemovedByPurchase,
                     provider.GetRequiredService<IMainThreadDispatcher>(),
                     provider.GetRequiredService<ILogService>()));
+
+                // A pack can remove ads too: its remove_ads reward is saved and applied like the entitlement.
+                var rewardHandler = new AdRemovalRewardHandler();
+                services.AddSingletonToCollection<IRewardHandler>(provider => rewardHandler);
+                services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(provider => rewardHandler);
+                services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new AdRemovalProgressSync(
+                    provider.GetRequiredService<AdRemoval>(),
+                    provider.GetService<GamePlayerProgressService>(),
+                    removal.RemovedByPurchase));
             }
 
             // Same dependency shape as Analytics recovery: Persistent always

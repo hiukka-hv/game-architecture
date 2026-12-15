@@ -38,6 +38,7 @@
         "UnityArchitect.Platforms.Unity.Input",
         "UnityArchitect.Platforms.Unity.Lifecycle",
         "UnityArchitect.Platforms.Unity.Localization",
+        "UnityArchitect.Platforms.Unity.UGUI.Presentation",
         "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
         "UnityArchitect.Platforms.Unity.Logging",
         "UnityArchitect.Platforms.Unity.MVP",

@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityArchitect.Systems.Presentation;
 
 namespace Game.Shop
 {
     /// <summary>
-    /// The Shop popup: a list of pack rows under a Layout Group, a status line and Restore / Close buttons. Rows are
-    /// copies of an inactive template row; they are reused when the list is drawn again.
+    /// The Shop popup: pack rows under Layout Groups, a status line and Restore / Close buttons. Rows are copies of
+    /// an inactive template row, chosen by the pack's Shop style: a styled section has its own template and list
+    /// (such as a coin grid), any other pack uses the default row. Rows are reused when the list is drawn again.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ShopView : MonoBehaviour, IShopView
@@ -18,7 +20,10 @@ namespace Game.Shop
         [SerializeField, Tooltip("Inactive row copied for each pack.")]
         private ShopPackView packTemplate;
 
-        [SerializeField]
+        [SerializeField, Tooltip("Rows for packs with a Shop style; each template names its style.")]
+        private List<ShopSection> sections = new List<ShopSection>();
+
+        [SerializeField, Tooltip("Optional; a game whose Shop shows no status leaves it empty.")]
         private MonoBehaviour statusText;
 
         [SerializeField]
@@ -28,6 +33,8 @@ namespace Game.Shop
         private MonoBehaviour closeButton;
 
         private readonly List<ShopPackView> _rows = new List<ShopPackView>();
+        private readonly Dictionary<ShopPackView, List<ShopPackView>> _rowsByTemplate =
+            new Dictionary<ShopPackView, List<ShopPackView>>();
         private bool _isListening;
 
         public event Action<string> PurchaseRequested;
@@ -44,7 +51,22 @@ namespace Game.Shop
             }
 
             packTemplate.ValidateConfiguration();
-            Resolve<IUiTextContent>(statusText, nameof(statusText));
+            foreach (ShopSection section in sections)
+            {
+                if (section == null || section.list == null || section.template == null)
+                {
+                    throw new InvalidOperationException($"Shop view '{name}' has a section without its list or " +
+                        "row template.");
+                }
+
+                section.template.ValidateConfiguration();
+            }
+
+            if (statusText != null)
+            {
+                Resolve<IUiTextContent>(statusText, nameof(statusText));
+            }
+
             Resolve<IActionButtonView>(restoreButton, nameof(restoreButton));
             Resolve<IActionButtonView>(closeButton, nameof(closeButton));
         }
@@ -56,27 +78,49 @@ namespace Game.Shop
                 throw new ArgumentNullException(nameof(packs));
             }
 
-            while (_rows.Count < packs.Count)
+            var used = new Dictionary<ShopPackView, int>();
+            _rows.Clear();
+            foreach (ShopPackItem pack in packs)
             {
-                ShopPackView row = Instantiate(packTemplate, packList);
-                row.name = packTemplate.name;
-                row.PurchaseRequested += OnPurchaseRequested;
-                _rows.Add(row);
+                ShopSection section = SectionOf(pack.Style);
+                ShopPackView template = section?.template ?? packTemplate;
+                if (!_rowsByTemplate.TryGetValue(template, out List<ShopPackView> rows))
+                {
+                    _rowsByTemplate[template] = rows = new List<ShopPackView>();
+                }
+
+                used.TryGetValue(template, out int index);
+                used[template] = index + 1;
+                if (index == rows.Count)
+                {
+                    ShopPackView row = Instantiate(template, section?.list ?? packList);
+                    row.name = template.name;
+                    row.PurchaseRequested += OnPurchaseRequested;
+                    rows.Add(row);
+                }
+
+                rows[index].gameObject.SetActive(true);
+                rows[index].Show(pack);
+                _rows.Add(rows[index]);
             }
 
-            for (int i = 0; i < _rows.Count; i++)
+            foreach (KeyValuePair<ShopPackView, List<ShopPackView>> entry in _rowsByTemplate)
             {
-                bool used = i < packs.Count;
-                _rows[i].gameObject.SetActive(used);
-                if (used)
+                used.TryGetValue(entry.Key, out int count);
+                for (int i = count; i < entry.Value.Count; i++)
                 {
-                    _rows[i].Show(packs[i]);
+                    entry.Value[i].gameObject.SetActive(false);
                 }
             }
         }
 
-        public void SetStatus(string value) =>
-            Resolve<IUiTextContent>(statusText, nameof(statusText)).SetLiteralText(value);
+        public void SetStatus(string value)
+        {
+            if (statusText != null)
+            {
+                Resolve<IUiTextContent>(statusText, nameof(statusText)).SetLiteralText(value);
+            }
+        }
 
         public void SetRestoreBusy(bool isBusy) => Restore().SetBusy(isBusy);
 
@@ -92,7 +136,16 @@ namespace Game.Shop
             {
                 packTemplate.gameObject.SetActive(false);
             }
+
+            foreach (ShopSection section in sections.Where(section => section?.template != null))
+            {
+                section.template.gameObject.SetActive(false);
+            }
         }
+
+        private ShopSection SectionOf(string style) => string.IsNullOrEmpty(style)
+            ? null
+            : sections.FirstOrDefault(section => section?.template != null && section.template.Style == style);
 
         private void OnEnable()
         {
@@ -131,5 +184,16 @@ namespace Game.Shop
         private void OnRestoreClicked() => RestoreRequested?.Invoke();
 
         private void OnCloseClicked() => CloseRequested?.Invoke();
+    }
+
+    /// <summary>A part of the Shop that draws the packs of one style, such as a grid of coin packs.</summary>
+    [Serializable]
+    public sealed class ShopSection
+    {
+        [Tooltip("Parent of the rows; holds the Layout Group.")]
+        public RectTransform list;
+
+        [Tooltip("Inactive row copied for each pack of the template's style.")]
+        public ShopPackView template;
     }
 }

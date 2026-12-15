@@ -37,14 +37,15 @@ queue. iOS can make Adjust wait for the ATT answer with `ATT Consent Waiting Sec
 
 1. Create **Unity Architect > Adjust > Settings**: Android and iOS app tokens, environment and log level (Production
    accepts Warn or quieter), the event tokens, and the purchase event token if the app reports purchases.
-2. Add **Unity Architect > Adjust Services** to the Persistent scene, next to the analytics installer, and assign the
-   settings.
-3. Create **Unity Architect > Analytics > Providers > Adjust** and a **Composite** provider that lists the main
-   provider (Firebase) and Adjust; assign the composite as the analytics provider.
+2. Create **Unity Architect > Analytics > Providers > Adjust**, assign the settings, and a **Composite** provider that
+   lists the main provider (Firebase) and Adjust; supply the composite as the analytics provider (in a game, through
+   its feature set's Configs). The Adjust provider then also reports ad revenue and attribution itself.
+3. Or, in a project that owns its Persistent scene, add **Unity Architect > Adjust Services** next to the analytics
+   installer instead; the provider and the purchase reporter then use the installer's runtime.
 4. Purchases: on the IAP pack purchase processor, assign **one** reporter:
    - the game's server reporter when the server verifies purchases; the server sends revenue to Adjust itself
      (server-to-server, with the adid it can read from `AdjustRuntime.GetAdidAsync`);
-   - **Unity Architect > Adjust > Purchase Reporter** when it does not.
+   - **Unity Architect > Adjust > Purchase Reporter** when it does not, with the same settings as the provider.
 
    Never both: Adjust would count the purchase twice.
 

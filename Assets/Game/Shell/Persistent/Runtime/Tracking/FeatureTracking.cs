@@ -25,6 +25,8 @@ namespace Game.Tracking
         private readonly ILogService _logging;
         private readonly Dictionary<string, Entry> _features = new Dictionary<string, Entry>(StringComparer.Ordinal);
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+        private readonly Dictionary<string, string> _openPlacements =
+            new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <param name="save">Null keeps the counts for this session only.</param>
         public FeatureTracking(IAnalyticsService analytics, IVersionedSaveService save, string saveKey,
@@ -73,10 +75,31 @@ namespace Game.Tracking
             _features.TryGetValue(feature ?? string.Empty, out Entry entry) ? entry.Opens : 0;
 
         /// <summary>
-        /// Sends <c>feature_first_show</c> the first time the player sees <paramref name="feature"/>, such as its
-        /// Home icon appearing. Call it each time it shows; later calls send nothing.
+        /// Gives the next <c>feature_open</c> of <paramref name="feature"/> its placement, such as <c>home_icon</c>.
+        /// Call it just before the button or popup opens the feature.
         /// </summary>
-        public void TrackFirstShow(string feature)
+        public void SetOpenPlacement(string feature, string placement) =>
+            _openPlacements[feature ?? string.Empty] = placement ?? string.Empty;
+
+        /// <summary>The placement set for this opening of <paramref name="feature"/>; empty when none. Used once.
+        /// </summary>
+        public string TakeOpenPlacement(string feature)
+        {
+            string key = feature ?? string.Empty;
+            if (!_openPlacements.TryGetValue(key, out string placement))
+            {
+                return string.Empty;
+            }
+
+            _openPlacements.Remove(key);
+            return placement;
+        }
+
+        /// <summary>
+        /// Sends <c>feature_first_show</c> the first time the player sees <paramref name="feature"/>, such as its
+        /// Home icon appearing, with where it showed. Call it each time it shows; later calls send nothing.
+        /// </summary>
+        public void TrackFirstShow(string feature, string placement = null)
         {
             Entry entry = EntryOf(feature);
             if (entry.Shown)
@@ -89,6 +112,7 @@ namespace Game.Tracking
             _analytics?.Track(FirstShowEvent, new Dictionary<string, AnalyticsValue>
             {
                 ["feature_name"] = AnalyticsValue.FromString(entry.Name),
+                ["placement"] = AnalyticsValue.FromString(placement ?? string.Empty),
             });
         }
 

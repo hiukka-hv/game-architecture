@@ -39,6 +39,11 @@ namespace Game.Tracking
             _clicks[productId ?? packName ?? string.Empty] = new Click(placement, showType, packName);
         }
 
+        /// <summary>The placement of the last click on <paramref name="productId"/>, empty when none; kept.</summary>
+        public string ClickPlacementOf(string productId) =>
+            _clicks.TryGetValue(productId ?? string.Empty, out Click click) ? click.Placement ?? string.Empty
+                : string.Empty;
+
         /// <summary>The last click on <paramref name="productId"/>, removed once read.</summary>
         internal bool TryTakeClick(string productId, out string placement, out string showType, out string packName)
         {

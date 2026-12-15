@@ -2,7 +2,9 @@
 
 Turns what the shell's services already report into analytics events, so games track the same things without
 calling analytics from gameplay. Event and parameter names follow the studio's tracking template and are
-lowercase snake_case; durations are in milliseconds. Everything goes through `IAnalyticsService`, so consent a## Events
+lowercase snake_case; durations are in milliseconds. Everything goes through `IAnalyticsService`, so consent and collection policy apply.
+
+## Events
 
 | Event | Parameters | Source |
 |---|---|---|
@@ -15,10 +17,15 @@ lowercase snake_case; durations are in milliseconds. Everything goes through `IA
 | `iap_click` | same as `iap_show` | a buy tap; offers call `IapPromotionTracking.TrackClick` |
 | `iap_purchase` | `placement`, `show_type`, `pack_name` from the click, `price`, `order_id`, `currency` when not USD | new successful purchases; restores are left out |
 | `loading_start` / `loading_finish` | `placement`, `load_time` (ms) on finish | start-up until the first playable scene |
-| `feature_open` / `feature_close` | `feature_name`, `open_index`, `feature_duration` (ms) on close | popups of a scene |
-| `feature_first_show` | `feature_name` | `FeatureTracking.TrackFirstShow`, once per player |
+| `feature_open` / `feature_close` | `feature_name`, `placement` on open, `open_index`, `feature_duration` (ms) on close | the popups `TrackingConfig` lists as features |
+| `feature_first_show` | `feature_name`, `placement` | `FeatureTracking.TrackFirstShow`, once per player |
 
 `ad_format` is upper case: `REWARDED`, `INTER`, `BANNER`, `MREC`, `APP_OPEN`.
+
+`placement` is where the event fires, picked from the game's list: a reward claimed on the win popup is `level_win`,
+a rewarded ad for a booster `buy_booster`. Ad events report the tracking placement passed to
+`GameRewardedAds.ShowAsync(placementId, trackingPlacement)` or set with `AdTrackingPlacements.Use` before a
+fullscreen ad, else the ad placement id. A pack bought from the Shop reports the Shop's placement in `resource_earn`.
 
 User properties: `debug` (sandbox builds) and `balance_<currency>_n`, sent only when they change.
 
@@ -26,17 +33,19 @@ User properties: `debug` (sandbox builds) and `balance_<currency>_n`, sent only 
 
 `TrackingConfig` (*Create > Game > Tracking Config*, supplied through the game's feature set Configs) holds:
 
-- **Placements** per kind (`Iap`, `Ad`, `ResourceEarn`, `ResourceSpend`, `Loading`). A field that reports one uses
+- **Placements** per kind (`Iap`, `Ad`, `ResourceEarn`, `ResourceSpend`, `Loading`, `Feature`). A field that reports one uses
   `[TrackingPlacement(TrackingPlacementKind.Iap)]`, so the Inspector offers only the game's own placements, as the
   Shop's `Tracking Placement` does.
 - **Resource types**: reward kinds by prefix, such as `booster_` → `booster`, reported without the prefix. Currencies
   are `currency`; any other kind is an `item`.
 - **Earn reasons**: the `reason` of each reward source (`level_win` → `reward`, `rewarded_ad` → `watch_ads`…).
   Spend reasons are `SpendReason` values or a feature's own.
+- **Features**: the game's features, each a popup route (`[PopupRoute]`) and its `feature_name`. Popups not listed,
+  such as win, lose or pause, send no feature events; the list is empty until the game has features. The button that
+  opens a feature calls `FeatureTracking.SetOpenPlacement(feature, placement)` first.
 
 A game that needs more settings subclasses `TrackingConfig`. Without a config the defaults apply.
 
- values or a feature's own.
 
 ## Parts
 

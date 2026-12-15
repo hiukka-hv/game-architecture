@@ -11,6 +11,18 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- Tracking placements where events fire: `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` and
+  `AdTrackingPlacements.Use` give ad events the game's placement (`buy_booster`, `level_end`) in place of the ad
+  placement id; a pack bought from the Shop reports the Shop's placement in `resource_earn`.
+- Shop: packs carry Shop art (`IAPPack` Icon and Shop Style); `ShopView` Sections draw each style with its own row
+  template and list, such as a coin grid; rows can show the pack icon, a currency amount and one `ShopRewardView`
+  per reward with its icon (`RewardIcons`, `IRewardIconSource`). `ShopOpenButton` and `ShopRequest` open the Shop
+  with the placement it was opened from, which `iap_show` and `iap_click` report.
+- Ads: a pack removes ads with the reward kind `remove_ads` (saved, applied at every launch) when the advertising
+  configuration uses `AdRemovalPolicyFactory`.
+- Adjust through configs only: the Adjust analytics provider and purchase reporter take `AdjustSettings` and share
+  one runtime when no Adjust Services installer is in the scene; the provider then reports ad revenue and
+  attribution itself, so a game built on the core's Persistent scene can add Adjust from its feature set.
 - `TrackingConfig` (Tracking): the game's placements per kind, picked with `[TrackingPlacement(kind)]`; reward kinds
   typed by prefix (`booster_` → `booster`); the `reason` of each reward source. `IdListPropertyDrawer` (Editor) is the
   base of list pickers; `CurrencyId` and `RewardPresentationStyleId` use it.
@@ -53,6 +65,11 @@ All notable changes to this template. Package versions are listed in the root RE
   milliseconds, no `mode` parameter.
 - Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
+- Feature tracking covers only the features `TrackingConfig` lists (popup route → `feature_name`); other popups such
+  as win or pause no longer send `feature_open` / `feature_close`. `feature_open` and `feature_first_show` carry a
+  `placement` (`FeatureTracking.SetOpenPlacement`, new placement kind `Feature`).
+- Feature set configs: a game's config is resolved before a template's, so a game's provider of a sibling type (a
+  composite analytics provider) replaces the template's (Firebase).
 - Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the
   revenue (`value`, `currency`) and `ad_source`, `ad_format` is upper case, and `ad_revenue` is gone; `iap_show` sends
   `pack_name` `null` for a Shop; `iap_purchase` adds `placement` and `show_type` of the click and sends `currency`

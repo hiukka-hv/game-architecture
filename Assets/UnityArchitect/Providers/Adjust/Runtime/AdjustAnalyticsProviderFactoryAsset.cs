@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Advertising;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Analytics;
@@ -7,17 +10,43 @@ using UnityArchitect.Systems.Analytics;
 namespace UnityArchitect.Platforms.Unity.Adjust
 {
     /// <summary>
-    /// Creates the Adjust analytics provider. List it in a composite provider next to Firebase; it needs the Adjust
-    /// Services installer in the same scene as the analytics installer.
+    /// Creates the Adjust analytics provider. List it in a composite provider next to Firebase. With the Adjust
+    /// Services installer it uses that installer's runtime; without it, assign <c>Settings</c> and the provider also
+    /// reports ad revenue and attribution itself, so a game adds Adjust through its configs only.
     /// </summary>
     [CreateAssetMenu(fileName = "AdjustAnalyticsProvider", menuName = "Unity Architect/Analytics/Providers/Adjust")]
     public sealed class AdjustAnalyticsProviderFactoryAsset : UnityAnalyticsProviderFactoryAsset
     {
+        [SerializeField, Tooltip("Used when no Adjust Services installer is in the scene.")]
+        private AdjustSettings settings;
+
         public override IAnalyticsProvider CreateProvider(IServiceProvider services)
         {
-            AdjustRuntime runtime = services?.GetService<AdjustRuntime>() ?? throw new InvalidOperationException(
-                "The Adjust analytics provider needs the Adjust Services installer in the Persistent scene.");
-            return new AdjustAnalyticsProvider(runtime);
+            AdjustRuntime runtime =
+                AdjustRuntimes.Resolve(services, settings, "The Adjust analytics provider", out bool standalone);
+            if (!standalone)
+            {
+                return new AdjustAnalyticsProvider(runtime);
+            }
+
+            return new AdjustAnalyticsProvider(runtime, () => CreateCompanions(services, runtime));
+        }
+
+        // Without the installer, the provider runs what the installer would: ad revenue and attribution tracking.
+        private static IEnumerable<ISceneServiceLifetime> CreateCompanions(IServiceProvider services,
+            AdjustRuntime runtime)
+        {
+            IAdvertisingService advertising = services?.GetService<IAdvertisingService>();
+            if (advertising != null)
+            {
+                yield return new AdjustAdRevenueTracker(advertising, runtime, Debug.LogWarning);
+            }
+
+            IAnalyticsService analytics = services?.GetService<IAnalyticsService>();
+            if (analytics != null && runtime.Settings.AttributionUserProperties)
+            {
+                yield return new AdjustAttributionTracker(runtime, analytics, Debug.LogWarning);
+            }
         }
     }
 }

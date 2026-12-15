@@ -19,9 +19,12 @@ namespace Game.Tracking
         private readonly IAdvertisingService _ads;
         private readonly IAnalyticsService _analytics;
         private readonly GameRewardedAds _rewarded;
+        private readonly AdTrackingPlacements _placements;
 
-        public AdTrackingObserver(IAdvertisingService ads, IAnalyticsService analytics, GameRewardedAds rewarded = null)
+        public AdTrackingObserver(IAdvertisingService ads, IAnalyticsService analytics, GameRewardedAds rewarded = null,
+            AdTrackingPlacements placements = null)
         {
+            _placements = placements ?? new AdTrackingPlacements();
             _rewarded = rewarded;
             _ads = ads ?? throw Missing(nameof(ads));
             _analytics = analytics ?? throw Missing(nameof(analytics));
@@ -49,10 +52,11 @@ namespace Game.Tracking
 
         private void OnRequested(GameAdRequest request)
         {
+            _placements.Use(request.PlacementId, request.TrackingPlacement);
             _analytics.Track(RequestEvent, new Dictionary<string, AnalyticsValue>
             {
                 ["ad_format"] = AnalyticsValue.FromString(FormatName(request.FormatKey)),
-                ["placement"] = AnalyticsValue.FromString(request.PlacementId),
+                ["placement"] = AnalyticsValue.FromString(_placements.PlacementOf(request.PlacementId)),
                 ["is_load"] = AnalyticsValue.FromBoolean(request.IsLoaded),
             });
         }
@@ -64,7 +68,7 @@ namespace Game.Tracking
                 ["ad_format"] = AnalyticsValue.FromString(FormatName(revenue.FormatKey)),
                 ["ad_platform"] = AnalyticsValue.FromString(ToSnakeCase(revenue.ProviderKey)),
                 ["ad_source"] = AnalyticsValue.FromString(revenue.Network ?? string.Empty),
-                ["placement"] = AnalyticsValue.FromString(revenue.PlacementId),
+                ["placement"] = AnalyticsValue.FromString(_placements.PlacementOf(revenue.PlacementId)),
                 ["value"] = AnalyticsValue.FromNumber((double)revenue.Value),
                 ["currency"] = AnalyticsValue.FromString(revenue.CurrencyCode ?? string.Empty),
             });
@@ -81,7 +85,7 @@ namespace Game.Tracking
         {
             _analytics.Track(CompleteEvent, new Dictionary<string, AnalyticsValue>
             {
-                ["placement"] = AnalyticsValue.FromString(result.PlacementId),
+                ["placement"] = AnalyticsValue.FromString(_placements.PlacementOf(result.PlacementId)),
                 ["result"] = AnalyticsValue.FromString(ToSnakeCase(result.Status.ToString())),
                 ["is_rewarded"] = AnalyticsValue.FromBoolean(result.RewardEarned),
             });

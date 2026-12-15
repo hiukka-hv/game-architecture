@@ -17,5 +17,8 @@ namespace Game.Tracking
 
         /// <summary>Where a loading happens: <c>loading_start</c>, <c>loading_finish</c>.</summary>
         Loading = 4,
+
+        /// <summary>Where a feature opens or first shows: <c>feature_open</c>, <c>feature_first_show</c>.</summary>
+        Feature = 5,
     }
 }

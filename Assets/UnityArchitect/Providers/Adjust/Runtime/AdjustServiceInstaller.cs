@@ -27,7 +27,8 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         protected override void ConfigureServices(ServiceCollection services)
         {
             AdjustSettings configured = settings;
-            services.AddSingleton(_ => new AdjustRuntime(configured));
+            services.AddSingleton(provider =>
+                AdjustRuntimes.Resolve(null, configured, nameof(AdjustServiceInstaller), out bool _));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
             {
                 IAdvertisingService advertising = provider.GetService<IAdvertisingService>();

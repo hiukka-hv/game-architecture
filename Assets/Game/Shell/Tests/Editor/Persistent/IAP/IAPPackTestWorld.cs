@@ -34,6 +34,10 @@ namespace Game.Tests.Persistent.IAP
         public IAPPackService Packs { get; private set; }
         public TestClock Clock { get; } = new TestClock { UtcNow = SaleTime.AddDays(-10) };
 
+        /// <summary>Opens the guest progress of a world created closed.</summary>
+        public Task OpenAsync() => Progress.OpenAsync(new PlayerProgressProfile("environment", "local", "guest",
+            PlayerProgressProfileKind.Guest), true);
+
         /// <param name="open">False leaves the progress closed, so every grant fails.</param>
         public static async Task<IAPPackTestWorld> CreateAsync(bool open = true)
         {
@@ -53,17 +57,18 @@ namespace Game.Tests.Persistent.IAP
             var catalog = new GamePlayerProgressCatalog(serializer, 64 * 1024);
             new RewardsProgressContributor().RegisterDefinitions(catalog);
             new IAPPackProgressContributor().RegisterDefinitions(catalog);
+            new AdRemovalRewardHandler().RegisterDefinitions(catalog);
             world.Progress = new GamePlayerProgressService(catalog,
                 world._application.Services.GetRequiredService<IVersionedSaveService>());
             if (open)
             {
-                await world.Progress.OpenAsync(new PlayerProgressProfile("environment", "local", "guest",
-                    PlayerProgressProfileKind.Guest), true);
+                await world.OpenAsync();
             }
 
             world.Rewards = new RewardService(world.Progress, new IRewardHandler[]
             {
-                new CurrencyRewardHandler(new[] { "coin", "gem" }), new IAPPackPurchaseHandler(world.Catalog)
+                new CurrencyRewardHandler(new[] { "coin", "gem" }), new IAPPackPurchaseHandler(world.Catalog),
+                new AdRemovalRewardHandler()
             });
             world.Wallet = new Wallet(world.Progress);
             world.Packs = new IAPPackService(world.Catalog, world.Progress, world.Clock, world.Rewards);
