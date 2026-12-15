@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.16]
+
+- Start-up: a feature set's Startup Loading Scene is now loaded and entered in place of the shell's, not only used
+  by routing.
+
 ## [1.0.0-beta.15]
 
 - UI: `UGuiImageSlot` keeps art set by code or data at its native size and proportions inside a box, with a demo
