@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Rewards;
+using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityEngine;
 
 namespace Game.Tracking
@@ -9,7 +10,8 @@ namespace Game.Tracking
     /// <summary>
     /// What a game's tracking may say: the placements of each <see cref="TrackingPlacementKind"/> (picked with
     /// <see cref="TrackingPlacementAttribute"/>), how reward kinds map to <c>resource_type</c> and
-    /// <c>resource_name</c>, and which <c>reason</c> each reward source is reported as. A game supplies its own copy
+    /// <c>resource_name</c>, which <c>reason</c> each reward source is reported as, and which popups are the game's
+    /// features (other popups send no feature events). A game supplies its own copy
     /// through its feature set's Configs, or subclasses it to add its own settings. Read-only at runtime.
     /// </summary>
     [CreateAssetMenu(menuName = "Game/Tracking Config", fileName = "TrackingConfig")]
@@ -41,6 +43,10 @@ namespace Game.Tracking
             new ReasonRule(RewardSource.RewardedAd, "watch_ads"),
             new ReasonRule(RewardSource.Purchase, "purchase"),
         };
+
+        [SerializeField, Tooltip("The game's features: the popup route each opens with and its feature_name. " +
+            "Popups not listed here, such as win or pause, are not features.")]
+        private List<FeatureRule> features = new List<FeatureRule>();
 
         public string StartupLoadingPlacement => startupLoadingPlacement ?? string.Empty;
 
@@ -75,6 +81,10 @@ namespace Game.Tracking
         public string EarnReason(string source) =>
             earnReasons.FirstOrDefault(rule => rule != null && rule.Source == source)?.Reason ?? source ?? string.Empty;
 
+        /// <summary>The <c>feature_name</c> of a popup route, or null when the route is not a feature.</summary>
+        public string FeatureOf(string popupRoute) =>
+            features.FirstOrDefault(rule => rule != null && rule.Route == popupRoute)?.Name;
+
         /// <summary>Throws when a list holds an empty or duplicated entry.</summary>
         public virtual void Validate()
         {
@@ -92,6 +102,10 @@ namespace Game.Tracking
                 !string.IsNullOrEmpty(rule.Reason)), "An earn reason rule needs a source and a reason.");
             Require(earnReasons.Select(rule => rule.Source).Distinct().Count() == earnReasons.Count,
                 "An earn reason rule repeats a source.");
+            Require(features.All(rule => rule != null && !string.IsNullOrEmpty(rule.Route) &&
+                !string.IsNullOrEmpty(rule.Name)), "A feature needs a popup route and a name.");
+            Require(features.Select(rule => rule.Route).Distinct().Count() == features.Count,
+                "A popup route is listed as two features.");
         }
 
         private void Require(bool condition, string message)
@@ -156,6 +170,25 @@ namespace Game.Tracking
 
             public string Source => source;
             public string Reason => reason;
+        }
+
+        [Serializable]
+        public sealed class FeatureRule
+        {
+            [SerializeField, PopupRoute, Tooltip("The popup the feature opens in.")]
+            private string route;
+
+            [SerializeField, Tooltip("The feature_name it reports, for example daily_reward.")]
+            private string name;
+
+            public FeatureRule(string route, string name)
+            {
+                this.route = route;
+                this.name = name;
+            }
+
+            public string Route => route;
+            public string Name => name;
         }
     }
 }

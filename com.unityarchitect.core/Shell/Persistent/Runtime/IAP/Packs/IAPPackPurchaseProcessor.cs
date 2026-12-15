@@ -17,9 +17,13 @@ namespace Game.Persistent.IAP
 
         private readonly IAPPackCatalog _catalog;
         private readonly RewardService _rewards;
+        private readonly Func<string, string> _placementOf;
 
-        public IAPPackPurchaseProcessor(IAPPackCatalog catalog, RewardService rewards)
+        /// <param name="placementOf">The tracking placement a product was bought from, for its resource_earn.</param>
+        public IAPPackPurchaseProcessor(IAPPackCatalog catalog, RewardService rewards,
+            Func<string, string> placementOf = null)
         {
+            _placementOf = placementOf;
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _rewards = rewards ?? throw new ArgumentNullException(nameof(rewards));
         }
@@ -44,7 +48,8 @@ namespace Game.Persistent.IAP
                 return IAPPurchaseProcessingResult.Rejected($"No IAP pack sells '{productId}'.");
             }
 
-            var grant = new RewardGrant(GrantPrefix + order.OrderId, RewardSource.Purchase, pack.ToItems());
+            var grant = new RewardGrant(GrantPrefix + order.OrderId, RewardSource.Purchase, pack.ToItems(),
+                _placementOf?.Invoke(productId));
             try
             {
                 bool granted = await _rewards.GrantAsync(grant, cancellationToken);

@@ -10,7 +10,8 @@ using UnityArchitect.Systems.UINavigation;
 namespace Game.Tracking
 {
     /// <summary>
-    /// Tracks the popups of one scene as features (<c>feature_open</c>, <c>feature_close</c>). Add it next to the
+    /// Tracks the features of one scene (<c>feature_open</c>, <c>feature_close</c>): the popups the
+    /// <see cref="TrackingConfig"/> lists as features. Add it next to the
     /// scene's UI navigation installer: every scene with popups (menu, gameplay) needs its own.
     /// </summary>
     [AddComponentMenu("Game/Scene Services/Feature Tracking")]
@@ -30,7 +31,7 @@ namespace Game.Tracking
                     ? NoTracking.Instance
                     : (ISceneServiceLifetime)new FeatureTrackingObserver(
                         provider.GetRequiredService<IUIPopupService>(), analytics,
-                        counts: provider.GetService<FeatureTracking>());
+                        counts: provider.GetService<FeatureTracking>(), config: provider.GetService<TrackingConfig>());
             });
         }
     }

@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.19]
+## [1.0.0-beta.20]
+
+## [1.0.0-beta.20]
+
+- Tracking: ad events report the game's placement (`GameRewardedAds.ShowAsync(placementId, trackingPlacement)`,
+  `AdTrackingPlacements`); Shop purchases report the Shop's placement in `resource_earn`. Feature tracking covers
+  only the features `TrackingConfig` lists, with a `placement`; other popups send no feature events.
 
 ## [1.0.0-beta.19]
 
