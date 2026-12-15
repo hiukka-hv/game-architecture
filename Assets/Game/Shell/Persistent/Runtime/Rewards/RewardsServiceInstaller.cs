@@ -47,7 +47,8 @@ namespace Game.Rewards
             services.AddSingletonToCollection<IRewardHandler>(
                 provider => new CurrencyRewardHandler(configuration.CurrencyIds));
             services.AddSingleton(provider =>
-                new RewardAnalyticsObserver(provider.GetService<IAnalyticsService>(), configuration.CurrencyIds));
+                new RewardAnalyticsObserver(provider.GetService<IAnalyticsService>(), configuration.CurrencyIds,
+                    provider.GetService<TrackingConfig>()));
             services.AddSingletonToCollection<IRewardGrantObserver>(
                 provider => provider.GetRequiredService<RewardAnalyticsObserver>());
             services.AddSingleton(provider =>

@@ -46,6 +46,7 @@ namespace Game.Flow
                 ? null
                 : SplashSceneReplacement.Resolve(context, this.splashScene);
             bool hasSplash = splashScene != null && sceneService.IsLoaded(splashScene);
+            GameScene loadingScene = StartupLoadingSceneReplacement.Resolve(context, this.loadingScene);
 
             if (!sceneService.IsInitialized(loadingScene))
             {

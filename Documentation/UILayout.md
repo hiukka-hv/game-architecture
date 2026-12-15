@@ -62,6 +62,10 @@ in mockup pixels, with a centered pivot.
 - Offsets from the left use `x` from 0; from the center use `x - width / 2`; from the right use
   `x - width`. Vertically, top anchors use a negative `y`, bottom anchors a positive one.
 - Size elements at the sprite's pixel size (`Image` native size) unless the mockup scales them.
+- Art that code or data sets (an offer's picture, a title image, an item icon) sits on a `UGuiImageSlot`: the
+  view calls `slot.Set(sprite)` and the slot gives the image the sprite's native size, shrunk into its **Box**
+  (the largest size the mockup allows) with the sprite's proportions. Keep a **demo sprite** on the image in the
+  prefab (one real case from the data), so the prefab shows a real layout while editing; the view replaces it.
 - Parts inside a widget (a counter's icon, amount and plus button) anchor to the widget, not to the screen.
 
 ## 5. Text
@@ -83,6 +87,8 @@ a larger font.
   (`Shared/Configs/Outline<Color>TextStyle.asset`) lists the preset of every font, and the text gets a
   `UGuiTextStyleBinding` to it: a localized font swap then picks the same look for the new font, and texts that
   share a style share materials. Never edit a text's own material instance.
+- The mockup's text size and color live in the same `UGuiTextStyle` (**Set Color**, **Font Size**, **Font Size
+  Min** for auto size), not on each text: every text gets a style binding, even one without an outline.
 - Text that code fills (amounts, "Level {0}") gets its view component; never bake the value into the prefab.
 - A button that shows only an icon uses the shell's `IconButton` (`Shell/Shared/Prefabs/Controls`), not an
   `ActionButton` with its label hidden: the action button shows its label again when it stops being busy. Give
@@ -115,5 +121,10 @@ Render the screen at least at:
   safe area, the background still fills;
 - a tablet (`1536 x 2048`): nothing stretches or leaves the screen; edge-anchored parts stay at their edges.
 
-Compare each render with the mockup and fix the offsets until the mockup-size render matches it. Use the Device
-Simulator for the same check in the Editor.
+Compare each render with the mockup and fix the offsets until the mockup-size render matches it. In the Editor,
+**Tools > Unity Architect > UI > Mockup Overlay** lays the mockup over the prefab open in Prefab Mode (opacity,
+red tint); it is never saved into the prefab. Use the Device Simulator for the other sizes.
+
+A game's content tests call `UGuiLayoutChecks` on each screen and popup prefab: `StretchedImages` (art not in its
+sprite's proportions), `SlotsWithoutDemo` (art set by code without a slot or demo sprite) and `UnstyledTexts`
+(text without a style binding). Each returns the paths that break the rule.

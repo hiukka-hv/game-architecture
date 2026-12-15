@@ -7,7 +7,8 @@ namespace Game.Tracking
 {
     /// <summary>
     /// Tracks the start-up loading: <c>loading_start</c> when the persistent services come up and
-    /// <c>loading_finish</c>, with its duration, when the first playable scene is ready. Shell scenes (persistent,
+    /// <c>loading_finish</c>, with <c>load_time</c> in milliseconds, when the first playable scene is ready. Both
+    /// carry the <c>placement</c> of <see cref="TrackingConfig.StartupLoadingPlacement"/>. Shell scenes (persistent,
     /// splash, loading) do not end the loading.
     /// </summary>
     internal sealed class LoadingTrackingObserver : TrackingObserver
@@ -19,12 +20,14 @@ namespace Game.Tracking
         private readonly IAnalyticsService _analytics;
         private readonly HashSet<string> _shellScenes;
         private readonly Func<DateTime> _now;
+        private readonly string _placement;
         private DateTime _startedAt;
         private bool _finished;
 
         public LoadingTrackingObserver(ISceneService scenes, IAnalyticsService analytics,
-            IEnumerable<string> shellScenes, Func<DateTime> now = null)
+            IEnumerable<string> shellScenes, string placement, Func<DateTime> now = null)
         {
+            _placement = placement ?? string.Empty;
             _scenes = scenes ?? throw Missing(nameof(scenes));
             _analytics = analytics ?? throw Missing(nameof(analytics));
             _shellScenes = new HashSet<string>(shellScenes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
@@ -36,7 +39,10 @@ namespace Game.Tracking
             _startedAt = _now();
             _finished = false;
             _scenes.SceneStateChanged += OnSceneStateChanged;
-            _analytics.Track(StartEvent, new Dictionary<string, AnalyticsValue>());
+            _analytics.Track(StartEvent, new Dictionary<string, AnalyticsValue>
+            {
+                ["placement"] = AnalyticsValue.FromString(_placement),
+            });
         }
 
         protected override void Unsubscribe() => _scenes.SceneStateChanged -= OnSceneStateChanged;
@@ -52,8 +58,8 @@ namespace Game.Tracking
             _scenes.SceneStateChanged -= OnSceneStateChanged;
             _analytics.Track(FinishEvent, new Dictionary<string, AnalyticsValue>
             {
-                ["scene"] = AnalyticsValue.FromString(change.SceneId),
-                ["duration_ms"] = AnalyticsValue.FromInteger((long)(_now() - _startedAt).TotalMilliseconds),
+                ["placement"] = AnalyticsValue.FromString(_placement),
+                ["load_time"] = AnalyticsValue.FromInteger((long)(_now() - _startedAt).TotalMilliseconds),
             });
         }
     }

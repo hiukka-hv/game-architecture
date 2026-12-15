@@ -19,6 +19,10 @@ namespace Game.Shop
         [SerializeField]
         private ShopView view;
 
+        [SerializeField, TrackingPlacement(TrackingPlacementKind.Iap),
+         Tooltip("The placement iap_show, iap_click and iap_purchase report for this Shop.")]
+        private string trackingPlacement = "shop";
+
         protected override IPresenter CreatePresenter(IServiceProvider serviceProvider)
         {
             if (serviceProvider == null)
@@ -39,7 +43,7 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
-                serviceProvider.GetService<IapPromotionTracking>());
+                serviceProvider.GetService<IapPromotionTracking>(), trackingPlacement);
         }
     }
 }

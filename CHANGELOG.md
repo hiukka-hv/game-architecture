@@ -11,6 +11,10 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- `TrackingConfig` (Tracking): the game's placements per kind, picked with `[TrackingPlacement(kind)]`; reward kinds
+  typed by prefix (`booster_` → `booster`); the `reason` of each reward source. `IdListPropertyDrawer` (Editor) is the
+  base of list pickers; `CurrencyId` and `RewardPresentationStyleId` use it.
+- `FeatureTracking`: `open_index` across sessions and `feature_first_show` once per player.
 - Tracking: `ad_request` (`GameRewardedAds.Requested`, with `is_load`), `iap_show` and `iap_click` (Shop, and
   `IapPromotionTracking` for any screen that offers packs).
 - Adjust (`UnityArchitect/Providers/Adjust`, bundle `com.unityarchitect.adjust`, Adjust SDK 5.8): starts with the
@@ -39,9 +43,19 @@ All notable changes to this template. Package versions are listed in the root RE
   name; a build stops while a game's feature set uses an example from the package. Feature set Layer `Example`
   runs only while no game feature set is loaded.
 
+### Fixed
+- A feature set's Startup Loading Scene now replaces the shell's in the startup flow too:
+  `LoadLoadingSceneGameFlowStep` (Game.Flow) loads it and `EnterLoadingGameFlowStep` enters it
+  (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
+
 ### Changed
 - Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
+- Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the
+  revenue (`value`, `currency`) and `ad_source`, `ad_format` is upper case, and `ad_revenue` is gone; `iap_show` sends
+  `pack_name` `null` for a Shop; `iap_purchase` adds `placement` and `show_type` of the click and sends `currency`
+  only when not USD; loading sends `placement` and `load_time`; features send `feature_name`, `open_index` and
+  `feature_duration`; balances are `balance_<currency>_n`. The Shop's placement is set on `ShopPresenterBinder`.
 - `IIAPPurchaseReporter`, `IAPPurchaseReport` and `IAPPurchaseReporterFactoryAsset` moved from the shell to the core
   IAP module (`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`) so providers such as Adjust can
   report purchases; a game's reporter changes its `using Game.Persistent.IAP` accordingly.

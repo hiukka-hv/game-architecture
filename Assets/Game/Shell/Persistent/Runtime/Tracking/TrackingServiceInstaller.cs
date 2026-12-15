@@ -9,7 +9,11 @@ using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.Scene;
+using Game.Bootstrap;
+using UnityArchitect.Platforms.Unity.Save;
 
 namespace Game.Tracking
 {
@@ -32,11 +36,38 @@ namespace Game.Tracking
         [SerializeField, Tooltip("Scenes that do not end the start-up loading: the shell's own scenes.")]
         private string[] shellScenes = { "bootstrap", "persistent", "splash", "loading", "navigation-loading" };
 
+        [SerializeField, Tooltip("Placements, resource types and earn reasons; a game supplies its own through its " +
+            "feature set's Configs. Empty uses the defaults.")]
+        private TrackingConfig configuration;
+
+        [SerializeField, SaveKey, Tooltip("Where feature open counts and first shows are saved.")]
+        private string featureSaveKey = "tracking_features";
+
         public override IReadOnlyList<Type> Dependencies => InstallerDependencies;
+
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            configuration = GameConfigOverrides.From(parentProvider).Resolve(configuration);
+            if (configuration == null)
+            {
+                configuration = ScriptableObject.CreateInstance<TrackingConfig>();
+            }
+        }
+
+        protected override void ValidateConfiguration()
+        {
+            configuration.Validate();
+            SaveKeyValidator.Validate(featureSaveKey);
+        }
 
         protected override void ConfigureServices(ServiceCollection services)
         {
+            services.AddSingleton(configuration);
             services.AddSingleton(provider => new IapPromotionTracking(provider.GetService<IAnalyticsService>()));
+            services.AddSingleton(provider => new FeatureTracking(provider.GetService<IAnalyticsService>(),
+                provider.GetService<IVersionedSaveService>(), featureSaveKey, provider.GetService<ILogService>()));
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
+                provider.GetRequiredService<FeatureTracking>());
             services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
                 new DebugUserPropertySource(provider.GetService<GameRuntimeOptions>()?.IsDebugEnabled == true));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
@@ -47,10 +78,12 @@ namespace Game.Tracking
                 Observe<IAdvertisingService>(provider, (ads, analytics) =>
                     new AdTrackingObserver(ads, analytics, provider.GetService<GameRewardedAds>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
-                Observe<IIAPService>(provider, (iap, analytics) => new IapTrackingObserver(iap, analytics)));
+                Observe<IIAPService>(provider, (iap, analytics) =>
+                    new IapTrackingObserver(iap, analytics, provider.GetService<IapPromotionTracking>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<ISceneService>(provider,
-                    (scenes, analytics) => new LoadingTrackingObserver(scenes, analytics, shellScenes)));
+                    (scenes, analytics) => new LoadingTrackingObserver(scenes, analytics, shellScenes,
+                        configuration.StartupLoadingPlacement)));
         }
 
         private static ISceneServiceLifetime Observe(IServiceProvider provider,

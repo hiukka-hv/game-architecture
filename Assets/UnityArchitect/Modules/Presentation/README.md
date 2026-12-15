@@ -147,9 +147,15 @@ production adapter:
 - `UGuiButtonSensoryFeedback` is an `IUiScopeParticipant`. Placing it below a
   `UnityUIScope` is sufficient for listeners and in-flight sensory feedback to
   be entered, cancelled, and released with that scope.
-- `UGuiTextStyle` is one look for text (an outline color, a glow) as a TMP material preset per font, and
+- `UGuiTextStyle` is one look for text: an outline color or glow as a TMP material preset per font, and
+  optionally the mockup's face color and font size (with a minimum, the text auto sizes between them).
   `UGuiTextStyleBinding` keeps a text on it: when a localized font replaces the text's font, the text gets the
   style's preset for that font. Texts that share a style share its materials; it shows in the Editor too.
+- `UGuiImageSlot` sizes an Image from its sprite whenever the sprite changes (native size, or native size shrunk
+  into a box) so art set by code or data keeps its proportions. The sprite saved in the prefab is the demo shown
+  while editing. `UGuiLayoutChecks` finds stretched art, slots without a demo and texts without a style for a
+  game's content tests, and **Tools > Unity Architect > UI > Mockup Overlay** lays a mockup over the prefab open
+  in Prefab Mode. See [UI Layout](../../../../Documentation/UILayout.md).
 - `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
 - `UGuiAdaptiveCanvasScaler` configures a sibling `CanvasScaler` for
   `ScaleWithScreenSize` plus `Expand`, using `1920x1080` in landscape and
@@ -158,8 +164,8 @@ production adapter:
   outside the safe area and place interactive or readable content inside it.
 
 Typography is intentionally not centralized in a Presentation theme. A prefab
-or project-owned variant owns its font size, material, color, layout, and other
-visual choices. Localization owns content and may route locale-specific fonts
+or project-owned variant owns its layout; its font size, material and color come
+from the project's own text styles. Localization owns content and may route locale-specific fonts
 through its own authoring/runtime boundary.
 
 Concrete Slider, Toggle, and Switch prefabs remain project-owned control atoms.

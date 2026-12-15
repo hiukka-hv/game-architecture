@@ -25,7 +25,7 @@ namespace Game.Rewards
             remove => _progress.Changed -= value;
         }
 
-        /// <summary>Raised after a spend is saved; analytics hears it as <c>resource_spend</c>.</summary>
+        /// <summary>Raised after a spend is saved; analytics hears it as <c>spend_resource</c>.</summary>
         public event Action<WalletSpend> Spent;
 
         /// <returns>0 before a player's progress is open.</returns>

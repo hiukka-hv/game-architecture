@@ -12,7 +12,7 @@ namespace Game.Editor
     /// <c>public const string StyleId</c>, such as <see cref="FlyRewardPresentationStyle"/>.
     /// </summary>
     [CustomPropertyDrawer(typeof(RewardPresentationStyleIdAttribute))]
-    internal sealed class RewardPresentationStyleIdPropertyDrawer : PropertyDrawer
+    internal sealed class RewardPresentationStyleIdPropertyDrawer : IdListPropertyDrawer
     {
         private static string[] _cached;
 
@@ -25,35 +25,8 @@ namespace Game.Editor
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToArray());
 
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
-        {
-            if (property.propertyType != SerializedPropertyType.String)
-            {
-                EditorGUI.LabelField(position, label.text, "RewardPresentationStyleId needs a string.");
-                return;
-            }
+        protected override string SourceName => "the presentation styles";
 
-            string[] ids = Styles;
-            string current = property.stringValue;
-            int selected = Array.IndexOf(ids, current);
-            GUIContent[] options = ids.Select(id => new GUIContent(id)).ToArray();
-            // A stored id no style declares stays selected and is marked, never silently replaced.
-            if (selected < 0)
-            {
-                string shown = string.IsNullOrEmpty(current) ? "<none>" : current + " (no such style)";
-                options = new[] { new GUIContent(shown) }.Concat(options).ToArray();
-            }
-
-            EditorGUI.BeginChangeCheck();
-            int next = EditorGUI.Popup(position, label, Mathf.Max(0, selected), options);
-            if (EditorGUI.EndChangeCheck())
-            {
-                int index = selected < 0 ? next - 1 : next;
-                if (index >= 0)
-                {
-                    property.stringValue = ids[index];
-                }
-            }
-        }
+        protected override string[] GetIds(SerializedProperty property) => Styles;
     }
 }

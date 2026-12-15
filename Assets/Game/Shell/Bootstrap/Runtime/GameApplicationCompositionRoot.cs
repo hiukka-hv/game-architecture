@@ -65,6 +65,11 @@ namespace Game.Bootstrap
                 builder.Services.AddSingleton(new Game.Flow.SplashSceneReplacement(content.SplashScene));
             }
 
+            if (content.StartupLoadingScene != null)
+            {
+                builder.Services.AddSingleton(new Game.Flow.StartupLoadingSceneReplacement(content.StartupLoadingScene));
+            }
+
             for (int index = 0;
                  index < orderedInstallers.Count;
                  index++)

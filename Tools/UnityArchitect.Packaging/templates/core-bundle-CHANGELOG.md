@@ -2,6 +2,27 @@
 
 ## [{{VERSION}}]
 
+- Tracking follows the studio tracking template: `spend_resource`; `ad_impression` with revenue, `ad_source` and an
+  upper-case `ad_format` (`ad_revenue` removed); `iap_purchase` with the click's `placement` and `show_type`;
+  loading `placement` and `load_time`; features `feature_name`, `open_index`, `feature_duration`, and
+  `feature_first_show`; balances `balance_<currency>_n`. Also `ad_request`, `iap_show`, `iap_click`.
+- `TrackingConfig` with `[TrackingPlacement(kind)]`: each game lists its placements, booster-like reward kinds and
+  earn reasons. `IdListPropertyDrawer` is the base of list pickers.
+
+## [1.0.0-beta.16]
+
+- Start-up: a feature set's Startup Loading Scene is now loaded and entered in place of the shell's, not only used
+  by routing.
+
+## [1.0.0-beta.15]
+
+- UI: `UGuiImageSlot` keeps art set by code or data at its native size and proportions inside a box, with a demo
+  sprite in the prefab; `UGuiTextStyle` can also set the mockup's text color and size; `UGuiLayoutChecks` finds
+  stretched art, slots without a demo and unstyled texts; **Tools > Unity Architect > UI > Mockup Overlay** lays a
+  mockup over the prefab being edited. Rules in `Documentation/UILayout.md`.
+
+## [1.0.0-beta.14]
+
 - Analytics: `CompositeAnalyticsProviderFactoryAsset` sends events to several providers; each keeps its own retry
   backlog, so one failing backend does not block the others.
 - IAP: the purchase reporter contract (`IIAPPurchaseReporter`, `IAPPurchaseReporterFactoryAsset`) moved into the IAP

@@ -29,8 +29,7 @@ namespace Game.Shop
         private readonly ILogService _logging;
         private readonly RewardsConfig _rewards;
         private readonly IapPromotionTracking _tracking;
-        private const string TrackingPlacement = "shop";
-
+        private readonly string _trackingPlacement;
         private readonly AsyncInteractionGate _interactionGate = new AsyncInteractionGate();
 
         private bool _initializationActive;
@@ -41,7 +40,7 @@ namespace Game.Shop
 
         public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
             IUIPopupService popups, ILogService logging, RewardsConfig rewards = null,
-            IapPromotionTracking tracking = null)
+            IapPromotionTracking tracking = null, string trackingPlacement = "shop")
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
@@ -51,6 +50,7 @@ namespace Game.Shop
             _logging = logging?.For<ShopPresenter>() ?? throw new ArgumentNullException(nameof(logging));
             _rewards = rewards;
             _tracking = tracking;
+            _trackingPlacement = trackingPlacement ?? string.Empty;
         }
 
         protected override void OnInitialize()
@@ -72,7 +72,7 @@ namespace Game.Shop
 
             ResetBusyState();
             Render();
-            _tracking?.TrackShow(TrackingPlacement, IapPromotionTracking.ShopShowType);
+            _tracking?.TrackShow(_trackingPlacement, IapPromotionTracking.ShopShowType);
             EnsureInitialized();
         }
 
@@ -130,7 +130,7 @@ namespace Game.Shop
                 return;
             }
 
-            _tracking?.TrackClick(TrackingPlacement, IapPromotionTracking.ShopShowType, packId);
+            _tracking?.TrackClick(_trackingPlacement, IapPromotionTracking.ShopShowType, packId, offer.ProductId);
             await RunInteractionAsync(ShopInteraction.Purchase, packId, async token =>
             {
                 IAPPurchaseResult result = await _iap.PurchaseAsync(offer.ProductId, token);
