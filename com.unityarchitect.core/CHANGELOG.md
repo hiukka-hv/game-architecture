@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.15]
+
+- UI: `UGuiImageSlot` keeps art set by code or data at its native size and proportions inside a box, with a demo
+  sprite in the prefab; `UGuiTextStyle` can also set the mockup's text color and size; `UGuiLayoutChecks` finds
+  stretched art, slots without a demo and unstyled texts; **Tools > Unity Architect > UI > Mockup Overlay** lays a
+  mockup over the prefab being edited. Rules in `Documentation/UILayout.md`.
+
 ## [1.0.0-beta.14]
 
 - Analytics: `CompositeAnalyticsProviderFactoryAsset` sends events to several providers; each keeps its own retry
