@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.firebase",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "displayName": "Unity Architect Firebase",
   "description": "Firebase integration, analytics and remote config providers for Unity Architect.",
   "unity": "6000.3",
