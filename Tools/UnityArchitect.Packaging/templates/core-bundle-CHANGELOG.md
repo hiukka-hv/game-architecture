@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.22]
+
 - Game Setup (Tools > Unity Architect > Game Setup, or the Architecture Dashboard): copies a template's examples and
   configs and the shell's configs into `Assets/Game/<Game>`, with references moved to the copies, adds them to the
   game's feature set and Addressables manifest, and records each copy in `<Game>GameSetupRecord`. A second run
