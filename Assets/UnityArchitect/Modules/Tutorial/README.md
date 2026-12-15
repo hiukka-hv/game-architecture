@@ -51,6 +51,10 @@ The overlay prefab owns every part: blocker, four shade images, bubble with fram
 line. A game makes a prefab variant with its art. Each `TutorialStyle` names a look: shade darkness, bubble near the
 target or anchored, and which parts show. Steps pick a style by name.
 
+`Bubble Min Height` above zero shrinks the bubble to fit its text, down to that height, with the text's inset in the
+prefab as padding; the prefab height is the most. Give the frame a sliced sprite so its corners and tail keep their
+shape. The text keeps its place on the frame's body when the frame flips below a target.
+
 ## Extending
 
 | Need | Add |

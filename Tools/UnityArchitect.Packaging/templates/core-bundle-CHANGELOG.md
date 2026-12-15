@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Tutorial: `TutorialOverlay > Bubble Min Height` fits the bubble to its text, and the text follows the frame's body
+  when the bubble flips below a target.
+
+## [1.0.0-beta.11]
+
 - Reward Presentation: granted rewards fly into their counters on screen; fly is the first style, and a reward
   reservation can be created outside the core. See `Shell/Persistent/Runtime/Rewards/README.md`.
 - `UGuiToggleVisualStateView`: a toggle without Disabled art keeps its On/Off look while a popup or screen shows or
