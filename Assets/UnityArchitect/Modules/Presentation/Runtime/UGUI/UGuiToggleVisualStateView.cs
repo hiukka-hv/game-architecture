@@ -189,7 +189,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             for (int index = 0; index < imageBindings.Length; index++)
             {
                 ImageBinding binding = imageBindings[index];
-                binding?.Apply(state);
+                binding?.Apply(state, toggle != null && toggle.isOn ? VisualState.On : VisualState.Off);
             }
 
             for (int index = 0; index < objectBindings.Length; index++)
@@ -292,7 +292,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 _isCaptured = true;
             }
 
-            public void Apply(VisualState state)
+            // A binding without a Disabled entry keeps its On/Off look while disabled, so a popup that blocks
+            // input during its show or close transition does not swap the image to its default.
+            public void Apply(VisualState state, VisualState onOff)
             {
                 if (target == null)
                 {
@@ -300,7 +302,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 }
 
                 CaptureDefault();
-                ImageState exact = FindState(state);
+                ImageState exact = FindState(state) ?? (state == VisualState.Disabled ? FindState(onOff) : null);
                 target.sprite = ResolveSprite(exact);
                 target.color = ResolveTint(exact);
             }
