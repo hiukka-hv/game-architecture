@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.13]
+
+- Gameplay Config `Interstitial Show On First Due Win`: the level win interstitial can show on the first due win,
+  then keep the level interval.
+
 ## [1.0.0-beta.12]
 
 - Gameplay Config: the level win interstitial reports the tracking placement `level_end` and the level win rewards
