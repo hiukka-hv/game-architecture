@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `CompositeAnalyticsProviderFactoryAsset` (Analytics): sends every event and user property to several providers.
+  Each provider keeps its own retry backlog, so one failing backend neither blocks nor duplicates the others.
 - IAP packs (`Shell/Persistent/Runtime/IAP`): `IAPPack` (rewards, purchase limit, timed sale product) in an
   `IAPPackCatalog`, sold by `IAPPackPurchaseProcessorFactory`. A purchase is granted through Rewards with grant id
   `iap_<order id>` and counted per pack in the same save; a failed save defers the order so the store keeps it

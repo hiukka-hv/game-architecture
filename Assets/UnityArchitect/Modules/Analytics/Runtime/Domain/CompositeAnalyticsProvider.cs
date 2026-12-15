@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace UnityArchitect.Systems.Analytics
+{
+    /// <summary>
+    /// Delivers the same analytics to several providers. Each provider keeps its own backlog of events and user
+    /// properties it has not accepted yet, so a failing backend retries on its own without blocking the others or
+    /// sending them duplicates. Fails only when every provider fails, so the service keeps the batch.
+    /// Owns and disposes the providers. Calls must not overlap; <see cref="AnalyticsService"/> serializes them.
+    /// </summary>
+    public sealed class CompositeAnalyticsProvider : IAnalyticsProvider
+    {
+        public const int DefaultBacklogCapacity = 256;
+
+        private readonly Member[] _members;
+        private readonly int _backlogCapacity;
+        private readonly Action<Exception> _reportFailure;
+        private bool _collectionEnabled;
+        private bool _disposed;
+
+        /// <param name="reportFailure">Receives each failure of one provider that the composite absorbs.</param>
+        public CompositeAnalyticsProvider(
+            IReadOnlyList<IAnalyticsProvider> providers,
+            Action<Exception> reportFailure,
+            int backlogCapacity = DefaultBacklogCapacity)
+        {
+            if (providers == null || providers.Count == 0)
+            {
+                throw new ArgumentException("A composite needs at least one analytics provider.", nameof(providers));
+            }
+
+            if (backlogCapacity <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(backlogCapacity));
+            }
+
+            _reportFailure = reportFailure ?? throw new ArgumentNullException(nameof(reportFailure));
+            _backlogCapacity = backlogCapacity;
+            _members = new Member[providers.Count];
+            for (int index = 0; index < providers.Count; index++)
+            {
+                _members[index] = new Member(providers[index] ?? throw new ArgumentException(
+                    $"Analytics provider {index} is missing.", nameof(providers)));
+            }
+        }
+
+        /// <summary>Events one provider has not accepted yet; for diagnostics and tests.</summary>
+        public int BacklogOf(int providerIndex) => _members[providerIndex].Backlog.Count;
+
+        public void ValidateEvent(AnalyticsEvent analyticsEvent)
+        {
+            foreach (Member member in _members)
+            {
+                member.Provider.ValidateEvent(analyticsEvent);
+            }
+        }
+
+        public void ValidateUserProperty(AnalyticsUserProperty property)
+        {
+            foreach (Member member in _members)
+            {
+                member.Provider.ValidateUserProperty(property);
+            }
+        }
+
+        public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            _collectionEnabled = collectionEnabled;
+            var failures = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                // A provider that fails here retries before its next call.
+                await EnsureInitializedAsync(member, failures, cancellationToken).ConfigureAwait(false);
+            }
+
+            ThrowWhenAllFailed(failures, "initialize");
+        }
+
+        public async Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            _collectionEnabled = enabled;
+            var failures = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                if (!enabled)
+                {
+                    // Data collected before consent was withdrawn is never sent later.
+                    member.Backlog.Clear();
+                    member.PendingProperties.Clear();
+                }
+
+                if (member.Initialized)
+                {
+                    await RunAsync(member, () => member.Provider.SetCollectionEnabledAsync(enabled, cancellationToken),
+                        failures, cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            if (!enabled && failures.Count > 0)
+            {
+                // Turning collection off must hold everywhere, so any failure is the caller's to retry.
+                throw new AggregateException("An analytics provider did not stop collecting.", failures);
+            }
+
+            ThrowWhenAllFailed(failures, "change collection");
+        }
+
+        public async Task SendBatchAsync(
+            IReadOnlyList<AnalyticsEvent> events,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            if (events == null)
+            {
+                throw new ArgumentNullException(nameof(events));
+            }
+
+            foreach (Member member in _members)
+            {
+                Append(member, events);
+            }
+
+            var failures = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                await DeliverBacklogAsync(member, failures, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (failures.Count == _members.Length)
+            {
+                // Nobody took the batch: hand it back so the service keeps it, instead of holding it twice.
+                foreach (Member member in _members)
+                {
+                    int appended = Math.Min(events.Count, member.Backlog.Count);
+                    member.Backlog.RemoveRange(member.Backlog.Count - appended, appended);
+                }
+
+                throw new AggregateException("Every analytics provider failed to send the batch.", failures);
+            }
+        }
+
+        public async Task ApplyUserPropertiesAsync(
+            IReadOnlyList<AnalyticsUserProperty> properties,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            if (properties == null)
+            {
+                throw new ArgumentNullException(nameof(properties));
+            }
+
+            var failures = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                foreach (AnalyticsUserProperty property in properties)
+                {
+                    member.PendingProperties[property.Name] = property;
+                }
+
+                await ApplyPendingPropertiesAsync(member, failures, cancellationToken).ConfigureAwait(false);
+            }
+
+            ThrowWhenAllFailed(failures, "apply user properties");
+        }
+
+        public async Task FlushAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            var failures = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                if (!await ApplyPendingPropertiesAsync(member, failures, cancellationToken).ConfigureAwait(false) ||
+                    !await DeliverBacklogAsync(member, failures, cancellationToken).ConfigureAwait(false))
+                {
+                    continue;
+                }
+
+                await RunAsync(member, () => member.Provider.FlushAsync(cancellationToken), failures,
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            ThrowWhenAllFailed(failures, "flush");
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            foreach (Member member in _members)
+            {
+                try
+                {
+                    member.Provider.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    _reportFailure(Describe(member, exception));
+                }
+            }
+        }
+
+        private void Append(Member member, IReadOnlyList<AnalyticsEvent> events)
+        {
+            member.Backlog.AddRange(events);
+            int overflow = member.Backlog.Count - _backlogCapacity;
+            if (overflow <= 0)
+            {
+                return;
+            }
+
+            member.Backlog.RemoveRange(0, overflow);
+            _reportFailure(new InvalidOperationException(
+                $"{Name(member)} is behind by more than {_backlogCapacity} events; dropped the {overflow} oldest."));
+        }
+
+        private async Task<bool> DeliverBacklogAsync(
+            Member member,
+            List<Exception> failures,
+            CancellationToken cancellationToken)
+        {
+            if (!await EnsureInitializedAsync(member, failures, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            if (member.Backlog.Count == 0)
+            {
+                return true;
+            }
+
+            AnalyticsEvent[] batch = member.Backlog.ToArray();
+            if (!await RunAsync(member, () => member.Provider.SendBatchAsync(batch, cancellationToken), failures,
+                    cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            member.Backlog.RemoveRange(0, batch.Length);
+            return true;
+        }
+
+        private async Task<bool> ApplyPendingPropertiesAsync(
+            Member member,
+            List<Exception> failures,
+            CancellationToken cancellationToken)
+        {
+            if (member.PendingProperties.Count == 0)
+            {
+                return true;
+            }
+
+            if (!await EnsureInitializedAsync(member, failures, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            var pending = new List<AnalyticsUserProperty>(member.PendingProperties.Values);
+            if (!await RunAsync(member, () => member.Provider.ApplyUserPropertiesAsync(pending, cancellationToken),
+                    failures, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            foreach (AnalyticsUserProperty applied in pending)
+            {
+                if (member.PendingProperties.TryGetValue(applied.Name, out AnalyticsUserProperty current) &&
+                    current.Equals(applied))
+                {
+                    member.PendingProperties.Remove(applied.Name);
+                }
+            }
+
+            return true;
+        }
+
+        private async Task<bool> EnsureInitializedAsync(
+            Member member,
+            List<Exception> failures,
+            CancellationToken cancellationToken)
+        {
+            if (member.Initialized)
+            {
+                return true;
+            }
+
+            bool collectionEnabled = _collectionEnabled;
+            member.Initialized = await RunAsync(member,
+                () => member.Provider.InitializeAsync(collectionEnabled, cancellationToken), failures,
+                cancellationToken).ConfigureAwait(false);
+            return member.Initialized;
+        }
+
+        /// <summary>Runs one provider call; a failure is reported and collected, cancellation propagates.</summary>
+        private async Task<bool> RunAsync(
+            Member member,
+            Func<Task> operation,
+            List<Exception> failures,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await operation().ConfigureAwait(false);
+                return true;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                Exception described = Describe(member, exception);
+                failures.Add(described);
+                _reportFailure(described);
+                return false;
+            }
+        }
+
+        private void ThrowWhenAllFailed(List<Exception> failures, string operation)
+        {
+            if (failures.Count > 0 && failures.Count >= _members.Length)
+            {
+                throw new AggregateException($"Every analytics provider failed to {operation}.", failures);
+            }
+        }
+
+        private static Exception Describe(Member member, Exception exception) =>
+            new InvalidOperationException($"{Name(member)}: {exception.Message}", exception);
+
+        private static string Name(Member member) => member.Provider.GetType().Name;
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(CompositeAnalyticsProvider));
+            }
+        }
+
+        private sealed class Member
+        {
+            internal Member(IAnalyticsProvider provider)
+            {
+                Provider = provider;
+            }
+
+            internal IAnalyticsProvider Provider { get; }
+            internal List<AnalyticsEvent> Backlog { get; } = new List<AnalyticsEvent>();
+            internal Dictionary<string, AnalyticsUserProperty> PendingProperties { get; } =
+                new Dictionary<string, AnalyticsUserProperty>(StringComparer.Ordinal);
+            internal bool Initialized { get; set; }
+        }
+    }
+}
