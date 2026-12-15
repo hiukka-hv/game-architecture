@@ -1,7 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
+using Game.Rewards;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
@@ -25,6 +27,8 @@ namespace Game.Gameplay
         private readonly ILogService _logging;
         private readonly LevelWinInterstitial _interstitial;
         private readonly int _returnHomeFromLevel;
+        private readonly IRewardPresentationService _presentation;
+        private RewardReservation _reservation;
         private LevelOutcome _outcome;
         private bool _observing;
         private bool _busy;
@@ -32,9 +36,11 @@ namespace Game.Gameplay
         internal LevelResultPopupPresenter(LevelResultPopupView view, LevelResultPopupNavigationTarget target,
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
             ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging,
-            LevelWinInterstitial interstitial, int returnHomeFromLevel = 0)
+            LevelWinInterstitial interstitial, int returnHomeFromLevel = 0,
+            IRewardPresentationService presentation = null)
             : base(view)
         {
+            _presentation = presentation;
             _returnHomeFromLevel = returnHomeFromLevel;
             _interstitial = interstitial ?? throw new ArgumentNullException(nameof(interstitial));
             _target = target ?? throw new ArgumentNullException(nameof(target));
@@ -67,6 +73,13 @@ namespace Game.Gameplay
         private void Show(LevelOutcome outcome)
         {
             _outcome = outcome;
+            // The win already paid; the popup's counters keep the old number until the player claims it.
+            ReleaseReward();
+            if (_presentation != null && outcome.Won && outcome.Rewards.Count > 0)
+            {
+                _reservation = _presentation.Reserve(outcome.Rewards);
+            }
+
             Render();
             View.SetActionVisible(LevelResultAction.Next, outcome.Won && outcome.HasNext);
             View.SetActionVisible(LevelResultAction.Retry, !outcome.Won);
@@ -101,6 +114,7 @@ namespace Game.Gameplay
         {
             await RunAsync($"The level result action '{action}' failed.", async token =>
             {
+                await ClaimRewardAsync(token);
                 await _popups.DismissAllAsync(true, token);
                 switch (action)
                 {
@@ -130,9 +144,28 @@ namespace Game.Gameplay
         {
             await RunAsync("Returning to menu from the level result failed.", async token =>
             {
+                await ClaimRewardAsync(token);
                 await _popups.DismissAllAsync(true, token);
                 await _navigator.NavigateAsync(_returnRoute, token);
             });
+        }
+
+        // The paid reward flies from the popup into its counter before the popup closes and any ad shows.
+        private async Task ClaimRewardAsync(CancellationToken token)
+        {
+            RewardReservation reservation = _reservation;
+            _reservation = null;
+            if (reservation != null && reservation.IsHeld)
+            {
+                await _presentation.PresentAsync(new RewardPresentationRequest(reservation, View.RewardOrigin), token);
+            }
+        }
+
+        private void ReleaseReward()
+        {
+            RewardReservation reservation = _reservation;
+            _reservation = null;
+            reservation?.Dispose();
         }
 
         private async Task RunAsync(string failure, Func<CancellationToken, Task> command)
@@ -173,6 +206,7 @@ namespace Game.Gameplay
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _target.Prepared -= Show;
+            ReleaseReward();
         }
     }
 }

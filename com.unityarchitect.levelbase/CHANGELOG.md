@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-beta.7]
+
+- Requires core 1.0.0-beta.11 (Reward Presentation).
+- The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
+  flies it from `rewardRoot` into a coin counter on the popup before it closes and the interstitial shows.
+
 ## [1.0.0-beta.6]
 
 - Retry is as smooth as Next: the playing level's prefab stays loaded while it plays, so releasing an attempt no
