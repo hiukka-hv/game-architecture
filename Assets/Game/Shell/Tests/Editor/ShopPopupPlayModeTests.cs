@@ -70,7 +70,8 @@ namespace Game.Tests
             ShopView first = FindSingleLoaded<ShopView>(true);
             GameObject firstPopup = first.transform.parent.gameObject;
             Assert.DoesNotThrow(first.ValidateConfiguration);
-            RequireButton(first.transform, "VisualRoot/PurchaseButton");
+            Assert.That(first.Rows.Count(row => row.gameObject.activeSelf), Is.GreaterThan(0),
+                "The Shop lists no pack.");
             RequireButton(first.transform, "VisualRoot/RestoreButton");
             Button close = RequireButton(
                 first.transform,

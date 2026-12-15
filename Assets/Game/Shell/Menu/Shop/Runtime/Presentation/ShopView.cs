@@ -1,26 +1,25 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Systems.Presentation;
 
 namespace Game.Shop
 {
+    /// <summary>
+    /// The Shop popup: a list of pack rows under a Layout Group, a status line and Restore / Close buttons. Rows are
+    /// copies of an inactive template row; they are reused when the list is drawn again.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class ShopView : MonoBehaviour, IShopView
     {
-        [SerializeField]
-        private MonoBehaviour productTitleText;
+        [SerializeField, Tooltip("Parent of the pack rows; holds the Layout Group.")]
+        private RectTransform packList;
 
-        [SerializeField]
-        private MonoBehaviour productDescriptionText;
-
-        [SerializeField]
-        private MonoBehaviour priceText;
+        [SerializeField, Tooltip("Inactive row copied for each pack.")]
+        private ShopPackView packTemplate;
 
         [SerializeField]
         private MonoBehaviour statusText;
-
-        [SerializeField]
-        private MonoBehaviour purchaseButton;
 
         [SerializeField]
         private MonoBehaviour restoreButton;
@@ -28,65 +27,72 @@ namespace Game.Shop
         [SerializeField]
         private MonoBehaviour closeButton;
 
-        private IUiTextContent _productTitleText;
-        private IUiTextContent _productDescriptionText;
-        private IUiTextContent _priceText;
-        private IUiTextContent _statusText;
-        private IActionButtonView _purchaseButton;
-        private IActionButtonView _restoreButton;
-        private IActionButtonView _closeButton;
+        private readonly List<ShopPackView> _rows = new List<ShopPackView>();
         private bool _isListening;
 
-        public event Action PurchaseRequested;
+        public event Action<string> PurchaseRequested;
         public event Action RestoreRequested;
         public event Action CloseRequested;
 
+        public IReadOnlyList<ShopPackView> Rows => _rows;
+
         public void ValidateConfiguration()
         {
-            ResolveReferences();
+            if (packList == null || packTemplate == null)
+            {
+                throw new InvalidOperationException($"Shop view '{name}' needs its pack list and row template.");
+            }
+
+            packTemplate.ValidateConfiguration();
+            Resolve<IUiTextContent>(statusText, nameof(statusText));
+            Resolve<IActionButtonView>(restoreButton, nameof(restoreButton));
+            Resolve<IActionButtonView>(closeButton, nameof(closeButton));
         }
 
-        public void SetProductTitle(string value)
+        public void SetPacks(IReadOnlyList<ShopPackItem> packs)
         {
-            ResolveReferences();
-            _productTitleText.SetLiteralText(value);
+            if (packs == null)
+            {
+                throw new ArgumentNullException(nameof(packs));
+            }
+
+            while (_rows.Count < packs.Count)
+            {
+                ShopPackView row = Instantiate(packTemplate, packList);
+                row.name = packTemplate.name;
+                row.PurchaseRequested += OnPurchaseRequested;
+                _rows.Add(row);
+            }
+
+            for (int i = 0; i < _rows.Count; i++)
+            {
+                bool used = i < packs.Count;
+                _rows[i].gameObject.SetActive(used);
+                if (used)
+                {
+                    _rows[i].Show(packs[i]);
+                }
+            }
         }
 
-        public void SetProductDescription(string value)
+        public void SetStatus(string value) =>
+            Resolve<IUiTextContent>(statusText, nameof(statusText)).SetLiteralText(value);
+
+        public void SetRestoreBusy(bool isBusy) => Restore().SetBusy(isBusy);
+
+        public void SetCloseBusy(bool isBusy) => Close().SetBusy(isBusy);
+
+        public void SetRestoreInteractable(bool isInteractable) => Restore().SetInteractable(isInteractable);
+
+        public void SetCloseInteractable(bool isInteractable) => Close().SetInteractable(isInteractable);
+
+        private void Awake()
         {
-            ResolveReferences();
-            _productDescriptionText.SetLiteralText(value);
+            if (packTemplate != null)
+            {
+                packTemplate.gameObject.SetActive(false);
+            }
         }
-
-        public void SetPrice(string value)
-        {
-            ResolveReferences();
-            _priceText.SetLiteralText(value);
-        }
-
-        public void SetStatus(string value)
-        {
-            ResolveReferences();
-            _statusText.SetLiteralText(value);
-        }
-
-        public void SetPurchaseBusy(bool isBusy) =>
-            ResolvePurchaseButton().SetBusy(isBusy);
-
-        public void SetRestoreBusy(bool isBusy) =>
-            ResolveRestoreButton().SetBusy(isBusy);
-
-        public void SetCloseBusy(bool isBusy) =>
-            ResolveCloseButton().SetBusy(isBusy);
-
-        public void SetPurchaseInteractable(bool isInteractable) =>
-            ResolvePurchaseButton().SetInteractable(isInteractable);
-
-        public void SetRestoreInteractable(bool isInteractable) =>
-            ResolveRestoreButton().SetInteractable(isInteractable);
-
-        public void SetCloseInteractable(bool isInteractable) =>
-            ResolveCloseButton().SetInteractable(isInteractable);
 
         private void OnEnable()
         {
@@ -95,10 +101,8 @@ namespace Game.Shop
                 return;
             }
 
-            ResolveReferences();
-            _purchaseButton.Clicked += OnPurchaseClicked;
-            _restoreButton.Clicked += OnRestoreClicked;
-            _closeButton.Clicked += OnCloseClicked;
+            Restore().Clicked += OnRestoreClicked;
+            Close().Clicked += OnCloseClicked;
             _isListening = true;
         }
 
@@ -109,69 +113,20 @@ namespace Game.Shop
                 return;
             }
 
-            _purchaseButton.Clicked -= OnPurchaseClicked;
-            _restoreButton.Clicked -= OnRestoreClicked;
-            _closeButton.Clicked -= OnCloseClicked;
+            Restore().Clicked -= OnRestoreClicked;
+            Close().Clicked -= OnCloseClicked;
             _isListening = false;
         }
 
-        private void ResolveReferences()
-        {
-            _productTitleText = Resolve<IUiTextContent>(
-                productTitleText,
-                nameof(productTitleText));
-            _productDescriptionText = Resolve<IUiTextContent>(
-                productDescriptionText,
-                nameof(productDescriptionText));
-            _priceText = Resolve<IUiTextContent>(
-                priceText,
-                nameof(priceText));
-            _statusText = Resolve<IUiTextContent>(
-                statusText,
-                nameof(statusText));
-            _purchaseButton = Resolve<IActionButtonView>(
-                purchaseButton,
-                nameof(purchaseButton));
-            _restoreButton = Resolve<IActionButtonView>(
-                restoreButton,
-                nameof(restoreButton));
-            _closeButton = Resolve<IActionButtonView>(
-                closeButton,
-                nameof(closeButton));
-        }
+        private IActionButtonView Restore() => Resolve<IActionButtonView>(restoreButton, nameof(restoreButton));
 
-        private IActionButtonView ResolvePurchaseButton()
-        {
-            ResolveReferences();
-            return _purchaseButton;
-        }
+        private IActionButtonView Close() => Resolve<IActionButtonView>(closeButton, nameof(closeButton));
 
-        private IActionButtonView ResolveRestoreButton()
-        {
-            ResolveReferences();
-            return _restoreButton;
-        }
+        private T Resolve<T>(MonoBehaviour value, string fieldName) where T : class =>
+            value as T ?? throw new InvalidOperationException(
+                $"Shop view '{name}' field '{fieldName}' must implement {typeof(T).Name}.");
 
-        private IActionButtonView ResolveCloseButton()
-        {
-            ResolveReferences();
-            return _closeButton;
-        }
-
-        private T Resolve<T>(MonoBehaviour value, string fieldName)
-            where T : class
-        {
-            if (value is T resolved)
-            {
-                return resolved;
-            }
-
-            throw new InvalidOperationException(
-                $"Shop view '{name}' field '{fieldName}' must implement " +
-                $"{typeof(T).Name}.");
-        }
-
-        private void OnPurchaseClicked() => PurchaseRequested?.Invoke();
+        private void OnPurchaseRequested(string packId) => PurchaseRequested?.Invoke(packId);
 
         private void OnRestoreClicked() => RestoreRequested?.Invoke();
 

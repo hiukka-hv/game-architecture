@@ -15,3 +15,4 @@ MonoBehaviour:
   currencies:
   - id: coin
     icon: {fileID: 0}
+    nameKey: ui.reward.coin
