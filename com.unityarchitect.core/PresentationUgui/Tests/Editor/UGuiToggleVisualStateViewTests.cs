@@ -178,6 +178,22 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         }
 
         [Test]
+        public void CanvasGroupLock_WithoutADisabledEntry_KeepsTheOnOffArt()
+        {
+            SerializedObject serialized = new SerializedObject(_visualState);
+            serialized.FindProperty("imageBindings").GetArrayElementAtIndex(0)
+                .FindPropertyRelative("states").arraySize = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            _toggle.SetIsOnWithoutNotify(true);
+            _visualState.RefreshVisualState();
+
+            _canvasGroup.interactable = false;
+            InvokeCanvasGroupChanged();
+
+            AssertColor(_background.color, OnColor);
+        }
+
+        [Test]
         public void NativeValueChange_WhenRaised_RefreshesBoundArt()
         {
             MethodInfo onEnable =

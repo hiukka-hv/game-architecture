@@ -33,6 +33,28 @@ in the screen's `ViewRoot` binders. The counter shows the balance when the scree
 100000) to shorten large amounts to `100K` or `1.2M` so they fit the counter; give the text auto size and no wrapping.
 A game's currency such as `diamond` goes in its own copy of `RewardsConfig`, supplied by its feature set.
 
+## Showing rewards arriving
+Earning saves at once; **Reward Presentation** only shows it. Any screen that pays calls
+`IRewardPresentationService.PresentAsync(new RewardPresentationRequest(items, origin, styleId))`: each item plays a
+style from its `origin` (such as the amount on a win popup) into the counter of its kind, and the counter's number
+counts up as parts land instead of jumping first. Cancelling stops the animation; the counter still ends on the
+real balance.
+
+- **Targets**: every `WalletBalanceView` with its binder is the `IRewardTarget` of its currency while it shows; set
+  its **Reward Target** to the counter's icon. Put a counter on the popup itself when the rewards should land there;
+  the latest counter on screen receives.
+- **Reserve** when the counter shows before the claim, such as a win popup: `Reserve(items)` when it opens keeps the
+  old number on every counter of the kind, then present the reservation (`new RewardPresentationRequest(reservation,
+  origin)`) when the player claims. Disposing it unpresented shows the real balance at once.
+- **No counter on screen**: a currency waits in memory and plays when its next counter shows (for example the
+  menu's after a level). Other kinds show where they are used. A closed app loses only the animation.
+- **Styles**: `fly` (`FlyRewardPresentationStyle`) bursts the kind's icon from `RewardsConfig` out of the origin and
+  flies it in, a few icons per amount, with a small punch and an optional sound per landing; tune it under
+  **Presentation** in `RewardsConfig`. Add a style (chest, big win…) as a class implementing
+  `IRewardPresentationStyle` with a `public const string StyleId`, registered with
+  `services.AddSingletonToCollection<IRewardPresentationStyle>(…)`; requests and the config's **Default Style** pick it
+  with the `[RewardPresentationStyleId]` dropdown.
+
 ## Extending in a template or game
 
 - New reward kind: implement `IRewardHandler` (write into the draft only) and register it from the feature's

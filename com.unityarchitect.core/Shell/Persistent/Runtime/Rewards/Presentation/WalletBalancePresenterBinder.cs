@@ -25,7 +25,8 @@ namespace Game.Rewards
             }
 
             view.ValidateConfiguration();
-            return new WalletBalancePresenter(view, serviceProvider.GetRequiredService<Wallet>());
+            return new WalletBalancePresenter(view, serviceProvider.GetRequiredService<Wallet>(),
+                serviceProvider.GetService<IRewardTargetRegistry>());
         }
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.11]
+
+- Reward Presentation: granted rewards fly into their counters on screen; fly is the first style, and a reward
+  reservation can be created outside the core. See `Shell/Persistent/Runtime/Rewards/README.md`.
+- `UGuiToggleVisualStateView`: a toggle without Disabled art keeps its On/Off look while a popup or screen shows or
+  closes, instead of falling back to its default sprite.
+
 ## [1.0.0-beta.10]
 
 - IAP packs: `IAPPack` (rewards, purchase limit, timed sale product) in an `IAPPackCatalog`, sold by
