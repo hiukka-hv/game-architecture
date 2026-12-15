@@ -78,6 +78,7 @@ namespace Game.Gameplay
         {
             RaiseStarted();
             _mode.Begin(Session);
+            KeepPlaying(run);
             PreloadNext(run);
         }
 

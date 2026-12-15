@@ -52,6 +52,11 @@ namespace Game.Gameplay
         [Tooltip("The result popup for modes without their own win or lose popup route.")]
         private string levelResultPopupRoute = "gameplay.level-result";
 
+        [SerializeField]
+        [Tooltip("Covers the screen while a retry replaces the level, so it does not cut. Empty retries without a " +
+                 "cover.")]
+        private LevelTransitionFade levelTransition;
+
         [Header("Input")]
         [SerializeField]
         [InputMapId]
@@ -128,6 +133,7 @@ namespace Game.Gameplay
         public string LevelAddress => levelAddress;
         public string PausePopupRoute => pausePopupRoute;
         public string LevelResultPopupRoute => levelResultPopupRoute;
+        public LevelTransitionFade LevelTransition => levelTransition;
         public string GameplayInputMapId => gameplayInputMapId;
         public string ReturnToMenuActionId => returnToMenuActionId;
 

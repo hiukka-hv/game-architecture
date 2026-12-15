@@ -32,7 +32,8 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
    then the mode's `LevelCatalog`, then the config's single `Level Address`.
 2. **Load.** The Addressable level prefab is instantiated. A world-space mode (`UsesWorldSpace`) is placed in the
    gameplay scene; a UI mode is placed under the level root. Every `ILevelSessionReceiver` in the prefab is bound,
-   then the mode runs `PrepareAsync` and `Begin`, and the next level is preloaded. The tutorial start signal
+   then the mode runs `PrepareAsync` and `Begin`; the playing level's prefab stays loaded (so a retry does not load
+   it again) and the next level is preloaded. The tutorial start signal
    (`GameplayConfig > Tutorial Level Start Signal`, argument the level number) is raised once the route transition
    ends, so a tutorial never shows over the loading screen; it is dropped if the level ends first. A mode does not
    raise it itself.
@@ -41,7 +42,8 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 4. **Result.** After the mode's `Win Delay` or `Lose Delay` (game time, so it stops while paused),
    `IGameplayLevels.OutcomeSettled` is raised and the result popup opens.
 5. **Next.** `NextAsync`, `RetryAsync`, `SkipAsync` (a loss counts as passed when the catalog allows it) and
-   `PlayLevelAsync(n)` replace the current level. Leaving the route releases the level and the preload.
+   `PlayLevelAsync(n)` replace the current level. Leaving the route releases the level, the kept prefab and the
+   preload.
 
 ## Route content
 
@@ -137,6 +139,10 @@ offers Next, Retry, Skip and Menu according to the outcome. To change it:
 - Give one mode its own popup through the win or lose route on its definition. The popup receives a `LevelOutcome`.
 - Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
   Mission does this.
+
+`GameplayConfig > Level Transition` is a prefab (`Flow/Level/Prefabs/LevelTransitionFade`: a full-screen black cover
+on its own Canvas) that hides a retry: the cover fades in, the level is replaced, and it fades out. Restyle the
+prefab or point the field at a copy for another look; its fade times are on the prefab. Empty retries without it.
 
 `GameplayConfig > Return Home From Level` sends players back to the return route instead of the next level: from
 that level on, Next on a won level shows the interstitial as usual and then leaves for the menu. The win is already

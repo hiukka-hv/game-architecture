@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.6]
+
+- Retry is as smooth as Next: the playing level's prefab stays loaded while it plays, so releasing an attempt no
+  longer unloads it and a retry instantiates it again without loading it. The route holds one more asset handle.
+- `GameplayConfig > Level Transition`: a retry fades a full-screen cover in, replaces the level and fades it out.
+  The cover is the `LevelTransitionFade` prefab (0.2 s in, 0.3 s out, unscaled time); the template assigns it.
+
 ## [1.0.0-beta.5]
 
 - Requires core 1.0.0-beta.10: the Shop lists IAP packs (rewards, purchase limit, timed sale) and new purchases can
