@@ -6,6 +6,10 @@
 
 - Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into
   `Shared/Configs/Services/<Module>`; the game lists them itself.
+- Analytics: the event log writes through the Logging service (source `Analytics`) when it is installed, so
+  `LogConfig` applies; without it the Console output is unchanged.
+- Analytics: `Log Events In Development Builds` on Analytics Config writes the same event log on devices in
+  development builds.
 
 ## [1.0.0-beta.23]
 

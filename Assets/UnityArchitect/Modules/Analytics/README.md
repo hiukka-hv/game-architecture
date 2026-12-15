@@ -265,8 +265,15 @@ may buffer before initialization completes.
 Enable `Log Events In Editor` on Analytics Config to write one structured
 Unity Console entry for each tracking result while running in the Editor. The
 entry includes the event name, acceptance status, typed properties, and pending
-queue count. This observer is Editor-only, defaults to disabled, and cannot
-change event acceptance or provider delivery when diagnostics fail.
+queue count. Enable `Log Events In Development Builds` to write the same
+entries on devices in development builds; release builds never write them.
+Both switches default to disabled and cannot change event acceptance or
+provider delivery when diagnostics fail.
+
+When the Logging module is installed, entries go through `ILogService` under
+the `Analytics` source (`[UA][Analytics][Info] [Accepted] level_start ...`), so
+`LogConfig` levels and tags apply; a dropped event is a Warning. Without it
+they go straight to the Unity Console with the `[UA][Analytics]` prefix.
 
 Firebase DebugView device controls are available from
 `Tools > Unity Architect > Analytics > Firebase DebugView`. The tool resolves

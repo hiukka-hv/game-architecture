@@ -4901,7 +4901,13 @@ class PackagingToolTests(unittest.TestCase):
         analytics = exporter.read_json(package_directory / "analytics.json")
         self.assertEqual(
             set(analytics["dependencies"]),
-            {"com.unityarchitect.editor-ui", "com.unityarchitect.core", "com.unityarchitect.lifecycle", "com.unityarchitect.events"},
+            {
+                "com.unityarchitect.editor-ui",
+                "com.unityarchitect.core",
+                "com.unityarchitect.lifecycle",
+                "com.unityarchitect.events",
+                "com.unityarchitect.logging",
+            },
         )
         self.assertEqual(
             [
