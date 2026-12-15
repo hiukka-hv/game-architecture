@@ -64,6 +64,7 @@ namespace Game.Tracking
         {
             services.AddSingleton(configuration);
             services.AddSingleton(provider => new IapPromotionTracking(provider.GetService<IAnalyticsService>()));
+            services.AddSingleton(_ => new AdTrackingPlacements());
             services.AddSingleton(provider => new FeatureTracking(provider.GetService<IAnalyticsService>(),
                 provider.GetService<IVersionedSaveService>(), featureSaveKey, provider.GetService<ILogService>()));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
@@ -76,7 +77,8 @@ namespace Game.Tracking
                     provider.GetService<GamePlayerProgressService>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<IAdvertisingService>(provider, (ads, analytics) =>
-                    new AdTrackingObserver(ads, analytics, provider.GetService<GameRewardedAds>())));
+                    new AdTrackingObserver(ads, analytics, provider.GetService<GameRewardedAds>(),
+                        provider.GetService<AdTrackingPlacements>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<IIAPService>(provider, (iap, analytics) =>
                     new IapTrackingObserver(iap, analytics, provider.GetService<IapPromotionTracking>())));

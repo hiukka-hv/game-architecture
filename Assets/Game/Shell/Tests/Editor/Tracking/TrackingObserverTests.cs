@@ -61,27 +61,77 @@ namespace Game.Tests.Tracking
         }
 
         [Test]
-        public void Feature_OpensAndClosesPopupsWithOpenIndexAndDuration()
+        public void Feature_TracksOnlyTheListedFeaturesWithPlacementOpenIndexAndDuration()
         {
             var analytics = new FakeAnalytics();
             DateTime now = new DateTime(2026, 1, 1);
             var counts = new FeatureTracking(analytics, null, null, null);
-            var observer = new FeatureTrackingObserver(new FakePopups(), analytics, () => now, counts);
+            TrackingConfig config = FeatureConfig(("popup.settings", "settings"), ("popup.spin", "lucky_spin"));
+            var observer = new FeatureTrackingObserver(new FakePopups(), analytics, () => now, counts, config);
 
-            observer.OnRoutesChanged(new[] { "settings" });
+            counts.SetOpenPlacement("settings", "home_icon");
+            observer.OnRoutesChanged(new[] { "popup.settings" });
             now = now.AddSeconds(3);
-            observer.OnRoutesChanged(new[] { "settings", "shop" });
-            observer.OnRoutesChanged(new[] { "shop" });
-            observer.OnRoutesChanged(new[] { "shop", "settings" });
-            counts.TrackFirstShow("lucky_spin");
-            counts.TrackFirstShow("lucky_spin");
+            observer.OnRoutesChanged(new[] { "popup.settings", "popup.win" });
+            observer.OnRoutesChanged(new[] { "popup.win" });
+            observer.OnRoutesChanged(new[] { "popup.win", "popup.settings" });
+            counts.TrackFirstShow("lucky_spin", "end_level_icon");
+            counts.TrackFirstShow("lucky_spin", "end_level_icon");
 
             Assert.That(analytics.Names, Is.EqualTo(new[]
-                { "feature_open", "feature_open", "feature_close", "feature_open", "feature_first_show" }));
-            Assert.That(analytics.Events[2].Properties["feature_name"], Is.EqualTo(AnalyticsValue.FromString("settings")));
-            Assert.That(analytics.Events[2].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(1)));
-            Assert.That(analytics.Events[2].Properties["feature_duration"], Is.EqualTo(AnalyticsValue.FromInteger(3000)));
-            Assert.That(analytics.Events[3].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(2)));
+                { "feature_open", "feature_close", "feature_open", "feature_first_show" }));
+            Assert.That(analytics.Events[0].Properties["feature_name"], Is.EqualTo(AnalyticsValue.FromString("settings")));
+            Assert.That(analytics.Events[0].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("home_icon")));
+            Assert.That(analytics.Events[1].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(1)));
+            Assert.That(analytics.Events[1].Properties["feature_duration"], Is.EqualTo(AnalyticsValue.FromInteger(3000)));
+            Assert.That(analytics.Events[2].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("")));
+            Assert.That(analytics.Events[2].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(2)));
+            Assert.That(analytics.Events[3].Properties["placement"],
+                Is.EqualTo(AnalyticsValue.FromString("end_level_icon")));
+            UnityEngine.Object.DestroyImmediate(config);
+        }
+
+        [Test]
+        public void Feature_WithoutAConfigTracksNothing()
+        {
+            var analytics = new FakeAnalytics();
+            var observer = new FeatureTrackingObserver(new FakePopups(), analytics);
+
+            observer.OnRoutesChanged(new[] { "popup.settings" });
+            observer.OnRoutesChanged(Array.Empty<string>());
+
+            Assert.That(analytics.Names, Is.Empty);
+        }
+
+        [Test]
+        public void AdPlacements_ReportTheTrackingPlacementOrTheAdPlacementId()
+        {
+            var placements = new AdTrackingPlacements();
+
+            placements.Use("reward", "buy_booster");
+            string set = placements.PlacementOf("reward");
+            placements.Use("reward", null);
+
+            Assert.That(set, Is.EqualTo("buy_booster"));
+            Assert.That(placements.PlacementOf("reward"), Is.EqualTo("reward"));
+            Assert.That(placements.PlacementOf("inter"), Is.EqualTo("inter"));
+        }
+
+        private static TrackingConfig FeatureConfig(params (string Route, string Name)[] features)
+        {
+            TrackingConfig config = ScriptableObject.CreateInstance<TrackingConfig>();
+            var serialized = new UnityEditor.SerializedObject(config);
+            UnityEditor.SerializedProperty list = serialized.FindProperty("features");
+            list.arraySize = features.Length;
+            for (int index = 0; index < features.Length; index++)
+            {
+                UnityEditor.SerializedProperty entry = list.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("route").stringValue = features[index].Route;
+                entry.FindPropertyRelative("name").stringValue = features[index].Name;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return config;
         }
 
         [TestCase("rewarded", "REWARDED")]

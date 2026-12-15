@@ -1,5 +1,6 @@
 using System;
 using Game.Rewards;
+using Game.Tracking;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
@@ -40,7 +41,10 @@ namespace Game.Persistent.IAP
 
             Validate();
             IIAPPurchaseProcessor processor =
-                new IAPPackPurchaseProcessor(catalog, services.GetRequiredService<RewardService>());
+                new IAPPackPurchaseProcessor(catalog, services.GetRequiredService<RewardService>(),
+                    services.GetService<IapPromotionTracking>() is IapPromotionTracking promotions
+                        ? promotions.ClickPlacementOf
+                        : (Func<string, string>)null);
             if (reporter == null)
             {
                 return processor;

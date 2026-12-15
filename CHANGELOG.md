@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Tracking placements where events fire: `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` and
+  `AdTrackingPlacements.Use` give ad events the game's placement (`buy_booster`, `level_end`) in place of the ad
+  placement id; a pack bought from the Shop reports the Shop's placement in `resource_earn`.
 - Shop: packs carry Shop art (`IAPPack` Icon and Shop Style); `ShopView` Sections draw each style with its own row
   template and list, such as a coin grid; rows can show the pack icon, a currency amount and one `ShopRewardView`
   per reward with its icon (`RewardIcons`, `IRewardIconSource`). `ShopOpenButton` and `ShopRequest` open the Shop
@@ -52,6 +55,9 @@ All notable changes to this template. Package versions are listed in the root RE
   (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
 
 ### Changed
+- Feature tracking covers only the features `TrackingConfig` lists (popup route → `feature_name`); other popups such
+  as win or pause no longer send `feature_open` / `feature_close`. `feature_open` and `feature_first_show` carry a
+  `placement` (`FeatureTracking.SetOpenPlacement`, new placement kind `Feature`).
 - Feature set configs: a game's config is resolved before a template's, so a game's provider of a sibling type (a
   composite analytics provider) replaces the template's (Firebase).
 - Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the
