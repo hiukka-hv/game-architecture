@@ -23,18 +23,18 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         private bool _started;
         private bool _enabled;
 
-        public AdjustRuntime(AdjustSettings settings)
+        public AdjustRuntime(AdjustConfig settings)
             : this(settings, new UnityAdjustSdk())
         {
         }
 
-        internal AdjustRuntime(AdjustSettings settings, IAdjustSdk sdk)
+        internal AdjustRuntime(AdjustConfig settings, IAdjustSdk sdk)
         {
             Settings = settings != null ? settings : throw new ArgumentNullException(nameof(settings));
             _sdk = sdk ?? throw new ArgumentNullException(nameof(sdk));
         }
 
-        public AdjustSettings Settings { get; }
+        public AdjustConfig Settings { get; }
 
         /// <summary>True once Adjust started and while collection is on.</summary>
         public bool IsTracking

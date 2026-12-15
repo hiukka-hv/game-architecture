@@ -12,6 +12,16 @@
       "targetDirectory": "Runtime"
     },
     {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/Adjust/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Adjust/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/Adjust/Configs",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Adjust/Configs.meta",
+      "targetDirectory": "Configs"
+    },
+    {
       "sourceDirectory": "Assets/UnityArchitect/Providers/Adjust/Tests/Editor",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Adjust/Tests/Editor.meta",
       "targetDirectory": "Tests/Editor"

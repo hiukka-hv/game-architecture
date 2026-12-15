@@ -17,7 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     [DisallowMultipleComponent]
     public sealed class AdjustServiceInstaller : UnitySceneServiceInstaller
     {
-        [SerializeField] private AdjustSettings settings;
+        [SerializeField] private AdjustConfig settings;
 
         protected override void ValidateConfiguration()
         {
@@ -26,7 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 
         protected override void ConfigureServices(ServiceCollection services)
         {
-            AdjustSettings configured = settings;
+            AdjustConfig configured = settings;
             services.AddSingleton(provider =>
                 AdjustRuntimes.Resolve(null, configured, nameof(AdjustServiceInstaller), out bool _));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>

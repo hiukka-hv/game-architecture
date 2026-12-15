@@ -18,7 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     public sealed class AdjustAnalyticsProviderFactoryAsset : UnityAnalyticsProviderFactoryAsset
     {
         [SerializeField, Tooltip("Used when no Adjust Services installer is in the scene.")]
-        private AdjustSettings settings;
+        private AdjustConfig settings;
 
         public override IAnalyticsProvider CreateProvider(IServiceProvider services)
         {

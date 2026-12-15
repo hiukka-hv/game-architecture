@@ -17,5 +17,6 @@ It needs `com.unityarchitect.core` and the Adjust SDK 5.8:
 "com.adjust.sdk": "https://github.com/adjust/unity_sdk.git?path=Assets/Adjust#v5.8.0"
 ```
 
-Setup: create Adjust Settings, add the Adjust Services installer to the Persistent scene, and list the Adjust
-analytics provider in a composite analytics provider next to Firebase. See `Adjust/Runtime/README.md`.
+Setup: copy the sample configs from `Configs/` (Game Setup lists them) or create an Adjust Config, add the Adjust Services installer to the Persistent scene, and list the Adjust
+analytics provider in a composite analytics provider next to Firebase. The SDK's own `Assets/Adjust/Resources/AdjustSettings.asset` is created
+when the project opens. See `Adjust/Runtime/README.md`.

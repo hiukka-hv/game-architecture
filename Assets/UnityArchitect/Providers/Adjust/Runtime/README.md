@@ -35,9 +35,10 @@ queue. iOS can make Adjust wait for the ATT answer with `ATT Consent Waiting Sec
 
 ## Setup
 
-1. Create **Unity Architect > Adjust > Settings**: Android and iOS app tokens, environment and log level (Production
+1. Copy `Configs/AdjustConfig.asset` and `Configs/AdjustAnalyticsProvider.asset` from the package into the game
+   (Game Setup lists them), or create **Unity Architect > Adjust > Config**. Fill in the Android and iOS app tokens, environment and log level (Production
    accepts Warn or quieter), the event tokens, and the purchase event token if the app reports purchases.
-2. Create **Unity Architect > Analytics > Providers > Adjust**, assign the settings, and a **Composite** provider that
+2. Create **Unity Architect > Analytics > Providers > Adjust**, assign the config, and a **Composite** provider that
    lists the main provider (Firebase) and Adjust; supply the composite as the analytics provider (in a game, through
    its feature set's Configs). The Adjust provider then also reports ad revenue and attribution itself.
 3. Or, in a project that owns its Persistent scene, add **Unity Architect > Adjust Services** next to the analytics
@@ -45,9 +46,12 @@ queue. iOS can make Adjust wait for the ATT answer with `ATT Consent Waiting Sec
 4. Purchases: on the IAP pack purchase processor, assign **one** reporter:
    - the game's server reporter when the server verifies purchases; the server sends revenue to Adjust itself
      (server-to-server, with the adid it can read from `AdjustRuntime.GetAdidAsync`);
-   - **Unity Architect > Adjust > Purchase Reporter** when it does not, with the same settings as the provider.
+   - **Unity Architect > Adjust > Purchase Reporter** when it does not, with the same config as the provider.
 
    Never both: Adjust would count the purchase twice.
+5. The Adjust SDK keeps its own settings at `Assets/Adjust/Resources/AdjustSettings.asset`. The package creates it
+   when the project opens (the SDK itself only does so from the Adjust prefab Inspector or a build); commit it.
+   The SDK finds that file by name, so never name another asset with `AdjustSettings` in it.
 
 ## Not included
 

@@ -110,7 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     /// </summary>
     internal interface IAdjustSdk
     {
-        void Start(AdjustSettings settings, Action<AdjustAttributionInfo> attributionChanged);
+        void Start(AdjustConfig settings, Action<AdjustAttributionInfo> attributionChanged);
         void SetEnabled(bool enabled);
         void TrackEvent(AdjustEventRequest request);
         void TrackAdRevenue(AdjustAdRevenueRequest request);
