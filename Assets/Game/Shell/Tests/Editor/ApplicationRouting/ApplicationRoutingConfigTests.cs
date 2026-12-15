@@ -132,7 +132,33 @@ namespace Game.Tests.ApplicationRouting
             }
         }
 
+        [Test]
+        public void ResolveTransitionTiming_UsesThePairsOwnTimesOnlyWhenCustomTimingIsOn()
+        {
+            ApplicationRoutingConfig config = CloneWithoutOverrides(SampleRouting.Load());
+            try
+            {
+                ApplicationRoute from = config.GetRoutes()[0];
+                ApplicationRoute to = config.GetRoutes()[1];
+                SetOverride(config, from, to, null);
+                Assert.That(config.ResolveTransitionTiming(from, to, 0.25f, 0.35f), Is.EqualTo((0.25f, 0.35f)));
+
+                SetTiming(config, 0, 0.6f, 0f);
+                Assert.DoesNotThrow(config.Validate);
+                Assert.That(config.ResolveTransitionTiming(from, to, 0.25f, 0.35f), Is.EqualTo((0.6f, 0f)));
+                Assert.That(config.ResolveTransitionTiming(to, from, 0.25f, 0.35f), Is.EqualTo((0.25f, 0.35f)),
+                    "the return trip keeps the Transition Config's times");
+                Assert.That(config.ResolveNavigationLoadingScene(from, to), Is.Null,
+                    "a listed pair still chooses its own loading scene");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
         [TestCase("duplicate")]
+        [TestCase("negative-timing")]
         [TestCase("self")]
         [TestCase("missing-route")]
         [TestCase("route-scene")]
@@ -152,6 +178,10 @@ namespace Game.Tests.ApplicationRouting
                 {
                     SetOverride(config, from, to, null);
                     SetOverride(config, from, to, null, 1);
+                }
+                if (defect == "negative-timing")
+                {
+                    SetTiming(config, 0, -0.1f, 0.35f);
                 }
                 Assert.Throws<InvalidOperationException>(config.Validate);
             }
@@ -187,6 +217,18 @@ namespace Game.Tests.ApplicationRouting
                 entry.FindPropertyRelative("fromRoute").objectReferenceValue = from;
                 entry.FindPropertyRelative("toRoute").objectReferenceValue = to;
                 entry.FindPropertyRelative("loadingScene").objectReferenceValue = scene;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        internal static void SetTiming(ApplicationRoutingConfig config, int index, float cover, float reveal)
+        {
+            using (SerializedObject serialized = new SerializedObject(config))
+            {
+                SerializedProperty entry = serialized.FindProperty("routeOverrides").GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("customTiming").boolValue = true;
+                entry.FindPropertyRelative("coverDuration").floatValue = cover;
+                entry.FindPropertyRelative("revealDuration").floatValue = reveal;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
         }

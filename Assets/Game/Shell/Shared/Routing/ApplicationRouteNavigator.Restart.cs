@@ -51,7 +51,8 @@ namespace Game.ApplicationRouting
                 cancellationToken.ThrowIfCancellationRequested();
                 loadingScene = _config.ResolveNavigationLoadingScene(previous, InitialRoute) ?? _config.StartupLoadingScene;
                 enteredLoading = true;
-                await EnterNavigationLoadingOwnerAsync(previous, loadingScene, InitialRoute.LoadingMessageKey, null, cancellationToken);
+                await EnterNavigationLoadingOwnerAsync(previous, loadingScene, InitialRoute.LoadingMessageKey, null,
+                    (_transitionConfig.CoverDuration, _transitionConfig.RevealDuration), cancellationToken);
                 await _loading.RunAsync(prepare, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 

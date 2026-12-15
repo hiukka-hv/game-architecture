@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Route Overrides: a From → To pair can turn on **Custom Timing** for its own cover and reveal seconds (0 cuts
+  at once) in place of `TransitionConfig`'s. Pairs without it keep the shared times.
+
 ## [1.0.0-beta.20]
 
 - Tracking: ad events report the game's placement (`GameRewardedAds.ShowAsync(placementId, trackingPlacement)`,
