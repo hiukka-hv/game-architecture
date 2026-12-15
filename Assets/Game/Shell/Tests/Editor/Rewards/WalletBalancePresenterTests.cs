@@ -75,6 +75,37 @@ namespace Game.Tests.Rewards
             Assert.That(view.Shown.Count, Is.EqualTo(countBeforeDispose));
         }
 
+        [Test]
+        public async Task RewardOnItsWay_IsHeldBackAndCountsUpAsItLands()
+        {
+            await OpenAsync();
+            await GrantAsync("first", "coin", 10);
+            var anchor = new UnityEngine.GameObject("Anchor", typeof(UnityEngine.RectTransform));
+            try
+            {
+                var view = new View("coin") { Anchor = (UnityEngine.RectTransform)anchor.transform };
+                var presenter = new WalletBalancePresenter(view, _wallet);
+                presenter.Initialize();
+                presenter.Activate();
+
+                presenter.Hold(50);
+                await GrantAsync("win", "coin", 50);
+                presenter.Receive(20);
+                presenter.Receive(30);
+
+                Assert.That(presenter.Kind, Is.EqualTo("coin"));
+                Assert.That(presenter.Anchor, Is.SameAs(anchor.transform));
+                Assert.That(view.Shown, Is.EqualTo(new long[] { 10, 0, 10, 30, 60 }),
+                    "Held before the save, then counted up as parts land.");
+                presenter.Deactivate();
+                Assert.That(presenter.Anchor, Is.Null, "An inactive counter is no target.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(anchor);
+            }
+        }
+
         private Task<bool> GrantAsync(string id, string currency, long amount) =>
             _rewards.GrantAsync(new RewardGrant(id, RewardSource.LevelWin, new[] { new RewardItem(currency, amount) }));
 
@@ -86,6 +117,8 @@ namespace Game.Tests.Rewards
             }
 
             public string Currency { get; }
+
+            public UnityEngine.RectTransform Anchor { get; set; }
 
             public List<long> Shown { get; } = new List<long>();
 

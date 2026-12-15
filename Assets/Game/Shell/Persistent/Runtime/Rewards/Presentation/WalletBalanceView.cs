@@ -19,7 +19,14 @@ namespace Game.Rewards
         [SerializeField, Min(0)]
         private long compactFrom;
 
+        [Tooltip("Where earned rewards fly to, such as the counter's icon; empty uses this counter.")]
+        [SerializeField]
+        private RectTransform rewardTarget;
+
         public string Currency => currency;
+
+        public RectTransform Anchor => this == null || !isActiveAndEnabled ? null
+            : rewardTarget != null ? rewardTarget : (RectTransform)transform;
 
         public void ShowBalance(long amount)
         {

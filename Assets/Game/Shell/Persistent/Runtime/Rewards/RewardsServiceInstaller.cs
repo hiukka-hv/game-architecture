@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Analytics;
+using UnityArchitect.Systems.Audio;
 
 namespace Game.Rewards
 {
@@ -59,6 +60,14 @@ namespace Game.Rewards
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetServicesFromAllScopes<IRewardHandler>(),
                 provider.GetServicesFromAllScopes<IRewardGrantObserver>()));
+            services.AddSingletonToCollection<IRewardPresentationStyle>(provider =>
+                new FlyRewardPresentationStyle(configuration, provider.GetService<IAudioService>()));
+            services.AddSingleton(provider => new RewardPresentationService(configuration,
+                provider.GetServicesFromAllScopes<IRewardPresentationStyle>()));
+            services.AddSingleton<IRewardPresentationService>(provider =>
+                provider.GetRequiredService<RewardPresentationService>());
+            services.AddSingleton<IRewardTargetRegistry>(provider =>
+                provider.GetRequiredService<RewardPresentationService>());
             services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
                 new WalletUserPropertySource(provider.GetRequiredService<Wallet>(), configuration.CurrencyIds));
             services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(

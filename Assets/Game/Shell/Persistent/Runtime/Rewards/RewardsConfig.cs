@@ -29,7 +29,13 @@ namespace Game.Rewards
         [SerializeField]
         private List<Currency> currencies = new List<Currency> { new Currency() };
 
+        [Tooltip("How earned rewards are shown arriving in their counters.")]
+        [SerializeField]
+        private RewardPresentationSettings presentation = new RewardPresentationSettings();
+
         public IReadOnlyList<Currency> Currencies => currencies;
+
+        public RewardPresentationSettings Presentation => presentation ?? (presentation = new RewardPresentationSettings());
 
         public IEnumerable<string> CurrencyIds => currencies.Select(currency => currency.id);
 
