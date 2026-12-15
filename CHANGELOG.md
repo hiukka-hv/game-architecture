@@ -18,6 +18,8 @@ All notable changes to this template. Package versions are listed in the root RE
   runs only while no game feature set is loaded.
 
 ### Changed
+- Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
+  (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
 - The shell's text prefabs (`LocalizedText`, the Debug popup) use Noto Sans, the shell profile's default font,
   instead of TMP's LiberationSans.
 - MenuScreen groups its controls by anchor (TopLeft, TopCenter, TopRight, Center, BottomCenter) inside safe-area
@@ -107,6 +109,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- A win paid nothing when the player paused and retried or returned to the menu during the win delay: the flow now
+  pays as soon as the win is saved. Tests cover each path of the level flow (`GameplayLevelModeTests.Paths`).
 - A game on packages can Play: an unsaved scene plays through Bootstrap, and the Scenes menu, Scene Catalog and
   GameScene Inspector no longer try to open scenes from read-only packages.
 - MAX consent synchronization picks the game's `AdvertisingConfiguration` over a template package's instead of

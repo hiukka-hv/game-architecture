@@ -23,6 +23,12 @@ namespace Game.Gameplay
         /// <summary>Waits out an outcome delay; game time by default, replaceable for tests.</summary>
         public Func<TimeSpan, Task> WaitOutcomeDelay { get; set; } = WaitGameTimeAsync;
 
+        /// <summary>
+        /// Pays a won outcome as soon as the win is saved, before the delay, so leaving or retrying during the delay
+        /// keeps what was earned. The settled outcome carries what this returns.
+        /// </summary>
+        public Func<LevelOutcome, Task<LevelOutcome>> PayOutcome { get; set; }
+
         public event Action<LevelOutcome> OutcomeSettled;
 
         private async Task<bool> ReportWinAndSettleAsync(Guid runId)
@@ -57,17 +63,21 @@ namespace Game.Gameplay
         {
             int version = ++_outcomeVersion;
             LevelRun run = Run;
+            var outcome = new LevelOutcome(run.Selection.ModeId, run.Selection.Number, won, HasNext, CanSkip,
+                runId: run.Id);
+            Task<LevelOutcome> paid = won && PayOutcome != null ? PayOutcome(outcome) : Task.FromResult(outcome);
             if (delay > 0f)
             {
                 await WaitOutcomeDelay(TimeSpan.FromSeconds(delay));
             }
 
-            if (version != _outcomeVersion || run == null || !ReferenceEquals(run, Run))
+            outcome = await paid;
+            if (version != _outcomeVersion || !ReferenceEquals(run, Run))
             {
                 return;
             }
 
-            OutcomeSettled?.Invoke(new LevelOutcome(run.Selection.ModeId, run.Selection.Number, won, HasNext, CanSkip));
+            OutcomeSettled?.Invoke(outcome);
         }
 
         private static Task WaitGameTimeAsync(TimeSpan delay) =>

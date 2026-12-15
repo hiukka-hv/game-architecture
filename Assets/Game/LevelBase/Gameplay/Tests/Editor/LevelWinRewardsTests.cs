@@ -13,7 +13,7 @@ namespace Game.Tests.Gameplay
         private static readonly IReadOnlyList<RewardItem> Coins = new[] { new RewardItem("coin", 300) };
 
         [Test]
-        public async Task AWin_PaysOncePerModeAndLevel_AndTheOutcomeCarriesWhatWasPaid()
+        public async Task EachWonAttempt_PaysOnce_ReplaysPayAgain_AndTheOutcomeCarriesWhatWasPaid()
         {
             var paid = new HashSet<string>();
             var grants = new List<RewardGrant>();
@@ -23,13 +23,16 @@ namespace Game.Tests.Gameplay
                 return Task.FromResult(paid.Add(grant.Id));
             });
 
-            LevelOutcome first = await rewards.PayAsync(Win(5), Coins);
-            LevelOutcome again = await rewards.PayAsync(Win(5), Coins);
+            Guid attempt = Guid.NewGuid();
+            LevelOutcome first = await rewards.PayAsync(Win(5, attempt), Coins);
+            LevelOutcome again = await rewards.PayAsync(Win(5, attempt), Coins);
+            LevelOutcome replay = await rewards.PayAsync(Win(5, Guid.NewGuid()), Coins);
 
-            Assert.That(grants[0].Id, Is.EqualTo("level_win_campaign_5"));
+            Assert.That(grants[0].Id, Is.EqualTo($"level_win_campaign_5_{attempt:N}"));
             Assert.That(grants[0].Source, Is.EqualTo(RewardSource.LevelWin));
             Assert.That(first.Rewards, Is.EqualTo(Coins));
-            Assert.That(again.Rewards, Is.Empty, "a level already paid shows no reward");
+            Assert.That(again.Rewards, Is.Empty, "the same attempt settled again pays nothing more");
+            Assert.That(replay.Rewards, Is.EqualTo(Coins), "replaying a won level pays again");
             Assert.That(LevelResultPopupPresenter.RewardAmount(first), Is.EqualTo("300"));
             Assert.That(LevelResultPopupPresenter.RewardAmount(again), Is.Null);
         }
@@ -86,6 +89,7 @@ namespace Game.Tests.Gameplay
             }
         }
 
-        private static LevelOutcome Win(int level) => new LevelOutcome("campaign", level, true, true, false);
+        private static LevelOutcome Win(int level, Guid runId = default) =>
+            new LevelOutcome("campaign", level, true, true, false, runId: runId);
     }
 }

@@ -6,8 +6,8 @@ using Game.Rewards;
 namespace Game.Gameplay
 {
     /// <summary>
-    /// Pays a won level's rewards once, through the Rewards module: the grant id names the mode and the level, so a
-    /// replayed or re-settled win pays nothing more. The settled outcome then carries what was paid, for the result
+    /// Pays every won attempt's rewards, through the Rewards module: the grant id names the mode, the level and the
+    /// attempt, so replaying a level pays again while a re-settled win of the same attempt pays nothing more. The settled outcome then carries what was paid, for the result
     /// popup. Without a Rewards service, or when paying fails, the outcome goes on unpaid.
     /// </summary>
     public sealed class LevelWinRewards
@@ -21,8 +21,8 @@ namespace Game.Gameplay
             _failed = failed;
         }
 
-        public static string GrantId(string modeId, int levelNumber) =>
-            $"{RewardSource.LevelWin}_{modeId}_{levelNumber}";
+        public static string GrantId(string modeId, int levelNumber, Guid runId) =>
+            $"{RewardSource.LevelWin}_{modeId}_{levelNumber}_{runId:N}";
 
         public async Task<LevelOutcome> PayAsync(LevelOutcome outcome, IReadOnlyList<RewardItem> rewards)
         {
@@ -33,7 +33,7 @@ namespace Game.Gameplay
 
             try
             {
-                var grant = new RewardGrant(GrantId(outcome.ModeId, outcome.LevelNumber), RewardSource.LevelWin,
+                var grant = new RewardGrant(GrantId(outcome.ModeId, outcome.LevelNumber, outcome.RunId), RewardSource.LevelWin,
                     rewards);
                 return await _grant(grant) ? outcome.WithRewards(rewards) : outcome;
             }
