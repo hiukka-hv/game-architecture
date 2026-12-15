@@ -34,9 +34,11 @@ namespace Game.Rewards
     {
         private Action<RewardReservation> _release;
 
-        internal RewardReservation(IReadOnlyList<RewardItem> items, Action<RewardReservation> release)
+        /// <param name="items">The items held back.</param>
+        /// <param name="release">Called once when disposed while still held; a service shows the real balance.</param>
+        public RewardReservation(IReadOnlyList<RewardItem> items, Action<RewardReservation> release)
         {
-            Items = items;
+            Items = items ?? throw new ArgumentNullException(nameof(items));
             _release = release;
         }
 
