@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- The template's `LevelResultPopup` is a working example of the reward arriving: a reward row (`rewardRoot`,
+  amount) and a coin counter in a safe-area header that the reward lands in.
+
+## [1.0.0-beta.7]
+
 - Requires core 1.0.0-beta.11 (Reward Presentation).
 - The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
   flies it from `rewardRoot` into a coin counter on the popup before it closes and the interstitial shows.
