@@ -1,5 +1,6 @@
 using System;
 using Game.ApplicationRouting;
+using Game.Rewards;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Localization;
@@ -41,7 +42,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<ILogService>(),
                 serviceProvider.GetRequiredService<LevelWinInterstitial>(),
-                config.ReturnHomeFromLevel);
+                config.ReturnHomeFromLevel,
+                serviceProvider.GetService<IRewardPresentationService>());
         }
     }
 }

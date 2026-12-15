@@ -31,6 +31,7 @@ namespace Game.Tests.Gameplay
         private Popups _popups;
         private LevelResultPopupNavigationTarget _target;
         private Navigator _navigator;
+        private Presentation _presentation;
 
         [SetUp]
         public void SetUp()
@@ -44,6 +45,7 @@ namespace Game.Tests.Gameplay
             _levels = new Levels();
             _popups = new Popups();
             _navigator = new Navigator();
+            _presentation = new Presentation(_popups, _levels);
             _target = target;
             _presenter = CreatePresenter(0);
         }
@@ -53,7 +55,7 @@ namespace Game.Tests.Gameplay
             var presenter = new LevelResultPopupPresenter(_view, _target, new Text(), _popups, _navigator,
                 AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ResolveReturnRoute(ShellRouting()), _levels,
                 new Logs(), new LevelWinInterstitial(new LevelWinInterstitialSettings(string.Empty, 1, 1, 0),
-                    _ => null, () => 0, null, new Logs()), returnHomeFromLevel);
+                    _ => null, () => 0, null, new Logs()), returnHomeFromLevel, _presentation);
             presenter.Initialize();
             return presenter;
         }
@@ -119,6 +121,48 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task WonWithCoins_HoldsThemWhileShown_ThenFliesThemBeforeClosingAndTheNextLevel()
+        {
+            var coins = new[] { new Game.Rewards.RewardItem("coin", 40) };
+            var rewardRoot = new GameObject("RewardRoot", typeof(RectTransform));
+            rewardRoot.transform.SetParent(_view.transform, false);
+            typeof(LevelResultPopupView).GetField("rewardRoot", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_view, rewardRoot);
+            await Open(new LevelOutcome("mode", 3, true, true, false, coins));
+
+            Assert.That(_presentation.Log, Is.EqualTo(new[] { "reserve 40 coin" }));
+            Click("OnNext");
+            await _levels.Called.Task;
+
+            Assert.That(_presentation.Log, Is.EqualTo(new[]
+            {
+                "reserve 40 coin", "present 40 coin from reward root; dismissed 0, levels 0",
+            }), "The coins fly on the open popup, before it closes and the next level opens.");
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+        }
+
+        [Test]
+        public async Task WonWithCoins_ClosedWithoutAClaim_ReleasesTheHeldCoins()
+        {
+            await Open(new LevelOutcome("mode", 3, true, true, false,
+                new[] { new Game.Rewards.RewardItem("coin", 5) }));
+
+            _presenter.Deactivate();
+
+            Assert.That(_presentation.Log, Is.EqualTo(new[] { "reserve 5 coin", "release" }));
+        }
+
+        [Test]
+        public async Task LostOrWonWithoutReward_ReservesNothing()
+        {
+            await Open(new LevelOutcome("mode", 3, false, false, true));
+            Click("OnRetry");
+            await _levels.Called.Task;
+
+            Assert.That(_presentation.Log, Is.Empty);
+        }
+
+        [Test]
         public async Task LostWithSkip_OffersRetryAndSkipAndSkips()
         {
             await Open(new LevelOutcome("mode", 3, false, false, true));
@@ -178,6 +222,36 @@ namespace Game.Tests.Gameplay
 
         private void Click(string handler) => typeof(LevelResultPopupView)
             .GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_view, null);
+
+        private sealed class Presentation : Game.Rewards.IRewardPresentationService
+        {
+            private readonly Popups _popups;
+            private readonly Levels _levels;
+
+            public Presentation(Popups popups, Levels levels)
+            {
+                _popups = popups;
+                _levels = levels;
+            }
+
+            public List<string> Log { get; } = new List<string>();
+
+            public UniTask PresentAsync(Game.Rewards.RewardPresentationRequest request,
+                CancellationToken cancellationToken = default)
+            {
+                string origin = request.Origin != null ? "reward root" : "nowhere";
+                Log.Add($"present {string.Join(", ", request.Items)} from {origin}; " +
+                        $"dismissed {_popups.Dismissed}, levels {_levels.Calls.Count}");
+                return UniTask.CompletedTask;
+            }
+
+            public Game.Rewards.RewardReservation Reserve(IEnumerable<Game.Rewards.RewardItem> items)
+            {
+                var held = new List<Game.Rewards.RewardItem>(items);
+                Log.Add($"reserve {string.Join(", ", held)}");
+                return new Game.Rewards.RewardReservation(held, _ => Log.Add("release"));
+            }
+        }
 
         private sealed class Levels : IGameplayLevels
         {

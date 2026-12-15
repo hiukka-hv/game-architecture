@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
+  flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - IAP packs (`Shell/Persistent/Runtime/IAP`): `IAPPack` (rewards, purchase limit, timed sale product) in an
   `IAPPackCatalog`, sold by `IAPPackPurchaseProcessorFactory`. A purchase is granted through Rewards with grant id
   `iap_<order id>` and counted per pack in the same save; a failed save defers the order so the store keeps it

@@ -201,6 +201,10 @@ A mode pays a won level through the Rewards module: list them under **Win Reward
 - `LevelResultPopupView` shows the first reward's amount when its optional `rewardRoot` and `rewardAmountText` are
   set, such as a coin icon and amount on the next button. Its optional `noRewardRoot` (the plain label) shows
   instead when the win paid nothing.
+- With Rewards' **Reward Presentation**, the popup reserves the paid reward when it opens, so a coin counter on the
+  popup keeps the old number; on Next or Home the reward flies from `rewardRoot` into that counter, then the popup
+  closes and the interstitial and the next level follow. Put a `WalletBalanceView` and its binder on the popup
+  (listed in its `ViewRoot`) for the coins to land there; without one they land in the menu's counter later.
 
 ## Debug
 

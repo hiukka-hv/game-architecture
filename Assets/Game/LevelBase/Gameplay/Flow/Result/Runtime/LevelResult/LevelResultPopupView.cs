@@ -48,6 +48,10 @@ namespace Game.Gameplay
             Button(action).SetVisible(isVisible);
         }
 
+        /// <summary>Where the paid reward starts when it flies to its counter: the reward root, or null.</summary>
+        public RectTransform RewardOrigin => rewardRoot != null && rewardRoot.activeSelf
+            ? rewardRoot.transform as RectTransform : null;
+
         /// <summary>Shows the amount a win paid, or hides the reward when <paramref name="amount"/> is null.</summary>
         public void SetReward(string amount)
         {
