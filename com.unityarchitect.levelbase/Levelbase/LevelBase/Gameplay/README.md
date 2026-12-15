@@ -205,6 +205,10 @@ A mode pays a won level through the Rewards module: list them under **Win Reward
   popup keeps the old number; on Next or Home the reward flies from `rewardRoot` into that counter, then the popup
   closes and the interstitial and the next level follow. Put a `WalletBalanceView` and its binder on the popup
   (listed in its `ViewRoot`) for the coins to land there; without one they land in the menu's counter later.
+- The template's `LevelResultPopup` is the example: `View/VisualRoot/Reward` (icon and `+amount`) is its
+  `rewardRoot`, and `View/VisualRoot/Header` (safe area) holds `CoinCounter`, a `WalletBalanceView` whose
+  `rewardTarget` is its `Icon`, bound by `MvpScope/Presenter/CoinBalancePresenter`. The icons only fly once the coin
+  currency has an icon in `RewardsConfig`; without one the counter still counts up as the reward lands.
 
 ## Debug
 
