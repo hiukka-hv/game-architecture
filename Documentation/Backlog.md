@@ -63,6 +63,7 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Sửa nhỏ
 
+- `ad_request` chưa có `load_time` (module quảng cáo chưa đo thời gian tải); quảng cáo fullscreen chưa gửi `ad_request`.
 - `UnityArchitectPackageInstallationQueue` còn đọc định dạng hàng đợi cũ.
 - `PlayerCloudRuntime` chưa chuyển tiếp `SessionChanged`.
 - `SettingsPresenter.RefreshView` ném khi ngôn ngữ đã lưu không còn trong Localization; ngoại lệ đi ngược qua

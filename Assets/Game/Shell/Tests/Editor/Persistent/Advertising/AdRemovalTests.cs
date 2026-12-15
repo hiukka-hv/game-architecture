@@ -59,6 +59,8 @@ namespace Game.Tests.Persistent.Advertising
             var removal = new AdRemoval();
             ShowRecorder service = ShowRecorder.Create(AdvertisingShowStatus.RewardEarned);
             var ads = new GameRewardedAds((IAdvertisingService)(object)service, new Catalog(), removal);
+            var requests = new List<GameAdRequest>();
+            ads.Requested += requests.Add;
 
             Assert.That(await ads.ShowAsync("revive"), Is.True);
             Assert.That(service.Shows, Is.EqualTo(1));
@@ -66,6 +68,10 @@ namespace Game.Tests.Persistent.Advertising
             removal.SetDebug("rewarded", true);
             Assert.That(await ads.ShowAsync("revive"), Is.True);
             Assert.That(service.Shows, Is.EqualTo(1), "A removed format shows no ad.");
+            Assert.That(requests, Has.Count.EqualTo(1), "Only a shown ad is a request.");
+            Assert.That(requests[0].PlacementId, Is.EqualTo("revive"));
+            Assert.That(requests[0].FormatKey, Is.EqualTo("rewarded"));
+            Assert.That(requests[0].IsLoaded, Is.False, "Without a snapshot the ad is not known to be loaded.");
         }
 
         [Test]
@@ -114,6 +120,11 @@ namespace Game.Tests.Persistent.Advertising
 
             protected override object Invoke(MethodInfo targetMethod, object[] args)
             {
+                if (targetMethod.Name == "get_Current")
+                {
+                    return null;
+                }
+
                 if (targetMethod.Name != nameof(IAdvertisingService.ShowAsync))
                 {
                     throw new NotSupportedException(targetMethod.Name);

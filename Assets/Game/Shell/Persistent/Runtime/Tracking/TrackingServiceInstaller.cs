@@ -36,6 +36,7 @@ namespace Game.Tracking
 
         protected override void ConfigureServices(ServiceCollection services)
         {
+            services.AddSingleton(provider => new IapPromotionTracking(provider.GetService<IAnalyticsService>()));
             services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
                 new DebugUserPropertySource(provider.GetService<GameRuntimeOptions>()?.IsDebugEnabled == true));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
@@ -43,7 +44,8 @@ namespace Game.Tracking
                     provider.GetServicesFromAllScopes<ITrackingUserPropertySource>(),
                     provider.GetService<GamePlayerProgressService>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
-                Observe<IAdvertisingService>(provider, (ads, analytics) => new AdTrackingObserver(ads, analytics)));
+                Observe<IAdvertisingService>(provider, (ads, analytics) =>
+                    new AdTrackingObserver(ads, analytics, provider.GetService<GameRewardedAds>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<IIAPService>(provider, (iap, analytics) => new IapTrackingObserver(iap, analytics)));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>

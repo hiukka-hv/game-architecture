@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Tracking: `ad_request` (`GameRewardedAds.Requested`, with `is_load`), `iap_show` and `iap_click` (Shop, and
+  `IapPromotionTracking` for any screen that offers packs).
 - Adjust (`UnityArchitect/Providers/Adjust`, bundle `com.unityarchitect.adjust`, Adjust SDK 5.8): starts with the
   analytics consent; sends mapped events, ad revenue and (without server verification) purchase revenue, and writes
   `attribution_id` and `ua_*` user properties for every analytics backend. See `Providers/Adjust/Runtime/README.md`.

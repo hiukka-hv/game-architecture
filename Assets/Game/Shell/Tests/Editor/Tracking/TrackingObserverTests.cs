@@ -34,6 +34,23 @@ namespace Game.Tests.Tracking
         }
 
         [Test]
+        public void IapPromotion_SendsPlacementShowTypeAndPack()
+        {
+            var analytics = new FakeAnalytics();
+            var tracking = new IapPromotionTracking(analytics);
+
+            tracking.TrackShow("home", IapPromotionTracking.ShopShowType);
+            tracking.TrackClick("level_fail", IapPromotionTracking.PackShowType, "starter");
+            new IapPromotionTracking(null).TrackShow("home", IapPromotionTracking.ShopShowType);
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_show", "iap_click" }));
+            Assert.That(analytics.Events[0].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString(string.Empty)));
+            Assert.That(analytics.Events[1].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("level_fail")));
+            Assert.That(analytics.Events[1].Properties["show_type"], Is.EqualTo(AnalyticsValue.FromString("pack")));
+            Assert.That(analytics.Events[1].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("starter")));
+        }
+
+        [Test]
         public void Feature_OpensAndClosesPopupsWithPlacementAndDuration()
         {
             var analytics = new FakeAnalytics();
@@ -93,7 +110,7 @@ namespace Game.Tests.Tracking
                 properties["max_level"] = AnalyticsValue.FromInteger(Level);
         }
 
-        private sealed class FakeAnalytics : IAnalyticsService
+        internal sealed class FakeAnalytics : IAnalyticsService
         {
             public readonly List<(string Name, IReadOnlyDictionary<string, AnalyticsValue> Properties)> Events =
                 new List<(string, IReadOnlyDictionary<string, AnalyticsValue>)>();
