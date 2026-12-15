@@ -30,7 +30,7 @@ namespace Game.Tests.Gameplay
             Assert.That(analytics.Value(0, "moves"), Is.EqualTo(AnalyticsValue.FromInteger(3)), "a game adds its own");
             Assert.That(analytics.Value(1, "result"), Is.EqualTo(AnalyticsValue.FromString("lose")));
             Assert.That(analytics.Value(1, "lose_by"), Is.EqualTo(AnalyticsValue.FromString("out_of_time")));
-            Assert.That(analytics.Value(1, "play_duration"), Is.EqualTo(AnalyticsValue.FromNumber(15.5d)));
+            Assert.That(analytics.Value(1, "play_duration"), Is.EqualTo(AnalyticsValue.FromInteger(15500)), "milliseconds");
             Assert.That(analytics.Value(2, "play_type"), Is.EqualTo(AnalyticsValue.FromString("restart")));
             Assert.That(analytics.Value(2, "play_index"), Is.EqualTo(AnalyticsValue.FromInteger(2)));
             Assert.That(analytics.Value(2, "lose_index"), Is.EqualTo(AnalyticsValue.FromInteger(1)));
@@ -70,6 +70,9 @@ namespace Game.Tests.Gameplay
             now = 4d;
             lifecycle.Focus(false);
             lifecycle.Pause(true);
+            lifecycle.Pause(false);
+            lifecycle.Focus(true);
+            lifecycle.Focus(false);
             mode.Session.ReportLose();
             await flow.RetryAsync();
             lifecycle.Pause(true);
@@ -77,11 +80,31 @@ namespace Game.Tests.Gameplay
             lifecycle.Focus(false);
 
             Assert.That(analytics.Names, Is.EqualTo(new[]
-                { "level_start", "level_exit", "level_end", "level_start", "level_exit", "level_end" }));
+            {
+                "level_start", "level_exit", "level_exit", "level_end", "level_start", "level_exit", "level_end",
+            }), "each leave sends one exit, pause and lost focus together count once");
             Assert.That(analytics.Value(1, "result"), Is.EqualTo(AnalyticsValue.FromString("exit")));
-            Assert.That(analytics.Value(1, "play_duration"), Is.EqualTo(AnalyticsValue.FromNumber(4d)));
+            Assert.That(analytics.Value(1, "play_duration"), Is.EqualTo(AnalyticsValue.FromInteger(4000)));
             Assert.That(analytics.Value(1, "lose_index"), Is.EqualTo(AnalyticsValue.FromInteger(0)));
             Assert.That(lifecycle.Listeners, Is.EqualTo(0), "nothing listens once gameplay is left");
+        }
+
+        [Test]
+        public async Task Analytics_ReplayMidLevelEndsTheAttemptAsReplay()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var analytics = new FakeAnalytics();
+            new LevelAnalytics(analytics, () => 0d).Attach(flow, null);
+
+            await flow.StartAsync(First);
+            await flow.ReplayAsync();
+            await flow.ExitAsync();
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "level_start", "level_end", "level_start", "level_end" }));
+            Assert.That(analytics.Value(1, "result"), Is.EqualTo(AnalyticsValue.FromString("replay")));
+            Assert.That(analytics.Value(2, "play_type"), Is.EqualTo(AnalyticsValue.FromString("restart")));
+            Assert.That(analytics.Value(3, "result"), Is.EqualTo(AnalyticsValue.FromString("quit")));
         }
 
         private sealed class FakeLifecycle : UnityArchitect.Platforms.Unity.Lifecycle.IUnityLifecycle

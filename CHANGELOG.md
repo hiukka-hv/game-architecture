@@ -5,8 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
-- Level tracking: `level_exit` once per attempt when the app goes to the background mid-level, with the
-  `level_end` parameters and `result` `exit`.
+- Level tracking: `level_exit` each time the app goes to the background mid-level, with the `level_end` parameters
+  and `result` `exit`; `result` `replay` for a retry during play; user property `current_level_n`.
 - The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
@@ -49,6 +49,8 @@ All notable changes to this template. Package versions are listed in the root RE
   (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
 
 ### Changed
+- Level tracking follows the studio tracking template: `play_type` `next` → `win_continue`, `play_duration` in
+  milliseconds, no `mode` parameter.
 - Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
 - Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the

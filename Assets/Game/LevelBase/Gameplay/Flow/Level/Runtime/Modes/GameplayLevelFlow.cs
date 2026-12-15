@@ -92,7 +92,7 @@ namespace Game.Gameplay
             }
 
             RaiseEnded(State == LevelFlowState.Lost || State == LevelFlowState.AwaitingRevive
-                ? LevelResult.Lose : LevelResult.Quit);
+                ? LevelResult.Lose : _leaveResult);
             UnbindReceivers(session);
             try
             {

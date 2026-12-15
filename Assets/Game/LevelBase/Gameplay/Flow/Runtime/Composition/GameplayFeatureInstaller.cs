@@ -108,6 +108,10 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<
                         GameplayRouteContributor>());
 
+            builder.Services.AddSingletonToCollection<Game.Tracking.ITrackingUserPropertySource>(serviceProvider =>
+                new LevelUserPropertySource(() =>
+                    serviceProvider.GetRequiredService<GameplayRouteContributor>().NextLevelNumber));
+
             builder.Services.AddSingleton<ILevelContinuation>(serviceProvider =>
                 serviceProvider.GetRequiredService<GameplayRouteContributor>());
 
