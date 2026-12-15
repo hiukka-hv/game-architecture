@@ -74,6 +74,11 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    | `CanRevive`, `TryReviveAsync` | no revive | A lost attempt can continue |
    | `RequiredLevelComponents` | none | Level prefabs must contain components the mode requires |
 
+   Revive is opt-in, and the template has no revive screen. A mode whose `CanRevive` returns true leaves a lost
+   attempt waiting (`AwaitingRevive`: no result popup, Retry refused) until the mode's own revive popup calls the
+   flow's `ReviveAsync` to resume or `DeclineRevive` to settle the loss. Keep `CanRevive` false until that popup
+   exists.
+
    The gameplay screen has no controls of its own. A mode that wants pause or return-to-menu puts the buttons in
    its HUD (created in `EnterAsync` under `route.Scene.ModeHudRoot`) with a `GameplayControlButtons` component and
    binds it to `route.FindService<IGameplayControls>()`; Mission does this.
