@@ -109,6 +109,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
+- A mode that revives could not leave `AwaitingRevive`: `LevelSession.ReviveAsync` and `LevelSession.DeclineRevive`
+  let the mode's own revive popup resume the attempt or settle the loss and show its result.
 - A win paid nothing when the player paused and retried or returned to the menu during the win delay: the flow now
   pays as soon as the win is saved. Tests cover each path of the level flow (`GameplayLevelModeTests.Paths`).
 - A game on packages can Play: an unsaved scene plays through Bootstrap, and the Scenes menu, Scene Catalog and

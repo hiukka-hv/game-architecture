@@ -59,6 +59,23 @@ namespace Game.Gameplay
             return reported;
         }
 
+        private Task<bool> ReviveRunAsync(Guid runId)
+        {
+            return Run != null && Run.Id == runId ? ReviveAsync() : Task.FromResult(false);
+        }
+
+        private bool DeclineReviveAndSettle(Guid runId)
+        {
+            if (Run == null || Run.Id != runId || !DeclineRevive())
+            {
+                return false;
+            }
+
+            RaiseEnded(LevelResult.Lose);
+            _ = SettleAsync(false, LoseDelay);
+            return true;
+        }
+
         private async Task SettleAsync(bool won, float delay)
         {
             int version = ++_outcomeVersion;

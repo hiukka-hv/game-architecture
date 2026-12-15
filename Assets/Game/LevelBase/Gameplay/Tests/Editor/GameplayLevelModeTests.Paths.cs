@@ -110,10 +110,37 @@ namespace Game.Tests.Gameplay
             Assert.That(settled, Is.Empty, "No result while the revive offer is open.");
             Assert.That(await flow.RetryAsync(), Is.False, "Retry waits for the revive offer.");
 
-            Assert.That(await flow.ReviveAsync(), Is.True);
+            Assert.That(await session.ReviveAsync(), Is.True, "The mode's revive popup resumes the attempt.");
             Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
             Assert.That(mode.Session, Is.SameAs(session));
+            Assert.That(await session.ReviveAsync(), Is.False, "Nothing awaits revival while playing.");
             Assert.That(paid, Is.Empty, "A loss pays nothing.");
+            await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task Path_LoseWithReviveDeclined_SettlesTheLossThatRetries()
+        {
+            var mode = new RecordingMode { Revives = true };
+            var gate = new TaskCompletionSource<bool>();
+            gate.SetResult(true);
+            GameplayLevelFlow flow = CreateDelayedFlow(mode, gate, out List<LevelOutcome> paid,
+                out List<LevelOutcome> settled);
+            var ended = new List<string>();
+            flow.LevelEnded += (_, result) => ended.Add(result);
+            await flow.StartAsync(First);
+            LevelSession session = mode.Session;
+            session.ReportLose();
+
+            Assert.That(session.DeclineRevive(), Is.True, "The mode's revive popup gives up the revival.");
+            await Task.Yield();
+
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Lost));
+            Assert.That(settled, Has.Count.EqualTo(1));
+            Assert.That(settled[0].Won, Is.False);
+            Assert.That(ended, Is.EqualTo(new[] { LevelResult.Lose }));
+            Assert.That(session.DeclineRevive(), Is.False, "Already settled.");
+            Assert.That(await flow.RetryAsync(), Is.True);
             await flow.ExitAsync();
         }
 

@@ -14,10 +14,15 @@ namespace Game.Gameplay
     {
         private readonly Func<Guid, Task<bool>> _reportWin;
         private readonly Func<Guid, bool> _reportLose;
+        private readonly Func<Guid, Task<bool>> _revive;
+        private readonly Func<Guid, bool> _declineRevive;
 
         internal LevelSession(LevelRun run, GameObject level, GameplaySceneContext scene, IServiceProvider services,
-            Func<Guid, Task<bool>> reportWin, Func<Guid, bool> reportLose)
+            Func<Guid, Task<bool>> reportWin, Func<Guid, bool> reportLose,
+            Func<Guid, Task<bool>> revive = null, Func<Guid, bool> declineRevive = null)
         {
+            _revive = revive;
+            _declineRevive = declineRevive;
             Scene = scene;
             Services = services;
             Run = run ?? throw new ArgumentNullException(nameof(run));
@@ -58,6 +63,24 @@ namespace Game.Gameplay
         {
             LoseReason = reason ?? string.Empty;
             return _reportLose(Run.Id);
+        }
+
+        /// <summary>
+        /// For the mode's own revive popup, while the attempt awaits revival: resumes it through the mode's
+        /// <c>TryReviveAsync</c>; false when nothing awaits revival or the mode could not restore the attempt.
+        /// </summary>
+        public Task<bool> ReviveAsync()
+        {
+            return _revive != null ? _revive(Run.Id) : Task.FromResult(false);
+        }
+
+        /// <summary>
+        /// For the mode's own revive popup: gives up the revival, so the loss settles and its result popup shows;
+        /// false when nothing awaits revival.
+        /// </summary>
+        public bool DeclineRevive()
+        {
+            return _declineRevive != null && _declineRevive(Run.Id);
         }
 
         /// <summary>Resolves a service the mode cannot run without, naming the mode when it is missing.</summary>
