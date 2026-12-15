@@ -8,15 +8,10 @@ namespace Game.Gameplay
 {
     internal sealed partial class GameplayRouteContributor
     {
-        // Pays the win, then reports the outcome and shows it; the popup sees what was paid.
+        // Reports the settled outcome and shows it; the flow paid the win when it was saved, so the popup sees it.
         private async Task SettleOutcomeAsync(LevelModeDefinition definition, GameplaySceneContext scene,
-            LevelOutcome outcome, LevelWinRewards rewards)
+            LevelOutcome outcome)
         {
-            if (rewards != null)
-            {
-                outcome = await rewards.PayAsync(outcome, definition.WinRewards);
-            }
-
             OutcomeSettled?.Invoke(outcome);
             if (definition.Mode.ShowsResultPopup)
             {

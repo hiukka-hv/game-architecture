@@ -62,7 +62,8 @@ namespace Game.Gameplay
             IServiceProvider services = _scene != null && _scene.SceneServices != null
                 ? new GameplayServices(_services, _scene.SceneServices)
                 : _services;
-            Session = new LevelSession(run, instance, _scene, services, ReportWinAndSettleAsync, ReportLoseAndSettle);
+            Session = new LevelSession(run, instance, _scene, services, ReportWinAndSettleAsync, ReportLoseAndSettle,
+                ReviveRunAsync, DeclineReviveAndSettle);
             _boundLevel = instance;
             foreach (ILevelSessionReceiver receiver in instance.GetComponentsInChildren<ILevelSessionReceiver>(true))
             {

@@ -74,6 +74,12 @@ route content itself in a feature installer: that loads it at boot and keeps it 
    | `CanRevive`, `TryReviveAsync` | no revive | A lost attempt can continue |
    | `RequiredLevelComponents` | none | Level prefabs must contain components the mode requires |
 
+   Revive is opt-in, and the template has no revive screen. A mode whose `CanRevive` returns true leaves a lost
+   attempt waiting (`AwaitingRevive`: no result popup, Retry refused) until the mode's own revive popup calls
+   `LevelSession.ReviveAsync` to resume (through `TryReviveAsync`) or `LevelSession.DeclineRevive` to settle the
+   loss and show its result popup. Keep `CanRevive` false until that popup
+   exists.
+
    The gameplay screen has no controls of its own. A mode that wants pause or return-to-menu puts the buttons in
    its HUD (created in `EnterAsync` under `route.Scene.ModeHudRoot`) with a `GameplayControlButtons` component and
    binds it to `route.FindService<IGameplayControls>()`; Mission does this.
@@ -176,8 +182,10 @@ Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 A mode pays a won level through the Rewards module: list them under **Win Rewards** on its `LevelModeDefinition`
 (a kind the Rewards handlers name, such as `coin`, and an amount).
 
-- `LevelWinRewards` grants them with the id `level_win_<mode>_<level>`, so a level pays once: a replayed or
-  re-settled win pays nothing more. Without a Rewards service, or when paying fails (logged), the result still shows.
+- `LevelWinRewards` grants them with the id `level_win_<mode>_<level>_<attempt>`, so every won attempt pays,
+  replays included, while a re-settled win of the same attempt pays nothing more. Without a Rewards service, or when paying fails (logged), the result still shows.
+- The flow pays as soon as the win is saved (`GameplayLevelFlow.PayOutcome`), before the win delay, so a player who
+  pauses and retries or leaves during the delay keeps the reward.
 - The settled `LevelOutcome.Rewards` holds what this win paid; `IGameplayLevels.OutcomeSettled` and the result popup
   see it.
 - `LevelResultPopupView` shows the first reward's amount when its optional `rewardRoot` and `rewardAmountText` are
