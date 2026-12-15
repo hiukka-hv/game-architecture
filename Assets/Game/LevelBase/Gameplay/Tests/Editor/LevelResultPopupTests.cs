@@ -30,6 +30,7 @@ namespace Game.Tests.Gameplay
         private Levels _levels;
         private Popups _popups;
         private LevelResultPopupNavigationTarget _target;
+        private Navigator _navigator;
 
         [SetUp]
         public void SetUp()
@@ -42,12 +43,19 @@ namespace Game.Tests.Gameplay
             var target = popup.GetComponent<LevelResultPopupNavigationTarget>();
             _levels = new Levels();
             _popups = new Popups();
-            _presenter = new LevelResultPopupPresenter(_view, target, new Text(), _popups, new Navigator(),
-                AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ResolveReturnRoute(ShellRouting()), _levels, new Logs(),
-                new LevelWinInterstitial(new LevelWinInterstitialSettings(string.Empty, 1, 1, 0), _ => null,
-                    () => 0, null, new Logs()));
-            _presenter.Initialize();
+            _navigator = new Navigator();
             _target = target;
+            _presenter = CreatePresenter(0);
+        }
+
+        private LevelResultPopupPresenter CreatePresenter(int returnHomeFromLevel)
+        {
+            var presenter = new LevelResultPopupPresenter(_view, _target, new Text(), _popups, _navigator,
+                AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ResolveReturnRoute(ShellRouting()), _levels,
+                new Logs(), new LevelWinInterstitial(new LevelWinInterstitialSettings(string.Empty, 1, 1, 0),
+                    _ => null, () => 0, null, new Logs()), returnHomeFromLevel);
+            presenter.Initialize();
+            return presenter;
         }
 
         [TearDown]
@@ -82,6 +90,32 @@ namespace Game.Tests.Gameplay
             await _levels.Called.Task;
             Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
             Assert.That(_popups.Dismissed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task WonFromTheReturnHomeLevel_NextGoesHomeInsteadOfTheNextLevel()
+        {
+            _presenter.Dispose();
+            _presenter = CreatePresenter(3);
+            await Open(new LevelOutcome("mode", 3, true, true, false));
+
+            Click("OnNext");
+            await _navigator.Navigated.Task;
+            Assert.That(_navigator.Routes, Has.Count.EqualTo(1));
+            Assert.That(_levels.Calls, Is.Empty);
+        }
+
+        [Test]
+        public async Task WonBeforeTheReturnHomeLevel_NextOpensTheNextLevel()
+        {
+            _presenter.Dispose();
+            _presenter = CreatePresenter(4);
+            await Open(new LevelOutcome("mode", 3, true, true, false));
+
+            Click("OnNext");
+            await _levels.Called.Task;
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+            Assert.That(_navigator.Routes, Is.Empty);
         }
 
         [Test]
@@ -202,10 +236,18 @@ namespace Game.Tests.Gameplay
 
         private sealed class Navigator : IApplicationRouteNavigator
         {
+            public List<ApplicationRoute> Routes { get; } = new List<ApplicationRoute>();
+            public TaskCompletionSource<bool> Navigated { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             public ApplicationRoute CurrentRoute => null;
             public bool IsNavigating => false;
-            public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default) =>
-                UniTask.CompletedTask;
+
+            public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default)
+            {
+                Routes.Add(targetRoute);
+                Navigated.TrySetResult(true);
+                return UniTask.CompletedTask;
+            }
         }
 
         private sealed class Text : ILocalizationService

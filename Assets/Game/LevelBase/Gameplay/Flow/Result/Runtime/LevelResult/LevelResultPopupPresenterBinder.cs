@@ -29,17 +29,19 @@ namespace Game.Gameplay
             }
 
             view.ValidateConfiguration();
+            GameplayConfig config = serviceProvider.GetRequiredService<GameplayConfig>();
             return new LevelResultPopupPresenter(
                 view,
                 navigationTarget,
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<IApplicationRouteNavigator>(),
-                serviceProvider.GetRequiredService<GameplayConfig>().ResolveReturnRoute(
+                config.ResolveReturnRoute(
                     serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
                 serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                serviceProvider.GetRequiredService<LevelWinInterstitial>());
+                serviceProvider.GetRequiredService<LevelWinInterstitial>(),
+                config.ReturnHomeFromLevel);
         }
     }
 }

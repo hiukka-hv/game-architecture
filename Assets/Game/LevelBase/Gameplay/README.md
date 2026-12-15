@@ -138,6 +138,10 @@ offers Next, Retry, Skip and Menu according to the outcome. To change it:
 - Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
   Mission does this.
 
+`GameplayConfig > Return Home From Level` sends players back to the return route instead of the next level: from
+that level on, Next on a won level shows the interstitial as usual and then leaves for the menu. The win is already
+saved, so the menu's Play opens the next level. 0 (the default) always opens the next level.
+
 ## Next level on the Menu
 
 `ILevelContinuation.NextLevelNumber` (application scope) is the level Play opens next: the selected mode's campaign
