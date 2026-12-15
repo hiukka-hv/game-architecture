@@ -8,6 +8,7 @@ namespace Game.Editor
         Example,
         Template,
         Shell,
+        Package,
     }
 
     /// <summary>

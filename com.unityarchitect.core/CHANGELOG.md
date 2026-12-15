@@ -1,6 +1,23 @@
 # Changelog
 
+## [1.0.0-beta.24]
+
+## [1.0.0-beta.24]
+
+- Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into
+  `Shared/Configs/Services/<Module>`; the game lists them itself.
+- Analytics: the event log writes through the Logging service (source `Analytics`) when it is installed, so
+  `LogConfig` applies; without it the Console output is unchanged.
+- Analytics: `Log Events In Development Builds` on Analytics Config writes the same event log on devices in
+  development builds.
+
 ## [1.0.0-beta.23]
+
+- IAP: renaming a product in the IAP Manager also moves the id in every saved pack and prefab that references it.
+- IAP: package sample catalogs and configurations give way to the project's own, so a game's ids no longer clash
+  with the sample's and the IAP Manager selects the game's configuration.
+- IAP: in the editor the store shows each product's fallback price instead of the fake store's 0.01.
+- Shop: rewards without an icon are not drawn as empty tiles.
 
 ## [1.0.0-beta.22]
 

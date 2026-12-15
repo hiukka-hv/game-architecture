@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityArchitect.Platforms.Unity.Analytics;
 using UnityArchitect.Platforms.Unity.Events;
+using UnityArchitect.Systems.Logging;
 
 namespace UnityArchitect.Systems.Analytics.Tests
 {
@@ -157,6 +158,12 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Assert.That(config.LogEventsInEditor, Is.True);
+                Assert.That(config.LogEventsInDevelopmentBuilds, Is.False);
+
+                serialized.FindProperty("logEventsInDevelopmentBuilds").boolValue = true;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.That(config.LogEventsInDevelopmentBuilds, Is.True);
             }
             finally
             {
@@ -194,6 +201,49 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 new AnalyticsTrackResult(
                     AnalyticsTrackStatus.Accepted,
                     3));
+        }
+
+        [Test]
+        public void ConsoleObserverWritesThroughTheLogServiceUnderTheAnalyticsSource()
+        {
+            var logging = new RecordingLogService();
+            var analyticsEvent = new AnalyticsEvent(
+                1,
+                "store_opened",
+                new Dictionary<string, AnalyticsValue>(),
+                null,
+                DateTimeOffset.UtcNow,
+                new AnalyticsOptions());
+
+            var observer = new AnalyticsConsoleEventObserver(logging);
+            observer.Observe(analyticsEvent, new AnalyticsTrackResult(AnalyticsTrackStatus.Accepted, 0));
+            observer.Observe(analyticsEvent, new AnalyticsTrackResult(AnalyticsTrackStatus.DroppedQueueFull, 0));
+
+            Assert.That(logging.Source, Is.EqualTo("Analytics"));
+            Assert.That(logging.Entries, Is.EqualTo(new[]
+            {
+                "Information [Accepted] store_opened\n  pending_events = 0",
+                "Warning [DroppedQueueFull] store_opened\n  pending_events = 0"
+            }));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private sealed class RecordingLogService : ILogService
+        {
+            public string Source { get; private set; }
+            public List<string> Entries { get; } = new List<string>();
+
+            public ILogService ForSource(string source)
+            {
+                Source = source;
+                return this;
+            }
+
+            public bool IsEnabled(LogLevel level) => true;
+
+            public void Log(LogLevel level, string message) => Entries.Add(level + " " + message);
+
+            public void Log(LogLevel level, string message, Exception exception) => Log(level, message);
         }
 
         private static IntVariable CreateIntVariable(int initialValue)

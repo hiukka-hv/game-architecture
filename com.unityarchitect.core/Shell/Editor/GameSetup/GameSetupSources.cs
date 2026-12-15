@@ -10,12 +10,16 @@ namespace Game.Editor
     /// <summary>
     /// Finds what Game Setup can copy: every asset of a template's examples (feature sets of layer Example), the
     /// configs a template's feature set uses (its Configs and the configs its installers hold), and the shell's
-    /// settings configs. Each source lists the other sources it references, by GUID or by a bare GUID string.
+    /// settings configs, and the sample configs in the Configs folder of each Unity Architect package. Each source
+    /// lists the other sources it references, by GUID or by a bare GUID string.
     /// </summary>
     internal static class GameSetupSources
     {
         private static readonly string[] ShellConfigTypes =
             { "GameRuntimeConfig", "SplashConfig", "LoadingConfig", "TransitionConfig" };
+
+        private const string PackagePrefix = "Packages/com.unityarchitect.";
+        private const string SourcePrefix = "Assets/UnityArchitect/";
 
         private static readonly HashSet<string> NeverCopied = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -48,6 +52,7 @@ namespace Game.Editor
             }
 
             AddShell(sources, game);
+            AddPackages(sources);
             LinkDependencies(sources);
             return sources.Values.OrderBy(source => source.Kind).ThenBy(source => source.Label, StringComparer.Ordinal)
                 .ThenBy(source => source.Path, StringComparer.Ordinal).ToList();
@@ -144,6 +149,46 @@ namespace Game.Editor
                     "Shell", path.Substring(0, configs + "/Configs/".Length), target, null, false)
                     { IsConfigRoot = seeds.Contains(path) });
             }
+        }
+
+        /// <summary>
+        /// The sample configs a Unity Architect package keeps in its Configs folder, in the source repository
+        /// under Assets/UnityArchitect. The game lists them itself, such as in a composite provider.
+        /// </summary>
+        private static void AddPackages(Dictionary<string, GameSetupSource> sources)
+        {
+            foreach (string path in AssetDatabase.FindAssets("t:ScriptableObject").Select(AssetDatabase.GUIDToAssetPath)
+                         .Where(IsPackageSample).Where(IsCopyable).Distinct())
+            {
+                int configs = path.IndexOf("/Configs/", StringComparison.Ordinal);
+                string module = ModuleOf(path.Substring(0, configs));
+                Add(sources, new GameSetupSource(AssetDatabase.AssetPathToGUID(path), path, GameSetupKind.Package,
+                    "Package: " + module, path.Substring(0, configs + "/Configs/".Length),
+                    "Shared/Configs/Services/" + module, null, false));
+            }
+        }
+
+        internal static bool IsPackageSample(string path)
+        {
+            return (path.StartsWith(PackagePrefix, StringComparison.Ordinal) ||
+                    path.StartsWith(SourcePrefix, StringComparison.Ordinal)) &&
+                path.Contains("/Configs/") && !path.Contains("/Tests/");
+        }
+
+        /// <summary>
+        /// The folder that holds Configs, such as "Packages/com.unityarchitect.adjust/Adjust" or
+        /// "Assets/UnityArchitect/Providers/Adjust", gives "Adjust"; a package's own root gives its name's first word.
+        /// </summary>
+        internal static string ModuleOf(string folder)
+        {
+            string name = LastSegment(folder);
+            if (folder.LastIndexOf('/') != "Packages".Length || !folder.StartsWith(PackagePrefix, StringComparison.Ordinal))
+            {
+                return name;
+            }
+
+            string module = name.Substring(PackagePrefix.Length - "Packages/".Length).Split('-')[0];
+            return module.Length == 0 ? name : char.ToUpperInvariant(module[0]) + module.Substring(1);
         }
 
         private static string FindShellRoot(string game)

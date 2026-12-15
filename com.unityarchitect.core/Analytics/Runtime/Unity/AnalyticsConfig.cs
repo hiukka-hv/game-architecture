@@ -32,6 +32,13 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         [SerializeField]
         private bool logEventsInEditor;
 
+        [Tooltip(
+            "Writes the same entries in development builds on devices, " +
+            "through the Logging service when it is installed. Release " +
+            "builds never write them.")]
+        [SerializeField]
+        private bool logEventsInDevelopmentBuilds;
+
         [Min(1)]
         [SerializeField]
         private int queueCapacity =
@@ -74,6 +81,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public bool CollectionEnabled => collectionEnabled;
         public AnalyticsConsentMode ConsentMode => consentMode;
         public bool LogEventsInEditor => logEventsInEditor;
+        public bool LogEventsInDevelopmentBuilds => logEventsInDevelopmentBuilds;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
