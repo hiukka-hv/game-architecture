@@ -5,6 +5,15 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- IAP packs (`Shell/Persistent/Runtime/IAP`): `IAPPack` (rewards, purchase limit, timed sale product) in an
+  `IAPPackCatalog`, sold by `IAPPackPurchaseProcessorFactory`. A purchase is granted through Rewards with grant id
+  `iap_<order id>` and counted per pack in the same save; a failed save defers the order so the store keeps it
+  pending. `IAPPackService` lists the offers still on sale. See `Shell/Persistent/Runtime/IAP/README.md`.
+- Purchase reports: an optional `IAPPurchaseReporterFactoryAsset` on the pack processor sends every new purchase
+  (receipt or Apple JWS, store price) to the game's backend through a saved queue that retries; reporting never
+  blocks a purchase.
+- `RewardEntry`: a reward kind and amount authored in a config.
+- Rewards currencies: `nameKey`, the localized name the Shop shows next to an amount.
 - `IconButton` (`Shell/Shared/Prefabs/Controls`): an action button without a label for icon-only buttons;
   `UGuiActionButtonView` accepts a button without a label and ignores `SetLabel` then.
 - **Apply Default Font To Prefabs** on `LocalizedFontProfile` puts the profile's default font into the prefabs of
@@ -18,6 +27,12 @@ All notable changes to this template. Package versions are listed in the root RE
   runs only while no game feature set is loaded.
 
 ### Changed
+- The Shop lists the IAP packs (`ShopPackRow` per pack: title, rewards, price, sale price and time left) instead of
+  one product; the shell's example sells a Starter Pack, a small coin pack and a large coin pack on sale. The
+  single-entitlement processor (`GameIAPPurchaseProcessorFactory`) stays available; its example asset and the
+  `premium_access` product were removed.
+- `IAPServiceInstaller` registers the services of any processor factory that implements
+  `IGameIAPServiceContributor` (formerly only the entitlement factory).
 - The shell's text prefabs (`LocalizedText`, the Debug popup) use Noto Sans, the shell profile's default font,
   instead of TMP's LiberationSans.
 - MenuScreen groups its controls by anchor (TopLeft, TopCenter, TopRight, Center, BottomCenter) inside safe-area

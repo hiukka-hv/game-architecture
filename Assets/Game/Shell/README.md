@@ -155,11 +155,14 @@ Advertising and IAP start only from `StartOptionalServicesGameFlowStep`, after
 consent is resolved. Moving a data-collecting service ahead of the consent
 step requires the same explicit decision.
 
-The reference purchase processor saves one durable entitlement. Read it through
-the optional `IGameEntitlement` service (`ProductId`, `IsGrantedAsync`), which
-`IAPServiceInstaller` registers when the configured processor factory is the
-game's own. The Shop is the sample consumer: it disables buying an owned
-product and stays usable when the entitlement cannot be read.
+The reference purchase processor sells packs (`IAPPackPurchaseProcessor`, see
+[IAP packs](Persistent/Runtime/IAP/README.md)): a purchase is granted through
+Rewards and counted per pack before the store order is confirmed. The Shop is
+the sample consumer: it lists the packs still on sale with store prices and
+running sales. A game that sells a single durable entitlement instead assigns
+`GameIAPPurchaseProcessorFactory` and reads it through the optional
+`IGameEntitlement` service; either factory registers its own services through
+`IGameIAPServiceContributor`.
 
 Loading flow owns the admitted operation and its minimum display duration until
 both settle; cancellation requests peer cancellation rather than abandoning work.
