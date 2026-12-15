@@ -2,6 +2,14 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.23]
+
+- IAP: renaming a product in the IAP Manager also moves the id in every saved pack and prefab that references it.
+- IAP: package sample catalogs and configurations give way to the project's own, so a game's ids no longer clash
+  with the sample's and the IAP Manager selects the game's configuration.
+- IAP: in the editor the store shows each product's fallback price instead of the fake store's 0.01.
+- Shop: rewards without an icon are not drawn as empty tiles.
+
 ## [1.0.0-beta.22]
 
 - Game Setup (Tools > Unity Architect > Game Setup, or the Architecture Dashboard): copies a template's examples and
