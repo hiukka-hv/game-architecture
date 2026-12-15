@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.5]
+
+- Requires core 1.0.0-beta.10: the Shop lists IAP packs (rewards, purchase limit, timed sale) and new purchases can
+  be reported to a backend. See core's `Shell/Persistent/Runtime/IAP/README.md`.
+
 ## [1.0.0-beta.4]
 
 - `GameplayConfig > Return Home From Level`: from that level on, Next on a won level goes back to the return route
