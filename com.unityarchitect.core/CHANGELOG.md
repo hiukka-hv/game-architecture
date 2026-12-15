@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.12]
+
+- Tutorial: `TutorialOverlay > Bubble Min Height` fits the bubble to its text, and the text follows the frame's body
+  when the bubble flips below a target.
+
 ## [1.0.0-beta.11]
 
 - Reward Presentation: granted rewards fly into their counters on screen; fly is the first style, and a reward
