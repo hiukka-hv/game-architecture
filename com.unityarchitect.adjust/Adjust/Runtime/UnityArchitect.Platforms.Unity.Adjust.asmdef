@@ -1,0 +1,32 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Adjust",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Adjust",
+  "references": [
+    "AdjustSdk.Scripts",
+    "UniTask",
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Systems.IAP",
+    "UnityArchitect.Platforms.Unity.IAP",
+    "UnityArchitect.Platforms.Unity.Scene"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITYARCHITECT_ADJUST"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.adjust.sdk",
+      "expression": "5.8.0",
+      "define": "UNITYARCHITECT_ADJUST"
+    }
+  ],
+  "noEngineReferences": false
+}
