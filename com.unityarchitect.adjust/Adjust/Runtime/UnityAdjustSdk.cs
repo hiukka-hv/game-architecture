@@ -9,9 +9,9 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     /// <summary>The real Adjust SDK (5.8). It only acts on Android and iOS devices.</summary>
     internal sealed class UnityAdjustSdk : IAdjustSdk
     {
-        public void Start(AdjustSettings settings, Action<AdjustAttributionInfo> attributionChanged)
+        public void Start(AdjustConfig settings, Action<AdjustAttributionInfo> attributionChanged)
         {
-            var config = new AdjustConfig(settings.AppToken, settings.Environment == AdjustBuildEnvironment.Production
+            var config = new AdjustSdk.AdjustConfig(settings.AppToken, settings.Environment == AdjustBuildEnvironment.Production
                 ? AdjustEnvironment.Production
                 : AdjustEnvironment.Sandbox)
             {

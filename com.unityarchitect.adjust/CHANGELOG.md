@@ -1,6 +1,13 @@
 # Changelog
 
-## [1.0.0-beta.2]
+## [1.0.0-beta.3]
+
+## [1.0.0-beta.3]
+
+- `AdjustSettings` is now `AdjustConfig` (menu **Unity Architect > Adjust > Config**); existing assets keep working.
+  Rename game assets that contain `AdjustSettings` in their name: the SDK finds its own settings by that name.
+- Sample `AdjustConfig` and `AdjustAnalyticsProvider` assets in `Configs/`.
+- The SDK settings `Assets/Adjust/Resources/AdjustSettings.asset` are created when the project opens, if missing.
 
 ## [1.0.0-beta.2]
 

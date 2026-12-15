@@ -27,8 +27,8 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     /// revenue source of each ads provider and the purchase event. App and event tokens ship in the client, so they
     /// may live in this asset; never put an API secret here.
     /// </summary>
-    [CreateAssetMenu(fileName = "AdjustSettings", menuName = "Unity Architect/Adjust/Settings")]
-    public sealed class AdjustSettings : ScriptableObject
+    [CreateAssetMenu(fileName = "AdjustConfig", menuName = "Unity Architect/Adjust/Config")]
+    public sealed class AdjustConfig : ScriptableObject
     {
         [Serializable]
         public sealed class EventToken
@@ -152,11 +152,11 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 
 #if UNITY_EDITOR
         /// <summary>Creates settings in tests without an asset file.</summary>
-        internal static AdjustSettings Create(
+        internal static AdjustConfig Create(
             string purchaseEventToken = null,
             params (string eventName, string token)[] events)
         {
-            var settings = CreateInstance<AdjustSettings>();
+            var settings = CreateInstance<AdjustConfig>();
             settings.androidAppToken = "androidtoken";
             settings.iosAppToken = "iostoken";
             settings.purchaseEventToken = purchaseEventToken;

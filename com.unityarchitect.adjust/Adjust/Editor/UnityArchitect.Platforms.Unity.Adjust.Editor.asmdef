@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Adjust.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Adjust.Editor",
+  "references": [
+    "AdjustSdk.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITYARCHITECT_ADJUST"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.adjust.sdk",
+      "expression": "5.8.0",
+      "define": "UNITYARCHITECT_ADJUST"
+    }
+  ],
+  "noEngineReferences": false
+}
