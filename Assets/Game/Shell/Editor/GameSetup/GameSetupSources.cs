@@ -10,7 +10,8 @@ namespace Game.Editor
     /// <summary>
     /// Finds what Game Setup can copy: every asset of a template's examples (feature sets of layer Example), the
     /// configs a template's feature set uses (its Configs and the configs its installers hold), and the shell's
-    /// settings configs, and the sample configs in the Configs folder of each Unity Architect package. Each source lists the other sources it references, by GUID or by a bare GUID string.
+    /// settings configs, and the sample configs in the Configs folder of each Unity Architect package. Each source
+    /// lists the other sources it references, by GUID or by a bare GUID string.
     /// </summary>
     internal static class GameSetupSources
     {
@@ -174,11 +175,14 @@ namespace Game.Editor
                 path.Contains("/Configs/") && !path.Contains("/Tests/");
         }
 
-        /// <summary>"Packages/com.unityarchitect.adjust" and "Assets/UnityArchitect/Providers/Adjust" give "Adjust".</summary>
+        /// <summary>
+        /// The folder that holds Configs, such as "Packages/com.unityarchitect.adjust/Adjust" or
+        /// "Assets/UnityArchitect/Providers/Adjust", gives "Adjust"; a package's own root gives its name's first word.
+        /// </summary>
         internal static string ModuleOf(string folder)
         {
             string name = LastSegment(folder);
-            if (!folder.StartsWith(PackagePrefix, StringComparison.Ordinal))
+            if (folder.LastIndexOf('/') != "Packages".Length || !folder.StartsWith(PackagePrefix, StringComparison.Ordinal))
             {
                 return name;
             }

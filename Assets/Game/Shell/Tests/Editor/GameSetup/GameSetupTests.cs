@@ -122,6 +122,7 @@ namespace Game.Tests
                 Is.EqualTo($"Assets/Game/{Game}/Shared/Configs/Services/Adjust/{Game}AdjustConfig.asset"));
             Assert.That(GameSetupSources.ModuleOf("Packages/com.unityarchitect.adjust-integration"),
                 Is.EqualTo("Adjust"));
+            Assert.That(GameSetupSources.ModuleOf("Packages/com.unityarchitect.adjust/Adjust"), Is.EqualTo("Adjust"));
         }
 
         [Test]
