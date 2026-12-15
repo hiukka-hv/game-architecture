@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Xml;
+using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
 
@@ -9,11 +10,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
     /// <summary>
     /// Writes Firebase's fail-closed defaults into the generated Android manifest, so a game keeps Unity's own
     /// manifest and needs no custom one: collection and every Consent Mode default start off, and the runtime turns
-    /// them on once collection is allowed. It also stops a build whose manifest has no single launcher activity.
+    /// them on once collection is allowed. A custom manifest Unity made from its template lists both Unity
+    /// activities as launchers; the generated copy keeps only the one Player Settings > Application Entry picks, so
+    /// the app shows one icon. The file under Assets is never changed.
     /// </summary>
     internal sealed class FirebaseAnalyticsAndroidManifestPostprocessor : IPostGenerateGradleAndroidProject
     {
         private const string AndroidNamespace = "http://schemas.android.com/apk/res/android";
+        internal const string UnityActivity = "com.unity3d.player.UnityPlayerActivity";
+        internal const string UnityGameActivity = "com.unity3d.player.UnityPlayerGameActivity";
 
         internal static readonly string[] DisabledByDefault =
         {
@@ -37,23 +42,56 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             string manifestPath = Path.Combine(path, "src", "main", "AndroidManifest.xml");
             var document = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
             document.Load(manifestPath);
-            Apply(document);
+            AndroidApplicationEntry entry = PlayerSettings.Android.applicationEntry;
+            Apply(document, (entry & AndroidApplicationEntry.Activity) != 0,
+                (entry & AndroidApplicationEntry.GameActivity) != 0);
             document.Save(manifestPath);
         }
 
-        /// <summary>Checks the launcher activity and sets every default to false; running it twice changes nothing.</summary>
-        internal static void Apply(XmlDocument document)
+        /// <summary>
+        /// Keeps the launcher of the chosen application entry, checks one launcher is left and sets every default to
+        /// false; running it twice changes nothing.
+        /// </summary>
+        internal static void Apply(XmlDocument document, bool activityEntry, bool gameActivityEntry)
         {
             var namespaces = new XmlNamespaceManager(document.NameTable);
             namespaces.AddNamespace("android", AndroidNamespace);
             XmlElement application = document.SelectSingleNode("/manifest/application") as XmlElement
                 ?? throw new BuildFailedException("The generated Android manifest has no application element.");
 
+            DropUnusedUnityLauncher(application, namespaces, activityEntry, gameActivityEntry);
             RequireSingleLauncher(application, namespaces);
             foreach (string key in DisabledByDefault)
             {
                 SetFalse(document, application, namespaces, key);
             }
+        }
+
+        /// <summary>
+        /// Removes the Unity activity the application entry does not use, when both are launchers. Other activities,
+        /// and a manifest with one launcher, are left as they are.
+        /// </summary>
+        private static void DropUnusedUnityLauncher(XmlElement application, XmlNamespaceManager namespaces,
+            bool activityEntry, bool gameActivityEntry)
+        {
+            if (activityEntry == gameActivityEntry)
+            {
+                return;
+            }
+
+            string unused = activityEntry ? UnityGameActivity : UnityActivity;
+            string kept = activityEntry ? UnityActivity : UnityGameActivity;
+            if (FindLauncher(application, namespaces, kept) != null &&
+                FindLauncher(application, namespaces, unused) is XmlNode drop)
+            {
+                application.RemoveChild(drop);
+            }
+        }
+
+        private static XmlNode FindLauncher(XmlElement application, XmlNamespaceManager namespaces, string activity)
+        {
+            return application.SelectSingleNode($"activity[@android:name='{activity}']" +
+                "[intent-filter/category/@android:name='android.intent.category.LAUNCHER']", namespaces);
         }
 
         private static void RequireSingleLauncher(XmlElement application, XmlNamespaceManager namespaces)
@@ -65,8 +103,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             {
                 throw new BuildFailedException(
                     $"The Android manifest declares {count} launcher activities; it needs exactly one, or the app " +
-                    "shows no icon (0) or several (2+). Remove Assets/Plugins/Android/AndroidManifest.xml to use " +
-                    "Unity's own manifest, or keep only the activity that matches Player Settings > Application Entry.");
+                    "shows no icon (0) or several (2+). Pick one Player Settings > Application Entry, or keep one " +
+                    "launcher activity in Assets/Plugins/Android/AndroidManifest.xml.");
             }
         }
 

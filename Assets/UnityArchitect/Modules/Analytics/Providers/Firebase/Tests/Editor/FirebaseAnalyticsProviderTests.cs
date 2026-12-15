@@ -294,9 +294,9 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
             var document = new XmlDocument();
             document.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerGameActivity")));
 
-            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document, false, true);
             string first = document.OuterXml;
-            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document, false, true);
 
             Assert.That(document.OuterXml, Is.EqualTo(first));
             foreach (string key in FirebaseAnalyticsAndroidManifestPostprocessor.DisabledByDefault)
@@ -316,7 +316,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
                 "<meta-data a:name='firebase_analytics_collection_enabled' a:value='true'/>" +
                 "<meta-data a:name='firebase_analytics_collection_enabled' a:value='false'/>"));
 
-            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document);
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document, false, true);
 
             XmlNodeList nodes = document.SelectNodes(
                 "/manifest/application/meta-data[@*[local-name()='name']='firebase_analytics_collection_enabled']");
@@ -324,17 +324,40 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests
             Assert.That(nodes[0].SelectSingleNode("@*[local-name()='value']").Value, Is.EqualTo("false"));
         }
 
+        // Unity's custom manifest template lists both of its activities as launchers.
+        [TestCase(true, false, "com.unity3d.player.UnityPlayerActivity")]
+        [TestCase(false, true, "com.unity3d.player.UnityPlayerGameActivity")]
+        public void AndroidManifest_FromUnitysTemplate_KeepsTheEntrysLauncher(bool activity, bool gameActivity,
+            string kept)
+        {
+            var document = new XmlDocument();
+            document.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerActivity") +
+                                      Launcher("com.unity3d.player.UnityPlayerGameActivity")));
+
+            FirebaseAnalyticsAndroidManifestPostprocessor.Apply(document, activity, gameActivity);
+
+            XmlNodeList activities = document.SelectNodes("/manifest/application/activity");
+            Assert.That(activities.Count, Is.EqualTo(1));
+            Assert.That(activities[0].SelectSingleNode("@*[local-name()='name']").Value, Is.EqualTo(kept));
+        }
+
         [Test]
-        public void AndroidManifest_WithoutOrWithTwoLaunchers_StopsTheBuild()
+        public void AndroidManifest_WithoutALauncherOrTwoForBothEntries_StopsTheBuild()
         {
             var none = new XmlDocument();
             none.LoadXml(Manifest(string.Empty));
+            var other = new XmlDocument();
+            other.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerActivity")));
             var two = new XmlDocument();
             two.LoadXml(Manifest(Launcher("com.unity3d.player.UnityPlayerActivity") +
                                  Launcher("com.unity3d.player.UnityPlayerGameActivity")));
 
-            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsAndroidManifestPostprocessor.Apply(none));
-            Assert.Throws<BuildFailedException>(() => FirebaseAnalyticsAndroidManifestPostprocessor.Apply(two));
+            Assert.Throws<BuildFailedException>(() =>
+                FirebaseAnalyticsAndroidManifestPostprocessor.Apply(none, false, true));
+            Assert.DoesNotThrow(() => FirebaseAnalyticsAndroidManifestPostprocessor.Apply(other, false, true),
+                "one launcher is kept even when it is not the entry's");
+            Assert.Throws<BuildFailedException>(() =>
+                FirebaseAnalyticsAndroidManifestPostprocessor.Apply(two, true, true));
         }
 
         [Test]
