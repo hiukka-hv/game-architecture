@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-beta.17]
+
+- Tracking follows the studio tracking template: `spend_resource`; `ad_impression` with revenue, `ad_source` and an
+  upper-case `ad_format` (`ad_revenue` removed); `iap_purchase` with the click's `placement` and `show_type`;
+  loading `placement` and `load_time`; features `feature_name`, `open_index`, `feature_duration`, and
+  `feature_first_show`; balances `balance_<currency>_n`. Also `ad_request`, `iap_show`, `iap_click`.
+- `TrackingConfig` with `[TrackingPlacement(kind)]`: each game lists its placements, booster-like reward kinds and
+  earn reasons. `IdListPropertyDrawer` is the base of list pickers.
+
 ## [1.0.0-beta.16]
 
 - Start-up: a feature set's Startup Loading Scene is now loaded and entered in place of the shell's, not only used

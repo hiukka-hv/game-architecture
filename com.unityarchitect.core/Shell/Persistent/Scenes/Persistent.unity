@@ -1575,6 +1575,8 @@ MonoBehaviour:
   - splash
   - loading
   - navigation-loading
+  configuration: {fileID: 11400000, guid: e6cb3e7d5232465984504abba63527c8, type: 2}
+  featureSaveKey: tracking_features
 --- !u!1 &2045631260
 GameObject:
   m_ObjectHideFlags: 0

@@ -7,14 +7,13 @@ namespace Game.Tracking
 {
     /// <summary>
     /// Tracks ads from the advertising service's own events: <c>ad_request</c> when the game asks for a rewarded ad,
-    /// <c>ad_impression</c> when an ad is shown,
-    /// <c>ad_revenue</c> when the network pays for it and <c>ad_complete</c> when a fullscreen or rewarded ad closes.
+    /// <c>ad_impression</c> with its revenue when the network pays for a shown ad, and <c>ad_complete</c> when a
+    /// fullscreen or rewarded ad closes. <c>ad_format</c> is upper case (<c>REWARDED</c>, <c>INTER</c>…).
     /// </summary>
     internal sealed class AdTrackingObserver : TrackingObserver
     {
         public const string RequestEvent = "ad_request";
         public const string ImpressionEvent = "ad_impression";
-        public const string RevenueEvent = "ad_revenue";
         public const string CompleteEvent = "ad_complete";
 
         private readonly IAdvertisingService _ads;
@@ -30,7 +29,6 @@ namespace Game.Tracking
 
         protected override void Subscribe()
         {
-            _ads.ImpressionRecorded += OnImpression;
             _ads.RevenuePaid += OnRevenue;
             _ads.ShowCompleted += OnShowCompleted;
             if (_rewarded != null)
@@ -41,7 +39,6 @@ namespace Game.Tracking
 
         protected override void Unsubscribe()
         {
-            _ads.ImpressionRecorded -= OnImpression;
             _ads.RevenuePaid -= OnRevenue;
             _ads.ShowCompleted -= OnShowCompleted;
             if (_rewarded != null)
@@ -54,35 +51,30 @@ namespace Game.Tracking
         {
             _analytics.Track(RequestEvent, new Dictionary<string, AnalyticsValue>
             {
-                ["ad_format"] = AnalyticsValue.FromString(ToSnakeCase(request.FormatKey)),
+                ["ad_format"] = AnalyticsValue.FromString(FormatName(request.FormatKey)),
                 ["placement"] = AnalyticsValue.FromString(request.PlacementId),
                 ["is_load"] = AnalyticsValue.FromBoolean(request.IsLoaded),
             });
         }
 
-        private void OnImpression(AdvertisingImpression impression)
+        private void OnRevenue(AdvertisingRevenue revenue)
         {
             _analytics.Track(ImpressionEvent, new Dictionary<string, AnalyticsValue>
             {
-                ["ad_format"] = AnalyticsValue.FromString(ToSnakeCase(impression.FormatKey)),
-                ["ad_platform"] = AnalyticsValue.FromString(ToSnakeCase(impression.ProviderKey)),
-                ["ad_network"] = AnalyticsValue.FromString(impression.Network ?? string.Empty),
-                ["placement"] = AnalyticsValue.FromString(impression.PlacementId),
-            });
-        }
-
-        private void OnRevenue(AdvertisingRevenue revenue)
-        {
-            _analytics.Track(RevenueEvent, new Dictionary<string, AnalyticsValue>
-            {
-                ["ad_format"] = AnalyticsValue.FromString(ToSnakeCase(revenue.FormatKey)),
+                ["ad_format"] = AnalyticsValue.FromString(FormatName(revenue.FormatKey)),
                 ["ad_platform"] = AnalyticsValue.FromString(ToSnakeCase(revenue.ProviderKey)),
-                ["ad_network"] = AnalyticsValue.FromString(revenue.Network ?? string.Empty),
+                ["ad_source"] = AnalyticsValue.FromString(revenue.Network ?? string.Empty),
                 ["placement"] = AnalyticsValue.FromString(revenue.PlacementId),
                 ["value"] = AnalyticsValue.FromNumber((double)revenue.Value),
                 ["currency"] = AnalyticsValue.FromString(revenue.CurrencyCode ?? string.Empty),
-                ["precision"] = AnalyticsValue.FromString(ToSnakeCase(revenue.Precision.ToString())),
             });
+        }
+
+        /// <summary>The upper-case <c>ad_format</c> of a format key; <c>interstitial</c> is <c>INTER</c>.</summary>
+        internal static string FormatName(string formatKey)
+        {
+            string key = ToSnakeCase(formatKey);
+            return key == "interstitial" ? "INTER" : key.ToUpperInvariant();
         }
 
         private void OnShowCompleted(AdvertisingShowResult result)

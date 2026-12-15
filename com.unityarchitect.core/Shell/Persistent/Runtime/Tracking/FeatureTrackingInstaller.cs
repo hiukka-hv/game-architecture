@@ -28,7 +28,9 @@ namespace Game.Tracking
                 IAnalyticsService analytics = provider.GetService<IAnalyticsService>();
                 return analytics == null
                     ? NoTracking.Instance
-                    : (ISceneServiceLifetime)new FeatureTrackingObserver(provider.GetRequiredService<IUIPopupService>(), analytics);
+                    : (ISceneServiceLifetime)new FeatureTrackingObserver(
+                        provider.GetRequiredService<IUIPopupService>(), analytics,
+                        counts: provider.GetService<FeatureTracking>());
             });
         }
     }
