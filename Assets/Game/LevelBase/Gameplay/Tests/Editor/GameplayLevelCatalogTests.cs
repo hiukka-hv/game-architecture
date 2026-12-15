@@ -312,6 +312,54 @@ namespace Game.Tests.Gameplay
             instances.ReleaseAll();
         }
 
+        [Test]
+        public async Task Retry_BehindTheTransitionPrefab_ReplacesTheLevelWhileCoveredAndUncoversAfter()
+        {
+            const string prefabPath = "Assets/Game/LevelBase/Gameplay/Flow/Level/Prefabs/LevelTransitionFade.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<LevelTransitionFade>(prefabPath);
+            Assert.That(prefab, Is.Not.Null, "The fade is a prefab.");
+            Assert.That(prefab.Cover, Is.SameAs(prefab.GetComponent<CanvasGroup>()));
+            Assert.That(prefab.Cover.alpha, Is.Zero, "The prefab starts uncovered.");
+            var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>(
+                "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset");
+            Assert.That(config.LevelTransition, Is.SameAs(prefab), "The template retries behind the fade.");
+
+            LevelTransitionFade cover = UnityEngine.Object.Instantiate(prefab);
+            Track(cover.gameObject);
+            var timing = new SerializedObject(cover);
+            timing.FindProperty("fadeIn").floatValue = 0f;
+            timing.FindProperty("fadeOut").floatValue = 0f;
+            timing.ApplyModifiedPropertiesWithoutUndo();
+            var root = Track(new GameObject("Root"));
+            var instances = new FakeInstances();
+            var mode = new CoverWatchingMode(cover);
+            var campaign = new LevelCampaign("cover", Catalog(new[] { "a" }, 0, LevelLoopOrder.InOrder), null);
+            var flow = new GameplayLevelFlow(mode, campaign, instances, root.transform, null, null);
+            await flow.StartAsync(campaign.Continue());
+
+            Assert.That(await GameplayRouteContributor.RetryBehindCoverAsync(flow, cover), Is.True);
+            Assert.That(mode.CoverAtPrepare, Is.EqualTo(new[] { 0f, 1f }), "The retry loads while covered.");
+            Assert.That(cover.Cover.alpha, Is.Zero);
+            Assert.That(cover.Cover.blocksRaycasts, Is.False, "Taps reach the game again.");
+            await flow.ExitAsync();
+            instances.ReleaseAll();
+        }
+
+        private sealed class CoverWatchingMode : LevelMode
+        {
+            private readonly LevelTransitionFade _cover;
+
+            public CoverWatchingMode(LevelTransitionFade cover) => _cover = cover;
+
+            public List<float> CoverAtPrepare { get; } = new List<float>();
+
+            public override Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
+            {
+                CoverAtPrepare.Add(_cover.Cover.alpha);
+                return Task.CompletedTask;
+            }
+        }
+
         private sealed class ReportingMode : LevelMode
         {
             public LevelSession Session { get; private set; }

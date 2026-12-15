@@ -22,7 +22,10 @@ namespace Game.Gameplay
 
         public bool HasNext => _levelFlow?.HasNext == true;
 
-        public Task<bool> RetryAsync() => _levelFlow?.RetryAsync() ?? Task.FromResult(false);
+        private LevelTransitionFade _transition;
+
+        public Task<bool> RetryAsync() =>
+            _levelFlow == null ? Task.FromResult(false) : RetryBehindCoverAsync(_levelFlow, _transition);
 
         public Task<bool> NextAsync() => _levelFlow?.NextAsync() ?? Task.FromResult(false);
 
@@ -96,9 +99,11 @@ namespace Game.Gameplay
             var lease = new LevelRouteLease(flow, () => mode.ExitAsync(route), () =>
             {
                 flow.ReleasePreload();
+                DestroyTransition();
                 ClearFlow(flow);
             });
             _levelFlow = flow;
+            CreateTransition(scene);
             try
             {
                 await mode.EnterAsync(route, cancellationToken);
@@ -160,6 +165,55 @@ namespace Game.Gameplay
             }
 
             return new LevelCampaign(definition.ModeId, definition.Levels, progress, variant);
+        }
+
+        // The level is replaced while the cover hides it; the cover lifts even when the retry fails.
+        internal static async Task<bool> RetryBehindCoverAsync(GameplayLevelFlow flow, LevelTransitionFade cover)
+        {
+            if (cover == null)
+            {
+                return await flow.RetryAsync();
+            }
+
+            await cover.CoverAsync();
+            try
+            {
+                return await flow.RetryAsync();
+            }
+            finally
+            {
+                if (cover != null)
+                {
+                    await cover.RevealAsync();
+                }
+            }
+        }
+
+        // One cover per visit, in the gameplay scene so it goes with it.
+        private void CreateTransition(GameplaySceneContext scene)
+        {
+            if (_config.LevelTransition == null || scene == null)
+            {
+                return;
+            }
+
+            _transition = UnityEngine.Object.Instantiate(_config.LevelTransition);
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(_transition.gameObject,
+                scene.gameObject.scene);
+        }
+
+        private void DestroyTransition()
+        {
+            if (_transition != null && UnityEngine.Application.isPlaying)
+            {
+                UnityEngine.Object.Destroy(_transition.gameObject);
+            }
+            else if (_transition != null)
+            {
+                UnityEngine.Object.DestroyImmediate(_transition.gameObject);
+            }
+
+            _transition = null;
         }
 
         private void ClearFlow(GameplayLevelFlow flow)

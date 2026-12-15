@@ -18,6 +18,7 @@ MonoBehaviour:
   levelAddress: MissionLevel1
   pausePopupRoute: gameplay.pause
   levelResultPopupRoute: gameplay.level-result
+  levelTransition: {fileID: 114001, guid: fc3390b1261d4f9485b7b756e02b541b, type: 3}
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu
   levelWinInterstitialPlacementId: 
