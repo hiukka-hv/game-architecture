@@ -12,7 +12,7 @@ namespace Game.Persistent.IAP
         fileName = "GameIAPPurchaseProcessor",
         menuName = "Game/IAP/Purchase Processor")]
     public sealed class GameIAPPurchaseProcessorFactory :
-        UnityIAPPurchaseProcessorFactoryAsset
+        UnityIAPPurchaseProcessorFactoryAsset, IGameIAPServiceContributor
     {
         [SerializeField]
         private IAPProductReference entitlementProduct;
@@ -33,7 +33,7 @@ namespace Game.Persistent.IAP
             return new GameIAPPurchaseProcessor(repository.ProductId, repository);
         }
 
-        internal void RegisterEntitlement(ServiceCollection services)
+        public void RegisterServices(ServiceCollection services)
         {
             services.AddSingleton(provider => CreateRepository(provider.GetRequiredService<IVersionedSaveService>()));
             services.AddSingleton<IGameEntitlement>(

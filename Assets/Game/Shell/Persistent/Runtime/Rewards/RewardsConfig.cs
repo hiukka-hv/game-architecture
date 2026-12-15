@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Localization;
 
 namespace Game.Rewards
 {
@@ -20,6 +21,9 @@ namespace Game.Rewards
 
             [Tooltip("Shown where the currency appears and where earned rewards fly to.")]
             public Sprite icon;
+
+            [Tooltip("The currency's name where an amount is listed, e.g. in a Shop pack."), LocalizationKey]
+            public string nameKey = "ui.reward.coin";
         }
 
         [SerializeField]
@@ -30,6 +34,13 @@ namespace Game.Rewards
         public IEnumerable<string> CurrencyIds => currencies.Select(currency => currency.id);
 
         public Sprite IconOf(string kind) => currencies.FirstOrDefault(currency => currency.id == kind)?.icon;
+
+        /// <summary>The localization key of a currency's name; null for a kind that is not a currency.</summary>
+        public string NameKeyOf(string kind)
+        {
+            string key = currencies.FirstOrDefault(currency => currency.id == kind)?.nameKey;
+            return string.IsNullOrWhiteSpace(key) ? null : key;
+        }
 
         public void Validate()
         {
