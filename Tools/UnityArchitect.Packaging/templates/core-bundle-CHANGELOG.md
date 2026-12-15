@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.19]
+
 - Feature set configs: a game's config is resolved before a template's, so a game's composite analytics provider
   replaces the template's Firebase provider.
 
