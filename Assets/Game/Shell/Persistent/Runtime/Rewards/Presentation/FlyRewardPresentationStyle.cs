@@ -156,10 +156,14 @@ namespace Game.Rewards
 
         private GameObject CreateIcon(Sprite sprite, Transform layer, Vector3 start)
         {
-            var icon = new GameObject("RewardIcon", typeof(RectTransform), typeof(Image));
+            var icon = new GameObject("RewardIcon", typeof(RectTransform), typeof(Canvas), typeof(Image));
             var rect = (RectTransform)icon.transform;
             rect.SetParent(layer, false);
             rect.SetAsLastSibling();
+            // Popups sort on their own canvases, so the icon needs its own order to show above them.
+            var canvas = icon.GetComponent<Canvas>();
+            canvas.overrideSorting = true;
+            canvas.sortingOrder = Settings.sortingOrder;
             rect.sizeDelta = Settings.iconSize;
             rect.position = start;
             var image = icon.GetComponent<Image>();

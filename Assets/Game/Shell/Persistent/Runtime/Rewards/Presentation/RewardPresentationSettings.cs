@@ -36,6 +36,10 @@ namespace Game.Rewards
         [Tooltip("Icon size in canvas units.")]
         public Vector2 iconSize = new Vector2(72f, 72f);
 
+        [Tooltip("Canvas sorting order of the flying icons: above popups (from 100) and below the level transition " +
+            "cover (1000), so icons never pass behind a popup's background.")]
+        public int sortingOrder = 500;
+
         [Tooltip("How far icons burst around the origin, in canvas units.")]
         [Min(0f)] public float spread = 140f;
 

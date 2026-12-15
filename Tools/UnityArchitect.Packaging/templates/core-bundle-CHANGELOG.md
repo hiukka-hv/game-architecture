@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- UI navigation: a screen or popup that shows, hides or pauses only stops taps; its controls keep their look instead
+  of flashing the disabled tint (Slider, Dropdown and any Selectable with a color transition).
+- Rewards: the flying icons draw above popups instead of behind their background.
+
+## [1.0.0-beta.12]
+
 - Tutorial: `TutorialOverlay > Bubble Min Height` fits the bubble to its text, and the text follows the frame's body
   when the bubble flips below a target.
 

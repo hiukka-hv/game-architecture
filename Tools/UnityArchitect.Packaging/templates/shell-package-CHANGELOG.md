@@ -2,6 +2,7 @@
 
 ## [{{VERSION}}]
 
+- Reward fly icons sort on their own canvas (`FlyRewardPresentationSettings.sortingOrder`, 500), above popups.
 - `SoundSettingsView` and `SoundSettingsPresenterBinder` show music, sound and vibration as on/off switches
   for any popup, saved through the settings persistence.
 
