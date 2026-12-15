@@ -5,6 +5,12 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Shop: packs carry Shop art (`IAPPack` Icon and Shop Style); `ShopView` Sections draw each style with its own row
+  template and list, such as a coin grid; rows can show the pack icon, a currency amount and one `ShopRewardView`
+  per reward with its icon (`RewardIcons`, `IRewardIconSource`). `ShopOpenButton` and `ShopRequest` open the Shop
+  with the placement it was opened from, which `iap_show` and `iap_click` report.
+- Ads: a pack removes ads with the reward kind `remove_ads` (saved, applied at every launch) when the advertising
+  configuration uses `AdRemovalPolicyFactory`.
 - `TrackingConfig` (Tracking): the game's placements per kind, picked with `[TrackingPlacement(kind)]`; reward kinds
   typed by prefix (`booster_` → `booster`); the `reason` of each reward source. `IdListPropertyDrawer` (Editor) is the
   base of list pickers; `CurrencyId` and `RewardPresentationStyleId` use it.

@@ -19,8 +19,11 @@ namespace Game.Shop
         [SerializeField]
         private ShopView view;
 
+        [SerializeField, Tooltip("The popup target; when it opened with a ShopRequest, that placement is reported.")]
+        private ShopPopupNavigationTarget target;
+
         [SerializeField, TrackingPlacement(TrackingPlacementKind.Iap),
-         Tooltip("The placement iap_show, iap_click and iap_purchase report for this Shop.")]
+         Tooltip("The placement iap_show, iap_click and iap_purchase report when the Shop opens without a request.")]
         private string trackingPlacement = "shop";
 
         protected override IPresenter CreatePresenter(IServiceProvider serviceProvider)
@@ -43,7 +46,9 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
-                serviceProvider.GetService<IapPromotionTracking>(), trackingPlacement);
+                serviceProvider.GetService<IapPromotionTracking>(),
+                () => target != null && target.Current != null ? target.Current.Placement : trackingPlacement,
+                serviceProvider.GetService<RewardIcons>());
         }
     }
 }

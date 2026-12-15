@@ -29,7 +29,8 @@ namespace Game.Shop
         private readonly ILogService _logging;
         private readonly RewardsConfig _rewards;
         private readonly IapPromotionTracking _tracking;
-        private readonly string _trackingPlacement;
+        private readonly Func<string> _trackingPlacement;
+        private readonly RewardIcons _icons;
         private readonly AsyncInteractionGate _interactionGate = new AsyncInteractionGate();
 
         private bool _initializationActive;
@@ -40,7 +41,17 @@ namespace Game.Shop
 
         public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
             IUIPopupService popups, ILogService logging, RewardsConfig rewards = null,
-            IapPromotionTracking tracking = null, string trackingPlacement = "shop")
+            IapPromotionTracking tracking = null, string trackingPlacement = "shop", RewardIcons icons = null)
+            : this(view, iap, packs, localization, popups, logging, rewards, tracking,
+                () => trackingPlacement, icons)
+        {
+        }
+
+        /// <param name="trackingPlacement">Read each time the Shop is shown, so the button that opened it is
+        /// reported.</param>
+        public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
+            IUIPopupService popups, ILogService logging, RewardsConfig rewards, IapPromotionTracking tracking,
+            Func<string> trackingPlacement, RewardIcons icons)
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
@@ -50,7 +61,8 @@ namespace Game.Shop
             _logging = logging?.For<ShopPresenter>() ?? throw new ArgumentNullException(nameof(logging));
             _rewards = rewards;
             _tracking = tracking;
-            _trackingPlacement = trackingPlacement ?? string.Empty;
+            _trackingPlacement = trackingPlacement ?? (() => string.Empty);
+            _icons = icons;
         }
 
         protected override void OnInitialize()
@@ -72,7 +84,7 @@ namespace Game.Shop
 
             ResetBusyState();
             Render();
-            _tracking?.TrackShow(_trackingPlacement, IapPromotionTracking.ShopShowType);
+            _tracking?.TrackShow(Placement(), IapPromotionTracking.ShopShowType);
             EnsureInitialized();
         }
 
@@ -130,7 +142,7 @@ namespace Game.Shop
                 return;
             }
 
-            _tracking?.TrackClick(_trackingPlacement, IapPromotionTracking.ShopShowType, packId, offer.ProductId);
+            _tracking?.TrackClick(Placement(), IapPromotionTracking.ShopShowType, packId, offer.ProductId);
             await RunInteractionAsync(ShopInteraction.Purchase, packId, async token =>
             {
                 IAPPurchaseResult result = await _iap.PurchaseAsync(offer.ProductId, token);
@@ -252,6 +264,9 @@ namespace Game.Shop
             return new ShopPackItem
             {
                 PackId = offer.Pack.Id,
+                Style = offer.Pack.ShopStyle,
+                Icon = offer.Pack.Icon,
+                RewardItems = offer.Pack.Rewards.Select(RewardItemOf).ToList(),
                 Title = hasProduct && !string.IsNullOrWhiteSpace(product.Title)
                     ? product.Title
                     : Text("ui.shop.product.unavailable", "Product unavailable"),
@@ -264,6 +279,16 @@ namespace Game.Shop
                 IsBusy = _busyPackId == offer.Pack.Id,
             };
         }
+
+        private ShopRewardItem RewardItemOf(RewardEntry reward) => new ShopRewardItem
+        {
+            Kind = reward.Kind,
+            Amount = reward.Amount,
+            Icon = _icons?.IconOf(reward.Kind),
+            IsCurrency = _rewards != null && _rewards.CurrencyIds.Contains(reward.Kind),
+        };
+
+        private string Placement() => _trackingPlacement() ?? string.Empty;
 
         // A currency shows its localized name; another kind (a booster) shows its id until the game names it.
         private string RewardText(RewardEntry reward)

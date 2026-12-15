@@ -84,6 +84,54 @@ namespace Game.Tests
         }
 
         [Test]
+        public async Task Tracking_ReportsThePlacementTheShopOpenedFrom()
+        {
+            var analytics = new TrackingObserverTests.FakeAnalytics();
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            _world = await IAPPackTestWorld.CreateAsync();
+            var view = new RecordingShopView();
+            _presenter = new ShopPresenter(view, iap, _world.Packs, new FixedLocalizationService(),
+                new RecordingPopupService(), new NoopLogService(), null, new IapPromotionTracking(analytics),
+                () => "coin_plus", null);
+            _presenter.Initialize();
+            _presenter.Activate();
+
+            Assert.That(analytics.Events[0].Properties["placement"],
+                Is.EqualTo(UnityArchitect.Systems.Analytics.AnalyticsValue.FromString("coin_plus")));
+        }
+
+        [Test]
+        public async Task Activate_DrawsEachRewardWithItsIconAndCurrencyFlag()
+        {
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            _world = await IAPPackTestWorld.CreateAsync();
+            var config = UnityEngine.ScriptableObject.CreateInstance<Game.Rewards.RewardsConfig>();
+            var gemIcon = UnityEngine.Sprite.Create(UnityEngine.Texture2D.whiteTexture,
+                new UnityEngine.Rect(0, 0, 4, 4), UnityEngine.Vector2.zero);
+            var view = new RecordingShopView();
+            try
+            {
+                _presenter = new ShopPresenter(view, iap, _world.Packs, new FixedLocalizationService(),
+                    new RecordingPopupService(), new NoopLogService(), config, null, () => "shop",
+                    new Game.Rewards.RewardIcons(config, new[] { new IconSource("gem", gemIcon) }));
+                _presenter.Initialize();
+                _presenter.Activate();
+
+                ShopRewardItem[] rewards = view.Pack("starter").RewardItems.ToArray();
+                Assert.That(rewards.Select(reward => reward.Kind), Is.EqualTo(new[] { "coin", "gem" }));
+                Assert.That(rewards.Select(reward => reward.IsCurrency), Is.EqualTo(new[] { true, false }));
+                Assert.That(rewards[1].Icon, Is.SameAs(gemIcon));
+                Assert.That(ShopRewardView.AmountText(rewards[0], 0), Is.EqualTo("300"));
+                Assert.That(ShopRewardView.AmountText(rewards[1], 0), Is.EqualTo("x5"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(gemIcon);
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
         public async Task Purchase_BuysThePackProductAndShowsItBusy()
         {
             var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
@@ -201,6 +249,27 @@ namespace Game.Tests
             }
 
             Assert.That(predicate(), Is.True);
+        }
+
+        private sealed class IconSource : Game.Rewards.IRewardHandler, Game.Rewards.IRewardIconSource
+        {
+            private readonly string _kind;
+            private readonly UnityEngine.Sprite _icon;
+
+            public IconSource(string kind, UnityEngine.Sprite icon)
+            {
+                _kind = kind;
+                _icon = icon;
+            }
+
+            public bool CanHandle(string kind) => kind == _kind;
+
+            public void Apply(UnityArchitect.Systems.PlayerProgress.PlayerProgressDraft draft,
+                Game.Rewards.RewardItem item)
+            {
+            }
+
+            public UnityEngine.Sprite IconOf(string kind) => kind == _kind ? _icon : null;
         }
 
         private sealed class RecordingShopView : IShopView

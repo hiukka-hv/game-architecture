@@ -61,6 +61,8 @@ namespace Game.Rewards
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetServicesFromAllScopes<IRewardHandler>(),
                 provider.GetServicesFromAllScopes<IRewardGrantObserver>()));
+            services.AddSingleton(provider => new RewardIcons(configuration,
+                provider.GetServicesFromAllScopes<IRewardHandler>()));
             services.AddSingletonToCollection<IRewardPresentationStyle>(provider =>
                 new FlyRewardPresentationStyle(configuration, provider.GetService<IAudioService>()));
             services.AddSingleton(provider => new RewardPresentationService(configuration,

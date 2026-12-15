@@ -105,9 +105,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 100000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c92b4d8e8af84488a5c05fcdcab02f0e, type: 3}
+  m_Script: {fileID: 11500000, guid: 2b3c4d5e6f7041829304b5c6d7e8f9a2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationPopup
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Shop.ShopPopupNavigationTarget
   canvasGroup: {fileID: 225010}
   visualRoot: {fileID: 100010}
   transition: {fileID: 114002}
@@ -386,6 +386,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Shop.ShopPresenterBinder
   view: {fileID: 114014}
+  target: {fileID: 114001}
 --- !u!1 &100020
 GameObject:
   m_ObjectHideFlags: 0
