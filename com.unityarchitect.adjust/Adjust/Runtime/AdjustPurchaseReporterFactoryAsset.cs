@@ -14,10 +14,13 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     [CreateAssetMenu(fileName = "AdjustPurchaseReporter", menuName = "Unity Architect/Adjust/Purchase Reporter")]
     public sealed class AdjustPurchaseReporterFactoryAsset : IAPPurchaseReporterFactoryAsset
     {
+        [SerializeField, Tooltip("Used when no Adjust Services installer is in the scene; the same as the Adjust " +
+            "analytics provider's.")]
+        private AdjustSettings settings;
+
         public override IIAPPurchaseReporter CreateReporter(IServiceProvider services)
         {
-            AdjustRuntime runtime = services?.GetService<AdjustRuntime>() ?? throw new InvalidOperationException(
-                "The Adjust purchase reporter needs the Adjust Services installer in the Persistent scene.");
+            AdjustRuntime runtime = AdjustRuntimes.Resolve(services, settings, "The Adjust purchase reporter", out _);
             if (string.IsNullOrWhiteSpace(runtime.Settings.PurchaseEventToken))
             {
                 throw new InvalidOperationException(
