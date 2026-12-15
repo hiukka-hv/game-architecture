@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- `UGuiToggleVisualStateView`: an image binding without a Disabled entry keeps its On/Off art while disabled, so a
+  Toggle or Switch no longer falls back to its default sprite while a popup or screen shows or closes.
 - `UGuiTextStyle` and `UGuiTextStyleBinding` replace `UGuiTextOutline`: a text keeps its style's material
   preset for whichever font it has, so outlines are shared presets that survive a localized font swap.
 

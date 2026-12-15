@@ -130,7 +130,9 @@ production adapter:
 - `UGuiToggleVisualStateView` is the focused art-state owner for Toggle and
   Switch prefabs. It binds multiple Images and child objects to exactly Off,
   On, or Disabled without putting sprite choices or child activation in
-  control code. It is not a required layer on other controls.
+  control code. It is not a required layer on other controls. An image binding
+  with no Disabled entry keeps its On or Off art while disabled, so a popup
+  that blocks input during its show or close transition does not change it.
 - `UGuiActionButtonMotion` owns responsive transform, tint, and alpha motion.
   Keep its native Unity Button transition at `None` so the two state owners do
   not compete. Motion handles pointer, selection, submit, pressed,
