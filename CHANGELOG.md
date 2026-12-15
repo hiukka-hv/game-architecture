@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Gameplay Config `Interstitial Show On First Due Win`: the level win interstitial shows on the first win past the
+  first level and cooldown, then keeps the level interval.
 - Tracking placements in Gameplay Config: the level win interstitial's ad events report `level_end` and the level win
   rewards' `resource_earn` reports `level_win`, both picked from the game's `TrackingConfig`.
 - Level tracking: `level_exit` each time the app goes to the background mid-level, with the `level_end` parameters

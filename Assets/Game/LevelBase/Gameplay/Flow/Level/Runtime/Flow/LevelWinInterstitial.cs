@@ -15,8 +15,9 @@ namespace Game.Gameplay
     {
         public LevelWinInterstitialSettings(string placementId, int firstLevel, int levelInterval,
             int cooldownSeconds, string firstLevelKey = null, string levelIntervalKey = null,
-            string cooldownSecondsKey = null, string trackingPlacement = null)
+            string cooldownSecondsKey = null, string trackingPlacement = null, bool showOnFirstDueWin = false)
         {
+            ShowOnFirstDueWin = showOnFirstDueWin;
             TrackingPlacement = trackingPlacement ?? string.Empty;
             PlacementId = placementId ?? string.Empty;
             FirstLevel = firstLevel;
@@ -35,6 +36,9 @@ namespace Game.Gameplay
         public string LevelIntervalKey { get; }
         public string CooldownSecondsKey { get; }
         public string TrackingPlacement { get; }
+
+        /// <summary>The first due win shows without waiting for the level interval.</summary>
+        public bool ShowOnFirstDueWin { get; }
     }
 
     /// <summary>
@@ -52,6 +56,7 @@ namespace Game.Gameplay
         private readonly ILogService _logging;
         private readonly AdTrackingPlacements _placements;
         private int _winsSinceShown;
+        private bool _shown;
         private double _lastClosedAt = double.NegativeInfinity;
 
         /// <param name="remoteInteger">The remote config integer of a key, or null when it has none.</param>
@@ -91,6 +96,7 @@ namespace Game.Gameplay
                 if (result.Succeeded)
                 {
                     _winsSinceShown = 0;
+                    _shown = true;
                     _lastClosedAt = _clock();
                 }
             }
@@ -109,8 +115,8 @@ namespace Game.Gameplay
             int firstLevel = Read(_settings.FirstLevelKey, _settings.FirstLevel);
             int levelInterval = Math.Max(1, Read(_settings.LevelIntervalKey, _settings.LevelInterval));
             int cooldownSeconds = Math.Max(0, Read(_settings.CooldownSecondsKey, _settings.CooldownSeconds));
-            return levelNumber >= firstLevel && _winsSinceShown >= levelInterval
-                && _clock() - _lastClosedAt >= cooldownSeconds;
+            bool intervalPassed = _winsSinceShown >= levelInterval || (_settings.ShowOnFirstDueWin && !_shown);
+            return levelNumber >= firstLevel && intervalPassed && _clock() - _lastClosedAt >= cooldownSeconds;
         }
 
         private int Read(string key, int fallback)

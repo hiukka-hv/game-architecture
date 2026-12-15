@@ -114,6 +114,21 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task ShowOnFirstDueWin_ShowsAtTheFirstLevel_ThenKeepsTheInterval()
+        {
+            var interstitial = new LevelWinInterstitial(
+                new LevelWinInterstitialSettings(Placement, 1, 3, 0, showOnFirstDueWin: true),
+                _ => null, () => _now, _ads, _logs);
+
+            await WinLevels(interstitial, 1, 1);
+            int atFirstLevel = _ads.Shows;
+            await WinLevels(interstitial, 2, 4);
+
+            Assert.That(atFirstLevel, Is.EqualTo(1), "the first due win shows at once");
+            Assert.That(_ads.Shows, Is.EqualTo(2), "then once every three wins");
+        }
+
+        [Test]
         public async Task TheShow_ReportsTheTrackingPlacement()
         {
             var placements = new Game.Tracking.AdTrackingPlacements();
