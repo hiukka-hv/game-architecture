@@ -2,6 +2,17 @@
 
 ## [{{VERSION}}]
 
+- IAP packs: `IAPPack` (rewards, purchase limit, timed sale product) in an `IAPPackCatalog`, sold by
+  `IAPPackPurchaseProcessorFactory`. Purchases are granted through Rewards (grant id `iap_<order id>`) and counted
+  per pack; `IAPPackService` lists the offers. See `Shell/Persistent/Runtime/IAP/README.md`.
+- Purchase reports: an optional `IAPPurchaseReporterFactoryAsset` sends each new purchase to the game's backend through
+  a saved retry queue; reporting never blocks a purchase.
+- Shop lists the packs (`ShopPackRow`: title, rewards, price, sale price and time left). The example
+  `GameIAPPurchaseProcessor` asset and the `premium_access` product were removed; the class stays.
+- Rewards: `RewardEntry`, and a currency `nameKey` the Shop shows next to an amount.
+
+## [1.0.0-beta.9]
+
 - Editor: only the scenes the game runs with play through Bootstrap; any other scene, such as a test scene, plays
   on its own.
 - LevelFlow: `RetryAsync` works while playing (for example from a pause popup) and after a win, the same states as
