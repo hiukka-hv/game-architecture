@@ -90,6 +90,11 @@ namespace Game.Gameplay
         [Tooltip("Won levels between two interstitials; 1 tries after every win.")]
         private int interstitialLevelInterval = 2;
 
+        [SerializeField]
+        [Tooltip("Show the interstitial on the first win that meets the first level and cooldown, without waiting " +
+            "for the level interval; the interval counts from that show on.")]
+        private bool interstitialShowOnFirstDueWin;
+
         [SerializeField, Min(0)]
         [Tooltip("Seconds after an interstitial closed before the next one may show.")]
         private int interstitialCooldownSeconds = 100;
@@ -152,7 +157,7 @@ namespace Game.Gameplay
         internal LevelWinInterstitialSettings LevelWinInterstitial => new LevelWinInterstitialSettings(
             levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,
             interstitialCooldownSeconds, interstitialFirstLevelKey, interstitialLevelIntervalKey,
-            interstitialCooldownSecondsKey, levelWinInterstitialTrackingPlacement);
+            interstitialCooldownSecondsKey, levelWinInterstitialTrackingPlacement, interstitialShowOnFirstDueWin);
 
         public string LevelWinRewardPlacement => levelWinRewardPlacement ?? string.Empty;
 
