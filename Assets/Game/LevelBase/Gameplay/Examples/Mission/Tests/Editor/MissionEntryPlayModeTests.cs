@@ -179,8 +179,8 @@ namespace Game.Tests.Mission
             Assert.That(input.GetMap("Menu").IsEnabled, Is.False);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.True);
             Assert.That(content.IsLoaded, Is.True, "Gameplay content loads with the gameplay route.");
-            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles + 1),
-                "Gameplay content is the only asset handle the route adds.");
+            Assert.That(resources.ActiveAssetHandleCount, Is.EqualTo(residentAssetHandles + 2),
+                "The route adds two asset handles: gameplay content and the playing level it keeps for a retry.");
             // Level, player and the route's one HUD, plus the orbs.
             Assert.That(
                 resources.ActiveInstanceCount,

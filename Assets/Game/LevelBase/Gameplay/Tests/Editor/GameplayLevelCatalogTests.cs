@@ -177,18 +177,41 @@ namespace Game.Tests.Gameplay
             var flow = new GameplayLevelFlow(new DefaultLevelMode(), campaign, instances, root.transform, null, services);
 
             await flow.StartAsync(campaign.Continue());
-            Assert.That(loads.Loaded, Is.EqualTo(new[] { "b" }), "The next level is preloaded.");
+            Assert.That(loads.Loaded, Is.EqualTo(new[] { "a", "b" }), "The playing level is kept, the next preloaded.");
 
             Assert.That(flow.ReportLose(flow.Run.Id), Is.True);
             Assert.That(flow.CanSkip, Is.True);
             Assert.That(await flow.SkipAsync(), Is.True);
             Assert.That(flow.Run.Selection.ContentKey, Is.EqualTo("b"));
             Assert.That(loads.Loaded.Last(), Is.EqualTo("c"));
-            Assert.That(loads.Handles.First().IsReleased, Is.True, "The used preload is replaced.");
+            Assert.That(loads.Handles.Take(2).All(handle => handle.IsReleased), Is.True,
+                "The kept level and the used preload are replaced.");
 
             Assert.That(await flow.PlayLevelAsync(1), Is.True);
             Assert.That(flow.Run.Selection.ContentKey, Is.EqualTo("a"));
             Assert.That(await flow.PlayLevelAsync(9), Is.False);
+            await flow.ExitAsync();
+            flow.ReleasePreload();
+            Assert.That(loads.Handles.All(handle => handle.IsReleased), Is.True);
+            instances.ReleaseAll();
+        }
+
+        [Test]
+        public async Task Retry_KeepsThePlayingLevelLoadedAndLoadsNothingAgain()
+        {
+            var root = Track(new GameObject("Root"));
+            var instances = new FakeInstances();
+            var loads = new FakeLoads();
+            var campaign = new LevelCampaign("retry", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder), null);
+            var flow = new GameplayLevelFlow(new DefaultLevelMode(), campaign, instances, root.transform, null,
+                new Services(loads));
+
+            await flow.StartAsync(campaign.Continue());
+            Assert.That(await flow.RetryAsync(), Is.True);
+            Assert.That(await flow.RetryAsync(), Is.True);
+
+            Assert.That(loads.Loaded, Is.EqualTo(new[] { "a", "b" }), "Retries reuse the kept level and the preload.");
+            Assert.That(loads.Handles.Any(handle => handle.IsReleased), Is.False);
             await flow.ExitAsync();
             flow.ReleasePreload();
             Assert.That(loads.Handles.All(handle => handle.IsReleased), Is.True);
