@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.19]
+
+## [1.0.0-beta.19]
+
+- Feature set configs: a game's config is resolved before a template's, so a game's composite analytics provider
+  replaces the template's Firebase provider.
+
 ## [1.0.0-beta.18]
 
 - Shop: packs carry art (Icon, Shop Style); `ShopView` Sections draw each style with its own row template and list,
