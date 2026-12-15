@@ -1,11 +1,12 @@
 using System;
 using UnityEngine;
+using UnityArchitect.Systems.IAP;
 
-namespace Game.Persistent.IAP
+namespace UnityArchitect.Platforms.Unity.IAP
 {
     /// <summary>
-    /// Asset that creates the game's <see cref="IIAPPurchaseReporter"/>. A game derives one for its backend and
-    /// assigns it to the pack purchase processor; the factory receives the application services.
+    /// Asset that creates an <see cref="IIAPPurchaseReporter"/>. A game derives one for its server, or uses an
+    /// attribution provider's, and assigns it where purchases are reported; it receives the application services.
     /// </summary>
     public abstract class IAPPurchaseReporterFactoryAsset : ScriptableObject
     {
