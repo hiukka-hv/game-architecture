@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- `GameplayConfig > Return Home From Level`: from that level on, Next on a won level goes back to the return route
+  after the interstitial instead of opening the next level. 0, the default, keeps opening the next level.
+
+## [1.0.0-beta.3]
+
 - Requires core 1.0.0-beta.9 (the pause popup's Retry works while playing), applovin-max and firebase 1.0.0-beta.2.
 - Win rewards pay every won attempt, replays included, as soon as the win is saved: pausing and retrying or leaving
   during the win delay keeps the reward.
