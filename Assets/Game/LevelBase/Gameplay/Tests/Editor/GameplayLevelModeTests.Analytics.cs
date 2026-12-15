@@ -56,6 +56,69 @@ namespace Game.Tests.Gameplay
             Assert.That(analytics.Value(1, "result"), Is.EqualTo(AnalyticsValue.FromString("win")));
         }
 
+        [Test]
+        public async Task Analytics_SendsExitOncePerAttemptWhenTheAppLeavesMidLevel()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var analytics = new FakeAnalytics();
+            var lifecycle = new FakeLifecycle();
+            double now = 0d;
+            new LevelAnalytics(analytics, () => now, lifecycle).Attach(flow, null);
+
+            await flow.StartAsync(First);
+            now = 4d;
+            lifecycle.Focus(false);
+            lifecycle.Pause(true);
+            mode.Session.ReportLose();
+            await flow.RetryAsync();
+            lifecycle.Pause(true);
+            await flow.ExitAsync();
+            lifecycle.Focus(false);
+
+            Assert.That(analytics.Names, Is.EqualTo(new[]
+                { "level_start", "level_exit", "level_end", "level_start", "level_exit", "level_end" }));
+            Assert.That(analytics.Value(1, "result"), Is.EqualTo(AnalyticsValue.FromString("exit")));
+            Assert.That(analytics.Value(1, "play_duration"), Is.EqualTo(AnalyticsValue.FromNumber(4d)));
+            Assert.That(analytics.Value(1, "lose_index"), Is.EqualTo(AnalyticsValue.FromInteger(0)));
+            Assert.That(lifecycle.Listeners, Is.EqualTo(0), "nothing listens once gameplay is left");
+        }
+
+        private sealed class FakeLifecycle : UnityArchitect.Platforms.Unity.Lifecycle.IUnityLifecycle
+        {
+            private Action<bool> _focus;
+            private Action<bool> _pause;
+
+            public int Listeners => (_focus?.GetInvocationList().Length ?? 0) +
+                (_pause?.GetInvocationList().Length ?? 0);
+
+            public bool HasFocus => true;
+            public bool IsPaused => false;
+            public bool IsQuitting => false;
+
+            public event Action Updated { add { } remove { } }
+            public event Action LateUpdated { add { } remove { } }
+            public event Action FixedUpdated { add { } remove { } }
+            public event Action LowMemory { add { } remove { } }
+            public event Action Quitting { add { } remove { } }
+
+            public event Action<bool> FocusChanged
+            {
+                add => _focus += value;
+                remove => _focus -= value;
+            }
+
+            public event Action<bool> PauseChanged
+            {
+                add => _pause += value;
+                remove => _pause -= value;
+            }
+
+            public void Focus(bool value) => _focus?.Invoke(value);
+
+            public void Pause(bool value) => _pause?.Invoke(value);
+        }
+
         private sealed class Moves : ILevelAnalyticsContributor
         {
             public void Fill(LevelSession session, string eventName, IDictionary<string, AnalyticsValue> parameters) =>

@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Level tracking: `level_exit` once per attempt when the app goes to the background mid-level, with the
+  `level_end` parameters and `result` `exit`.
 - The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
