@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Retry is as smooth as Next: the playing level's prefab stays loaded while it plays, so releasing an attempt no
+  longer unloads it and a retry instantiates it again without loading it. The route holds one more asset handle.
+
+## [1.0.0-beta.5]
+
 - Requires core 1.0.0-beta.10: the Shop lists IAP packs (rewards, purchase limit, timed sale) and new purchases can
   be reported to a backend. See core's `Shell/Persistent/Runtime/IAP/README.md`.
 
