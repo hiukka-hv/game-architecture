@@ -142,7 +142,8 @@ namespace Game.Shop
                 return;
             }
 
-            List<ShopRewardItem> shown = item.RewardItems.Where(reward => listCurrencies || !reward.IsCurrency)
+            List<ShopRewardItem> shown = item.RewardItems
+                .Where(reward => reward.Icon != null && (listCurrencies || !reward.IsCurrency))
                 .ToList();
             while (_rewards.Count < shown.Count)
             {

@@ -4,6 +4,17 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
+### Fixed
+- IAP Manager: renaming a product moves every saved `IAPProductReference` (packs and other assets under `Assets`)
+  to the new id; before, packs kept the old id.
+- IAP editor: a game's own IAP configuration and catalog replace the samples of a read-only package. The Manager
+  selects the game's configuration, and the picker and duplicate-id check no longer report ids the game shares with
+  the samples (`starter_pack`).
+- IAP in the editor: products show the catalog's fallback title and price; Unity's fake store priced them all at
+  0.01.
+- Shop: a pack row lists only rewards with an icon, so a reward the row's own art shows (`remove_ads`) no longer adds
+  an empty `x1` tile.
+
 ### Added
 - Tracking placements where events fire: `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` and
   `AdTrackingPlacements.Use` give ad events the game's placement (`buy_booster`, `level_end`) in place of the ad

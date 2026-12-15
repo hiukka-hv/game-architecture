@@ -457,6 +457,8 @@ before selecting. Selection validates all targets before writing and supports Un
 
 The Manager automatically selects a configuration only when there is one candidate. An explicitly cleared or deleted selection stays unassigned across window serialization; refresh does not switch to another owner. Opening a catalog requires one matching configuration. Select the intended configuration explicitly when several owners exist.
 
+A game's own configuration and catalog under `Assets` replace the samples a read-only package ships: when the project has one, the Manager, the Product ID picker and the duplicate-id check ignore the package's configuration and catalog, so a game may reuse a sample id such as `starter_pack`. A project with no asset of its own still sees the samples.
+
 
 ### Product authoring layout
 
@@ -472,7 +474,8 @@ to another catalog. Existing asset references remain typed selectors.
 
 The selected ID and **Rename / Remove** actions stay above the detail scroll area.
 Rename uses **Save / Cancel**; Save rejects empty, malformed or duplicate IDs and
-stale catalog state. Other product fields retain serialized immediate editing.
+stale catalog state. Save also moves every `IAPProductReference` saved in a ScriptableObject or prefab under
+`Assets` (such as a pack's product) from the old ID to the new one. Other product fields retain serialized immediate editing.
 The list and details have independent scrolling. Below the wide-layout threshold,
 the list stacks above the details with a bounded height. Configuration Issues can
 be expanded separately. Row warnings use cached entry validation and duplicate

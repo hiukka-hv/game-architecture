@@ -229,9 +229,17 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
             }
 
-            _entries.GetArrayElementAtIndex(_selectedIndex).FindPropertyRelative("id").stringValue = id;
+            SerializedProperty idProperty = _entries.GetArrayElementAtIndex(_selectedIndex).FindPropertyRelative("id");
+            string previousId = idProperty.stringValue;
+            idProperty.stringValue = id;
             bool changed = ApplyEdits();
             CancelRename();
+            if (changed)
+            {
+                // Packs and other assets name the product by id, so they follow the rename.
+                IAPProjectAssets.RenameProductReferences(previousId, id);
+            }
+
             return changed;
         }
 

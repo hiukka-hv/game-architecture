@@ -452,6 +452,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
             }
 
+            IAPProjectAssets.DropPackageSamples(catalogs);
+
             _cachedCatalogs = catalogs.ToArray();
             return _cachedCatalogs;
         }
