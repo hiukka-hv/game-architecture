@@ -12,7 +12,7 @@ this folder decides what an order gives.
 | `IAPPackCatalog` | The packs in Shop order. A store product belongs to at most one pack. |
 | `IAPPackPurchaseProcessorFactory` | The purchase processor asset for `IAPConfiguration`. Registers the pack services below. |
 | `IAPPackService` | The offers now (`GetOffers`: packs not sold out, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved. |
-| `IIAPPurchaseReporter` | Optional: sends each new purchase to the game's backend. |
+| `IIAPPurchaseReporter` (core IAP module) | Optional: sends each new purchase to the game's server or to an attribution service. |
 
 ## How an order is granted
 
@@ -46,8 +46,11 @@ feature set.
 
 ## Reporting purchases to a backend
 
-Assign a reporter to the processor asset to send every new (not restored) fulfilled purchase to the game's backend,
-for revenue or attribution:
+Assign a reporter to the processor asset to send every new (not restored) fulfilled purchase to one backend, for
+revenue or attribution. The reporter decides where revenue goes: the game's server when it verifies purchases (and
+forwards revenue to attribution itself), or an attribution provider's reporter, such as Adjust's, when it does not.
+`IIAPPurchaseReporter` and `IAPPurchaseReporterFactoryAsset` live in the core IAP module
+(`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`). For the game's server:
 
 1. Derive `IAPPurchaseReporterFactoryAsset` in the game and return an `IIAPPurchaseReporter` that posts an
    `IAPPurchaseReport` (order and transaction id, product, platform, receipt or Apple JWS, store price and

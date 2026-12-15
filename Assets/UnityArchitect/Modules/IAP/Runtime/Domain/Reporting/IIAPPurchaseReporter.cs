@@ -1,13 +1,11 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using UnityArchitect.Systems.IAP;
-
-namespace Game.Persistent.IAP
+namespace UnityArchitect.Systems.IAP
 {
     /// <summary>
-    /// A fulfilled purchase as the game's backend receives it: the store proof plus the price the player saw.
-    /// Serializable so it waits in the report queue's save until it is sent.
+    /// A fulfilled purchase as a backend receives it: the store proof plus the price the player saw.
+    /// Serializable so a report queue can save it until it is sent.
     /// </summary>
     [Serializable]
     public sealed class IAPPurchaseReport
@@ -56,8 +54,8 @@ namespace Game.Persistent.IAP
     }
 
     /// <summary>
-    /// Sends a purchase to the game's backend (revenue, attribution). Reporting never blocks the purchase: the
-    /// pack is already granted and confirmed. Implement one per backend contract and supply it with an
+    /// Sends a purchase to a backend: the game's server, or an attribution service. Reporting never blocks the purchase: it is
+    /// already granted and confirmed. Implement one per backend contract and supply it with an
     /// <see cref="IAPPurchaseReporterFactoryAsset"/>; it must hold no secret the client should not ship.
     /// </summary>
     public interface IIAPPurchaseReporter
