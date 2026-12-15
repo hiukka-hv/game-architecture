@@ -33,6 +33,11 @@ All notable changes to this template. Package versions are listed in the root RE
   name; a build stops while a game's feature set uses an example from the package. Feature set Layer `Example`
   runs only while no game feature set is loaded.
 
+### Fixed
+- A feature set's Startup Loading Scene now replaces the shell's in the startup flow too:
+  `LoadLoadingSceneGameFlowStep` (Game.Flow) loads it and `EnterLoadingGameFlowStep` enters it
+  (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
+
 ### Changed
 - `IIAPPurchaseReporter`, `IAPPurchaseReport` and `IAPPurchaseReporterFactoryAsset` moved from the shell to the core
   IAP module (`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`) so providers such as Adjust can
