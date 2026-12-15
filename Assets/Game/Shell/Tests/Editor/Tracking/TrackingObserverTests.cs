@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Rewards;
@@ -8,6 +9,7 @@ using NUnit.Framework;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.UINavigation;
+using UnityEngine;
 
 namespace Game.Tests.Tracking
 {
@@ -18,19 +20,24 @@ namespace Game.Tests.Tracking
         {
             var analytics = new FakeAnalytics();
             var iap = new FakeIap();
-            var observer = new IapTrackingObserver(iap, analytics);
+            var promotions = new IapPromotionTracking(analytics);
+            var observer = new IapTrackingObserver(iap, analytics, promotions);
             await observer.InitializeAsync();
 
+            promotions.TrackClick("home_shop", IapPromotionTracking.ShopShowType, "small_pack", "pack_small");
             iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_1"));
             iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_2", isRestored: true));
             await observer.ShutdownAsync();
             iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_3"));
 
-            Assert.That(analytics.Events, Has.Count.EqualTo(1), "restores and purchases after shutdown are not tracked");
-            Assert.That(analytics.Events[0].Name, Is.EqualTo("iap_purchase"));
-            Assert.That(analytics.Events[0].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("pack_small")));
-            Assert.That(analytics.Events[0].Properties["price"], Is.EqualTo(AnalyticsValue.FromNumber((double)1.99m)));
-            Assert.That(analytics.Events[0].Properties["currency"], Is.EqualTo(AnalyticsValue.FromString("USD")));
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_click", "iap_purchase" }),
+                "restores and purchases after shutdown are not tracked");
+            IReadOnlyDictionary<string, AnalyticsValue> purchase = analytics.Events[1].Properties;
+            Assert.That(purchase["placement"], Is.EqualTo(AnalyticsValue.FromString("home_shop")));
+            Assert.That(purchase["show_type"], Is.EqualTo(AnalyticsValue.FromString("shop")));
+            Assert.That(purchase["pack_name"], Is.EqualTo(AnalyticsValue.FromString("small_pack")));
+            Assert.That(purchase["price"], Is.EqualTo(AnalyticsValue.FromNumber((double)1.99m)));
+            Assert.That(purchase.ContainsKey("currency"), Is.False, "USD prices send no currency");
         }
 
         [Test]
@@ -40,32 +47,50 @@ namespace Game.Tests.Tracking
             var tracking = new IapPromotionTracking(analytics);
 
             tracking.TrackShow("home", IapPromotionTracking.ShopShowType);
+            tracking.TrackShow("ingame_popup", IapPromotionTracking.PackShowType, "doublepack", "starterpack");
             tracking.TrackClick("level_fail", IapPromotionTracking.PackShowType, "starter");
             new IapPromotionTracking(null).TrackShow("home", IapPromotionTracking.ShopShowType);
 
-            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_show", "iap_click" }));
-            Assert.That(analytics.Events[0].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString(string.Empty)));
-            Assert.That(analytics.Events[1].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("level_fail")));
-            Assert.That(analytics.Events[1].Properties["show_type"], Is.EqualTo(AnalyticsValue.FromString("pack")));
-            Assert.That(analytics.Events[1].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("starter")));
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_show", "iap_show", "iap_click" }));
+            Assert.That(analytics.Events[0].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("null")));
+            Assert.That(analytics.Events[1].Properties["pack_name"],
+                Is.EqualTo(AnalyticsValue.FromString("doublepack,starterpack")));
+            Assert.That(analytics.Events[2].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("level_fail")));
+            Assert.That(analytics.Events[2].Properties["show_type"], Is.EqualTo(AnalyticsValue.FromString("pack")));
+            Assert.That(analytics.Events[2].Properties["pack_name"], Is.EqualTo(AnalyticsValue.FromString("starter")));
         }
 
         [Test]
-        public void Feature_OpensAndClosesPopupsWithPlacementAndDuration()
+        public void Feature_OpensAndClosesPopupsWithOpenIndexAndDuration()
         {
             var analytics = new FakeAnalytics();
             DateTime now = new DateTime(2026, 1, 1);
-            var observer = new FeatureTrackingObserver(new FakePopups(), analytics, () => now);
+            var counts = new FeatureTracking(analytics, null, null, null);
+            var observer = new FeatureTrackingObserver(new FakePopups(), analytics, () => now, counts);
 
-            observer.OnRoutesChanged(new[] { "menu" }, new[] { "settings" });
+            observer.OnRoutesChanged(new[] { "settings" });
             now = now.AddSeconds(3);
-            observer.OnRoutesChanged(new[] { "menu" }, new[] { "settings", "shop" });
-            observer.OnRoutesChanged(new[] { "menu" }, new[] { "shop" });
+            observer.OnRoutesChanged(new[] { "settings", "shop" });
+            observer.OnRoutesChanged(new[] { "shop" });
+            observer.OnRoutesChanged(new[] { "shop", "settings" });
+            counts.TrackFirstShow("lucky_spin");
+            counts.TrackFirstShow("lucky_spin");
 
-            Assert.That(analytics.Names, Is.EqualTo(new[] { "feature_open", "feature_open", "feature_close" }));
-            Assert.That(analytics.Events[0].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("menu")));
-            Assert.That(analytics.Events[2].Properties["feature"], Is.EqualTo(AnalyticsValue.FromString("settings")));
-            Assert.That(analytics.Events[2].Properties["duration_ms"], Is.EqualTo(AnalyticsValue.FromInteger(3000)));
+            Assert.That(analytics.Names, Is.EqualTo(new[]
+                { "feature_open", "feature_open", "feature_close", "feature_open", "feature_first_show" }));
+            Assert.That(analytics.Events[2].Properties["feature_name"], Is.EqualTo(AnalyticsValue.FromString("settings")));
+            Assert.That(analytics.Events[2].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(1)));
+            Assert.That(analytics.Events[2].Properties["feature_duration"], Is.EqualTo(AnalyticsValue.FromInteger(3000)));
+            Assert.That(analytics.Events[3].Properties["open_index"], Is.EqualTo(AnalyticsValue.FromInteger(2)));
+        }
+
+        [TestCase("rewarded", "REWARDED")]
+        [TestCase("interstitial", "INTER")]
+        [TestCase("Banner", "BANNER")]
+        [TestCase("app_open", "APP_OPEN")]
+        public void Ads_ReportTheFormatInUpperCase(string formatKey, string expected)
+        {
+            Assert.That(AdTrackingObserver.FormatName(formatKey), Is.EqualTo(expected));
         }
 
         [Test]
@@ -88,15 +113,21 @@ namespace Game.Tests.Tracking
         public void Rewards_TrackEarnAndSpendWithTypedResources()
         {
             var analytics = new FakeAnalytics();
-            var observer = new RewardAnalyticsObserver(analytics, new[] { "coin" });
+            TrackingConfig config = ScriptableObject.CreateInstance<TrackingConfig>();
+            typeof(TrackingConfig).GetField("resourceTypes", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(config, new List<TrackingConfig.ResourceTypeRule>
+                    { new TrackingConfig.ResourceTypeRule("booster_", "booster") });
+            var observer = new RewardAnalyticsObserver(analytics, new[] { "coin" }, config);
 
             observer.OnGranted(new RewardGrant("level_win_3", RewardSource.LevelWin,
                 new[] { new RewardItem("coin", 30), new RewardItem("booster_shuffle", 1) }, "win_popup"));
             observer.OnSpent(new WalletSpend("coin", 10, SpendReason.Continue, "lose_popup"));
 
-            Assert.That(analytics.Names, Is.EqualTo(new[] { "resource_earn", "resource_earn", "resource_spend" }));
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "resource_earn", "resource_earn", "spend_resource" }));
             Assert.That(analytics.Events[0].Properties["resource_type"], Is.EqualTo(AnalyticsValue.FromString("currency")));
-            Assert.That(analytics.Events[1].Properties["resource_type"], Is.EqualTo(AnalyticsValue.FromString("item")));
+            Assert.That(analytics.Events[0].Properties["reason"], Is.EqualTo(AnalyticsValue.FromString("reward")));
+            Assert.That(analytics.Events[1].Properties["resource_type"], Is.EqualTo(AnalyticsValue.FromString("booster")));
+            Assert.That(analytics.Events[1].Properties["resource_name"], Is.EqualTo(AnalyticsValue.FromString("shuffle")));
             Assert.That(analytics.Events[2].Properties["resource_amount"], Is.EqualTo(AnalyticsValue.FromInteger(10)));
             Assert.That(analytics.Events[2].Properties["reason"], Is.EqualTo(AnalyticsValue.FromString("continue")));
             Assert.That(analytics.Events[2].Properties["placement"], Is.EqualTo(AnalyticsValue.FromString("lose_popup")));

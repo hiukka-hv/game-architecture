@@ -5,6 +5,10 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- `TrackingConfig` (Tracking): the game's placements per kind, picked with `[TrackingPlacement(kind)]`; reward kinds
+  typed by prefix (`booster_` → `booster`); the `reason` of each reward source. `IdListPropertyDrawer` (Editor) is the
+  base of list pickers; `CurrencyId` and `RewardPresentationStyleId` use it.
+- `FeatureTracking`: `open_index` across sessions and `feature_first_show` once per player.
 - Tracking: `ad_request` (`GameRewardedAds.Requested`, with `is_load`), `iap_show` and `iap_click` (Shop, and
   `IapPromotionTracking` for any screen that offers packs).
 - Adjust (`UnityArchitect/Providers/Adjust`, bundle `com.unityarchitect.adjust`, Adjust SDK 5.8): starts with the
@@ -39,6 +43,11 @@ All notable changes to this template. Package versions are listed in the root RE
   (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
 
 ### Changed
+- Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the
+  revenue (`value`, `currency`) and `ad_source`, `ad_format` is upper case, and `ad_revenue` is gone; `iap_show` sends
+  `pack_name` `null` for a Shop; `iap_purchase` adds `placement` and `show_type` of the click and sends `currency`
+  only when not USD; loading sends `placement` and `load_time`; features send `feature_name`, `open_index` and
+  `feature_duration`; balances are `balance_<currency>_n`. The Shop's placement is set on `ShopPresenterBinder`.
 - `IIAPPurchaseReporter`, `IAPPurchaseReport` and `IAPPurchaseReporterFactoryAsset` moved from the shell to the core
   IAP module (`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`) so providers such as Adjust can
   report purchases; a game's reporter changes its `using Game.Persistent.IAP` accordingly.

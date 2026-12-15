@@ -14,7 +14,8 @@ offers only ids that exist and a typo cannot ship.
 - Keep a default value when the field has one; the picker shows it as selected.
 - When a kind of id has no attribute yet, add the attribute and its drawer to
   the module that owns the id instead of leaving a text field, and add it to
-  this table.
+  this table. A drawer that picks from a list subclasses `IdListPropertyDrawer`
+  (`Game.Editor`) and only says where the ids come from.
 
 ## Picker attributes
 
@@ -30,6 +31,7 @@ offers only ids that exist and a typo cannot ship.
 | Remote config key | `[RemoteConfigKey]`, or `[RemoteConfigKey(RemoteConfigValueType.X)]` | `UnityArchitect.Platforms.Unity.RemoteConfig` |
 | Save key | `[SaveKey]` | `UnityArchitect.Platforms.Unity.Save` |
 | Currency id | `[CurrencyId]` | `Game.Rewards` (`UnityArchitect.Game`) |
+| Tracking placement | `[TrackingPlacement(TrackingPlacementKind.Iap)]` (or another kind) | `Game.Tracking` (`UnityArchitect.Game`) |
 | Reward presentation style | `[RewardPresentationStyleId]` | `Game.Rewards` (`UnityArchitect.Game`) |
 | Privacy purpose id | `[PrivacyPurposeId]` | `UnityArchitect.Platforms.Unity.Privacy` |
 | Input map / action id | `[InputMapId]`, `[InputActionId(nameof(mapField))]` | `UnityArchitect.Platforms.Unity.Input` |
