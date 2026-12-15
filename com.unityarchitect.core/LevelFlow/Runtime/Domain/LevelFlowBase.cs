@@ -48,10 +48,16 @@ namespace UnityArchitect.Systems.LevelFlow
                 throw new ArgumentNullException(nameof(selection));
             }
 
-            bool settled = State == LevelFlowState.Playing || State == LevelFlowState.Won ||
-                State == LevelFlowState.Lost || State == LevelFlowState.LoadFailed;
-            return settled ? ExecuteAsync(ct => LoadAsync(selection, ct), token) : Task.FromResult(false);
+            return CanReplaceRun ? ExecuteAsync(ct => LoadAsync(selection, ct), token) : Task.FromResult(false);
         }
+
+        /// <summary>
+        /// Starts the current level again as a new attempt, for example from a pause or result screen. Allowed in
+        /// the same states as <see cref="PlayAsync"/>; the current attempt is released first.
+        /// </summary>
+
+        private bool CanReplaceRun => State == LevelFlowState.Playing || State == LevelFlowState.Won ||
+            State == LevelFlowState.Lost || State == LevelFlowState.LoadFailed;
 
         public Task<bool> NextAsync(CancellationToken token = default)
         {
@@ -60,7 +66,7 @@ namespace UnityArchitect.Systems.LevelFlow
 
         public Task<bool> RetryAsync(CancellationToken token = default)
         {
-            return State == LevelFlowState.Lost || State == LevelFlowState.LoadFailed
+            return CanReplaceRun
                 ? ExecuteAsync(ct => LoadAsync(_loadingSelection, ct), token)
                 : Task.FromResult(false);
         }

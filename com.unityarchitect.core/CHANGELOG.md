@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.9]
+
+- Editor: only the scenes the game runs with play through Bootstrap; any other scene, such as a test scene, plays
+  on its own.
+- LevelFlow: `RetryAsync` works while playing (for example from a pause popup) and after a win, the same states as
+  `PlayAsync`. It still returns false while loading, saving a win or awaiting revive.
+
 ## [1.0.0-beta.8]
 
 - Editor: the Scene Catalog window, the Scenes menu and Play through Bootstrap include the scenes a game's feature set
