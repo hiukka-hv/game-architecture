@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+- Analytics: `CompositeAnalyticsProviderFactoryAsset` sends events to several providers; each keeps its own retry
+  backlog, so one failing backend does not block the others.
+- IAP: the purchase reporter contract (`IIAPPurchaseReporter`, `IAPPurchaseReporterFactoryAsset`) moved into the IAP
+  module, so a provider package can report purchases.
+
+## [1.0.0-beta.13]
+
 - UI navigation: a screen or popup that shows, hides or pauses only stops taps; its controls keep their look instead
   of flashing the disabled tint (Slider, Dropdown and any Selectable with a color transition).
 - Rewards: the flying icons are a prefab (`RewardFlyIcon`, set in `RewardsConfig`) and draw above popups instead of
