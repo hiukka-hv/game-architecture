@@ -1,5 +1,6 @@
 using System;
 using Game.ApplicationRouting;
+using Game.Tracking;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Input;
@@ -73,6 +74,14 @@ namespace Game.Gameplay
             "Leave the placement's minimum interval at 0: the cooldown below replaces it.")]
         private string levelWinInterstitialPlacementId = string.Empty;
 
+        [SerializeField, TrackingPlacement(TrackingPlacementKind.Ad)]
+        [Tooltip("The placement the level win interstitial's ad events report.")]
+        private string levelWinInterstitialTrackingPlacement = "level_end";
+
+        [SerializeField, TrackingPlacement(TrackingPlacementKind.ResourceEarn)]
+        [Tooltip("The placement resource_earn reports for the rewards paid when a level is won.")]
+        private string levelWinRewardPlacement = "level_win";
+
         [SerializeField, Min(1)]
         [Tooltip("The first level whose win can be followed by the interstitial.")]
         private int interstitialFirstLevel = 8;
@@ -143,7 +152,9 @@ namespace Game.Gameplay
         internal LevelWinInterstitialSettings LevelWinInterstitial => new LevelWinInterstitialSettings(
             levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,
             interstitialCooldownSeconds, interstitialFirstLevelKey, interstitialLevelIntervalKey,
-            interstitialCooldownSecondsKey);
+            interstitialCooldownSecondsKey, levelWinInterstitialTrackingPlacement);
+
+        public string LevelWinRewardPlacement => levelWinRewardPlacement ?? string.Empty;
 
         public void Validate()
         {

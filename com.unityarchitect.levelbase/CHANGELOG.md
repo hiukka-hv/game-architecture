@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.12]
+
+## [1.0.0-beta.12]
+
+- Gameplay Config: the level win interstitial reports the tracking placement `level_end` and the level win rewards
+  `level_win`, picked from the game's `TrackingConfig`. Needs core 1.0.0-beta.20.
+
 ## [1.0.0-beta.11]
 
 - Level tracking follows the studio tracking template: `play_type` `win_continue`, `result` `replay` for a retry

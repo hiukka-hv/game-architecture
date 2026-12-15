@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Tracking;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Logging;
 
@@ -14,8 +15,9 @@ namespace Game.Gameplay
     {
         public LevelWinInterstitialSettings(string placementId, int firstLevel, int levelInterval,
             int cooldownSeconds, string firstLevelKey = null, string levelIntervalKey = null,
-            string cooldownSecondsKey = null)
+            string cooldownSecondsKey = null, string trackingPlacement = null)
         {
+            TrackingPlacement = trackingPlacement ?? string.Empty;
             PlacementId = placementId ?? string.Empty;
             FirstLevel = firstLevel;
             LevelInterval = levelInterval;
@@ -32,6 +34,7 @@ namespace Game.Gameplay
         public string FirstLevelKey { get; }
         public string LevelIntervalKey { get; }
         public string CooldownSecondsKey { get; }
+        public string TrackingPlacement { get; }
     }
 
     /// <summary>
@@ -47,14 +50,17 @@ namespace Game.Gameplay
         private readonly Func<double> _clock;
         private readonly IAdvertisingService _advertising;
         private readonly ILogService _logging;
+        private readonly AdTrackingPlacements _placements;
         private int _winsSinceShown;
         private double _lastClosedAt = double.NegativeInfinity;
 
         /// <param name="remoteInteger">The remote config integer of a key, or null when it has none.</param>
         /// <param name="clock">Seconds from a clock that keeps running while the game is paused.</param>
         public LevelWinInterstitial(LevelWinInterstitialSettings settings, Func<string, long?> remoteInteger,
-            Func<double> clock, IAdvertisingService advertising, ILogService logging)
+            Func<double> clock, IAdvertisingService advertising, ILogService logging,
+            AdTrackingPlacements placements = null)
         {
+            _placements = placements;
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _remoteInteger = remoteInteger ?? throw new ArgumentNullException(nameof(remoteInteger));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -80,6 +86,7 @@ namespace Game.Gameplay
 
             try
             {
+                _placements?.Use(_settings.PlacementId, _settings.TrackingPlacement);
                 AdvertisingShowResult result = await _advertising.ShowAsync(_settings.PlacementId, cancellationToken);
                 if (result.Succeeded)
                 {

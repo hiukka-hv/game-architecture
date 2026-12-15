@@ -14,9 +14,13 @@ namespace Game.Gameplay
     {
         private readonly Func<RewardGrant, Task<bool>> _grant;
         private readonly Action<Exception> _failed;
+        private readonly string _placement;
 
-        public LevelWinRewards(Func<RewardGrant, Task<bool>> grant, Action<Exception> failed = null)
+        /// <param name="placement">The placement resource_earn reports, such as <c>level_win</c>.</param>
+        public LevelWinRewards(Func<RewardGrant, Task<bool>> grant, Action<Exception> failed = null,
+            string placement = null)
         {
+            _placement = placement;
             _grant = grant;
             _failed = failed;
         }
@@ -33,8 +37,8 @@ namespace Game.Gameplay
 
             try
             {
-                var grant = new RewardGrant(GrantId(outcome.ModeId, outcome.LevelNumber, outcome.RunId), RewardSource.LevelWin,
-                    rewards);
+                var grant = new RewardGrant(GrantId(outcome.ModeId, outcome.LevelNumber, outcome.RunId),
+                    RewardSource.LevelWin, rewards, _placement);
                 return await _grant(grant) ? outcome.WithRewards(rewards) : outcome;
             }
             catch (Exception exception)
