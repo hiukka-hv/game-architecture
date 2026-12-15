@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Analytics;
 
 namespace Game.Gameplay
@@ -9,12 +10,16 @@ namespace Game.Gameplay
     /// Tracks <c>level_start</c> and <c>level_end</c> for every attempt of a <see cref="GameplayLevelFlow"/>, with
     /// <c>level</c>, <c>mode</c>, <c>play_type</c>, <c>play_index</c> and <c>lose_index</c>; the end adds
     /// <c>result</c>, <c>lose_by</c> and <c>play_duration</c> in seconds. Attempt counts are per level and last for
-    /// the app session. Games add parameters with <see cref="ILevelAnalyticsContributor"/>.
+    /// the app session. <c>level_exit</c> (the end's parameters, <c>result</c> <c>exit</c>) is sent once per attempt
+    /// when the app goes to the background mid-level, because the player may never come back to end it. Games add
+    /// parameters with <see cref="ILevelAnalyticsContributor"/>.
     /// </summary>
     public sealed class LevelAnalytics
     {
         public const string StartEvent = "level_start";
         public const string EndEvent = "level_end";
+        public const string ExitEvent = "level_exit";
+        public const string ExitResult = "exit";
 
         /// <summary>The first attempt after entering gameplay.</summary>
         public const string PlayHome = "home";
@@ -27,12 +32,15 @@ namespace Game.Gameplay
 
         private readonly IAnalyticsService _analytics;
         private readonly Func<double> _clock;
+        private readonly IUnityLifecycle _lifecycle;
         private readonly Dictionary<string, Counts> _counts = new Dictionary<string, Counts>();
 
         /// <param name="analytics">Null when the game has no analytics: nothing is tracked.</param>
         /// <param name="clock">Seconds that keep running while the game is paused, for play durations.</param>
-        public LevelAnalytics(IAnalyticsService analytics, Func<double> clock)
+        /// <param name="lifecycle">App pause and focus, for <c>level_exit</c>; null sends no exit.</param>
+        public LevelAnalytics(IAnalyticsService analytics, Func<double> clock, IUnityLifecycle lifecycle = null)
         {
+            _lifecycle = lifecycle;
             _analytics = analytics;
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
@@ -78,6 +86,8 @@ namespace Game.Gameplay
             private int _previousLevel;
             private string _playType;
             private double _startedAt;
+            private LevelSession _running;
+            private bool _exitSent;
 
             public Tracker(LevelAnalytics owner, IReadOnlyList<ILevelAnalyticsContributor> contributors)
             {
@@ -99,23 +109,75 @@ namespace Game.Gameplay
                 _startedAt = _owner._clock();
                 _owner.CountsOf(session).Plays++;
                 Track(StartEvent, session, Common(session));
+                Watch(session);
             }
 
             private void OnEnded(LevelSession session, string result)
             {
-                Counts counts = _owner.CountsOf(session);
+                Watch(null);
+                if (result == LevelResult.Lose)
+                {
+                    _owner.CountsOf(session).Loses++;
+                }
+
+                Track(EndEvent, session, Ended(session, result));
+            }
+
+            private Dictionary<string, AnalyticsValue> Ended(LevelSession session, string result)
+            {
                 Dictionary<string, AnalyticsValue> parameters = Common(session);
                 parameters["result"] = AnalyticsValue.FromString(result);
                 parameters["lose_by"] = AnalyticsValue.FromString(
                     result == LevelResult.Lose ? session.LoseReason : string.Empty);
                 parameters["play_duration"] = AnalyticsValue.FromNumber(
                     Math.Round(Math.Max(0d, _owner._clock() - _startedAt), 2));
-                if (result == LevelResult.Lose)
+                return parameters;
+            }
+
+            /// <summary>Listens to the app only while an attempt runs, so nothing outlives gameplay.</summary>
+            private void Watch(LevelSession session)
+            {
+                IUnityLifecycle lifecycle = _owner._lifecycle;
+                if (lifecycle != null && _running == null && session != null)
                 {
-                    counts.Loses++;
+                    lifecycle.PauseChanged += OnPauseChanged;
+                    lifecycle.FocusChanged += OnFocusChanged;
+                }
+                else if (lifecycle != null && _running != null && session == null)
+                {
+                    lifecycle.PauseChanged -= OnPauseChanged;
+                    lifecycle.FocusChanged -= OnFocusChanged;
                 }
 
-                Track(EndEvent, session, parameters);
+                _running = session;
+                _exitSent = false;
+            }
+
+            private void OnPauseChanged(bool paused)
+            {
+                if (paused)
+                {
+                    SendExit();
+                }
+            }
+
+            private void OnFocusChanged(bool hasFocus)
+            {
+                if (!hasFocus)
+                {
+                    SendExit();
+                }
+            }
+
+            private void SendExit()
+            {
+                if (_running == null || _exitSent)
+                {
+                    return;
+                }
+
+                _exitSent = true;
+                Track(ExitEvent, _running, Ended(_running, ExitResult));
             }
 
             private Dictionary<string, AnalyticsValue> Common(LevelSession session)

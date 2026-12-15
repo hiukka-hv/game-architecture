@@ -70,7 +70,8 @@ namespace Game.Gameplay
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(Config.ModeCatalog));
             builder.Services.AddSingleton<LevelAnalytics>(serviceProvider => new LevelAnalytics(
-                Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble));
+                Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble,
+                serviceProvider.GetService<IUnityLifecycle>()));
             builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
                 Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),

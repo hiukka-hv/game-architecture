@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.10]
+
+- Level tracking: `level_exit` once per attempt when the app goes to the background mid-level (`result` `exit`).
+- Core 1.0.0-beta.14: Adjust provider package, composite analytics, `ad_request`, `iap_show` and `iap_click`.
+
 ## [1.0.0-beta.9]
 
 - `LevelMode.IsOpening`: the level tutorial's start signal also waits until the mode's opening is over, so a
