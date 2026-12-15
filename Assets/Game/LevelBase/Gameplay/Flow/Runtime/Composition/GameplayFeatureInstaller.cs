@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Game.Tracking;
 using Game.ApplicationRouting;
 using Game.Bootstrap;
 using Game.GameDebug;
@@ -75,14 +76,15 @@ namespace Game.Gameplay
             builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
                 Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),
-                serviceProvider.GetRequiredService<ILogService>()));
+                serviceProvider.GetRequiredService<ILogService>(), Shared<AdTrackingPlacements>(serviceProvider)));
             builder.Services.AddSingleton<LevelWinRewards>(serviceProvider =>
             {
                 var rewards = Shared<RewardService>(serviceProvider);
                 ILogService log = serviceProvider.GetService<ILogService>();
                 return new LevelWinRewards(rewards == null ? (Func<RewardGrant, Task<bool>>)null
                         : grant => rewards.GrantAsync(grant),
-                    exception => log?.For<LevelWinRewards>().Error("Paying the level win failed.", exception));
+                    exception => log?.For<LevelWinRewards>().Error("Paying the level win failed.", exception),
+                    Config.LevelWinRewardPlacement);
             });
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>

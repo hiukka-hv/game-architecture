@@ -113,6 +113,20 @@ namespace Game.Tests.Gameplay
             Assert.That(_ads.Shows, Is.EqualTo(0));
         }
 
+        [Test]
+        public async Task TheShow_ReportsTheTrackingPlacement()
+        {
+            var placements = new Game.Tracking.AdTrackingPlacements();
+            var interstitial = new LevelWinInterstitial(
+                new LevelWinInterstitialSettings(Placement, 1, 1, 0, trackingPlacement: "level_end"),
+                _ => null, () => _now, _ads, _logs, placements);
+
+            await interstitial.ShowAfterWinAsync(1, CancellationToken.None);
+
+            Assert.That(_ads.Shows, Is.EqualTo(1));
+            Assert.That(placements.PlacementOf(Placement), Is.EqualTo("level_end"));
+        }
+
         private LevelWinInterstitial Create(int firstLevel, int levelInterval, int cooldown) =>
             new LevelWinInterstitial(
                 new LevelWinInterstitialSettings(Placement, firstLevel, levelInterval, cooldown, "first", "interval",

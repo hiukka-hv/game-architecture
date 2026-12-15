@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Tracking placements in Gameplay Config: the level win interstitial's ad events report `level_end` and the level win
+  rewards' `resource_earn` reports `level_win`, both picked from the game's `TrackingConfig`.
 - Level tracking: `level_exit` each time the app goes to the background mid-level, with the `level_end` parameters
   and `result` `exit`; `result` `replay` for a retry during play; user property `current_level_n`.
 - The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,

@@ -13,6 +13,21 @@ namespace Game.Tests.Gameplay
         private static readonly IReadOnlyList<RewardItem> Coins = new[] { new RewardItem("coin", 300) };
 
         [Test]
+        public async Task TheGrant_CarriesThePlacement()
+        {
+            RewardGrant paid = null;
+            var rewards = new LevelWinRewards(grant =>
+            {
+                paid = grant;
+                return Task.FromResult(true);
+            }, placement: "level_win");
+
+            await rewards.PayAsync(Win(5, Guid.NewGuid()), Coins);
+
+            Assert.That(paid.Placement, Is.EqualTo("level_win"));
+        }
+
+        [Test]
         public async Task EachWonAttempt_PaysOnce_ReplaysPayAgain_AndTheOutcomeCarriesWhatWasPaid()
         {
             var paid = new HashSet<string>();
