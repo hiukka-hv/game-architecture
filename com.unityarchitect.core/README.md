@@ -8,7 +8,7 @@ Add every Unity Architect package the game uses to `Packages/manifest.json` as a
 dependencies by itself, so a game lists the core too:
 
 ```json
-"com.unityarchitect.core": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.core#upm/core/1.0.0-beta.21"
+"com.unityarchitect.core": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.core#upm/core/1.0.0-beta.22"
 ```
 
 Access to the `hiukka-hv/game-architecture` repository is what grants access to the package.
