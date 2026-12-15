@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.24]
+
 - Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into
   `Shared/Configs/Services/<Module>`; the game lists them itself.
 
