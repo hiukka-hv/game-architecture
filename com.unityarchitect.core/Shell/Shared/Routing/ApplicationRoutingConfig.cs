@@ -164,19 +164,36 @@ namespace Game.ApplicationRouting
 
         internal GameScene ResolveNavigationLoadingScene(ApplicationRoute from, ApplicationRoute to)
         {
-            if (routeOverrides != null)
+            ApplicationRouteTransition entry = FindRouteOverride(from, to);
+            return entry != null ? entry.LoadingScene : navigationLoadingScene;
+        }
+
+        /// <summary>The pair's own cover and reveal times, or the given defaults when it has none.</summary>
+        internal (float Cover, float Reveal) ResolveTransitionTiming(
+            ApplicationRoute from, ApplicationRoute to, float defaultCover, float defaultReveal)
+        {
+            ApplicationRouteTransition entry = FindRouteOverride(from, to);
+            return entry != null && entry.CustomTiming
+                ? (entry.CoverDuration, entry.RevealDuration)
+                : (defaultCover, defaultReveal);
+        }
+
+        private ApplicationRouteTransition FindRouteOverride(ApplicationRoute from, ApplicationRoute to)
+        {
+            if (routeOverrides == null)
             {
-                foreach (ApplicationRouteTransition entry in routeOverrides)
+                return null;
+            }
+
+            foreach (ApplicationRouteTransition entry in routeOverrides)
+            {
+                if (entry != null && ReferenceEquals(entry.FromRoute, from) && ReferenceEquals(entry.ToRoute, to))
                 {
-                    if (entry != null && ReferenceEquals(entry.FromRoute, from) &&
-                        ReferenceEquals(entry.ToRoute, to))
-                    {
-                        return entry.LoadingScene;
-                    }
+                    return entry;
                 }
             }
 
-            return navigationLoadingScene;
+            return null;
         }
 
         internal float NavigationPreparationCompleteProgress =>
@@ -309,6 +326,12 @@ namespace Game.ApplicationRouting
                     throw new InvalidOperationException(
                         $"Route override '{entry.FromRoute.Id} -> {entry.ToRoute.Id}' is self-directed or duplicated.");
                 }
+                if (entry.CustomTiming && !(IsDuration(entry.CoverDuration) && IsDuration(entry.RevealDuration)))
+                {
+                    throw new InvalidOperationException(
+                        $"Route override '{entry.FromRoute.Id} -> {entry.ToRoute.Id}' needs finite, non-negative " +
+                        "cover and reveal times.");
+                }
                 if (entry.LoadingScene == null)
                 {
                     continue;
@@ -336,6 +359,8 @@ namespace Game.ApplicationRouting
                 loadingScenes[sceneId] = entry.LoadingScene;
             }
         }
+
+        private static bool IsDuration(float seconds) => seconds >= 0f && !float.IsInfinity(seconds);
 
         private static void RequireScene(
             GameScene scene,

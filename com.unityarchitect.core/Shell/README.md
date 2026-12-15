@@ -242,6 +242,12 @@ presentation, not which routes navigation is allowed to reach.
 - A null Scene Override uses the existing null-loading flow, just like a null
   Default Loading: it keeps the source visible during inactive loading, then uses
   the shared cover/reveal transition for preparation and commit.
+- **Custom Timing** gives the pair its own **Cover Duration** and **Reveal Duration** (seconds, 0 cuts at once)
+  in place of `TransitionConfig`'s, for every cover and reveal of that navigation, with or without a loading
+  scene. Pairs without it, startup and restart keep `TransitionConfig`'s times. A listed pair still chooses its
+  loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
+  assign Default Loading's scene as its Scene Override. A game lists its pairs in its `GameFeatureSet`'s
+  **Route Overrides**.
 
 Duplicate pairs, self-pairs, unregistered endpoints and loading scenes owned by
 startup or a route are rejected during validation. The chosen loading scene is

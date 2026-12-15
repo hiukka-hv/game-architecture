@@ -23,7 +23,7 @@ namespace Game.Editor
             _overrides = new ReorderableList(serializedObject,
                 serializedObject.FindProperty("routeOverrides"), false, true, true, true);
             _overrides.drawHeaderCallback = rect => EditorGUI.LabelField(rect, "Route Overrides");
-            _overrides.elementHeight = 3 * (EditorGUIUtility.singleLineHeight + 3f) + 6f;
+            _overrides.elementHeightCallback = OverrideHeight;
             _overrides.drawElementCallback = DrawOverride;
             _overrides.onAddCallback = list =>
             {
@@ -32,6 +32,7 @@ namespace Game.Editor
                 entry.FindPropertyRelative("fromRoute").objectReferenceValue = null;
                 entry.FindPropertyRelative("toRoute").objectReferenceValue = null;
                 entry.FindPropertyRelative("loadingScene").objectReferenceValue = null;
+                entry.FindPropertyRelative("customTiming").boolValue = false;
                 list.index = index;
             };
             Undo.undoRedoPerformed += Invalidate;
@@ -67,7 +68,8 @@ namespace Game.Editor
                 EditorUiPage.Hint(
                     "Unlisted pairs use Default Loading. From → To is directional; " +
                     "the return trip uses its own rule. Scene Override replaces Default Loading; " +
-                    "None uses the same transition-only flow as an empty Default Loading.");
+                    "None uses the same transition-only flow as an empty Default Loading. " +
+                    "Custom Timing gives the pair its own cover and reveal seconds instead of the Transition Config's.");
                 _overrides.DoLayoutList();
 
                 _showProgress = EditorGUILayout.Foldout(_showProgress, "Progress Weights", true);
@@ -105,11 +107,28 @@ namespace Game.Editor
                 EditorGUI.PropertyField(rect, entry.FindPropertyRelative("loadingScene"),
                     new GUIContent("Scene Override",
                         "None uses transition only; an assigned GameScene owns loading presentation."));
+                rect.y += rect.height + 3f;
+                SerializedProperty customTiming = entry.FindPropertyRelative("customTiming");
+                EditorGUI.PropertyField(rect, customTiming);
+                if (customTiming.boolValue)
+                {
+                    rect.y += rect.height + 3f;
+                    EditorGUI.PropertyField(rect, entry.FindPropertyRelative("coverDuration"));
+                    rect.y += rect.height + 3f;
+                    EditorGUI.PropertyField(rect, entry.FindPropertyRelative("revealDuration"));
+                }
             }
             finally
             {
                 EditorGUIUtility.labelWidth = labelWidth;
             }
+        }
+
+        private float OverrideHeight(int index)
+        {
+            SerializedProperty entry = _overrides.serializedProperty.GetArrayElementAtIndex(index);
+            int lines = entry.FindPropertyRelative("customTiming").boolValue ? 6 : 4;
+            return lines * (EditorGUIUtility.singleLineHeight + 3f) + 6f;
         }
 
         private void DrawRoute(Rect rect, SerializedProperty property, string label)
