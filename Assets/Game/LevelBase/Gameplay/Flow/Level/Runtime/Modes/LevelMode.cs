@@ -67,6 +67,15 @@ namespace Game.Gameplay
         {
         }
 
+        /// <summary>
+        /// True while the level's opening still moves after <see cref="Begin"/> (pieces arriving, the board settling).
+        /// A level tutorial starts only once this is false, so it never points at something still moving.
+        /// </summary>
+        public virtual bool IsOpening(LevelSession session)
+        {
+            return false;
+        }
+
         /// <summary>Whether a lost attempt can be revived; return false to settle a loss at once.</summary>
         public virtual bool CanRevive(LevelSession session)
         {

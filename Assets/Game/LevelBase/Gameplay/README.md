@@ -35,8 +35,9 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
    then the mode runs `PrepareAsync` and `Begin`; the playing level's prefab stays loaded (so a retry does not load
    it again) and the next level is preloaded. The tutorial start signal
    (`GameplayConfig > Tutorial Level Start Signal`, argument the level number) is raised once the route transition
-   ends, so a tutorial never shows over the loading screen; it is dropped if the level ends first. A mode does not
-   raise it itself.
+   ends and the mode's opening is over (`LevelMode.IsOpening`, false by default: override it while pieces still
+   arrive after `Begin`), so a tutorial never shows over the loading screen or a board still moving; it is dropped
+   if the level ends first. A mode does not raise it itself.
 3. **Play.** The mode reports the outcome through `LevelSession.ReportWinAsync` or `ReportLose`. A win is saved
    under `gameplay.campaign.<modeId>`.
 4. **Result.** After the mode's `Win Delay` or `Lose Delay` (game time, so it stops while paused),

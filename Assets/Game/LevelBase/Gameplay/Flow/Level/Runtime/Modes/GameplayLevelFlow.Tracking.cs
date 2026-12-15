@@ -13,6 +13,9 @@ namespace Game.Gameplay
 
         public event Action<LevelSession> LevelStarted;
 
+        /// <summary>Raised right after the mode's <see cref="LevelMode.Begin"/>, so its opening has started.</summary>
+        public event Action<LevelSession> LevelBegun;
+
         /// <summary>The attempt's session and its <see cref="LevelResult"/>.</summary>
         public event Action<LevelSession, string> LevelEnded;
 

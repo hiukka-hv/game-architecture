@@ -39,6 +39,34 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Tutorial_StartWaitsUntilTheModesOpeningIsOver()
+        {
+            var mode = new RecordingMode { Opening = true };
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var tutorials = new TutorialService(new TransientTutorialProgressStore());
+            tutorials.Register(new TutorialDefinition("intro", new SignalCondition("level.start", "1"), new[]
+            {
+                new TutorialStep("0", "text", null, null, TutorialInputPolicy.BlockAll, false, 0.0,
+                    new TapAnywhereCondition()),
+            }));
+            new LevelTutorialSignals(tutorials, new LevelTutorialSettings("level.start", "level.end", false))
+                .Attach(flow);
+
+            await flow.StartAsync(First);
+            await Task.Yield();
+            Assert.That(tutorials.CurrentTutorialId, Is.Null, "the board is still arriving");
+
+            mode.Opening = false;
+            for (int frame = 0; frame < 5 && tutorials.CurrentTutorialId == null; frame++)
+            {
+                await Task.Yield();
+            }
+
+            Assert.That(tutorials.CurrentTutorialId, Is.EqualTo("intro"));
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public async Task Tutorial_StartWaitsForTheRouteTransitionAndIsDroppedWhenTheLevelEndsFirst()
         {
             var mode = new RecordingMode();

@@ -242,6 +242,9 @@ namespace Game.Tests.Gameplay
             public LevelSession Session { get; private set; }
             public bool FailPrepare { get; set; }
             public bool Revives { get; set; }
+            public bool Opening { get; set; }
+
+            public override bool IsOpening(LevelSession session) => Opening;
 
             public override Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
             {
