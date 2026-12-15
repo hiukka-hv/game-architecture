@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent.IAP;
 using Game.Rewards;
+using Game.Tracking;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Localization;
@@ -27,6 +28,9 @@ namespace Game.Shop
         private readonly IUIPopupService _popups;
         private readonly ILogService _logging;
         private readonly RewardsConfig _rewards;
+        private readonly IapPromotionTracking _tracking;
+        private const string TrackingPlacement = "shop";
+
         private readonly AsyncInteractionGate _interactionGate = new AsyncInteractionGate();
 
         private bool _initializationActive;
@@ -36,7 +40,8 @@ namespace Game.Shop
         private string _operationStatusKey;
 
         public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
-            IUIPopupService popups, ILogService logging, RewardsConfig rewards = null)
+            IUIPopupService popups, ILogService logging, RewardsConfig rewards = null,
+            IapPromotionTracking tracking = null)
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
@@ -45,6 +50,7 @@ namespace Game.Shop
             _popups = popups ?? throw new ArgumentNullException(nameof(popups));
             _logging = logging?.For<ShopPresenter>() ?? throw new ArgumentNullException(nameof(logging));
             _rewards = rewards;
+            _tracking = tracking;
         }
 
         protected override void OnInitialize()
@@ -66,6 +72,7 @@ namespace Game.Shop
 
             ResetBusyState();
             Render();
+            _tracking?.TrackShow(TrackingPlacement, IapPromotionTracking.ShopShowType);
             EnsureInitialized();
         }
 
@@ -123,6 +130,7 @@ namespace Game.Shop
                 return;
             }
 
+            _tracking?.TrackClick(TrackingPlacement, IapPromotionTracking.ShopShowType, packId);
             await RunInteractionAsync(ShopInteraction.Purchase, packId, async token =>
             {
                 IAPPurchaseResult result = await _iap.PurchaseAsync(offer.ProductId, token);

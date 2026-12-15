@@ -28,6 +28,7 @@ Games install a few bundles from git. The repository is public, so any machine c
 | `com.unityarchitect.applovin-max` | `advertising-applovin-max` |
 | `com.unityarchitect.admob` | `advertising-admob` |
 | `com.unityarchitect.firebase` | `firebase-integration`, `analytics-firebase`, `remote-config-firebase` |
+| `com.unityarchitect.adjust` | `adjust` |
 
 A bundle (`bundles/<key>.json`) lists its parts. Each part goes into its own PascalCase folder, dependencies between
 parts of one bundle are dropped, and a part that needs another bundle's part requires that bundle in the bundle's

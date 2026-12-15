@@ -1,5 +1,12 @@
 {
   "dependencies": {
+    "com.adjust.sdk": {
+      "version": "https://github.com/adjust/unity_sdk.git?path=Assets/Adjust#v5.8.0",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "2d736848461c2d383dea256b178df087475dcb00"
+    },
     "com.applovin.mediation.ads": {
       "version": "8.6.4",
       "depth": 0,

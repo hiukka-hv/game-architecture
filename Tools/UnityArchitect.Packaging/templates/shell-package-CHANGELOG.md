@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Reward fly icons are the `RewardFlyIcon` prefab set in `RewardsConfig > Presentation > Fly > Icon Prefab`; its own
+  Canvas draws them above popups. `iconSize` was removed: the prefab sets the size.
 - `SoundSettingsView` and `SoundSettingsPresenterBinder` show music, sound and vibration as on/off switches
   for any popup, saved through the settings persistence.
 

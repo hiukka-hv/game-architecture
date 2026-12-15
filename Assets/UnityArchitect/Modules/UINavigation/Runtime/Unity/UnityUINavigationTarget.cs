@@ -193,7 +193,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 CanvasGroup group = GetCanvasGroup();
 
                 root.SetActive(true);
-                group.interactable = false;
+                // Only raycasts are held back while the transition plays: an uninteractable group would draw every
+                // control in it with its disabled look until the transition ends.
+                group.interactable = true;
                 group.blocksRaycasts = false;
                 ApplyLayerOrder(context.Order);
 
@@ -229,8 +231,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             try
             {
                 CanvasGroup group = GetCanvasGroup();
-                group.interactable = false;
-                group.blocksRaycasts = false;
+                ReleaseInput(group);
 
                 if (transition != null && GetVisualRoot().activeSelf)
                 {
@@ -244,12 +245,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfDestroyed();
                 group.alpha = 0f;
+                group.interactable = false;
                 GetVisualRoot().SetActive(false);
             }
             catch
             {
                 await RestoreAsync(previous);
                 throw;
+            }
+        }
+
+        // Stops taps and drops a keyboard or gamepad selection inside this target, while its controls keep their look.
+        private void ReleaseInput(CanvasGroup group)
+        {
+            group.blocksRaycasts = false;
+            UnityEngine.EventSystems.EventSystem events = UnityEngine.EventSystems.EventSystem.current;
+            GameObject selected = events != null ? events.currentSelectedGameObject : null;
+            if (selected != null && selected.transform.IsChildOf(GetVisualRoot().transform))
+            {
+                events.SetSelectedGameObject(null);
             }
         }
 
@@ -263,8 +277,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             try
             {
                 CanvasGroup group = GetCanvasGroup();
-                group.interactable = false;
-                group.blocksRaycasts = false;
+                ReleaseInput(group);
 
                 if (!hideWhenPaused)
                 {
@@ -283,6 +296,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfDestroyed();
                 group.alpha = 0f;
+                group.interactable = false;
                 GetVisualRoot().SetActive(false);
             }
             catch

@@ -53,11 +53,29 @@ Each optional piece is a service passed to `AnalyticsService` and found through
 the container, so adding one does not change the pipeline: an
 `IAnalyticsFlushTrigger` (for example a timer or a reachability change), an
 `IAnalyticsUserPropertySource`, an `IAnalyticsEventSource`, and an
-`IAnalyticsEventObserver`. A different backend implements `IAnalyticsProvider`;
-several backends can be wrapped by one provider that forwards to each.
+`IAnalyticsEventObserver`. A different backend implements `IAnalyticsProvider`.
 Persisting the queue across a process kill, filtering or sampling events, and
 rate limiting are not built in; they are added the same way, as optional
 services the service consults before queueing or after loading.
+
+### Several providers
+
+To send to more than one backend (for example Firebase next to an attribution
+or a realtime backend), create **Unity Architect > Analytics > Providers >
+Composite**, list the provider assets, and assign the composite as the
+analytics provider. Every provider receives every event and user property, and
+every provider must accept an event for it to be tracked.
+
+- Each provider keeps its own backlog of what it has not accepted. A provider
+  that fails retries on the next send or flush; the others are not delayed and
+  never receive an event twice.
+- The composite fails a call only when every provider fails, so the service
+  keeps the batch as before. Absorbed failures are logged as warnings.
+- A provider that fails to start retries before its next call.
+- Turning collection off clears every backlog, and fails if any provider did
+  not stop.
+- `Backlog Capacity` (default 256) bounds each backlog; the oldest events are
+  dropped, with a warning, when a provider falls further behind.
 
 ## Ownership
 

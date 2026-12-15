@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Systems.Time;
+using TMPro;
 using UnityArchitect.Systems.Tutorial;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +30,9 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         [SerializeField] private UnityLocalizedText bubbleText;
         [Tooltip("Where the frame's tail is, as a fraction of the bubble's width from the left.")]
         [SerializeField, Range(0f, 1f)] private float tailX = 0.5f;
+        [Tooltip("When above zero, the bubble shrinks to fit its text, down to this height, in canvas units; its prefab " +
+            "height is the most. Zero keeps the prefab height.")]
+        [SerializeField, Min(0f)] private float bubbleMinHeight;
         [SerializeField] private RectTransform mascot;
         [Tooltip("Mascot position against the bubble centre, in canvas units.")]
         [SerializeField] private Vector2 mascotOffset = new Vector2(120f, -200f);
@@ -52,6 +56,12 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         private TutorialStyle _style;
         private Rect? _hole;
         private bool _pressStarted;
+        private RectTransform _textRect;
+        private TMP_Text _textMesh;
+        private Vector2 _textOffset;
+        private float _bubbleHeight;
+        private float _textPadding;
+        private string _fittedText;
 
         /// <summary>Starts showing the service's steps; the clock, when given, pauses game time for steps that ask.</summary>
         public void Bind(ITutorialService service, IGameClock clock = null)
@@ -128,6 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             _style = StyleOf(step.Style);
             _pressStarted = false;
             bubbleText.SetLocalizationKey(step.TextKey);
+            _fittedText = null;
             transform.SetAsLastSibling();
             if (step.PausesGame && _clock != null && _pause == null)
             {
@@ -243,6 +254,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
 
         private void Layout()
         {
+            CaptureBubble();
             Rect area = _area.rect;
             Rect? focus = _hole.HasValue ? ToLocal(_hole.Value) : (Rect?)null;
             if (focus.HasValue)
@@ -254,6 +266,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             bool tapAnywhere = _step.Completion is TapAnywhereCondition;
             SetParts(true, _style.showMascot, _style.showHand && focus.HasValue, _style.showContinue && tapAnywhere);
             LayoutShade(area, focus);
+            FitBubble();
             LayoutBubble(area, focus);
             if (_style.showMascot)
             {
@@ -311,6 +324,37 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             position.y = Mathf.Clamp(position.y, area.yMin + size.y * 0.5f, area.yMax - size.y * 0.5f);
             bubble.anchoredPosition = position;
             bubbleFrame.localScale = new Vector3(1f, below ? -1f : 1f, 1f);
+            // The text keeps its place on the frame's body, which moves to the other side of the tail when flipped.
+            _textRect.anchoredPosition = new Vector2(_textOffset.x, below ? -_textOffset.y : _textOffset.y);
+        }
+
+        // Sizes the bubble to its text once per text: the text's inset in the prefab stays the padding.
+        private void FitBubble()
+        {
+            if (bubbleMinHeight <= 0f || _textMesh == null || _textMesh.text == _fittedText)
+            {
+                return;
+            }
+
+            _fittedText = _textMesh.text;
+            float width = _textRect.rect.width;
+            float textHeight = _textMesh.GetPreferredValues(_fittedText, width, 0f).y;
+            float height = Mathf.Clamp(textHeight + _textPadding, bubbleMinHeight, _bubbleHeight);
+            bubble.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        }
+
+        private void CaptureBubble()
+        {
+            if (_textRect != null)
+            {
+                return;
+            }
+
+            _textRect = (RectTransform)bubbleText.transform;
+            _textMesh = bubbleText.GetComponent<TMP_Text>();
+            _textOffset = _textRect.anchoredPosition;
+            _bubbleHeight = bubble.rect.height;
+            _textPadding = _bubbleHeight - _textRect.rect.height;
         }
 
         private Rect ToLocal(Rect screen)

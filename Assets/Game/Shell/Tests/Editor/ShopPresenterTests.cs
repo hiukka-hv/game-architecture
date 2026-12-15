@@ -4,6 +4,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Shop;
+using Game.Tests.Tracking;
+using Game.Tracking;
 using Game.Tests.Persistent.IAP;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
@@ -63,6 +65,22 @@ namespace Game.Tests
 
             Assert.That(view.Pack("starter").Price, Is.EqualTo("Price unavailable"));
             Assert.That(view.Pack("starter").IsInteractable, Is.False);
+        }
+
+        [Test]
+        public async Task Tracking_SendsShowWhenOpenedAndClickPerPurchaseTap()
+        {
+            var analytics = new TrackingObserverTests.FakeAnalytics();
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            _world = await IAPPackTestWorld.CreateAsync();
+            RecordingShopView view = Show(iap, tracking: new IapPromotionTracking(analytics));
+
+            view.RequestPurchase("coins_small");
+            await WaitUntilAsync(() => iap.PurchaseCount == 1);
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_show", "iap_click" }));
+            Assert.That(analytics.Events[1].Properties["pack_name"],
+                Is.EqualTo(UnityArchitect.Systems.Analytics.AnalyticsValue.FromString("coins_small")));
         }
 
         [Test]
@@ -148,11 +166,12 @@ namespace Game.Tests
             return Show(iap, popups);
         }
 
-        private RecordingShopView Show(RecordingIAPService iap, RecordingPopupService popups = null)
+        private RecordingShopView Show(RecordingIAPService iap, RecordingPopupService popups = null,
+            IapPromotionTracking tracking = null)
         {
             var view = new RecordingShopView();
             _presenter = new ShopPresenter(view, iap, _world.Packs, new FixedLocalizationService(),
-                popups ?? new RecordingPopupService(), new NoopLogService());
+                popups ?? new RecordingPopupService(), new NoopLogService(), tracking: tracking);
             _presenter.Initialize();
             _presenter.Activate();
             return view;

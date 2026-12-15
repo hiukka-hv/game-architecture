@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using AdjustSdk;
+using UnityEngine;
+using AdjustApi = AdjustSdk.Adjust;
+
+namespace UnityArchitect.Platforms.Unity.Adjust
+{
+    /// <summary>The real Adjust SDK (5.8). It only acts on Android and iOS devices.</summary>
+    internal sealed class UnityAdjustSdk : IAdjustSdk
+    {
+        public void Start(AdjustSettings settings, Action<AdjustAttributionInfo> attributionChanged)
+        {
+            var config = new AdjustConfig(settings.AppToken, settings.Environment == AdjustBuildEnvironment.Production
+                ? AdjustEnvironment.Production
+                : AdjustEnvironment.Sandbox)
+            {
+                LogLevel = ToSdk(settings.LogLevel),
+                AttributionChangedDelegate = attribution => attributionChanged(new AdjustAttributionInfo(
+                    attribution?.Network, attribution?.Campaign, attribution?.Adgroup, attribution?.Creative)),
+            };
+
+            if (settings.AttConsentWaitingSeconds > 0)
+            {
+                config.AttConsentWaitingInterval = settings.AttConsentWaitingSeconds;
+            }
+
+            AdjustApi.InitSdk(config);
+        }
+
+        public void SetEnabled(bool enabled)
+        {
+            if (enabled)
+            {
+                AdjustApi.Enable();
+            }
+            else
+            {
+                AdjustApi.Disable();
+            }
+        }
+
+        public void TrackEvent(AdjustEventRequest request)
+        {
+            var adjustEvent = new AdjustEvent(request.Token)
+            {
+                TransactionId = request.TransactionId,
+                ProductId = request.ProductId,
+                DeduplicationId = request.DeduplicationId,
+                CallbackId = request.CallbackId,
+            };
+
+            if (request.Revenue.HasValue)
+            {
+                adjustEvent.SetRevenue(request.Revenue.Value, request.Currency);
+            }
+
+            foreach (KeyValuePair<string, string> parameter in request.CallbackParameters)
+            {
+                adjustEvent.AddCallbackParameter(parameter.Key, parameter.Value);
+            }
+
+            foreach (KeyValuePair<string, string> parameter in request.PartnerParameters)
+            {
+                adjustEvent.AddPartnerParameter(parameter.Key, parameter.Value);
+            }
+
+            AdjustApi.TrackEvent(adjustEvent);
+        }
+
+        public void TrackAdRevenue(AdjustAdRevenueRequest request)
+        {
+            var adRevenue = new AdjustAdRevenue(request.Source)
+            {
+                AdRevenueNetwork = request.Network,
+                AdRevenueUnit = request.Unit,
+                AdRevenuePlacement = request.Placement,
+                AdImpressionsCount = request.ImpressionsCount,
+            };
+            adRevenue.SetRevenue(request.Revenue, request.Currency);
+            AdjustApi.TrackAdRevenue(adRevenue);
+        }
+
+        public void TrackMeasurementConsent(bool consent) => AdjustApi.TrackMeasurementConsent(consent);
+
+        public void TrackThirdPartySharing(AdjustThirdPartySharingRequest request)
+        {
+            var sharing = new AdjustThirdPartySharing(request.Enabled);
+            foreach ((string partner, string key, string value) in request.GranularOptions)
+            {
+                sharing.AddGranularOption(partner, key, value);
+            }
+
+            foreach ((string partner, string key, bool value) in request.PartnerSharingSettings)
+            {
+                sharing.AddPartnerSharingSetting(partner, key, value);
+            }
+
+            AdjustApi.TrackThirdPartySharing(sharing);
+        }
+
+        public void GdprForgetMe() => AdjustApi.GdprForgetMe();
+
+        public void SetPushToken(string pushToken) => AdjustApi.SetPushToken(pushToken);
+
+        public void AddGlobalCallbackParameter(string key, string value) =>
+            AdjustApi.AddGlobalCallbackParameter(key, value);
+
+        public void RemoveGlobalCallbackParameter(string key) => AdjustApi.RemoveGlobalCallbackParameter(key);
+
+        public void AddGlobalPartnerParameter(string key, string value) =>
+            AdjustApi.AddGlobalPartnerParameter(key, value);
+
+        public void RemoveGlobalPartnerParameter(string key) => AdjustApi.RemoveGlobalPartnerParameter(key);
+
+        public void GetAdid(Action<string> callback) => AdjustApi.GetAdid(callback);
+
+        public void GetAdvertisingId(Action<string> callback)
+        {
+            if (Application.platform == RuntimePlatform.IPhonePlayer)
+            {
+                AdjustApi.GetIdfa(callback);
+            }
+            else
+            {
+                AdjustApi.GetGoogleAdId(callback);
+            }
+        }
+
+        public void GetSdkVersion(Action<string> callback) => AdjustApi.GetSdkVersion(callback);
+
+        private static AdjustLogLevel ToSdk(AdjustSdkLogLevel level)
+        {
+            switch (level)
+            {
+                case AdjustSdkLogLevel.Verbose: return AdjustLogLevel.Verbose;
+                case AdjustSdkLogLevel.Debug: return AdjustLogLevel.Debug;
+                case AdjustSdkLogLevel.Info: return AdjustLogLevel.Info;
+                case AdjustSdkLogLevel.Warn: return AdjustLogLevel.Warn;
+                case AdjustSdkLogLevel.Error: return AdjustLogLevel.Error;
+                default: return AdjustLogLevel.Suppress;
+            }
+        }
+    }
+}

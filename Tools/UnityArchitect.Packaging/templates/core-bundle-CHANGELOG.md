@@ -2,6 +2,25 @@
 
 ## [{{VERSION}}]
 
+- Analytics: `CompositeAnalyticsProviderFactoryAsset` sends events to several providers; each keeps its own retry
+  backlog, so one failing backend does not block the others.
+- IAP: the purchase reporter contract (`IIAPPurchaseReporter`, `IAPPurchaseReporterFactoryAsset`) moved into the IAP
+  module, so a provider package can report purchases.
+
+## [1.0.0-beta.13]
+
+- UI navigation: a screen or popup that shows, hides or pauses only stops taps; its controls keep their look instead
+  of flashing the disabled tint (Slider, Dropdown and any Selectable with a color transition).
+- Rewards: the flying icons are a prefab (`RewardFlyIcon`, set in `RewardsConfig`) and draw above popups instead of
+  behind their background.
+
+## [1.0.0-beta.12]
+
+- Tutorial: `TutorialOverlay > Bubble Min Height` fits the bubble to its text, and the text follows the frame's body
+  when the bubble flips below a target.
+
+## [1.0.0-beta.11]
+
 - Reward Presentation: granted rewards fly into their counters on screen; fly is the first style, and a reward
   reservation can be created outside the core. See `Shell/Persistent/Runtime/Rewards/README.md`.
 - `UGuiToggleVisualStateView`: a toggle without Disabled art keeps its On/Off look while a popup or screen shows or

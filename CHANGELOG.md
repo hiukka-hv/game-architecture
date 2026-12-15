@@ -9,6 +9,13 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- Tracking: `ad_request` (`GameRewardedAds.Requested`, with `is_load`), `iap_show` and `iap_click` (Shop, and
+  `IapPromotionTracking` for any screen that offers packs).
+- Adjust (`UnityArchitect/Providers/Adjust`, bundle `com.unityarchitect.adjust`, Adjust SDK 5.8): starts with the
+  analytics consent; sends mapped events, ad revenue and (without server verification) purchase revenue, and writes
+  `attribution_id` and `ua_*` user properties for every analytics backend. See `Providers/Adjust/Runtime/README.md`.
+- `CompositeAnalyticsProviderFactoryAsset` (Analytics): sends every event and user property to several providers.
+  Each provider keeps its own retry backlog, so one failing backend neither blocks nor duplicates the others.
 - IAP packs (`Shell/Persistent/Runtime/IAP`): `IAPPack` (rewards, purchase limit, timed sale product) in an
   `IAPPackCatalog`, sold by `IAPPackPurchaseProcessorFactory`. A purchase is granted through Rewards with grant id
   `iap_<order id>` and counted per pack in the same save; a failed save defers the order so the store keeps it
@@ -33,6 +40,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Changed
 - Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
+- `IIAPPurchaseReporter`, `IAPPurchaseReport` and `IAPPurchaseReporterFactoryAsset` moved from the shell to the core
+  IAP module (`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`) so providers such as Adjust can
+  report purchases; a game's reporter changes its `using Game.Persistent.IAP` accordingly.
 - The Shop lists the IAP packs (`ShopPackRow` per pack: title, rewards, price, sale price and time left) instead of
   one product; the shell's example sells a Starter Pack, a small coin pack and a large coin pack on sale. The
   single-entitlement processor (`GameIAPPurchaseProcessorFactory`) stays available; its example asset and the

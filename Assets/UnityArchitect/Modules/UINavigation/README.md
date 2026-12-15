@@ -213,6 +213,11 @@ implementation, use the built-in cancellable
 `UnityUIFadeNavigationTransition`, or leave the field empty for an immediate
 transition.
 
+While a target shows, hides or pauses, only its raycasts stop (`Blocks Raycasts` off) and a keyboard or gamepad
+selection inside it is dropped; its `CanvasGroup` stays `Interactable`, so its buttons, sliders and toggles keep their
+normal look instead of flashing their disabled tint. A hidden target is not interactable. Wait for a control to take
+raycasts, not for `IsInteractable()`, to know a transition has ended.
+
 `UnityUISlideNavigationTransition` slides a panel in from the top or bottom
 edge and back out. When a component implementing
 `IUINavigationTransitionDriver` sits among the target's parents (a finger

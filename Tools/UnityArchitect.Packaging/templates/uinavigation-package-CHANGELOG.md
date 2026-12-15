@@ -1,5 +1,10 @@
 # Changelog
 
+## [{{VERSION}}]
+
+- A target keeps its `CanvasGroup` interactable while it shows, hides or pauses; only raycasts stop, so controls no
+  longer flash their disabled look during a transition.
+
 ## Foundation distribution correction
 
 - Declare the shared Editor UI dependency required by exported authoring assemblies.

@@ -1,0 +1,53 @@
+# Adjust
+
+Adjust attribution for Unity Architect (Adjust SDK 5.8). Install `com.adjust.sdk`
+(`https://github.com/adjust/unity_sdk.git?path=Assets/Adjust#v5.8.0`); without it this code does not compile in,
+so a game without Adjust still builds.
+
+## What it does
+
+| Part | What it sends to Adjust |
+| --- | --- |
+| `AdjustAnalyticsProvider` | Starts Adjust with the analytics collection state and sends the analytics events listed in the settings as Adjust events. Other events and user properties stay out of Adjust. |
+| `AdjustAdRevenueTracker` | The revenue of every paid ad impression from `IAdvertisingService.RevenuePaid`, under the provider's ad revenue source (`max` → `applovin_max_sdk`, `admob` → `admob_sdk`), with network and placement. |
+| `AdjustAttributionTracker` | Not to Adjust: writes the install's attribution as analytics user properties for every backend: `attribution_id` (adid), `ua_network`, `ua_campaign`, `ua_adgroup`, `ua_creative`. Empty fields are `unavailable`; values are cut to `User Property Value Length` (36, Firebase's limit). |
+| `AdjustPurchaseReporter` | Purchase revenue with the transaction id (deduplication), when the game does not verify purchases on its own server. |
+
+## API (`AdjustRuntime`)
+
+Resolve `AdjustRuntime` from the services. Track calls return `false` and send nothing before Adjust starts or
+while collection is off; global parameters and the push token are kept and applied once Adjust runs.
+
+| Area | Calls |
+| --- | --- |
+| Events | `TrackEvent(AdjustEventRequest)` (token, `WithRevenue`, transaction and product id, `DeduplicationId`, callback and partner parameters, `CallbackId`); `TrackMappedEvent(eventName)` for the tokens in the settings. |
+| Ad revenue | `TrackAdRevenue(AdjustAdRevenueRequest)` (source, revenue, currency, network, unit, placement, impressions) for ad sources outside `IAdvertisingService`. |
+| Privacy | `TrackMeasurementConsent(bool)`, `TrackThirdPartySharing(AdjustThirdPartySharingRequest)` (on/off, granular options, partner settings), `GdprForgetMe()`. |
+| Global parameters | `SetGlobalCallbackParameter`, `RemoveGlobalCallbackParameter`, `SetGlobalPartnerParameter`, `RemoveGlobalPartnerParameter`. |
+| Push token | `SetPushToken(token)` for uninstall and reinstall tracking. |
+| State and ids | `IsStarted`, `IsTracking`, `Attribution` and `AttributionChanged`, `GetAdidAsync`, `GetAdvertisingIdAsync` (IDFA on iOS, Google Advertising ID on Android), `GetSdkVersionAsync`. |
+
+## Consent
+
+Adjust starts only when analytics collection is first allowed (after the game's consent step), and turning
+collection off disables it. Before that, ad revenue and events are skipped and purchase reports wait in the IAP report
+queue. iOS can make Adjust wait for the ATT answer with `ATT Consent Waiting Seconds`.
+
+## Setup
+
+1. Create **Unity Architect > Adjust > Settings**: Android and iOS app tokens, environment and log level (Production
+   accepts Warn or quieter), the event tokens, and the purchase event token if the app reports purchases.
+2. Add **Unity Architect > Adjust Services** to the Persistent scene, next to the analytics installer, and assign the
+   settings.
+3. Create **Unity Architect > Analytics > Providers > Adjust** and a **Composite** provider that lists the main
+   provider (Firebase) and Adjust; assign the composite as the analytics provider.
+4. Purchases: on the IAP pack purchase processor, assign **one** reporter:
+   - the game's server reporter when the server verifies purchases; the server sends revenue to Adjust itself
+     (server-to-server, with the adid it can read from `AdjustRuntime.GetAdidAsync`);
+   - **Unity Architect > Adjust > Purchase Reporter** when it does not.
+
+   Never both: Adjust would count the purchase twice.
+
+## Not included
+
+Deep links, SKAdNetwork conversion values and Adjust purchase verification.

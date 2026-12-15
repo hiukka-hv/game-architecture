@@ -9,6 +9,8 @@ namespace Game.Persistent
     /// <summary>
     /// Shows a rewarded placement and says whether the player earned the reward. When the player removed the
     /// placement's format, the reward is earned without an ad. Use it instead of calling the advertising service.
+    /// <see cref="Requested"/> is raised on the caller's thread before each ad is asked for, with whether one was
+    /// already loaded.
     /// </summary>
     public sealed class GameRewardedAds
     {
@@ -23,6 +25,9 @@ namespace Game.Persistent
             _removal = removal ?? throw new ArgumentNullException(nameof(removal));
         }
 
+        /// <summary>Raised before an ad is shown, not when its format was removed.</summary>
+        public event Action<GameAdRequest> Requested;
+
         public async Task<bool> ShowAsync(string placementId, CancellationToken cancellationToken = default)
         {
             AdvertisingPlacementDefinition placement =
@@ -33,8 +38,13 @@ namespace Game.Persistent
                 return true;
             }
 
+            Requested?.Invoke(new GameAdRequest(placementId, placement.FormatKey, IsLoaded(placementId)));
             AdvertisingShowResult result = await _advertising.ShowAsync(placementId, cancellationToken);
             return result.Status == AdvertisingShowStatus.RewardEarned;
         }
+
+        private bool IsLoaded(string placementId) =>
+            _advertising.Current != null && _advertising.Current.TryGetPlacement(placementId, out var snapshot) &&
+            snapshot.Availability == AdvertisingAvailability.Ready;
     }
 }

@@ -2,6 +2,7 @@
 
 ## [{{VERSION}}]
 
+- `TutorialOverlay > Bubble Min Height` fits the bubble to its text; the text follows the frame's body when it flips.
 - Declare the Unity Physics and Physics 2D modules used by tutorial targets.
 
 ## 0.1.0-beta.1

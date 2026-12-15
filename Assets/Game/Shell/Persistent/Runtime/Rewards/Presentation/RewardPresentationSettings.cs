@@ -1,6 +1,7 @@
 using System;
 using UnityArchitect.Platforms.Unity.Audio;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Game.Rewards
 {
@@ -33,8 +34,9 @@ namespace Game.Rewards
         [Tooltip("Reward amount per icon between the minimum and the maximum, e.g. 10 coins per icon.")]
         [Min(1)] public long amountPerIcon = 10;
 
-        [Tooltip("Icon size in canvas units.")]
-        public Vector2 iconSize = new Vector2(72f, 72f);
+        [Tooltip("The flying icon: its Image takes the reward kind's sprite. Its own Canvas sorts it above popups " +
+            "(from 100) and below the level transition cover (1000); size and look come from the prefab.")]
+        public Image iconPrefab;
 
         [Tooltip("How far icons burst around the origin, in canvas units.")]
         [Min(0f)] public float spread = 140f;

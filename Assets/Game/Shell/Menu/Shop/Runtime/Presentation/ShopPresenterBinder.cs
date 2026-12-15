@@ -1,6 +1,7 @@
 using System;
 using Game.Persistent.IAP;
 using Game.Rewards;
+using Game.Tracking;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
@@ -37,7 +38,8 @@ namespace Game.Shop
             return new ShopPresenter(view, serviceProvider.GetRequiredService<IIAPService>(), packs,
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
-                serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>());
+                serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
+                serviceProvider.GetService<IapPromotionTracking>());
         }
     }
 }
