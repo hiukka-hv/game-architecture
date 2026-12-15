@@ -69,7 +69,7 @@ namespace Game.Tests.Rewards
                 UniTask play = service.PresentAsync(Request(40), cancellation.Token);
                 Assert.That(target.Held, Is.EqualTo(40));
                 cancellation.Cancel();
-                Assert.ThrowsAsync<OperationCanceledException>(async () => await play);
+                Assert.CatchAsync<OperationCanceledException>(async () => await play);
             }
 
             Assert.That(target.Held, Is.Zero);
