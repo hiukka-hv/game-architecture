@@ -6,7 +6,10 @@ namespace Game.Gameplay
         public const string Win = "win";
         public const string Lose = "lose";
 
-        /// <summary>The player left the attempt (home, retry or another level) before it was won or lost.</summary>
+        /// <summary>The player left the attempt (home or another level) before it was won or lost.</summary>
         public const string Quit = "quit";
+
+        /// <summary>The player restarted the level before the attempt was won or lost.</summary>
+        public const string Replay = "replay";
     }
 }

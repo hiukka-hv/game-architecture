@@ -172,13 +172,13 @@ namespace Game.Gameplay
         {
             if (cover == null)
             {
-                return await flow.RetryAsync();
+                return await flow.ReplayAsync();
             }
 
             await cover.CoverAsync();
             try
             {
-                return await flow.RetryAsync();
+                return await flow.ReplayAsync();
             }
             finally
             {

@@ -8,11 +8,11 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// Tracks <c>level_start</c> and <c>level_end</c> for every attempt of a <see cref="GameplayLevelFlow"/>, with
-    /// <c>level</c>, <c>mode</c>, <c>play_type</c>, <c>play_index</c> and <c>lose_index</c>; the end adds
-    /// <c>result</c>, <c>lose_by</c> and <c>play_duration</c> in seconds. Attempt counts are per level and last for
-    /// the app session. <c>level_exit</c> (the end's parameters, <c>result</c> <c>exit</c>) is sent once per attempt
-    /// when the app goes to the background mid-level, because the player may never come back to end it. Games add
-    /// parameters with <see cref="ILevelAnalyticsContributor"/>.
+    /// <c>level</c>, <c>play_type</c>, <c>play_index</c> and <c>lose_index</c>; the end adds <c>result</c>,
+    /// <c>lose_by</c> and <c>play_duration</c> in milliseconds. Attempt counts are per level and last for the app
+    /// session. <c>level_exit</c> (the end's parameters, <c>result</c> <c>exit</c>) is sent each time the app goes to
+    /// the background mid-level, because the player may never come back to end it. Games add parameters with
+    /// <see cref="ILevelAnalyticsContributor"/>.
     /// </summary>
     public sealed class LevelAnalytics
     {
@@ -28,7 +28,7 @@ namespace Game.Gameplay
         public const string PlayRestart = "restart";
 
         /// <summary>A different level without leaving gameplay: the next level or a skip.</summary>
-        public const string PlayNext = "next";
+        public const string PlayNext = "win_continue";
 
         private readonly IAnalyticsService _analytics;
         private readonly Func<double> _clock;
@@ -87,7 +87,7 @@ namespace Game.Gameplay
             private string _playType;
             private double _startedAt;
             private LevelSession _running;
-            private bool _exitSent;
+            private bool _inBackground;
 
             public Tracker(LevelAnalytics owner, IReadOnlyList<ILevelAnalyticsContributor> contributors)
             {
@@ -129,8 +129,8 @@ namespace Game.Gameplay
                 parameters["result"] = AnalyticsValue.FromString(result);
                 parameters["lose_by"] = AnalyticsValue.FromString(
                     result == LevelResult.Lose ? session.LoseReason : string.Empty);
-                parameters["play_duration"] = AnalyticsValue.FromNumber(
-                    Math.Round(Math.Max(0d, _owner._clock() - _startedAt), 2));
+                parameters["play_duration"] = AnalyticsValue.FromInteger(
+                    (long)Math.Round(Math.Max(0d, _owner._clock() - _startedAt) * 1000d));
                 return parameters;
             }
 
@@ -150,34 +150,28 @@ namespace Game.Gameplay
                 }
 
                 _running = session;
-                _exitSent = false;
+                _inBackground = false;
             }
 
             private void OnPauseChanged(bool paused)
             {
-                if (paused)
-                {
-                    SendExit();
-                }
+                OnBackground(paused);
             }
 
             private void OnFocusChanged(bool hasFocus)
             {
-                if (!hasFocus)
-                {
-                    SendExit();
-                }
+                OnBackground(!hasFocus);
             }
 
-            private void SendExit()
+            // Pause and lost focus both come when the app leaves, so one leave sends one exit; coming back resets it.
+            private void OnBackground(bool inBackground)
             {
-                if (_running == null || _exitSent)
+                bool left = inBackground && !_inBackground;
+                _inBackground = inBackground;
+                if (left && _running != null)
                 {
-                    return;
+                    Track(ExitEvent, _running, Ended(_running, ExitResult));
                 }
-
-                _exitSent = true;
-                Track(ExitEvent, _running, Ended(_running, ExitResult));
             }
 
             private Dictionary<string, AnalyticsValue> Common(LevelSession session)
@@ -186,7 +180,6 @@ namespace Game.Gameplay
                 return new Dictionary<string, AnalyticsValue>
                 {
                     ["level"] = AnalyticsValue.FromInteger(session.LevelNumber),
-                    ["mode"] = AnalyticsValue.FromString(session.ModeId),
                     ["play_type"] = AnalyticsValue.FromString(_playType ?? PlayHome),
                     ["play_index"] = AnalyticsValue.FromInteger(counts.Plays),
                     ["lose_index"] = AnalyticsValue.FromInteger(counts.Loses),
