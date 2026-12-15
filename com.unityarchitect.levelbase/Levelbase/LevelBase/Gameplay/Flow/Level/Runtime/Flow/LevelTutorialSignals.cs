@@ -8,10 +8,10 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// Tells the tutorial service about a level flow: the start signal with the level number as argument when an
-    /// attempt begins, and the end signal with the <see cref="LevelResult"/> when it ends, after stopping any tutorial
+    /// attempt begins and the mode's opening is over, and the end signal with the <see cref="LevelResult"/> when it ends, after stopping any tutorial
     /// still running so a level's tutorial never outlives the level. While a route transition still covers the
-    /// screen (the loading screen when the gameplay route opens) the start signal waits for it to finish, and is
-    /// dropped when the level ends first. Signal names come from <see cref="GameplayConfig"/>. Main thread only.
+    /// screen (the loading screen when the gameplay route opens), or the mode reports
+    /// <see cref="LevelMode.IsOpening"/>, the start signal waits, and is dropped when the level ends first. Signal names come from <see cref="GameplayConfig"/>. Main thread only.
     /// </summary>
     internal sealed class LevelTutorialSignals
     {
@@ -19,6 +19,7 @@ namespace Game.Gameplay
         private readonly LevelTutorialSettings _settings;
         private readonly Func<bool> _isTransitioning;
         private LevelSession _current;
+        private LevelMode _mode;
 
         /// <param name="isTransitioning">True while a route transition covers the screen; null never waits.</param>
         public LevelTutorialSignals(ITutorialService tutorials, LevelTutorialSettings settings,
@@ -31,19 +32,20 @@ namespace Game.Gameplay
 
         public void Attach(GameplayLevelFlow flow)
         {
-            flow.LevelStarted += OnStarted;
+            _mode = flow.Mode;
+            flow.LevelStarted += session => _current = session;
+            flow.LevelBegun += OnBegun;
             flow.LevelEnded += OnEnded;
         }
 
-        private void OnStarted(LevelSession session)
+        private void OnBegun(LevelSession session)
         {
-            _current = session;
-            if (string.IsNullOrEmpty(_settings.StartSignal))
+            if (_current != session || string.IsNullOrEmpty(_settings.StartSignal))
             {
                 return;
             }
 
-            if (_isTransitioning != null && _isTransitioning())
+            if (MustWait(session))
             {
                 _ = RaiseStartAfterTransitionAsync(session);
                 return;
@@ -56,7 +58,7 @@ namespace Game.Gameplay
         {
             try
             {
-                while (_current == session && _isTransitioning())
+                while (_current == session && MustWait(session))
                 {
                     await Task.Yield();
                 }
@@ -70,6 +72,11 @@ namespace Game.Gameplay
             {
                 Debug.LogException(exception);
             }
+        }
+
+        private bool MustWait(LevelSession session)
+        {
+            return (_isTransitioning != null && _isTransitioning()) || _mode.IsOpening(session);
         }
 
         private void RaiseStart(LevelSession session)

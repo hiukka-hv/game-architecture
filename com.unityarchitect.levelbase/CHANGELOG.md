@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.9]
+
+- `LevelMode.IsOpening`: the level tutorial's start signal also waits until the mode's opening is over, so a
+  tutorial never points at a board still arriving. False by default; `GameplayLevelFlow.LevelBegun` follows `Begin`.
+
 ## [1.0.0-beta.8]
 
 - The template's `LevelResultPopup` is a working example of the reward arriving: a reward row (`rewardRoot`,
