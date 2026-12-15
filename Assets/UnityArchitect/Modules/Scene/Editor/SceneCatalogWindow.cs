@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
@@ -142,11 +143,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
                 int visibleCount = 0;
 
+                IReadOnlyList<GameScene> scenes = SceneCatalogEditorUtility.GetProjectScenes(_catalog);
                 for (int index = 0;
-                     index < _catalog.Scenes.Count;
+                     index < scenes.Count;
                      index++)
                 {
-                    GameScene scene = _catalog.Scenes[index];
+                    GameScene scene = scenes[index];
                     if (!MatchesSearch(scene))
                     {
                         continue;

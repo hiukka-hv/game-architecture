@@ -19,7 +19,8 @@ pending so RetryWinSaveAsync retries the same run without starting a new attempt
 Omit ILevelRevive to settle a loss immediately. Supply it per mode to offer
 revival. The implementation owns game-specific recovery and returns true only
 once the existing attempt can resume. Retry always starts a fresh attempt using
-the selected content.
+the selected content. RetryAsync and PlayAsync work while playing (for example from a pause popup), after a win,
+after a loss and after a failed load; they return false while loading, saving a win or awaiting revive.
 
 A command cancelled by its caller while loading leaves the flow in LoadFailed after releasing the partial level, and
 RetryAsync recovers. If ExitAsync fails while releasing, the run is kept so the owner can call ExitAsync again. AddressableLevelFlowBase

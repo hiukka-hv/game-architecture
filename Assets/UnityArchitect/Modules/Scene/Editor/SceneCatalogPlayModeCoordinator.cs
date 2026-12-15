@@ -100,12 +100,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         }
 
         /// <summary>
-        /// A catalog scene plays through Bootstrap, and so does an unsaved scene: a game whose scenes come from
-        /// read-only packages has none of its own to open, and an empty scene cannot start it.
+        /// Only a scene the game runs with (its catalog's and its feature sets') plays through Bootstrap. Any other
+        /// scene, saved or not, plays on its own, so a test scene stays a test scene.
         /// </summary>
         internal static bool ShouldPlayThroughBootstrap(string activeScenePath, bool isCatalogScene)
         {
-            return isCatalogScene || string.IsNullOrEmpty(activeScenePath);
+            return isCatalogScene && !string.IsNullOrEmpty(activeScenePath);
         }
 
         private static bool TryApplyBootstrapOverride(bool showDialog)

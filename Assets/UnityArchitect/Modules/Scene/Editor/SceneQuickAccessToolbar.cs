@@ -104,9 +104,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 return;
             }
 
-            for (int index = 0; index < catalog.Scenes.Count; index++)
+            IReadOnlyList<GameScene> scenes = SceneCatalogEditorUtility.GetProjectScenes(catalog);
+            for (int index = 0; index < scenes.Count; index++)
             {
-                GameScene scene = catalog.Scenes[index];
+                GameScene scene = scenes[index];
                 if (scene == null)
                 {
                     continue;
@@ -151,7 +152,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
 
             bool found = false;
-            foreach (GameScene candidate in catalog.Scenes)
+            foreach (GameScene candidate in SceneCatalogEditorUtility.GetProjectScenes(catalog))
             {
                 found |= candidate == scene;
             }

@@ -45,6 +45,39 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
         }
 
         [Test]
+        public async Task RetryAsync_WhilePlayingOrAfterAWin_StartsTheSameLevelAsANewAttempt()
+        {
+            var flow = new TestFlow(new Progression());
+            await flow.StartAsync(First);
+            LevelRun paused = flow.Run;
+
+            Assert.That(await flow.RetryAsync(), Is.True, "Retrying while playing, e.g. from pause, is allowed.");
+            Assert.That(flow.Run.Selection, Is.SameAs(First));
+            Assert.That(flow.Run.Id, Is.Not.EqualTo(paused.Id));
+            Assert.That(await flow.ReportWinAsync(flow.Run.Id), Is.True);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Won));
+            Assert.That(await flow.RetryAsync(), Is.True);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task RetryAsync_WhileLoadingOrAwaitingRevive_IsRefused()
+        {
+            var loading = new TestFlow(new Progression()) { BlockPreparation = true };
+            Task<bool> start = loading.StartAsync(First);
+            Assert.That(await loading.RetryAsync(), Is.False);
+            await loading.ExitAsync();
+            Assert.That(start.IsCanceled, Is.True);
+
+            var reviving = new TestFlow(new Progression(), new Revive());
+            await reviving.StartAsync(First);
+            Assert.That(reviving.ReportLose(reviving.Run.Id), Is.True);
+            Assert.That(await reviving.RetryAsync(), Is.False);
+            await reviving.ExitAsync();
+        }
+
+        [Test]
         public async Task SaveFailureKeepsRunAndAllowsOnlyOneSuccessfulAdvance()
         {
             var progression = new Progression { Fail = true };

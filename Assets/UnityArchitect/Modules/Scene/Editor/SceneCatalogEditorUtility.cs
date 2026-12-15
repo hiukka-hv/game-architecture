@@ -13,7 +13,7 @@ using UnityArchitect.Platforms.Unity.Scene;
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
     [InitializeOnLoad]
-    public static class SceneCatalogEditorUtility
+    public static partial class SceneCatalogEditorUtility
     {
         private static bool _defaultCatalogResolved;
         private static SceneCatalog _defaultCatalog;
@@ -411,39 +411,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 return false;
             }
 
-            string[] catalogGuids =
-                AssetDatabase.FindAssets("t:SceneCatalog");
-
-            for (int catalogIndex = 0;
-                 catalogIndex < catalogGuids.Length;
-                 catalogIndex++)
+            foreach (GameScene scene in GetAllProjectScenes())
             {
-                SceneCatalog catalog =
-                    AssetDatabase.LoadAssetAtPath<SceneCatalog>(
-                        AssetDatabase.GUIDToAssetPath(
-                            catalogGuids[catalogIndex]));
-                if (catalog == null)
+                if (TryResolveScene(scene, out SceneAsset _, out string candidatePath, out string _, out string _) &&
+                    string.Equals(candidatePath, scenePath, StringComparison.OrdinalIgnoreCase))
                 {
-                    continue;
-                }
-
-                for (int sceneIndex = 0;
-                     sceneIndex < catalog.Scenes.Count;
-                     sceneIndex++)
-                {
-                    if (TryResolveScene(
-                            catalog.Scenes[sceneIndex],
-                            out SceneAsset _,
-                            out string candidatePath,
-                            out string _,
-                            out string _) &&
-                        string.Equals(
-                            candidatePath,
-                            scenePath,
-                            StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
 
