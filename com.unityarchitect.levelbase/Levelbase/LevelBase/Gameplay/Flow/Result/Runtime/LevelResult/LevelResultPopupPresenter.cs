@@ -11,7 +11,8 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// Shows a settled <see cref="LevelOutcome"/> and runs the command the player picks: next level, retry, skip or
-    /// back to the menu. One command at a time; main thread only, for the lifetime of its popup.
+    /// back to the menu. From the configured level on, next goes back to the menu instead. One command at a time;
+    /// main thread only, for the lifetime of its popup.
     /// </summary>
     public sealed class LevelResultPopupPresenter : Presenter<LevelResultPopupView>
     {
@@ -23,6 +24,7 @@ namespace Game.Gameplay
         private readonly IGameplayLevels _levels;
         private readonly ILogService _logging;
         private readonly LevelWinInterstitial _interstitial;
+        private readonly int _returnHomeFromLevel;
         private LevelOutcome _outcome;
         private bool _observing;
         private bool _busy;
@@ -30,9 +32,10 @@ namespace Game.Gameplay
         internal LevelResultPopupPresenter(LevelResultPopupView view, LevelResultPopupNavigationTarget target,
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
             ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging,
-            LevelWinInterstitial interstitial)
+            LevelWinInterstitial interstitial, int returnHomeFromLevel = 0)
             : base(view)
         {
+            _returnHomeFromLevel = returnHomeFromLevel;
             _interstitial = interstitial ?? throw new ArgumentNullException(nameof(interstitial));
             _target = target ?? throw new ArgumentNullException(nameof(target));
             _localization = localization ?? throw new ArgumentNullException(nameof(localization));
@@ -90,6 +93,10 @@ namespace Game.Gameplay
 
         private void OnLocaleChanged(string locale) => Render();
 
+        // From the configured level on, a won level's next button goes home; the progress already moved on.
+        private bool ReturnsHome(LevelOutcome outcome) =>
+            _returnHomeFromLevel > 0 && outcome != null && outcome.Won && outcome.LevelNumber >= _returnHomeFromLevel;
+
         private async void OnActionRequested(LevelResultAction action)
         {
             await RunAsync($"The level result action '{action}' failed.", async token =>
@@ -99,7 +106,15 @@ namespace Game.Gameplay
                 {
                     case LevelResultAction.Next:
                         await _interstitial.ShowAfterWinAsync(_outcome?.LevelNumber ?? 0, token);
-                        await _levels.NextAsync();
+                        if (ReturnsHome(_outcome))
+                        {
+                            await _navigator.NavigateAsync(_returnRoute, token);
+                        }
+                        else
+                        {
+                            await _levels.NextAsync();
+                        }
+
                         break;
                     case LevelResultAction.Retry:
                         await _levels.RetryAsync();

@@ -27,6 +27,11 @@ namespace Game.Gameplay
                  "replaces the Menu returns to its own Menu.")]
         private ApplicationRoute returnRoute;
 
+        [SerializeField, Min(0)]
+        [Tooltip("From this level on, the next button of a won level returns to the return route instead of opening " +
+                 "the next level; the interstitial still shows first. 0 always opens the next level.")]
+        private int returnHomeFromLevel;
+
         [Header("Modes")]
         [SerializeField]
         [Tooltip("The modes this game offers. Empty runs every level with the rule-free default mode.")]
@@ -104,6 +109,9 @@ namespace Game.Gameplay
 
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
+
+        /// <summary>The first won level whose next button returns home; 0 for none.</summary>
+        public int ReturnHomeFromLevel => returnHomeFromLevel;
 
         /// <summary>The assigned return route, or the application's first route when none is assigned.</summary>
         public ApplicationRoute ResolveReturnRoute(ApplicationRoutingConfig routing)
