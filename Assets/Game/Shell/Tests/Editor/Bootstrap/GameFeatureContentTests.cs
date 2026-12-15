@@ -222,6 +222,38 @@ namespace Game.Tests
             Assert.That(overrides.Configs, Has.No.Member(templates));
         }
 
+        // A game's composite analytics provider over a template's Firebase one: sibling types, so neither replaces the
+        // other, and the game's one wins even when the template's feature set sorts first.
+        [Test]
+        public void Combine_WhenATemplateAndAGameSupplySiblingConfigTypes_ResolvesTheGames()
+        {
+            var templates = ScriptableObject.CreateInstance<TemplateSlotConfig>();
+            var games = ScriptableObject.CreateInstance<GameSlotConfig>();
+            _created.Add(templates);
+            _created.Add(games);
+            GameFeatureSet template = CreateSet("a-template", null, null);
+            GameFeatureSet game = CreateSet("b-game", null, null);
+            SetLayer(template, GameFeatureLayer.Template);
+            SetArray(template, "configs", templates);
+            SetArray(game, "configs", games);
+
+            GameConfigOverrides overrides = GameFeatureContent.Combine(new[] { template, game }).ConfigOverrides;
+
+            Assert.That(overrides.Resolve<SlotConfig>(null), Is.SameAs(games));
+        }
+
+        public abstract class SlotConfig : ScriptableObject
+        {
+        }
+
+        public sealed class TemplateSlotConfig : SlotConfig
+        {
+        }
+
+        public sealed class GameSlotConfig : SlotConfig
+        {
+        }
+
         [Test]
         public void Combine_WhenTwoTemplatesSupplyTheSameConfigType_Throws()
         {

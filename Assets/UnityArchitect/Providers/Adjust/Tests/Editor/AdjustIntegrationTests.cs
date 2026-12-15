@@ -168,6 +168,61 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
             Assert.That(_sdk.AdidRequests, Is.EqualTo(1));
         }
 
+        [Test]
+        public void Runtimes_UseTheInstallersRuntime_OrOneSharedPerSettings()
+        {
+            AdjustRuntime registered =
+                AdjustRuntimes.Resolve(new Services(_runtime), null, "test", out bool fromSettings);
+            AdjustRuntime first = AdjustRuntimes.Resolve(new Services(null), _settings, "test", out bool standalone);
+            AdjustRuntime second = AdjustRuntimes.Resolve(null, _settings, "test", out _);
+
+            Assert.That(registered, Is.SameAs(_runtime));
+            Assert.That(fromSettings, Is.False);
+            Assert.That(standalone, Is.True);
+            Assert.That(second, Is.SameAs(first), "the provider and the reporter share one runtime");
+            Assert.Throws<InvalidOperationException>(() => AdjustRuntimes.Resolve(null, null, "test", out _));
+        }
+
+        [Test]
+        public async Task Provider_RunsItsTrackersFromInitializationUntilDisposal()
+        {
+            var tracker = new RecordingLifetime();
+            var provider = new AdjustAnalyticsProvider(_runtime, () => new[] { tracker });
+
+            await provider.InitializeAsync(true);
+            await provider.InitializeAsync(true);
+            provider.Dispose();
+
+            Assert.That(tracker.Calls, Is.EqualTo(new[] { "init", "shutdown" }));
+            Assert.That(_sdk.Starts, Is.EqualTo(1));
+        }
+
+        private sealed class Services : IServiceProvider
+        {
+            private readonly AdjustRuntime _runtime;
+
+            public Services(AdjustRuntime runtime) => _runtime = runtime;
+
+            public object GetService(Type serviceType) => serviceType == typeof(AdjustRuntime) ? _runtime : null;
+        }
+
+        private sealed class RecordingLifetime : UnityArchitect.Platforms.Unity.Scene.ISceneServiceLifetime
+        {
+            public readonly List<string> Calls = new List<string>();
+
+            public Cysharp.Threading.Tasks.UniTask InitializeAsync(CancellationToken cancellationToken = default)
+            {
+                Calls.Add("init");
+                return Cysharp.Threading.Tasks.UniTask.CompletedTask;
+            }
+
+            public Cysharp.Threading.Tasks.UniTask ShutdownAsync(CancellationToken cancellationToken = default)
+            {
+                Calls.Add("shutdown");
+                return Cysharp.Threading.Tasks.UniTask.CompletedTask;
+            }
+        }
+
         private static AdvertisingRevenue Revenue(string provider) => new AdvertisingRevenue(
             "interstitial", "interstitial", AdvertisingBehavior.Fullscreen, provider, "AppLovin", 0.02m, "USD");
 

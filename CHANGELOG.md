@@ -11,6 +11,9 @@ All notable changes to this template. Package versions are listed in the root RE
   with the placement it was opened from, which `iap_show` and `iap_click` report.
 - Ads: a pack removes ads with the reward kind `remove_ads` (saved, applied at every launch) when the advertising
   configuration uses `AdRemovalPolicyFactory`.
+- Adjust through configs only: the Adjust analytics provider and purchase reporter take `AdjustSettings` and share
+  one runtime when no Adjust Services installer is in the scene; the provider then reports ad revenue and
+  attribution itself, so a game built on the core's Persistent scene can add Adjust from its feature set.
 - `TrackingConfig` (Tracking): the game's placements per kind, picked with `[TrackingPlacement(kind)]`; reward kinds
   typed by prefix (`booster_` → `booster`); the `reason` of each reward source. `IdListPropertyDrawer` (Editor) is the
   base of list pickers; `CurrencyId` and `RewardPresentationStyleId` use it.
@@ -49,6 +52,8 @@ All notable changes to this template. Package versions are listed in the root RE
   (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
 
 ### Changed
+- Feature set configs: a game's config is resolved before a template's, so a game's provider of a sibling type (a
+  composite analytics provider) replaces the template's (Firebase).
 - Tracking follows the studio's tracking template: `resource_spend` → `spend_resource`; `ad_impression` carries the
   revenue (`value`, `currency`) and `ad_source`, `ad_format` is upper case, and `ad_revenue` is gone; `iap_show` sends
   `pack_name` `null` for a Shop; `iap_purchase` adds `placement` and `show_type` of the click and sends `currency`

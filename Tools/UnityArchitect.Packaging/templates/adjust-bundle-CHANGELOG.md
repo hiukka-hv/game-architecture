@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Adjust through configs only: `AdjustAnalyticsProviderFactoryAsset` and `AdjustPurchaseReporterFactoryAsset` take
+  `AdjustSettings` and share one runtime when the scene has no Adjust Services installer; the provider then reports
+  ad revenue and attribution itself. A game on the core's Persistent scene adds Adjust from its feature set.
+
+## [1.0.0-beta.1]
+
 - First release: Adjust starts with the game's analytics consent; mapped events, ad revenue, attribution user
   properties (`attribution_id`, `ua_*`) and a purchase reporter for games without server verification.
   Needs core 1.0.0-beta.14 (purchase reporter contract in the IAP module).

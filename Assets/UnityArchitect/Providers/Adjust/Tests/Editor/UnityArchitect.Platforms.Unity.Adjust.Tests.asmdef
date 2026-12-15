@@ -6,7 +6,8 @@
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Systems.Analytics",
     "UnityArchitect.Systems.IAP",
-    "UnityArchitect.Platforms.Unity.Adjust"
+    "UnityArchitect.Platforms.Unity.Adjust",
+    "UnityArchitect.Platforms.Unity.Scene"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

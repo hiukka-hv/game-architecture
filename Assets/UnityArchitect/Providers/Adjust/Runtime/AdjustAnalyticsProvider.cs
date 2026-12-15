@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Adjust
@@ -9,15 +11,21 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     /// <summary>
     /// Analytics provider for Adjust. It starts Adjust with the service's collection state and sends the events
     /// listed in <see cref="AdjustSettings"/> as Adjust events; other events and user properties stay out of Adjust.
-    /// Use it next to the main analytics provider in a composite.
+    /// Use it next to the main analytics provider in a composite. Without the Adjust Services installer it also runs
+    /// the ad revenue and attribution trackers from initialization until disposal.
     /// </summary>
     internal sealed class AdjustAnalyticsProvider : IAnalyticsProvider
     {
         private readonly AdjustRuntime _runtime;
+        private readonly Func<IEnumerable<ISceneServiceLifetime>> _createCompanions;
+        private List<ISceneServiceLifetime> _companions;
 
-        public AdjustAnalyticsProvider(AdjustRuntime runtime)
+        /// <param name="createCompanions">Trackers the provider runs when no installer does; null for none.</param>
+        public AdjustAnalyticsProvider(AdjustRuntime runtime,
+            Func<IEnumerable<ISceneServiceLifetime>> createCompanions = null)
         {
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+            _createCompanions = createCompanions;
         }
 
         public void ValidateEvent(AnalyticsEvent analyticsEvent)
@@ -28,9 +36,19 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         {
         }
 
-        public Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
+        public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
         {
-            return SetCollectionEnabledAsync(collectionEnabled, cancellationToken);
+            await SetCollectionEnabledAsync(collectionEnabled, cancellationToken);
+            if (_companions != null || _createCompanions == null)
+            {
+                return;
+            }
+
+            _companions = new List<ISceneServiceLifetime>(_createCompanions());
+            foreach (ISceneServiceLifetime companion in _companions)
+            {
+                await companion.InitializeAsync(cancellationToken);
+            }
         }
 
         public Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
@@ -62,6 +80,17 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 
         public void Dispose()
         {
+            if (_companions == null)
+            {
+                return;
+            }
+
+            foreach (ISceneServiceLifetime companion in _companions)
+            {
+                companion.ShutdownAsync().Forget();
+            }
+
+            _companions = null;
         }
     }
 }

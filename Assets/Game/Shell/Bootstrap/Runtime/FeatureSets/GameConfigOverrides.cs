@@ -44,22 +44,30 @@ namespace Game.Bootstrap
         }
 
         /// <summary>
-        /// Drops each template config that a game config of the same type replaces. <paramref name="layers"/> holds
-        /// the layer of the feature set that supplied each config.
+        /// Drops each template config that a game config of the same type replaces, and puts the game's configs
+        /// first, so <see cref="Resolve{T}"/> picks the game's one when a template supplies a sibling type (a game's
+        /// composite analytics provider over the template's Firebase provider). <paramref name="layers"/> holds the
+        /// layer of the feature set that supplied each config.
         /// </summary>
         internal static List<ScriptableObject> ApplyLayers(
             IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers)
         {
-            var kept = new List<ScriptableObject>(configs.Count);
+            var game = new List<ScriptableObject>(configs.Count);
+            var others = new List<ScriptableObject>(configs.Count);
             for (int index = 0; index < configs.Count; index++)
             {
-                if (layers[index] != GameFeatureLayer.Template || !ReplacedByGame(configs, layers, configs[index]))
+                if (layers[index] == GameFeatureLayer.Game)
                 {
-                    kept.Add(configs[index]);
+                    game.Add(configs[index]);
+                }
+                else if (layers[index] != GameFeatureLayer.Template || !ReplacedByGame(configs, layers, configs[index]))
+                {
+                    others.Add(configs[index]);
                 }
             }
 
-            return kept;
+            game.AddRange(others);
+            return game;
         }
 
         private static bool ReplacedByGame(

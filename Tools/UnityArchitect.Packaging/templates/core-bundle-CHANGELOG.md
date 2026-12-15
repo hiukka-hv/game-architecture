@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Feature set configs: a game's config is resolved before a template's, so a game's composite analytics provider
+  replaces the template's Firebase provider.
+
+## [1.0.0-beta.18]
+
 - Shop: packs carry art (Icon, Shop Style); `ShopView` Sections draw each style with its own row template and list,
   such as a coin grid, with reward icons (`RewardIcons`). `ShopOpenButton` / `ShopRequest` open the Shop with the
   placement that opened it. A pack removes ads with the reward kind `remove_ads`.
