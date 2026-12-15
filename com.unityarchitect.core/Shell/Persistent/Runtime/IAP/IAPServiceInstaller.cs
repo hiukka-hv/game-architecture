@@ -36,9 +36,9 @@ namespace Game.Persistent.IAP
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            if (configuration.PurchaseProcessorFactory is GameIAPPurchaseProcessorFactory entitlementFactory)
+            if (configuration.PurchaseProcessorFactory is IGameIAPServiceContributor contributor)
             {
-                entitlementFactory.RegisterEntitlement(services);
+                contributor.RegisterServices(services);
             }
 
             new UnityIAPModule(configuration).ConfigureServices(services);

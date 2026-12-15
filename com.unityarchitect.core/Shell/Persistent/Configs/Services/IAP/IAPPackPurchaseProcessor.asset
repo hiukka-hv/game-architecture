@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d7f9e67cb8169042ac9c3b13f270cf8, type: 3}
+  m_Name: IAPPackPurchaseProcessor
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.IAP.IAPPackPurchaseProcessorFactory
+  catalog: {fileID: 11400000, guid: 3e3a5d91dd92b8e4bbdddd817780b94e, type: 2}
+  reporter: {fileID: 0}
+  reportQueueSaveKey: iap_reports

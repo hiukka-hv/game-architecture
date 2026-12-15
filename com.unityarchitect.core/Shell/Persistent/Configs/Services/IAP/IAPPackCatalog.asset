@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 322717f4ce8e01a43b8b363fdd596644, type: 3}
+  m_Name: IAPPackCatalog
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.IAP.IAPPackCatalog
+  packs:
+  - {fileID: 11400000, guid: 3efc9f9e3b4ad0e438580a3477ef71d4, type: 2}
+  - {fileID: 11400000, guid: 7ea5b9af23062344fb272253e39c0228, type: 2}
+  - {fileID: 11400000, guid: a3b71c53fa784674d849ee9735661955, type: 2}

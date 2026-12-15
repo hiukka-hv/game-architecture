@@ -13,11 +13,35 @@ MonoBehaviour:
   m_Name: IAPCatalog
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.IAP::UnityArchitect.Platforms.Unity.IAP.IAPCatalog
   entries:
-  - id: premium_access
-    productType: 1
+  - id: starter_pack
+    productType: 0
     googlePlayId: 
     appleAppStoreId: 
-    fallbackTitle: Premium Access
-    fallbackDescription: Unlocks premium access for this game.
-    fallbackPrice: 0
-    fallbackCurrencyCode: 
+    fallbackTitle: Starter Pack
+    fallbackDescription: 500 coins, once per player.
+    fallbackPrice: 2.99
+    fallbackCurrencyCode: USD
+  - id: coins_small
+    productType: 0
+    googlePlayId: 
+    appleAppStoreId: 
+    fallbackTitle: Pile of Coins
+    fallbackDescription: 100 coins.
+    fallbackPrice: 0.99
+    fallbackCurrencyCode: USD
+  - id: coins_large
+    productType: 0
+    googlePlayId: 
+    appleAppStoreId: 
+    fallbackTitle: Chest of Coins
+    fallbackDescription: 1000 coins.
+    fallbackPrice: 7.99
+    fallbackCurrencyCode: USD
+  - id: coins_large_sale
+    productType: 0
+    googlePlayId: 
+    appleAppStoreId: 
+    fallbackTitle: Chest of Coins (Sale)
+    fallbackDescription: 1000 coins on sale.
+    fallbackPrice: 3.99
+    fallbackCurrencyCode: USD

@@ -187,6 +187,10 @@ MonoBehaviour:
       value: Operation failed
     - key: ui.shop.status.purchase_failed
       value: Purchase failed
+    - key: ui.shop.sale_ends
+      value: "Ends in {0}"
+    - key: ui.reward.coin
+      value: coins
     - key: ui.menu.start
       value: Start
     - key: ui.loading.progress
@@ -483,6 +487,10 @@ MonoBehaviour:
       value: "Thao t\xE1c kh\xF4ng th\xE0nh c\xF4ng"
     - key: ui.shop.status.purchase_failed
       value: "Mua h\xE0ng kh\xF4ng th\xE0nh c\xF4ng"
+    - key: ui.shop.sale_ends
+      value: "K\u1ebft th\u00fac sau {0}"
+    - key: ui.reward.coin
+      value: xu
     - key: ui.menu.start
       value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.loading.progress
@@ -751,6 +759,10 @@ MonoBehaviour:
       value: "\u64CD\u4F5C\u5931\u8D25"
     - key: ui.shop.status.purchase_failed
       value: "\u8D2D\u4E70\u5931\u8D25"
+    - key: ui.shop.sale_ends
+      value: "{0}\u540e\u7ed3\u675f"
+    - key: ui.reward.coin
+      value: "\u91d1\u5e01"
     - key: ui.menu.start
       value: "\u5F00\u59CB"
     - key: ui.loading.progress
@@ -1018,6 +1030,10 @@ MonoBehaviour:
       value: "\u64CD\u4F5C\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
     - key: ui.shop.status.purchase_failed
       value: "\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.sale_ends
+      value: "\u6b8b\u308a {0}"
+    - key: ui.reward.coin
+      value: "\u30b3\u30a4\u30f3"
     - key: ui.menu.start
       value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.loading.progress
@@ -1286,6 +1302,10 @@ MonoBehaviour:
       value: "\uC791\uC5C5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
     - key: ui.shop.status.purchase_failed
       value: "\uAD6C\uB9E4\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.sale_ends
+      value: "{0} \ud6c4 \uc885\ub8cc"
+    - key: ui.reward.coin
+      value: "\ucf54\uc778"
     - key: ui.menu.start
       value: "\uC2DC\uC791"
     - key: ui.loading.progress

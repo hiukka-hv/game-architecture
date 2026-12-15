@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: IAPConfiguration
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.IAP::UnityArchitect.Platforms.Unity.IAP.IAPConfiguration
   catalog: {fileID: 11400000, guid: 446212660f02403eb817e0664d75b784, type: 2}
-  purchaseProcessor: {fileID: 11400000, guid: 15fe9015ca8d47b0ae2646603d8e4147, type: 2}
+  purchaseProcessor: {fileID: 11400000, guid: e9707b819b73d284ebb95fcb34e296c9, type: 2}
   useServerToServerVerification: 0
   serverVerification: {fileID: 0}
   initializationTimeoutSeconds: 60
   callbackTimeoutSeconds: 30
+  enablePurchaseWaitTimeout: 0
+  purchaseWaitTimeoutSeconds: 120
