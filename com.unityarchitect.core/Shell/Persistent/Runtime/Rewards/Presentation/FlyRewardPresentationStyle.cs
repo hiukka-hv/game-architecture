@@ -57,6 +57,12 @@ namespace Game.Rewards
                 return;
             }
 
+            if (Settings.iconPrefab == null)
+            {
+                throw new InvalidOperationException(
+                    "RewardsConfig > Presentation > Fly > Icon Prefab is not assigned; assign RewardFlyIcon or a copy.");
+            }
+
             Transform layer = canvas.rootCanvas.transform;
             Vector3 start = context.Origin != null ? context.Origin.position : layer.position;
             long amount = context.Remaining;
@@ -156,17 +162,11 @@ namespace Game.Rewards
 
         private GameObject CreateIcon(Sprite sprite, Transform layer, Vector3 start)
         {
-            var icon = new GameObject("RewardIcon", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)icon.transform;
-            rect.SetParent(layer, false);
-            rect.SetAsLastSibling();
-            rect.sizeDelta = Settings.iconSize;
-            rect.position = start;
-            var image = icon.GetComponent<Image>();
+            Image image = Object.Instantiate(Settings.iconPrefab, layer, false);
+            image.transform.SetAsLastSibling();
+            image.transform.position = start;
             image.sprite = sprite;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-            return icon;
+            return image.gameObject;
         }
 
         private void PlaySound(string key)
