@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityEngine;
+using UnityArchitect.Systems.Advertising;
+using UnityArchitect.Systems.IAP;
+
+namespace UnityArchitect.Platforms.Unity.Adjust.Tests
+{
+    [TestFixture]
+    public sealed class AdjustIntegrationTests
+    {
+        private AdjustSettings _settings;
+        private FakeAdjustSdk _sdk;
+        private AdjustRuntime _runtime;
+        private List<string> _warnings;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _settings = AdjustSettings.Create("purchase", ("level_end", "lvlend"));
+            _sdk = new FakeAdjustSdk();
+            _runtime = new AdjustRuntime(_settings, _sdk);
+            _warnings = new List<string>();
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_settings);
+
+        [Test]
+        public void Runtime_StartsOnlyOnceCollectionIsAllowed_AndDisablesWhenItStops()
+        {
+            _runtime.SetCollectionEnabled(false);
+            Assert.That(_sdk.Starts, Is.Zero);
+
+            _runtime.SetCollectionEnabled(true);
+            _runtime.SetCollectionEnabled(true);
+            _runtime.SetCollectionEnabled(false);
+
+            Assert.That(_sdk.Starts, Is.EqualTo(1));
+            Assert.That(_sdk.EnabledStates, Is.EqualTo(new[] { false }));
+            Assert.That(_runtime.IsTracking, Is.False);
+        }
+
+        [Test]
+        public void MappedEvents_SendOnlyListedEvents_AndNothingWhileCollectionIsOff()
+        {
+            _runtime.SetCollectionEnabled(true);
+
+            Assert.That(_runtime.TrackMappedEvent("level_end"), Is.True);
+            Assert.That(_runtime.TrackMappedEvent("level_start"), Is.False);
+            _runtime.SetCollectionEnabled(false);
+            Assert.That(_runtime.TrackMappedEvent("level_end"), Is.False);
+
+            Assert.That(_sdk.Events.ConvertAll(e => e.Token), Is.EqualTo(new[] { "lvlend" }));
+        }
+
+        [Test]
+        public void GlobalParametersAndPushToken_SetBeforeTheStart_AreAppliedWhenAdjustStarts()
+        {
+            _runtime.SetGlobalCallbackParameter("player", "p1");
+            _runtime.SetGlobalPartnerParameter("cohort", "a");
+            _runtime.SetGlobalPartnerParameter("removed", "x");
+            _runtime.RemoveGlobalPartnerParameter("removed");
+            _runtime.SetPushToken("push");
+            Assert.That(_sdk.Calls, Is.Empty);
+
+            _runtime.SetCollectionEnabled(true);
+
+            Assert.That(_sdk.Calls, Is.EqualTo(new[] { "callback:player=p1", "partner:cohort=a", "push:push" }));
+        }
+
+        [Test]
+        public void ConsentCalls_AreSkippedWhileOff_AndForgetMeNeedsAStartedAdjust()
+        {
+            Assert.That(_runtime.TrackMeasurementConsent(true), Is.False);
+            Assert.Throws<InvalidOperationException>(_runtime.GdprForgetMe);
+
+            _runtime.SetCollectionEnabled(true);
+            var sharing = new AdjustThirdPartySharingRequest(false);
+            sharing.GranularOptions.Add(("google_dma", "eea", "1"));
+
+            Assert.That(_runtime.TrackMeasurementConsent(true), Is.True);
+            Assert.That(_runtime.TrackThirdPartySharing(sharing), Is.True);
+            _runtime.GdprForgetMe();
+            Assert.That(_sdk.Calls, Is.EqualTo(new[] { "consent:True", "sharing:False:1", "forget" }));
+        }
+
+        [Test]
+        public void AdRevenue_UsesTheProvidersSourceAndSkipsAnUnknownProvider()
+        {
+            _runtime.SetCollectionEnabled(true);
+            AdjustAdRevenueTracker.Track(_runtime, Revenue("max"), _warnings.Add);
+            AdjustAdRevenueTracker.Track(_runtime, Revenue("other"), _warnings.Add);
+
+            Assert.That(_sdk.AdRevenue, Is.EqualTo(new[] { "applovin_max_sdk:0.02:USD:AppLovin:interstitial" }));
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task PurchaseReporter_SendsRevenueWithTheTransactionId()
+        {
+            _runtime.SetCollectionEnabled(true);
+            var reporter = new AdjustPurchaseReporter(_runtime, _warnings.Add);
+
+            IAPPurchaseReportOutcome outcome = await reporter.ReportAsync(Report(1.99d), CancellationToken.None);
+
+            Assert.That(outcome, Is.EqualTo(IAPPurchaseReportOutcome.Sent));
+            AdjustEventRequest sent = _sdk.Events[0];
+            Assert.That(sent.ProductId, Is.EqualTo("coins"));
+            Assert.That(sent.Token, Is.EqualTo("purchase"));
+            Assert.That(sent.Revenue, Is.EqualTo(1.99d));
+            Assert.That(sent.Currency, Is.EqualTo("USD"));
+            Assert.That(sent.TransactionId, Is.EqualTo("txn"));
+            Assert.That(sent.DeduplicationId, Is.EqualTo("txn"));
+        }
+
+        [Test]
+        public async Task PurchaseReporter_WaitsBeforeTheStart_DropsWhenOffOrUnpriced()
+        {
+            var reporter = new AdjustPurchaseReporter(_runtime, _warnings.Add);
+            Assert.That(await reporter.ReportAsync(Report(1d), CancellationToken.None),
+                Is.EqualTo(IAPPurchaseReportOutcome.RetryLater));
+
+            _runtime.SetCollectionEnabled(true);
+            Assert.That(await reporter.ReportAsync(Report(0d), CancellationToken.None),
+                Is.EqualTo(IAPPurchaseReportOutcome.Discard));
+            _runtime.SetCollectionEnabled(false);
+            Assert.That(await reporter.ReportAsync(Report(1d), CancellationToken.None),
+                Is.EqualTo(IAPPurchaseReportOutcome.Discard));
+
+            Assert.That(_sdk.Events, Is.Empty);
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Settings_RejectVerboseLoggingInProduction()
+        {
+            var settings = AdjustSettings.Create();
+            try
+            {
+                var serialized = new UnityEditor.SerializedObject(settings);
+                serialized.FindProperty("environment").enumValueIndex = (int)AdjustBuildEnvironment.Production;
+                serialized.FindProperty("logLevel").enumValueIndex = (int)AdjustSdkLogLevel.Verbose;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.Throws<InvalidOperationException>(settings.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public async Task Adid_IsAskedOnceAndShared()
+        {
+            _runtime.SetCollectionEnabled(true);
+
+            Task<string> first = _runtime.GetAdidAsync();
+            Task<string> second = _runtime.GetAdidAsync();
+            _sdk.CompleteAdid("adid-1");
+
+            Assert.That(await first, Is.EqualTo("adid-1"));
+            Assert.That(await second, Is.EqualTo("adid-1"));
+            Assert.That(_sdk.AdidRequests, Is.EqualTo(1));
+        }
+
+        private static AdvertisingRevenue Revenue(string provider) => new AdvertisingRevenue(
+            "interstitial", "interstitial", AdvertisingBehavior.Fullscreen, provider, "AppLovin", 0.02m, "USD");
+
+        private static IAPPurchaseReport Report(double price) => new IAPPurchaseReport
+        {
+            OrderId = "order", TransactionId = "txn", ProductId = "coins", Price = price, CurrencyCode = "USD",
+        };
+
+        private sealed class FakeAdjustSdk : IAdjustSdk
+        {
+            private Action<string> _adid;
+
+            public int Starts { get; private set; }
+            public int AdidRequests { get; private set; }
+            public List<bool> EnabledStates { get; } = new List<bool>();
+            public List<AdjustEventRequest> Events { get; } = new List<AdjustEventRequest>();
+            public List<string> AdRevenue { get; } = new List<string>();
+
+            public void Start(AdjustSettings settings, Action<AdjustAttributionInfo> attributionChanged) => Starts++;
+
+            public void SetEnabled(bool enabled) => EnabledStates.Add(enabled);
+
+            public List<string> Calls { get; } = new List<string>();
+
+            public void TrackEvent(AdjustEventRequest request) => Events.Add(request);
+
+            public void TrackAdRevenue(AdjustAdRevenueRequest request) =>
+                AdRevenue.Add($"{request.Source}:" +
+                    $"{request.Revenue.ToString(System.Globalization.CultureInfo.InvariantCulture)}:" +
+                    $"{request.Currency}:{request.Network}:{request.Placement}");
+
+            public void TrackMeasurementConsent(bool consent) => Calls.Add($"consent:{consent}");
+
+            public void TrackThirdPartySharing(AdjustThirdPartySharingRequest request) =>
+                Calls.Add($"sharing:{request.Enabled}:{request.GranularOptions.Count}");
+
+            public void GdprForgetMe() => Calls.Add("forget");
+
+            public void SetPushToken(string pushToken) => Calls.Add($"push:{pushToken}");
+
+            public void AddGlobalCallbackParameter(string key, string value) => Calls.Add($"callback:{key}={value}");
+
+            public void RemoveGlobalCallbackParameter(string key) => Calls.Add($"-callback:{key}");
+
+            public void AddGlobalPartnerParameter(string key, string value) => Calls.Add($"partner:{key}={value}");
+
+            public void RemoveGlobalPartnerParameter(string key) => Calls.Add($"-partner:{key}");
+
+            public void GetAdvertisingId(Action<string> callback) => callback("gaid");
+
+            public void GetSdkVersion(Action<string> callback) => callback("unity5.8.0");
+
+            public void GetAdid(Action<string> callback)
+            {
+                AdidRequests++;
+                _adid = callback;
+            }
+
+            public void CompleteAdid(string adid) => _adid(adid);
+        }
+    }
+}

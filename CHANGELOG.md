@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Adjust (`UnityArchitect/Providers/Adjust`, bundle `com.unityarchitect.adjust`, Adjust SDK 5.8): starts with the
+  analytics consent; sends mapped events, ad revenue and (without server verification) purchase revenue, and writes
+  `attribution_id` and `ua_*` user properties for every analytics backend. See `Providers/Adjust/Runtime/README.md`.
 - `CompositeAnalyticsProviderFactoryAsset` (Analytics): sends every event and user property to several providers.
   Each provider keeps its own retry backlog, so one failing backend neither blocks nor duplicates the others.
 - IAP packs (`Shell/Persistent/Runtime/IAP`): `IAPPack` (rewards, purchase limit, timed sale product) in an
@@ -29,6 +32,9 @@ All notable changes to this template. Package versions are listed in the root RE
   runs only while no game feature set is loaded.
 
 ### Changed
+- `IIAPPurchaseReporter`, `IAPPurchaseReport` and `IAPPurchaseReporterFactoryAsset` moved from the shell to the core
+  IAP module (`UnityArchitect.Systems.IAP`, `UnityArchitect.Platforms.Unity.IAP`) so providers such as Adjust can
+  report purchases; a game's reporter changes its `using Game.Persistent.IAP` accordingly.
 - The Shop lists the IAP packs (`ShopPackRow` per pack: title, rewards, price, sale price and time left) instead of
   one product; the shell's example sells a Starter Pack, a small coin pack and a large coin pack on sale. The
   single-entitlement processor (`GameIAPPurchaseProcessorFactory`) stays available; its example asset and the

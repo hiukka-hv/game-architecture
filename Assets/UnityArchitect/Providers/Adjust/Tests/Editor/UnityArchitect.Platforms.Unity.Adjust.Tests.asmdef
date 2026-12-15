@@ -1,0 +1,34 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Adjust.Tests",
+  "references": [
+    "UniTask",
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Systems.IAP",
+    "UnityArchitect.Platforms.Unity.Adjust"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITYARCHITECT_ADJUST",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.adjust.sdk",
+      "expression": "5.8.0",
+      "define": "UNITYARCHITECT_ADJUST"
+    }
+  ],
+  "noEngineReferences": false
+}

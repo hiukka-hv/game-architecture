@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.adjust-integration",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Adjust",
+  "description": "Adjust attribution for Unity Architect: an analytics provider for mapped events, ad revenue from the advertising service, attribution user properties and a purchase reporter, started by the game's analytics consent.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/Adjust/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Adjust/Runtime.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/Adjust/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Adjust/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Providers/Adjust/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.adjust-integration",
+  "dependencies": {
+    "com.unityarchitect.analytics": "0.1.0-beta.5",
+    "com.unityarchitect.advertising": "0.1.0-beta.28",
+    "com.unityarchitect.iap": "0.1.0-beta.8",
+    "com.unityarchitect.scene": "0.1.0-beta.8"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
+  },
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/adjust-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/adjust-package-CHANGELOG.md"
+  }
+}
