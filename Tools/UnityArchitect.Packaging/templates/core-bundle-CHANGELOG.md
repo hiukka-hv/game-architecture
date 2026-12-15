@@ -9,7 +9,7 @@
 - `TrackingConfig` with `[TrackingPlacement(kind)]`: each game lists its placements, booster-like reward kinds and
   earn reasons. `IdListPropertyDrawer` is the base of list pickers.
 
-## [1.0.0-beta.14]
+## [1.0.0-beta.16]
 
 - Start-up: a feature set's Startup Loading Scene is now loaded and entered in place of the shell's, not only used
   by routing.
