@@ -838,7 +838,18 @@ namespace Game.Bootstrap.Tests
                 position = screen, pressPosition = screen
             };
             List<RaycastResult> hits = new List<RaycastResult>();
-            eventSystem.RaycastAll(pointer, hits);
+            // A screen or popup takes taps only once its transition ends; its controls look ready before that.
+            for (int frame = 0; frame < 300; frame++)
+            {
+                eventSystem.RaycastAll(pointer, hits);
+                if (hits.Count > 0)
+                {
+                    break;
+                }
+
+                await UniTask.Yield(PlayerLoopTiming.Update);
+            }
+
             Assert.That(hits.Count, Is.GreaterThan(0), button.name + " cannot be raycast.");
             RaycastResult hit = hits[0];
             Assert.That(hit.gameObject.transform == button.transform ||
