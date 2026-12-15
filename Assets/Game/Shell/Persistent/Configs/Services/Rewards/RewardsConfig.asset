@@ -16,3 +16,7 @@ MonoBehaviour:
   - id: coin
     icon: {fileID: 0}
     nameKey: ui.reward.coin
+  presentation:
+    defaultStyle: fly
+    fly:
+      iconPrefab: {fileID: 114000, guid: 6cd7440668454f58bc0e199b487dae05, type: 3}

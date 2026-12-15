@@ -50,8 +50,10 @@ real balance.
   menu's after a level). Other kinds show where they are used. A closed app loses only the animation.
 - **Styles**: `fly` (`FlyRewardPresentationStyle`) bursts the kind's icon from `RewardsConfig` out of the origin and
   flies it in, a few icons per amount, with a small punch and an optional sound per landing; tune it under
-  **Presentation** in `RewardsConfig`. The icons sort on their own canvas (`sortingOrder`, 500 by default) so they
-  pass over popups (from 100) and stay under the level transition cover (1000). Add a style (chest, big win…) as a class implementing
+  **Presentation** in `RewardsConfig`. Each icon is the `Fly > Icon Prefab`
+  (`Persistent/Prefabs/Rewards/RewardFlyIcon`): its Image takes the kind's sprite, and its own Canvas (sorting order
+  500) draws it over popups (from 100) and under the level transition cover (1000). Restyle it in a copy of the
+  prefab (size, shadow, glow); an empty field is an error. Add a style (chest, big win…) as a class implementing
   `IRewardPresentationStyle` with a `public const string StyleId`, registered with
   `services.AddSingletonToCollection<IRewardPresentationStyle>(…)`; requests and the config's **Default Style** pick it
   with the `[RewardPresentationStyleId]` dropdown.
