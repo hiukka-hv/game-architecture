@@ -20,6 +20,7 @@ namespace Game.Tests
         private const string AddressableGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
             "Menu.asset";
+        private const string PackRowPath = "Assets/Game/Shell/Menu/Shop/Prefabs/ShopPackRow.prefab";
         private const string ActionButtonPath =
             "Assets/Game/Shell/Shared/Prefabs/Controls/" +
             "ActionButton.prefab";
@@ -42,15 +43,12 @@ namespace Game.Tests
             Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
             Assert.That(view.gameObject.activeSelf, Is.False);
             Assert.DoesNotThrow(view.ValidateConfiguration);
+            Transform template = view.transform.Find("VisualRoot/PackList/ShopPackRow");
+            Assert.That(template, Is.Not.Null);
+            Assert.That(template.gameObject.activeSelf, Is.False);
             Assert.That(
-                view.transform.Find("VisualRoot/ProductTitleText"),
-                Is.Not.Null);
-            Assert.That(
-                view.transform.Find("VisualRoot/ProductDescriptionText"),
-                Is.Not.Null);
-            Assert.That(
-                view.transform.Find("VisualRoot/PriceText"),
-                Is.Not.Null);
+                PrefabUtility.GetCorrespondingObjectFromOriginalSource(template.gameObject),
+                Is.SameAs(Load<GameObject>(PackRowPath)));
             Assert.That(
                 view.transform.Find("VisualRoot/StatusText"),
                 Is.Not.Null);
@@ -59,7 +57,8 @@ namespace Game.Tests
                 popup,
                 ActionButtonPath,
                 3);
-            AssertLocalizedTextRoots(popup, 7, 0);
+            // Status, Restore and Close labels, and the row template's five texts and Buy label.
+            AssertLocalizedTextRoots(popup, 9, 0);
         }
 
         [Test]

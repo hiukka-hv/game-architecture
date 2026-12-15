@@ -1,0 +1,63 @@
+# IAP packs
+
+What the game sells and how a purchase reaches the player. The store side (connecting, pending orders,
+confirmation, server verification) belongs to the core [IAP module](../../../../../UnityArchitect/Modules/IAP/README.md);
+this folder decides what an order gives.
+
+## Parts
+
+| Part | Role |
+| --- | --- |
+| `IAPPack` | One store product and what it gives: rewards (`RewardEntry`: kind and amount), a purchase limit (0 = no limit) and an optional sale, when a cheaper sale product replaces it between two UTC times (`yyyy-MM-dd HH:mm`). |
+| `IAPPackCatalog` | The packs in Shop order. A store product belongs to at most one pack. |
+| `IAPPackPurchaseProcessorFactory` | The purchase processor asset for `IAPConfiguration`. Registers the pack services below. |
+| `IAPPackService` | The offers now (`GetOffers`: packs not sold out, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved. |
+| `IIAPPurchaseReporter` | Optional: sends each new purchase to the game's backend. |
+
+## How an order is granted
+
+1. The store reports an order; the core service hands it to the processor.
+2. The processor finds the pack that sells the product (main or sale product) and grants the pack's rewards
+   through `RewardService` with the grant id `iap_<order id>`. The same grant counts the purchase
+   (`iap_pack_<pack id>`, progress section `iap.packs`), so rewards and the count are saved together.
+3. Saved: the order is `Fulfilled` and the core confirms it. The same order arriving again pays nothing and is
+   confirmed again.
+4. Not saved (progress closed, save failed, cancelled): the order is `Deferred` and stays pending at the store; the
+   core retries it, for example at the next start. An order for a product no pack sells is `Rejected`.
+
+The Shop or a popup never grants anything: it calls `IIAPService.PurchaseAsync` and shows the result. Listen to
+`RewardService.Granted` (source `purchase`) to play a claim animation.
+
+Limits: the reward ledger remembers the latest 256 grant ids of all sources, so an order replayed after more than
+256 later grants would pay again. A restored non-consumable on a new install is granted again on purpose.
+
+## Use
+
+1. Add the store products to the `IAPCatalog` (*Tools > Unity Architect > IAP > IAP Manager*).
+2. Create one `IAPPack` per product (*Create > Game > IAP > Pack*) and list them in an `IAPPackCatalog`.
+3. Create an `IAPPackPurchaseProcessor` (*Create > Game > IAP > Pack Purchase Processor*), assign the catalog, and
+   assign it as the purchase processor of the `IAPConfiguration`.
+4. Every reward kind of a pack needs a handler: currencies come from the Rewards config, other kinds from the
+   feature that owns them (`IRewardHandler`).
+
+The shell ships an example: `Persistent/Configs/Services/IAP/Packs` (Starter Pack once, a small coin pack, a large
+coin pack with a sale) and the Shop popup that lists them. A game replaces the catalogs with its own through its
+feature set.
+
+## Reporting purchases to a backend
+
+Assign a reporter to the processor asset to send every new (not restored) fulfilled purchase to the game's backend,
+for revenue or attribution:
+
+1. Derive `IAPPurchaseReporterFactoryAsset` in the game and return an `IIAPPurchaseReporter` that posts an
+   `IAPPurchaseReport` (order and transaction id, product, platform, receipt or Apple JWS, store price and
+   currency) in the backend's format.
+2. Return `Sent` when the backend accepted it, `RetryLater` on a network or server problem and `Discard` when the
+   backend will never accept it.
+
+Reports wait in a saved queue (`reportQueueSaveKey`, at most 50, oldest dropped) and go out in order right after
+each purchase and when the IAP service starts; `RetryLater` or an exception stops the flush until the next one.
+Reporting never blocks a purchase: the pack is already granted and confirmed. To refuse unverified purchases
+instead, use the core module's server verification, which runs before the processor.
+
+Keep backend and store secrets off the client: the reporter asset ships with the game.

@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Game.Persistent.IAP;
 using Game.Shop;
+using Game.Tests.Persistent.IAP;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Localization;
@@ -12,198 +13,166 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Tests
 {
+    [Timeout(5000)]
     public sealed class ShopPresenterTests
     {
+        private IAPPackTestWorld _world;
+        private ShopPresenter _presenter;
+
+        [TearDown]
+        public void TearDown()
+        {
+            _presenter?.Dispose();
+            _presenter = null;
+            _world?.Dispose();
+            _world = null;
+        }
+
         [Test]
         public async Task Activate_WhenUninitialized_InitializesAndRetriesPending()
         {
-            RecordingIAPService iap = new RecordingIAPService(
-                Snapshot(IAPServiceState.Uninitialized, false, false));
-            RecordingShopView view = new RecordingShopView();
-            ShopPresenter presenter = CreatePresenter(view, iap);
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Uninitialized, false, false));
+            RecordingShopView view = await ShowAsync(iap);
 
-            presenter.Initialize();
-            presenter.Activate();
-            await WaitUntilAsync(
-                () => iap.RetryPendingCount == 1 &&
-                      view.Status == "Shop ready");
+            await WaitUntilAsync(() => iap.RetryPendingCount == 1 && view.Status == "Shop ready");
 
             Assert.That(iap.InitializeCount, Is.EqualTo(1));
-            Assert.That(view.Status, Is.EqualTo("Shop ready"));
-            presenter.Dispose();
         }
 
         [Test]
-        public async Task Purchase_WhenProductAvailable_PresentsResultOnly()
+        public async Task Activate_ShowsEveryPackWithItsStorePriceAndRewards()
         {
-            RecordingIAPService iap = new RecordingIAPService(
-                Snapshot(IAPServiceState.Ready, true, true));
-            RecordingShopView view = new RecordingShopView();
-            ShopPresenter presenter = CreatePresenter(view, iap);
+            RecordingShopView view =
+                await ShowAsync(new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true)));
 
-            presenter.Initialize();
-            presenter.Activate();
-            Assert.That(view.PurchaseInteractable, Is.True);
-
-            view.RequestPurchase();
-            await WaitUntilAsync(
-                () => iap.PurchaseCount == 1 && !view.PurchaseBusy);
-
-            Assert.That(iap.LastProductId, Is.EqualTo("premium_access"));
-            Assert.That(view.Status, Is.EqualTo("Purchase completed"));
-            presenter.Dispose();
+            Assert.That(view.Packs.Select(pack => pack.PackId),
+                Is.EqualTo(new[] { "coins_small", "starter", "coins_large" }));
+            ShopPackItem starter = view.Pack("starter");
+            Assert.That(starter.Title, Is.EqualTo("Starter"));
+            Assert.That(starter.Price, Is.EqualTo("$2.99"));
+            Assert.That(starter.Rewards, Is.EqualTo("300 coin + 5 gem"));
+            Assert.That(starter.OriginalPrice, Is.Null);
+            Assert.That(starter.IsInteractable, Is.True);
         }
 
         [Test]
-        public async Task Purchase_WhileStoreDialogIsOpen_ShowsImmediateFeedback()
+        public async Task Activate_WhenTheStoreHasNotListedAProduct_ShowsItUnavailable()
         {
-            RecordingIAPService iap = new RecordingIAPService(
-                Snapshot(IAPServiceState.Ready, true, true));
+            RecordingShopView view =
+                await ShowAsync(new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, false)));
+
+            Assert.That(view.Pack("starter").Price, Is.EqualTo("Price unavailable"));
+            Assert.That(view.Pack("starter").IsInteractable, Is.False);
+        }
+
+        [Test]
+        public async Task Purchase_BuysThePackProductAndShowsItBusy()
+        {
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
             var completion = new TaskCompletionSource<IAPPurchaseResult>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
             iap.PurchaseCompletion = completion;
-            RecordingShopView view = new RecordingShopView();
-            ShopPresenter presenter = CreatePresenter(view, iap);
+            RecordingShopView view = await ShowAsync(iap);
 
-            presenter.Initialize();
-            presenter.Activate();
-            view.RequestPurchase();
+            view.RequestPurchase("coins_small");
             await WaitUntilAsync(() => iap.PurchaseCount == 1);
 
-            Assert.That(view.PurchaseBusy, Is.True);
-            Assert.That(view.PurchaseInteractable, Is.False);
+            Assert.That(iap.LastProductId, Is.EqualTo("coins_small"));
+            Assert.That(view.Pack("coins_small").IsBusy, Is.True);
+            Assert.That(view.Packs.Any(pack => pack.IsInteractable), Is.False);
             Assert.That(view.Status, Is.EqualTo("Processing purchase..."));
 
-            completion.SetResult(
-                new IAPPurchaseResult(
-                    IAPPurchaseStatus.Cancelled,
-                    "premium_access"));
-            await WaitUntilAsync(() => !view.PurchaseBusy);
-            presenter.Dispose();
+            completion.SetResult(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "coins_small", "order-1"));
+            await WaitUntilAsync(() => !view.Pack("coins_small").IsBusy);
+            Assert.That(view.Status, Is.EqualTo("Purchase completed"));
+        }
+
+        [Test]
+        public async Task Purchase_DuringASale_BuysTheSaleProductAndShowsTheFullPrice()
+        {
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
+            _world = await IAPPackTestWorld.CreateAsync();
+            _world.Clock.UtcNow = IAPPackTestWorld.SaleTime;
+            RecordingShopView view = Show(iap);
+
+            ShopPackItem large = view.Pack("coins_large");
+            view.RequestPurchase("coins_large");
+            await WaitUntilAsync(() => iap.PurchaseCount == 1);
+
+            Assert.That(large.Price, Is.EqualTo("$3.99"));
+            Assert.That(large.OriginalPrice, Is.EqualTo("$7.99"));
+            Assert.That(large.SaleEnds, Is.EqualTo("Ends in 12h 00m"));
+            Assert.That(iap.LastProductId, Is.EqualTo("coins_large_sale"));
+        }
+
+        [Test]
+        public async Task PackBought_ALimitedPackLeavesTheList()
+        {
+            RecordingShopView view =
+                await ShowAsync(new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true)));
+
+            await _world.Processor().ProcessAsync(IAPPackTestWorld.Order("order-1", "starter"));
+
+            Assert.That(view.Packs.Select(pack => pack.PackId), Has.No.Member("starter"));
         }
 
         [Test]
         public async Task Restore_WhenStoreInitialized_DelegatesAndRestoresInteraction()
         {
-            RecordingIAPService iap = new RecordingIAPService(
-                Snapshot(IAPServiceState.Degraded, false, false));
-            RecordingShopView view = new RecordingShopView();
-            ShopPresenter presenter = CreatePresenter(view, iap);
-
-            presenter.Initialize();
-            presenter.Activate();
+            var iap = new RecordingIAPService(Snapshot(IAPServiceState.Degraded, false, false));
+            RecordingShopView view = await ShowAsync(iap);
             Assert.That(view.RestoreInteractable, Is.True);
 
             view.RequestRestore();
-            await WaitUntilAsync(
-                () => iap.RestoreCount == 1 && !view.RestoreBusy);
+            await WaitUntilAsync(() => iap.RestoreCount == 1 && !view.RestoreBusy);
 
             Assert.That(view.Status, Is.EqualTo("Restore requested"));
             Assert.That(view.RestoreInteractable, Is.True);
-            presenter.Dispose();
         }
 
         [Test]
         public async Task Close_WhenRequested_DismissesPopup()
         {
-            RecordingIAPService iap = new RecordingIAPService(
-                Snapshot(IAPServiceState.Ready, true, true));
-            RecordingShopView view = new RecordingShopView();
-            RecordingPopupService popups = new RecordingPopupService();
-            ShopPresenter presenter = CreatePresenter(view, iap, popups);
+            var popups = new RecordingPopupService();
+            RecordingShopView view =
+                await ShowAsync(new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true)), popups);
 
-            presenter.Initialize();
-            presenter.Activate();
             view.RequestClose();
+
             await WaitUntilAsync(() => popups.DismissCount == 1);
-
-            presenter.Dispose();
         }
 
-        [Test]
-        public async Task Activate_WhenEntitlementOwned_DisablesPurchase()
+        private async Task<RecordingShopView> ShowAsync(RecordingIAPService iap, RecordingPopupService popups = null)
         {
-            RecordingIAPService iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
-            RecordingShopView view = new RecordingShopView();
-            ShopPresenter presenter = CreatePresenter(view, iap, entitlement: new FixedEntitlement(true));
-
-            presenter.Initialize();
-            presenter.Activate();
-            await WaitUntilAsync(() => !view.PurchaseInteractable);
-
-            Assert.That(view.Status, Is.EqualTo("Purchase completed"));
-            presenter.Dispose();
+            _world = await IAPPackTestWorld.CreateAsync();
+            return Show(iap, popups);
         }
 
-        [Test]
-        public void Activate_WhenEntitlementCannotBeRead_KeepsPurchaseAvailable()
+        private RecordingShopView Show(RecordingIAPService iap, RecordingPopupService popups = null)
         {
-            RecordingIAPService iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));
-            RecordingShopView view = new RecordingShopView();
-            FixedEntitlement entitlement = new FixedEntitlement(new InvalidOperationException("unreadable"));
-            ShopPresenter presenter = CreatePresenter(view, iap, entitlement: entitlement);
-
-            presenter.Initialize();
-            presenter.Activate();
-
-            Assert.That(view.PurchaseInteractable, Is.True);
-            presenter.Dispose();
+            var view = new RecordingShopView();
+            _presenter = new ShopPresenter(view, iap, _world.Packs, new FixedLocalizationService(),
+                popups ?? new RecordingPopupService(), new NoopLogService());
+            _presenter.Initialize();
+            _presenter.Activate();
+            return view;
         }
 
-        private sealed class FixedEntitlement : IGameEntitlement
+        private static IAPServiceSnapshot Snapshot(IAPServiceState state, bool canPurchase, bool productsListed)
         {
-            private readonly Task<bool> _result;
-
-            public FixedEntitlement(bool isGranted) => _result = Task.FromResult(isGranted);
-
-            public FixedEntitlement(Exception failure) => _result = Task.FromException<bool>(failure);
-
-            public string ProductId => "premium_access";
-
-            public Task<bool> IsGrantedAsync(CancellationToken cancellationToken = default) => _result;
+            return new IAPServiceSnapshot(state, new[]
+            {
+                Product("coins_small", "Coins Small", "$0.99", 0.99m, productsListed),
+                Product("starter", "Starter", "$2.99", 2.99m, productsListed),
+                Product("coins_large", "Coins Large", "$7.99", 7.99m, productsListed),
+                Product("coins_large_sale", "Coins Large", "$3.99", 3.99m, productsListed),
+            }, canPurchase, 0, string.Empty);
         }
 
-        private static ShopPresenter CreatePresenter(
-            RecordingShopView view,
-            RecordingIAPService iap,
-            RecordingPopupService popups = null,
-            IGameEntitlement entitlement = null)
-        {
-            return new ShopPresenter(
-                view,
-                iap,
-                new FixedLocalizationService(),
-                popups ?? new RecordingPopupService(),
-                new NoopLogService(),
-                "premium_access",
-                entitlement);
-        }
-
-        private static IAPServiceSnapshot Snapshot(
-            IAPServiceState state,
-            bool canPurchase,
-            bool productAvailable)
-        {
-            return new IAPServiceSnapshot(
-                state,
-                new[]
-                {
-                    new IAPProductSnapshot(
-                        "premium_access",
-                        IAPProductType.NonConsumable,
-                        productAvailable
-                            ? IAPProductAvailability.Available
-                            : IAPProductAvailability.Unknown,
-                        "Premium Access",
-                        "Premium description",
-                        "$4.99",
-                        4.99m,
-                        "USD")
-                },
-                canPurchase,
-                0,
-                string.Empty);
-        }
+        private static IAPProductSnapshot Product(string id, string title, string price, decimal amount,
+            bool listed) => new IAPProductSnapshot(id, IAPProductType.Consumable,
+            listed ? IAPProductAvailability.Available : IAPProductAvailability.Unknown, title, title, price, amount,
+            "USD");
 
         private static async Task WaitUntilAsync(Func<bool> predicate)
         {
@@ -217,62 +186,34 @@ namespace Game.Tests
 
         private sealed class RecordingShopView : IShopView
         {
-            public event Action PurchaseRequested;
+            public event Action<string> PurchaseRequested;
             public event Action RestoreRequested;
             public event Action CloseRequested;
 
+            public IReadOnlyList<ShopPackItem> Packs { get; private set; } = new ShopPackItem[0];
             public string Status { get; private set; }
-            public bool PurchaseBusy { get; private set; }
             public bool RestoreBusy { get; private set; }
-            public bool PurchaseInteractable { get; private set; }
             public bool RestoreInteractable { get; private set; }
 
-            public void RequestPurchase() => PurchaseRequested?.Invoke();
+            public ShopPackItem Pack(string packId) => Packs.Single(pack => pack.PackId == packId);
+
+            public void RequestPurchase(string packId) => PurchaseRequested?.Invoke(packId);
 
             public void RequestRestore() => RestoreRequested?.Invoke();
 
             public void RequestClose() => CloseRequested?.Invoke();
 
-            public void SetProductTitle(string value)
-            {
-            }
+            public void SetPacks(IReadOnlyList<ShopPackItem> packs) => Packs = packs;
 
-            public void SetProductDescription(string value)
-            {
-            }
+            public void SetStatus(string value) => Status = value;
 
-            public void SetPrice(string value)
-            {
-            }
-
-            public void SetStatus(string value)
-            {
-                Status = value;
-            }
-
-            public void SetPurchaseBusy(bool isBusy)
-            {
-                PurchaseBusy = isBusy;
-            }
-
-            public void SetRestoreBusy(bool isBusy)
-            {
-                RestoreBusy = isBusy;
-            }
+            public void SetRestoreBusy(bool isBusy) => RestoreBusy = isBusy;
 
             public void SetCloseBusy(bool isBusy)
             {
             }
 
-            public void SetPurchaseInteractable(bool isInteractable)
-            {
-                PurchaseInteractable = isInteractable;
-            }
-
-            public void SetRestoreInteractable(bool isInteractable)
-            {
-                RestoreInteractable = isInteractable;
-            }
+            public void SetRestoreInteractable(bool isInteractable) => RestoreInteractable = isInteractable;
 
             public void SetCloseInteractable(bool isInteractable)
             {

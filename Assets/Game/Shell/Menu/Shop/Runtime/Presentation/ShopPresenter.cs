@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent.IAP;
+using Game.Rewards;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Localization;
@@ -11,54 +14,43 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Shop
 {
+    /// <summary>
+    /// Lists the packs the player can buy, with store prices and running sales, and starts one purchase at a time.
+    /// Rewards are granted by the pack purchase processor, not here: the Shop only shows the outcome. Lives while
+    /// the Shop popup does; runs on the main thread.
+    /// </summary>
     public sealed class ShopPresenter : Presenter<IShopView>
     {
         private readonly IIAPService _iap;
+        private readonly IAPPackService _packs;
         private readonly ILocalizationService _localization;
         private readonly IUIPopupService _popups;
         private readonly ILogService _logging;
-        private readonly string _productId;
-        private readonly IGameEntitlement _entitlement;
-        private readonly AsyncInteractionGate _interactionGate =
-            new AsyncInteractionGate();
+        private readonly RewardsConfig _rewards;
+        private readonly AsyncInteractionGate _interactionGate = new AsyncInteractionGate();
 
         private bool _initializationActive;
         private bool _interactionActive;
         private bool _viewActive;
-        private bool _isOwned;
+        private string _busyPackId;
         private string _operationStatusKey;
 
-        public ShopPresenter(
-            IShopView view,
-            IIAPService iap,
-            ILocalizationService localization,
-            IUIPopupService popups,
-            ILogService logging,
-            string productId,
-            IGameEntitlement entitlement = null)
+        public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
+            IUIPopupService popups, ILogService logging, RewardsConfig rewards = null)
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
-            _localization = localization
-                ?? throw new ArgumentNullException(nameof(localization));
-            _popups = popups
-                ?? throw new ArgumentNullException(nameof(popups));
-            _logging = logging
-                ?.For<ShopPresenter>()
-                ?? throw new ArgumentNullException(nameof(logging));
-            _productId = IAPProductId.Require(
-                productId,
-                nameof(productId));
-            _entitlement = entitlement != null &&
-                string.Equals(entitlement.ProductId, _productId, StringComparison.Ordinal)
-                    ? entitlement
-                    : null;
+            _packs = packs ?? throw new ArgumentNullException(nameof(packs));
+            _localization = localization ?? throw new ArgumentNullException(nameof(localization));
+            _popups = popups ?? throw new ArgumentNullException(nameof(popups));
+            _logging = logging?.For<ShopPresenter>() ?? throw new ArgumentNullException(nameof(logging));
+            _rewards = rewards;
         }
 
         protected override void OnInitialize()
         {
             ResetBusyState();
-            Render(_iap.Current);
+            Render();
         }
 
         protected override void OnActivate()
@@ -69,12 +61,12 @@ namespace Game.Shop
             View.CloseRequested += OnCloseRequested;
             _iap.Changed += OnIAPChanged;
             _iap.PurchaseCompleted += OnPurchaseCompleted;
+            _packs.Changed += OnPackChanged;
             _localization.LocaleChanged += OnLocaleChanged;
 
             ResetBusyState();
-            Render(_iap.Current);
+            Render();
             EnsureInitialized();
-            RefreshOwnership();
         }
 
         protected override void OnDeactivate()
@@ -96,23 +88,20 @@ namespace Game.Shop
         {
             IAPServiceSnapshot current = _iap.Current;
             IAPServiceState state = current.State;
-            if (_initializationActive ||
-                state == IAPServiceState.Ready ||
-                (state == IAPServiceState.Degraded && current.CanPurchase) ||
-                state == IAPServiceState.Initializing)
+            if (_initializationActive || state == IAPServiceState.Ready || state == IAPServiceState.Initializing ||
+                (state == IAPServiceState.Degraded && current.CanPurchase))
             {
                 return;
             }
 
             _initializationActive = true;
-            Render(_iap.Current);
+            Render();
             try
             {
                 await _iap.InitializeAsync(LifetimeToken);
                 await _iap.RetryPendingAsync(LifetimeToken);
             }
-            catch (OperationCanceledException)
-                when (LifetimeToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (LifetimeToken.IsCancellationRequested)
             {
             }
             catch (Exception exception)
@@ -122,94 +111,49 @@ namespace Game.Shop
             finally
             {
                 _initializationActive = false;
-                if (!IsDisposed && _viewActive)
-                {
-                    Render(_iap.Current);
-                }
+                RenderIfShown();
             }
         }
 
-        // A failed read leaves the store usable: the provider still refuses to sell an owned product twice.
-        private async void RefreshOwnership()
+        private async void OnPurchaseRequested(string packId)
         {
-            if (_entitlement == null)
+            IAPPackOffer offer = _packs.GetOffers().FirstOrDefault(item => item.Pack.Id == packId);
+            if (offer == null)
             {
                 return;
             }
 
-            try
+            await RunInteractionAsync(ShopInteraction.Purchase, packId, async token =>
             {
-                bool isOwned = await _entitlement.IsGrantedAsync(LifetimeToken);
-                if (IsDisposed)
-                {
-                    return;
-                }
-
-                _isOwned = isOwned;
-                if (_viewActive)
-                {
-                    Render(_iap.Current);
-                }
-            }
-            catch (OperationCanceledException)
-                when (LifetimeToken.IsCancellationRequested)
-            {
-            }
-            catch (Exception exception)
-            {
-                _logging.Error("Reading the Shop entitlement failed.", exception);
-            }
-        }
-
-        private async void OnPurchaseRequested()
-        {
-            await RunInteractionAsync(
-                ShopInteraction.Purchase,
-                async token =>
-                {
-                    IAPPurchaseResult result = await _iap.PurchaseAsync(
-                        _productId,
-                        token);
-                    _operationStatusKey = GetPurchaseStatusKey(result.Status);
-                },
-                "Purchasing the Shop product failed.");
+                IAPPurchaseResult result = await _iap.PurchaseAsync(offer.ProductId, token);
+                _operationStatusKey = GetPurchaseStatusKey(result.Status);
+            }, "Purchasing a Shop pack failed.");
         }
 
         private async void OnRestoreRequested()
         {
-            await RunInteractionAsync(
-                ShopInteraction.Restore,
-                async token =>
-                {
-                    IAPRestoreResult result =
-                        await _iap.RestoreAsync(token);
-                    _operationStatusKey = result.RequestSucceeded
-                        ? "ui.shop.status.restore_requested"
-                        : "ui.shop.status.restore_failed";
-                },
-                "Restoring purchases failed.");
+            await RunInteractionAsync(ShopInteraction.Restore, null, async token =>
+            {
+                IAPRestoreResult result = await _iap.RestoreAsync(token);
+                _operationStatusKey = result.RequestSucceeded
+                    ? "ui.shop.status.restore_requested"
+                    : "ui.shop.status.restore_failed";
+            }, "Restoring purchases failed.");
         }
 
         private async void OnCloseRequested()
         {
-            await RunInteractionAsync(
-                ShopInteraction.Close,
-                async token =>
+            await RunInteractionAsync(ShopInteraction.Close, null, async token =>
+            {
+                if (!await _popups.DismissAsync(token))
                 {
-                    bool dismissed = await _popups.DismissAsync(token);
-                    if (!dismissed)
-                    {
-                        throw new InvalidOperationException(
-                            "The Shop popup is not active.");
-                    }
-                },
-                "Closing the Shop failed.");
+                    throw new InvalidOperationException("The Shop popup is not active.");
+                }
+            }, "Closing the Shop failed.");
         }
 
-        private async Task RunInteractionAsync(
-            ShopInteraction interaction,
-            Func<CancellationToken, Task> operation,
-            string failureMessage)
+        private async Task RunInteractionAsync(ShopInteraction interaction, string packId,
+            Func<CancellationToken, Task> operation, string failureMessage)
         {
             if (!_interactionGate.TryEnter(out IDisposable lease))
             {
@@ -219,19 +163,19 @@ namespace Game.Shop
             using (lease)
             {
                 _interactionActive = true;
+                _busyPackId = packId;
                 if (interaction == ShopInteraction.Purchase)
                 {
                     _operationStatusKey = "ui.shop.status.purchasing";
                 }
 
                 SetBusy(interaction, true);
-                Render(_iap.Current);
+                Render();
                 try
                 {
                     await operation(LifetimeToken);
                 }
-                catch (OperationCanceledException)
-                    when (LifetimeToken.IsCancellationRequested)
+                catch (OperationCanceledException) when (LifetimeToken.IsCancellationRequested)
                 {
                 }
                 catch (Exception exception)
@@ -242,112 +186,108 @@ namespace Game.Shop
                 finally
                 {
                     _interactionActive = false;
+                    _busyPackId = null;
                     if (!IsDisposed)
                     {
                         SetBusy(interaction, false);
-                        if (_viewActive)
-                        {
-                            Render(_iap.Current);
-                        }
+                        RenderIfShown();
                     }
                 }
             }
         }
 
-        private void OnIAPChanged(IAPServiceSnapshot snapshot)
-        {
-            if (!IsDisposed && _viewActive)
-            {
-                Render(snapshot);
-            }
-        }
+        private void OnIAPChanged(IAPServiceSnapshot snapshot) => RenderIfShown();
 
+        private void OnPackChanged(IAPPack pack) => RenderIfShown();
+
+        private void OnLocaleChanged(string locale) => RenderIfShown();
+
+        // A purchase finished outside this Shop's request (a pending order, another screen) still updates the status.
         private void OnPurchaseCompleted(IAPPurchaseResult result)
         {
-            if (!string.Equals(
-                    result.ProductId,
-                    _productId,
-                    StringComparison.Ordinal))
+            if (_packs.Catalog.FindByProduct(result.ProductId) == null)
             {
                 return;
             }
 
             _operationStatusKey = GetPurchaseStatusKey(result.Status);
+            RenderIfShown();
+        }
+
+        private void RenderIfShown()
+        {
             if (!IsDisposed && _viewActive)
             {
-                Render(_iap.Current);
-                RefreshOwnership();
+                Render();
             }
         }
 
-        private void OnLocaleChanged(string locale)
+        private void Render()
         {
-            Render(_iap.Current);
-        }
+            IAPServiceSnapshot snapshot = _iap.Current;
+            View.SetPacks(_packs.GetOffers().Select(offer => ItemOf(offer, snapshot)).ToList());
 
-        private void Render(IAPServiceSnapshot snapshot)
-        {
-            bool hasProduct = snapshot.TryGetProduct(
-                _productId,
-                out IAPProductSnapshot product);
-
-            View.SetProductTitle(
-                hasProduct && !string.IsNullOrWhiteSpace(product.Title)
-                    ? product.Title
-                    : Text("ui.shop.product.unavailable", "Product unavailable"));
-            View.SetProductDescription(
-                hasProduct ? product.Description : string.Empty);
-            View.SetPrice(
-                hasProduct &&
-                product.Availability == IAPProductAvailability.Available
-                    ? product.LocalizedPrice
-                    : Text("ui.shop.price.unavailable", "Price unavailable"));
-
-            string statusKey = _operationStatusKey ??
-                               (_isOwned ? "ui.shop.status.purchased" : GetServiceStatusKey(snapshot.State));
+            string statusKey = _operationStatusKey ?? GetServiceStatusKey(snapshot.State);
             View.SetStatus(Text(statusKey, statusKey));
-
-            bool ready = snapshot.State == IAPServiceState.Ready ||
-                         snapshot.State == IAPServiceState.Degraded;
-            bool productAvailable = hasProduct &&
-                product.Availability == IAPProductAvailability.Available;
-            View.SetPurchaseInteractable(
-                !_interactionActive &&
-                !_initializationActive &&
-                !_isOwned &&
-                snapshot.CanPurchase &&
-                productAvailable);
-            View.SetRestoreInteractable(
-                !_interactionActive &&
-                !_initializationActive &&
-                ready);
+            bool ready = snapshot.State == IAPServiceState.Ready || snapshot.State == IAPServiceState.Degraded;
+            View.SetRestoreInteractable(!_interactionActive && !_initializationActive && ready);
             View.SetCloseInteractable(!_interactionActive);
         }
 
-        private string Text(string key, string fallback) =>
-            _localization.Get(key, fallback);
-
-        private void SetBusy(
-            ShopInteraction interaction,
-            bool isBusy)
+        private ShopPackItem ItemOf(IAPPackOffer offer, IAPServiceSnapshot snapshot)
         {
-            switch (interaction)
+            bool hasProduct = snapshot.TryGetProduct(offer.ProductId, out IAPProductSnapshot product);
+            bool available = hasProduct && product.Availability == IAPProductAvailability.Available;
+            IAPProductSnapshot original = null;
+            bool hasOriginal = offer.OriginalProductId != null &&
+                snapshot.TryGetProduct(offer.OriginalProductId, out original);
+            return new ShopPackItem
             {
-                case ShopInteraction.Purchase:
-                    View.SetPurchaseBusy(isBusy);
-                    break;
-                case ShopInteraction.Restore:
-                    View.SetRestoreBusy(isBusy);
-                    break;
-                case ShopInteraction.Close:
-                    View.SetCloseBusy(isBusy);
-                    break;
+                PackId = offer.Pack.Id,
+                Title = hasProduct && !string.IsNullOrWhiteSpace(product.Title)
+                    ? product.Title
+                    : Text("ui.shop.product.unavailable", "Product unavailable"),
+                Rewards = string.Join(" + ", offer.Pack.Rewards.Select(RewardText)),
+                Price = available ? product.LocalizedPrice : Text("ui.shop.price.unavailable", "Price unavailable"),
+                OriginalPrice = hasOriginal ? original.LocalizedPrice : null,
+                SaleEnds = offer.SaleEnds.HasValue ? SaleEndsText(offer.SaleEnds.Value - _packs.UtcNow) : null,
+                IsInteractable = !_interactionActive && !_initializationActive && snapshot.CanPurchase && available &&
+                    !snapshot.HasActivePurchase(offer.ProductId),
+                IsBusy = _busyPackId == offer.Pack.Id,
+            };
+        }
+
+        // A currency shows its localized name; another kind (a booster) shows its id until the game names it.
+        private string RewardText(RewardEntry reward)
+        {
+            string nameKey = _rewards?.NameKeyOf(reward.Kind);
+            return $"{reward.Amount} {(nameKey == null ? reward.Kind : Text(nameKey, reward.Kind))}";
+        }
+
+        private string SaleEndsText(TimeSpan left)
+        {
+            string time = left.TotalHours >= 1d
+                ? $"{(int)left.TotalHours}h {left.Minutes:00}m"
+                : $"{Math.Max(0, left.Minutes)}m";
+            return string.Format(Text("ui.shop.sale_ends", "Ends in {0}"), time);
+        }
+
+        private string Text(string key, string fallback) => _localization.Get(key, fallback);
+
+        private void SetBusy(ShopInteraction interaction, bool isBusy)
+        {
+            if (interaction == ShopInteraction.Restore)
+            {
+                View.SetRestoreBusy(isBusy);
+            }
+            else if (interaction == ShopInteraction.Close)
+            {
+                View.SetCloseBusy(isBusy);
             }
         }
 
         private void ResetBusyState()
         {
-            View.SetPurchaseBusy(false);
             View.SetRestoreBusy(false);
             View.SetCloseBusy(false);
         }
@@ -359,6 +299,7 @@ namespace Game.Shop
             View.CloseRequested -= OnCloseRequested;
             _iap.Changed -= OnIAPChanged;
             _iap.PurchaseCompleted -= OnPurchaseCompleted;
+            _packs.Changed -= OnPackChanged;
             _localization.LocaleChanged -= OnLocaleChanged;
         }
 

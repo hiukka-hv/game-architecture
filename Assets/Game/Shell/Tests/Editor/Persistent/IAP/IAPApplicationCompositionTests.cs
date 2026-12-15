@@ -24,48 +24,40 @@ namespace Game.Tests.Persistent.IAP
         private const string ConfigurationPath =
             "Assets/Game/Shell/Persistent/Configs/Services/IAP/IAPConfiguration.asset";
         private const string ProcessorPath =
-            "Assets/Game/Shell/Persistent/Configs/Services/IAP/" +
-            "GameIAPPurchaseProcessor.asset";
+            "Assets/Game/Shell/Persistent/Configs/Services/IAP/IAPPackPurchaseProcessor.asset";
         private const string StepPath =
             "Assets/Game/Shell/Shared/Configs/Flow/Steps/" +
             "InitializeIAPGameFlowStep.asset";
 
         [Test]
-        public void Assets_WhenImported_ResolveConfiguredNonConsumableProduct()
+        public void Assets_WhenImported_SellTheExamplePacks()
         {
             IAPCatalog catalog = Load<IAPCatalog>(CatalogPath);
-            IAPConfiguration configuration =
-                Load<IAPConfiguration>(ConfigurationPath);
-            GameIAPPurchaseProcessorFactory processor =
-                Load<GameIAPPurchaseProcessorFactory>(ProcessorPath);
+            IAPConfiguration configuration = Load<IAPConfiguration>(ConfigurationPath);
+            IAPPackPurchaseProcessorFactory processor = Load<IAPPackPurchaseProcessorFactory>(ProcessorPath);
 
             Assert.DoesNotThrow(catalog.Validate);
             Assert.DoesNotThrow(configuration.Validate);
             Assert.DoesNotThrow(processor.Validate);
             Assert.That(configuration.Catalog, Is.SameAs(catalog));
-            Assert.That(
-                configuration.PurchaseProcessorFactory,
-                Is.SameAs(processor));
+            Assert.That(configuration.PurchaseProcessorFactory, Is.SameAs(processor));
             Assert.That(configuration.UseServerToServerVerification, Is.False);
-            Assert.That(catalog.Entries, Is.Not.Empty);
-            SerializedObject serialized = new SerializedObject(processor);
-            string productId = serialized.FindProperty("entitlementProduct")
-                .FindPropertyRelative("productId").stringValue;
-            Assert.That(productId, Is.Not.Empty);
-            IAPCatalogEntry product = catalog.Entries.Single(
-                entry => string.Equals(entry.Id, productId, StringComparison.Ordinal));
-            Assert.That(product.ProductType, Is.EqualTo(
-                IAPProductType.NonConsumable));
-            Assert.That(product.GooglePlayId, Is.Empty);
-            Assert.That(product.AppleAppStoreId, Is.Empty);
-
-            Assert.That(
-                serialized.FindProperty("saveKey").stringValue,
-                Is.EqualTo("iap_entitlement"));
+            Assert.That(processor.Catalog.Packs, Is.Not.Empty);
+            foreach (IAPPack pack in processor.Catalog.Packs)
+            {
+                foreach (string productId in new[] { pack.ProductId, pack.SaleProductId }.Where(id => id != null))
+                {
+                    IAPCatalogEntry product = catalog.Entries.Single(
+                        entry => string.Equals(entry.Id, productId, StringComparison.Ordinal));
+                    Assert.That(product.ProductType, Is.EqualTo(IAPProductType.Consumable), productId);
+                    Assert.That(product.GooglePlayId, Is.Empty, productId);
+                    Assert.That(product.AppleAppStoreId, Is.Empty, productId);
+                }
+            }
         }
 
         [Test]
-        public void PurchaseProcessor_SaveKeyUsesSharedSaveKeyDrawer()
+        public void EntitlementProcessor_SaveKeyUsesSharedSaveKeyDrawer()
         {
             FieldInfo field = typeof(GameIAPPurchaseProcessorFactory)
                 .GetField(
