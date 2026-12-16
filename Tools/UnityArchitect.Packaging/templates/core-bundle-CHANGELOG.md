@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.42]
+
 - A game can replace core and template logic: `ReplaceSingleton` puts the game's service in place of a registered
   one, from `GameFeatureInstaller.ReplaceServices`, which runs after every installer and only for installers of a
   Game-layer feature set. A service can be replaced once; collections and missing services stop the start.
