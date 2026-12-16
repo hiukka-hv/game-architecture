@@ -131,5 +131,13 @@ namespace Game.Tests
             manifest.Replace(list);
             return manifest;
         }
+
+        [TestCase("Packages/com.unityarchitect.core/Shell/Editor/ShellAddressablesManifest.asset", true)]
+        [TestCase("Assets/Game/Fruit/Editor/FruitAddressablesManifest.asset", false)]
+        [TestCase("", false)]
+        public void SkipsMissingAssets_OnlyForAPackagesManifest(string path, bool skips)
+        {
+            Assert.That(AddressablesSync.SkipsMissingAssets(path), Is.EqualTo(skips));
+        }
     }
 }

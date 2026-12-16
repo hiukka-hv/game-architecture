@@ -154,17 +154,27 @@ namespace Game.Editor
                 !(manifest.Examples && path.StartsWith("Packages/", StringComparison.Ordinal));
         }
 
-        /// <summary>The entries the manifests ask for; throws on an empty entry or a repeated address.</summary>
+        /// <summary>
+        /// The entries the manifests ask for; throws on an empty entry or a repeated address. A package's manifest
+        /// lists the content of its sample: an entry whose asset the game deleted after moving the sample in is
+        /// skipped (see <see cref="SkipsMissingAssets"/>).
+        /// </summary>
         internal static IReadOnlyList<Wanted> Collect(IReadOnlyList<AddressablesManifest> manifests)
         {
             var byGuid = new Dictionary<string, Wanted>(StringComparer.Ordinal);
             var byAddress = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (AddressablesManifest manifest in manifests)
             {
+                bool skipMissing = SkipsMissingAssets(AssetDatabase.GetAssetPath(manifest));
                 for (int index = 0; index < manifest.Entries.Count; index++)
                 {
                     AddressablesManifest.Entry entry = manifest.Entries[index];
                     string path = entry?.Asset == null ? null : AssetDatabase.GetAssetPath(entry.Asset);
+                    if (string.IsNullOrEmpty(path) && skipMissing && entry != null)
+                    {
+                        continue;
+                    }
+
                     if (string.IsNullOrEmpty(path) || string.IsNullOrWhiteSpace(entry.Group))
                     {
                         throw new InvalidOperationException(
@@ -199,6 +209,13 @@ namespace Game.Editor
 
             return byGuid.Values.ToList();
         }
+
+        /// <summary>
+        /// True for a manifest installed with a package: it names assets of the package's sample, which a game moves
+        /// into its own folder and may delete. A manifest the project authors must name every asset.
+        /// </summary>
+        internal static bool SkipsMissingAssets(string manifestPath) =>
+            !string.IsNullOrEmpty(manifestPath) && manifestPath.StartsWith("Packages/", StringComparison.Ordinal);
 
         /// <summary>
         /// The shell groups a game's feature set makes unused: its own font profile replaces ShellFonts, its own

@@ -4,10 +4,26 @@ Every game is built from three layers. Each layer is edited only in its own repo
 [bundle over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install), released on the
 `upm` branch:
 
+A package holds code only. Its scenes, prefabs, configs, fonts and sounds ship beside it as a Package Manager
+sample, which the game imports and moves into its own folder once; from then on the game owns them.
+
 ```
-main                      core + application shell     ──release──▶ com.unityarchitect.core
-└─ template/level-base    main + Assets/Game/LevelBase ──release──▶ com.unityarchitect.levelbase
-                                                          ──install──▶ game repository (Assets/Game/<Game>)
+main (game-architecture)              template/level-base
+  Assets/UnityArchitect   modules ──merge──▶ = main
+  Assets/Game/Shell       shell              + Assets/Game/LevelBase
+        │ release                                   │ release
+        ▼                                           ▼
+  upm/core/<version>                         upm/levelbase/<version>
+  com.unityarchitect.core                    com.unityarchitect.levelbase
+    Shell/           code                      LevelBase/          code
+    Samples~/Shell   content                   Samples~/LevelBase  content
+                                               Samples~/<Example>  examples to copy
+        │                                           │
+        └──── git URL in Packages/manifest.json ────┴──▶ game repository
+                                                          Package Manager > Import sample
+                                                          Game Setup > Package samples > Import And Move
+                                                          ▼
+                                                        Assets/Game/<Game>  (owns all content)
 ```
 
 ## Layers at a glance
@@ -27,8 +43,22 @@ TEMPLATE (template/<genre>)
                            own folder and changes it freely
         │ followed by
 GAME (own repository, Assets/Game/<Game>)
-  Its mode on the template's extension points, rules, levels, art, audio, fonts, its copies of the examples
-  and the configs that replace the core's or the template's.
+  The shell's and the template's content moved in from their samples (scenes, screens, popups, configs),
+  its mode on the template's extension points, rules, levels, art, audio, fonts and its copies of the examples.
+```
+
+At run time the layers meet through the game's feature set and the template's extension points:
+
+```
+CORE (package code)              TEMPLATE (package code)               GAME (Assets/Game/<Game>)
+GameFlowPipeline       ◀───── reads ───────────────────────────────── Shared/Configs/Flow (phases, steps)
+GameFeatureContent     ◀── Resources/GameFeatures ─────────────────── the game's feature set (Layer Game):
+  routing, scene catalog,                                               scenes, routes, overrides, configs,
+  UI navigation, services                                               text, input maps, popup catalogs
+                                 feature installers    ◀───────────── installers prefab of the feature set
+                                 LevelSession, LevelMode ◀ inherits ── the game's mode and its config
+shell UI code (Settings, Shop,   ◀─── prefabs use the code ────────── the game's screens and popups
+  Pause, Tutorial, ...)
 ```
 
 A fix or feature every game needs goes into the core or the template, never into a game as a patch: fix it there,
@@ -65,6 +95,12 @@ Samples > Import*). A game takes an example by importing it and running
 named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
 uses an example from the package.
 
+The shell's and the template's own content (their scenes, screens, popups and configs, not the examples) ship
+as one content sample each (`Shell`, `<Template>`). A game moves it in with *Game Setup > Package samples > Import
+And Move*: unlike *Copy Example To Game*, the move keeps every GUID and file name, because file names are
+Addressables addresses that configs name, and repoints Build Settings and Addressables. A file the game already has
+stays in the sample and is listed.
+
 A game follows the same split, with one folder per function inside each scene:
 
 ```
@@ -86,31 +122,34 @@ Assets/Game/<Game>/
 | --- | --- | --- |
 | Core (`main`) | What every game uses: modules and the application shell (boot, splash, loading, Menu, popups, startup error), default screens that run with no game, and the extension points below. | Gameplay, game names, a game's art. |
 | Template (`template/<genre>`) | The flow every game of one genre shares: its gameplay scene and route, modes, result popups and rewards, added through a feature set. It is also the working example of how a game plugs in. | A specific game's content, art or name. |
-| Game (its own repository) | One game: it runs the template's flow and extends it with its own rules, levels, art, audio, fonts, SDK configuration, screens and flow, all under `Assets/Game/<Game>`. | Copies or edits of core or template files. |
+| Game (its own repository) | One game: the shell's and the template's content moved in from their samples, which it now owns and edits, and its own rules, levels, art, audio, fonts, SDK configuration, screens and flow, all under `Assets/Game/<Game>`. | Edits of core or template code. |
 
-A game extends the template in two ways, both through its own feature set (Layer `Game`):
+A game extends the template through its own feature set (Layer `Game`):
 
 - **Add** what the template does not have: a game mode, popups, HUD, services, routes, text, input maps.
-- **Replace** what the template or the shell has with its own: a config of the same type (ad, analytics, tutorial,
-  font, gameplay settings) or a whole screen (Play Route, Initial Route, Splash and Loading scenes). The game's wins
-  over the template's, so the template stays unchanged for every other game.
+- **Change** what came in from the samples: edit the moved config, screen or popup in place, or make its own and
+  point the feature set, a route or a catalog at it, then delete the moved one it no longer uses. The template's
+  feature set arrives with its sample (Layer `Template`); a game may keep it or fold its fields into its own and
+  delete it, so one feature set describes the whole game.
+
+The template's code stays unchanged for every other game.
 
 See [What a template adds](#what-a-template-adds) for every field.
 
 ### What a game may change
 
 A game installs the shell and its template as packages. Unity keeps an installed package read-only, so a game
-cannot edit, or open, a file or scene of the core or the template; the rule needs no list of names:
+cannot edit the core's or the template's code; their content is the game's once moved in:
 
 | Role | Path | A game |
 | --- | --- | --- |
-| Core and template: code, flow, scenes, routes, prefabs, configs, input maps and text | `Packages/com.unityarchitect.*` | never edits it; it adds or replaces through its feature set |
-| Game content and its replacement configs | `Assets/Game/<Game>/**` | owns it |
+| Core and template code and editor tools | `Packages/com.unityarchitect.*` | never edits it; it extends it through its feature set and the template's extension points |
+| Content moved in from the samples, and the game's own | `Assets/Game/<Game>/**` | owns it and edits it |
 | Fixed by Unity or an SDK | `Packages/manifest.json`, `ProjectSettings/**`, `Assets/StreamingAssets/**`, `Assets/AddressableAssetsData/**` | edits it in place |
 
-A game's own scenes, prefabs and configs open and save as usual. To see a template's screen, play the game: the
-template's scenes open only in the template's own repository. Changing a template's screen for one game means
-replacing it (see above), never copying the template into the game.
+A content change made in the core or the template (a new popup, a reworked screen) reaches a game only when the game
+imports the sample again and moves it in: new files arrive, files the game already has stay as the game left them,
+and the game compares and takes what it wants by hand.
 
 When a game needs something no extension point covers, or finds a bug in the core or the template, fix it in that
 layer's repository, publish it and update the game's version (see [A game](#a-game)). Changes flow one way:
@@ -187,9 +226,9 @@ shell's fonts (about 40 MB with the CJK fonts) and Splash stay out of the game's
 | Input Actions | Extra action maps, merged with the shell's. A repeated map name is an error. |
 | Popup Catalogs | Popups opened in a scene the feature does not own (for example a game mode's result popups in the template's Gameplay scene): pick the scene's `GameScene` and the catalogs. They join that scene's UI Navigation catalogs, matched by the scene's address, which is its scene name. |
 
-A replacement is a new scene in the feature's folder, usually holding a Prefab Variant of the shell's screen
-(`StartupLoadingScreen`, `NavigationLoadingScreen`, `MenuScreen`) or a screen of its own. The shell's scenes stay
-in the build but are never loaded while replaced.
+In a template's or the shell's repository a replacement is a new scene in the feature's folder holding a screen of
+its own. In a game, the shell's screens (`StartupLoadingScreen`, `NavigationLoadingScreen`, `MenuScreen`) are already
+the game's after the move: edit them, or make new ones and delete what nothing loads any more.
 
 A game keeps its configs in its own folder, so the folder moves between repositories with its settings.
 A Persistent installer reads the replacement in `PrepareConfiguration`, which a scene scope calls with the parent
@@ -214,20 +253,24 @@ Set the game up once:
    [Bundles over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install). Unity does not
    follow git dependencies, so list the core next to the template.
 2. Import *TMP Essential Resources*.
-3. Create `Assets/Game/<Game>/` with its own assemblies and one `GameFeatureSet` under `Resources/GameFeatures`. Leave
-   its Layer at `Game`.
-4. Run *Tools > Unity Architect > Sync Addressables* and put the shell's Bootstrap scene first in Build Settings.
+3. Open *Tools > Unity Architect > Game Setup* and, under *Package samples*, press *Import And Move* on the core's
+   `Shell` sample and then the template's sample. The scenes, screens, popups and configs land in
+   `Assets/Game/<Game>/` under their own names and GUIDs, Build Settings start from the moved `Bootstrap` scene and
+   Addressables are synced.
+4. Give the game its own assemblies and one `GameFeatureSet` under `Resources/GameFeatures` with Layer `Game`, or
+   fold the template's moved feature set into it (see [Roles](#roles)).
 
 Then build the game in its own folder:
 
 | To | Do |
 | --- | --- |
 | Add a mode, popup, HUD or service | Put the assets and code in `Assets/Game/<Game>`; register them through the template's extension points (for a level game, its mode catalog) and the feature set's Installers, Popup Catalogs, Localization and Input Actions. |
-| Change a setting of the shell or the template | Copy that config into `Assets/Game/<Game>/Configs`, give it a name of the game's own and add it to the feature set's Configs. |
-| Replace a screen | Make the game's scene (a copy of the template's is a fine start) and route in its folder, list them in Scenes and Routes, and point Play Route, Initial Route or the Splash and Loading fields at them. |
+| Change a setting of the shell or the template | Edit the moved config in `Assets/Game/<Game>`; it is listed in the feature set's Configs already. Keep its file name: names are Addressables addresses, and the project folder already says whose it is. |
+| Change a screen or popup | Edit the moved prefab or scene. A different one of the game's own goes in the scene's folder; point the route, catalog or feature set field at it and delete the moved one. |
 
 To take a fix or a feature from the core or the template, raise the bundle tag in `Packages/manifest.json` and run
-Sync Addressables and the game's tests. A game's folder never changes for it.
+Sync Addressables and the game's tests. Code changes need nothing more; for content changes see
+[What a game may change](#what-a-game-may-change).
 
 ## Create a template
 

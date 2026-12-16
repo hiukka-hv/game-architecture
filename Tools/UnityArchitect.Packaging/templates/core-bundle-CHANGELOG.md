@@ -2,6 +2,14 @@
 
 ## [{{VERSION}}]
 
+- Documentation: Templates explains that packages hold code and their content ships as samples a game
+  moves in and owns, with diagrams of the release flow and of how core, template and game meet at run time.
+
+## [1.0.0-beta.46]
+
+- Sync Addressables skips a package manifest's entry whose asset the game deleted after moving the sample in,
+  so a game can remove sample content it does not use.
+
 ## [1.0.0-beta.45]
 
 - `AdvertisingConfigurationInUse` (Advertising Editor) tells Editor tools which AdvertisingConfiguration the game
