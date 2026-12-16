@@ -47,6 +47,15 @@ namespace Game.Tests
 
             try
             {
+                MenuScreenMount mount = FindSingle<MenuScreenMount>(scene);
+                MenuScreenConfig config = new SerializedObject(mount)
+                    .FindProperty("config").objectReferenceValue as MenuScreenConfig;
+                Assert.That(config, Is.Not.Null);
+                Assert.That(config.Prefab, Is.SameAs(LoadPrefab(MenuScreenPath)));
+                Assert.That(mount.transform.parent.name, Is.EqualTo("MenuCanvas"));
+                Assert.That(mount.transform.GetSiblingIndex(), Is.EqualTo(0), "The screen draws below PopupRoot.");
+                PrefabUtility.InstantiatePrefab(config.Prefab, mount.transform);
+
                 UnitySceneRoot root = FindSingle<UnitySceneRoot>(scene);
                 UnityLocalSceneServiceScope serviceScope =
                     FindSingle<UnityLocalSceneServiceScope>(scene);
@@ -184,14 +193,6 @@ namespace Game.Tests
             try
             {
                 root = FindSingle<UnitySceneRoot>(scene);
-                UnityUIScope uiScope = FindSingle<UnityUIScope>(scene);
-                UnityLocalizationScope localizationScope =
-                    FindSingle<UnityLocalizationScope>(scene);
-                UnityUINavigationScreen screen =
-                    FindSingle<UnityUINavigationScreen>(scene);
-                CanvasGroup canvasGroup =
-                    screen.transform.Find("View")
-                        .GetComponent<CanvasGroup>();
 
                 ApplicationBuilder builder = new ApplicationBuilder();
                 builder.Services.AddSingleton<IInputSource>(
@@ -228,6 +229,16 @@ namespace Game.Tests
 
                 await root.InitializeAsync(application.Services);
                 await root.EnterAsync();
+
+                // The Menu scene mounts MenuScreen from MenuScreenConfig when it initializes.
+                UnityUIScope uiScope = FindSingle<UnityUIScope>(scene);
+                UnityLocalizationScope localizationScope =
+                    FindSingle<UnityLocalizationScope>(scene);
+                UnityUINavigationScreen screen =
+                    FindSingle<UnityUINavigationScreen>(scene);
+                CanvasGroup canvasGroup =
+                    screen.transform.Find("View")
+                        .GetComponent<CanvasGroup>();
 
                 Assert.That(root.IsInitialized, Is.True);
                 Assert.That(root.IsEntered, Is.True);

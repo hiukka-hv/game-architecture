@@ -162,6 +162,10 @@ module are skipped when disabled. The boot transition stays covered until the
 Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
 
+The Menu scene mounts `MenuCanvas/MenuScreen` from the prefab that `Menu/Configs/MenuScreenConfig` names (the
+shell's `MenuScreen.prefab`); a game adds its own `MenuScreenConfig` to its feature set's configs to show its own
+menu screen, usually a variant of the shell's.
+
 The Splash scene mounts its screen from a prefab: `SplashScreenMount` shows the prefab that `SplashConfig`'s
 `Screen Prefab` names, or the shell's `Splash/Prefabs/SplashScreen.prefab` when it is empty. A game changes the
 splash look by pointing its own `SplashConfig` at its prefab; the prefab keeps a `SplashView` with its presenter

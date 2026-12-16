@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Menu: the Menu scene mounts its screen from the prefab that `MenuScreenConfig` names, so a game shows its own
+  menu screen by supplying that config; the scene no longer holds a `MenuScreen` instance.
+
 - *Copy Example To Game* also copies from a sample imported into `Assets/Samples/<Package>/<Version>/<Sample>`
   (to `Assets/Game/<Game>/<Sample>/…`), and the build check flags a game's feature set that uses an imported
   sample's asset, which a game's Addressables do not register.
