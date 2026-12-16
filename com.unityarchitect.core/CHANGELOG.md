@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.0.0-beta.35]
+## [1.0.0-beta.36]
+
+## [1.0.0-beta.36]
+
+- Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over its label.
 
 ## [1.0.0-beta.35]
 
