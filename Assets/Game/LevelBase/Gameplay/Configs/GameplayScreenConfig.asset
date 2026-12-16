@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42cda192e73641f9894e45c76693e2d1, type: 3}
+  m_Name: GameplayScreenConfig
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.GameplayScreenConfig
+  prefab: {fileID: 100100, guid: 8cfa7620c7784c02a2829b7e689a9cdd, type: 3}

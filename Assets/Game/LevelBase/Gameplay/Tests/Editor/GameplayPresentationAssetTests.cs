@@ -32,7 +32,7 @@ namespace Game.Tests.Gameplay
 
                 Assert.That(root.Find("GameplayServices"), Is.Not.Null);
                 Assert.That(canvas, Is.Not.Null);
-                Assert.That(canvas.Find("GameplayScreen"), Is.Not.Null);
+                Assert.That(canvas.Find("GameplayScreen")?.GetComponent<GameplayScreenMount>(), Is.Not.Null);
                 Assert.That(canvas.GetComponents<UGuiAdaptiveCanvasScaler>(), Has.Length.EqualTo(1));
                 Assert.That(canvas.GetComponent<CanvasScaler>().screenMatchMode,
                     Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));

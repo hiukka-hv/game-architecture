@@ -44,6 +44,14 @@ namespace Game.Tests.Gameplay
             try
             {
                 UnitySceneRoot root = FindSingle<UnitySceneRoot>(scene);
+                GameplayScreenMount mount = FindSingle<GameplayScreenMount>(scene);
+                GameplayScreenConfig screenConfig = new SerializedObject(mount)
+                    .FindProperty("config").objectReferenceValue as GameplayScreenConfig;
+                Assert.That(screenConfig, Is.Not.Null);
+                Assert.That(screenConfig.Prefab, Is.SameAs(LoadPrefab(GameplayScreenPath)));
+                Assert.That(mount.transform.parent.name, Is.EqualTo("GameplayCanvas"));
+                Assert.That(mount.transform.GetSiblingIndex(), Is.EqualTo(0), "The screen draws below PopupRoot.");
+                PrefabUtility.InstantiatePrefab(screenConfig.Prefab, mount.transform);
                 UnityLocalSceneServiceScope scope =
                     FindSingle<UnityLocalSceneServiceScope>(scene);
                 GameplayView view = FindSingle<GameplayView>(scene);
@@ -129,7 +137,14 @@ namespace Game.Tests.Gameplay
                 Assert.That(
                     serializedRoot.FindProperty("lifecycleParticipants")
                         .arraySize,
-                    Is.EqualTo(1));
+                    Is.EqualTo(0),
+                    "The mount adds the screen's participants when the scene starts.");
+                Assert.That(
+                    new SerializedObject(mount).FindProperty("participatesInLifecycle").boolValue,
+                    Is.True);
+                Assert.That(
+                    screenConfig.Prefab.GetComponentsInChildren<UnitySceneServiceInstaller>(true),
+                    Is.Empty);
             }
             finally
             {
