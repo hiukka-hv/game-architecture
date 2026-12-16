@@ -314,6 +314,8 @@ namespace Game.Tests
 
             public void SetPacks(IReadOnlyList<ShopPackItem> packs) => Packs = packs;
 
+            public UnityEngine.RectTransform PackAnchor(string packId) => null;
+
             public void SetStatus(string value) => Status = value;
 
             public void SetRestoreBusy(bool isBusy) => RestoreBusy = isBusy;

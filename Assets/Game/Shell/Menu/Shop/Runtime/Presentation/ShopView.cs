@@ -43,6 +43,19 @@ namespace Game.Shop
 
         public IReadOnlyList<ShopPackView> Rows => _rows;
 
+        public RectTransform PackAnchor(string packId)
+        {
+            foreach (ShopPackView row in _rows)
+            {
+                if (row != null && row.PackId == packId)
+                {
+                    return (RectTransform)row.transform;
+                }
+            }
+
+            return null;
+        }
+
         public void ValidateConfiguration()
         {
             if (packList == null || packTemplate == null)

@@ -2,6 +2,16 @@
 
 ## [{{VERSION}}]
 
+- Rewards: `RewardClaims.ClaimAsync(RewardClaim)` pays and shows a reward in one call: once per grant id, an
+  optional rewarded-ad bonus that multiplies the items (paid without an ad when rewarded ads are removed), and the
+  flight from an origin. `RewardClaimButton` does the same from the inspector.
+- Rewards: **Presentation > Kinds** and `RewardFlyOverride` on a request set the style, icon prefab, start / launch
+  / land sounds and icon count per kind or per claim; fly icons are pooled.
+- Rewards: `RewardTargetView` + `RewardTargetPresenterBinder` make any counter (such as a booster button) a flight
+  target; `RewardBalances` reads the balance of any kind.
+- IAP / Shop: `IAPPackPurchases.PurchaseAsync(productId, origin)` buys a pack and flies its items from the origin;
+  the Shop flies them from the bought pack's row (`IShopView.PackAnchor`).
+
 - UI Navigation: a popup can name an **Open Sound** and a **Close Sound** on its `UnityUIPopupNavigationTransition`;
   each plays as the popup starts to open or close, and an empty field plays nothing.
 

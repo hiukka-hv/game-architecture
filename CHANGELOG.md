@@ -5,6 +5,10 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Rewards: `RewardClaims` / `RewardClaimButton` pay and show a reward in one call (grant id once, optional rewarded-ad
+  bonus, flight from an origin); per-kind and per-claim looks and sounds (**Presentation > Kinds**,
+  `RewardFlyOverride`) with pooled fly icons; `RewardTargetView` makes any counter a target, read by `RewardBalances`.
+- IAP / Shop: `IAPPackPurchases` buys a pack and flies its items; the Shop flies them from the bought row.
 - UI Navigation: each popup transition (`UnityUIPopupNavigationTransition`) has an optional **Open Sound** and
   **Close Sound** (audio addresses), played as the popup starts to open or close; empty plays nothing. UI Navigation
   now depends on Audio.
