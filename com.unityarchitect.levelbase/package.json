@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.levelbase",
-  "version": "1.0.0-beta.18",
+  "version": "1.0.0-beta.19",
   "displayName": "Unity Architect LevelBase",
   "description": "Level-based game template on the core: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow.",
   "unity": "6000.3",
@@ -15,10 +15,15 @@
   "dependencies": {
     "com.unity.addressables": "2.9.1",
     "com.unityarchitect.applovin-max": "1.0.0-beta.2",
-    "com.unityarchitect.core": "1.0.0-beta.44",
+    "com.unityarchitect.core": "1.0.0-beta.45",
     "com.unityarchitect.firebase": "1.0.0-beta.2"
   },
   "samples": [
+    {
+      "displayName": "LevelBase",
+      "description": "The template's scenes, prefabs and configs (Gameplay scene and route, pause, result and level transition, its feature set, ads, analytics and remote config settings). A game imports it and moves it into its own folder with Game Setup > Package samples > Import And Move; the scripts stay in the package. Import it before the Mission sample, which uses it.",
+      "path": "Samples~/LevelBase"
+    },
     {
       "displayName": "Mission",
       "description": "A sample level mode on the template: a player collects energy orbs in a world-space level, with its HUD, joystick, win and lose popups. Import it, then copy what a game keeps with Assets > Unity Architect > Copy Example To Game.",
