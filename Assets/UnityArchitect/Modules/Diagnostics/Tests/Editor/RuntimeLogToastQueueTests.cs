@@ -1,11 +1,18 @@
 using NUnit.Framework;
 using UnityArchitect.Core.Diagnostics;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics.Tests
 {
     public sealed class RuntimeLogToastQueueTests
     {
+        [Test]
+        public void Toasts_ThemeLoadsFromResources()
+        {
+            Assert.That(Resources.Load<ThemeStyleSheet>(UnityRuntimeLogToasts.ThemeResource), Is.Not.Null);
+        }
+
         [Test]
         public void Add_WhenBelowMinimumLevel_IgnoresMessage()
         {

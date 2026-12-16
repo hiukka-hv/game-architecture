@@ -211,6 +211,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             UnityUINavigationPopup target = targets[0];
             target.BindRuntimeRoute(entry.Route, entry.Layer);
             target.NormalizeRuntimeRectTransform();
+            target.ConfigureTransition(_serviceProvider);
             target.ValidateConfiguration();
             target.InitializeVisualState(
                 false,

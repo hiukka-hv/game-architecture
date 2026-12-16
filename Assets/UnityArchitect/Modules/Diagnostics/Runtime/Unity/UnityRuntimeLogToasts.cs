@@ -17,6 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private const float DurationSeconds = 4f;
         private const float ReferenceShortEdge = 1080f;
         private const float FontSize = 26f;
+        internal const string ThemeResource = "UnityArchitect/LogToastsTheme";
 
         [ThreadStatic]
         private static bool _isRendering;
@@ -113,6 +114,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _panelSettings.referenceResolution = new Vector2Int((int)ReferenceShortEdge, (int)ReferenceShortEdge);
             _panelSettings.match = Screen.width < Screen.height ? 0f : 1f;
             _panelSettings.sortingOrder = SortingOrder;
+            // A panel without a theme draws nothing in players; the default runtime theme is enough here.
+            _panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(ThemeResource);
 
             _viewHost = new GameObject("Log Toasts");
             _viewHost.hideFlags = HideFlags.DontSave;

@@ -61,6 +61,13 @@ namespace Game.Bootstrap
             builder.Services.AddSingleton(runtimeOptions);
             StartOnScreenLogs(runtimeOptions, context);
             builder.Services.AddSingleton(content.ConfigOverrides);
+            PopupTransitionConfig popupTransitions = content.ConfigOverrides.Resolve<PopupTransitionConfig>(null);
+            if (popupTransitions != null)
+            {
+                popupTransitions.Validate();
+                builder.Services.AddSingleton(popupTransitions);
+            }
+
             builder.Services.AddSingleton<IUINavigationCatalogSource>(content.PopupCatalogs);
             if (content.SplashScene != null)
             {

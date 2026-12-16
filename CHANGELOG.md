@@ -15,6 +15,8 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- Analytics Config: `Log Events On Device` (was `Log Events In Development Builds`) writes tracked events on devices
+  in any build through the Logging service, whose `LogConfig` decides the output. The old value carries over.
 - Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
   Previews** updates every prefab at once. Saving a changed fallback in the localization config refreshes texts in
   open scenes and Prefab Mode.
@@ -22,6 +24,8 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
+- On-screen logs render: their panel loads a default runtime theme (`Resources/UnityArchitect/LogToastsTheme`);
+  without one Unity drew nothing.
 - Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".
 - Optimizer: when the Editor loads, the project's only config is activated, upgraded and saved, so a new project
   needs no window step. Reading a texture's source size or alpha no longer throws when Unity has no source info
