@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.46]
+## [1.0.0-beta.47]
+
+- Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
+  screen that leaves no longer stops the track the next screen asked for while it was loading.
+
+- Documentation: Templates explains that packages hold code and their content ships as samples a game
+  moves in and owns, with diagrams of the release flow and of how core, template and game meet at run time.
 
 ## [1.0.0-beta.46]
 

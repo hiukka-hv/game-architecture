@@ -84,6 +84,9 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
+        private bool IsCurrent(string key) =>
+            _musicHandle != null && string.Equals(_musicHandle.Key, key, StringComparison.Ordinal);
+
         /// <summary>Runs on the main thread: when the same track is already playing, only its volume and loop change.</summary>
         private bool TryKeepCurrentMusic(string key, MusicPlayOptions options)
         {
@@ -161,7 +164,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
             public IResourceHandle<AudioClip> Committed { get; set; }
         }
 
-        public async Task StopAsync(float fadeDuration, CancellationToken cancellationToken)
+        /// <summary>Stops the current track; with a key, only when that key is still the track once the gate opens.</summary>
+        public async Task StopAsync(string key, float fadeDuration, CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
             ValidateFadeDuration(fadeDuration);
@@ -171,6 +175,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
             try
             {
                 ThrowIfDisposed();
+                if (key != null && !await _dispatcher.InvokeAsync(() => IsCurrent(key), cancellationToken))
+                {
+                    return;
+                }
+
                 await StopCurrentAsync(fadeDuration, cancellationToken);
             }
             finally
