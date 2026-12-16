@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.18]
+
 - `GameplayScreenConfig` marks its prefab with `[ScreenPrefab]`, so *Customize Screen For Game* gives a game
   a variant of the Gameplay screen and its own config. Needs core 1.0.0-beta.44.
 
