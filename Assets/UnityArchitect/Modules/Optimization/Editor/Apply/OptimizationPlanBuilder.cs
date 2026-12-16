@@ -89,6 +89,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             string key = BuildKey(
                 record.Guid,
                 proposal.Scope,
+                proposal.PlatformName,
                 proposal.Property);
             var candidate =
                 new OptimizationModels.OptimizationPlanChange(
@@ -102,7 +103,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 proposal.Scope,
                 proposal.ExpectedValue,
                 proposal.DesiredValue,
-                finding.Title);
+                finding.Title,
+                proposal.PlatformName);
 
             if (!changesByKey.TryGetValue(
                     key,
@@ -131,9 +133,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private static string BuildKey(
             string assetGuid,
             OptimizationModels.ImporterSettingScope scope,
+            string platformName,
             OptimizationModels.ImporterProperty property)
         {
-            return $"{assetGuid}|{scope}|{property}";
+            return $"{assetGuid}|{scope}|{platformName}|{property}";
         }
 
         private static int CompareChanges(
@@ -150,9 +153,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             int scope = left.Scope.CompareTo(right.Scope);
-            return scope != 0
-                ? scope
-                : left.Property.CompareTo(right.Property);
+            if (scope != 0)
+            {
+                return scope;
+            }
+
+            int platform = string.CompareOrdinal(left.PlatformName, right.PlatformName);
+            return platform != 0 ? platform : left.Property.CompareTo(right.Property);
         }
     }
 }

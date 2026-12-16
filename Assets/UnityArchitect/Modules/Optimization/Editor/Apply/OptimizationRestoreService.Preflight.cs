@@ -101,7 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     resolved.Importer,
                     storedProperty.Property,
                     storedProperty.Scope,
-                    restorePoint.platform,
+                    OptimizationImporterGateway.ResolvePropertyPlatform(restorePoint.platform, storedProperty),
                     out OptimizationModels.OptimizationPropertyValue
                         currentValue,
                     out error))
@@ -130,6 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 property = storedProperty.property,
                 scope = storedProperty.scope,
+                platformName = storedProperty.platformName,
                 beforeValue = OptimizationImporterGateway
                     .ValueState.FromModel(currentValue),
                 afterValue = OptimizationImporterGateway

@@ -1,0 +1,127 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
+{
+    public sealed partial class OptimizationApplyRestoreIntegrationTests
+    {
+        private const string Android = "Android";
+
+        [Test]
+        public void ApplyApproved_WhenNamedOverrideIsMissing_CreatesItAndRestoreRemovesIt()
+        {
+            OptimizationProjectConfig config = CreateActiveConfig();
+            string path = _testRoot + "/Named.png";
+            CreateTextureAsset(path, true);
+            TextureImporterPlatformSettings before = GetImporter(path).GetPlatformTextureSettings(Android);
+            Assert.That(before.overridden, Is.False);
+
+            OptimizationModels.OptimizationPlanChange[] changes =
+            {
+                CreateNamedChange(path, OptimizationModels.ImporterProperty.TextureOverrideEnabled,
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(false),
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(true)),
+                CreateNamedChange(path, OptimizationModels.ImporterProperty.TextureMaxSize,
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(before.maxTextureSize),
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(GetDifferentMaxSize(before.maxTextureSize))),
+                CreateNamedChange(path, OptimizationModels.ImporterProperty.TextureFormat,
+                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)before.format),
+                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)TextureImporterFormat.ASTC_6x6))
+            };
+            var restore = new OptimizationRestoreService();
+            OptimizationModels.OptimizationApplyResult result = new OptimizationApplyService(restore)
+                .ApplyApprovedReviewChanges(CreatePlan(config, changes), changes.Select(change => change.SelectionKey).ToList());
+            TrackRestorePoint(result.RestorePointPath);
+
+            Assert.That(result.Status, Is.EqualTo(OptimizationModels.OptimizationApplyStatus.Succeeded), result.Message);
+            TextureImporterPlatformSettings applied = GetImporter(path).GetPlatformTextureSettings(Android);
+            Assert.That(applied.overridden, Is.True);
+            Assert.That(applied.format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            Assert.That(applied.maxTextureSize, Is.EqualTo(GetDifferentMaxSize(before.maxTextureSize)));
+
+            result = restore.RestoreResult(result.RestorePointPath);
+            Assert.That(result.Status, Is.EqualTo(OptimizationModels.OptimizationApplyStatus.Succeeded), result.Message);
+            Assert.That(GetImporter(path).GetPlatformTextureSettings(Android).overridden, Is.False);
+        }
+
+        [Test]
+        public void ImportPolicy_WhenProfileManagesOverrides_WritesEveryPlatformAndEvaluatesClean()
+        {
+            string path = _testRoot + "/Policy.png";
+            CreateTextureAsset(path, true);
+            OptimizationModels.OptimizationProfile profile = OptimizationDefaultProfiles.Create()
+                .Find(candidate => candidate.Id == OptimizationDefaultProfiles.SizeFocusedId);
+            TextureImporter importer = GetImporter(path);
+
+            OptimizationImportPolicy.Apply(importer, profile);
+            importer.SaveAndReimport();
+
+            importer = GetImporter(path);
+            Assert.That(importer.GetPlatformTextureSettings(Android).format, Is.EqualTo(TextureImporterFormat.ASTC_8x8));
+            Assert.That(importer.GetPlatformTextureSettings("iPhone").format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            Assert.That(importer.GetPlatformTextureSettings("iPhone").overridden, Is.True);
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                path, AssetDatabase.AssetPathToGUID(path), OptimizationModels.AssetKind.Texture, 0L);
+            OptimizationImportPolicy.CaptureNamedOverrides(record, importer);
+            Assert.That(OptimizationImportPolicy.Evaluate(record, profile)
+                .Where(finding => finding.Proposal.Scope ==
+                                  OptimizationModels.ImporterSettingScope.NamedPlatformOverride), Is.Empty);
+        }
+
+        [Test]
+        public void ImportPolicy_WhenOverrideIsMissing_ProposesNamedPlatformChanges()
+        {
+            string path = _testRoot + "/Evaluate.png";
+            CreateTextureAsset(path, true);
+            OptimizationModels.OptimizationProfile profile = OptimizationDefaultProfiles.Create()[0];
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                path, AssetDatabase.AssetPathToGUID(path), OptimizationModels.AssetKind.Texture, 0L);
+            OptimizationImportPolicy.CaptureNamedOverrides(record, GetImporter(path));
+
+            var named = OptimizationImportPolicy.Evaluate(record, profile)
+                .Where(finding => finding.Proposal.Scope ==
+                                  OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+                .ToList();
+
+            Assert.That(named.Any(finding => finding.Proposal.PlatformName == Android &&
+                                             finding.Proposal.Property ==
+                                             OptimizationModels.ImporterProperty.TextureOverrideEnabled), Is.True);
+            Assert.That(named.Any(finding => finding.Proposal.PlatformName == "iPhone"), Is.True);
+        }
+
+        [Test]
+        public void SkipLabel_WhenAssetHasLabel_IsSkipped()
+        {
+            string path = _testRoot + "/Skip.png";
+            CreateTextureAsset(path, true);
+            Assert.That(OptimizationSkipLabel.IsSkipped(path), Is.False);
+
+            AssetDatabase.SetLabels(AssetDatabase.LoadMainAssetAtPath(path), new[] { OptimizationSkipLabel.Label });
+
+            Assert.That(OptimizationSkipLabel.IsSkipped(path), Is.True);
+        }
+
+        private static TextureImporter GetImporter(string path)
+        {
+            return (TextureImporter)AssetImporter.GetAtPath(path);
+        }
+
+        private static OptimizationModels.OptimizationPlanChange CreateNamedChange(
+            string path,
+            OptimizationModels.ImporterProperty property,
+            OptimizationModels.OptimizationPropertyValue expected,
+            OptimizationModels.OptimizationPropertyValue desired)
+        {
+            Assert.That(new OptimizationImporterGateway().TryGetAssetFingerprint(
+                path, out string fingerprint, out string error), Is.True, error);
+            return new OptimizationModels.OptimizationPlanChange(
+                path, AssetDatabase.AssetPathToGUID(path), fingerprint,
+                OptimizationModels.AssetKind.Texture, "import.policy.named",
+                OptimizationModels.ChangeSafety.ReviewRequired,
+                property,
+                OptimizationModels.ImporterSettingScope.NamedPlatformOverride,
+                expected, desired, "Named platform override.", Android);
+        }
+    }
+}

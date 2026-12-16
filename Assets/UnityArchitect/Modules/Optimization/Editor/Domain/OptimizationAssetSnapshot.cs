@@ -83,6 +83,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 internal set;
             }
             public int AudioSampleRateOverride { get; internal set; }
+
+            /// <summary>Texture override state per importer platform name, captured for named-platform policy.</summary>
+            internal Dictionary<string, TextureOverrideState> NamedTextureOverrides { get; } =
+                new Dictionary<string, TextureOverrideState>(StringComparer.Ordinal);
+        }
+
+        /// <summary>Captured texture platform settings for one importer platform name.</summary>
+        internal sealed class TextureOverrideState
+        {
+            public TextureOverrideState(TextureImporterPlatformSettings settings)
+            {
+                IsOverridden = settings.overridden;
+                MaxTextureSize = settings.maxTextureSize;
+                Format = settings.format;
+                CompressionQuality = settings.compressionQuality;
+            }
+
+            public bool IsOverridden { get; }
+            public int MaxTextureSize { get; }
+            public TextureImporterFormat Format { get; }
+            public int CompressionQuality { get; }
         }
     }
 }

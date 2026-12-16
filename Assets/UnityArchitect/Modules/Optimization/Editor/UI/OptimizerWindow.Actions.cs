@@ -170,7 +170,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             OptimizationProjectConfig config =
                 CreateInstance<OptimizationProjectConfig>();
-            config.EnsureDefaults();
+            config.InitializeNew();
             AssetDatabase.CreateAsset(config, path);
             AssetDatabase.SaveAssets();
             Selection.activeObject = config;
@@ -178,15 +178,47 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             SetConfig(config);
         }
 
+        /// <summary>Shows the active config, or offers every config in the project when none is active.</summary>
         private void SelectConfig()
         {
-            if (_config == null)
+            if (_config != null)
             {
+                Selection.activeObject = _config;
+                EditorGUIUtility.PingObject(_config);
                 return;
             }
 
-            Selection.activeObject = _config;
-            EditorGUIUtility.PingObject(_config);
+            List<OptimizationProjectConfig> configs = FindProjectConfigs();
+            if (configs.Count == 0)
+            {
+                SetStatus("No optimization config exists in this project. Use Create Config.");
+                return;
+            }
+
+            var menu = new GenericMenu();
+            foreach (OptimizationProjectConfig candidate in configs)
+            {
+                OptimizationProjectConfig target = candidate;
+                menu.AddItem(new GUIContent(AssetDatabase.GetAssetPath(target).Replace('/', '\\')), false,
+                    () => SetConfig(target));
+            }
+
+            menu.ShowAsContext();
+        }
+
+        private static List<OptimizationProjectConfig> FindProjectConfigs()
+        {
+            var configs = new List<OptimizationProjectConfig>();
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(OptimizationProjectConfig)))
+            {
+                var config = AssetDatabase.LoadAssetAtPath<OptimizationProjectConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config != null)
+                {
+                    configs.Add(config);
+                }
+            }
+
+            return configs;
         }
 
         private void RestoreLatest()
@@ -391,6 +423,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             int defaultCount = 0;
             int overrideCount = 0;
+            int namedCount = 0;
             if (_plan != null)
             {
                 for (int index = 0; index < _plan.Changes.Count; index++)
@@ -410,6 +443,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     {
                         overrideCount++;
                     }
+                    else if (change.Scope ==
+                             OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+                    {
+                        namedCount++;
+                    }
                     else
                     {
                         defaultCount++;
@@ -419,7 +457,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             string targetName = _plan?.Platform?.DisplayName ?? "target";
             return $"Shared default settings: {defaultCount}; existing " +
-                   $"{targetName} override settings: {overrideCount}.";
+                   $"{targetName} override settings: {overrideCount}; profile platform " +
+                   $"override settings: {namedCount}.";
         }
     }
 }

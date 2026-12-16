@@ -53,6 +53,49 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(r.IsReadable),
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(p.TextureReadable));
             }
+            if (p.Manages(OptimizationModels.ManagedImportFields.TexturePlatformOverrides))
+            {
+                EvaluateNamedOverrides(findings, r, p);
+            }
+        }
+
+        private static void EvaluateNamedOverrides(List<OptimizationModels.OptimizationFinding> findings,
+            OptimizationAssetSnapshot.AssetRecord r, OptimizationModels.OptimizationProfile p)
+        {
+            foreach (OptimizationModels.TexturePlatformOverride entry in p.TextureOverrides)
+            {
+                if (!r.NamedTextureOverrides.TryGetValue(entry.PlatformName,
+                        out OptimizationAssetSnapshot.TextureOverrideState state))
+                {
+                    continue;
+                }
+                string platform = entry.PlatformName;
+                Add(findings, r, p, OptimizationModels.ImporterProperty.TextureOverrideEnabled,
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(state.IsOverridden),
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(true), platform);
+                Add(findings, r, p, OptimizationModels.ImporterProperty.TextureMaxSize,
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(state.MaxTextureSize),
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(entry.MaxTextureSize), platform);
+                Add(findings, r, p, OptimizationModels.ImporterProperty.TextureFormat,
+                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)state.Format),
+                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)entry.Format), platform);
+                Add(findings, r, p, OptimizationModels.ImporterProperty.TextureCompressionQuality,
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(state.CompressionQuality),
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(entry.CompressionQuality), platform);
+            }
+        }
+
+        /// <summary>Records the texture settings of every known importer platform for named-override policy.</summary>
+        internal static void CaptureNamedOverrides(OptimizationAssetSnapshot.AssetRecord record, TextureImporter importer)
+        {
+            foreach (string platformName in OptimizationPlatformResolver.GetKnownImporterPlatformNames())
+            {
+                TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(platformName);
+                if (settings != null)
+                {
+                    record.NamedTextureOverrides[platformName] = new OptimizationAssetSnapshot.TextureOverrideState(settings);
+                }
+            }
         }
 
         private static void EvaluateAudio(List<OptimizationModels.OptimizationFinding> findings,
@@ -95,23 +138,31 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             OptimizationAssetSnapshot.AssetRecord record, OptimizationModels.OptimizationProfile profile,
             OptimizationModels.ImporterProperty property,
             OptimizationModels.OptimizationPropertyValue before,
-            OptimizationModels.OptimizationPropertyValue after)
+            OptimizationModels.OptimizationPropertyValue after,
+            string platformName = "")
         {
             if (before.Equals(after))
             {
                 return;
             }
+            bool named = platformName.Length > 0;
+            string scopeNote = named
+                ? platformName + " platform override; created when missing. "
+                : "Default settings only. Existing platform overrides are preserved. ";
             findings.Add(new OptimizationModels.OptimizationFinding(
-                "import.policy." + property, record.AssetPath, record.AssetKind,
+                named ? "import.policy." + platformName + "." + property : "import.policy." + property,
+                record.AssetPath, record.AssetKind,
                 OptimizationModels.FindingSeverity.Information,
                 OptimizationModels.ChangeSafety.ReviewRequired,
                 OptimizationModels.EvidenceKind.Calculated,
-                "Import policy: " + property,
+                named ? "Import policy: " + platformName + " " + property : "Import policy: " + property,
                 record.PolicySource + " Resolved profile: " + profile.DisplayName + " (" + profile.Id + "). " +
-                "Default settings only. Existing platform overrides are preserved. " +
-                "Review quality and rebuild to measure the result.",
+                scopeNote + "Review quality and rebuild to measure the result.",
                 0L, 0L, new OptimizationModels.OptimizationChangeProposal(
-                    property, OptimizationModels.ImporterSettingScope.Default, before, after)));
+                    property,
+                    named ? OptimizationModels.ImporterSettingScope.NamedPlatformOverride
+                        : OptimizationModels.ImporterSettingScope.Default,
+                    before, after, platformName)));
         }
 
         internal static void Apply(AssetImporter importer, OptimizationModels.OptimizationProfile profile)
@@ -135,6 +186,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             IReadOnlyList<OptimizationModels.OptimizationFinding> changes = Evaluate(record, profile);
             foreach (OptimizationModels.OptimizationFinding finding in changes)
             {
+                if (finding.Proposal.Scope == OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+                {
+                    continue;
+                }
                 OptimizationModels.OptimizationPropertyValue value = finding.Proposal.DesiredValue;
                 if (!TryApplyTexture(t, finding.Proposal.Property, value) &&
                     !TryApplyAudio(ref a, finding.Proposal.Property, value))
@@ -145,6 +200,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (audio != null && changes.Count > 0)
             {
                 audio.defaultSampleSettings = a;
+            }
+            if (t != null && profile.Manages(OptimizationModels.ManagedImportFields.TexturePlatformOverrides))
+            {
+                ApplyNamedOverrides(t, profile);
+            }
+        }
+
+        private static void ApplyNamedOverrides(TextureImporter importer, OptimizationModels.OptimizationProfile profile)
+        {
+            foreach (OptimizationModels.TexturePlatformOverride entry in profile.TextureOverrides)
+            {
+                TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(entry.PlatformName);
+                settings.overridden = true;
+                settings.maxTextureSize = entry.MaxTextureSize;
+                settings.format = entry.Format;
+                settings.compressionQuality = entry.CompressionQuality;
+                importer.SetPlatformTextureSettings(settings);
             }
         }
 

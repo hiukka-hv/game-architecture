@@ -55,6 +55,45 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return descriptors;
         }
 
+        /// <summary>Distinct texture importer platform names of every known build target group.</summary>
+        internal static IReadOnlyList<string> GetKnownImporterPlatformNames()
+        {
+            var names = new List<string>();
+            foreach (BuildTargetGroup group in Enum.GetValues(typeof(BuildTargetGroup)))
+            {
+                string name = GetImporterPlatformName(group);
+                if (!string.IsNullOrEmpty(name) && !names.Contains(name))
+                {
+                    names.Add(name);
+                }
+            }
+
+            return names;
+        }
+
+        /// <summary>Finds the build target whose group uses the given texture importer platform name.</summary>
+        internal static bool TryResolveImporterPlatform(string importerPlatformName, out BuildTarget target)
+        {
+            target = BuildTarget.NoTarget;
+            if (string.IsNullOrWhiteSpace(importerPlatformName))
+            {
+                return false;
+            }
+
+            foreach (BuildTarget candidate in Enum.GetValues(typeof(BuildTarget)))
+            {
+                BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(candidate);
+                if (group != BuildTargetGroup.Unknown &&
+                    string.Equals(GetImporterPlatformName(group), importerPlatformName, StringComparison.Ordinal))
+                {
+                    target = candidate;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         internal static string GetImporterPlatformName(
             BuildTargetGroup group)
         {

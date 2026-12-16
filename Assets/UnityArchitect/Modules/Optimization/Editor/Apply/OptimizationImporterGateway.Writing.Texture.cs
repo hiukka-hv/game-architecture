@@ -22,6 +22,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(platform.importerPlatformName);
+            if (scope == OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+            {
+                if (property == OptimizationModels.ImporterProperty.TextureOverrideEnabled)
+                {
+                    settings.overridden = value.booleanValue;
+                }
+                else if (!TryApplyTexturePlatformValue(settings, property, value))
+                {
+                    error = $"Property {property} has no texture platform override.";
+                    return false;
+                }
+
+                importer.SetPlatformTextureSettings(settings);
+                return true;
+            }
 
             if (settings == null || !settings.overridden)
             {

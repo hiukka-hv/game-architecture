@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Optimizer: profiles write Android and iOS texture overrides (ASTC; Android and iOS can differ, Size Focused
+  uses 8x8 on Android and 6x6 on iOS) on import and in plans, and Restore removes an override a plan created. A
+  Music Streaming profile and the `OptimizeSkip` asset label are added. The window activates a project's only
+  config, Select lists configs when none is active, new configs import New Assets Only, and disabled buttons
+  explain why on hover. Older configs upgrade once on Editor load; commit the changed config.
+
 ## [1.0.0-beta.26]
 
 - Rewards: each reward in a pack or offer has an optional Icon, drawn by the Shop instead of the kind's icon, so a

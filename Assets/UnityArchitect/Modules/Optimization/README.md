@@ -9,10 +9,13 @@ product limits.
 ## First use
 
 1. Open `Tools > Unity Architect > Optimizer`.
-2. Create or select an `OptimizationProjectConfig`.
-3. Choose the default profile. Import Mode starts Disabled. Choose New Assets Only for initial defaults,
-   or Enforce Policy for reimport enforcement, after reviewing the managed fields.
-   Save the config asset before analysis.
+2. Create or select an `OptimizationProjectConfig`. When no config is active and the project holds exactly
+   one, the window activates it. **Select** shows the active config, or lists the project's configs when
+   none is active. The active config is stored in `ProjectSettings/EditorBuildSettings.asset`: commit it.
+3. Choose the default profile (Balanced). A config created by the window starts with Import Mode
+   **New Assets Only**; older configs keep their mode. Choose Enforce Policy for reimport enforcement
+   after reviewing the managed fields. Save the config asset before analysis.
+   Hover a disabled action button to see why it is unavailable.
 4. Select **Analyze / Preview Policy**. Analysis is explicit and snapshot-driven; the
    window never scans the project during repaint.
 5. Open **Size Intelligence** to compare calculated source bytes, measured
@@ -50,6 +53,35 @@ Analysis displays cancellable progress between assets; cancellation publishes no
 partial snapshot and changes no importers. Individual Unity asset loads remain
 synchronous. Findings and plan rows are paginated to bound the rendered list.
 
+## Mobile setup
+
+Each built-in profile writes texture overrides for Android and iOS (`iPhone`) on import and in plans,
+whatever build target is open on the machine:
+
+| Profile | Android | iOS |
+| --- | --- | --- |
+| Balanced (default) | ASTC 6x6 · 2048 | ASTC 6x6 · 2048 |
+| Size Focused | ASTC 8x8 · 1024 | ASTC 6x6 · 1024 |
+| Visual Quality | ASTC 4x4 · 2048 | ASTC 4x4 · 2048 |
+| Music Streaming | as Balanced; audio Vorbis 0.5, Streaming | as Balanced |
+
+These are starting points from Unity's guidance (ASTC on Android and Apple A8+; 6x6 as a general start,
+4x4 for quality-critical textures, larger blocks for size), not measured results. Tune them per game:
+
+- **Texture Overrides** on a profile: one row per platform with Max Size, Format and Compression Quality.
+  Android and iOS can differ. The platform field picks from Unity's importer platforms, and the format must
+  be valid for that platform. Untick **Texture Platform Overrides** in Managed Fields to leave overrides alone.
+- **Path Rules**: give UI, text and normal-map folders Visual Quality (8x8 blurs sharp alpha edges), and
+  music folders Music Streaming. Effects keep Compressed In Memory.
+- **Player Settings > Android > Texture Compression Formats**: add ETC2 after ASTC so devices without ASTC
+  get a compressed fallback instead of decompressed RGBA32.
+- **`OptimizeSkip` label**: an asset with this label is left out of import policy and plans, so its
+  hand-tuned settings survive Enforce Policy. Analyze lists it as "Skipped by label".
+
+Configs from earlier versions upgrade once when the Editor loads them: built-in profiles without overrides
+get the table above and Music Streaming is added; custom profiles stay unchanged. Commit the changed config.
+After applying, rebuild, compare in Size Intelligence and check visuals and audio on the lowest target device.
+
 ## Import policy
 
 - **Disabled**: Analyze previews existing assets; only Apply Approved mutates them.
@@ -68,21 +100,22 @@ importer settings even when a platform override exists. It never writes assets;
 its findings explain the resolved path rule or default profile. Apply Approved
 uses the existing fingerprint, restore and verification transaction. Automatic
 import does not create change-history restore points; version-control importer
-settings before enabling enforcement. Platform overrides remain unchanged.
+settings before enabling enforcement. Only the profile's named texture overrides
+change; a restore turns an override the plan created back off.
 Exclusion rules win even over a more specific non-exclusion rule.
 
 ## Default policy
 
-The supplied Balanced, Size Focused, and Visual Quality profiles use Unity's
-automatic target texture format instead of assuming one GPU format works on
-every device. They configure compressed textures and Vorbis audio defaults,
-texture compression quality, audio quality, and audio sample-rate policy.
-Concrete texture formats remain target-specific editable data: analysis can
-offer one only for an importer that already has a target override, and only
-when Unity validates that format for the captured target and texture type.
+The supplied profiles keep Unity's automatic format in the default texture
+settings and set concrete formats only in their named Android and iOS overrides
+(see Mobile setup), each validated by Unity for its platform. They configure
+compressed textures and Vorbis audio defaults, texture compression quality,
+audio quality, and audio sample-rate policy. For other targets, analysis offers
+a concrete format only for an importer that already has a target override, and
+only when Unity validates that format for the captured target and texture type.
 The import hook remains inactive with Import Mode Disabled. Automatic import writes default importer
-settings only; it never creates or changes a platform override, and never
-selects a platform from a developer's local active build target.
+settings and the profile's named texture overrides (see Mobile setup). It never changes an override the
+profile does not name, and never selects a platform from a developer's local active build target.
 
 The active config reference is stored as a project-owned Editor build-settings
 config object rather than a per-user preference. Asset import depends on both

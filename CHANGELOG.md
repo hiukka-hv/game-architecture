@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Optimizer window: a project's only config is activated automatically, so import automation and Analyze no
+  longer stay off silently; Select lists the project's configs when none is active; disabled buttons say why;
+  configs created from the window start with New Assets Only.
 - IAP Manager: renaming a product moves every saved `IAPProductReference` (packs and other assets under `Assets`)
   to the new id; before, packs kept the old id.
 - IAP editor: a game's own IAP configuration and catalog replace the samples of a read-only package. The Manager
@@ -16,6 +19,10 @@ All notable changes to this template. Package versions are listed in the root RE
   an empty `x1` tile.
 
 ### Added
+- Optimizer: mobile setup in core. Profiles carry per-platform texture overrides (Balanced ASTC 6x6, Size Focused
+  ASTC 8x8 Android / 6x6 iOS, Visual Quality ASTC 4x4), written on import and offered in Analyze plans; Apply
+  can create an override and Restore turns it back off. New Music Streaming profile, `OptimizeSkip` label to keep
+  hand-tuned assets, `[TexturePlatformName]` picker. Older configs upgrade once on Editor load.
 - Tracking placements where events fire: `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` and
   `AdTrackingPlacements.Use` give ad events the game's placement (`buy_booster`, `level_end`) in place of the ad
   placement id; a pack bought from the Shop reports the Shop's placement in `resource_earn`.
