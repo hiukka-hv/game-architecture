@@ -218,12 +218,16 @@ namespace UnityArchitect.Systems.Analytics.Tests
             var observer = new AnalyticsConsoleEventObserver(logging);
             observer.Observe(analyticsEvent, new AnalyticsTrackResult(AnalyticsTrackStatus.Accepted, 0));
             observer.Observe(analyticsEvent, new AnalyticsTrackResult(AnalyticsTrackStatus.DroppedQueueFull, 0));
+            observer.Observe(AnalyticsUserProperty.Set("current_level_n", AnalyticsValue.FromInteger(13)));
+            observer.Observe(AnalyticsUserProperty.Clear("balance_coin"));
 
             Assert.That(logging.Source, Is.EqualTo("Analytics"));
             Assert.That(logging.Entries, Is.EqualTo(new[]
             {
                 "Information [Accepted] store_opened\n  pending_events = 0",
-                "Warning [DroppedQueueFull] store_opened\n  pending_events = 0"
+                "Warning [DroppedQueueFull] store_opened\n  pending_events = 0",
+                "Information [UserProperty] current_level_n = integer(13)",
+                "Information [UserProperty] balance_coin = cleared"
             }));
             LogAssert.NoUnexpectedReceived();
         }

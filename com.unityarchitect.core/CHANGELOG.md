@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.24]
+## [1.0.0-beta.25]
+
+## [1.0.0-beta.25]
+
+- Analytics: the event log also writes one entry per user property change (`[UserProperty] name = value` or
+  `= cleared`), in order with the events, so the log shows everything the game sends. New
+  `IAnalyticsUserPropertyObserver` for code that watches the same changes.
 
 ## [1.0.0-beta.24]
 

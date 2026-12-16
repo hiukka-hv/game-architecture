@@ -10,12 +10,13 @@ using UnityArchitect.Systems.Logging;
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
     /// <summary>
-    /// Writes one entry per tracking result: through the game's log service under the Analytics source when one is
-    /// registered, otherwise to the Unity Console. Created by <see cref="UnityAnalyticsModule"/> on the main thread;
-    /// results observed on other threads are posted back to it.
+    /// Writes one entry per tracking result and per user property change, in the order the game made them: through
+    /// the game's log service under the Analytics source when one is registered, otherwise to the Unity Console.
+    /// Created by <see cref="UnityAnalyticsModule"/> on the main thread; entries from other threads are posted back to it.
     /// </summary>
     internal sealed class AnalyticsConsoleEventObserver :
-        IAnalyticsEventObserver
+        IAnalyticsEventObserver,
+        IAnalyticsUserPropertyObserver
     {
         internal const string LogSource = "Analytics";
         private const string ConsolePrefix = "[UA][" + LogSource + "]";
@@ -40,9 +41,17 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 return;
             }
 
-            string message = Format(analyticsEvent, result);
-            bool warn = result.Status == AnalyticsTrackStatus.DroppedQueueFull;
+            Post(Format(analyticsEvent, result), result.Status == AnalyticsTrackStatus.DroppedQueueFull);
+        }
 
+        public void Observe(AnalyticsUserProperty property)
+        {
+            string value = property.HasValue ? FormatValue(property.Value) : "cleared";
+            Post("[UserProperty] " + property.Name + " = " + value, false);
+        }
+
+        private void Post(string message, bool warn)
+        {
             if (_mainThreadContext != null &&
                 Thread.CurrentThread.ManagedThreadId != _mainThreadId)
             {

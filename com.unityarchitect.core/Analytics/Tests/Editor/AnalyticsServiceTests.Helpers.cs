@@ -84,7 +84,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
             IAnalyticsUserPropertySource userPropertySource = null,
             IAnalyticsEventSource eventSource = null,
             IAnalyticsEventObserver eventObserver = null,
-            bool collectionEnabled = true)
+            bool collectionEnabled = true,
+            IAnalyticsUserPropertyObserver userPropertyObserver = null)
         {
             return new AnalyticsService(
                 provider,
@@ -95,7 +96,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 flushTrigger,
                 userPropertySource,
                 eventSource,
-                eventObserver);
+                eventObserver,
+                userPropertyObserver);
         }
 
         private static async Task AssertThrowsAsync<TException>(Func<Task> action)
