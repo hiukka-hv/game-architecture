@@ -53,7 +53,8 @@ The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Eac
   a style uses the default row.
 
 A row drawn from art can leave the title and rewards texts empty and use the pack icon, a currency amount (such as
-4400 on a coin pile) and one `ShopRewardView` per reward: the reward kind's icon (`RewardIcons`) and its amount,
+4400 on a coin pile) and one `ShopRewardView` per reward: the reward's own **Icon** when the pack sets one (such as a gift box for
+5000 coins), otherwise its kind's icon (`RewardIcons`), and its amount,
 `x1` for an item. Open the Shop with `ShopOpenButton` on any button, such as the plus of a coin counter: it sends a
 `ShopRequest` with its tracking placement, so `iap_show` and `iap_click` report where the Shop was opened from.
 Code opens it the same way: `new UINavigationRequest(route, new ShopRequest(placement))`.

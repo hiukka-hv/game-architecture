@@ -63,7 +63,8 @@ real balance.
 - New reward kind: implement `IRewardHandler` (write into the draft only) and register it from the feature's
   installer with `services.AddSingletonToCollection<IRewardHandler>(…)`.
 - Icons: a handler that also implements `IRewardIconSource` gives its kinds' icons to `RewardIcons`, which screens
-  such as the Shop use; currencies take theirs from the Rewards config.
+  such as the Shop use; currencies take theirs from the Rewards config. A `RewardEntry` in a pack or offer can set
+  its own **Icon**, which `RewardIcons.IconOf(RewardEntry)` draws instead of the kind's.
 - React to grants (fly-to-HUD effects, sounds): subscribe to `RewardService.Granted`, or register an
   `IRewardGrantObserver`.
 - Spend: `Wallet.TrySpendAsync(currency, amount, reason, placement)` with a `SpendReason` or the feature's
