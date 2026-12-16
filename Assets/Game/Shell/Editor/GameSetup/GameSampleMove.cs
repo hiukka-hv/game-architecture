@@ -10,9 +10,11 @@ namespace Game.Editor
     /// <summary>
     /// Moves a content sample imported into <c>Assets/Samples/&lt;Package&gt;/&lt;Version&gt;/&lt;Sample&gt;</c> (the scenes,
     /// prefabs and configs a package ships beside its scripts) into the game: <c>&lt;Sample&gt;/&lt;rest&gt;</c> becomes
-    /// <c>Assets/Game/&lt;Game&gt;/&lt;rest&gt;</c>, each file named after the game. Moving keeps every GUID, so what
-    /// pointed at the package's or the sample's assets now points at the game's, and the game owns and edits them.
-    /// A file whose destination already exists stays in the sample and is reported. Editor only.
+    /// <c>Assets/Game/&lt;Game&gt;/&lt;rest&gt;</c>. Moving keeps every GUID and file name, so what pointed at the
+    /// package's or the sample's assets now points at the game's, and Addressables addresses (file names) and the
+    /// configs that name them stay as they were; the game owns and edits the files. Addressables are synced
+    /// afterwards: updating a package that moved its content into a sample drops the entries of the files it no
+    /// longer has. A file whose destination already exists stays in the sample and is reported. Editor only.
     /// </summary>
     internal static class GameSampleMove
     {
@@ -45,6 +47,7 @@ namespace Game.Editor
             foreach (string root in SelectedSampleRoots().ToList())
             {
                 Result result = Move(root, project);
+                AddressablesSync.Sync();
                 Debug.Log($"Moved {result.Moved.Count} assets of {root} into {project}." + (result.Kept.Count == 0
                     ? string.Empty
                     : $" {result.Kept.Count} stayed because the game already has a file there:\n" +
@@ -91,23 +94,9 @@ namespace Game.Editor
             return result;
         }
 
-        /// <summary>
-        /// Where a sample's asset goes: its path inside the sample, under the game folder, the file prefixed with the
-        /// game's name unless it already has it.
-        /// </summary>
-        internal static string Destination(string assetPath, string sampleRoot, string projectFolder)
-        {
-            string rest = assetPath.Substring(sampleRoot.TrimEnd('/').Length + 1);
-            string game = Path.GetFileName(projectFolder);
-            string folder = Path.GetDirectoryName(rest)?.Replace('\\', '/');
-            string file = Path.GetFileName(rest);
-            if (!file.StartsWith(game, StringComparison.Ordinal))
-            {
-                file = game + file;
-            }
-
-            return string.IsNullOrEmpty(folder) ? $"{projectFolder}/{file}" : $"{projectFolder}/{folder}/{file}";
-        }
+        /// <summary>Where a sample's asset goes: its path inside the sample, under the game folder.</summary>
+        internal static string Destination(string assetPath, string sampleRoot, string projectFolder) =>
+            projectFolder + assetPath.Substring(sampleRoot.TrimEnd('/').Length);
 
         /// <summary>The sample folder (<c>Assets/Samples/&lt;Package&gt;/&lt;Version&gt;/&lt;Sample&gt;</c>) of a path, or null.</summary>
         internal static string SampleRootOf(string path)

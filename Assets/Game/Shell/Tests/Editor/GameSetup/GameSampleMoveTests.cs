@@ -42,7 +42,7 @@ namespace Game.Tests
 
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<MenuScreenConfig>(), TakenPath);
             AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<MenuScreenConfig>(),
-                GameFolder + "/Shared/Configs/" + Game + "Taken.asset");
+                GameFolder + "/Shared/Configs/Taken.asset");
             AssetDatabase.SaveAssets();
         }
 
@@ -66,8 +66,8 @@ namespace Game.Tests
 
             GameSampleMove.Result result = GameSampleMove.Move(Sample, GameFolder);
 
-            string prefab = GameFolder + "/Menu/Prefabs/" + Game + "MenuScreen.prefab";
-            string config = GameFolder + "/Menu/Configs/" + Game + "MenuScreenConfig.asset";
+            string prefab = GameFolder + "/Menu/Prefabs/MenuScreen.prefab";
+            string config = GameFolder + "/Menu/Configs/MenuScreenConfig.asset";
             Assert.That(result.Moved, Is.EquivalentTo(new[] { prefab, config }));
             Assert.That(AssetDatabase.AssetPathToGUID(prefab), Is.EqualTo(prefabGuid));
             Assert.That(AssetDatabase.AssetPathToGUID(config), Is.EqualTo(configGuid));
@@ -88,13 +88,12 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Destination_KeepsTheFoldersAndNamesTheFileAfterTheGame()
+        public void Destination_KeepsTheFoldersAndTheFileName()
         {
             const string root = "Assets/Samples/P/1.0.0/Shell";
             Assert.That(GameSampleMove.Destination(root + "/Splash/Scenes/Splash.unity", root, "Assets/Game/Fruit"),
-                Is.EqualTo("Assets/Game/Fruit/Splash/Scenes/FruitSplash.unity"));
-            Assert.That(GameSampleMove.Destination(root + "/FruitReadme.asset", root, "Assets/Game/Fruit"),
-                Is.EqualTo("Assets/Game/Fruit/FruitReadme.asset"));
+                Is.EqualTo("Assets/Game/Fruit/Splash/Scenes/Splash.unity"),
+                "file names are Addressables addresses, which configs name");
         }
     }
 }

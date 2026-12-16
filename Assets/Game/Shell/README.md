@@ -183,10 +183,12 @@ variant. The screen field each config marks with `[ScreenPrefab]` is the one it 
 The core package ships the shell's scripts; its scenes, prefabs, configs, fonts and sounds come as the **Shell**
 sample (a template ships its own the same way). A game owns them: open *Tools > Unity Architect > Game Setup*,
 and under *Package samples* press *Import And Move* on a sample. Package Manager imports it into `Assets/Samples`,
-then *Move Samples To Game* moves every file into `Assets/Game/<Game>/<same folders>`, named after the game
-(`Splash/Scenes/Splash.unity` becomes `Splash/Scenes/<Game>Splash.unity`). Moving keeps each GUID, so whatever
-pointed at the package's or the sample's assets now points at the game's, Build Settings follow the moved scenes,
-and the scripts stay in the package. A file the game already has stays in the sample and is listed. The same
+then *Move Samples To Game* moves every file into `Assets/Game/<Game>/<same folders>` under its own name
+(`Splash/Scenes/Splash.unity` becomes `Assets/Game/<Game>/Splash/Scenes/Splash.unity`): file names are Addressables
+addresses, which configs name, so they stay. Moving keeps each GUID, so whatever pointed at the package's or the
+sample's assets now points at the game's, Build Settings follow the moved scenes, Addressables are synced (a
+package update that moved its content into a sample drops the entries of the files it no longer has) and the
+scripts stay in the package. A file the game already has stays in the sample and is listed. The same
 command runs on a selected sample folder from *Assets > Unity Architect > Move Samples To Game*.
 
 The boot pipeline prepares and enters the Loading scene before loading
