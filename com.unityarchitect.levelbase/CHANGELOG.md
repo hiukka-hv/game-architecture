@@ -1,6 +1,17 @@
 # Changelog
 
-## [1.0.0-beta.17]
+## [1.0.0-beta.18]
+
+## [1.0.0-beta.18]
+
+- `GameplayScreenConfig` marks its prefab with `[ScreenPrefab]`, so *Customize Screen For Game* gives a game
+  a variant of the Gameplay screen and its own config. Needs core 1.0.0-beta.44.
+
+- The Mission example ships as a Package Manager sample (`Samples~/Mission`) instead of package content, so games
+  compile none of it. Its mode, level address and Addressables manifest moved into the sample
+  (`MissionGameplayConfig`, `MissionLevelModeCatalog`, `MissionAddressablesManifest`); the template's own
+  `GameplayConfig` now names no mode and `Level1`. Needs core 1.0.0-beta.44 (an Example's configs replace the
+  template's).
 
 ## [1.0.0-beta.17]
 

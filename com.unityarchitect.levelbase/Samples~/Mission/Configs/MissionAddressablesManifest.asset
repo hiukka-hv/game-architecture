@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c2f8ca5197a4d3a983f6d4956e7521e, type: 3}
-  m_Name: LevelBaseExamplesManifest
+  m_Name: MissionAddressablesManifest
   m_EditorClassIdentifier: UnityArchitect.Game.Editor::Game.Editor.AddressablesManifest
   entries:
   - asset: {fileID: 11400000, guid: c5f5b36e4b8a459891bfe3c9e1886bed, type: 2}

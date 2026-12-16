@@ -18,6 +18,8 @@ MonoBehaviour:
   routes: []
   routeOverrides: []
   playRoute: {fileID: 0}
+  configs:
+  - {fileID: 11400000, guid: 93b40314fa9248189c0bf2b24389f2e6, type: 2}
   localization:
   - {fileID: 11400000, guid: f3563377b9194849b0be16b733c81df5, type: 2}
   inputActions: []

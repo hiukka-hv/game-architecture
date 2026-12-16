@@ -1,4 +1,5 @@
 using System;
+using Game.Bootstrap;
 using UnityEngine;
 
 namespace Game.Gameplay
@@ -11,7 +12,7 @@ namespace Game.Gameplay
     public sealed class GameplayScreenConfig : ScriptableObject
     {
         [Tooltip("Screen prefab with a UnityUIScope on its root, a GameplayView and a GameplaySceneContext; no installer.")]
-        [SerializeField]
+        [SerializeField, ScreenPrefab]
         private GameObject prefab;
 
         public GameObject Prefab => prefab;
