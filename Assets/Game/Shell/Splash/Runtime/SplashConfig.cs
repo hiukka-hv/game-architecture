@@ -14,6 +14,10 @@ namespace Game.Splash
         [SerializeField]
         private float minimumDisplayDuration;
 
+        [Tooltip("Splash screen prefab. Empty shows the shell's SplashScreen prefab.")]
+        [SerializeField]
+        private GameObject screenPrefab;
+
         // Derived from Player Settings by the Editor before Play/build.
         [HideInInspector]
         [SerializeField]
@@ -21,6 +25,7 @@ namespace Game.Splash
 
         internal Texture2D ApplicationIcon => applicationIcon;
         public bool Enabled => enabled;
+        public GameObject ScreenPrefab => screenPrefab;
         public float MinimumDisplayDuration => minimumDisplayDuration;
 
         public void Validate()

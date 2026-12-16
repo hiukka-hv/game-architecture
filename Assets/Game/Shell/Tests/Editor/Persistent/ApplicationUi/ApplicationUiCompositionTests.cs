@@ -101,16 +101,10 @@ namespace Game.Tests.Persistent.ApplicationUi
                 prefab.GetComponentsInChildren<EventSystem>(true),
                 Is.Empty);
 
-            ApplicationUiServiceInstaller installer =
-                prefab.GetComponent<ApplicationUiServiceInstaller>();
-            SerializedObject installerObject = new SerializedObject(installer);
-            ConnectivityPresentationConfig connectivityConfig =
-                installerObject
-                    .FindProperty("connectivityPresentationConfig")
-                    .objectReferenceValue as ConnectivityPresentationConfig;
-            Assert.That(connectivityConfig, Is.Not.Null);
-            Assert.That(connectivityConfig.AccessPolicy, Is.Not.Null);
-            Assert.DoesNotThrow(connectivityConfig.Validate);
+            Assert.That(
+                prefab.GetComponentsInChildren<UnitySceneServiceInstaller>(true),
+                Is.Empty,
+                "The mounted application UI keeps its installer in the Persistent scene.");
 
             Canvas canvas = prefab.GetComponentInChildren<Canvas>(true);
             Assert.That(canvas.sortingOrder, Is.EqualTo(500));
@@ -323,9 +317,29 @@ namespace Game.Tests.Persistent.ApplicationUi
                 Assert.That(
                     services.GetComponent<UnitySceneServiceScope>(),
                     Is.Null);
+                ApplicationUiMount mount = applicationUi.GetComponent<ApplicationUiMount>();
+                Assert.That(mount, Is.Not.Null);
+                ApplicationUiConfig config = new SerializedObject(mount)
+                    .FindProperty("config").objectReferenceValue as ApplicationUiConfig;
+                Assert.That(config, Is.Not.Null);
+                Assert.That(config.Prefab, Is.EqualTo(LoadPrefab(ApplicationUiPrefabPath)));
+
+                ApplicationUiServiceInstaller installer =
+                    services.GetComponentInChildren<ApplicationUiServiceInstaller>(true);
+                Assert.That(installer, Is.Not.Null);
+                SerializedObject installerObject = new SerializedObject(installer);
                 Assert.That(
-                    applicationUi.GetComponent<
-                        ApplicationUiServiceInstaller>(),
+                    installerObject.FindProperty("applicationUiMount").objectReferenceValue,
+                    Is.EqualTo(mount));
+                ConnectivityPresentationConfig connectivityConfig =
+                    installerObject
+                        .FindProperty("connectivityPresentationConfig")
+                        .objectReferenceValue as ConnectivityPresentationConfig;
+                Assert.That(connectivityConfig, Is.Not.Null);
+                Assert.That(connectivityConfig.AccessPolicy, Is.Not.Null);
+                Assert.DoesNotThrow(connectivityConfig.Validate);
+                Assert.That(
+                    installerObject.FindProperty("notificationConfig").objectReferenceValue,
                     Is.Not.Null);
 
                 Assert.That(

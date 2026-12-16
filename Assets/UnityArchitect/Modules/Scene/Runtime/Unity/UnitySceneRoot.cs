@@ -63,11 +63,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 throw new ArgumentNullException(nameof(serviceProvider));
             }
 
-            _serviceScope = DiscoverServiceScope();
-
-            ValidateConfiguration(_serviceScope);
-
             int initializedParticipantCount = 0;
+
+            try
+            {
+                MountContent(serviceProvider);
+                _serviceScope = DiscoverServiceScope();
+                ValidateConfiguration(_serviceScope);
+            }
+            catch
+            {
+                UnmountContent();
+                throw;
+            }
 
             using (SceneTimingTrace trace = SceneTimingTrace.Start($"sceneRoot name={name}", "create-provider"))
             {
@@ -119,6 +127,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             _disposed = !HasPendingCleanup;
+            UnmountContent();
 
             if (cleanupExceptions != null)
             {
@@ -281,6 +290,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             _entered = false;
             bool pending = HasPendingCleanup;
             _disposed = !pending;
+            UnmountContent();
 
             List<Exception> exceptions =
                 _terminalShutdownFailures.Count > 0
