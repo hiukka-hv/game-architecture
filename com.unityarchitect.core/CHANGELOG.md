@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0-beta.48]
+
+- Analytics: `AnalyticsConfig.Events Not Sent` lists event names that `Track` drops on purpose
+  (`AnalyticsTrackStatus.DroppedNotSent`), so a game can omit events its tracking plan does not want, such as
+  `ad_request` or `tutorial_step`.
+- Tracking: `TrackingConfig` **Resource names** give one reward kind its own `resource_name`
+  (`booster_complete_order` → `grip`). A reward handler that implements the new `IRewardBalanceSource` has the
+  balance of each named kind reported as the `balance_<name>_n` user property.
+- Tracking: a pack's `resource_earn` can report where it was bought apart from where the Shop opened:
+  `ShopPresenterBinder.Earn Placement` and `IapPromotionTracking.TrackClick(…, earnPlacement)`
+  (`EarnPlacementOf`); empty keeps the opening placement.
+
 ## [1.0.0-beta.47]
 
 - Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a

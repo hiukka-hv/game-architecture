@@ -160,6 +160,11 @@ namespace UnityArchitect.Systems.Analytics
                     return new AnalyticsTrackResult(AnalyticsTrackStatus.DroppedDisposed, 0);
                 }
 
+                if (!_options.Sends(eventName))
+                {
+                    return new AnalyticsTrackResult(AnalyticsTrackStatus.DroppedNotSent, _pending.Count);
+                }
+
                 defaults = _defaultProperties;
                 collectionEpoch = _collectionEnabled ? _collectionLifetime : null;
             }

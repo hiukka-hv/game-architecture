@@ -73,6 +73,9 @@ namespace Game.Rewards
                 provider.GetRequiredService<RewardPresentationService>());
             services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
                 new WalletUserPropertySource(provider.GetRequiredService<Wallet>(), configuration.CurrencyIds));
+            services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
+                new RewardBalanceUserPropertySource(provider.GetRequiredService<GamePlayerProgressService>(),
+                    provider.GetServicesFromAllScopes<IRewardHandler>(), provider.GetService<TrackingConfig>()));
             services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(
                 provider.GetRequiredService<RewardService>(), provider.GetRequiredService<Wallet>(), configuration));
         }

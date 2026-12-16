@@ -43,7 +43,7 @@ namespace Game.Persistent.IAP
             IIAPPurchaseProcessor processor =
                 new IAPPackPurchaseProcessor(catalog, services.GetRequiredService<RewardService>(),
                     services.GetService<IapPromotionTracking>() is IapPromotionTracking promotions
-                        ? promotions.ClickPlacementOf
+                        ? promotions.EarnPlacementOf
                         : (Func<string, string>)null);
             if (reporter == null)
             {

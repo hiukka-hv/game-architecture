@@ -25,9 +25,12 @@ lowercase snake_case; durations are in milliseconds. Everything goes through `IA
 `placement` is where the event fires, picked from the game's list: a reward claimed on the win popup is `level_win`,
 a rewarded ad for a booster `buy_booster`. Ad events report the tracking placement passed to
 `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` or set with `AdTrackingPlacements.Use` before a
-fullscreen ad, else the ad placement id. A pack bought from the Shop reports the Shop's placement in `resource_earn`.
+fullscreen ad, else the ad placement id. The IAP events report where the Shop or pack offer was opened; a pack bought there reports in `resource_earn`
+the screen's `Earn Placement` (a `ResourceEarn` placement such as `shop`), or the opening placement when that is
+empty.
 
-User properties: `debug` (sandbox builds) and `balance_<currency>_n`, sent only when they change.
+User properties: `debug` (sandbox builds), `balance_<currency>_n`, and `balance_<name>_n` for each other reward
+kind the config names (below), sent only when they change.
 
 ## Configuration
 
@@ -38,6 +41,9 @@ User properties: `debug` (sandbox builds) and `balance_<currency>_n`, sent only 
   Shop's `Tracking Placement` does.
 - **Resource types**: reward kinds by prefix, such as `booster_` → `booster`, reported without the prefix. Currencies
   are `currency`; any other kind is an `item`.
+- **Resource names**: the `resource_name` of one kind when the plan names it differently, such as
+  `booster_complete_order` → `grip`. A named kind whose reward handler is an `IRewardBalanceSource` also reports
+  its balance as `balance_<name>_n`; unnamed kinds report none.
 - **Earn reasons**: the `reason` of each reward source (`level_win` → `reward`, `rewarded_ad` → `watch_ads`…).
   Spend reasons are `SpendReason` values or a feature's own.
 - **Features**: the game's features, each a popup route (`[PopupRoute]`) and its `feature_name`. Popups not listed,

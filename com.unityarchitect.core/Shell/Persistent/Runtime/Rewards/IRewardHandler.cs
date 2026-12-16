@@ -23,4 +23,13 @@ namespace Game.Rewards
     {
         IEnumerable<string> Kinds { get; }
     }
+
+    /// <summary>
+    /// Optional for a handler that is also an <see cref="IRewardKindSource"/>: how much of each kind the player
+    /// holds, so tracking can report it as the <c>balance_&lt;name&gt;_n</c> user property. Read on the main thread.
+    /// </summary>
+    public interface IRewardBalanceSource
+    {
+        long BalanceOf(PlayerProgressSession progress, string kind);
+    }
 }
