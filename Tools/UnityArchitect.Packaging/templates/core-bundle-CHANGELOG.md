@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.45]
+
 - `AdvertisingConfigurationInUse` (Advertising Editor) tells Editor tools which AdvertisingConfiguration the game
   runs with; the shell sets it from the feature set layers.
 
