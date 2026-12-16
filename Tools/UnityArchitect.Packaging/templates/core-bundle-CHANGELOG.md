@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.37]
+
+- UI Navigation: a popup transition field that follows the shared config shows that config's value (greyed) in
+  the Inspector instead of the stored default, and ticking it starts from the shared value.
+
 ## [1.0.0-beta.36]
 
 - Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over its label.
