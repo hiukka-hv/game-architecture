@@ -9,7 +9,7 @@ namespace Game.Mission
 {
     internal sealed class MissionRewardedAdClaimService
     {
-        private readonly IAdvertisingService _advertising;
+        private readonly GameRewardedAds _rewarded;
         private readonly MissionRewardRepository _rewards;
         private readonly string _placementId;
         private readonly int _coinAmount;
@@ -25,13 +25,13 @@ namespace Game.Mission
         }
 
         public MissionRewardedAdClaimService(
-            IAdvertisingService advertising,
+            GameRewardedAds rewarded,
             MissionRewardRepository rewards,
             string placementId,
             int coinAmount)
         {
-            _advertising = advertising
-                ?? throw new ArgumentNullException(nameof(advertising));
+            _rewarded = rewarded
+                ?? throw new ArgumentNullException(nameof(rewarded));
             _rewards = rewards
                 ?? throw new ArgumentNullException(nameof(rewards));
             _placementId = AdvertisingPlacementId.Require(
@@ -115,8 +115,9 @@ namespace Game.Mission
                     initial.CoinBalance);
             }
 
+            // A removed rewarded format is allowed and earns the reward without an ad.
             AdvertisingAccessDecision access =
-                _advertising.CanShow(_placementId);
+                _rewarded.CanShow(_placementId);
             if (!access.Allowed)
             {
                 return new MissionRewardClaimResult(
@@ -129,8 +130,9 @@ namespace Game.Mission
             // Ownership transfers here. A caller may leave the popup, but
             // an earned provider reward must still reach its durable commit.
             AdvertisingShowResult showResult =
-                await _advertising.ShowAsync(
+                await _rewarded.ShowResultAsync(
                     _placementId,
+                    null,
                     CancellationToken.None);
 
             if (!showResult.RewardEarned)
