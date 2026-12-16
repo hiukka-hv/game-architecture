@@ -13,7 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
         [SerializeField]
         private Transform parent;
 
-        [Tooltip("Initializes, enters and disposes the lifecycle participants on the instance root with the scene.")]
+        [Tooltip("Initializes, enters and disposes the outermost lifecycle participants of the instance with the scene.")]
         [SerializeField]
         private bool participatesInLifecycle;
 

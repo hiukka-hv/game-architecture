@@ -75,6 +75,26 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [Test]
+        public async Task InitializeAsync_RunsOnlyOutermostParticipantsOfChildren()
+        {
+            GameObject outer = new GameObject("Outer");
+            outer.transform.SetParent(_template.transform, false);
+            outer.AddComponent<CountingParticipant>();
+            GameObject inner = new GameObject("Inner");
+            inner.transform.SetParent(outer.transform, false);
+            inner.AddComponent<CountingParticipant>();
+            UnitySceneRoot root = _rootObject.AddComponent<UnitySceneRoot>();
+            StubMount mount = AddMount(_template, true);
+
+            await root.InitializeAsync(_application.Services);
+
+            Assert.That(mount.Instance.transform.Find("Outer").GetComponent<CountingParticipant>().Initialized, Is.EqualTo(1));
+            Assert.That(mount.Instance.transform.Find("Outer/Inner").GetComponent<CountingParticipant>().Initialized, Is.EqualTo(0));
+
+            await root.ShutdownAsync();
+        }
+
+        [Test]
         public void InitializeAsync_RejectsPrefabWithInstaller()
         {
             _template.AddComponent<StubInstaller>();

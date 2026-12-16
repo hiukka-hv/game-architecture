@@ -1,8 +1,11 @@
 using System.Linq;
+using Game.Splash;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
@@ -10,36 +13,28 @@ namespace Game.Tests
 {
     public sealed class ScenePresentationHierarchyTests
     {
-        [TestCase(
-            "Assets/Game/Shell/Splash/Scenes/Splash.unity",
-            "SplashSceneRoot",
-            "SplashCanvas")]
-        public void PresentationScene_WhenImported_UsesNamedRoleFolders(
-            string scenePath,
-            string sceneRootName,
-            string canvasName)
+        [Test]
+        public void Splash_WhenImported_MountsSplashScreenPrefab()
         {
+            const string prefabPath = "Assets/Game/Shell/Splash/Prefabs/SplashScreen.prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(prefab.transform.Find("MvpScope/Presenter"), Is.Not.Null);
+            AssertAdaptiveExpandScaling(prefab.transform.Find("SplashCanvas"));
+            Assert.That(prefab.GetComponentsInChildren<UnitySceneServiceInstaller>(true), Is.Empty);
+
             UnityScene scene =
-                EditorSceneManager.OpenPreviewScene(scenePath);
+                EditorSceneManager.OpenPreviewScene("Assets/Game/Shell/Splash/Scenes/Splash.unity");
 
             try
             {
-                Transform sceneRoot = RequireRoot(scene, sceneRootName);
-                Transform presentation =
-                    sceneRoot.Find("PresentationRoot");
-
-                Assert.That(presentation, Is.Not.Null);
+                Transform sceneRoot = RequireRoot(scene, "SplashSceneRoot");
+                SplashScreenMount mount = sceneRoot.GetComponentInChildren<SplashScreenMount>(true);
+                Assert.That(mount, Is.Not.Null);
                 Assert.That(
-                    presentation.Find(canvasName),
-                    Is.Not.Null);
-                Assert.That(
-                    presentation.Find("MvpScope/Presenter"),
-                    Is.Not.Null);
-                Assert.That(
-                    sceneRoot.Find("ViewRoot"),
-                    Is.Null,
-                    "Hierarchy objects use role names; ViewRoot remains a " +
-                    "component contract only.");
+                    new SerializedObject(mount).FindProperty("defaultPrefab").objectReferenceValue,
+                    Is.EqualTo(prefab));
+                Assert.That(sceneRoot.GetComponentsInChildren<Canvas>(true), Is.Empty);
             }
             finally
             {
@@ -95,9 +90,6 @@ namespace Game.Tests
             "Assets/Game/Shell/Bootstrap/Scenes/Bootstrap.unity",
             "BootstrapSceneRoot/ScenePresentation/TransitionCanvas")]
         [TestCase(
-            "Assets/Game/Shell/Splash/Scenes/Splash.unity",
-            "SplashSceneRoot/PresentationRoot/SplashCanvas")]
-        [TestCase(
             "Assets/Game/Shell/Loading/Scenes/Loading.unity",
             "StartupLoadingSceneRoot/StartupLoadingCanvas")]
         [TestCase(
@@ -115,18 +107,7 @@ namespace Game.Tests
 
             try
             {
-                Transform canvasTransform = FindPath(scene, canvasPath);
-                CanvasScaler scaler =
-                    canvasTransform.GetComponent<CanvasScaler>();
-
-                Assert.That(scaler, Is.Not.Null);
-                Assert.That(
-                    canvasTransform.GetComponents<
-                        UGuiAdaptiveCanvasScaler>(),
-                    Has.Length.EqualTo(1));
-                Assert.That(
-                    scaler.screenMatchMode,
-                    Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));
+                AssertAdaptiveExpandScaling(FindPath(scene, canvasPath));
             }
             finally
             {
@@ -169,6 +150,15 @@ namespace Game.Tests
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        private static void AssertAdaptiveExpandScaling(Transform canvasTransform)
+        {
+            Assert.That(canvasTransform, Is.Not.Null);
+            CanvasScaler scaler = canvasTransform.GetComponent<CanvasScaler>();
+            Assert.That(scaler, Is.Not.Null);
+            Assert.That(canvasTransform.GetComponents<UGuiAdaptiveCanvasScaler>(), Has.Length.EqualTo(1));
+            Assert.That(scaler.screenMatchMode, Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));
         }
 
         private static Transform RequireRoot(

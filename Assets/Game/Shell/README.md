@@ -56,7 +56,7 @@ template's or a game's folder (see [Naming](../../../Documentation/Naming.md#fol
 | Folder | Holds |
 | --- | --- |
 | `Bootstrap` | `Bootstrap.unity`, application composition, lifecycle ownership and boot failure handling (`Runtime`); thin feature installers in `Runtime/Installers`, feature sets in `Runtime/FeatureSets`. `GameApplicationCompositionRoot` is the sole project composition root. |
-| `Splash` | The Splash scene, its flow and presentation (`Runtime`), `SplashConfig` and its `GameScene` (`Configs`). |
+| `Splash` | The Splash scene, its flow and presentation (`Runtime`), the `SplashScreen` prefab (`Prefabs`), `SplashConfig` and its `GameScene` (`Configs`). |
 | `Persistent` | The Persistent scene and its shared service adapters, grouped by module (`Runtime/<Module>`); application banners and toasts (`Prefabs/ApplicationUi`), the tutorial overlay, project service configuration (`Configs/Services/<Module>`), and the Debug popup with its pages (`Debug`). |
 | `Loading` | The startup and navigation Loading scenes, their flow and presentation, screens, `LoadingConfig` and their `GameScene` assets. |
 | `Menu` | The Menu scene, screen and presenter, its UI Navigation catalog, and the popups it opens: `Settings` and `Shop`. |
@@ -161,6 +161,11 @@ Splash is optional. Toggle `Enabled` in `SplashConfig`; the Splash phase and
 module are skipped when disabled. The boot transition stays covered until the
 Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
+
+The Splash scene mounts its screen from a prefab: `SplashScreenMount` shows the prefab that `SplashConfig`'s
+`Screen Prefab` names, or the shell's `Splash/Prefabs/SplashScreen.prefab` when it is empty. A game changes the
+splash look by pointing its own `SplashConfig` at its prefab; the prefab keeps a `SplashView` with its presenter
+binder under a `ViewRoot` and no installer.
 
 The boot pipeline prepares and enters the Loading scene before loading
 Persistent services, settings, Remote Config, and the configured initial route.

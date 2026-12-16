@@ -7,6 +7,9 @@
 - Application UI: the Persistent scene mounts the prefab named by `ApplicationUiConfig`, so a game shows its own
   application UI by supplying that config; the installer moved to `Services/ApplicationUiService` and also takes the
   game's `InAppNotificationConfig` and `ConnectivityPresentationConfig`.
+- Splash: the screen moved from the scene into `Splash/Prefabs/SplashScreen.prefab`; `SplashConfig.Screen Prefab`
+  names a game's own screen, empty keeps the shell's. A mount runs every outermost lifecycle participant of its
+  prefab, not only those on the prefab root.
 
 ## [1.0.0-beta.42]
 

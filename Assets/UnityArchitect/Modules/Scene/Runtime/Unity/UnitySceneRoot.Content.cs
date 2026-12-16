@@ -30,9 +30,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     continue;
                 }
 
-                foreach (MonoBehaviour behaviour in instance.GetComponents<MonoBehaviour>())
+                foreach (MonoBehaviour behaviour in instance.GetComponentsInChildren<MonoBehaviour>(true))
                 {
-                    if (behaviour is IScopeLifecycleParticipant)
+                    if (behaviour is IScopeLifecycleParticipant && IsOutermostParticipant(behaviour, instance.transform))
                     {
                         participants.Add(behaviour);
                     }
@@ -40,6 +40,25 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             lifecycleParticipants = participants.ToArray();
+        }
+
+        /// <summary>True when no participant above <paramref name="behaviour"/> inside the instance owns it.</summary>
+        private static bool IsOutermostParticipant(MonoBehaviour behaviour, Transform instanceRoot)
+        {
+            Transform current = behaviour.transform;
+            while (current != instanceRoot)
+            {
+                current = current.parent;
+                foreach (MonoBehaviour other in current.GetComponents<MonoBehaviour>())
+                {
+                    if (other is IScopeLifecycleParticipant)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private void UnmountContent()
