@@ -20,10 +20,10 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Flow/Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
 | `Flow/Result` | Result popup base, the default level result popup and its prefab |
 | `Flow/Pause` | The default pause popup and its prefab: Resume, Return to Menu (Home) and Retry |
-| `Examples/` | **Examples a game copies** (*Copy Example To Game*); left out of a game's build |
-| `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly and tests |
+| `Examples/` | **Examples a game copies** (*Copy Example To Game*); the package ships them as Package Manager samples (`Samples~`), not as package content |
+| `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly, tests, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded) and `MissionAddressablesManifest` (marked Examples) |
 | `Editor`, `Tests` | Level tools and tests, each with its own assembly |
-| `../Editor` | The two Addressables manifests: the flow's, and the examples' (marked Examples) |
+| `../Editor` | The flow's Addressables manifest |
 
 ## Flow
 

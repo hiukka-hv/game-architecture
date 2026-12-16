@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- The Mission example ships as a Package Manager sample (`Samples~/Mission`) instead of package content, so games
+  compile none of it. Its mode, level address and Addressables manifest moved into the sample
+  (`MissionGameplayConfig`, `MissionLevelModeCatalog`, `MissionAddressablesManifest`); the template's own
+  `GameplayConfig` now names no mode and `Level1`. Needs core 1.0.0-beta.44 (an Example's configs replace the
+  template's).
+
 ## [1.0.0-beta.17]
 
 - The Gameplay scene mounts its screen from the prefab that `GameplayScreenConfig` names, so a game shows its own

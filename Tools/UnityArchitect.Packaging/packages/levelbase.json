@@ -12,7 +12,15 @@
       "targetDirectory": "LevelBase",
       "excludedDirectories": [
         "Gameplay/Tests",
-        "Gameplay/Examples/Mission/Tests"
+        "Gameplay/Examples"
+      ]
+    },
+    {
+      "sourceDirectory": "Assets/Game/LevelBase/Gameplay/Examples/Mission",
+      "sourceDirectoryMeta": "Assets/Game/LevelBase/Gameplay/Examples/Mission.meta",
+      "targetDirectory": "Samples~/Mission",
+      "excludedDirectories": [
+        "Tests"
       ]
     }
   ],
@@ -59,5 +67,12 @@
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/levelbase-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/levelbase-package-CHANGELOG.md"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Mission",
+      "description": "A sample level mode on the template: a player collects energy orbs in a world-space level, with its HUD, joystick, win and lose popups. Import it, then copy what a game keeps with Assets > Unity Architect > Copy Example To Game.",
+      "path": "Samples~/Mission"
+    }
+  ]
 }

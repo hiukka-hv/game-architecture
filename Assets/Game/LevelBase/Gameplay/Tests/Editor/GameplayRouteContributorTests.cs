@@ -38,6 +38,8 @@ namespace Game.Tests.Gameplay
         private static MissionModeConfig Mission =>
             AssetDatabase.LoadAssetAtPath<MissionModeConfig>(MissionConfigPath);
 
+        private const string MissionGameplayConfigPath =
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionGameplayConfig.asset";
         private const string GameplayConfigPath =
             "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";
 
@@ -475,14 +477,17 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public void MissionModeAsset_DefinesTheMissionModeAndIsListedInTheShippedCatalog()
+        public void MissionModeAsset_DefinesTheMissionModeAndIsListedInTheMissionCatalogOnly()
         {
             LevelModeDefinition definition = LoadMissionMode();
             GameplayConfig shipped = AssetDatabase.LoadAssetAtPath<GameplayConfig>(GameplayConfigPath);
+            GameplayConfig mission = AssetDatabase.LoadAssetAtPath<GameplayConfig>(MissionGameplayConfigPath);
 
             Assert.That(definition.Mode, Is.TypeOf<MissionMode>());
             Assert.That(definition.ModeId, Is.EqualTo("campaign"));
-            Assert.That(LevelModeCatalog.Resolve(shipped.ModeCatalog, "campaign"), Is.SameAs(definition));
+            Assert.That(LevelModeCatalog.Resolve(mission.ModeCatalog, "campaign"), Is.SameAs(definition));
+            Assert.That(mission.LevelAddress, Is.EqualTo("MissionLevel1"));
+            Assert.That(shipped.ModeCatalog.Modes, Is.Empty, "the template's package ships no example mode");
         }
 
         // Counts the route and level hooks the gameplay route calls.

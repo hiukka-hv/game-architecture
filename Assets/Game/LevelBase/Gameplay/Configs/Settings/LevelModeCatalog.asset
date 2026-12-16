@@ -12,6 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44b588722e6dc2048bd440e106fea03d, type: 3}
   m_Name: LevelModeCatalog
   m_EditorClassIdentifier:
-  modes:
-  - {fileID: 11400000, guid: 9773ce800ab64244a57b473cd31edb2a, type: 2}
-  defaultMode: {fileID: 11400000, guid: 9773ce800ab64244a57b473cd31edb2a, type: 2}
+  modes: []
+  defaultMode: {fileID: 0}
