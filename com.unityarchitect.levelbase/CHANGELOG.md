@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.16]
+## [1.0.0-beta.17]
+
+## [1.0.0-beta.17]
+
+- The Gameplay scene mounts its screen from the prefab that `GameplayScreenConfig` names, so a game shows its own
+  gameplay screen by supplying that config; the scene no longer holds a `GameplayScreen` instance. Needs core
+  1.0.0-beta.43 (`UnitySceneContentMount`).
 
 ## [1.0.0-beta.16]
 

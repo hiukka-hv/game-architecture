@@ -46,6 +46,15 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
    `PlayLevelAsync(n)` replace the current level. Leaving the route releases the level, the kept prefab and the
    preload.
 
+### The gameplay screen
+
+`Gameplay.unity` holds only the scene services, `GameplayCanvas` and `PopupRoot`. `GameplayCanvas/GameplayScreen`
+is a `GameplayScreenMount`: when the scene starts it mounts the prefab that `GameplayScreenConfig` names
+(`Configs/GameplayScreenConfig.asset` names `Flow/Prefabs/GameplayScreen.prefab`) and runs its view roots with the
+scene. A game shows its own screen by adding its own `GameplayScreenConfig` to its feature set's configs. The prefab
+keeps a `UnityUIScope` on its root, a `GameplayView`, a `GameplaySceneContext` and the presenter binder, and no
+installer.
+
 ## Route content
 
 Data that only a mode reads is not loaded at boot. Each mode feature derives a loader from
