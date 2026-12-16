@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Analytics: the event log also writes one entry per user property change (`[UserProperty] name = value` or
+  `= cleared`), in order with the events, so the log shows everything the game sends. New
+  `IAnalyticsUserPropertyObserver` for code that watches the same changes.
+
 ## [1.0.0-beta.24]
 
 - Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into

@@ -275,6 +275,14 @@ the `Analytics` source (`[UA][Analytics][Info] [Accepted] level_start ...`), so
 `LogConfig` levels and tags apply; a dropped event is a Warning. Without it
 they go straight to the Unity Console with the `[UA][Analytics]` prefix.
 
+User properties are sent with their own call, not inside events; Firebase and
+other providers attach the latest values to later events on their side. The log
+follows what is sent: each set or clear that changes a value writes its own
+entry, in order with the events, such as
+`[UA][Analytics][Info] [UserProperty] current_level_n = integer(13)` or
+`... balance_coin = cleared`. A set that repeats the stored value writes nothing.
+Code can watch the same changes by registering an `IAnalyticsUserPropertyObserver`.
+
 Firebase DebugView device controls are available from
 `Tools > Unity Architect > Analytics > Firebase DebugView`. The tool resolves
 ADB from the SDK embedded in the running Unity Editor before checking Unity

@@ -51,8 +51,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
             if (LogsEvents(_config))
             {
-                services.AddSingleton<IAnalyticsEventObserver>(
+                services.AddSingleton<AnalyticsConsoleEventObserver>(
                     provider => new AnalyticsConsoleEventObserver(provider.GetService<ILogService>()));
+                services.AddSingleton<IAnalyticsEventObserver>(
+                    provider => provider.GetRequiredService<AnalyticsConsoleEventObserver>());
+                services.AddSingleton<IAnalyticsUserPropertyObserver>(
+                    provider => provider.GetRequiredService<AnalyticsConsoleEventObserver>());
             }
 
             if (_config.HasUserPropertyConfiguration)
