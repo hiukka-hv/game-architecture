@@ -56,8 +56,12 @@ Assets/Game/<Template>/
 A template lists its examples in an `AddressablesManifest` of their own with **Examples** ticked. Sync registers it in
 the template's repository, so the template still runs its sample mode, and skips it in a game that installs the
 template as a package. An example's own feature set (a sample mode's installers, popups and text) has Layer
-`Example`: it runs in the template's repository and is left out wherever a game's feature set is loaded. A game takes an example by selecting it in the package and running
-*Assets > Unity Architect > Copy Example To Game*: the copy lands in the same scene folder of `Assets/Game/<Game>`,
+`Example`: it runs in the template's repository and is left out wherever a game's feature set is loaded. An example
+runs on the template the way a game does: a config it supplies replaces the template's config of the same type (Game
+over Example over Template). The template's package ships each example as a Package Manager sample (`Samples~`), not
+as package content, so a game compiles none of it until it imports the sample (*Package Manager > the template >
+Samples > Import*). A game takes an example by importing it and running
+*Assets > Unity Architect > Copy Example To Game* on it: the copy lands in the same scene folder of `Assets/Game/<Game>`,
 named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
 uses an example from the package.
 

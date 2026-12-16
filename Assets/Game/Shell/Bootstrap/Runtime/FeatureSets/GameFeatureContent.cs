@@ -149,9 +149,7 @@ namespace Game.Bootstrap
             AddAll(_configs, featureSet.Configs, featureSet, "configs");
             for (int index = firstConfig; index < _configs.Count; index++)
             {
-                _configLayers.Add(featureSet.Layer == GameFeatureLayer.Example
-                    ? GameFeatureLayer.Template
-                    : featureSet.Layer);
+                _configLayers.Add(featureSet.Layer);
             }
             foreach (ScenePopupCatalogs entry in featureSet.PopupCatalogs)
             {
