@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.33]
+
+- UI Navigation: shared popup transition. `PopupTransitionConfig` (Fade or Pop) in the game's feature set configs
+  sets every `UnityUIPopupNavigationTransition`; a popup overrides single fields in the Inspector and keeps the rest.
+  No config keeps the old 0.2 s / 0.15 s fade. Settings and Shop popups and **Create Popup...** use the new
+  transition.
+
 ## [1.0.0-beta.32]
 
 - Localized Text: saving a changed fallback in the localization config refreshes texts in open scenes and Prefab Mode.
