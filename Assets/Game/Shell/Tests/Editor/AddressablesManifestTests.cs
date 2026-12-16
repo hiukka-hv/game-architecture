@@ -58,6 +58,8 @@ namespace Game.Tests
                 "Assets/Game/T/Gameplay/Examples/Mission/Hud.prefab"), Is.False, "the template's own repository");
             Assert.That(TemplateExampleReferences.IsPackagedExample(
                 "Packages/com.t/Gameplay/Flow/Pause/PausePopup.prefab"), Is.False);
+            Assert.That(TemplateExampleReferences.IsPackagedExample(
+                "Assets/Samples/T/1.0.0/Mission/Prefabs/Hud/MissionHud.prefab"), Is.True, "an imported sample");
         }
 
         [Test]
@@ -71,6 +73,9 @@ namespace Game.Tests
                 Is.EqualTo("Assets/Game/Fruit/Gameplay/Popups/FruitWin.prefab"));
             Assert.That(TemplateExampleCopy.Destination("Packages/com.t/Gameplay/Flow/X.prefab", "Assets/Game/Fruit"),
                 Is.Null);
+            Assert.That(TemplateExampleCopy.Destination(
+                    "Assets/Samples/T/1.0.0/Mission/Prefabs/Hud/MissionHud.prefab", "Assets/Game/Fruit"),
+                Is.EqualTo("Assets/Game/Fruit/Mission/Prefabs/Hud/FruitMissionHud.prefab"));
         }
 
         [Test]
