@@ -86,6 +86,46 @@ class PackageSamplesTests(unittest.TestCase):
         with self.assertRaisesRegex(exporter.ExportError, "must be under Samples~/"):
             self.export(self.definition([sample]))
 
+    def test_code_stays_in_the_package_and_content_ships_as_a_sample(self):
+        source = self.root / "Assets" / "Template"
+        (source / "Runtime" / "Screen.cs").write_text("class Screen {}", encoding="utf-8")
+        (source / "Runtime" / "Screen.cs.meta").write_text("screen-script\n", encoding="utf-8")
+        (source / "Runtime" / "Screen.prefab").write_text("prefab\n", encoding="utf-8")
+        (source / "Runtime" / "Screen.prefab.meta").write_text("screen-prefab\n", encoding="utf-8")
+        (source / "Editor").mkdir()
+        (source / "Editor.meta").write_text("editor-folder\n", encoding="utf-8")
+        (source / "Editor" / "Window.uss").write_text("x {}", encoding="utf-8")
+        (source / "Editor" / "Window.uss.meta").write_text("window-style\n", encoding="utf-8")
+        (source / "Configs").mkdir()
+        (source / "Configs.meta").write_text("configs-folder\n", encoding="utf-8")
+        (source / "Configs" / "Default.asset").write_text("config\n", encoding="utf-8")
+        (source / "Configs" / "Default.asset.meta").write_text("default-config\n", encoding="utf-8")
+        definition = self.definition([{"displayName": "Content", "description": "Scenes and configs.",
+                                       "path": "Samples~/Content"}])
+        definition["contentMappings"] = [
+            dict(definition["contentMappings"][0], files="code", excludedDirectories=["Examples"]),
+            {"sourceDirectory": "Assets/Template", "sourceDirectoryMeta": "Assets/Template.meta",
+             "targetDirectory": "Samples~/Content", "files": "content", "excludedDirectories": ["Examples"]},
+        ]
+
+        output = self.export(definition)
+
+        package = sorted(p.relative_to(output / "Template").as_posix() for p in (output / "Template").rglob("*"))
+        self.assertEqual(["Editor", "Editor.meta", "Editor/Window.uss", "Editor/Window.uss.meta", "Runtime",
+                          "Runtime.meta", "Runtime/Screen.cs", "Runtime/Screen.cs.meta", "Runtime/Template.asmdef",
+                          "Runtime/Template.asmdef.meta"], package)
+        sample = output / "Samples~" / "Content"
+        content = sorted(p.relative_to(sample).as_posix() for p in sample.rglob("*") if p.is_file())
+        self.assertEqual(["Configs/Default.asset", "Configs/Default.asset.meta", "Runtime/Screen.prefab",
+                          "Runtime/Screen.prefab.meta"], content, "content keeps file GUIDs, not folder metas")
+        self.assertNotEqual("template-folder\n", (output / "Samples~" / "Content.meta").read_text(encoding="utf-8"))
+
+    def test_unknown_file_selection_is_refused(self):
+        definition = self.definition([{"displayName": "Demo", "description": "A demo.", "path": "Samples~/Demo"}])
+        definition["contentMappings"][0]["files"] = "art"
+        with self.assertRaisesRegex(exporter.ExportError, "files must be one of"):
+            self.export(definition)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -262,8 +262,8 @@ namespace Game.Editor
 
             bool bootstrapFirst =
                 scenes[0].enabled &&
-                Path.GetFileNameWithoutExtension(scenes[0].path) ==
-                "Bootstrap";
+                Path.GetFileNameWithoutExtension(scenes[0].path).EndsWith(
+                    "Bootstrap", System.StringComparison.Ordinal);
 
             results.Add(
                 new ArchitectureValidationResult(

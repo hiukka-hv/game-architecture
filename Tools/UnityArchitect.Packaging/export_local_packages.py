@@ -22,6 +22,11 @@ VERSION_PATTERN = re.compile(
     r"^0\.1\.0-beta\.[1-9][0-9]*$|^[1-9][0-9]*\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]*)?$"
 )
 BETA_VERSION_PATTERN = re.compile(r"^0\.1\.0-beta\.([1-9][0-9]*)$")
+FILES_ALL = "all"
+FILES_CODE = "code"
+FILES_CONTENT = "content"
+FILE_SELECTIONS = {FILES_ALL, FILES_CODE, FILES_CONTENT}
+CODE_SUFFIXES = {".cs", ".asmdef", ".asmref", ".md"}
 ALLOWED_SOURCE_SUFFIXES = {
     ".asmdef",
     ".cs",
@@ -246,7 +251,12 @@ def validate_definition(
                 )
             excluded_files.add(excluded_directory + "/")
             excluded_files.add(excluded_directory + ".meta")
-        source_files = collect_source_files(source_directory, excluded_files)
+        files = raw_mapping.get("files", FILES_ALL)
+        if files not in FILE_SELECTIONS:
+            raise ExportError(
+                f"contentMappings[{index}].files must be one of {sorted(FILE_SELECTIONS)}."
+            )
+        source_files = collect_source_files(source_directory, excluded_files, files)
         occupied_paths = target_files.setdefault(target_directory, set())
         for source_path in source_files:
             relative = source_path.relative_to(source_directory).as_posix()
@@ -269,6 +279,7 @@ def validate_definition(
                 "sourceDirectoryMeta": source_directory_meta,
                 "targetDirectory": target_directory,
                 "excludedFiles": excluded_files,
+                "files": files,
             }
         )
 
@@ -379,9 +390,37 @@ def is_excluded(relative: str, exclusions: set[str]) -> bool:
     )
 
 
+def is_code(relative: str) -> bool:
+    """Scripts, assembly definitions, docs and everything in an Editor folder: what a package keeps when its
+    content (scenes, prefabs, configs, art) ships as a sample."""
+    return Path(relative).suffix.lower() in CODE_SUFFIXES or "Editor" in relative.split("/")[:-1]
+
+
+def select_files(files: list[Path], source_directory: Path, selection: str) -> list[Path]:
+    """Keeps the code or the content of a mapping; a .meta goes with its file, a folder's with any file kept in it.
+    Content leaves out folder metas: the code keeps those folders, and a sample's folders get GUIDs of their own."""
+    if selection == FILES_ALL:
+        return files
+    kept = {
+        path.relative_to(source_directory).as_posix()
+        for path in files
+        if path.suffix.lower() != ".meta"
+        and is_code(path.relative_to(source_directory).as_posix()) == (selection == FILES_CODE)
+    }
+    folders = {"/".join(item.split("/")[:depth]) for item in kept for depth in range(1, item.count("/") + 1)}
+    result = []
+    for path in files:
+        relative = path.relative_to(source_directory).as_posix()
+        owner = relative[: -len(".meta")] if relative.endswith(".meta") else relative
+        if owner in kept or (owner in folders and selection == FILES_CODE):
+            result.append(path)
+    return result
+
+
 def collect_source_files(
     source_directory: Path,
     excluded_files: set[str] | None = None,
+    selection: str = "all",
 ) -> list[Path]:
     exclusions = excluded_files or set()
     files = sorted(
@@ -392,6 +431,7 @@ def collect_source_files(
         ),
         key=lambda path: path.relative_to(source_directory).as_posix(),
     )
+    files = select_files(files, source_directory, selection)
     unexpected = [
         path
         for path in files
@@ -521,6 +561,8 @@ def package_directory_meta_sources(
                 continue
             directory = Path(*parts[:depth]).as_posix()
             directories.setdefault(directory, None)
+        if mapping.get("files") == FILES_CONTENT:
+            continue
         if target.as_posix() in directories and directories[target.as_posix()] is None:
             directories[target.as_posix()] = mapping["sourceDirectoryMeta"]
     return directories
@@ -600,6 +642,7 @@ def verify_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
         for source_path in collect_source_files(
             source_directory,
             mapping["excludedFiles"],
+            mapping["files"],
         ):
             relative = source_path.relative_to(source_directory).as_posix()
             expected_hashes[f"{target_directory}/{relative}"] = sha256_file(source_path)
@@ -736,6 +779,7 @@ def export_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
             for source_path in collect_source_files(
                 source_directory,
                 mapping["excludedFiles"],
+                mapping["files"],
             ):
                 relative_path = source_path.relative_to(source_directory)
                 target_path = target_directory / relative_path
