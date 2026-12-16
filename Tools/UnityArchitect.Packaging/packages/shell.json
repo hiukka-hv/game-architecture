@@ -12,7 +12,17 @@
       "targetDirectory": "Shell",
       "excludedDirectories": [
         "Tests"
-      ]
+      ],
+      "files": "code"
+    },
+    {
+      "sourceDirectory": "Assets/Game/Shell",
+      "sourceDirectoryMeta": "Assets/Game/Shell.meta",
+      "targetDirectory": "Samples~/Shell",
+      "excludedDirectories": [
+        "Tests"
+      ],
+      "files": "content"
     }
   ],
   "rootFiles": [],
@@ -71,5 +81,12 @@
   "documentation": {
     "readmeSource": "Tools/UnityArchitect.Packaging/templates/shell-package-README.md",
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/shell-package-CHANGELOG.md"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Shell",
+      "description": "The shell's scenes, prefabs, configs, fonts and sounds (Bootstrap, Splash, Loading, Menu, Persistent). A game imports it and moves it into its own folder with Assets > Unity Architect > Move Samples To Game; the scripts stay in the package.",
+      "path": "Samples~/Shell"
+    }
+  ]
 }

@@ -265,6 +265,11 @@ them, and the package README must say how to import them. A definition (or a bun
 Each `path` is `Samples~/<Name>`, the `targetDirectory` of a mapping that copies the example folder there (with
 its `.meta` files, so an imported sample keeps its GUIDs); the main mapping leaves that folder out with
 `excludedDirectories`. A mapping into `Samples~` that no sample names is refused, and `Samples~` gets no `.meta`.
+A mapping's `files` picks what it copies: `all` (default), `code` (`.cs`, `.asmdef`, `.asmref`, `.md` and
+everything in an `Editor` folder) or `content` (the rest: scenes, prefabs, configs, art). Two mappings of one
+source, `code` into the package and `content` into `Samples~/<Name>`, ship a part's scripts in the package and its
+content as a sample a game moves into its own folder; `content` leaves out folder `.meta` files, so the sample's
+folders get GUIDs of their own while every file keeps its GUID.
 `bump-beta` requires the exact
 current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
 expected version fails without changing files. `inspect-consumer` reads the
