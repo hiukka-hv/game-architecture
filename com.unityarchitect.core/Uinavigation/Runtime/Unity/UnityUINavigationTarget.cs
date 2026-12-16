@@ -123,6 +123,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             _runtimeRoute = requiredRoute;
         }
 
+        internal void ConfigureTransition(IServiceProvider services) => transition?.Configure(services);
+
         internal void InitializeVisualState(bool visible, int popupBaseSortingOrder)
         {
             ValidateConfiguration();

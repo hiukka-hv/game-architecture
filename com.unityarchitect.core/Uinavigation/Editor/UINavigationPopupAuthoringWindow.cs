@@ -57,7 +57,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         [SerializeField]
         private string transitionTypeName =
             "UnityArchitect.Platforms.Unity.UINavigation." +
-            "UnityUIFadeNavigationTransition";
+            "UnityUIPopupNavigationTransition";
 
         [SerializeField]
         private UINavigationLoadPolicy loadPolicy =
