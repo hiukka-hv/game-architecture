@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.27]
+
 - Optimizer: profiles write Android and iOS texture overrides (ASTC; Android and iOS can differ, Size Focused
   uses 8x8 on Android and 6x6 on iOS) on import and in plans, and Restore removes an override a plan created. A
   Music Streaming profile and the `OptimizeSkip` asset label are added. The window activates a project's only
