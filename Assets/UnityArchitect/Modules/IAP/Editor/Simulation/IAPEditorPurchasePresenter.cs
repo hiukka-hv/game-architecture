@@ -12,10 +12,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     internal static class IAPEditorPurchasePresenter
     {
         private const string PrefabName = "IAPPurchaseSimulation";
-        private const string PrefabPathSuffix =
+        internal const string PrefabPathSuffix =
             "/IAP/Editor/Simulation/IAPPurchaseSimulation.prefab";
         private const string TemplateName = "IAPPurchaseSimulation";
-        private const string TemplatePathSuffix =
+        internal const string TemplatePathSuffix =
             "/IAP/Editor/Simulation/IAPPurchaseSimulation.uxml";
 
         private static readonly int MainThreadId =
@@ -114,9 +114,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guids[index])
                     .Replace('\\', '/');
 
-                if (!path.EndsWith(
-                        PrefabPathSuffix,
-                        StringComparison.Ordinal))
+                if (!IsSimulatorAsset(path, PrefabPathSuffix))
                 {
                     continue;
                 }
@@ -139,6 +137,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     "Reimport the IAP Editor assets.");
         }
 
+        // A package may name the module folder Iap instead of IAP, so the folder case is not compared.
+        internal static bool IsSimulatorAsset(string path, string suffix) =>
+            path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
+
         private static VisualTreeAsset LoadTemplate()
         {
             string[] guids = AssetDatabase.FindAssets(
@@ -151,9 +153,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 string path = AssetDatabase.GUIDToAssetPath(guids[index])
                     .Replace('\\', '/');
 
-                if (!path.EndsWith(
-                        TemplatePathSuffix,
-                        StringComparison.Ordinal))
+                if (!IsSimulatorAsset(path, TemplatePathSuffix))
                 {
                     continue;
                 }

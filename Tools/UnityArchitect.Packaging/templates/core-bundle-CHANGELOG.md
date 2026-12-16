@@ -2,6 +2,46 @@
 
 ## [{{VERSION}}]
 
+- IAP Editor purchases open the Confirm / Cancel simulator when the core package names the module folder `Iap`
+  (before, buying in the Editor failed with "IAP purchase simulator prefab is unavailable").
+- Rewarded ads: `GameRewardedAds.CanShow` allows a placement whose format is removed and `ShowResultAsync` returns
+  the whole result, `RewardEarned` without an ad for a removed format, so callers that check first still reward.
+
+## [1.0.0-beta.40]
+
+- Analytics: `Batch Size` defaults to 1 so providers that stamp the receive time (Firebase) log each event at its
+  real time; `AnalyticsConfig.flushIntervalSeconds` (default 10) sends what still waits for a full batch.
+- Analytics: a flush requested on pause, focus loss, low memory or quit reaches the providers before the callback
+  returns, so a suspended app no longer holds its last events.
+- Analytics composite: an event or user property one provider rejects is reported and skipped for that provider only;
+  tracking throws only when every provider rejects it.
+
+## [1.0.0-beta.39]
+
+- Tutorial Shape highlight: the lit outline lines up with the target when the overlay image does not cover the
+  camera's whole view, and its edge is smoother (half-size mask, two-ring spread).
+
+## [1.0.0-beta.38]
+
+- Tutorial: `TutorialStyle.highlight` chooses `Rect` (as before) or `Shape`, which lights only the target's outline
+  from the renderers an `ITutorialHighlightSource` (or a scene `TutorialTarget`) lists. The shell overlay prefab has a
+  `ShapeShade` image and a `spotlight` style.
+
+## [1.0.0-beta.37]
+
+- UI Navigation: a popup transition field that follows the shared config shows that config's value (greyed) in
+  the Inspector instead of the stored default, and ticking it starts from the shared value.
+
+## [1.0.0-beta.36]
+
+- Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over its label.
+
+## [1.0.0-beta.35]
+
+- Sandbox builds on devices log every enabled level: Logging ignores `Release Minimum Level` for a Sandbox
+  `GameRuntimeConfig`, so analytics event logs and Information logs reach the console and the on-screen logs.
+  Production keeps the filter.
+
 ## [1.0.0-beta.34]
 
 - On-screen logs now render: their panel loads a default runtime theme; without it Unity drew nothing.

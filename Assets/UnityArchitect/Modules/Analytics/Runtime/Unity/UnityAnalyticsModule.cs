@@ -90,7 +90,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             services.AddSingleton<UnityAnalyticsLifecycleFlushTrigger>(
                 provider =>
                     new UnityAnalyticsLifecycleFlushTrigger(
-                        provider.GetRequiredService<IUnityLifecycle>()));
+                        provider.GetRequiredService<IUnityLifecycle>(), _config.FlushIntervalSeconds));
             services.AddSingleton<IAnalyticsFlushTrigger>(
                 provider =>
                     provider.GetRequiredService<

@@ -15,6 +15,9 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- Tutorial: a style's `highlight: Shape` lights only the target's outline (a food item, a pot, a board) instead of a
+  rectangle, from the renderers an `ITutorialHighlightSource` lists; `Rect` stays the default. The shell overlay adds
+  a `spotlight` style.
 - Analytics Config: `Log Events On Device` (was `Log Events In Development Builds`) writes tracked events on devices
   in any build through the Logging service, whose `LogConfig` decides the output. The old value carries over.
 - Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
@@ -24,6 +27,11 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
+- Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over the field label,
+  and the values line up with the other fields.
+- Sandbox builds on devices log every enabled level: a Sandbox `GameRuntimeConfig` makes Logging ignore `Release
+  Minimum Level`, which dropped Information (analytics event logs) below Warning in non-development builds, so the
+  on-screen logs stayed empty. Production keeps the filter.
 - On-screen logs render: their panel loads a default runtime theme (`Resources/UnityArchitect/LogToastsTheme`);
   without one Unity drew nothing.
 - Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".

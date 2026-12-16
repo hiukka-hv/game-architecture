@@ -14,6 +14,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         menuName = "Unity Architect/Analytics/Config")]
     public sealed class AnalyticsConfig : ScriptableObject
     {
+        public const float DefaultFlushIntervalSeconds = 10f;
+
         [Tooltip(
             "Enables provider initialization and event collection. Enabled " +
             "by default and can be disabled per project.")]
@@ -48,6 +50,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         [Min(1)]
         [SerializeField]
         private int batchSize = AnalyticsOptions.DefaultBatchSize;
+
+        [Tooltip(
+            "Seconds between deliveries of events still waiting for a full batch, so providers that stamp the " +
+            "time they receive an event see it close to when it happened. 0 sends only on a full batch and " +
+            "when the app goes to the background or quits.")]
+        [Min(0f)]
+        [SerializeField]
+        private float flushIntervalSeconds = DefaultFlushIntervalSeconds;
 
         [Min(0)]
         [SerializeField]
@@ -85,6 +95,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public bool LogEventsOnDevice => logEventsOnDevice;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
+        public float FlushIntervalSeconds => flushIntervalSeconds;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
         public int MaximumStringLength => maximumStringLength;
         public AnalyticsEventRequestChannel AnalyticsEventChannel =>

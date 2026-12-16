@@ -56,6 +56,17 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             return true;
         }
 
+        /// <summary>
+        /// Fills the list with this object's renderers, children included, for a Shape highlight; UI targets have none.
+        /// </summary>
+        public void GetRenderers(List<Renderer> renderers)
+        {
+            if (!(transform is RectTransform))
+            {
+                GetComponentsInChildren(false, renderers);
+            }
+        }
+
         private void OnEnable() => Active.Add(this);
         private void OnDisable() => Active.Remove(this);
     }

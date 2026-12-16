@@ -46,10 +46,12 @@ namespace Game.Bootstrap
         private int maxCallbacksPerUpdate = SchedulerOptions.DefaultMaxCallbacksPerUpdate;
 
         private LogConfig _logConfig;
+        private bool _applyReleaseMinimum = true;
 
-        internal void ConfigureLogConfig(LogConfig config)
+        internal void ConfigureLogConfig(LogConfig config, bool applyReleaseMinimum = true)
         {
             _logConfig = config;
+            _applyReleaseMinimum = applyReleaseMinimum;
         }
 
         protected override void ValidateFeature()
@@ -79,7 +81,7 @@ namespace Game.Bootstrap
                 new UnityMainThreadModule(CreateDispatcherOptions()));
 
             builder.Modules.Add(
-                new UnityLoggingModule(_logConfig));
+                new UnityLoggingModule(_logConfig, _applyReleaseMinimum));
 
             builder.Modules.Add(
                 new UnityLifecycleModule(context.Host, context.IsValidation));

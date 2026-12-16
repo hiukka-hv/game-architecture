@@ -17,6 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
             Array.Empty<Type>();
 
         private readonly LogConfig _config;
+        private readonly bool _applyReleaseMinimum = true;
 
         public UnityLoggingModule()
         {
@@ -25,6 +26,14 @@ namespace UnityArchitect.Platforms.Unity.Logging
         public UnityLoggingModule(LogConfig config)
         {
             _config = config;
+        }
+
+        /// <param name="applyReleaseMinimum">False lets a test (Sandbox) build on a device use the level switches
+        /// only, as the Editor and development builds do; the config's release minimum level is then ignored.</param>
+        public UnityLoggingModule(LogConfig config, bool applyReleaseMinimum)
+        {
+            _config = config;
+            _applyReleaseMinimum = applyReleaseMinimum;
         }
 
         public IReadOnlyList<Type> Dependencies =>
@@ -42,7 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 ApplyReleaseStackTraces();
             }
 
-            ILogService logging = new UnityLogger(_config);
+            ILogService logging = new UnityLogger(_config, _applyReleaseMinimum);
             services.AddSingleton<ILogService>(logging);
             // Building an application outside play, as tests and Editor validation do, must not redirect a global.
             if (Application.isPlaying)

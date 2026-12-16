@@ -75,6 +75,20 @@ namespace Game.Tests.Persistent.Advertising
         }
 
         [Test]
+        public async Task Rewarded_RemovedFormatIsAllowedAndReportsTheRewardWithoutAnAd()
+        {
+            var removal = new AdRemoval();
+            ShowRecorder service = ShowRecorder.Create(AdvertisingShowStatus.RewardEarned);
+            var ads = new GameRewardedAds((IAdvertisingService)(object)service, new Catalog(), removal);
+            removal.SetPurchased(new[] { "rewarded" });
+
+            Assert.That(ads.CanShow("revive").Allowed, Is.True, "The service is not asked: it would block the format.");
+            AdvertisingShowResult result = await ads.ShowResultAsync("revive", "buy_booster");
+            Assert.That(result.RewardEarned, Is.True);
+            Assert.That(service.Shows, Is.Zero);
+        }
+
+        [Test]
         public void DebugSection_TogglesEachFormatAndShowsThePurchase()
         {
             var removal = new AdRemoval();

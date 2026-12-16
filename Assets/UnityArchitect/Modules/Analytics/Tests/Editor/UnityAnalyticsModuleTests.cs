@@ -251,6 +251,28 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(requests, Is.EqualTo(3));
         }
 
+        [Test]
+        public void LifecycleFlushTrigger_WithInterval_FiresWhenItElapsesWhileInForeground()
+        {
+            var lifecycle = new TestUnityLifecycle();
+            double now = 0d;
+            using var trigger = new UnityAnalyticsLifecycleFlushTrigger(lifecycle, 10f, () => now);
+            int requests = 0;
+            trigger.FlushRequested += () => requests++;
+
+            now = 9d;
+            lifecycle.RaiseUnusedEvents();
+            now = 10d;
+            lifecycle.RaiseUnusedEvents();
+            lifecycle.RaiseUnusedEvents();
+            Assert.That(requests, Is.EqualTo(1));
+
+            now = 30d;
+            lifecycle.SetPaused(true);
+            lifecycle.RaiseUnusedEvents();
+            Assert.That(requests, Is.EqualTo(2), "Backgrounding requests once; the timer waits for the foreground.");
+        }
+
         private sealed class TestProviderFactoryAsset :
             UnityAnalyticsProviderFactoryAsset
         {

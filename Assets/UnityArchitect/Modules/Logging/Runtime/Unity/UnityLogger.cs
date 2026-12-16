@@ -10,8 +10,13 @@ namespace UnityArchitect.Platforms.Unity.Logging
         private readonly LogSnapshot _snapshot;
         private readonly string[] _levelPrefixes;
 
-        public UnityLogger(LogConfig config = null)
-            : this(LogSnapshot.Create(config), string.Empty)
+        public UnityLogger(LogConfig config = null, bool applyReleaseMinimum = true)
+            : this(config, applyReleaseMinimum, UnityDebug.isDebugBuild)
+        {
+        }
+
+        internal UnityLogger(LogConfig config, bool applyReleaseMinimum, bool isDebugBuild)
+            : this(LogSnapshot.Create(config, !applyReleaseMinimum || isDebugBuild), string.Empty)
         {
         }
 
@@ -216,7 +221,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 EnableEditorColors = enableEditorColors;
             }
 
-            public static LogSnapshot Create(LogConfig config)
+            public static LogSnapshot Create(LogConfig config, bool isDevelopmentPlayer)
             {
                 Array values =
                     Enum.GetValues(typeof(LogLevel));
@@ -235,7 +240,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                     int levelIndex = (int)level;
 
                     enabledLevels[levelIndex] =
-                        config == null || config.IsEnabled(level);
+                        config == null || config.IsEnabled(level, isDevelopmentPlayer);
                     levelTags[levelIndex] =
                         config?.GetLevelTag(level)
                         ?? level.ToString().ToUpperInvariant();

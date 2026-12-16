@@ -42,6 +42,9 @@ Limits: the reward ledger remembers the latest 256 grant ids of all sources, so 
 
 5. A pack that removes ads grants the reward kind `remove_ads`. It works when the advertising configuration uses
    `AdRemovalPolicyFactory`: the formats it lists stay off for good, on this launch and the next ones.
+   A rewarded ad whose format is removed, by the pack or by the Debug sheet, gives its reward without an ad: show
+   rewarded ads through `GameRewardedAds` (`CanShow`, then `ShowAsync` or `ShowResultAsync` for the whole result),
+   never the advertising service directly, which blocks a removed format.
 
 ## Shop
 

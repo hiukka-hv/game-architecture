@@ -37,6 +37,7 @@ ALLOWED_SOURCE_SUFFIXES = {
     ".otf",
     ".png",
     ".prefab",
+    ".shader",
     ".tss",
     ".ttf",
     ".unity",

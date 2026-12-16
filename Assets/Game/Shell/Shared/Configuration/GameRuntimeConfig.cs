@@ -16,7 +16,8 @@ namespace Game.Configuration
         [SerializeField]
         private SandboxOptions sandboxOptions = new SandboxOptions();
 
-        [Tooltip("Optional. Assign an asset to customize logging in either mode; leave empty to use Logging defaults.")]
+        [Tooltip("Optional. Assign an asset to customize logging in either mode; leave empty to use Logging defaults. " +
+                 "Sandbox ignores its Release Minimum Level, so test builds on devices log every enabled level.")]
         [SerializeField]
         private LogConfig logConfig;
 
