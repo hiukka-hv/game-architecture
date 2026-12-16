@@ -3,6 +3,7 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Advertising.MAX",
     "UnityArchitect.Platforms.Unity.Advertising.MAX.Editor",
+    "UnityArchitect.Platforms.Unity.Advertising.Editor",
     "UnityArchitect.Systems.Advertising"
   ],
   "optionalUnityReferences": [

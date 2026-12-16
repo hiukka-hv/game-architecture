@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- `AdvertisingConfigurationInUse` (Advertising Editor) tells Editor tools which AdvertisingConfiguration the game
+  runs with; the shell sets it from the feature set layers.
+
 - **Breaking:** the shell's scenes, prefabs, configs, fonts and sounds ship as the **Shell** sample instead of
   package content; the package keeps the scripts. A game imports the sample and moves it into its own folder with
   *Game Setup > Package samples > Import And Move* (or *Assets > Unity Architect > Move Samples To Game*); the
