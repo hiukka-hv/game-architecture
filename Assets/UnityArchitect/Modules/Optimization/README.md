@@ -14,7 +14,7 @@ product limits.
    none is active. The active config is stored in `ProjectSettings/EditorBuildSettings.asset`: commit it.
 3. Choose the default profile (Balanced). A config created by the window starts with Import Mode
    **New Assets Only**; older configs keep their mode. Choose Enforce Policy for reimport enforcement
-   after reviewing the managed fields. Save the config asset before analysis.
+   after reviewing the managed fields. Analyze saves the config asset first.
    Hover a disabled action button to see why it is unavailable.
 4. Select **Analyze / Preview Policy**. Analysis is explicit and snapshot-driven; the
    window never scans the project during repaint.

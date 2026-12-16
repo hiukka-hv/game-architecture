@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.30]
+
+- Optimizer: Analyze saves the config first, so unsaved config edits no longer stop it.
+
 ## [1.0.0-beta.29]
 
 - Optimizer: the project's only config is activated, upgraded and saved on Editor load. Format rules no longer

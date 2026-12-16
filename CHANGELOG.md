@@ -5,6 +5,7 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".
 - Optimizer: when the Editor loads, the project's only config is activated, upgraded and saved, so a new project
   needs no window step. Reading a texture's source size or alpha no longer throws when Unity has no source info
   (the Texture Inspector raised ArgumentException); alpha is assumed and the reason says to reimport.
