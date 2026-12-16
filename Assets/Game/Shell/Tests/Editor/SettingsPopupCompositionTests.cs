@@ -70,8 +70,8 @@ namespace Game.Tests
             GameObject popup = LoadPrefab(PopupPath);
             UnityUINavigationPopup navigation =
                 RequireSingle<UnityUINavigationPopup>(popup);
-            UnityUIFadeNavigationTransition transition =
-                RequireSingle<UnityUIFadeNavigationTransition>(popup);
+            UnityUIPopupNavigationTransition transition =
+                RequireSingle<UnityUIPopupNavigationTransition>(popup);
             UnityUIScope uiScope = RequireSingle<UnityUIScope>(popup);
             UnityUINavigationScopeLifecycleBridge bridge =
                 RequireSingle<UnityUINavigationScopeLifecycleBridge>(popup);
@@ -595,9 +595,14 @@ namespace Game.Tests
                 instance.name = "SettingsPopup";
                 SerializedObject transition = new SerializedObject(
                     instance.GetComponent<
-                        UnityUIFadeNavigationTransition>());
-                transition.FindProperty("enterDuration").floatValue = 0f;
-                transition.FindProperty("exitDuration").floatValue = 0f;
+                        UnityUIPopupNavigationTransition>());
+                foreach (string field in new[] { "EnterDuration", "ExitDuration", "FadeDuration" })
+                {
+                    transition.FindProperty("overrides.override" + field).boolValue = true;
+                    transition.FindProperty("overrides.values." + char.ToLowerInvariant(field[0]) + field.Substring(1))
+                        .floatValue = 0f;
+                }
+
                 transition.ApplyModifiedPropertiesWithoutUndo();
                 InstantiateCount++;
                 LastInstance = instance;

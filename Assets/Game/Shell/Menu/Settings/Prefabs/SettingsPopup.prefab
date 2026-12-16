@@ -122,11 +122,26 @@ MonoBehaviour:
   m_GameObject: {fileID: 100000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bba5c83f4a242e24f81093ceddd7f1f6, type: 3}
+  m_Script: {fileID: 11500000, guid: 379c5fcff13d42ae9d43b411224795f0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UnityUIFadeNavigationTransition
-  enterDuration: 0.2
-  exitDuration: 0.15
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UnityUIPopupNavigationTransition
+  panel: {fileID: 224100}
+  overrides:
+    overrideStyle: 0
+    overrideEnterDuration: 0
+    overrideExitDuration: 0
+    overrideFadeDuration: 0
+    overrideStartScale: 0
+    overrideOvershoot: 0
+    overrideExitScale: 0
+    values:
+      style: 0
+      enterDuration: 0.2
+      exitDuration: 0.15
+      fadeDuration: 0.2
+      startScale: 0.8
+      overshoot: 1.7
+      exitScale: 0.9
 --- !u!114 &114003
 MonoBehaviour:
   m_ObjectHideFlags: 0

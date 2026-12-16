@@ -191,7 +191,8 @@ Save every popup prefab so it can be previewed by toggling one switch:
 - The root `Canvas` overrides sorting, uses the project's popup sorting order
   and enables the TexCoord1, Normal and Tangent shader channels used by
   TextMesh Pro.
-- Assign a `UnityUINavigationTransition` (fade by default).
+- Assign a `UnityUINavigationTransition`: **Create Popup...** adds `UnityUIPopupNavigationTransition`, which follows
+  the game's shared popup transition (see below).
 - The root and `View` rects need no manual fixing: Unity saves a root overlay
   Canvas with scale 0 and pivot 0, and `UnityUINavigationPopup` stretches both
   to fill `Popup Root` when the popup opens.
@@ -212,6 +213,22 @@ Animation is optional per target. Assign any `UnityUINavigationTransition`
 implementation, use the built-in cancellable
 `UnityUIFadeNavigationTransition`, or leave the field empty for an immediate
 transition.
+
+### Shared popup transition
+
+`UnityUIPopupNavigationTransition` plays the transition the whole game shares, so one change reaches every popup:
+
+1. Create **Unity Architect > UI Navigation > Popup Transition Config** and add it to the game's feature set configs
+   (the shell's `GameConfigOverrides`). Without one, popups play the default short fade (0.2 s in, 0.15 s out).
+2. Pick **Style**: `Fade` fades the whole popup; `Pop` fades the popup's `CanvasGroup` (its backdrop with it) over
+   **Fade Duration** and scales only the transition's **Panel** from **Start Scale** past its size by **Overshoot**
+   (BackOut) over **Enter Duration**, then shrinks it to **Exit Scale** while it fades over **Exit Duration** (InQuad).
+   Assign the popup's panel to **Panel**; empty scales the `CanvasGroup` object.
+3. A popup that needs something else ticks the fields it changes under **Overrides** and fills them in. Unticked
+   fields stay greyed and keep following the shared config, so later changes there still reach that popup.
+
+The popup takes the shared config when it loads (`UnityUINavigationTransition.Configure`), and plays on unscaled
+time, so it animates while the game is paused. `UnityUIFadeNavigationTransition` still works for a fixed fade.
 
 While a target shows, hides or pauses, only its raycasts stop (`Blocks Raycasts` off) and a keyboard or gamepad
 selection inside it is dropped; its `CanvasGroup` stays `Interactable`, so its buttons, sliders and toggles keep their
