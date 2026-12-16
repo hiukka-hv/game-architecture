@@ -16,22 +16,39 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         /// <summary>Source facts of a texture that format rules match against, read before import.</summary>
         internal readonly struct TextureFacts
         {
-            public TextureFacts(int sourceMaxDimension, bool hasAlpha, TextureImporterType textureType)
+            public TextureFacts(int sourceMaxDimension, bool hasAlpha, TextureImporterType textureType,
+                bool isSourceKnown = true)
             {
                 SourceMaxDimension = sourceMaxDimension;
                 HasAlpha = hasAlpha;
                 TextureType = textureType;
+                IsSourceKnown = isSourceKnown;
             }
 
             public int SourceMaxDimension { get; }
             public bool HasAlpha { get; }
             public TextureImporterType TextureType { get; }
 
+            /// <summary>False when Unity could not report source size and alpha; alpha is then assumed.</summary>
+            public bool IsSourceKnown { get; }
+
+            /// <summary>
+            /// Reads source size and alpha. Unity throws ArgumentException when the importer holds no source
+            /// information (seen after a preview import); the facts then assume alpha and an unknown size, so rules
+            /// lean to the sharper format and size rules do not match. Analyze reports the assumption.
+            /// </summary>
             public static TextureFacts From(TextureImporter importer)
             {
-                importer.GetSourceTextureWidthAndHeight(out int width, out int height);
-                return new TextureFacts(Math.Max(width, height), importer.DoesSourceTextureHaveAlpha(),
-                    importer.textureType);
+                try
+                {
+                    importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+                    return new TextureFacts(Math.Max(width, height), importer.DoesSourceTextureHaveAlpha(),
+                        importer.textureType);
+                }
+                catch (ArgumentException)
+                {
+                    return new TextureFacts(0, true, importer.textureType, false);
+                }
             }
         }
 

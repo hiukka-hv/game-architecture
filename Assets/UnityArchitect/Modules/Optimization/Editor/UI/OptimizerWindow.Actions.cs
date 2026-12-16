@@ -188,7 +188,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
-            List<OptimizationProjectConfig> configs = FindProjectConfigs();
+            List<OptimizationProjectConfig> configs = OptimizationProjectConfig.FindProjectConfigs();
             if (configs.Count == 0)
             {
                 SetStatus("No optimization config exists in this project. Use Create Config.");
@@ -204,21 +204,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             menu.ShowAsContext();
-        }
-
-        private static List<OptimizationProjectConfig> FindProjectConfigs()
-        {
-            var configs = new List<OptimizationProjectConfig>();
-            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(OptimizationProjectConfig)))
-            {
-                var config = AssetDatabase.LoadAssetAtPath<OptimizationProjectConfig>(AssetDatabase.GUIDToAssetPath(guid));
-                if (config != null)
-                {
-                    configs.Add(config);
-                }
-            }
-
-            return configs;
         }
 
         private void RestoreLatest()

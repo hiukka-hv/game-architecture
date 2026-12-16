@@ -119,6 +119,28 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             StringAssert.StartsWith("Label:", reason);
         }
 
+        [Test]
+        public void PrepareActiveConfig_WhenProjectHasOneInactiveConfig_ActivatesUpgradesAndSaves()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            AssetDatabase.CreateAsset(config, _configPath);
+            var serialized = new SerializedObject(config);
+            serialized.FindProperty("importPolicyVersion").intValue = 1;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            if (OptimizationProjectConfig.FindProjectConfigs().Count != 1)
+            {
+                Assert.Ignore("The project holds other optimization configs.");
+            }
+
+            OptimizationProjectConfig.PrepareActiveConfig();
+
+            Assert.That(OptimizationProjectConfig.TryGetActive(out OptimizationProjectConfig active), Is.True);
+            Assert.That(active, Is.SameAs(config));
+            Assert.That(EditorUtility.IsDirty(config), Is.False);
+            Assert.That(new SerializedObject(config).FindProperty("importPolicyVersion").intValue, Is.EqualTo(3));
+        }
+
         private static TextureImporter GetImporter(string path)
         {
             return (TextureImporter)AssetImporter.GetAtPath(path);

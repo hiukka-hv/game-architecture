@@ -98,8 +98,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         }
 
         /// <summary>
-        /// Upgrades and saves the active config once the Editor loads, so import automation never sees
-        /// an unsaved migrated config and skips assets.
+        /// When the Editor loads, activates the project's only config if none is active, then upgrades and saves the
+        /// active config, so import automation works without opening the Optimizer and never meets an unsaved
+        /// migrated config. Several configs and no active one only log a warning: the choice stays with the team.
         /// </summary>
         [InitializeOnLoadMethod]
         private static void UpgradeActiveConfigOnLoad()
@@ -109,15 +110,47 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
-            EditorApplication.delayCall += () =>
+            EditorApplication.delayCall += PrepareActiveConfig;
+        }
+
+        internal static void PrepareActiveConfig()
+        {
+            if (!TryGetActive(out OptimizationProjectConfig config))
             {
-                if (TryGetActive(out OptimizationProjectConfig config) &&
-                    config.importPolicyVersion < CurrentImportPolicyVersion)
+                List<OptimizationProjectConfig> configs = FindProjectConfigs();
+                if (configs.Count > 1)
                 {
-                    config.EnsureDefaults();
-                    AssetDatabase.SaveAssetIfDirty(config);
+                    UnityEngine.Debug.LogWarning(
+                        $"Optimizer: {configs.Count} optimization configs exist and none is active. " +
+                        "Select one in Tools > Unity Architect > Optimizer.");
                 }
-            };
+
+                if (configs.Count != 1)
+                {
+                    return;
+                }
+
+                config = configs[0];
+                config.SetAsActive();
+            }
+
+            config.EnsureDefaults();
+            AssetDatabase.SaveAssetIfDirty(config);
+        }
+
+        internal static List<OptimizationProjectConfig> FindProjectConfigs()
+        {
+            var configs = new List<OptimizationProjectConfig>();
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(OptimizationProjectConfig)))
+            {
+                var config = AssetDatabase.LoadAssetAtPath<OptimizationProjectConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config != null)
+                {
+                    configs.Add(config);
+                }
+            }
+
+            return configs;
         }
     }
 }

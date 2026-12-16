@@ -73,6 +73,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 OptimizationModels.TextureFormatRule rule = entry.Resolve(r.SourceFacts,
                     out TextureImporterFormat format, out int maxSize);
                 string because = rule == null ? "Row default. " : "Rule: " + rule.Describe() + ". ";
+                if (!r.SourceFacts.IsSourceKnown)
+                {
+                    because += "Source size and alpha were unavailable, so alpha was assumed; reimport and analyze again. ";
+                }
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureOverrideEnabled,
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(state.IsOverridden),
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(true), platform);

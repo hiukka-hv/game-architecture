@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Optimizer: when the Editor loads, the project's only config is activated, upgraded and saved, so a new project
+  needs no window step. Reading a texture's source size or alpha no longer throws when Unity has no source info
+  (the Texture Inspector raised ArgumentException); alpha is assumed and the reason says to reimport.
 - Optimizer window: a project's only config is activated automatically, so import automation and Analyze no
   longer stay off silently; Select lists the project's configs when none is active; disabled buttons say why;
   configs created from the window start with New Assets Only.

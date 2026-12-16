@@ -10,7 +10,7 @@ product limits.
 
 1. Open `Tools > Unity Architect > Optimizer`.
 2. Create or select an `OptimizationProjectConfig`. When no config is active and the project holds exactly
-   one, the window activates it. **Select** shows the active config, or lists the project's configs when
+   one, it is activated, upgraded and saved when the Editor loads (the window does the same). **Select** shows the active config, or lists the project's configs when
    none is active. The active config is stored in `ProjectSettings/EditorBuildSettings.asset`: commit it.
 3. Choose the default profile (Balanced). A config created by the window starts with Import Mode
    **New Assets Only**; older configs keep their mode. Choose Enforce Policy for reimport enforcement
