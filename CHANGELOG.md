@@ -19,6 +19,9 @@ All notable changes to this template. Package versions are listed in the root RE
   an empty `x1` tile.
 
 ### Added
+- Test automation: `unity_slots.py` runs each session's Edit Mode tests in its own project slot (warm Library,
+  junctions to the session's worktree), so sessions test in parallel; the open-Editor client now waits in line
+  instead of answering `busy`.
 - Optimizer: mobile setup in core. Profiles carry per-platform texture overrides (Balanced ASTC 6x6, Size Focused
   ASTC 8x8 Android / 6x6 iOS, Visual Quality ASTC 4x4), written on import and offered in Analyze plans; Apply
   can create an override and Restore turns it back off. New Music Streaming profile, `OptimizeSkip` label to keep
