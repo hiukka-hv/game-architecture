@@ -13,7 +13,18 @@
       "excludedDirectories": [
         "Gameplay/Tests",
         "Gameplay/Examples"
-      ]
+      ],
+      "files": "code"
+    },
+    {
+      "sourceDirectory": "Assets/Game/LevelBase",
+      "sourceDirectoryMeta": "Assets/Game/LevelBase.meta",
+      "targetDirectory": "Samples~/LevelBase",
+      "excludedDirectories": [
+        "Gameplay/Tests",
+        "Gameplay/Examples"
+      ],
+      "files": "content"
     },
     {
       "sourceDirectory": "Assets/Game/LevelBase/Gameplay/Examples/Mission",
@@ -69,6 +80,11 @@
     "changelogSource": "Tools/UnityArchitect.Packaging/templates/levelbase-package-CHANGELOG.md"
   },
   "samples": [
+    {
+      "displayName": "LevelBase",
+      "description": "The template's scenes, prefabs and configs (Gameplay scene and route, pause, result and level transition, its feature set, ads, analytics and remote config settings). A game imports it and moves it into its own folder with Game Setup > Package samples > Import And Move; the scripts stay in the package. Import it before the Mission sample, which uses it.",
+      "path": "Samples~/LevelBase"
+    },
     {
       "displayName": "Mission",
       "description": "A sample level mode on the template: a player collects energy orbs in a world-space level, with its HUD, joystick, win and lose popups. Import it, then copy what a game keeps with Assets > Unity Architect > Copy Example To Game.",
