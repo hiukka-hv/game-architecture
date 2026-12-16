@@ -284,7 +284,7 @@ namespace Game.Shop
         {
             Kind = reward.Kind,
             Amount = reward.Amount,
-            Icon = _icons?.IconOf(reward.Kind),
+            Icon = _icons != null ? _icons.IconOf(reward) : reward.Icon,
             IsCurrency = _rewards != null && _rewards.CurrencyIds.Contains(reward.Kind),
         };
 

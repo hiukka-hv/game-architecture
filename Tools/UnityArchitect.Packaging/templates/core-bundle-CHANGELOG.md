@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Rewards: each reward in a pack or offer has an optional Icon, drawn by the Shop instead of the kind's icon, so a
+  pack can show its own art per reward (a gift box for coins).
+
 ## [1.0.0-beta.25]
 
 - Analytics: the event log also writes one entry per user property change (`[UserProperty] name = value` or
