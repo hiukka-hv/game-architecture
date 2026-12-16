@@ -260,7 +260,12 @@ metadata is stored beside its assembly owner but exported separately through
 out whole folders of a mapping, with their `.meta`, such as `Tests`. A definition
 may list `consumerAssets`: repository folders the consumer project imports itself
 (such as `Assets/TextMesh Pro`); the boundary audit accepts asset references into
-them, and the package README must say how to import them. `bump-beta` requires the exact
+them, and the package README must say how to import them. A definition (or a bundle part) may list
+`samples` (`displayName`, `description`, `path`): Package Manager samples a game imports with its Import button.
+Each `path` is `Samples~/<Name>`, the `targetDirectory` of a mapping that copies the example folder there (with
+its `.meta` files, so an imported sample keeps its GUIDs); the main mapping leaves that folder out with
+`excludedDirectories`. A mapping into `Samples~` that no sample names is refused, and `Samples~` gets no `.meta`.
+`bump-beta` requires the exact
 current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
 expected version fails without changing files. `inspect-consumer` reads the
 Unity version, manifest, lockfile, local package, all package assemblies and

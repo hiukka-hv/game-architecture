@@ -74,13 +74,14 @@ def compose(key: str) -> dict[str, Any]:
     external: dict[str, str] = {}
     consumer: dict[str, str] = {}
     assets: list[str] = []
+    samples: list[dict[str, Any]] = []
     for part in bundle["parts"]:
         definition = read(PARTS / f"{part}.json")
         folder = folder_name(part)
         for mapping in definition["contentMappings"]:
             mapping = dict(mapping)
             target = mapping["targetDirectory"]
-            if target.split("/")[0] != folder:
+            if target.split("/")[0] != folder and not target.startswith("Samples~/"):
                 mapping["targetDirectory"] = f"{folder}/{target}"
             mappings.append(mapping)
         for name, version in definition.get("dependencies", {}).items():
@@ -93,6 +94,7 @@ def compose(key: str) -> dict[str, Any]:
                 continue
             if name not in external or version_key(version) > version_key(external[name]):
                 external[name] = version
+        samples.extend(definition.get("samples", []))
         consumer.update(definition.get("consumerDependencies", {}))
         assets.extend(value for value in definition.get("consumerAssets", []) if value not in assets)
 
@@ -111,6 +113,7 @@ def compose(key: str) -> dict[str, Any]:
         "consumerDependencies": dict(sorted(consumer.items())),
         "consumerAssets": assets,
         "documentation": bundle["documentation"],
+        "samples": samples,
     }
 
 

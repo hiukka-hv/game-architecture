@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Packaging: a package definition or bundle part can ship Package Manager `samples` from a mapping into
+  `Samples~/<Name>`; the export lists them in package.json and keeps their `.meta` files.
+
 ## [1.0.0-beta.43]
 
 - Scene: `UnitySceneContentMount` lets a package scene show a prefab that a config names; the scene root mounts it
