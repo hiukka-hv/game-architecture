@@ -53,7 +53,8 @@ namespace Game.Tests.Mission
             field.SetValue(target, new MissionResult(1, MissionProgressFixture.CompletedMission(), 7f));
             _popups = new RecordingPopupService();
             _navigator = new RecordingNavigator();
-            MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(new RecordingAdvertisingService(),
+            MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(
+                MissionRewardedAdClaimServiceTests.Rewarded(new RecordingAdvertisingService()),
                 new MissionRewardRepository(_progress.Owner), "reward", 25);
             _presenter = new WinPopupPresenter(_view, target, new RecordingLocalization(), _popups, _navigator,
                 config.ResolveReturnRoute(ShellRouting()), claims, new RecordingLogService());

@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Mission: claiming the win reward with a rewarded ad gives the coins without an ad when the rewarded format is
+  removed (Debug sheet or a remove-ads pack); before, the claim reported the ad unavailable. Needs core 1.0.0-beta.41.
+
 ## [1.0.0-beta.14]
 
 - Needs core 1.0.0-beta.34: on-screen logs (Game Runtime Config), Localized Text previews in the Editor, Analytics

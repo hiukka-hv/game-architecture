@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -6,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using Game.Debugging;
 using Game.Gameplay;
 using Game.Mission;
+using Game.Persistent;
 using Game.PlayerProgress.Tests;
 using NUnit.Framework;
 using UnityArchitect.Systems.Advertising;
@@ -41,6 +43,18 @@ namespace Game.Tests.Mission
             Assert.That(_context.Save.WriteCount, Is.EqualTo(1));
             await _context.ReopenAsync();
             Assert.That((await CreateService(advertising).GetStateAsync(Result())).CoinBalance, Is.EqualTo(25));
+        }
+
+        [Test]
+        public async Task ClaimAsync_WhenRewardedFormatIsRemoved_RewardsWithoutAnAd()
+        {
+            RecordingAdvertisingService advertising = new RecordingAdvertisingService { AccessAllowed = false };
+            var removal = new AdRemoval();
+            removal.SetDebug("rewarded", true);
+            MissionRewardClaimResult claim = await CreateService(advertising, removal).ClaimAsync(Result());
+            Assert.That(claim.Outcome, Is.EqualTo(MissionRewardClaimResult.OutcomeKind.Rewarded));
+            Assert.That(claim.CoinBalance, Is.EqualTo(25));
+            Assert.That(advertising.ShowCalls, Is.Zero);
         }
 
         [Test]
@@ -168,8 +182,26 @@ namespace Game.Tests.Mission
 
         private MissionRewardedAdClaimService CreateService(RecordingAdvertisingService advertising)
         {
-            return new MissionRewardedAdClaimService(advertising,
+            return CreateService(advertising, new AdRemoval());
+        }
+
+        private MissionRewardedAdClaimService CreateService(RecordingAdvertisingService advertising, AdRemoval removal)
+        {
+            return new MissionRewardedAdClaimService(Rewarded(advertising, removal),
                 new MissionRewardRepository(_context.Owner), "reward", 25);
+        }
+
+        /// <summary>Rewarded ads over the fake service, with one rewarded placement <c>reward</c>.</summary>
+        internal static GameRewardedAds Rewarded(IAdvertisingService advertising, AdRemoval removal = null) =>
+            new GameRewardedAds(advertising, new RewardCatalog(), removal ?? new AdRemoval());
+
+        private sealed class RewardCatalog : IAdvertisingCatalog
+        {
+            public IReadOnlyList<AdvertisingPlacementDefinition> Placements { get; } = new[]
+            {
+                new AdvertisingPlacementDefinition("reward", "rewarded", AdvertisingBehavior.Rewarded, false,
+                    TimeSpan.Zero, 0)
+            };
         }
 
         private static MissionResult Result()

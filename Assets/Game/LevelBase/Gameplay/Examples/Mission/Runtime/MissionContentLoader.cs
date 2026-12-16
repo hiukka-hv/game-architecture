@@ -61,11 +61,11 @@ namespace Game.Mission
 
         /// <summary>The rewarded ad claim for the loaded mission settings; only while gameplay is open.</summary>
         internal MissionRewardedAdClaimService CreateRewardedAdClaims(
-            GamePlayerProgressService progress, IAdvertisingService advertising)
+            GamePlayerProgressService progress, GameRewardedAds rewarded)
         {
             MissionModeConfig config = Require<MissionModeConfig>();
             return new MissionRewardedAdClaimService(
-                advertising ?? throw new ArgumentNullException(nameof(advertising)),
+                rewarded ?? throw new ArgumentNullException(nameof(rewarded)),
                 new MissionRewardRepository(progress ?? throw new ArgumentNullException(nameof(progress)), _retry),
                 config.RewardedAdPlacementId,
                 config.RewardedAdCoinAmount);

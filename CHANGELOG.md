@@ -27,6 +27,8 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
+- Mission: the rewarded-ad win claim goes through `GameRewardedAds`, so a removed rewarded format gives the coins
+  without an ad instead of reporting the ad unavailable.
 - Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over the field label,
   and the values line up with the other fields.
 - Sandbox builds on devices log every enabled level: a Sandbox `GameRuntimeConfig` makes Logging ignore `Release
