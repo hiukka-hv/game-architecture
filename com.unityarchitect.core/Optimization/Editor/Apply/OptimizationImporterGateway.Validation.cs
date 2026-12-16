@@ -38,14 +38,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             if (property == OptimizationModels.ImporterProperty.TextureFormat &&
-                scope != OptimizationModels.ImporterSettingScope.PlatformOverride)
+                scope == OptimizationModels.ImporterSettingScope.Default)
             {
                 error = "Texture format requires a target platform override.";
                 return false;
             }
 
-            if (scope ==
-                    OptimizationModels.ImporterSettingScope.PlatformOverride &&
+            if (property == OptimizationModels.ImporterProperty.TextureOverrideEnabled &&
+                scope != OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+            {
+                error = "Texture override state requires a named platform scope.";
+                return false;
+            }
+
+            if (scope == OptimizationModels.ImporterSettingScope.NamedPlatformOverride &&
+                !(importer is TextureImporter))
+            {
+                error = "Named platform overrides apply to textures only.";
+                return false;
+            }
+
+            if (scope != OptimizationModels.ImporterSettingScope.Default &&
                 !TryValidatePlatformScope(importer, property, platform, out error))
             {
                 return false;
@@ -94,6 +107,31 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return true;
         }
 
+        /// <summary>
+        /// Returns the platform a property is read and written against: the transaction platform, or for a
+        /// named platform override the build target that owns that importer platform name.
+        /// </summary>
+        internal static PlatformState ResolvePropertyPlatform(PlatformState transactionPlatform, PropertyState property)
+        {
+            if (property == null ||
+                property.Scope != OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+            {
+                return transactionPlatform;
+            }
+
+            if (!OptimizationPlatformResolver.TryResolveImporterPlatform(property.platformName, out BuildTarget target))
+            {
+                return null;
+            }
+
+            return new PlatformState
+            {
+                buildTarget = (int)target,
+                buildTargetGroup = (int)BuildPipeline.GetBuildTargetGroup(target),
+                importerPlatformName = property.platformName
+            };
+        }
+
         private static bool TryValidateValue(
             OptimizationModels.ImporterProperty property,
             ValueState value,
@@ -121,6 +159,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             switch (property)
             {
                 case OptimizationModels.ImporterProperty.TextureReadable:
+                case OptimizationModels.ImporterProperty.TextureOverrideEnabled:
                     return OptimizationModels.PropertyValueKind.Boolean;
                 case OptimizationModels.ImporterProperty.AudioQuality:
                     return OptimizationModels.PropertyValueKind.Float;
@@ -218,7 +257,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                    property == OptimizationModels.ImporterProperty
                        .TextureCompressionQuality ||
                    property == OptimizationModels.ImporterProperty
-                       .TextureFormat;
+                       .TextureFormat ||
+                   property == OptimizationModels.ImporterProperty
+                       .TextureOverrideEnabled;
         }
     }
 }

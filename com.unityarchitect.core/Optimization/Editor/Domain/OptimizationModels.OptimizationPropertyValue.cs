@@ -114,6 +114,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     case ImporterProperty.AudioSampleRateOverride:
                         return IntegerValue + " Hz";
                     case ImporterProperty.TextureReadable:
+                    case ImporterProperty.TextureOverrideEnabled:
                         return BooleanValue ? "Enabled" : "Disabled";
                     default:
                         return IntegerValue.ToString();

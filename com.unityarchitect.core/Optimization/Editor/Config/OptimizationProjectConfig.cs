@@ -9,7 +9,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         fileName = "OptimizationProjectConfig",
         menuName = "Unity Architect/Optimization/Project Config")]
     /// <summary>Project-wide optimization configuration: profiles, budgets and import automation.</summary>
-    public sealed class OptimizationProjectConfig : ScriptableObject
+    public sealed partial class OptimizationProjectConfig : ScriptableObject
     {
         internal const string ActiveConfigObjectName =
             "com.unityarchitect.optimization.active-config";
@@ -187,16 +187,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         internal void EnsureDefaults()
         {
-            bool changed = false;
-            if (importPolicyVersion == 0)
-            {
-                importMode = importAutomationEnabled
-                    ? OptimizationModels.ImportAutomationMode.EnforcePolicy
-                    : OptimizationModels.ImportAutomationMode.Disabled;
-                importAutomationEnabled = false;
-                importPolicyVersion = 1;
-                changed = true;
-            }
+            bool changed = MigrateLegacyImportMode();
             if (profiles == null)
             {
                 profiles = new List<OptimizationModels.OptimizationProfile>();
@@ -209,6 +200,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 changed = true;
             }
 
+            changed |= MigrateMobileDefaults();
             if (pathRules == null)
             {
                 pathRules = new List<OptimizationModels.OptimizationPathRule>();

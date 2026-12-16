@@ -117,6 +117,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             error = string.Empty;
             var handledPropertyIndexes = new HashSet<int>();
+            if (!TryWriteOverrideStates(resolved, state, platform, selection, handledPropertyIndexes, out error))
+            {
+                return false;
+            }
+
             for (int index = 0; index < state.properties.Count; index++)
             {
                 if (handledPropertyIndexes.Contains(index))
@@ -156,13 +161,52 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         resolved.Importer,
                         propertyState.Property,
                         propertyState.Scope,
-                        platform,
+                        ResolvePropertyPlatform(platform, propertyState),
                         SelectValue(propertyState, selection),
                         out error))
                 {
                     error = $"{resolved.Path}: {error}";
                     return false;
                 }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Writes named texture override on/off states before their values, so values land on an
+        /// override that already has its final state.
+        /// </summary>
+        private static bool TryWriteOverrideStates(
+            ResolvedImporter resolved,
+            AssetState state,
+            PlatformState platform,
+            StoredValueSelection selection,
+            HashSet<int> handledPropertyIndexes,
+            out string error)
+        {
+            error = string.Empty;
+            for (int index = 0; index < state.properties.Count; index++)
+            {
+                PropertyState propertyState = state.properties[index];
+                if (propertyState.Property != OptimizationModels.ImporterProperty.TextureOverrideEnabled)
+                {
+                    continue;
+                }
+
+                if (!TryWriteProperty(
+                        resolved.Importer,
+                        propertyState.Property,
+                        propertyState.Scope,
+                        ResolvePropertyPlatform(platform, propertyState),
+                        SelectValue(propertyState, selection),
+                        out error))
+                {
+                    error = $"{resolved.Path}: {error}";
+                    return false;
+                }
+
+                handledPropertyIndexes.Add(index);
             }
 
             return true;
@@ -238,7 +282,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         resolved.Importer,
                         propertyState.Property,
                         propertyState.Scope,
-                        platform,
+                        ResolvePropertyPlatform(platform, propertyState),
                         out OptimizationModels.OptimizationPropertyValue
                             actual,
                         out error))

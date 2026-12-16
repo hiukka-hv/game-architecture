@@ -205,8 +205,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private void LoadActiveConfig()
         {
-            OptimizationProjectConfig.TryGetActive(
-                out OptimizationProjectConfig config);
+            if (!OptimizationProjectConfig.TryGetActive(out OptimizationProjectConfig config))
+            {
+                // A project that ships exactly one config uses it without a manual selection step.
+                List<OptimizationProjectConfig> configs = FindProjectConfigs();
+                config = configs.Count == 1 ? configs[0] : null;
+            }
+
             SetConfig(config);
         }
 

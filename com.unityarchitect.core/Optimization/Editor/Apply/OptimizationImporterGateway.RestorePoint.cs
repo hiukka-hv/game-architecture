@@ -278,7 +278,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             HashSet<string> propertyKeys)
         {
             if (property == null ||
-                !propertyKeys.Add(property.property + "|" + property.scope) ||
+                !propertyKeys.Add(property.property + "|" + property.scope + "|" + property.platformName) ||
                 !Enum.IsDefined(typeof(OptimizationModels.ImporterProperty), property.property) ||
                 property.Property == OptimizationModels.ImporterProperty.None ||
                 !Enum.IsDefined(typeof(OptimizationModels.ImporterSettingScope), property.scope))
@@ -300,6 +300,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                  property.Scope != OptimizationModels.ImporterSettingScope.Default))
             {
                 return "Restore point property does not match its asset or scope.";
+            }
+
+            bool namedScope = property.Scope == OptimizationModels.ImporterSettingScope.NamedPlatformOverride;
+            if (namedScope != !string.IsNullOrEmpty(property.platformName) ||
+                (namedScope && (!textureAsset ||
+                                !OptimizationPlatformResolver.TryResolveImporterPlatform(property.platformName, out _))) ||
+                (property.Property == OptimizationModels.ImporterProperty.TextureOverrideEnabled && !namedScope))
+            {
+                return "Restore point property has an invalid platform name.";
             }
 
             // The header check already guarantees a known platform group and a non-empty importer platform name,

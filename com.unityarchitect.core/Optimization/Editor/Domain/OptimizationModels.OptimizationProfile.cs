@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -61,6 +62,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             [HideInInspector]
             private float streamingThresholdSeconds = 10f;
 
+            [SerializeField]
+            [Tooltip("Per-platform texture overrides written when Texture Platform Overrides is managed.")]
+            private List<TexturePlatformOverride> textureOverrides = new List<TexturePlatformOverride>();
+
             public ManagedImportFields ManagedFields => managedFields;
             public bool TextureReadable => textureReadable;
 
@@ -83,6 +88,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public AudioClipLoadType AudioLoadType => audioLoadType;
             public float StreamingThresholdSeconds =>
                 streamingThresholdSeconds;
+            public IReadOnlyList<TexturePlatformOverride> TextureOverrides =>
+                textureOverrides ?? (IReadOnlyList<TexturePlatformOverride>)Array.Empty<TexturePlatformOverride>();
 
             internal bool TryValidate(out string error)
             {
@@ -141,6 +148,46 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return false;
                 }
 
+                return !Manages(ManagedImportFields.TexturePlatformOverrides) || TryValidateOverrides(out error);
+            }
+
+            private bool TryValidateOverrides(out string error)
+            {
+                error = string.Empty;
+                var platformNames = new HashSet<string>(StringComparer.Ordinal);
+                foreach (TexturePlatformOverride entry in TextureOverrides)
+                {
+                    if (entry == null)
+                    {
+                        error = "A texture platform override is missing.";
+                        return false;
+                    }
+
+                    if (!entry.TryValidate(out error))
+                    {
+                        return false;
+                    }
+
+                    if (!platformNames.Add(entry.PlatformName))
+                    {
+                        error = $"Texture platform override '{entry.PlatformName}' is duplicated.";
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+
+            /// <summary>Adds the given overrides and manages them when the profile has none yet.</summary>
+            internal bool TryAddDefaultOverrides(IEnumerable<TexturePlatformOverride> defaults)
+            {
+                if (textureOverrides != null && textureOverrides.Count > 0)
+                {
+                    return false;
+                }
+
+                textureOverrides = new List<TexturePlatformOverride>(defaults);
+                managedFields |= ManagedImportFields.TexturePlatformOverrides;
                 return true;
             }
 
@@ -160,10 +207,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 AudioSampleRateSetting audioSampleRateSetting =
                     AudioSampleRateSetting.OptimizeSampleRate,
                 int audioSampleRateOverride = 44100,
-                float streamingThresholdSeconds = 10f)
+                float streamingThresholdSeconds = 10f,
+                IEnumerable<TexturePlatformOverride> textureOverrides = null)
             {
                 return new OptimizationProfile
                 {
+                    managedFields = textureOverrides == null
+                        ? ManagedImportFields.LegacyDefaults
+                        : ManagedImportFields.MobileDefaults,
+                    textureOverrides = textureOverrides == null
+                        ? new List<TexturePlatformOverride>()
+                        : new List<TexturePlatformOverride>(textureOverrides),
                     id = id,
                     displayName = displayName,
                     maxTextureSize = maxTextureSize,
