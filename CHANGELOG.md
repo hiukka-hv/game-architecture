@@ -14,6 +14,9 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
+- Sandbox builds on devices log every enabled level: a Sandbox `GameRuntimeConfig` makes Logging ignore `Release
+  Minimum Level`, which dropped Information (analytics event logs) below Warning in non-development builds, so the
+  on-screen logs stayed empty. Production keeps the filter.
 - On-screen logs render: their panel loads a default runtime theme (`Resources/UnityArchitect/LogToastsTheme`);
   without one Unity drew nothing.
 - Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".

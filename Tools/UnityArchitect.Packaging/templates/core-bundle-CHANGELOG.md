@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.35]
+
+- Sandbox builds on devices log every enabled level: Logging ignores `Release Minimum Level` for a Sandbox
+  `GameRuntimeConfig`, so analytics event logs and Information logs reach the console and the on-screen logs.
+  Production keeps the filter.
+
 ## [1.0.0-beta.34]
 
 - On-screen logs now render: their panel loads a default runtime theme; without it Unity drew nothing.

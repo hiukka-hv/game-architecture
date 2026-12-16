@@ -38,7 +38,9 @@ for each `LogLevel`. Each entry owns its enabled state, output tag, and Editor
 color. A message is emitted only when both the master switch and its entry are
 enabled. `Release Minimum Level` (default Information) additionally drops
 lower levels in non-development players, so the Editor and development builds
-keep full output from the same asset. The Inspector provides these presets:
+keep full output from the same asset. `new UnityLoggingModule(config, applyReleaseMinimum: false)`
+ignores it in every player; the shell does this for a Sandbox `GameRuntimeConfig`, so test builds on devices log
+every enabled level without a development build. The Inspector provides these presets:
 
 - `Development`: every level;
 - `Release`: Information, Warning, Error, and Critical;

@@ -52,6 +52,18 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
         }
 
         [Test]
+        public void Logger_InReleasePlayer_IgnoresReleaseMinimumOnlyWhenAsked()
+        {
+            SerializedObject serialized = new SerializedObject(_config);
+            serialized.FindProperty("releaseMinimumLevel").intValue = (int)LogLevel.Warning;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(new UnityLogger(_config, true, false).IsEnabled(LogLevel.Information), Is.False);
+            Assert.That(new UnityLogger(_config, false, false).IsEnabled(LogLevel.Information), Is.True);
+            Assert.That(new UnityLogger(_config, true, true).IsEnabled(LogLevel.Information), Is.True);
+        }
+
+        [Test]
         public void IsEnabled_InReleasePlayer_DropsLevelsBelowReleaseMinimum()
         {
             Assert.That(_config.ReleaseMinimumLevel, Is.EqualTo(LogLevel.Information));
