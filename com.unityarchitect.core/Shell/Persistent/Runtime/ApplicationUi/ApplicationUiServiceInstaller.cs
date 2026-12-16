@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Bootstrap;
 using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using Game.Persistent.Network;
@@ -25,7 +26,7 @@ namespace Game.Persistent.ApplicationUi
             };
 
         [SerializeField]
-        private UnityUIScope applicationUiScope;
+        private ApplicationUiMount applicationUiMount;
 
         [SerializeField]
         private InAppNotificationConfig notificationConfig;
@@ -33,12 +34,25 @@ namespace Game.Persistent.ApplicationUi
         [SerializeField]
         private ConnectivityPresentationConfig connectivityPresentationConfig;
 
+        private UnityUIScope applicationUiScope;
+
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
+        protected override void PrepareConfiguration(IServiceProvider parentProvider)
+        {
+            GameConfigOverrides overrides = GameConfigOverrides.From(parentProvider);
+            notificationConfig = overrides.Resolve(notificationConfig);
+            connectivityPresentationConfig = overrides.Resolve(connectivityPresentationConfig);
+            applicationUiScope = applicationUiMount != null && applicationUiMount.Instance != null
+                ? applicationUiMount.Instance.GetComponent<UnityUIScope>()
+                : null;
+        }
+
         protected override void ValidateConfiguration()
         {
-            Require(applicationUiScope, nameof(applicationUiScope));
+            Require(applicationUiMount, nameof(applicationUiMount));
+            Require(applicationUiScope, "UnityUIScope on the mounted application UI");
             Require(notificationConfig, nameof(notificationConfig)).Validate();
             Require(
                 connectivityPresentationConfig,
