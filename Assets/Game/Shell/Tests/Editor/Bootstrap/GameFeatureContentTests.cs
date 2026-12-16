@@ -222,6 +222,25 @@ namespace Game.Tests
             Assert.That(overrides.Configs, Has.No.Member(templates));
         }
 
+        // A template's example runs on the template the way a game does: its configs replace the template's.
+        [Test]
+        public void Combine_WhenATemplateAndItsExampleSupplyTheSameConfigType_UsesTheExamples()
+        {
+            GameRuntimeConfig templates = Create<GameRuntimeConfig>();
+            GameRuntimeConfig examples = Create<GameRuntimeConfig>();
+            GameFeatureSet template = CreateSet("a-template", null, null);
+            GameFeatureSet example = CreateSet("z-example", null, null);
+            SetLayer(template, GameFeatureLayer.Template);
+            SetLayer(example, GameFeatureLayer.Example);
+            SetArray(template, "configs", templates);
+            SetArray(example, "configs", examples);
+
+            GameConfigOverrides overrides = GameFeatureContent.Combine(new[] { template, example }).ConfigOverrides;
+
+            Assert.That(overrides.Resolve(Create<GameRuntimeConfig>()), Is.SameAs(examples));
+            Assert.That(overrides.Configs, Has.No.Member(templates));
+        }
+
         // A game's composite analytics provider over a template's Firebase one: sibling types, so neither replaces the
         // other, and the game's one wins even when the template's feature set sorts first.
         [Test]

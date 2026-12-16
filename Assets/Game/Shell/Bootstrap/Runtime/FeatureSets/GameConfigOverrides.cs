@@ -44,41 +44,43 @@ namespace Game.Bootstrap
         }
 
         /// <summary>
-        /// Drops each template config that a game config of the same type replaces, and puts the game's configs
-        /// first, so <see cref="Resolve{T}"/> picks the game's one when a template supplies a sibling type (a game's
-        /// composite analytics provider over the template's Firebase provider). <paramref name="layers"/> holds the
-        /// layer of the feature set that supplied each config.
+        /// Drops each config that a config of the same type from a stronger layer replaces (Game over Example over
+        /// Template), and orders the rest Game, Example, Template, so <see cref="Resolve{T}"/> picks the strongest one
+        /// when a weaker layer supplies a sibling type (a game's composite analytics provider over the template's
+        /// Firebase provider). An example runs on the template the way a game does, and is dropped when a game
+        /// exists. <paramref name="layers"/> holds the layer of the feature set that supplied each config.
         /// </summary>
         internal static List<ScriptableObject> ApplyLayers(
             IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers)
         {
-            var game = new List<ScriptableObject>(configs.Count);
-            var others = new List<ScriptableObject>(configs.Count);
-            for (int index = 0; index < configs.Count; index++)
+            var result = new List<ScriptableObject>(configs.Count);
+            foreach (GameFeatureLayer layer in new[] { GameFeatureLayer.Game, GameFeatureLayer.Example, GameFeatureLayer.Template })
             {
-                if (layers[index] == GameFeatureLayer.Game)
+                for (int index = 0; index < configs.Count; index++)
                 {
-                    game.Add(configs[index]);
-                }
-                else if (layers[index] != GameFeatureLayer.Template || !ReplacedByGame(configs, layers, configs[index]))
-                {
-                    others.Add(configs[index]);
+                    if (layers[index] == layer && !ReplacedByStronger(configs, layers, index))
+                    {
+                        result.Add(configs[index]);
+                    }
                 }
             }
 
-            game.AddRange(others);
-            return game;
+            return result;
         }
 
-        private static bool ReplacedByGame(
-            IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers, ScriptableObject config)
+        private static int Strength(GameFeatureLayer layer) =>
+            layer == GameFeatureLayer.Game ? 2 : layer == GameFeatureLayer.Example ? 1 : 0;
+
+        private static bool ReplacedByStronger(
+            IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers, int configIndex)
         {
-            Type type = config.GetType();
+            Type type = configs[configIndex].GetType();
+            int strength = Strength(layers[configIndex]);
             for (int index = 0; index < configs.Count; index++)
             {
                 Type other = configs[index].GetType();
                 bool sameType = type.IsAssignableFrom(other) || other.IsAssignableFrom(type);
-                if (layers[index] == GameFeatureLayer.Game && sameType)
+                if (sameType && Strength(layers[index]) > strength)
                 {
                     return true;
                 }

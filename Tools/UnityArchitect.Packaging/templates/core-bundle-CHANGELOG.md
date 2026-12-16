@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Feature sets: a config from an Example feature set replaces the template's config of the same type, as a game's
+  does (Game over Example over Template); before, the two clashed or the template's won by name order.
+
 - Packaging: a package definition or bundle part can ship Package Manager `samples` from a mapping into
   `Samples~/<Name>`; the export lists them in package.json and keeps their `.meta` files.
 
