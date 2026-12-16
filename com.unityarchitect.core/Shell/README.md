@@ -121,6 +121,30 @@ page stages data from every importer into one draft for an untouched guest.
 The shell commits the draft and import marker together and retains the original
 saves.
 
+### Replacing core or template logic
+
+A game changes how a core or template service works by replacing it from its own installer (the installer prefab of
+its Game-layer feature set). After every installer has installed, the composition root calls `ReplaceServices` on the
+game's installers only:
+
+```csharp
+public sealed class PuzzleRulesInstaller : GameFeatureInstaller
+{
+    protected override void InstallFeature(ApplicationBuilder builder, UnityApplicationContext context) { }
+
+    protected override void ReplaceServices(ApplicationBuilder builder, UnityApplicationContext context)
+    {
+        builder.Services.ReplaceSingleton<ILevelWinInterstitial>(services => new PuzzleWinInterstitial(...));
+    }
+}
+```
+
+- The service must already be registered as a single service, and it is replaced once; a second replacement, or one
+  of a collection service (add to it instead), stops the start.
+- Only services registered through an interface can be replaced in practice: callers resolve that interface. Each
+  template lists the services it lets a game replace.
+- A core or template installer that overrides `ReplaceServices` stops the start: only a game replaces services.
+
 ## Startup flow
 
 After application composition, all startup work runs through the configured

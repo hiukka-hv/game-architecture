@@ -99,6 +99,11 @@ namespace Game.Bootstrap
                     builder,
                     context);
             }
+
+            foreach (GameFeatureInstaller installer in orderedInstallers)
+            {
+                installer.Replace(builder, context, content.IsGameInstaller(installer));
+            }
         }
 
         private static void StartOnScreenLogs(GameRuntimeOptions options, UnityApplicationContext context)
