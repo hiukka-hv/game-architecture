@@ -155,6 +155,70 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(profile.TextureOverrides[1].Format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
         }
 
+        [TestCase(128, false, TextureImporterType.Sprite, TextureImporterFormat.ASTC_4x4)]
+        [TestCase(1024, false, TextureImporterType.NormalMap, TextureImporterFormat.ASTC_6x6)]
+        [TestCase(1024, true, TextureImporterType.Sprite, TextureImporterFormat.ASTC_6x6)]
+        [TestCase(2048, false, TextureImporterType.Default, TextureImporterFormat.ASTC_8x8)]
+        [TestCase(0, true, TextureImporterType.Sprite, TextureImporterFormat.ASTC_6x6)]
+        public void SizeFocusedAndroid_ResolvesFormatByTexture(
+            int sourceSize, bool hasAlpha, TextureImporterType type, TextureImporterFormat expected)
+        {
+            OptimizationModels.TexturePlatformOverride android = OptimizationDefaultProfiles
+                .CreateOverrides(OptimizationDefaultProfiles.SizeFocusedId)[0];
+
+            android.Resolve(new OptimizationModels.TextureFacts(sourceSize, hasAlpha, type),
+                out TextureImporterFormat format, out int maxSize);
+
+            Assert.That(format, Is.EqualTo(expected));
+            Assert.That(maxSize, Is.EqualTo(1024));
+        }
+
+        [Test]
+        public void Balanced_AlphaTextureUsesFourByFour_OpaqueLargeUsesRowFormat()
+        {
+            OptimizationModels.TexturePlatformOverride ios = OptimizationDefaultProfiles
+                .CreateOverrides(OptimizationDefaultProfiles.BalancedId)[1];
+
+            ios.Resolve(new OptimizationModels.TextureFacts(1024, true, TextureImporterType.Sprite),
+                out TextureImporterFormat alphaFormat, out _);
+            ios.Resolve(new OptimizationModels.TextureFacts(1024, false, TextureImporterType.Default),
+                out TextureImporterFormat opaqueFormat, out _);
+
+            Assert.That(alphaFormat, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
+            Assert.That(opaqueFormat, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+        }
+
+        [Test]
+        public void EnsureDefaults_WhenVersionTwoConfig_AddsRulesOnlyToRowsWithoutRules()
+        {
+            OptimizationProjectConfig config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                var serialized = new SerializedObject(config);
+                serialized.FindProperty("importPolicyVersion").intValue = 2;
+                SerializedProperty rows = serialized.FindProperty("profiles").GetArrayElementAtIndex(0)
+                    .FindPropertyRelative("textureOverrides");
+                rows.GetArrayElementAtIndex(0).FindPropertyRelative("formatRules").arraySize = 0;
+                SerializedProperty ownRules = rows.GetArrayElementAtIndex(1).FindPropertyRelative("formatRules");
+                ownRules.arraySize = 1;
+                ownRules.GetArrayElementAtIndex(0).FindPropertyRelative("maxSourceSize").intValue = 64;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                config.EnsureDefaults();
+
+                OptimizationModels.OptimizationProfile balanced = config.FindProfile(OptimizationDefaultProfiles.BalancedId);
+                Assert.That(balanced.TextureOverrides[0].FormatRules.Count, Is.EqualTo(3));
+                Assert.That(balanced.TextureOverrides[1].FormatRules.Count, Is.EqualTo(1));
+                Assert.That(balanced.TextureOverrides[1].FormatRules[0].MaxSourceSize, Is.EqualTo(64));
+                Assert.That(config.TryValidate(out string error), Is.True, error);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test]
         public void InitializeNew_UsesNewAssetsOnlyImport()
         {

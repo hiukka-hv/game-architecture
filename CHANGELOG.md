@@ -19,6 +19,9 @@ All notable changes to this template. Package versions are listed in the root RE
   an empty `x1` tile.
 
 ### Added
+- Optimizer: Format Rules per platform override choose the ASTC block by texture type, alpha and source size,
+  with defaults that keep small textures, normal maps and alpha textures sharp; `OptimizeProfile:<id>` label picks a
+  profile per asset.
 - Test automation: `unity_slots.py` runs each session's Edit Mode tests in its own project slot (warm Library,
   junctions to the session's worktree), so sessions test in parallel; the open-Editor client now waits in line
   instead of answering `busy`.

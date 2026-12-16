@@ -48,6 +48,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
             }
 
+            if (OptimizationAssetLabels.TryGetProfileId(assetPath, out string labelProfileId))
+            {
+                // A per-asset label wins over folder rules; an exclusion already returned above.
+                reason = "Label: " + OptimizationAssetLabels.ProfilePrefix + labelProfileId;
+                return config.FindProfile(labelProfileId);
+            }
+
             if (bestRule != null)
             {
                 reason = "Path rule: " + bestRule.PathPrefix;

@@ -6,7 +6,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     public sealed partial class OptimizationProjectConfig
     {
-        private const int CurrentImportPolicyVersion = 2;
+        private const int CurrentImportPolicyVersion = 3;
 
         /// <summary>Prepares a config created by the Optimizer: current policy version and New Assets Only import.</summary>
         internal void InitializeNew()
@@ -39,9 +39,34 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
-            AddMobileDefaults();
+            if (importPolicyVersion < 2)
+            {
+                AddMobileDefaults();
+            }
+
+            AddDefaultFormatRules();
             importPolicyVersion = CurrentImportPolicyVersion;
             return true;
+        }
+
+        /// <summary>
+        /// Upgrades a version 2 config: rows of built-in profiles without format rules get the default rules, so
+        /// small textures, normal maps and alpha textures stop using the row's single block size.
+        /// </summary>
+        private void AddDefaultFormatRules()
+        {
+            foreach (OptimizationModels.OptimizationProfile profile in profiles)
+            {
+                if (profile == null)
+                {
+                    continue;
+                }
+
+                foreach (OptimizationModels.TexturePlatformOverride entry in profile.TextureOverrides)
+                {
+                    entry?.TryAddDefaultRules(OptimizationDefaultProfiles.CreateRules(profile.Id, entry.PlatformName));
+                }
+            }
         }
 
         /// <summary>

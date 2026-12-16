@@ -56,21 +56,32 @@ synchronous. Findings and plan rows are paginated to bound the rendered list.
 ## Mobile setup
 
 Each built-in profile writes texture overrides for Android and iOS (`iPhone`) on import and in plans,
-whatever build target is open on the machine:
+whatever build target is open on the machine. Each platform row has a default format plus **Format Rules**, read top
+to bottom; the first rule a texture matches sets its format (and Max Size when the rule sets one):
 
-| Profile | Android | iOS |
-| --- | --- | --- |
-| Balanced (default) | ASTC 6x6 · 2048 | ASTC 6x6 · 2048 |
-| Size Focused | ASTC 8x8 · 1024 | ASTC 6x6 · 1024 |
-| Visual Quality | ASTC 4x4 · 2048 | ASTC 4x4 · 2048 |
-| Music Streaming | as Balanced; audio Vorbis 0.5, Streaming | as Balanced |
+| Profile | Platform | Source <= 256 px | Normal map | Has alpha | Other textures |
+| --- | --- | --- | --- | --- | --- |
+| Balanced (default) | Android, iOS | ASTC 4x4 | ASTC 4x4 | ASTC 4x4 | ASTC 6x6 · 2048 |
+| Size Focused | Android | ASTC 4x4 | ASTC 6x6 | ASTC 6x6 | ASTC 8x8 · 1024 |
+| Size Focused | iOS | ASTC 4x4 | ASTC 6x6 | ASTC 6x6 | ASTC 6x6 · 1024 |
+| Visual Quality | Android, iOS | ASTC 4x4 | ASTC 4x4 | ASTC 4x4 | ASTC 4x4 · 2048 |
+| Music Streaming | Android, iOS | as Balanced; audio Vorbis 0.5, Streaming | | | |
 
-These are starting points from Unity's guidance (ASTC on Android and Apple A8+; 6x6 as a general start,
-4x4 for quality-critical textures, larger blocks for size), not measured results. Tune them per game:
+Why: Unity's own Android defaults use 6x6 for RGB and 4x4 for RGBA; Arm reports 6x6 usable for normal maps since
+astcenc 4.4, with 4x4 as the high-quality choice; and a small texture saves only a few KB with a larger block (a
+128 px texture is 16 KB at 4x4 and 4 KB at 8x8) while blurring visibly. The 256 px threshold is this module's choice,
+not a Unity figure. These are starting points, not measured results. Tune them per game:
 
 - **Texture Overrides** on a profile: one row per platform with Max Size, Format and Compression Quality.
-  Android and iOS can differ. The platform field picks from Unity's importer platforms, and the format must
+  Android and iOS can differ. The platform field picks from Unity's importer platforms, and every format must
   be valid for that platform. Untick **Texture Platform Overrides** in Managed Fields to leave overrides alone.
+- **Format Rules** on a row: each rule can match a texture type, alpha (Any, With Alpha, Without Alpha) and a
+  largest source side (0 = any size), and sets a format and optionally a Max Size (0 = the row's). Add, remove and
+  reorder them freely; an empty list makes the row use its one format. Source size and alpha are read from the
+  source file before import. Analyze names the rule that chose each format.
+- **`OptimizeProfile:<id>` label**: an asset with this label uses that profile wherever it sits. It wins over
+  path rules but not over an exclusion or `OptimizeSkip`. Text or flat-color UI that still bands at 4x4 can get a
+  profile of its own this way, for example with an uncompressed format.
 - **Path Rules**: give UI, text and normal-map folders Visual Quality (8x8 blurs sharp alpha edges), and
   music folders Music Streaming. Effects keep Compressed In Memory.
 - **Player Settings > Android > Texture Compression Formats**: add ETC2 after ASTC so devices without ASTC
@@ -79,7 +90,8 @@ These are starting points from Unity's guidance (ASTC on Android and Apple A8+; 
   hand-tuned settings survive Enforce Policy. Analyze lists it as "Skipped by label".
 
 Configs from earlier versions upgrade once when the Editor loads them: built-in profiles without overrides
-get the table above and Music Streaming is added; custom profiles stay unchanged. Commit the changed config.
+get the table above, rows of built-in profiles without rules get the default rules, and Music Streaming is added;
+custom profiles and rows that already have rules stay unchanged. Commit the changed config.
 After applying, rebuild, compare in Size Intelligence and check visuals and audio on the lowest target device.
 
 ## Import policy

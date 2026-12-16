@@ -83,7 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 OptimizationAssetSnapshot.AssetRecord record =
                     snapshot.Assets[index];
-                if (OptimizationSkipLabel.IsSkipped(record.AssetPath))
+                if (OptimizationAssetLabels.IsSkipped(record.AssetPath))
                 {
                     findings.Add(CreateSkippedFinding(record));
                     continue;
@@ -115,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 OptimizationModels.ChangeSafety.ManualAction,
                 OptimizationModels.EvidenceKind.Calculated,
                 "Skipped by label",
-                $"The asset has the '{OptimizationSkipLabel.Label}' label, so import policy and plans leave it unchanged.",
+                $"The asset has the '{OptimizationAssetLabels.SkipLabel}' label, so import policy and plans leave it unchanged.",
                 0L, 0L);
         }
 

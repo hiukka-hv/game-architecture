@@ -58,8 +58,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             importer.SaveAndReimport();
 
             importer = GetImporter(path);
-            Assert.That(importer.GetPlatformTextureSettings(Android).format, Is.EqualTo(TextureImporterFormat.ASTC_8x8));
-            Assert.That(importer.GetPlatformTextureSettings("iPhone").format, Is.EqualTo(TextureImporterFormat.ASTC_6x6));
+            // The 4 px test texture matches the small-texture rule on both platforms.
+            Assert.That(importer.GetPlatformTextureSettings(Android).format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
+            Assert.That(importer.GetPlatformTextureSettings("iPhone").format, Is.EqualTo(TextureImporterFormat.ASTC_4x4));
             Assert.That(importer.GetPlatformTextureSettings("iPhone").overridden, Is.True);
             var record = new OptimizationAssetSnapshot.AssetRecord(
                 path, AssetDatabase.AssetPathToGUID(path), OptimizationModels.AssetKind.Texture, 0L);
@@ -95,11 +96,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         {
             string path = _testRoot + "/Skip.png";
             CreateTextureAsset(path, true);
-            Assert.That(OptimizationSkipLabel.IsSkipped(path), Is.False);
+            Assert.That(OptimizationAssetLabels.IsSkipped(path), Is.False);
 
-            AssetDatabase.SetLabels(AssetDatabase.LoadMainAssetAtPath(path), new[] { OptimizationSkipLabel.Label });
+            AssetDatabase.SetLabels(AssetDatabase.LoadMainAssetAtPath(path), new[] { OptimizationAssetLabels.SkipLabel });
 
-            Assert.That(OptimizationSkipLabel.IsSkipped(path), Is.True);
+            Assert.That(OptimizationAssetLabels.IsSkipped(path), Is.True);
+        }
+
+        [Test]
+        public void ProfileLabel_WhenAssetHasLabel_WinsOverDefaultProfile()
+        {
+            OptimizationProjectConfig config = CreateActiveConfig();
+            string path = _testRoot + "/Labelled.png";
+            CreateTextureAsset(path, true);
+            AssetDatabase.SetLabels(AssetDatabase.LoadMainAssetAtPath(path),
+                new[] { OptimizationAssetLabels.ProfilePrefix + OptimizationDefaultProfiles.VisualQualityId });
+
+            OptimizationModels.OptimizationProfile profile = new OptimizationRuleResolver().Resolve(
+                config, path, OptimizationModels.AssetKind.Texture, out string reason);
+
+            Assert.That(profile.Id, Is.EqualTo(OptimizationDefaultProfiles.VisualQualityId));
+            StringAssert.StartsWith("Label:", reason);
         }
 
         private static TextureImporter GetImporter(string path)

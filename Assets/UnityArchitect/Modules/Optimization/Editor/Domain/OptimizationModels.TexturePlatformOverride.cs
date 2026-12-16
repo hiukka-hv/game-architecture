@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -28,19 +29,60 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             [Range(0, 100)]
             private int compressionQuality = 50;
 
+            [SerializeField]
+            [Tooltip("Read top to bottom; the first rule a texture matches sets its format. Others use Format.")]
+            private List<TextureFormatRule> formatRules = new List<TextureFormatRule>();
+
             public string PlatformName => platformName;
             public int MaxTextureSize => maxTextureSize;
             public TextureImporterFormat Format => format;
             public int CompressionQuality => compressionQuality;
+            public IReadOnlyList<TextureFormatRule> FormatRules =>
+                formatRules ?? (IReadOnlyList<TextureFormatRule>)Array.Empty<TextureFormatRule>();
+
+            /// <summary>Resolves the format and max size for a texture: the first matching rule, else this row.</summary>
+            internal TextureFormatRule Resolve(TextureFacts facts, out TextureImporterFormat resolvedFormat,
+                out int resolvedMaxSize)
+            {
+                foreach (TextureFormatRule rule in FormatRules)
+                {
+                    if (rule != null && rule.Matches(facts))
+                    {
+                        resolvedFormat = rule.Format;
+                        resolvedMaxSize = rule.MaxTextureSize > 0 ? rule.MaxTextureSize : maxTextureSize;
+                        return rule;
+                    }
+                }
+
+                resolvedFormat = format;
+                resolvedMaxSize = maxTextureSize;
+                return null;
+            }
+
+            /// <summary>Adds rules when the row has none, so upgrades never replace a project's own rules.</summary>
+            internal bool TryAddDefaultRules(IEnumerable<TextureFormatRule> rules)
+            {
+                if (formatRules != null && formatRules.Count > 0)
+                {
+                    return false;
+                }
+
+                formatRules = new List<TextureFormatRule>(rules);
+                return formatRules.Count > 0;
+            }
 
             internal static TexturePlatformOverride Create(
                 string platformName,
                 int maxTextureSize,
                 TextureImporterFormat format,
-                int compressionQuality = 50)
+                int compressionQuality = 50,
+                IEnumerable<TextureFormatRule> formatRules = null)
             {
                 return new TexturePlatformOverride
                 {
+                    formatRules = formatRules == null
+                        ? new List<TextureFormatRule>()
+                        : new List<TextureFormatRule>(formatRules),
                     platformName = platformName,
                     maxTextureSize = maxTextureSize,
                     format = format,
@@ -73,6 +115,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 {
                     error = $"Texture override for {platformName}: format {format} is not valid for {target}.";
                     return false;
+                }
+
+                foreach (TextureFormatRule rule in FormatRules)
+                {
+                    if (rule == null)
+                    {
+                        error = $"Texture override for {platformName}: a format rule is missing.";
+                        return false;
+                    }
+
+                    if (!rule.TryValidate(target, out string ruleError))
+                    {
+                        error = $"Texture override for {platformName}: {ruleError}";
+                        return false;
+                    }
                 }
 
                 error = string.Empty;
