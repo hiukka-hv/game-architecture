@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.43]
+
 - Scene: `UnitySceneContentMount` lets a package scene show a prefab that a config names; the scene root mounts it
   before building services, runs its participants with the scene when asked, and destroys it on shutdown.
 - Application UI: the Persistent scene mounts the prefab named by `ApplicationUiConfig`, so a game shows its own
