@@ -17,6 +17,7 @@ namespace UnityArchitect.Core.DependencyInjection
         private readonly List<ServiceDescriptor> _descriptors;
         private readonly HashSet<Type> _serviceTypes;
         private readonly HashSet<Type> _collectionServiceTypes;
+        private readonly HashSet<Type> _replacedServiceTypes;
 
         private bool _built;
 
@@ -25,6 +26,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _descriptors = new List<ServiceDescriptor>();
             _serviceTypes = new HashSet<Type>();
             _collectionServiceTypes = new HashSet<Type>();
+            _replacedServiceTypes = new HashSet<Type>();
         }
 
         internal void Add(ServiceDescriptor descriptor)
@@ -54,6 +56,41 @@ namespace UnityArchitect.Core.DependencyInjection
             }
 
             _descriptors.Add(descriptor);
+        }
+
+        /// <summary>
+        /// Puts <paramref name="descriptor"/> in place of the single registration of its service type. The service
+        /// must already be registered, and only once replaced: two replacements of one service compete.
+        /// </summary>
+        internal void Replace(ServiceDescriptor descriptor)
+        {
+            EnsureNotBuilt();
+
+            if (descriptor == null)
+            {
+                throw new ArgumentNullException(nameof(descriptor));
+            }
+
+            if (descriptor.IsCollection || _collectionServiceTypes.Contains(descriptor.ServiceType))
+            {
+                throw new InvalidOperationException(
+                    $"Collection service '{descriptor.ServiceType.FullName}' cannot be replaced; add to it instead.");
+            }
+
+            int index = _descriptors.FindIndex(existing => existing.ServiceType == descriptor.ServiceType);
+            if (index < 0)
+            {
+                throw new InvalidOperationException(
+                    $"Service '{descriptor.ServiceType.FullName}' is not registered, so there is nothing to replace.");
+            }
+
+            if (!_replacedServiceTypes.Add(descriptor.ServiceType))
+            {
+                throw new InvalidOperationException(
+                    $"Service '{descriptor.ServiceType.FullName}' is already replaced; only one replacement is allowed.");
+            }
+
+            _descriptors[index] = descriptor;
         }
 
         internal void AddCollection(ServiceDescriptor descriptor)
