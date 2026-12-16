@@ -12,6 +12,9 @@ namespace UnityArchitect.Systems.Audio
 
         Task StopMusicAsync(float fadeDuration, CancellationToken cancellationToken = default);
 
+        /// <summary>Stops the music only if <paramref name="key"/> is still the track when the stop runs.</summary>
+        Task StopMusicAsync(string key, float fadeDuration, CancellationToken cancellationToken = default);
+
         Task PlaySfxAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken = default);
 
         float GetVolume(AudioChannel channel);

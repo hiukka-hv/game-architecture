@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
+  screen that leaves no longer stops the track the next screen asked for while it was loading. `CurrentMusicKey`
+  docs now say it names a track only once it has loaded.
 - Tutorial: a style's `highlight: Shape` lights only the target's outline (a food item, a pot, a board) instead of a
   rectangle, from the renderers an `ITutorialHighlightSource` lists; `Rect` stays the default. The shell overlay adds
   a `spotlight` style.
