@@ -1,6 +1,11 @@
 # Changelog
 
-## [1.0.0-beta.45]
+## [1.0.0-beta.46]
+
+## [1.0.0-beta.46]
+
+- Sync Addressables skips a package manifest's entry whose asset the game deleted after moving the sample in,
+  so a game can remove sample content it does not use.
 
 ## [1.0.0-beta.45]
 
