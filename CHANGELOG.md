@@ -4,6 +4,12 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
+### Added
+- Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
+  Previews** updates every prefab at once.
+- Game Runtime Config: Sandbox option **Show Logs On Screen** with a minimum level (Warning) shows Unity logs as
+  toasts on their own layer, apart from the game's notifications. Production ignores it.
+
 ### Fixed
 - Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".
 - Optimizer: when the Editor loads, the project's only config is activated, upgraded and saved, so a new project

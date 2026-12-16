@@ -117,7 +117,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 text.Length <= limit ? text : text.Substring(0, limit) + "…";
         }
 
-        private static string Redact(string text)
+        internal static string Redact(string text)
         {
             if (!ContainsSensitiveMarker(text))
             {

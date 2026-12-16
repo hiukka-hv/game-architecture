@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.31]
+
+- Localized Text shows its key's fallback text in the Editor outside Play mode (scenes and prefabs).
+- Game Runtime Config: Sandbox **Show Logs On Screen** with a minimum level shows Unity logs as toasts on their own
+  layer, apart from game notifications.
+
 ## [1.0.0-beta.30]
 
 - Optimizer: Analyze saves the config first, so unsaved config edits no longer stop it.

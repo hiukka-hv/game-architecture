@@ -36,6 +36,12 @@ namespace Game.Editor
                 EditorGUILayout.LabelField("Sandbox", EditorStyles.boldLabel);
                 EditorGUILayout.PropertyField(sandbox.FindPropertyRelative("enableDebug"));
                 EditorGUILayout.PropertyField(sandbox.FindPropertyRelative("enableDiagnostics"));
+                SerializedProperty showLogs = sandbox.FindPropertyRelative("showLogsOnScreen");
+                EditorGUILayout.PropertyField(showLogs);
+                using (new EditorGUI.DisabledScope(!showLogs.boolValue))
+                {
+                    EditorGUILayout.PropertyField(sandbox.FindPropertyRelative("minimumOnScreenLogLevel"));
+                }
             }
             else if (!mode.hasMultipleDifferentValues &&
                      mode.enumValueIndex == (int)GameRuntimeMode.Production)

@@ -31,6 +31,21 @@ host failures go to it; otherwise they go to the Unity console.
 Requirements: the Unity Input System package (the host reads the Escape key through
 `Keyboard.current`, and does nothing for it when no keyboard exists) and UniTask.
 
+## On-screen logs
+
+`UnityRuntimeLogToasts` shows Unity log messages as small toasts in the top-left of the safe area, on its own UI
+Toolkit panel above the game; touches pass through. It never uses the game's in-app notifications, so game toasts
+keep their slots. `RuntimeLogToastQueue` keeps 3 visible for 4 seconds and 5 waiting (the oldest waiting drops),
+shows the first line up to 160 characters, redacts sensitive lines like the Logs page, and drops a repeat of a
+message already showing. Logs raised while the toasts render are ignored.
+
+```csharp
+host.AddComponent<UnityRuntimeLogToasts>().Configure(DebugSeverity.Warning);
+```
+
+The shell turns it on from `GameRuntimeConfig` > Sandbox Options > **Show Logs On Screen** and **Minimum On Screen
+Log Level** (Warning by default). Production ignores both.
+
 ## Composition
 
 Create pages with `DebugPageBuilder`, register each provider as an
