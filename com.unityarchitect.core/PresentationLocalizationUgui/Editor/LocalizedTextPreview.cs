@@ -11,7 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     /// Writes each localized text's fallback value into its TMP text while the Editor is not playing, so scenes and
     /// prefabs show real copy instead of a placeholder. Runs on the main thread from delayCall, only for texts in an open
     /// scene or Prefab Mode and never in batch mode; a prefab instance is left to its prefab asset unless it overrides
-    /// the key. Fallback values are cached per config change.
+    /// the key. Fallback values are cached per config change; when a saved config changes them, open texts refresh.
     /// </summary>
     [InitializeOnLoad]
     internal static class LocalizedTextPreview
@@ -28,7 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         static LocalizedTextPreview()
         {
             UnityLocalizedText.EditorPreviewRequested = Schedule;
-            EditorApplication.projectChanged += ClearCache;
+            EditorApplication.projectChanged += RefreshOpenTextsWhenFallbacksChange;
         }
 
         /// <summary>Writes the fallback for the text's key into its TMP text when it differs.</summary>
@@ -170,9 +170,67 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return result;
         }
 
-        private static void ClearCache()
+        private static void RefreshOpenTextsWhenFallbacksChange()
         {
-            _fallbacks = null;
+            LocalizationConfig config = LocalizationConfigEditorUtility.GetActiveConfig();
+            if (config == null || Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                _fallbacks = null;
+                return;
+            }
+
+            Dictionary<string, string> previous = _fallbacks;
+            _fallbacks = ReadFallbacks(config);
+            _cachedConfig = config;
+            _cachedDirtyCount = EditorUtility.GetDirtyCount(config);
+            if (previous != null && HaveSameValues(previous, _fallbacks))
+            {
+                return;
+            }
+
+            foreach (UnityLocalizedText text in FindOpenTexts())
+            {
+                Schedule(text);
+            }
+        }
+
+        internal static bool HaveSameValues(Dictionary<string, string> left, Dictionary<string, string> right)
+        {
+            if (left.Count != right.Count)
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<string, string> pair in left)
+            {
+                if (!right.TryGetValue(pair.Key, out string value) ||
+                    !string.Equals(pair.Value, value, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static IEnumerable<UnityLocalizedText> FindOpenTexts()
+        {
+            foreach (UnityLocalizedText text in UnityEngine.Object.FindObjectsByType<UnityLocalizedText>(
+                         FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                yield return text;
+            }
+
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage == null)
+            {
+                yield break;
+            }
+
+            foreach (UnityLocalizedText text in stage.prefabContentsRoot.GetComponentsInChildren<UnityLocalizedText>(true))
+            {
+                yield return text;
+            }
         }
 
         private static bool IsOpenForEditing(UnityLocalizedText text)

@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.0.0-beta.31]
+## [1.0.0-beta.32]
+
+## [1.0.0-beta.32]
+
+- Localized Text: saving a changed fallback in the localization config refreshes texts in open scenes and Prefab Mode.
 
 ## [1.0.0-beta.31]
 

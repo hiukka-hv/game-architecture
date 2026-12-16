@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -58,6 +59,20 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
 
             Assert.That(LocalizedTextPreview.Apply(_text, Lookup("Play")), Is.False);
             Assert.That(_target.text, Is.EqualTo("Literal"));
+        }
+
+        [Test]
+        public void HaveSameValues_DetectsChangedAddedAndRemovedKeys()
+        {
+            var current = new Dictionary<string, string> { ["a"] = "Play" };
+
+            Assert.That(LocalizedTextPreview.HaveSameValues(current,
+                new Dictionary<string, string> { ["a"] = "Play" }), Is.True);
+            Assert.That(LocalizedTextPreview.HaveSameValues(current,
+                new Dictionary<string, string> { ["a"] = "Play Now" }), Is.False);
+            Assert.That(LocalizedTextPreview.HaveSameValues(current,
+                new Dictionary<string, string> { ["a"] = "Play", ["b"] = "Shop" }), Is.False);
+            Assert.That(LocalizedTextPreview.HaveSameValues(current, new Dictionary<string, string>()), Is.False);
         }
 
         private static Func<string, string> Lookup(string value)
