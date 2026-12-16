@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.16]
+
 - A game can replace the template's logic from its own installer: `ILevelWinInterstitial`, `ILevelWinRewards` and
   `ILevelAnalytics` are now registered through these interfaces, next to `IGameplayModeSelector`. See the Gameplay
   README, "Replace the template's logic". Needs core 1.0.0-beta.42 (`ReplaceSingleton`).
