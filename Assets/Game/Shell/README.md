@@ -162,10 +162,21 @@ module are skipped when disabled. The boot transition stays covered until the
 Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
 
+The Menu scene mounts `MenuCanvas/MenuScreen` from the prefab that `Menu/Configs/MenuScreenConfig` names (the
+shell's `MenuScreen.prefab`); a game adds its own `MenuScreenConfig` to its feature set's configs to show its own
+menu screen, usually a variant of the shell's.
+
 The Splash scene mounts its screen from a prefab: `SplashScreenMount` shows the prefab that `SplashConfig`'s
 `Screen Prefab` names, or the shell's `Splash/Prefabs/SplashScreen.prefab` when it is empty. A game changes the
 splash look by pointing its own `SplashConfig` at its prefab; the prefab keeps a `SplashView` with its presenter
 binder under a `ViewRoot` and no installer.
+
+To give a game its own look for one of these screens, select the screen's config (`MenuScreenConfig`,
+`ApplicationUiConfig` or `SplashConfig`) and run *Assets > Unity Architect > Customize Screen For Game*. It
+creates a prefab variant of the screen at `Assets/Game/<Game>/<Scene>/Prefabs/<Game><Prefab>.prefab`, points the
+game's config of that type at it (copying the config to `<Scene>/Configs/<Game><Config>.asset` when the game has
+none) and lists the config in the game's feature set. A run on a screen the game already customized keeps its
+variant. The screen field each config marks with `[ScreenPrefab]` is the one it sets.
 
 The boot pipeline prepares and enters the Loading scene before loading
 Persistent services, settings, Remote Config, and the configured initial route.

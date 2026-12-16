@@ -101,7 +101,7 @@ namespace Game.Editor
                 : $"{projectFolder}/{scene}/{folder}/{file}";
         }
 
-        private static string FindGameFolder()
+        internal static string FindGameFolder()
         {
             string featureSet = GameFeatureProjectBuildValidator.FindFeatureSetPaths()
                 .FirstOrDefault(path => path.StartsWith("Assets/Game/", StringComparison.Ordinal));
