@@ -63,8 +63,13 @@ services the service consults before queueing or after loading.
 To send to more than one backend (for example Firebase next to an attribution
 or a realtime backend), create **Unity Architect > Analytics > Providers >
 Composite**, list the provider assets, and assign the composite as the
-analytics provider. Every provider receives every event and user property, and
-every provider must accept an event for it to be tracked.
+analytics provider. Every provider receives every event and user property
+it accepts.
+
+- Each provider checks events and user properties by its own rules. One that
+  rejects a value (for example Firebase's 100-character limit) is logged as a
+  warning and skips it; the others still send it. Tracking fails only when
+  every provider rejects the value.
 
 - Each provider keeps its own backlog of what it has not accepted. A provider
   that fails retries on the next send or flush; the others are not delayed and
@@ -190,13 +195,19 @@ EU release is not shipped with that pair by mistake.
 - The queue rejects the newest event when full, preserving order and bounded
   memory.
 - Successful initialization flushes startup events. Reaching `BatchSize`
-  starts one service-owned flush without an `Update`, timer, or per-frame poll.
+  starts one service-owned flush.
+- `Batch Size` defaults to 1: each event reaches the providers on the next
+  frame. Providers such as Firebase stamp an event when they receive it, so a
+  larger batch shifts event times; raise it only when times may be late.
+- `Flush Interval Seconds` on the config (default 10, 0 turns it off) sends the
+  events still waiting for a full batch while the app is in the foreground.
 - Each send snapshots at most `BatchSize` events from the head of the queue in
   FIFO order. A larger backlog drains through successive batches, including a
   smaller final batch. If a later send fails, previously committed batches
   stay removed and the unsent queue remains available for retry.
 - Pause, focus loss, low memory, and quit request a best-effort flush through
-  Unity Lifecycle. `FlushAsync` remains available for explicit boundaries.
+  Unity Lifecycle. That flush reaches the providers before the callback returns,
+  because a suspended app runs no later frame. `FlushAsync` remains available for explicit boundaries.
 - Explicit and automatic flush requests share one published completion task
   per active collection epoch. A flush captures that epoch at publication and
   uses its token for provider gate acquisition, property apply, batch sends,

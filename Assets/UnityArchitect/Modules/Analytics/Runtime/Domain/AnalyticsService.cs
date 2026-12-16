@@ -341,9 +341,11 @@ namespace UnityArchitect.Systems.Analytics
             return _flushTask != null && !_flushTask.IsCompleted && IsCollectionEpochCurrentLocked(_flushCollectionToken);
         }
 
+        // A trigger fires on the main thread right before the app may be suspended, so delivery starts inline
+        // instead of waiting for a frame that a backgrounded app never runs.
         private void HandleFlushRequested()
         {
-            RequestBackgroundFlush();
+            _ = ScheduleFlush(background: true, inline: true);
         }
 
         private void RequestBackgroundFlush()
@@ -351,7 +353,7 @@ namespace UnityArchitect.Systems.Analytics
             _ = ScheduleFlush(background: true);
         }
 
-        private Task ScheduleFlush(bool background)
+        private Task ScheduleFlush(bool background, bool inline = false)
         {
             Task operation;
             TaskCompletionSource<bool> completion = null;
@@ -390,7 +392,7 @@ namespace UnityArchitect.Systems.Analytics
             {
                 ObserveBackgroundOperation(operation);
                 NotifyChanged(snapshot);
-                _ = RunFlushAsync(completion, lifetimeToken, collectionToken);
+                _ = RunFlushAsync(completion, lifetimeToken, collectionToken, inline);
             }
 
             return operation;

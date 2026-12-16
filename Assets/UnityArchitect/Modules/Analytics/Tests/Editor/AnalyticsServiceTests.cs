@@ -246,6 +246,21 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task LifecycleRequestDeliversBeforeReturning()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var trigger = new ManualAnalyticsFlushTrigger();
+            using var service = CreateService(provider, batchSize: 8, flushTrigger: trigger);
+            await service.InitializeAsync();
+            service.Track("going_background");
+
+            trigger.Raise();
+
+            Assert.That(provider.SentEvents, Has.Count.EqualTo(1),
+                "A suspended app runs no later frame, so the request must reach the provider inline.");
+        }
+
+        [Test]
         public async Task FailedFlushRetainsEventsAndSuccessfulRetryRecovers()
         {
             var provider = new RecordingAnalyticsProvider

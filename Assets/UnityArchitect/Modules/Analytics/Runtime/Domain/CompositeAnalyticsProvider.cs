@@ -50,21 +50,16 @@ namespace UnityArchitect.Systems.Analytics
         /// <summary>Events one provider has not accepted yet; for diagnostics and tests.</summary>
         public int BacklogOf(int providerIndex) => _members[providerIndex].Backlog.Count;
 
-        public void ValidateEvent(AnalyticsEvent analyticsEvent)
-        {
-            foreach (Member member in _members)
-            {
-                member.Provider.ValidateEvent(analyticsEvent);
-            }
-        }
+        /// <summary>
+        /// Rejects the event only when every provider rejects it. A provider that alone rejects it is reported
+        /// and skipped when the event is sent, so its stricter rules never cost the others the event.
+        /// </summary>
+        public void ValidateEvent(AnalyticsEvent analyticsEvent) =>
+            ValidateWithEach(member => member.Provider.ValidateEvent(analyticsEvent), "event");
 
-        public void ValidateUserProperty(AnalyticsUserProperty property)
-        {
-            foreach (Member member in _members)
-            {
-                member.Provider.ValidateUserProperty(property);
-            }
-        }
+        /// <summary>Same rule as <see cref="ValidateEvent"/>, for one user property.</summary>
+        public void ValidateUserProperty(AnalyticsUserProperty property) =>
+            ValidateWithEach(member => member.Provider.ValidateUserProperty(property), "user property");
 
         public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
         {
@@ -136,7 +131,7 @@ namespace UnityArchitect.Systems.Analytics
                 // Nobody took the batch: hand it back so the service keeps it, instead of holding it twice.
                 foreach (Member member in _members)
                 {
-                    int appended = Math.Min(events.Count, member.Backlog.Count);
+                    int appended = Math.Min(member.AppendedLast, member.Backlog.Count);
                     member.Backlog.RemoveRange(member.Backlog.Count - appended, appended);
                 }
 
@@ -159,7 +154,10 @@ namespace UnityArchitect.Systems.Analytics
             {
                 foreach (AnalyticsUserProperty property in properties)
                 {
-                    member.PendingProperties[property.Name] = property;
+                    if (Accepts(member, () => member.Provider.ValidateUserProperty(property)))
+                    {
+                        member.PendingProperties[property.Name] = property;
+                    }
                 }
 
                 await ApplyPendingPropertiesAsync(member, failures, cancellationToken).ConfigureAwait(false);
@@ -210,7 +208,17 @@ namespace UnityArchitect.Systems.Analytics
 
         private void Append(Member member, IReadOnlyList<AnalyticsEvent> events)
         {
-            member.Backlog.AddRange(events);
+            int appended = 0;
+            foreach (AnalyticsEvent analyticsEvent in events)
+            {
+                if (Accepts(member, () => member.Provider.ValidateEvent(analyticsEvent)))
+                {
+                    member.Backlog.Add(analyticsEvent);
+                    appended++;
+                }
+            }
+
+            member.AppendedLast = appended;
             int overflow = member.Backlog.Count - _backlogCapacity;
             if (overflow <= 0)
             {
@@ -324,6 +332,48 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
+        private void ValidateWithEach(Action<Member> validate, string subject)
+        {
+            var rejections = new List<Exception>();
+            foreach (Member member in _members)
+            {
+                try
+                {
+                    validate(member);
+                }
+                catch (Exception exception)
+                {
+                    rejections.Add(Describe(member, exception));
+                }
+            }
+
+            if (rejections.Count == _members.Length)
+            {
+                throw rejections.Count == 1
+                    ? rejections[0].InnerException
+                    : new AggregateException($"Every analytics provider rejected the {subject}.", rejections);
+            }
+
+            foreach (Exception rejection in rejections)
+            {
+                _reportFailure(rejection);
+            }
+        }
+
+        /// <summary>Whether one provider takes a value; its rejection was already reported on validation.</summary>
+        private static bool Accepts(Member member, Action validate)
+        {
+            try
+            {
+                validate();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         private void ThrowWhenAllFailed(List<Exception> failures, string operation)
         {
             if (failures.Count > 0 && failures.Count >= _members.Length)
@@ -357,6 +407,7 @@ namespace UnityArchitect.Systems.Analytics
             internal Dictionary<string, AnalyticsUserProperty> PendingProperties { get; } =
                 new Dictionary<string, AnalyticsUserProperty>(StringComparer.Ordinal);
             internal bool Initialized { get; set; }
+            internal int AppendedLast { get; set; }
         }
     }
 }

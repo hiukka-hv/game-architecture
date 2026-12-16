@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Analytics::UnityArchitect.Platforms.Unity.Analytics.AnalyticsConfig
   collectionEnabled: 1
   queueCapacity: 256
-  batchSize: 32
+  batchSize: 1
   maximumPropertiesPerEvent: 25
   maximumStringLength: 100
