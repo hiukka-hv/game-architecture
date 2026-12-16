@@ -1,6 +1,11 @@
 # Changelog
 
-## [1.0.0-beta.28]
+## [1.0.0-beta.29]
+
+## [1.0.0-beta.29]
+
+- Optimizer: the project's only config is activated, upgraded and saved on Editor load. Format rules no longer
+  throw when Unity has no source info for a texture (Texture Inspector ArgumentException); alpha is assumed.
 
 ## [1.0.0-beta.28]
 
