@@ -10,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 {
     /// <summary>
     /// Analytics provider for Adjust. It starts Adjust with the service's collection state and sends the events
-    /// listed in <see cref="AdjustSettings"/> as Adjust events; other events and user properties stay out of Adjust.
+    /// listed in <see cref="AdjustConfig"/> as Adjust events; other events and user properties stay out of Adjust.
     /// Use it next to the main analytics provider in a composite. Without the Adjust Services installer it also runs
     /// the ad revenue and attribution trackers from initialization until disposal.
     /// </summary>

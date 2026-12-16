@@ -195,14 +195,22 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     continue;
                 }
 
+                IAPProductAvailability availability = product.availableToPurchase
+                    ? IAPProductAvailability.Available
+                    : IAPProductAvailability.Unavailable;
+                if (Application.isEditor)
+                {
+                    // The editor's fake store prices every product at 0.01; the catalog's fallback shows the real one.
+                    snapshots.Add(CreateFallbackSnapshot(definition, availability));
+                    continue;
+                }
+
                 ProductMetadata metadata = product.metadata;
                 snapshots.Add(
                     new IAPProductSnapshot(
                         definition.Id,
                         definition.Type,
-                        product.availableToPurchase
-                            ? IAPProductAvailability.Available
-                            : IAPProductAvailability.Unavailable,
+                        availability,
                         metadata.localizedTitle,
                         metadata.localizedDescription,
                         metadata.localizedPriceString,
@@ -214,7 +222,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
         }
 
         private static IAPProductSnapshot CreateFallbackSnapshot(
-            IAPProductDefinition definition)
+            IAPProductDefinition definition,
+            IAPProductAvailability availability = IAPProductAvailability.Unknown)
         {
             string price = definition.FallbackPrice.ToString(
                 "0.##",
@@ -229,7 +238,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             return new IAPProductSnapshot(
                 definition.Id,
                 definition.Type,
-                IAPProductAvailability.Unknown,
+                availability,
                 definition.FallbackTitle,
                 definition.FallbackDescription,
                 price,

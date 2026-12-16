@@ -35,6 +35,7 @@ offers only ids that exist and a typo cannot ship.
 | Reward presentation style | `[RewardPresentationStyleId]` | `Game.Rewards` (`UnityArchitect.Game`) |
 | Privacy purpose id | `[PrivacyPurposeId]` | `UnityArchitect.Platforms.Unity.Privacy` |
 | Input map / action id | `[InputMapId]`, `[InputActionId(nameof(mapField))]` | `UnityArchitect.Platforms.Unity.Input` |
+| Texture importer platform name | `[TexturePlatformName]` | `UnityArchitect.Platforms.Unity.Optimization.Editor` (Editor-only) |
 | Scene name, tag, layer | `[SceneName]`, `[TagSelector]`, `[LayerSelector]` | `UnityArchitect.Platforms.Unity.Inspector` |
 
 Example:

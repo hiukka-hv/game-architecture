@@ -2,6 +2,14 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.3]
+
+- Android: a custom main manifest made from Unity's template builds as it is. It lists both Unity activities as
+  launchers; the generated manifest keeps only the one Player Settings > Application Entry picks, then gets the
+  Firebase defaults. The file under Assets is not changed.
+
+## [1.0.0-beta.2]
+
 - Android: the build writes the Firebase consent defaults (all off) into Unity's generated manifest and stops when
   the manifest has no single launcher activity. Games keep Unity's own manifest; delete a hand-written
   `Assets/Plugins/Android/AndroidManifest.xml` that only carried Firebase lines.

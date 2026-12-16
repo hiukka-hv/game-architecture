@@ -7,6 +7,8 @@
     "UnityArchitect.Systems.Analytics",
     "UnityArchitect.Systems.IAP",
     "UnityArchitect.Platforms.Unity.Adjust",
+    "UnityArchitect.Platforms.Unity.Adjust.Editor",
+    "AdjustSdk.Editor",
     "UnityArchitect.Platforms.Unity.Scene"
   ],
   "optionalUnityReferences": [

@@ -120,7 +120,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return false;
                 }
 
-                if (!propertyKeysByGuid[change.AssetGuid].Add((int)change.Scope + "|" + (int)change.Property))
+                if (!propertyKeysByGuid[change.AssetGuid].Add(
+                        (int)change.Scope + "|" + change.PlatformName + "|" + (int)change.Property))
                 {
                     error = $"Plan targets {change.AssetPath} / {change.Property} more than once.";
                     return false;
@@ -162,6 +163,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 property = (int)change.Property,
                 scope = (int)change.Scope,
+                platformName = change.PlatformName,
                 beforeValue = OptimizationImporterGateway.ValueState.FromModel(change.ExpectedValue),
                 afterValue = OptimizationImporterGateway.ValueState.FromModel(change.DesiredValue)
             };
@@ -177,7 +179,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     (left, right) =>
                     {
                         int scope = left.scope.CompareTo(right.scope);
-                        return scope != 0 ? scope : left.property.CompareTo(right.property);
+                        if (scope != 0)
+                        {
+                            return scope;
+                        }
+
+                        int platform = string.CompareOrdinal(left.platformName, right.platformName);
+                        return platform != 0 ? platform : left.property.CompareTo(right.property);
                     });
             }
         }
@@ -223,6 +231,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             OptimizationImporterGateway.PlatformState platform,
             out string error)
         {
+            platform = OptimizationImporterGateway.ResolvePropertyPlatform(platform, property);
             if (!_gateway.TryReadProperty(
                     resolved.Importer,
                     property.Property,

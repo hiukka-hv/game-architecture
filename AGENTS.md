@@ -10,3 +10,5 @@
   canvas reference, anchors, safe area, and renders at several screen sizes.
 - When asked to use Graphify, read [the Graphify skill](Graphity/SKILL.md) and
   follow the [CLI instructions](Graphity/README.md).
+- Run Edit Mode tests of a session with `Tools/UnityArchitect.Automation/unity_slots.py` under a session name of
+  its own, so sessions test in parallel; see [Automation](Tools/UnityArchitect.Automation/README.md).

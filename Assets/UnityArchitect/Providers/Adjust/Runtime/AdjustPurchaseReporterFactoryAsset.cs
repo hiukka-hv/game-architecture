@@ -16,7 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
     {
         [SerializeField, Tooltip("Used when no Adjust Services installer is in the scene; the same as the Adjust " +
             "analytics provider's.")]
-        private AdjustSettings settings;
+        private AdjustConfig settings;
 
         public override IIAPPurchaseReporter CreateReporter(IServiceProvider services)
         {

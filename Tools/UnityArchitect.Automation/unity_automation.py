@@ -20,6 +20,8 @@ AUTOMATION_ROOT = Path("Library/UnityArchitect/Automation")
 REQUEST_RELATIVE_PATH = AUTOMATION_ROOT / "request.json"
 ACTIVE_RELATIVE_PATH = AUTOMATION_ROOT / "active.json"
 RESULT_RELATIVE_PATH = AUTOMATION_ROOT / "result.json"
+QUEUE_RELATIVE_PATH = AUTOMATION_ROOT / "queue"
+DEFAULT_QUEUE_TIMEOUT_SECONDS = 600
 TERMINAL_STATUSES = {"passed", "failed", "rejected"}
 EXCLUDED_ROOTS = {
     ".git",
@@ -297,6 +299,108 @@ def summarize_result(result: dict) -> dict:
     return summary
 
 
+def is_process_alive(pid: int) -> bool:
+    """Reports whether a process exists without signalling it (os.kill terminates on Windows)."""
+    if pid <= 0:
+        return False
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        return True
+
+    import ctypes
+
+    kernel32 = ctypes.windll.kernel32
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return False
+    try:
+        exit_code = ctypes.c_ulong()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+            return False
+        return exit_code.value == 259  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def create_ticket(queue_path: Path) -> Path:
+    queue_path.mkdir(parents=True, exist_ok=True)
+    ticket = queue_path / f"{time.time_ns():020d}-{os.getpid()}-{uuid.uuid4().hex}.json"
+    write_json_atomic(ticket, {"pid": os.getpid(), "createdUtc": utc_timestamp()})
+    return ticket
+
+
+def live_tickets(
+    queue_path: Path,
+    process_alive: Callable[[int], bool] = is_process_alive,
+) -> list[Path]:
+    """Returns waiting tickets in arrival order, removing those whose process has exited."""
+    tickets: list[Path] = []
+    for ticket in sorted(queue_path.glob("*.json")):
+        owner = read_json(ticket)
+        pid = owner.get("pid") if owner else None
+        if isinstance(pid, int) and process_alive(pid):
+            tickets.append(ticket)
+        elif owner is not None:
+            ticket.unlink(missing_ok=True)
+    return tickets
+
+
+def wait_for_turn(
+    project_root: Path,
+    ticket: Path,
+    timeout_seconds: int,
+    monotonic: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+    process_alive: Callable[[int], bool] = is_process_alive,
+) -> bool:
+    """Waits until the ticket is first in line and the Editor holds no request."""
+    deadline = monotonic() + timeout_seconds
+    request_path = project_root / REQUEST_RELATIVE_PATH
+    active_path = project_root / ACTIVE_RELATIVE_PATH
+    while True:
+        tickets = live_tickets(ticket.parent, process_alive)
+        if (
+            tickets
+            and tickets[0] == ticket
+            and not request_path.is_file()
+            and not active_path.is_file()
+        ):
+            return True
+        if monotonic() >= deadline:
+            return False
+        sleep(0.25)
+
+
+def request_with_queue(
+    project_root: Path,
+    request: dict,
+    wait_seconds: int,
+    queue_timeout_seconds: int,
+) -> tuple[dict, int]:
+    """Holds a queue ticket from before submission until the result is read."""
+    ticket = create_ticket(project_root / QUEUE_RELATIVE_PATH)
+    try:
+        if not wait_for_turn(project_root, ticket, queue_timeout_seconds):
+            return (
+                {
+                    "status": "queued",
+                    "reason": (
+                        "Another Unity automation request kept the Editor "
+                        f"busy for {queue_timeout_seconds} seconds."
+                    ),
+                },
+                3,
+            )
+        return request_and_wait(project_root, request, wait_seconds)
+    finally:
+        ticket.unlink(missing_ok=True)
+
+
 def request_and_wait(
     project_root: Path,
     request: dict,
@@ -410,6 +514,17 @@ def build_parser() -> argparse.ArgumentParser:
         default=180,
     )
     parser.add_argument(
+        "--queue-timeout",
+        type=int,
+        default=DEFAULT_QUEUE_TIMEOUT_SECONDS,
+        help="Seconds to wait in line while another request uses the Editor.",
+    )
+    parser.add_argument(
+        "--no-queue",
+        action="store_true",
+        help="Report busy at once instead of waiting in line.",
+    )
+    parser.add_argument(
         "--full-result",
         action="store_true",
         help="Print the complete Unity result instead of the compact summary.",
@@ -437,11 +552,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.wait_seconds,
             test_runner=arguments.runner,
         )
-        result, exit_code = request_and_wait(
-            project_root,
-            request,
-            arguments.wait_seconds,
-        )
+        if arguments.no_queue:
+            result, exit_code = request_and_wait(
+                project_root,
+                request,
+                arguments.wait_seconds,
+            )
+        else:
+            result, exit_code = request_with_queue(
+                project_root,
+                request,
+                arguments.wait_seconds,
+                arguments.queue_timeout,
+            )
     except (AutomationInputError, OSError) as error:
         result = {
             "status": "requestFailed",

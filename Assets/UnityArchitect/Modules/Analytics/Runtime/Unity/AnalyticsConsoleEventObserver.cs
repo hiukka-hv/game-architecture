@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -6,17 +5,29 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 using UnityArchitect.Systems.Analytics;
+using UnityArchitect.Systems.Logging;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
+    /// <summary>
+    /// Writes one entry per tracking result and per user property change, in the order the game made them: through
+    /// the game's log service under the Analytics source when one is registered, otherwise to the Unity Console.
+    /// Created by <see cref="UnityAnalyticsModule"/> on the main thread; entries from other threads are posted back to it.
+    /// </summary>
     internal sealed class AnalyticsConsoleEventObserver :
-        IAnalyticsEventObserver
+        IAnalyticsEventObserver,
+        IAnalyticsUserPropertyObserver
     {
+        internal const string LogSource = "Analytics";
+        private const string ConsolePrefix = "[UA][" + LogSource + "]";
+
+        private readonly ILogService _logging;
         private readonly SynchronizationContext _mainThreadContext;
         private readonly int _mainThreadId;
 
-        public AnalyticsConsoleEventObserver()
+        public AnalyticsConsoleEventObserver(ILogService logging = null)
         {
+            _logging = logging?.ForSource(LogSource);
             _mainThreadContext = SynchronizationContext.Current;
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
         }
@@ -30,9 +41,17 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 return;
             }
 
-            string message = Format(analyticsEvent, result);
-            bool warn = result.Status == AnalyticsTrackStatus.DroppedQueueFull;
+            Post(Format(analyticsEvent, result), result.Status == AnalyticsTrackStatus.DroppedQueueFull);
+        }
 
+        public void Observe(AnalyticsUserProperty property)
+        {
+            string value = property.HasValue ? FormatValue(property.Value) : "cleared";
+            Post("[UserProperty] " + property.Name + " = " + value, false);
+        }
+
+        private void Post(string message, bool warn)
+        {
             if (_mainThreadContext != null &&
                 Thread.CurrentThread.ManagedThreadId != _mainThreadId)
             {
@@ -50,7 +69,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             AnalyticsTrackResult result)
         {
             var builder = new StringBuilder(192);
-            builder.Append("[UA][Analytics][")
+            builder.Append('[')
                 .Append(result.Status)
                 .Append("] ")
                 .Append(analyticsEvent.Name);
@@ -115,16 +134,21 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 .Replace("\"", "\\\"");
         }
 
-        private static void Write(string message, bool warn)
+        private void Write(string message, bool warn)
         {
-            if (warn)
+            if (_logging != null)
             {
-                Debug.LogWarning(message);
+                _logging.Log(warn ? LogLevel.Warning : LogLevel.Information, message);
                 return;
             }
 
-            Debug.Log(message);
+            if (warn)
+            {
+                Debug.LogWarning(ConsolePrefix + message);
+                return;
+            }
+
+            Debug.Log(ConsolePrefix + message);
         }
     }
 }
-#endif

@@ -267,7 +267,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     ? "safe"
                     : "review");
 
-            Label title = new Label(change.Property.ToString());
+            Label title = new Label(string.IsNullOrEmpty(change.PlatformName)
+                ? change.Property.ToString()
+                : change.PlatformName + " · " + change.Property);
             title.AddToClassList("finding-title");
             row.Add(title);
             row.Add(new Label(

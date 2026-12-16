@@ -5,6 +5,7 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Analytics;
+using UnityArchitect.Systems.Logging;
 
 [assembly: InternalsVisibleTo(
     "UnityArchitect.Systems.Analytics.Tests")]
@@ -48,12 +49,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
             services.AddSingleton(_config.CreateOptions());
 
-#if UNITY_EDITOR
-            if (_config.LogEventsInEditor)
+            if (LogsEvents(_config))
             {
-                services.AddSingleton<IAnalyticsEventObserver>(_ => new AnalyticsConsoleEventObserver());
+                services.AddSingleton<AnalyticsConsoleEventObserver>(
+                    provider => new AnalyticsConsoleEventObserver(provider.GetService<ILogService>()));
+                services.AddSingleton<IAnalyticsEventObserver>(
+                    provider => provider.GetRequiredService<AnalyticsConsoleEventObserver>());
+                services.AddSingleton<IAnalyticsUserPropertyObserver>(
+                    provider => provider.GetRequiredService<AnalyticsConsoleEventObserver>());
             }
-#endif
 
             if (_config.HasUserPropertyConfiguration)
             {
@@ -93,6 +97,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                         UnityAnalyticsLifecycleFlushTrigger>());
 
             new AnalyticsModule().ConfigureServices(services);
+        }
+
+        private static bool LogsEvents(AnalyticsConfig config)
+        {
+#if UNITY_EDITOR
+            return config.LogEventsInEditor;
+#else
+            return config.LogEventsInDevelopmentBuilds && UnityEngine.Debug.isDebugBuild;
+#endif
         }
     }
 }

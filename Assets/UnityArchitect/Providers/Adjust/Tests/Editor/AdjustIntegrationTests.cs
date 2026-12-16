@@ -12,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
     [TestFixture]
     public sealed class AdjustIntegrationTests
     {
-        private AdjustSettings _settings;
+        private AdjustConfig _settings;
         private FakeAdjustSdk _sdk;
         private AdjustRuntime _runtime;
         private List<string> _warnings;
@@ -20,7 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         [SetUp]
         public void SetUp()
         {
-            _settings = AdjustSettings.Create("purchase", ("level_end", "lvlend"));
+            _settings = AdjustConfig.Create("purchase", ("level_end", "lvlend"));
             _sdk = new FakeAdjustSdk();
             _runtime = new AdjustRuntime(_settings, _sdk);
             _warnings = new List<string>();
@@ -138,7 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         [Test]
         public void Settings_RejectVerboseLoggingInProduction()
         {
-            var settings = AdjustSettings.Create();
+            var settings = AdjustConfig.Create();
             try
             {
                 var serialized = new UnityEditor.SerializedObject(settings);
@@ -241,7 +241,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
             public List<AdjustEventRequest> Events { get; } = new List<AdjustEventRequest>();
             public List<string> AdRevenue { get; } = new List<string>();
 
-            public void Start(AdjustSettings settings, Action<AdjustAttributionInfo> attributionChanged) => Starts++;
+            public void Start(AdjustConfig settings, Action<AdjustAttributionInfo> attributionChanged) => Starts++;
 
             public void SetEnabled(bool enabled) => EnabledStates.Add(enabled);
 

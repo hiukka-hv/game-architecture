@@ -2,6 +2,81 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.32]
+
+- Localized Text: saving a changed fallback in the localization config refreshes texts in open scenes and Prefab Mode.
+
+## [1.0.0-beta.31]
+
+- Localized Text shows its key's fallback text in the Editor outside Play mode (scenes and prefabs).
+- Game Runtime Config: Sandbox **Show Logs On Screen** with a minimum level shows Unity logs as toasts on their own
+  layer, apart from game notifications.
+
+## [1.0.0-beta.30]
+
+- Optimizer: Analyze saves the config first, so unsaved config edits no longer stop it.
+
+## [1.0.0-beta.29]
+
+- Optimizer: the project's only config is activated, upgraded and saved on Editor load. Format rules no longer
+  throw when Unity has no source info for a texture (Texture Inspector ArgumentException); alpha is assumed.
+
+## [1.0.0-beta.28]
+
+- Optimizer: each platform override has Format Rules (texture type, alpha, largest source side) read top to
+  bottom, so small textures, normal maps and alpha textures stop blurring at the row's block size. Defaults: 4x4 for
+  sources of 256 px or less, normal maps and alpha textures in Balanced; 6x6 for normal maps and alpha in Size
+  Focused Android. The `OptimizeProfile:<id>` label picks a profile per asset. Older configs gain the rules once.
+
+## [1.0.0-beta.27]
+
+- Optimizer: profiles write Android and iOS texture overrides (ASTC; Android and iOS can differ, Size Focused
+  uses 8x8 on Android and 6x6 on iOS) on import and in plans, and Restore removes an override a plan created. A
+  Music Streaming profile and the `OptimizeSkip` asset label are added. The window activates a project's only
+  config, Select lists configs when none is active, new configs import New Assets Only, and disabled buttons
+  explain why on hover. Older configs upgrade once on Editor load; commit the changed config.
+
+## [1.0.0-beta.26]
+
+- Rewards: each reward in a pack or offer has an optional Icon, drawn by the Shop instead of the kind's icon, so a
+  pack can show its own art per reward (a gift box for coins).
+
+## [1.0.0-beta.25]
+
+- Analytics: the event log also writes one entry per user property change (`[UserProperty] name = value` or
+  `= cleared`), in order with the events, so the log shows everything the game sends. New
+  `IAnalyticsUserPropertyObserver` for code that watches the same changes.
+
+## [1.0.0-beta.24]
+
+- Game Setup also lists the sample configs in the `Configs` folder of installed Unity Architect packages, copied into
+  `Shared/Configs/Services/<Module>`; the game lists them itself.
+- Analytics: the event log writes through the Logging service (source `Analytics`) when it is installed, so
+  `LogConfig` applies; without it the Console output is unchanged.
+- Analytics: `Log Events In Development Builds` on Analytics Config writes the same event log on devices in
+  development builds.
+
+## [1.0.0-beta.23]
+
+- IAP: renaming a product in the IAP Manager also moves the id in every saved pack and prefab that references it.
+- IAP: package sample catalogs and configurations give way to the project's own, so a game's ids no longer clash
+  with the sample's and the IAP Manager selects the game's configuration.
+- IAP: in the editor the store shows each product's fallback price instead of the fake store's 0.01.
+- Shop: rewards without an icon are not drawn as empty tiles.
+
+## [1.0.0-beta.22]
+
+- Game Setup (Tools > Unity Architect > Game Setup, or the Architecture Dashboard): copies a template's examples and
+  configs and the shell's configs into `Assets/Game/<Game>`, with references moved to the copies, adds them to the
+  game's feature set and Addressables manifest, and records each copy in `<Game>GameSetupRecord`. A second run
+  writes nothing; a template update is offered as a per-row Replace that keeps the copy's GUID and is blocked while
+  the copy has uncommitted changes.
+
+## [1.0.0-beta.21]
+
+- Route Overrides: a From → To pair can turn on **Custom Timing** for its own cover and reveal seconds (0 cuts
+  at once) in place of `TransitionConfig`'s. Pairs without it keep the shared times.
+
 ## [1.0.0-beta.20]
 
 - Tracking: ad events report the game's placement (`GameRewardedAds.ShowAsync(placementId, trackingPlacement)`,

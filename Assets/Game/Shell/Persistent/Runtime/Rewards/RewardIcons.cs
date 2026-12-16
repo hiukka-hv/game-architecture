@@ -27,6 +27,17 @@ namespace Game.Rewards
             _handlers = handlers ?? throw new ArgumentNullException(nameof(handlers));
         }
 
+        /// <summary>The reward's own icon when it has one, otherwise its kind's.</summary>
+        public Sprite IconOf(RewardEntry reward)
+        {
+            if (reward == null)
+            {
+                throw new ArgumentNullException(nameof(reward));
+            }
+
+            return reward.Icon != null ? reward.Icon : IconOf(reward.Kind);
+        }
+
         /// <summary>The kind's icon, or null when no config or handler has one.</summary>
         public Sprite IconOf(string kind)
         {

@@ -10,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class OptimizationAssetPostprocessor : AssetPostprocessor
     {
-        private const uint ProcessorVersion = 4;
+        private const uint ProcessorVersion = 6;
         private const string SuppressionDirectory =
             "Library/UnityArchitect/Optimization/ImportSuppression";
         private static readonly TimeSpan SuppressionLifetime =
@@ -64,7 +64,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             RegisterDependencies(config);
             if (config == null ||
                 !config.ShouldApplyImport(assetImporter.importSettingsMissing) ||
-                IsSuppressed(assetPath))
+                IsSuppressed(assetPath) ||
+                OptimizationAssetLabels.IsSkipped(assetPath))
             {
                 return false;
             }

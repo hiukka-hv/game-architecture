@@ -271,6 +271,10 @@ def validate_definition(
             }
         )
 
+    # A mapping may hold only assets, such as sample configs; the package as a whole needs code.
+    if not assembly_definition_directories:
+        raise ExportError("Package source contains no assembly definition.")
+
     for assembly_output_directory, assembly_definitions in sorted(
         assembly_definition_directories.items()
     ):
@@ -370,8 +374,6 @@ def collect_source_files(
         )
         # Unity ignores package files without a .meta; open the project in Unity to import them first.
         raise ExportError(f"Source files without a .meta (not imported by Unity yet): {relative}")
-    if not any(path.suffix.lower() == ".asmdef" for path in files):
-        raise ExportError("Package source contains no assembly definition.")
     return files
 
 

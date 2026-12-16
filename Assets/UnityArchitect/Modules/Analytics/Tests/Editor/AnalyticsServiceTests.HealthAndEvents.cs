@@ -298,5 +298,29 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(result.Status, Is.EqualTo(AnalyticsTrackStatus.Accepted));
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
         }
+
+        [Test]
+        public void UserPropertyObserverSeesEachChangeOnce()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var observer = new RecordingAnalyticsUserPropertyObserver();
+            using var service = CreateService(provider, userPropertyObserver: observer);
+
+            service.SetUserProperty("current_level_n", AnalyticsValue.FromInteger(13));
+            service.SetUserProperty("current_level_n", AnalyticsValue.FromInteger(13));
+            service.SetUserProperties(new[]
+            {
+                AnalyticsUserProperty.Set("current_level_n", AnalyticsValue.FromInteger(13)),
+                AnalyticsUserProperty.Set("balance_coin", AnalyticsValue.FromInteger(320))
+            });
+            service.ClearUserProperty("balance_coin");
+
+            Assert.That(observer.Properties, Is.EqualTo(new[]
+            {
+                AnalyticsUserProperty.Set("current_level_n", AnalyticsValue.FromInteger(13)),
+                AnalyticsUserProperty.Set("balance_coin", AnalyticsValue.FromInteger(320)),
+                AnalyticsUserProperty.Clear("balance_coin")
+            }));
+        }
     }
 }

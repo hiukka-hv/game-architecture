@@ -34,7 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         {
             var processor = new OptimizationAssetPostprocessor();
 
-            Assert.That(processor.GetVersion(), Is.EqualTo(4u));
+            Assert.That(processor.GetVersion(), Is.EqualTo(6u));
         }
 
         [TestCase("Assets/Art/Hero.png", true)]

@@ -200,6 +200,43 @@ colors to match. Keep the platform-native Android/iOS launch screen visually
 aligned with this color when configuring a device build. Asset writes are
 disabled during Play Mode, compilation and import.
 
+## Game Setup
+
+**Tools > Unity Architect > Game Setup** (also on the Architecture Dashboard)
+copies what a game starts from into `Assets/Game/<Game>`, where the game owns it:
+
+- **Example**: every asset of a template's example (a feature set of layer
+  Example), under the area the example sits in, such as `Gameplay`, with the
+  example's name replaced by the game's (`MissionConfig` → `<Game>Config`).
+- **Template**: the configs a template's feature set lists and the configs its
+  installers hold, with the assets they reference.
+- **Shell**: the service configs and the Runtime, Splash, Loading and
+  Transition configs, into `Shared/Configs` or `<Scene>/Configs`.
+- **Package**: the sample configs in the `Configs` folder of each installed
+  Unity Architect package (such as Adjust's config and analytics provider),
+  into `Shared/Configs/Services/<Module>`. They are not added to the feature
+  set: list them where they belong, such as in the composite analytics provider.
+
+Each copy gets a new GUID; references between copies, including bare GUID keys
+such as a popup catalog's, move to the copies. The game's feature set
+(`Resources/GameFeatures/<Game>FeatureSet`, created when missing) lists the
+copied configs and takes a copied example's installers, localization, input
+actions and popup catalogs; the game's Addressables manifest lists each copy in
+its source's group. Nothing the game already lists is removed or swapped.
+
+`Editor/<Game>GameSetupRecord` keeps each source, its copy and both hashes, so
+every row shows a state and only **Missing** rows are created:
+
+| State | Meaning | Action |
+|---|---|---|
+| Missing | not copied | Create (after a preview) |
+| Unchanged / GameEdited | copied; the game may have edited it | none |
+| TemplateUpdated / BothChanged | the source changed since | Replace: keeps the copy's GUID, blocked while git shows uncommitted changes to the copy |
+| CopyDeleted | the game deleted its copy | Copy Again, under the old GUID |
+| GameHasOwn / NameTaken | the game has its own config of that type, or a file sits at the target | Link records the game's asset; never overwritten |
+
+A failed run deletes every file it wrote. Commit the record with the game.
+
 
 ## Application routing
 
@@ -242,6 +279,12 @@ presentation, not which routes navigation is allowed to reach.
 - A null Scene Override uses the existing null-loading flow, just like a null
   Default Loading: it keeps the source visible during inactive loading, then uses
   the shared cover/reveal transition for preparation and commit.
+- **Custom Timing** gives the pair its own **Cover Duration** and **Reveal Duration** (seconds, 0 cuts at once)
+  in place of `TransitionConfig`'s, for every cover and reveal of that navigation, with or without a loading
+  scene. Pairs without it, startup and restart keep `TransitionConfig`'s times. A listed pair still chooses its
+  loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
+  assign Default Loading's scene as its Scene Override. A game lists its pairs in its `GameFeatureSet`'s
+  **Route Overrides**.
 
 Duplicate pairs, self-pairs, unregistered endpoints and loading scenes owned by
 startup or a route are rejected during validation. The chosen loading scene is

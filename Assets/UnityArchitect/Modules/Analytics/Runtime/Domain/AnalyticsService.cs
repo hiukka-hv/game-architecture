@@ -19,6 +19,7 @@ namespace UnityArchitect.Systems.Analytics
         private readonly IAnalyticsUserPropertySource _userPropertySource;
         private readonly IAnalyticsEventSource _eventSource;
         private readonly IAnalyticsEventObserver _eventObserver;
+        private readonly IAnalyticsUserPropertyObserver _userPropertyObserver;
         private readonly Dictionary<string, AnalyticsUserProperty>
             _userProperties =
                 new Dictionary<string, AnalyticsUserProperty>(
@@ -87,7 +88,8 @@ namespace UnityArchitect.Systems.Analytics
             IAnalyticsFlushTrigger flushTrigger = null,
             IAnalyticsUserPropertySource userPropertySource = null,
             IAnalyticsEventSource eventSource = null,
-            IAnalyticsEventObserver eventObserver = null)
+            IAnalyticsEventObserver eventObserver = null,
+            IAnalyticsUserPropertyObserver userPropertyObserver = null)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
@@ -101,6 +103,7 @@ namespace UnityArchitect.Systems.Analytics
             _userPropertySource = userPropertySource;
             _eventSource = eventSource;
             _eventObserver = eventObserver;
+            _userPropertyObserver = userPropertyObserver;
             _desiredCollectionEnabled = options.CollectionEnabled;
             _collectionEnabled = options.CollectionEnabled;
 

@@ -4,9 +4,47 @@ This bridge asks the Unity Editor already owning the project to import current
 filesystem changes, report compiler diagnostics, and run focused Edit Mode
 tests without Unity MCP or visible UI control.
 
-The Editor must be open. Only one request may be pending or active at a time.
-Every result is accepted only when its token and canonical source hash match the
-request.
+The Editor must be open. The Editor runs one request at a time; a second client
+waits in line (`queue/` tickets, first come first served) instead of failing.
+`--queue-timeout` bounds the wait (default 600 s) and `--no-queue` restores the
+immediate `busy` answer. Every result is accepted only when its token and
+canonical source hash match the request.
+
+## Which runner to use
+
+| Need | Use |
+| --- | --- |
+| Quick check while you work in the open Editor | `unity_automation.py` (shared Editor, queued) |
+| Agent sessions or long runs that must not wait for each other | `unity_slots.py` (own slot per session) |
+| Play Mode | The open Editor's Test Runner |
+
+## Parallel sessions: `unity_slots.py`
+
+Unity locks a project folder to one process, so sessions cannot test in parallel inside one project. A slot is a
+separate project folder with its own `Library` (copied from the main project once) whose `Assets`, `Packages`,
+`ProjectSettings` and the local package folders the manifest names (`file:../X`) are junctions to the session's git
+worktree. Each run starts batch-mode Unity in the slot, so a broken compile in one session never stops another.
+
+```powershell
+python Tools/UnityArchitect.Automation/unity_slots.py test --session shop-fix `
+  --assembly UnityArchitect.Affected.Tests --test-name Namespace.FixtureTests
+python Tools/UnityArchitect.Automation/unity_slots.py list
+python Tools/UnityArchitect.Automation/unity_slots.py release --session shop-fix --remove-worktree
+```
+
+- The session's code lives in `<repo>-sessions/<session>` (created from `HEAD` when missing; pass `--worktree` for
+  another folder, also the main project). Edit and test there; uncommitted changes are tested as they are.
+- A session keeps its slot, so later runs only recompile what it changed. Up to `--max-slots` (3) slots; when all
+  run, a session waits in line (`--queue-timeout`, 1800 s) and then takes the least recently used free slot.
+- Slots live in `~/.unityarchitect-slots/<project>`, not `%LOCALAPPDATA%` (Microsoft Store Python redirects writes
+  there). Results and logs are in its `results/`. Set `UNITY_EXE` when the Editor is not under Unity Hub.
+- Exit codes: 0 passed, 1 failed or rejected, 2 input or environment error, 3 still queued.
+- Batch mode writes Editor-generated changes (`.meta`, provider settings) into the session worktree like the Editor
+  does; leave them out of commits.
+
+Measured on game-architecture (Library 3 GB, one fixture): a new slot copies Library in about 30 s and its first run
+takes about 4 minutes (full compile at a new path); a rerun with unchanged code takes about 60 s; switching a slot to
+different code takes 100-140 s. Two sessions ran side by side in the same time as one.
 
 ## Compile
 

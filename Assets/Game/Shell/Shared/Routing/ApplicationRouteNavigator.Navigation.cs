@@ -63,6 +63,8 @@ namespace Game.ApplicationRouting
                 sourceRoute,
                 targetRoute,
                 _config.ResolveNavigationLoadingScene(sourceRoute, targetRoute),
+                _config.ResolveTransitionTiming(
+                    sourceRoute, targetRoute, _transitionConfig.CoverDuration, _transitionConfig.RevealDuration),
                 _states.ContainsKey(targetRoute),
                 TryBeginNavigationTiming());
 
@@ -103,6 +105,7 @@ namespace Game.ApplicationRouting
                     attempt.LoadingScene,
                     targetRoute.LoadingMessageKey,
                     timing,
+                    (attempt.CoverDuration, attempt.RevealDuration),
                     cancellationToken);
                 progress = new RouteSceneLoadingProgress(_config, _loading, targetRoute.LoadingMessageKey);
             }
@@ -142,7 +145,7 @@ namespace Game.ApplicationRouting
             await UnloadNavigationLoadingOwnerSafelyAsync(attempt.LoadingScene);
             timing?.Revealing();
             timing?.Begin("reveal");
-            await RevealOrRestoreImmediateAsync();
+            await RevealOrRestoreImmediateAsync(attempt.RevealDuration);
             attempt.Covered = false;
         }
 
@@ -154,7 +157,7 @@ namespace Game.ApplicationRouting
             }
 
             attempt.Timing?.Begin("cover");
-            await _transitions.CoverAsync(_transitionConfig.CoverDuration, cancellationToken);
+            await _transitions.CoverAsync(attempt.CoverDuration, cancellationToken);
             attempt.Covered = true;
             attempt.Timing?.Covered();
         }
@@ -218,12 +221,15 @@ namespace Game.ApplicationRouting
                 ApplicationRoute source,
                 ApplicationRoute target,
                 GameScene loadingScene,
+                (float Cover, float Reveal) transitionTiming,
                 bool targetStateExisted,
                 NavigationTiming timing)
             {
                 Source = source;
                 Target = target;
                 LoadingScene = loadingScene;
+                CoverDuration = transitionTiming.Cover;
+                RevealDuration = transitionTiming.Reveal;
                 TargetStateExisted = targetStateExisted;
                 Timing = timing;
             }
@@ -231,6 +237,8 @@ namespace Game.ApplicationRouting
             public ApplicationRoute Source { get; }
             public ApplicationRoute Target { get; }
             public GameScene LoadingScene { get; }
+            public float CoverDuration { get; }
+            public float RevealDuration { get; }
             public bool TargetStateExisted { get; }
             public NavigationTiming Timing { get; }
             public bool OwnerEntered { get; set; }
@@ -244,6 +252,7 @@ namespace Game.ApplicationRouting
             GameScene navigationLoadingScene,
             string messageKey,
             NavigationTiming timing,
+            (float Cover, float Reveal) transitionTiming,
             CancellationToken cancellationToken)
         {
             _loading.ReportProgress(0f, messageKey);
@@ -263,7 +272,7 @@ namespace Game.ApplicationRouting
 
             await _loading.WaitUntilReadyAsync(cancellationToken);
 
-            await _transitions.CoverAsync(_transitionConfig.CoverDuration, cancellationToken);
+            await _transitions.CoverAsync(transitionTiming.Cover, cancellationToken);
             timing?.Covered();
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -279,7 +288,7 @@ namespace Game.ApplicationRouting
             }
 
             timing?.Revealing();
-            await _transitions.RevealAsync(_transitionConfig.RevealDuration, cancellationToken);
+            await _transitions.RevealAsync(transitionTiming.Reveal, cancellationToken);
         }
 
         private NavigationTiming TryBeginNavigationTiming()
@@ -339,7 +348,7 @@ namespace Game.ApplicationRouting
                 : UnloadSceneSafelyAsync(navigationLoadingScene.Id);
         }
 
-        private async UniTask RevealOrRestoreImmediateAsync()
+        private async UniTask RevealOrRestoreImmediateAsync(float? revealDuration = null)
         {
             if (_shutdownSource.IsCancellationRequested)
             {
@@ -348,7 +357,8 @@ namespace Game.ApplicationRouting
 
             try
             {
-                await _transitions.RevealAsync(_transitionConfig.RevealDuration, _shutdownSource.Token);
+                await _transitions.RevealAsync(
+                    revealDuration ?? _transitionConfig.RevealDuration, _shutdownSource.Token);
             }
             catch (Exception exception)
             {

@@ -112,6 +112,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             public int property;
             public int scope;
+            public string platformName;
             public ValueState beforeValue;
             public ValueState afterValue;
 

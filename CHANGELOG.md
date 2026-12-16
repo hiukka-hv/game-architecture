@@ -15,6 +15,41 @@ All notable changes to this template. Package versions are listed in the root RE
   flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
 - The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
   header for the reward to land in.
+- Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
+  Previews** updates every prefab at once. Saving a changed fallback in the localization config refreshes texts in
+  open scenes and Prefab Mode.
+- Game Runtime Config: Sandbox option **Show Logs On Screen** with a minimum level (Warning) shows Unity logs as
+  toasts on their own layer, apart from the game's notifications. Production ignores it.
+
+### Fixed
+- Optimizer: Analyze saves the config first; an unsaved config no longer stops it with "Save the optimization config".
+- Optimizer: when the Editor loads, the project's only config is activated, upgraded and saved, so a new project
+  needs no window step. Reading a texture's source size or alpha no longer throws when Unity has no source info
+  (the Texture Inspector raised ArgumentException); alpha is assumed and the reason says to reimport.
+- Optimizer window: a project's only config is activated automatically, so import automation and Analyze no
+  longer stay off silently; Select lists the project's configs when none is active; disabled buttons say why;
+  configs created from the window start with New Assets Only.
+- IAP Manager: renaming a product moves every saved `IAPProductReference` (packs and other assets under `Assets`)
+  to the new id; before, packs kept the old id.
+- IAP editor: a game's own IAP configuration and catalog replace the samples of a read-only package. The Manager
+  selects the game's configuration, and the picker and duplicate-id check no longer report ids the game shares with
+  the samples (`starter_pack`).
+- IAP in the editor: products show the catalog's fallback title and price; Unity's fake store priced them all at
+  0.01.
+- Shop: a pack row lists only rewards with an icon, so a reward the row's own art shows (`remove_ads`) no longer adds
+  an empty `x1` tile.
+
+### Added
+- Optimizer: Format Rules per platform override choose the ASTC block by texture type, alpha and source size,
+  with defaults that keep small textures, normal maps and alpha textures sharp; `OptimizeProfile:<id>` label picks a
+  profile per asset.
+- Test automation: `unity_slots.py` runs each session's Edit Mode tests in its own project slot (warm Library,
+  junctions to the session's worktree), so sessions test in parallel; the open-Editor client now waits in line
+  instead of answering `busy`.
+- Optimizer: mobile setup in core. Profiles carry per-platform texture overrides (Balanced ASTC 6x6, Size Focused
+  ASTC 8x8 Android / 6x6 iOS, Visual Quality ASTC 4x4), written on import and offered in Analyze plans; Apply
+  can create an override and Restore turns it back off. New Music Streaming profile, `OptimizeSkip` label to keep
+  hand-tuned assets, `[TexturePlatformName]` picker. Older configs upgrade once on Editor load.
 - Tracking placements where events fire: `GameRewardedAds.ShowAsync(placementId, trackingPlacement)` and
   `AdTrackingPlacements.Use` give ad events the game's placement (`buy_booster`, `level_end`) in place of the ad
   placement id; a pack bought from the Shop reports the Shop's placement in `resource_earn`.

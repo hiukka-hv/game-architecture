@@ -249,6 +249,53 @@ class UnityAutomationTests(unittest.TestCase):
             requested_utc="2026-08-22T00:00:00.000000Z",
         )
 
+    def test_live_tickets_drops_tickets_of_exited_processes(self):
+        queue = self.root / "queue"
+        queue.mkdir()
+        (queue / "1.json").write_text(json.dumps({"pid": 11}), encoding="utf-8")
+        (queue / "2.json").write_text(json.dumps({"pid": 22}), encoding="utf-8")
+
+        tickets = AUTOMATION.live_tickets(queue, process_alive=lambda pid: pid == 22)
+
+        self.assertEqual([ticket.name for ticket in tickets], ["2.json"])
+        self.assertFalse((queue / "1.json").exists())
+
+    def test_wait_for_turn_waits_behind_earlier_ticket(self):
+        queue = self.root / AUTOMATION.QUEUE_RELATIVE_PATH
+        queue.mkdir(parents=True)
+        (queue / "1.json").write_text(json.dumps({"pid": 11}), encoding="utf-8")
+        mine = queue / "2.json"
+        mine.write_text(json.dumps({"pid": 22}), encoding="utf-8")
+        clock = iter(range(100))
+
+        turn = AUTOMATION.wait_for_turn(
+            self.root, mine, 3,
+            monotonic=lambda: float(next(clock)),
+            sleep=lambda _: None,
+            process_alive=lambda pid: True)
+
+        self.assertFalse(turn)
+
+    def test_wait_for_turn_waits_while_editor_holds_a_request(self):
+        queue = self.root / AUTOMATION.QUEUE_RELATIVE_PATH
+        queue.mkdir(parents=True)
+        mine = queue / "1.json"
+        mine.write_text(json.dumps({"pid": 11}), encoding="utf-8")
+        active = self.root / AUTOMATION.ACTIVE_RELATIVE_PATH
+        active.write_text("{}", encoding="utf-8")
+        clock = iter(range(100))
+
+        def sleep(_):
+            active.unlink(missing_ok=True)
+
+        turn = AUTOMATION.wait_for_turn(
+            self.root, mine, 10,
+            monotonic=lambda: float(next(clock)),
+            sleep=sleep,
+            process_alive=lambda pid: True)
+
+        self.assertTrue(turn)
+
 
 if __name__ == "__main__":
     unittest.main()

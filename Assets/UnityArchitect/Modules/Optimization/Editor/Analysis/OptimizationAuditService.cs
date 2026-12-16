@@ -83,6 +83,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 OptimizationAssetSnapshot.AssetRecord record =
                     snapshot.Assets[index];
+                if (OptimizationAssetLabels.IsSkipped(record.AssetPath))
+                {
+                    findings.Add(CreateSkippedFinding(record));
+                    continue;
+                }
+
                 OptimizationModels.OptimizationProfile profile =
                     _ruleResolver.Resolve(
                         config,
@@ -98,6 +104,19 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 _textureAnalyzer.AnalyzeObservations(record, findings);
                 _audioAnalyzer.AnalyzeObservations(record, findings);
             }
+        }
+
+        private static OptimizationModels.OptimizationFinding CreateSkippedFinding(
+            OptimizationAssetSnapshot.AssetRecord record)
+        {
+            return new OptimizationModels.OptimizationFinding(
+                "import.policy.skipped-by-label", record.AssetPath, record.AssetKind,
+                OptimizationModels.FindingSeverity.Information,
+                OptimizationModels.ChangeSafety.ManualAction,
+                OptimizationModels.EvidenceKind.Calculated,
+                "Skipped by label",
+                $"The asset has the '{OptimizationAssetLabels.SkipLabel}' label, so import policy and plans leave it unchanged.",
+                0L, 0L);
         }
 
         private static int CompareFindings(

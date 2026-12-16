@@ -30,24 +30,33 @@ namespace UnityArchitect.Systems.Analytics
         public void SetUserProperties(IReadOnlyList<AnalyticsUserProperty> properties)
         {
             AnalyticsUserProperty[] batch = CaptureValidatedUserProperties(properties);
+            var changes = new List<AnalyticsUserProperty>(batch.Length);
             AnalyticsServiceSnapshot snapshot;
             bool requestSync = false;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                bool changed = false;
                 foreach (AnalyticsUserProperty property in batch)
                 {
-                    changed |= StoreUserPropertyLocked(property);
+                    if (StoreUserPropertyLocked(property))
+                    {
+                        changes.Add(property);
+                    }
+
                     requestSync |= _dirtyUserPropertyNames.Contains(property.Name);
                 }
 
-                snapshot = changed ? RefreshSnapshotLocked() : null;
+                snapshot = changes.Count > 0 ? RefreshSnapshotLocked() : null;
                 requestSync = requestSync && _providerInitialized && _collectionEnabled;
             }
 
             NotifyChanged(snapshot);
+            foreach (AnalyticsUserProperty property in changes)
+            {
+                ObserveUserProperty(property);
+            }
+
             if (requestSync)
             {
                 RequestBackgroundUserPropertySync();
@@ -90,7 +99,10 @@ namespace UnityArchitect.Systems.Analytics
 
             foreach (AnalyticsUserProperty property in CaptureValidatedUserProperties(properties))
             {
-                StoreUserPropertyLocked(property);
+                if (StoreUserPropertyLocked(property))
+                {
+                    ObserveUserProperty(property);
+                }
             }
         }
 
@@ -110,21 +122,44 @@ namespace UnityArchitect.Systems.Analytics
         {
             ValidateUserProperty(property);
             AnalyticsServiceSnapshot snapshot;
+            bool changed;
             bool requestSync;
 
             lock (_sync)
             {
                 ThrowIfDisposedLocked();
-                bool changed = StoreUserPropertyLocked(property);
+                changed = StoreUserPropertyLocked(property);
                 bool recovered = fromSource && ClearHealthErrorLocked(HealthArea.UserPropertySource);
                 snapshot = changed || recovered ? RefreshSnapshotLocked() : null;
                 requestSync = _providerInitialized && _collectionEnabled && _dirtyUserPropertyNames.Contains(property.Name);
             }
 
             NotifyChanged(snapshot);
+            if (changed)
+            {
+                ObserveUserProperty(property);
+            }
+
             if (requestSync)
             {
                 RequestBackgroundUserPropertySync();
+            }
+        }
+
+        private void ObserveUserProperty(AnalyticsUserProperty property)
+        {
+            if (_userPropertyObserver == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _userPropertyObserver.Observe(property);
+            }
+            catch
+            {
+                // Diagnostics must never alter analytics delivery behavior.
             }
         }
 

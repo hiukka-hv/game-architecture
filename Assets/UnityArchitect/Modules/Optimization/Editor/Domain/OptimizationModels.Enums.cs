@@ -25,9 +25,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             AudioQuality = 32,
             AudioSampleRate = 64,
             TextureReadable = 128,
+            TexturePlatformOverrides = 256,
             LegacyDefaults = TextureMaxSize | TextureCompression | TextureCompressionQuality |
                              AudioLoadType | AudioCompressionFormat | AudioQuality | AudioSampleRate,
-            All = LegacyDefaults | TextureReadable
+            MobileDefaults = LegacyDefaults | TexturePlatformOverrides,
+            All = LegacyDefaults | TextureReadable | TexturePlatformOverrides
         }
 
         public enum AssetKind
@@ -77,13 +79,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             TextureCompressionQuality,
             TextureFormat,
             AudioSampleRateSetting,
-            AudioSampleRateOverride
+            AudioSampleRateOverride,
+            TextureOverrideEnabled
         }
 
         internal enum ImporterSettingScope
         {
             Default,
-            PlatformOverride
+            PlatformOverride,
+            NamedPlatformOverride
         }
 
         internal enum PropertyValueKind

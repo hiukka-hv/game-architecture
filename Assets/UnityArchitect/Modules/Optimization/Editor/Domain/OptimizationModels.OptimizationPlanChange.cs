@@ -18,8 +18,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 ImporterSettingScope scope,
                 OptimizationPropertyValue expectedValue,
                 OptimizationPropertyValue desiredValue,
-                string reason)
+                string reason,
+                string platformName = "")
             {
+                PlatformName = platformName ?? string.Empty;
                 AssetPath = assetPath;
                 AssetGuid = assetGuid;
                 AssetStateFingerprint = assetStateFingerprint;
@@ -41,11 +43,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public ChangeSafety Safety { get; }
             public ImporterProperty Property { get; }
             public ImporterSettingScope Scope { get; }
+            public string PlatformName { get; }
             public OptimizationPropertyValue ExpectedValue { get; }
             public OptimizationPropertyValue DesiredValue { get; }
             public string Reason { get; }
             public string SelectionKey =>
-                $"{AssetGuid}|{(int)Scope}|{(int)Property}";
+                $"{AssetGuid}|{(int)Scope}|{PlatformName}|{(int)Property}";
         }
     }
 }

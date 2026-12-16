@@ -682,6 +682,28 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Navigate_WithCustomTiming_CoversAndRevealsWithThePairsOwnTimes()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute sampleRoute = FindRoute(projectConfig, SampleRouting.RouteId);
+            ApplicationRoutingConfig config = CreateConfig(projectConfig.StartupLoadingScene, null,
+                projectConfig.InitialRoute, projectConfig.InitialRoute, sampleRoute);
+            ApplicationRoutingConfigTests.SetOverride(config, projectConfig.InitialRoute, sampleRoute, null);
+            ApplicationRoutingConfigTests.SetTiming(config, 0, 0.6f, 0f);
+            _navigator = CreateNavigator(config, new RecordingSceneService(config.StartupLoadingScene.Id));
+            await EnterInitialRouteAsync(_navigator);
+            _transitionService.CoverDurations.Clear();
+            _transitionService.RevealDurations.Clear();
+
+            await _navigator.NavigateAsync(sampleRoute);
+            await _navigator.NavigateAsync(projectConfig.InitialRoute);
+
+            Assert.That(_transitionService.CoverDurations, Is.EqualTo(new[] { 0.6f, 0.25f }));
+            Assert.That(_transitionService.RevealDurations, Is.EqualTo(new[] { 0f, 0.35f }),
+                "the return trip has no override and keeps the Transition Config's times");
+        }
+
+        [Test]
         public async Task Navigate_WithoutLoadingOwner_WhenPreparationFails_RestoresSource()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
@@ -2121,6 +2143,8 @@ namespace Game.Tests.ApplicationRouting
             public Exception RevealFailure { get; set; }
             public Exception ImmediateRevealFailure { get; set; }
             public CancellationToken LastRevealToken { get; private set; }
+            public List<float> CoverDurations { get; } = new List<float>();
+            public List<float> RevealDurations { get; } = new List<float>();
 
             public UniTask CoverAsync(
                 CancellationToken cancellationToken = default) =>
@@ -2131,6 +2155,7 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                CoverDurations.Add(duration);
                 IsCovered = true;
                 OnCover?.Invoke();
                 return UniTask.CompletedTask;
@@ -2145,6 +2170,7 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default)
             {
                 LastRevealToken = cancellationToken;
+                RevealDurations.Add(duration);
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (RevealFailure != null)

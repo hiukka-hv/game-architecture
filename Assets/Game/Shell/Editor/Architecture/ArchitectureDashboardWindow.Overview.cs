@@ -145,6 +145,13 @@ namespace Game.Editor
                 "Select the Persistent services scene.",
                 () => Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
                     GameShellPaths.PersistentScene));
+            DrawActionRow(
+                "Game Setup",
+                "Copy template, example and shell assets into the game's folder.",
+                GameSetupWindow.Open,
+                "Startup",
+                "Open Startup Settings.",
+                () => EditorApplication.ExecuteMenuItem("Tools/Unity Architect/Startup/Startup Settings"));
         }
 
         private static void DrawActionRow(

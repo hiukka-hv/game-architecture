@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Logging;
 
 namespace Game.Configuration
@@ -31,7 +32,9 @@ namespace Game.Configuration
             return new GameRuntimeOptions(
                 mode,
                 sandboxOptions.EnableDebug,
-                sandboxOptions.EnableDiagnostics);
+                sandboxOptions.EnableDiagnostics,
+                sandboxOptions.ShowLogsOnScreen,
+                sandboxOptions.MinimumOnScreenLogLevel);
         }
 
         [Serializable]
@@ -47,7 +50,18 @@ namespace Game.Configuration
             [SerializeField]
             private bool enableDiagnostics;
 
+            [Tooltip("Shows Unity log messages as small toasts on their own layer, apart from the game's " +
+                     "notifications. Ignored in Production.")]
+            [SerializeField]
+            private bool showLogsOnScreen;
+
+            [Tooltip("Lowest log level shown on screen.")]
+            [SerializeField]
+            private DebugSeverity minimumOnScreenLogLevel = DebugSeverity.Warning;
+
             public bool EnableDebug => enableDebug;
+            public bool ShowLogsOnScreen => showLogsOnScreen;
+            public DebugSeverity MinimumOnScreenLogLevel => minimumOnScreenLogLevel;
             public bool EnableDiagnostics => enableDiagnostics;
         }
     }

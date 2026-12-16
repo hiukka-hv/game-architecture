@@ -341,6 +341,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
             }
 
+            IAPProjectAssets.DropPackageSamples(configurations);
             configurations.Sort(
                 (left, right) => string.Compare(
                     AssetDatabase.GetAssetPath(left),

@@ -75,7 +75,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             value = null;
             error = string.Empty;
             TextureImporterPlatformSettings platformSettings = null;
-            if (scope ==
+            if (scope == OptimizationModels.ImporterSettingScope.NamedPlatformOverride)
+            {
+                // A named override may not exist yet: its stored values and overridden flag are read as-is.
+                platformSettings = importer.GetPlatformTextureSettings(platform.importerPlatformName);
+                if (property == OptimizationModels.ImporterProperty.TextureOverrideEnabled)
+                {
+                    value = OptimizationModels.OptimizationPropertyValue.FromBoolean(platformSettings.overridden);
+                    return true;
+                }
+            }
+            else if (scope ==
                 OptimizationModels.ImporterSettingScope.PlatformOverride)
             {
                 platformSettings = importer.GetPlatformTextureSettings(

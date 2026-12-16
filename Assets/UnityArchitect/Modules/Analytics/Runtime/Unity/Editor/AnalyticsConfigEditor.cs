@@ -12,6 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
         private SerializedProperty _collectionEnabled;
         private SerializedProperty _logEventsInEditor;
+        private SerializedProperty _logEventsInDevelopmentBuilds;
         private SerializedProperty _queueCapacity;
         private SerializedProperty _batchSize;
         private SerializedProperty _maximumPropertiesPerEvent;
@@ -27,6 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
         {
             _collectionEnabled = serializedObject.FindProperty("collectionEnabled");
             _logEventsInEditor = serializedObject.FindProperty("logEventsInEditor");
+            _logEventsInDevelopmentBuilds = serializedObject.FindProperty("logEventsInDevelopmentBuilds");
             _queueCapacity = serializedObject.FindProperty("queueCapacity");
             _batchSize = serializedObject.FindProperty("batchSize");
             _maximumPropertiesPerEvent = serializedObject.FindProperty("maximumPropertiesPerEvent");
@@ -48,6 +50,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                 EditorUiLayout.DrawSectionHeader("Collection & Delivery");
                 EditorGUILayout.PropertyField(_collectionEnabled);
                 EditorGUILayout.PropertyField(_logEventsInEditor);
+                EditorGUILayout.PropertyField(_logEventsInDevelopmentBuilds);
                 EditorGUILayout.PropertyField(_queueCapacity);
                 EditorGUILayout.PropertyField(_batchSize);
                 EditorGUILayout.PropertyField(_maximumPropertiesPerEvent);

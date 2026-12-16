@@ -82,6 +82,35 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 CountApprovedReviewChanges() > 0 &&
                 !_isSnapshotStale &&
                 isReady);
+            SetDisabledReasons(isReady);
+        }
+
+        /// <summary>Explains on hover why each action button is unavailable.</summary>
+        private void SetDisabledReasons(bool isReady)
+        {
+            string blocked = !isReady ? "The Editor is busy (compiling, importing or in Play Mode)."
+                : _config == null ? "Select or create an optimization config first."
+                : string.Empty;
+            string planBlocked = blocked.Length > 0 ? blocked
+                : _plan == null ? "Run Analyze / Preview Policy first."
+                : _isSnapshotStale ? "The project changed since analysis. Analyze again."
+                : _plan.Changes.Count == 0 ? "The analysis found no changes."
+                : string.Empty;
+            SetTooltip(_analyzeButton, blocked);
+            SetTooltip(_applyButton, planBlocked.Length > 0 ? planBlocked
+                : CountSafeChanges() == 0 ? "No Safe changes. Review changes in the Plan tab and use Apply Approved."
+                : string.Empty);
+            SetTooltip(_applyApprovedButton, planBlocked.Length > 0 ? planBlocked
+                : CountApprovedReviewChanges() == 0 ? "Tick the review changes to apply in the Plan tab."
+                : string.Empty);
+        }
+
+        private static void SetTooltip(Button button, string reason)
+        {
+            if (button != null)
+            {
+                button.tooltip = reason;
+            }
         }
 
         private void SetStatus(string message)

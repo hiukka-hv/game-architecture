@@ -26,6 +26,11 @@ namespace UnityArchitect.Platforms.Unity.Localization
         [SerializeField]
         private LocalizedFontProfile fontProfile;
 
+#if UNITY_EDITOR
+        /// <summary>Set by the Editor: shows the key's fallback text while the Editor is not playing.</summary>
+        internal static Action<UnityLocalizedText> EditorPreviewRequested;
+#endif
+
         private object[] _arguments = Array.Empty<object>();
         private UnityLocalizationScope _scope;
 
@@ -85,6 +90,25 @@ namespace UnityArchitect.Platforms.Unity.Localization
         private void OnEnable()
         {
             AttachToNearestScope();
+            RequestEditorPreview();
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            RequestEditorPreview();
+        }
+#endif
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private void RequestEditorPreview()
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                EditorPreviewRequested?.Invoke(this);
+            }
+#endif
         }
 
         private void OnTransformParentChanged()

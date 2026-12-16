@@ -205,8 +205,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private void LoadActiveConfig()
         {
-            OptimizationProjectConfig.TryGetActive(
-                out OptimizationProjectConfig config);
+            if (!OptimizationProjectConfig.TryGetActive(out OptimizationProjectConfig config))
+            {
+                // A project that ships exactly one config uses it without a manual selection step.
+                List<OptimizationProjectConfig> configs = OptimizationProjectConfig.FindProjectConfigs();
+                config = configs.Count == 1 ? configs[0] : null;
+            }
+
             SetConfig(config);
         }
 
@@ -217,6 +222,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 _config.EnsureDefaults();
                 _config.SetAsActive();
+                // Import automation skips assets while the active config is dirty, so a migration is saved at once.
+                AssetDatabase.SaveAssetIfDirty(_config);
             }
             else
             {

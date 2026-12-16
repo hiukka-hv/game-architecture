@@ -87,7 +87,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     : null;
             bool usesOverride = platformSettings != null &&
                                 platformSettings.overridden;
-            return new OptimizationAssetSnapshot.AssetRecord(
+            OptimizationAssetSnapshot.AssetRecord record = new OptimizationAssetSnapshot.AssetRecord(
                 path,
                 guid,
                 OptimizationModels.AssetKind.Texture,
@@ -118,6 +118,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     ? platformSettings.format
                     : TextureImporterFormat.Automatic
             };
+            OptimizationImportPolicy.CaptureNamedOverrides(record, importer);
+            return record;
         }
 
         private static void CaptureAudio(

@@ -132,6 +132,27 @@ namespace Game.Tests
         }
 
         [Test]
+        public void RewardIcons_PrefersTheRewardsOwnIconOverItsKinds()
+        {
+            var kindIcon = UnityEngine.Sprite.Create(UnityEngine.Texture2D.whiteTexture,
+                new UnityEngine.Rect(0, 0, 4, 4), UnityEngine.Vector2.zero);
+            var chestIcon = UnityEngine.Sprite.Create(UnityEngine.Texture2D.whiteTexture,
+                new UnityEngine.Rect(0, 0, 4, 4), UnityEngine.Vector2.zero);
+            try
+            {
+                var icons = new Game.Rewards.RewardIcons(null, new[] { new IconSource("gem", kindIcon) });
+
+                Assert.That(icons.IconOf(new Game.Rewards.RewardEntry("gem", 5, chestIcon)), Is.SameAs(chestIcon));
+                Assert.That(icons.IconOf(new Game.Rewards.RewardEntry("gem", 5)), Is.SameAs(kindIcon));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(kindIcon);
+                UnityEngine.Object.DestroyImmediate(chestIcon);
+            }
+        }
+
+        [Test]
         public async Task Purchase_BuysThePackProductAndShowsItBusy()
         {
             var iap = new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true));

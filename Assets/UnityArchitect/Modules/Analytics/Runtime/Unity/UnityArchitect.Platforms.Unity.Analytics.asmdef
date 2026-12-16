@@ -5,7 +5,8 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Analytics",
     "UnityArchitect.Platforms.Unity.Lifecycle",
-    "UnityArchitect.Platforms.Unity.Events"
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Systems.Logging"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
