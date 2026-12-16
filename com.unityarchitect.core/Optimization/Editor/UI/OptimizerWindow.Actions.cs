@@ -20,6 +20,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Analyzing project assets...",
                 () =>
                 {
+                    _config.EnsureDefaults();
+                    AssetDatabase.SaveAssetIfDirty(_config);
                     OptimizationModels.AnalysisResult analysis;
                     try
                     {

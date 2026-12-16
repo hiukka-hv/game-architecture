@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.0.0-beta.29]
+## [1.0.0-beta.30]
+
+## [1.0.0-beta.30]
+
+- Optimizer: Analyze saves the config first, so unsaved config edits no longer stop it.
 
 ## [1.0.0-beta.29]
 
