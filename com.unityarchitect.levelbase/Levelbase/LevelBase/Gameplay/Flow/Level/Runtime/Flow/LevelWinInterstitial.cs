@@ -47,7 +47,7 @@ namespace Game.Gameplay
     /// config on every win, so a refresh applies at once. The count and cooldown live for the application run. An
     /// advertisement that cannot show or fails never stops the next level. Main thread only.
     /// </summary>
-    internal sealed class LevelWinInterstitial
+    internal sealed class LevelWinInterstitial : ILevelWinInterstitial
     {
         private readonly LevelWinInterstitialSettings _settings;
         private readonly Func<string, long?> _remoteInteger;

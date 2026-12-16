@@ -78,7 +78,7 @@ namespace Game.Gameplay
                 token => CheckPreparation(binding, token));
             flow.WinDelay = definition.WinDelay;
             flow.LoseDelay = definition.LoseDelay;
-            (_services.GetService(typeof(LevelAnalytics)) as LevelAnalytics)?
+            (_services.GetService(typeof(ILevelAnalytics)) as ILevelAnalytics)?
                 .Attach(flow, LevelAnalyticsContributors(scene));
             if (_services.GetService(typeof(ITutorialService)) is ITutorialService tutorials)
             {
@@ -87,7 +87,7 @@ namespace Game.Gameplay
                     routes != null ? () => routes.IsNavigating : (Func<bool>)null).Attach(flow);
             }
 
-            var rewards = _services.GetService(typeof(LevelWinRewards)) as LevelWinRewards;
+            var rewards = _services.GetService(typeof(ILevelWinRewards)) as ILevelWinRewards;
             if (rewards != null)
             {
                 flow.PayOutcome = outcome => rewards.PayAsync(outcome, definition.WinRewards);

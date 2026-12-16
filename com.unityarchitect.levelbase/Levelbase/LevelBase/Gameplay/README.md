@@ -245,6 +245,21 @@ parameters with `result` `exit`, since the player may close the app and never en
 campaign opens next. `ILevelAnalyticsContributor` fills all three. Milestones such as
 "reached level N" are left to each game, from `level_start` or `level_end`.
 
+## Replace the template's logic
+
+A game changes a template rule by replacing its service from the game's own installer, in `ReplaceServices` (see the
+shell README, "Replacing core or template logic"). The template lets a game replace:
+
+| Service | Template behaviour | Replace it to |
+| --- | --- | --- |
+| `IGameplayModeSelector` | Plays the mode the Menu selected, else the catalog's default | Pick the mode another way |
+| `ILevelWinInterstitial` | Interstitial every few won levels from a first level, with a cooldown (GameplayConfig, remote config) | Use another rule, e.g. by play time or purchases |
+| `ILevelWinRewards` | Pays the mode's win rewards through the Rewards service, once per attempt | Pay differently |
+| `ILevelAnalytics` | Tracks `level_start`, `level_end` and `level_exit` | Track other events; to only add parameters, register an `ILevelAnalyticsContributor` |
+
+The level flow itself (`GameplayRouteContributor`) is not replaceable: a game changes it through its modes, its
+config and the services above.
+
 ## Known issues
 
 - `MissionEntryPlayModeTests` is flaky when the whole class runs: each run one test fails because the

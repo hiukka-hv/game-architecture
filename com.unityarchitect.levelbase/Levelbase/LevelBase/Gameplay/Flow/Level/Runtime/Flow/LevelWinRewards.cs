@@ -10,7 +10,7 @@ namespace Game.Gameplay
     /// attempt, so replaying a level pays again while a re-settled win of the same attempt pays nothing more. The settled outcome then carries what was paid, for the result
     /// popup. Without a Rewards service, or when paying fails, the outcome goes on unpaid.
     /// </summary>
-    public sealed class LevelWinRewards
+    public sealed class LevelWinRewards : ILevelWinRewards
     {
         private readonly Func<RewardGrant, Task<bool>> _grant;
         private readonly Action<Exception> _failed;

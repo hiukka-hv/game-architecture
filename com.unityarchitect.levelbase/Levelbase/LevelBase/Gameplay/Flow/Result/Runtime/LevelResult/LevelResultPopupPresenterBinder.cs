@@ -41,7 +41,7 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
                 serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                serviceProvider.GetRequiredService<LevelWinInterstitial>(),
+                serviceProvider.GetRequiredService<ILevelWinInterstitial>(),
                 config.ReturnHomeFromLevel,
                 serviceProvider.GetService<IRewardPresentationService>());
         }

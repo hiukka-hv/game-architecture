@@ -14,7 +14,7 @@ namespace Game.Gameplay
     /// the background mid-level, because the player may never come back to end it. Games add parameters with
     /// <see cref="ILevelAnalyticsContributor"/>.
     /// </summary>
-    public sealed class LevelAnalytics
+    public sealed class LevelAnalytics : ILevelAnalytics
     {
         public const string StartEvent = "level_start";
         public const string EndEvent = "level_end";

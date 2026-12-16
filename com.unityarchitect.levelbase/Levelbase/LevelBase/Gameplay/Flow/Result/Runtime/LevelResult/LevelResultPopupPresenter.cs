@@ -25,7 +25,7 @@ namespace Game.Gameplay
         private readonly ApplicationRoute _returnRoute;
         private readonly IGameplayLevels _levels;
         private readonly ILogService _logging;
-        private readonly LevelWinInterstitial _interstitial;
+        private readonly ILevelWinInterstitial _interstitial;
         private readonly int _returnHomeFromLevel;
         private readonly IRewardPresentationService _presentation;
         private RewardReservation _reservation;
@@ -36,7 +36,7 @@ namespace Game.Gameplay
         internal LevelResultPopupPresenter(LevelResultPopupView view, LevelResultPopupNavigationTarget target,
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
             ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging,
-            LevelWinInterstitial interstitial, int returnHomeFromLevel = 0,
+            ILevelWinInterstitial interstitial, int returnHomeFromLevel = 0,
             IRewardPresentationService presentation = null)
             : base(view)
         {
