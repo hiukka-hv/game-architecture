@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- *Copy Example To Game* also copies from a sample imported into `Assets/Samples/<Package>/<Version>/<Sample>`
+  (to `Assets/Game/<Game>/<Sample>/…`), and the build check flags a game's feature set that uses an imported
+  sample's asset, which a game's Addressables do not register.
+
 - Feature sets: a config from an Example feature set replaces the template's config of the same type, as a game's
   does (Game over Example over Template); before, the two clashed or the template's won by name order.
 

@@ -61,7 +61,7 @@ runs on the template the way a game does: a config it supplies replaces the temp
 over Example over Template). The template's package ships each example as a Package Manager sample (`Samples~`), not
 as package content, so a game compiles none of it until it imports the sample (*Package Manager > the template >
 Samples > Import*). A game takes an example by importing it and running
-*Assets > Unity Architect > Copy Example To Game* on it: the copy lands in the same scene folder of `Assets/Game/<Game>`,
+*Assets > Unity Architect > Copy Example To Game* on it (an imported sample's `Assets/Samples/<Package>/<Version>/<Sample>/…` goes to `Assets/Game/<Game>/<Sample>/…`): the copy lands in the same scene folder of `Assets/Game/<Game>`,
 named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
 uses an example from the package.
 
