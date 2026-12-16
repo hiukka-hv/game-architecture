@@ -52,6 +52,32 @@ namespace Game.Bootstrap
             InstallFeature(builder, context);
         }
 
+        /// <summary>
+        /// Runs after every installer has installed, only for installers of a Game-layer feature set. Override it to
+        /// put the game's own logic in place of a core or template service, with <c>ReplaceSingleton</c>.
+        /// </summary>
+        protected virtual void ReplaceServices(ApplicationBuilder builder, UnityApplicationContext context)
+        {
+        }
+
+        internal void Replace(ApplicationBuilder builder, UnityApplicationContext context, bool isGameInstaller)
+        {
+            if (isGameInstaller)
+            {
+                ReplaceServices(builder, context);
+                return;
+            }
+
+            System.Reflection.MethodInfo method = GetType().GetMethod(nameof(ReplaceServices),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (method != null && method.DeclaringType != typeof(GameFeatureInstaller))
+            {
+                throw new InvalidOperationException(
+                    $"Installer '{GetType().FullName}' replaces services but is not part of a Game feature set; " +
+                    "only a game may replace core or template services.");
+            }
+        }
+
         protected virtual void ValidateFeature()
         {
         }

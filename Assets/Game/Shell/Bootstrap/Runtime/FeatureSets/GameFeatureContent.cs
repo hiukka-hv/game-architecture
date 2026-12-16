@@ -15,6 +15,7 @@ namespace Game.Bootstrap
     internal sealed class GameFeatureContent
     {
         private readonly List<GameFeatureInstaller> _installers = new List<GameFeatureInstaller>();
+        private readonly HashSet<GameFeatureInstaller> _gameInstallers = new HashSet<GameFeatureInstaller>();
         private readonly List<GameFeatureLayer> _configLayers = new List<GameFeatureLayer>();
         private readonly List<GameScene> _scenes = new List<GameScene>();
         private readonly List<ApplicationRoute> _routes = new List<ApplicationRoute>();
@@ -39,6 +40,9 @@ namespace Game.Bootstrap
         public static GameFeatureContent Empty { get; } = new GameFeatureContent();
 
         public IReadOnlyList<GameFeatureInstaller> Installers => _installers;
+
+        /// <summary>Whether a Game-layer feature set supplied the installer: only those may replace services.</summary>
+        public bool IsGameInstaller(GameFeatureInstaller installer) => _gameInstallers.Contains(installer);
 
         public IReadOnlyList<GameScene> Scenes => _scenes;
 
@@ -185,6 +189,10 @@ namespace Game.Bootstrap
             }
 
             _installers.AddRange(found);
+            if (featureSet.Layer == GameFeatureLayer.Game)
+            {
+                _gameInstallers.UnionWith(found);
+            }
         }
 
         /// <summary>

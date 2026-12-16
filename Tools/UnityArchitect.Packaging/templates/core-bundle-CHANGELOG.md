@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- A game can replace core and template logic: `ReplaceSingleton` puts the game's service in place of a registered
+  one, from `GameFeatureInstaller.ReplaceServices`, which runs after every installer and only for installers of a
+  Game-layer feature set. A service can be replaced once; collections and missing services stop the start.
+
 ## [1.0.0-beta.41]
 
 - IAP Editor purchases open the Confirm / Cancel simulator when the core package names the module folder `Iap`
