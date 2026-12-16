@@ -13,7 +13,7 @@ namespace Game.Editor
     /// with each source's state, and creates the missing copies the user picks. Replace, Link and Copy Again act on
     /// one row at a time and ask first; nothing ever writes over a file the game's record does not list.
     /// </summary>
-    internal sealed class GameSetupWindow : EditorWindow
+    internal sealed partial class GameSetupWindow : EditorWindow
     {
         private string _game;
         private List<GameSetupRow> _rows = new List<GameSetupRow>();
@@ -85,6 +85,7 @@ namespace Game.Editor
             }
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            DrawSamples();
             foreach (IGrouping<string, GameSetupRow> group in _rows.GroupBy(row => row.Source.Label))
             {
                 DrawGroup(group);

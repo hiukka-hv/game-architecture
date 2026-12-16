@@ -178,6 +178,17 @@ game's config of that type at it (copying the config to `<Scene>/Configs/<Game><
 none) and lists the config in the game's feature set. A run on a screen the game already customized keeps its
 variant. The screen field each config marks with `[ScreenPrefab]` is the one it sets.
 
+### The shell's content as a sample
+
+The core package ships the shell's scripts; its scenes, prefabs, configs, fonts and sounds come as the **Shell**
+sample (a template ships its own the same way). A game owns them: open *Tools > Unity Architect > Game Setup*,
+and under *Package samples* press *Import And Move* on a sample. Package Manager imports it into `Assets/Samples`,
+then *Move Samples To Game* moves every file into `Assets/Game/<Game>/<same folders>`, named after the game
+(`Splash/Scenes/Splash.unity` becomes `Splash/Scenes/<Game>Splash.unity`). Moving keeps each GUID, so whatever
+pointed at the package's or the sample's assets now points at the game's, Build Settings follow the moved scenes,
+and the scripts stay in the package. A file the game already has stays in the sample and is listed. The same
+command runs on a selected sample folder from *Assets > Unity Architect > Move Samples To Game*.
+
 The boot pipeline prepares and enters the Loading scene before loading
 Persistent services, settings, Remote Config, and the configured initial route.
 With Splash enabled, Splash
