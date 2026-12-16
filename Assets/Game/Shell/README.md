@@ -171,6 +171,13 @@ The Splash scene mounts its screen from a prefab: `SplashScreenMount` shows the 
 splash look by pointing its own `SplashConfig` at its prefab; the prefab keeps a `SplashView` with its presenter
 binder under a `ViewRoot` and no installer.
 
+To give a game its own look for one of these screens, select the screen's config (`MenuScreenConfig`,
+`ApplicationUiConfig` or `SplashConfig`) and run *Assets > Unity Architect > Customize Screen For Game*. It
+creates a prefab variant of the screen at `Assets/Game/<Game>/<Scene>/Prefabs/<Game><Prefab>.prefab`, points the
+game's config of that type at it (copying the config to `<Scene>/Configs/<Game><Config>.asset` when the game has
+none) and lists the config in the game's feature set. A run on a screen the game already customized keeps its
+variant. The screen field each config marks with `[ScreenPrefab]` is the one it sets.
+
 The boot pipeline prepares and enters the Loading scene before loading
 Persistent services, settings, Remote Config, and the configured initial route.
 With Splash enabled, Splash

@@ -1,4 +1,5 @@
 using System;
+using Game.Bootstrap;
 using UnityEngine;
 
 namespace Game.Menu
@@ -12,6 +13,7 @@ namespace Game.Menu
     {
         [Tooltip("Screen prefab with its navigation screen, view and presenter binder; no installer.")]
         [SerializeField]
+        [ScreenPrefab]
         private GameObject prefab;
 
         public GameObject Prefab => prefab;
