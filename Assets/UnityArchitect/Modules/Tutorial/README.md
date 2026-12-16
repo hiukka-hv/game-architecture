@@ -39,6 +39,20 @@ A target id is found by, in order: resolvers added with `overlay.AddResolver` (f
 time, such as the item a player should tap), then an enabled `TutorialTarget` component with that id (UI elements and
 fixed scene objects, no code).
 
+## Highlight
+
+A style's `highlight` picks what the shade leaves lit:
+
+- `Rect` (default): a rectangle around the target, `spacing` included, from four shade images.
+- `Shape`: only the target's own outline. A resolver that also implements `ITutorialHighlightSource` lists the
+  target's renderers (`TryGetRenderers`); a scene `TutorialTarget` lists its own. Each frame `TutorialShapeMask` draws
+  their silhouettes, as the main camera sees them, into a quarter-size texture, and the prefab's `ShapeShade` image
+  darkens everything else, HUD included. `shapeSpread` grows the lit outline in screen pixels and `shapeSoftness`
+  fades its edge. Without renderers (UI targets) or without the prefab's `ShapeShade` and shaders, the step uses
+  `Rect`.
+
+Bubble, hand and taps use the target's rectangle in both modes. The renderers are only read, never changed.
+
 ## Input
 
 The overlay blocks taps by the step's `input`; taps inside the target's hole pass through. Gameplay that reads the
@@ -64,4 +78,5 @@ shape. The text keeps its place on the frame's body when the frame flips below a
 | A run-time target | An `ITutorialTargetResolver` |
 | A new way to start or finish | A `[Serializable]` `ITutorialCondition` class; the Inspector lists it |
 | A new look | A `TutorialStyle` entry or a prefab variant |
+| Light only the target's outline | A style with `highlight: Shape` and an `ITutorialHighlightSource` on the resolver |
 | Another save location | An `ITutorialProgressStore` |

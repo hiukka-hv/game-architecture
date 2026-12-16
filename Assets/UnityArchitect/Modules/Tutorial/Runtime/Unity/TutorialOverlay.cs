@@ -12,13 +12,14 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
     /// <summary>
     /// Shows the steps of an <see cref="ITutorialService"/> from a prefab: a shade with a hole on the target, a bubble
     /// whose tail points at the target, an optional mascot and tapping hand, and a tap-to-continue line. Each step's
-    /// style name picks one of the prefab's <see cref="TutorialStyle"/>s. It blocks taps by the step's input policy
+    /// style name picks one of the prefab's <see cref="TutorialStyle"/>s; a Shape style lights only the target's
+    /// outline. It blocks taps by the step's input policy
     /// (taps inside the hole pass through), reports taps as tutorial signals, ticks the service, and pauses game time
     /// for steps that ask. It only places parts of its prefab; it creates none. Main thread only.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
-    public sealed class TutorialOverlay : MonoBehaviour, ICanvasRaycastFilter
+    public sealed partial class TutorialOverlay : MonoBehaviour, ICanvasRaycastFilter
     {
         [Tooltip("Full-screen graphic that blocks taps; its raycasts pass through the hole.")]
         [SerializeField] private Graphic blocker;
@@ -112,7 +113,11 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             Close();
         }
 
-        private void OnDestroy() => Unbind();
+        private void OnDestroy()
+        {
+            Unbind();
+            ReleaseShape();
+        }
 
         private void Update()
         {
@@ -164,6 +169,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             _pause?.Dispose();
             _pause = null;
             SetParts(false, false, false, false);
+            HideShapeShade();
             for (int i = 0; i < shade.Length; i++)
             {
                 if (shade[i] != null)
@@ -265,7 +271,11 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
 
             bool tapAnywhere = _step.Completion is TapAnywhereCondition;
             SetParts(true, _style.showMascot, _style.showHand && focus.HasValue, _style.showContinue && tapAnywhere);
-            LayoutShade(area, focus);
+            if (!LayoutShapeShade())
+            {
+                LayoutShade(area, focus);
+            }
+
             FitBubble();
             LayoutBubble(area, focus);
             if (_style.showMascot)

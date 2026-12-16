@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- Tutorial: a style's `highlight: Shape` lights only the target's outline (a food item, a pot, a board) instead of a
+  rectangle, from the renderers an `ITutorialHighlightSource` lists; `Rect` stays the default. The shell overlay adds
+  a `spotlight` style.
 - Analytics Config: `Log Events On Device` (was `Log Events In Development Builds`) writes tracked events on devices
   in any build through the Logging service, whose `LogConfig` decides the output. The old value carries over.
 - Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
