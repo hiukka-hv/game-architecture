@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.33]
+## [1.0.0-beta.34]
+
+## [1.0.0-beta.34]
+
+- On-screen logs now render: their panel loads a default runtime theme; without it Unity drew nothing.
+- Analytics Config: `Log Events On Device` replaces `Log Events In Development Builds` and works in any build; the
+  Logging module's `LogConfig` decides the output. The old value carries over.
 
 ## [1.0.0-beta.33]
 

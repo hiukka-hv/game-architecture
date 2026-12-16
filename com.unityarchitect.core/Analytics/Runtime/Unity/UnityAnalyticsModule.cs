@@ -104,7 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 #if UNITY_EDITOR
             return config.LogEventsInEditor;
 #else
-            return config.LogEventsInDevelopmentBuilds && UnityEngine.Debug.isDebugBuild;
+            return config.LogEventsOnDevice;
 #endif
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
@@ -33,11 +34,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         private bool logEventsInEditor;
 
         [Tooltip(
-            "Writes the same entries in development builds on devices, " +
-            "through the Logging service when it is installed. Release " +
-            "builds never write them.")]
+            "Writes the same entries on devices, in any build, through the " +
+            "Logging service; its LogConfig decides what reaches the output.")]
+        [FormerlySerializedAs("logEventsInDevelopmentBuilds")]
         [SerializeField]
-        private bool logEventsInDevelopmentBuilds;
+        private bool logEventsOnDevice;
 
         [Min(1)]
         [SerializeField]
@@ -81,7 +82,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public bool CollectionEnabled => collectionEnabled;
         public AnalyticsConsentMode ConsentMode => consentMode;
         public bool LogEventsInEditor => logEventsInEditor;
-        public bool LogEventsInDevelopmentBuilds => logEventsInDevelopmentBuilds;
+        public bool LogEventsOnDevice => logEventsOnDevice;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
