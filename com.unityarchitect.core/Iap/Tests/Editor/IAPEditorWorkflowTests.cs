@@ -17,6 +17,18 @@ namespace UnityArchitect.IAP.Tests
         private const string SimulationAssetFolder =
             "Assets/UnityArchitect/Modules/IAP/Editor/Simulation/";
 
+        [TestCase("Assets/UnityArchitect/Modules/IAP/Editor/Simulation/")]
+        [TestCase("Packages/com.unityarchitect.core/Iap/Editor/Simulation/")]
+        public void PurchaseSimulator_FindsItsAssetsWhateverTheModuleFolderCase(string folder)
+        {
+            Assert.That(IAPEditorPurchasePresenter.IsSimulatorAsset(folder + "IAPPurchaseSimulation.prefab",
+                IAPEditorPurchasePresenter.PrefabPathSuffix), Is.True);
+            Assert.That(IAPEditorPurchasePresenter.IsSimulatorAsset(folder + "IAPPurchaseSimulation.uxml",
+                IAPEditorPurchasePresenter.TemplatePathSuffix), Is.True);
+            Assert.That(IAPEditorPurchasePresenter.IsSimulatorAsset(folder + "Other.prefab",
+                IAPEditorPurchasePresenter.PrefabPathSuffix), Is.False);
+        }
+
         [Test]
         public void ProductSelection_WhenReorderedOrFiltered_KeepsIdentityAndReusesSnapshot()
         {
