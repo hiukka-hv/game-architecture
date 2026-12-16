@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.UINavigation;
 
 namespace Game.Bootstrap
@@ -58,6 +59,7 @@ namespace Game.Bootstrap
 
             GameRuntimeOptions runtimeOptions = runtimeConfig.CreateOptions();
             builder.Services.AddSingleton(runtimeOptions);
+            StartOnScreenLogs(runtimeOptions, context);
             builder.Services.AddSingleton(content.ConfigOverrides);
             builder.Services.AddSingleton<IUINavigationCatalogSource>(content.PopupCatalogs);
             if (content.SplashScene != null)
@@ -89,6 +91,22 @@ namespace Game.Bootstrap
                     builder,
                     context);
             }
+        }
+
+        private static void StartOnScreenLogs(GameRuntimeOptions options, UnityApplicationContext context)
+        {
+            if (!options.IsOnScreenLogEnabled || context.IsValidation)
+            {
+                return;
+            }
+
+            UnityRuntimeLogToasts toasts = context.Host.GetComponent<UnityRuntimeLogToasts>();
+            if (toasts == null)
+            {
+                toasts = context.Host.AddComponent<UnityRuntimeLogToasts>();
+            }
+
+            toasts.Configure(options.MinimumOnScreenLogLevel);
         }
 
         private static Dictionary<Type, GameFeatureInstaller> IndexInstallersByType(

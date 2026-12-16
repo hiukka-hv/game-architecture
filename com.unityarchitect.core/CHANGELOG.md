@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.30]
+## [1.0.0-beta.31]
+
+## [1.0.0-beta.31]
+
+- Localized Text shows its key's fallback text in the Editor outside Play mode (scenes and prefabs).
+- Game Runtime Config: Sandbox **Show Logs On Screen** with a minimum level shows Unity logs as toasts on their own
+  layer, apart from game notifications.
 
 ## [1.0.0-beta.30]
 
