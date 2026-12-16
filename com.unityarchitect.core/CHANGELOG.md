@@ -1,6 +1,17 @@
 # Changelog
 
-## [1.0.0-beta.44]
+## [1.0.0-beta.45]
+
+## [1.0.0-beta.45]
+
+- `AdvertisingConfigurationInUse` (Advertising Editor) tells Editor tools which AdvertisingConfiguration the game
+  runs with; the shell sets it from the feature set layers.
+
+- **Breaking:** the shell's scenes, prefabs, configs, fonts and sounds ship as the **Shell** sample instead of
+  package content; the package keeps the scripts. A game imports the sample and moves it into its own folder with
+  *Game Setup > Package samples > Import And Move* (or *Assets > Unity Architect > Move Samples To Game*); the
+  move keeps every GUID, so an existing game's references resolve to its own copies. Packaging: a content
+  mapping's `files` (`all`, `code`, `content`) splits a part's scripts from its content.
 
 ## [1.0.0-beta.44]
 

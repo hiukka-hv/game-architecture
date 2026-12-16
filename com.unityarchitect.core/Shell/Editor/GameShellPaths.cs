@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Compilation;
 
@@ -27,7 +28,26 @@ namespace Game.Editor
             }
         }
 
-        public static string PersistentScene => Root + "/Persistent/Scenes/Persistent.unity";
+        /// <summary>
+        /// The Persistent scene: the shell's own, or, when a game installs the shell as a package and moved its Shell
+        /// sample into the game, the game's copy (a scene whose name ends in Persistent).
+        /// </summary>
+        public static string PersistentScene
+        {
+            get
+            {
+                string shell = Root + "/Persistent/Scenes/Persistent.unity";
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(shell) != null || !AssetDatabase.IsValidFolder(ProjectsFolder))
+                {
+                    return shell;
+                }
+
+                string game = AssetDatabase.FindAssets("t:Scene Persistent", new[] { ProjectsFolder })
+                    .Select(AssetDatabase.GUIDToAssetPath)
+                    .FirstOrDefault(path => path.EndsWith("Persistent.unity", System.StringComparison.Ordinal));
+                return game ?? shell;
+            }
+        }
 
         /// <summary>The game projects and the shell, for searches over game content.</summary>
         public static string[] GameFolders => Existing(ProjectsFolder, Root);
