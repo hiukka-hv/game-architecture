@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.32]
+
+- Localized Text: saving a changed fallback in the localization config refreshes texts in open scenes and Prefab Mode.
+
 ## [1.0.0-beta.31]
 
 - Localized Text shows its key's fallback text in the Editor outside Play mode (scenes and prefabs).

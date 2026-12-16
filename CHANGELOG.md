@@ -6,7 +6,8 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ### Added
 - Localized Text shows its key's fallback text in the Editor outside Play mode, in scenes and prefabs; **Refresh Text
-  Previews** updates every prefab at once.
+  Previews** updates every prefab at once. Saving a changed fallback in the localization config refreshes texts in
+  open scenes and Prefab Mode.
 - Game Runtime Config: Sandbox option **Show Logs On Screen** with a minimum level (Warning) shows Unity logs as
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 

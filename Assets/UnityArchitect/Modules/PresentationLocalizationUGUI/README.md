@@ -40,7 +40,8 @@ override the nested text's key.
   (the same namespace as the Localization Unity module) but in its own assembly.
 - Outside Play mode the Editor writes the key's fallback-locale value into the TMP text, so scenes and prefabs
   show real copy instead of a placeholder (keys with arguments show the raw pattern, such as `Level {0}`). A prefab
-  instance follows its prefab asset unless it overrides the key. **Tools > Unity Architect > Localization > Refresh
+  instance follows its prefab asset unless it overrides the key. Saving the localization config (Localization Manager)
+  refreshes texts in open scenes and Prefab Mode when a fallback value changed. **Tools > Unity Architect > Localization > Refresh
   Text Previews** updates every prefab under `Assets` at once.
 - Rendering never stops at the first broken key: all labels are refreshed and the
   failures are thrown together afterwards.
