@@ -316,6 +316,8 @@ def validate_definition(
         root_targets.add(target)
         root_files.append({"source": source, "target": target, "importer": importer})
 
+    samples = validate_samples(definition.get("samples", []), content_mappings, config_path)
+
     return {
         "name": package_name,
         "version": version,
@@ -330,7 +332,44 @@ def validate_definition(
         "consumerDependencies": dict(sorted(consumer_dependencies.items())),
         "consumerAssets": consumer_assets,
         "documentation": documentation,
+        "samples": samples,
     }
+
+
+SAMPLES_DIRECTORY = "Samples~"
+
+
+def validate_samples(
+    raw_samples: Any,
+    content_mappings: list[dict[str, Any]],
+    config_path: Path,
+) -> list[dict[str, str]]:
+    """Package Manager samples: each names a folder under Samples~ that a content mapping fills."""
+    if not isinstance(raw_samples, list):
+        raise ExportError(f"'samples' must be a list in {config_path}.")
+    targets = {mapping["targetDirectory"] for mapping in content_mappings}
+    samples: list[dict[str, str]] = []
+    paths: set[str] = set()
+    for index, raw_sample in enumerate(raw_samples):
+        if not isinstance(raw_sample, dict):
+            raise ExportError(f"samples[{index}] must be an object.")
+        display_name = require_text(raw_sample, "displayName", config_path)
+        description = require_text(raw_sample, "description", config_path)
+        path = validate_package_relative_path(
+            require_text(raw_sample, "path", config_path), f"samples[{index}].path"
+        )
+        if not path.startswith(SAMPLES_DIRECTORY + "/"):
+            raise ExportError(f"samples[{index}].path must be under {SAMPLES_DIRECTORY}/: {path}")
+        if path not in targets:
+            raise ExportError(f"samples[{index}].path '{path}' is not the target of a content mapping.")
+        if path in paths:
+            raise ExportError(f"samples[{index}].path '{path}' is listed twice.")
+        paths.add(path)
+        samples.append({"displayName": display_name, "description": description, "path": path})
+    for target in targets:
+        if target.startswith(SAMPLES_DIRECTORY + "/") and target not in paths:
+            raise ExportError(f"Content mapping target '{target}' is under {SAMPLES_DIRECTORY} but no sample names it.")
+    return samples
 
 
 def is_excluded(relative: str, exclusions: set[str]) -> bool:
@@ -390,6 +429,8 @@ def package_manifest(definition: dict[str, Any]) -> dict[str, Any]:
     }
     if definition["dependencies"]:
         manifest["dependencies"] = definition["dependencies"]
+    if definition.get("samples"):
+        manifest["samples"] = definition["samples"]
     return manifest
 
 
@@ -475,9 +516,12 @@ def package_directory_meta_sources(
         target = Path(mapping["targetDirectory"])
         parts = target.parts
         for depth in range(1, len(parts) + 1):
+            if parts[depth - 1].endswith("~"):
+                # Unity skips folders ending in '~' (Samples~); they carry no .meta of their own.
+                continue
             directory = Path(*parts[:depth]).as_posix()
             directories.setdefault(directory, None)
-        if directories[target.as_posix()] is None:
+        if target.as_posix() in directories and directories[target.as_posix()] is None:
             directories[target.as_posix()] = mapping["sourceDirectoryMeta"]
     return directories
 
