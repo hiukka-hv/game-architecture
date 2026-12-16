@@ -634,16 +634,41 @@ namespace Game.Tests.Mission
         {
             float deadline =
                 Time.realtimeSinceStartup + OperationTimeoutSeconds;
-            while (!button.IsInteractable() &&
+            // A popup in its enter transition keeps its controls interactable but stops taps until it ends.
+            while (!(button.IsInteractable() && ReceivesTaps(button)) &&
                    Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
 
             Assert.That(
-                button.IsInteractable(),
+                button.IsInteractable() && ReceivesTaps(button),
                 Is.True,
                 $"Timed out waiting for {operationName}.");
+        }
+
+        private static bool ReceivesTaps(Button button)
+        {
+            for (Transform current = button.transform; current != null; current = current.parent)
+            {
+                CanvasGroup group = current.GetComponent<CanvasGroup>();
+                if (group == null)
+                {
+                    continue;
+                }
+
+                if (!group.blocksRaycasts)
+                {
+                    return false;
+                }
+
+                if (group.ignoreParentGroups)
+                {
+                    return true;
+                }
+            }
+
+            return true;
         }
 
         private static IEnumerator WaitForNotificationSurfaceCount(
