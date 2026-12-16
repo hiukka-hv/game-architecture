@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- UI Navigation: a popup can name an **Open Sound** and a **Close Sound** on its `UnityUIPopupNavigationTransition`;
+  each plays as the popup starts to open or close, and an empty field plays nothing.
+
 - Analytics: `AnalyticsConfig.Events Not Sent` lists event names that `Track` drops on purpose
   (`AnalyticsTrackStatus.DroppedNotSent`), so a game can omit events its tracking plan does not want, such as
   `ad_request` or `tutorial_step`.

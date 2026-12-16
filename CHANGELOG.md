@@ -5,6 +5,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Added
+- UI Navigation: each popup transition (`UnityUIPopupNavigationTransition`) has an optional **Open Sound** and
+  **Close Sound** (audio addresses), played as the popup starts to open or close; empty plays nothing. UI Navigation
+  now depends on Audio.
 - Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
   screen that leaves no longer stops the track the next screen asked for while it was loading. `CurrentMusicKey`
   docs now say it names a track only once it has loaded.

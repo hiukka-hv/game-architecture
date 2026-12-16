@@ -230,6 +230,14 @@ transition.
 The popup takes the shared config when it loads (`UnityUINavigationTransition.Configure`), and plays on unscaled
 time, so it animates while the game is paused. `UnityUIFadeNavigationTransition` still works for a fixed fade.
 
+### Popup sounds
+
+Each `UnityUIPopupNavigationTransition` has two optional audio addresses: **Open Sound** plays as the popup starts
+to open, **Close Sound** as it starts to close. Leave a field empty and nothing plays; a game without an
+`IAudioService` plays nothing either. Give a popup its own sound, such as a win jingle on a win popup, instead of
+playing it from game code before the popup has loaded, so the sound and the popup arrive together. The sound is not
+awaited; one that fails to play is logged.
+
 While a target shows, hides or pauses, only its raycasts stop (`Blocks Raycasts` off) and a keyboard or gamepad
 selection inside it is dropped; its `CanvasGroup` stays `Interactable`, so its buttons, sliders and toggles keep their
 normal look instead of flashing their disabled tint. A hidden target is not interactable. Wait for a control to take

@@ -6,6 +6,8 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Systems.Resource",
     "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Systems.Audio",
+    "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Presentation",
