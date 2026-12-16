@@ -1,6 +1,11 @@
 # Changelog
 
-## [1.0.0-beta.13]
+## [1.0.0-beta.14]
+
+## [1.0.0-beta.14]
+
+- Needs core 1.0.0-beta.34: on-screen logs (Game Runtime Config), Localized Text previews in the Editor, Analytics
+  `Log Events On Device`, shared popup transitions and the optimizer fixes.
 
 ## [1.0.0-beta.13]
 

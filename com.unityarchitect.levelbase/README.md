@@ -10,7 +10,7 @@ List the template and everything it needs in `Packages/manifest.json`; Unity doe
 "com.unityarchitect.core": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.core#upm/core/<version>",
 "com.unityarchitect.applovin-max": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.applovin-max#upm/applovin-max/<version>",
 "com.unityarchitect.firebase": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.firebase#upm/firebase/<version>",
-"com.unityarchitect.levelbase": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.levelbase#upm/levelbase/1.0.0-beta.13"
+"com.unityarchitect.levelbase": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.levelbase#upm/levelbase/1.0.0-beta.14"
 ```
 
 Add UniTask, the AppLovin MAX SDK and the Firebase SDKs (registry `https://hiukka-hv.github.io/unityarchitect-sdk-catalog`).
