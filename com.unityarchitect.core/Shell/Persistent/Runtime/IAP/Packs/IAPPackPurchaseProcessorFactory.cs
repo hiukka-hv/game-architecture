@@ -65,6 +65,8 @@ namespace Game.Persistent.IAP
             services.AddSingleton(provider => new IAPPackService(catalog,
                 provider.GetRequiredService<GamePlayerProgressService>(), provider.GetRequiredService<IClock>(),
                 provider.GetRequiredService<RewardService>()));
+            services.AddSingleton(provider => new IAPPackPurchases(provider.GetRequiredService<IIAPService>(), catalog,
+                provider.GetService<IRewardPresentationService>()));
             if (reporter != null)
             {
                 services.AddSingleton(provider => new IAPPurchaseReportQueue(

@@ -60,19 +60,21 @@ namespace Game.Rewards
     /// <summary>What to present: items already granted, where they start and which style shows them.</summary>
     public sealed class RewardPresentationRequest
     {
+        /// <param name="fly">Changes the fly look for this request only, such as a bigger win's sound.</param>
         public RewardPresentationRequest(IEnumerable<RewardItem> items, RectTransform origin = null,
-            string styleId = null)
+            string styleId = null, RewardFlyOverride fly = null)
         {
             Items = items?.Where(item => item != null && item.Amount > 0).ToArray()
                 ?? throw new ArgumentNullException(nameof(items));
             Origin = origin;
             StyleId = styleId;
+            Fly = fly;
         }
 
         /// <summary>Presents what <paramref name="reservation"/> holds back; nothing when it was already released.</summary>
         public RewardPresentationRequest(RewardReservation reservation, RectTransform origin = null,
-            string styleId = null)
-            : this(reservation?.IsHeld == true ? reservation.Items : Array.Empty<RewardItem>(), origin, styleId)
+            string styleId = null, RewardFlyOverride fly = null)
+            : this(reservation?.IsHeld == true ? reservation.Items : Array.Empty<RewardItem>(), origin, styleId, fly)
         {
             Reservation = reservation ?? throw new ArgumentNullException(nameof(reservation));
         }
@@ -85,7 +87,10 @@ namespace Game.Rewards
         /// <summary>Where the rewards appear, such as the amount on a win popup; null starts at the target.</summary>
         public RectTransform Origin { get; }
 
-        /// <summary>The <see cref="IRewardPresentationStyle.Id"/> to use; empty uses the config's default.</summary>
+        /// <summary>The <see cref="IRewardPresentationStyle.Id"/> to use; empty uses the kind's, then the default.</summary>
         public string StyleId { get; }
+
+        /// <summary>This request's fly look over the kind's and the default; null keeps them.</summary>
+        public RewardFlyOverride Fly { get; }
     }
 }

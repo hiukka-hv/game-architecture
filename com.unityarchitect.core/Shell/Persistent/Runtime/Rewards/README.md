@@ -60,6 +60,42 @@ real balance.
   `services.AddSingletonToCollection<IRewardPresentationStyle>(…)`; requests and the config's **Default Style** pick it
   with the `[RewardPresentationStyleId]` dropdown.
 
+### Looks per kind and per request
+
+**Presentation > Kinds** gives one reward kind (picked with the `[RewardKind]` dropdown) its own style, icon prefab,
+start, launch and land sounds, amount per icon and maximum icons. A request can override the same fields with a
+`RewardFlyOverride` (`new RewardPresentationRequest(items, origin, styleId, fly)`), for example a chest that opens
+with its own sound. Each field is taken from the request, else the kind, else the **Fly** default; an empty field
+passes to the next. Fly icons are pooled per prefab, so repeated claims create no new objects.
+
+### Targets for any kind
+
+A counter of something that is not a currency, such as a booster button, becomes a target with a `RewardTargetView`
+(**Kind**, **Anchor**, optional amount text) and a `RewardTargetPresenterBinder` in its `ViewRoot`. Its amount comes
+from `RewardBalances`, which reads currencies from the wallet and other kinds from the handler that implements
+`IRewardKindSource` and `IRewardBalanceSource`.
+
+## Claiming rewards
+
+`RewardClaims.ClaimAsync(new RewardClaim(items, source, grantId, placement, origin, styleId, fly, adBonus))` pays
+and shows in one call: it holds the counters, saves the grant, then flies the items from `origin`.
+
+- **Grant id**: a claim with an id pays once (`AlreadyClaimed` afterwards, `WasClaimed(id)` to hide its button);
+  without one it pays every time.
+- **Ad bonus**: `new RewardAdBonus(placementId, multiplier, trackingPlacement)` shows a rewarded ad first and pays
+  every item times the multiplier; a skipped ad is `Declined` and pays nothing. When the player removed rewarded
+  ads the bonus is paid without an ad. The placement, multiplier and tracking name are the game's config.
+- **Failure**: a failed save returns `Failed` with the error and shows nothing; closing the screen mid-flight only
+  stops the animation.
+
+For a button with no code, add a `RewardClaimButton` to a `ViewRoot`: rewards, **Source** (`[RewardSourceId]`),
+optional **Grant Id**, **Placement**, **Origin**, look overrides and ad bonus fields, and a **Claimed** event. The
+button turns off while claiming and once a fixed grant id is paid.
+
+**Buying a pack** with the flight: `IAPPackPurchases.PurchaseAsync(productId, origin)` holds the pack's items,
+buys it and flies them from `origin` when the purchase succeeds; any other result shows the real balances. The Shop
+uses it with the bought pack's row as the origin.
+
 ## Extending in a template or game
 
 - New reward kind: implement `IRewardHandler` (write into the draft only) and register it from the feature's

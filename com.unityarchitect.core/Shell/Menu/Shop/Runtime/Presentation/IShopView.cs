@@ -53,6 +53,9 @@ namespace Game.Shop
         /// <summary>Shows these packs in order, replacing the rows shown before.</summary>
         void SetPacks(IReadOnlyList<ShopPackItem> packs);
 
+        /// <summary>Where a reward bought from this pack's row flies from; null when the pack is not shown.</summary>
+        RectTransform PackAnchor(string packId);
+
         void SetStatus(string value);
 
         void SetRestoreBusy(bool isBusy);

@@ -53,7 +53,8 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
                 serviceProvider.GetService<IapPromotionTracking>(),
                 () => target != null && target.Current != null ? target.Current.Placement : trackingPlacement,
-                serviceProvider.GetService<RewardIcons>(), earnPlacement);
+                serviceProvider.GetService<RewardIcons>(), earnPlacement,
+                serviceProvider.GetService<IAPPackPurchases>());
         }
     }
 }

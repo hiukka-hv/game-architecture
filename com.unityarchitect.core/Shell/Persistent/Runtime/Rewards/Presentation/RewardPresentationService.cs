@@ -19,12 +19,17 @@ namespace Game.Rewards
         private readonly RewardsConfig _config;
         private readonly IReadOnlyList<IRewardPresentationStyle> _styles;
         private readonly List<IRewardTarget> _targets = new List<IRewardTarget>();
-        private readonly List<(RewardItem Item, string Style)> _waiting = new List<(RewardItem, string)>();
+        private readonly RewardIcons _icons;
+        private readonly List<(RewardItem Item, string Style, RewardFlyOverride Fly)> _waiting =
+            new List<(RewardItem, string, RewardFlyOverride)>();
         private readonly List<RewardReservation> _reservations = new List<RewardReservation>();
 
-        public RewardPresentationService(RewardsConfig config, IEnumerable<IRewardPresentationStyle> styles)
+        /// <param name="icons">The icon of every kind; without it only currencies have one.</param>
+        public RewardPresentationService(RewardsConfig config, IEnumerable<IRewardPresentationStyle> styles,
+            RewardIcons icons = null)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
+            _icons = icons;
             _styles = styles?.Where(style => style != null).ToArray() ?? Array.Empty<IRewardPresentationStyle>();
         }
 
@@ -52,11 +57,12 @@ namespace Game.Rewards
 
                 if (target == null)
                 {
-                    Wait(item, request.StyleId);
+                    Wait(item, request.StyleId, request.Fly);
                     continue;
                 }
 
-                plays.Add(PlayAsync(item, target, request.Origin, request.StyleId, !held, cancellationToken));
+                plays.Add(PlayAsync(item, target, request.Origin, request.StyleId, request.Fly, !held,
+                    cancellationToken));
             }
 
             return UniTask.WhenAll(plays);
@@ -118,9 +124,9 @@ namespace Game.Rewards
 
             var arrived = _waiting.Where(waiting => waiting.Item.Kind == target.Kind).ToArray();
             _waiting.RemoveAll(waiting => waiting.Item.Kind == target.Kind);
-            foreach ((RewardItem item, string style) in arrived)
+            foreach ((RewardItem item, string style, RewardFlyOverride fly) in arrived)
             {
-                PlayAsync(item, target, null, style, true, CancellationToken.None).Forget(Debug.LogException);
+                PlayAsync(item, target, null, style, fly, true, CancellationToken.None).Forget(Debug.LogException);
             }
 
             return new Lease(this, target);
@@ -142,26 +148,27 @@ namespace Game.Rewards
         }
 
         // Only currencies wait: they have a counter somewhere; other kinds (boosters…) show where they are used.
-        private void Wait(RewardItem item, string style)
+        private void Wait(RewardItem item, string style, RewardFlyOverride fly)
         {
             if (_config.CurrencyIds.Contains(item.Kind) && _waiting.Count < MaxWaiting)
             {
-                _waiting.Add((item, style));
+                _waiting.Add((item, style, fly));
             }
         }
 
         private async UniTask PlayAsync(RewardItem item, IRewardTarget target, RectTransform origin, string styleId,
-            bool hold, CancellationToken cancellationToken)
+            RewardFlyOverride fly, bool hold, CancellationToken cancellationToken)
         {
             if (hold)
             {
                 target.Hold(item.Amount);
             }
 
-            var context = new RewardPresentationContext(item, target, origin, _config.IconOf(item.Kind));
+            Sprite icon = _icons != null ? _icons.IconOf(item.Kind) : _config.IconOf(item.Kind);
+            var context = new RewardPresentationContext(item, target, origin, icon, fly);
             try
             {
-                IRewardPresentationStyle style = Resolve(styleId);
+                IRewardPresentationStyle style = Resolve(_config.Presentation.StyleOf(item.Kind, styleId));
                 if (style != null)
                 {
                     await style.PlayAsync(context, cancellationToken);
