@@ -2,6 +2,15 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.40]
+
+- Analytics: `Batch Size` defaults to 1 so providers that stamp the receive time (Firebase) log each event at its
+  real time; `AnalyticsConfig.flushIntervalSeconds` (default 10) sends what still waits for a full batch.
+- Analytics: a flush requested on pause, focus loss, low memory or quit reaches the providers before the callback
+  returns, so a suspended app no longer holds its last events.
+- Analytics composite: an event or user property one provider rejects is reported and skipped for that provider only;
+  tracking throws only when every provider rejects it.
+
 ## [1.0.0-beta.39]
 
 - Tutorial Shape highlight: the lit outline lines up with the target when the overlay image does not cover the
