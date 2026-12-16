@@ -11,14 +11,15 @@ namespace UnityArchitect.Systems.Analytics
         private async Task RunFlushAsync(
             TaskCompletionSource<bool> completion,
             CancellationToken lifetimeToken,
-            CancellationToken collectionToken)
+            CancellationToken collectionToken,
+            bool inline)
         {
             bool completedNormally = false;
             Exception failure = null;
 
             try
             {
-                completedNormally = await FlushOwnedAsync(lifetimeToken, collectionToken).ConfigureAwait(false);
+                completedNormally = await FlushOwnedAsync(lifetimeToken, collectionToken, inline).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -63,9 +64,16 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private async Task<bool> FlushOwnedAsync(CancellationToken lifetimeToken, CancellationToken collectionToken)
+        private async Task<bool> FlushOwnedAsync(
+            CancellationToken lifetimeToken,
+            CancellationToken collectionToken,
+            bool inline)
         {
-            await Task.Yield();
+            if (!inline)
+            {
+                // A batch-size flush leaves the tracking caller before any provider call runs.
+                await Task.Yield();
+            }
 
             try
             {

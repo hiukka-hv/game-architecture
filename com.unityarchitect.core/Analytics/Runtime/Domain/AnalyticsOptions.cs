@@ -8,7 +8,7 @@ namespace UnityArchitect.Systems.Analytics
     public sealed class AnalyticsOptions
     {
         public const int DefaultQueueCapacity = 256;
-        public const int DefaultBatchSize = 32;
+        public const int DefaultBatchSize = 1;
         public const int DefaultMaximumPropertiesPerEvent = 32;
         public const int DefaultMaximumStringLength = 256;
         public const int MaximumQueueCapacity = 10000;

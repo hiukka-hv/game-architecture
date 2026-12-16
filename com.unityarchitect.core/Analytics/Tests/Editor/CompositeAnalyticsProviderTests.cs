@@ -162,6 +162,60 @@ namespace UnityArchitect.Systems.Analytics.Tests
             }
         }
 
+        [Test]
+        public async Task Validate_WhenOneProviderRejectsAnEvent_TheOtherStillSendsIt()
+        {
+            CompositeAnalyticsProvider composite = await StartedAsync();
+            _first.OnEventValidation = analyticsEvent =>
+            {
+                if (analyticsEvent.Name == "long")
+                {
+                    throw new ArgumentException("Too long.");
+                }
+            };
+            AnalyticsEvent rejected = Event("long");
+
+            composite.ValidateEvent(rejected);
+            await composite.SendBatchAsync(new[] { rejected, Event("ok") });
+
+            Assert.That(Names(_first.SentEvents), Is.EqualTo(new[] { "ok" }));
+            Assert.That(Names(_second.SentEvents), Is.EqualTo(new[] { "long", "ok" }));
+            Assert.That(_reported, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Validate_WhenEveryProviderRejectsAnEvent_Throws()
+        {
+            CompositeAnalyticsProvider composite = await StartedAsync();
+            _first.OnEventValidation = _ => throw new ArgumentException("First.");
+            _second.OnEventValidation = _ => throw new ArgumentException("Second.");
+
+            Assert.Throws<AggregateException>(() => composite.ValidateEvent(Event("a")));
+            Assert.That(_reported, Is.Empty);
+        }
+
+        [Test]
+        public async Task Send_WhenEveryProviderFailsAfterOneRejected_HandsBackOnlyWhatEachHeld()
+        {
+            CompositeAnalyticsProvider composite = await StartedAsync();
+            _first.OnEventValidation = analyticsEvent =>
+            {
+                if (analyticsEvent.Name == "long")
+                {
+                    throw new ArgumentException("Too long.");
+                }
+            };
+            _first.SendFailuresRemaining = 1;
+            await composite.SendBatchAsync(new[] { Event("held") });
+            _first.SendFailuresRemaining = 1;
+            _second.SendFailuresRemaining = 1;
+
+            Assert.ThrowsAsync<AggregateException>(() => composite.SendBatchAsync(new[] { Event("long") }));
+
+            Assert.That(composite.BacklogOf(0), Is.EqualTo(1));
+            Assert.That(composite.BacklogOf(1), Is.Zero);
+        }
+
         private async Task<CompositeAnalyticsProvider> StartedAsync(
             int backlogCapacity = CompositeAnalyticsProvider.DefaultBacklogCapacity)
         {
