@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Scene: `UnitySceneContentMount` lets a package scene show a prefab that a config names; the scene root mounts it
+  before building services, runs its participants with the scene when asked, and destroys it on shutdown.
+- Application UI: the Persistent scene mounts the prefab named by `ApplicationUiConfig`, so a game shows its own
+  application UI by supplying that config; the installer moved to `Services/ApplicationUiService` and also takes the
+  game's `InAppNotificationConfig` and `ConnectivityPresentationConfig`.
+
 ## [1.0.0-beta.42]
 
 - A game can replace core and template logic: `ReplaceSingleton` puts the game's service in place of a registered

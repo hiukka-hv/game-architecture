@@ -7,6 +7,13 @@ owns in-app banner and toast notifications.
 Route screens, route popups, HUD, chat, and feature UI remain owned by their
 route or feature. Application UI must not become a catch-all UI root.
 
+The Persistent scene mounts the prefab that `ApplicationUiConfig` names (`PersistentSceneRoot/ApplicationUi`,
+an `ApplicationUiMount`); the shell's config names `Prefabs/ApplicationUi/ApplicationUi.prefab`. A game shows its own
+application UI by adding its own `ApplicationUiConfig` to its feature set's configs; the prefab needs a `UnityUIScope`
+on its root and no installer. `ApplicationUiServiceInstaller` sits on `Services/ApplicationUiService`, takes the
+scope from the mounted instance, and resolves `InAppNotificationConfig` and `ConnectivityPresentationConfig` from the
+game's configs as well.
+
 The scope is initialized and shut down through the Persistent scene service
 lifecycle. It uses the existing Persistent `EventSystem` and does not create a
 second input owner.
