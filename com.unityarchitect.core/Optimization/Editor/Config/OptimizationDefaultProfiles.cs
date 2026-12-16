@@ -18,6 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private const string AndroidPlatform = "Android";
         private const string IosPlatform = "iPhone";
+        private const int SmallSourceSize = 256;
 
         public static List<OptimizationModels.OptimizationProfile> Create()
         {
@@ -37,13 +38,52 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             switch (profileId)
             {
                 case BalancedId:
-                    return Pair(2048, TextureImporterFormat.ASTC_6x6, 2048, TextureImporterFormat.ASTC_6x6);
+                case MusicStreamingId:
+                    return Pair(2048, TextureImporterFormat.ASTC_6x6, 2048, TextureImporterFormat.ASTC_6x6, profileId);
                 case SizeFocusedId:
-                    return Pair(1024, TextureImporterFormat.ASTC_8x8, 1024, TextureImporterFormat.ASTC_6x6);
+                    return Pair(1024, TextureImporterFormat.ASTC_8x8, 1024, TextureImporterFormat.ASTC_6x6, profileId);
                 case VisualQualityId:
-                    return Pair(2048, TextureImporterFormat.ASTC_4x4, 2048, TextureImporterFormat.ASTC_4x4);
+                    return Pair(2048, TextureImporterFormat.ASTC_4x4, 2048, TextureImporterFormat.ASTC_4x4, profileId);
                 default:
                     return new OptimizationModels.TexturePlatformOverride[0];
+            }
+        }
+
+        /// <summary>
+        /// Default format rules of a built-in profile row. Small textures and normal maps keep 4x4 (Size Focused
+        /// lets normal maps go to 6x6, usable since astcenc 4.4); textures with alpha follow Unity's RGBA default
+        /// of 4x4 in Balanced and 6x6 in Size Focused. Small means a source of 256 px or less, where larger blocks
+        /// save only a few KB but blur visibly.
+        /// </summary>
+        public static IReadOnlyList<OptimizationModels.TextureFormatRule> CreateRules(string profileId, string platform)
+        {
+            switch (profileId)
+            {
+                case BalancedId:
+                case MusicStreamingId:
+                    return new[]
+                    {
+                        OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_4x4, SmallSourceSize),
+                        OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_4x4,
+                            textureType: TextureImporterType.NormalMap),
+                        OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_4x4,
+                            alpha: OptimizationModels.AlphaFilter.WithAlpha)
+                    };
+                case SizeFocusedId:
+                    var rules = new List<OptimizationModels.TextureFormatRule>
+                    {
+                        OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_4x4, SmallSourceSize)
+                    };
+                    if (platform == AndroidPlatform)
+                    {
+                        rules.Add(OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_6x6,
+                            textureType: TextureImporterType.NormalMap));
+                        rules.Add(OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_6x6,
+                            alpha: OptimizationModels.AlphaFilter.WithAlpha));
+                    }
+                    return rules;
+                default:
+                    return new OptimizationModels.TextureFormatRule[0];
             }
         }
 
@@ -73,19 +113,22 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 70,
                 0.5f,
                 AudioClipLoadType.Streaming,
-                textureOverrides: CreateOverrides(BalancedId));
+                textureOverrides: CreateOverrides(MusicStreamingId));
         }
 
         private static OptimizationModels.TexturePlatformOverride[] Pair(
             int androidSize,
             TextureImporterFormat androidFormat,
             int iosSize,
-            TextureImporterFormat iosFormat)
+            TextureImporterFormat iosFormat,
+            string profileId)
         {
             return new[]
             {
-                OptimizationModels.TexturePlatformOverride.Create(AndroidPlatform, androidSize, androidFormat),
-                OptimizationModels.TexturePlatformOverride.Create(IosPlatform, iosSize, iosFormat)
+                OptimizationModels.TexturePlatformOverride.Create(AndroidPlatform, androidSize, androidFormat,
+                    formatRules: CreateRules(profileId, AndroidPlatform)),
+                OptimizationModels.TexturePlatformOverride.Create(IosPlatform, iosSize, iosFormat,
+                    formatRules: CreateRules(profileId, IosPlatform))
             };
         }
     }

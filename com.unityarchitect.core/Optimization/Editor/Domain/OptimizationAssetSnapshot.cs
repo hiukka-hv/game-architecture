@@ -84,6 +84,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
             public int AudioSampleRateOverride { get; internal set; }
 
+            /// <summary>Source size, alpha and type that platform format rules match against.</summary>
+            internal OptimizationModels.TextureFacts SourceFacts { get; set; }
+
             /// <summary>Texture override state per importer platform name, captured for named-platform policy.</summary>
             internal Dictionary<string, TextureOverrideState> NamedTextureOverrides { get; } =
                 new Dictionary<string, TextureOverrideState>(StringComparer.Ordinal);

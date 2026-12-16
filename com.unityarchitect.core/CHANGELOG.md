@@ -1,6 +1,13 @@
 # Changelog
 
-## [1.0.0-beta.27]
+## [1.0.0-beta.28]
+
+## [1.0.0-beta.28]
+
+- Optimizer: each platform override has Format Rules (texture type, alpha, largest source side) read top to
+  bottom, so small textures, normal maps and alpha textures stop blurring at the row's block size. Defaults: 4x4 for
+  sources of 256 px or less, normal maps and alpha textures in Balanced; 6x6 for normal maps and alpha in Size
+  Focused Android. The `OptimizeProfile:<id>` label picks a profile per asset. Older configs gain the rules once.
 
 ## [1.0.0-beta.27]
 

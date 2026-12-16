@@ -70,15 +70,18 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
                 string platform = entry.PlatformName;
+                OptimizationModels.TextureFormatRule rule = entry.Resolve(r.SourceFacts,
+                    out TextureImporterFormat format, out int maxSize);
+                string because = rule == null ? "Row default. " : "Rule: " + rule.Describe() + ". ";
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureOverrideEnabled,
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(state.IsOverridden),
                     OptimizationModels.OptimizationPropertyValue.FromBoolean(true), platform);
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureMaxSize,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(state.MaxTextureSize),
-                    OptimizationModels.OptimizationPropertyValue.FromInteger(entry.MaxTextureSize), platform);
+                    OptimizationModels.OptimizationPropertyValue.FromInteger(maxSize), platform, because);
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureFormat,
                     OptimizationModels.OptimizationPropertyValue.FromInteger((int)state.Format),
-                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)entry.Format), platform);
+                    OptimizationModels.OptimizationPropertyValue.FromInteger((int)format), platform, because);
                 Add(findings, r, p, OptimizationModels.ImporterProperty.TextureCompressionQuality,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(state.CompressionQuality),
                     OptimizationModels.OptimizationPropertyValue.FromInteger(entry.CompressionQuality), platform);
@@ -88,6 +91,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         /// <summary>Records the texture settings of every known importer platform for named-override policy.</summary>
         internal static void CaptureNamedOverrides(OptimizationAssetSnapshot.AssetRecord record, TextureImporter importer)
         {
+            record.SourceFacts = OptimizationModels.TextureFacts.From(importer);
             foreach (string platformName in OptimizationPlatformResolver.GetKnownImporterPlatformNames())
             {
                 TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(platformName);
@@ -139,7 +143,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             OptimizationModels.ImporterProperty property,
             OptimizationModels.OptimizationPropertyValue before,
             OptimizationModels.OptimizationPropertyValue after,
-            string platformName = "")
+            string platformName = "",
+            string because = "")
         {
             if (before.Equals(after))
             {
@@ -157,7 +162,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 OptimizationModels.EvidenceKind.Calculated,
                 named ? "Import policy: " + platformName + " " + property : "Import policy: " + property,
                 record.PolicySource + " Resolved profile: " + profile.DisplayName + " (" + profile.Id + "). " +
-                scopeNote + "Review quality and rebuild to measure the result.",
+                scopeNote + because + "Review quality and rebuild to measure the result.",
                 0L, 0L, new OptimizationModels.OptimizationChangeProposal(
                     property,
                     named ? OptimizationModels.ImporterSettingScope.NamedPlatformOverride
@@ -209,12 +214,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private static void ApplyNamedOverrides(TextureImporter importer, OptimizationModels.OptimizationProfile profile)
         {
+            OptimizationModels.TextureFacts facts = OptimizationModels.TextureFacts.From(importer);
             foreach (OptimizationModels.TexturePlatformOverride entry in profile.TextureOverrides)
             {
+                entry.Resolve(facts, out TextureImporterFormat format, out int maxSize);
                 TextureImporterPlatformSettings settings = importer.GetPlatformTextureSettings(entry.PlatformName);
                 settings.overridden = true;
-                settings.maxTextureSize = entry.MaxTextureSize;
-                settings.format = entry.Format;
+                settings.maxTextureSize = maxSize;
+                settings.format = format;
                 settings.compressionQuality = entry.CompressionQuality;
                 importer.SetPlatformTextureSettings(settings);
             }
