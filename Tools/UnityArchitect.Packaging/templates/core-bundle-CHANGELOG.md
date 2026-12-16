@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.36]
+
+- Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over its label.
+
 ## [1.0.0-beta.35]
 
 - Sandbox builds on devices log every enabled level: Logging ignores `Release Minimum Level` for a Sandbox

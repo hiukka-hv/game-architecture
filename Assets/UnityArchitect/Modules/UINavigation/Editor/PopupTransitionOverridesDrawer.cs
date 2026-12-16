@@ -50,15 +50,19 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 SerializedProperty toggle = property.FindPropertyRelative(toggleName);
                 SerializedProperty value = values.FindPropertyRelative(valueName);
                 Rect indented = EditorGUI.IndentedRect(row);
-                toggle.boolValue = EditorGUI.Toggle(new Rect(indented.x, row.y, ToggleWidth, line), toggle.boolValue);
                 var field = new Rect(indented.x + ToggleWidth + 2f, row.y, indented.width - ToggleWidth - 2f, line);
                 int indent = EditorGUI.indentLevel;
+                // The rects are already indented; drawing at indent 0 keeps the checkbox off the field label.
                 EditorGUI.indentLevel = 0;
+                EditorGUI.PropertyField(new Rect(indented.x, row.y, ToggleWidth, line), toggle, GUIContent.none);
+                float labelWidth = EditorGUIUtility.labelWidth;
+                EditorGUIUtility.labelWidth = Mathf.Max(0f, labelWidth - (field.x - position.x));
                 using (new EditorGUI.DisabledScope(!toggle.boolValue))
                 {
                     EditorGUI.PropertyField(field, value);
                 }
 
+                EditorGUIUtility.labelWidth = labelWidth;
                 EditorGUI.indentLevel = indent;
             }
 

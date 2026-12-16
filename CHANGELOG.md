@@ -14,6 +14,8 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
+- Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over the field label,
+  and the values line up with the other fields.
 - Sandbox builds on devices log every enabled level: a Sandbox `GameRuntimeConfig` makes Logging ignore `Release
   Minimum Level`, which dropped Information (analytics event logs) below Warning in non-development builds, so the
   on-screen logs stayed empty. Production keeps the filter.
