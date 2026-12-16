@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- `GameplayScreenConfig` marks its prefab with `[ScreenPrefab]`, so *Customize Screen For Game* gives a game
+  a variant of the Gameplay screen and its own config.
+
 - The Mission example ships as a Package Manager sample (`Samples~/Mission`) instead of package content, so games
   compile none of it. Its mode, level address and Addressables manifest moved into the sample
   (`MissionGameplayConfig`, `MissionLevelModeCatalog`, `MissionAddressablesManifest`); the template's own
