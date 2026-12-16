@@ -201,6 +201,10 @@ EU release is not shipped with that pair by mistake.
   larger batch shifts event times; raise it only when times may be late.
 - `Flush Interval Seconds` on the config (default 10, 0 turns it off) sends the
   events still waiting for a full batch while the app is in the foreground.
+- `Events Not Sent` on the config lists event names that `Track` drops before
+  validation, returning `DroppedNotSent`; they are not counted as dropped. A
+  game uses it to omit events other modules send that its tracking plan does
+  not want, without changing those modules.
 - Each send snapshots at most `BatchSize` events from the head of the queue in
   FIFO order. A larger backlog drains through successive batches, including a
   smaller final batch. If a later send fails, previously committed batches

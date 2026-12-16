@@ -10,7 +10,7 @@ namespace Game.Tracking
     /// <summary>
     /// What a game's tracking may say: the placements of each <see cref="TrackingPlacementKind"/> (picked with
     /// <see cref="TrackingPlacementAttribute"/>), how reward kinds map to <c>resource_type</c> and
-    /// <c>resource_name</c>, which <c>reason</c> each reward source is reported as, and which popups are the game's
+    /// <c>resource_name</c> (by prefix, or one kind at a time), which <c>reason</c> each reward source is reported as, and which popups are the game's
     /// features (other popups send no feature events). A game supplies its own copy
     /// through its feature set's Configs, or subclasses it to add its own settings. Read-only at runtime.
     /// </summary>
@@ -33,6 +33,10 @@ namespace Game.Tracking
 
         [SerializeField, Tooltip("Reward kinds that are not currencies or items, such as boosters, by id prefix.")]
         private List<ResourceTypeRule> resourceTypes = new List<ResourceTypeRule>();
+
+        [SerializeField, Tooltip("The resource_name of single reward kinds, such as booster_complete_order reported " +
+            "as grip. A named kind that is not a currency also reports its balance as balance_<name>_n.")]
+        private List<ResourceNameRule> resourceNames = new List<ResourceNameRule>();
 
         [SerializeField, Tooltip("The reason resource_earn reports for each reward source; others pass through.")]
         private List<ReasonRule> earnReasons = new List<ReasonRule>
@@ -67,15 +71,20 @@ namespace Game.Tracking
                 return (CurrencyType, kind);
             }
 
+            string named = ResourceNameOf(kind);
             ResourceTypeRule rule = resourceTypes.FirstOrDefault(candidate => candidate != null &&
                 !string.IsNullOrEmpty(candidate.Prefix) && kind.StartsWith(candidate.Prefix, StringComparison.Ordinal));
             if (rule == null)
             {
-                return (ItemType, kind);
+                return (ItemType, named ?? kind);
             }
 
-            return (rule.Type, rule.StripPrefix ? kind.Substring(rule.Prefix.Length) : kind);
+            return (rule.Type, named ?? (rule.StripPrefix ? kind.Substring(rule.Prefix.Length) : kind));
         }
+
+        /// <summary>The <c>resource_name</c> a rule gives <paramref name="kind"/>, or null when none names it.</summary>
+        public string ResourceNameOf(string kind) =>
+            resourceNames.FirstOrDefault(rule => rule != null && rule.Kind == kind)?.Name;
 
         /// <summary>The <c>reason</c> of a reward source: its rule's reason, or the source itself.</summary>
         public string EarnReason(string source) =>
@@ -98,6 +107,10 @@ namespace Game.Tracking
 
             Require(resourceTypes.All(rule => rule != null && !string.IsNullOrEmpty(rule.Prefix) &&
                 !string.IsNullOrEmpty(rule.Type)), "A resource type rule needs a prefix and a type.");
+            Require(resourceNames.All(rule => rule != null && !string.IsNullOrEmpty(rule.Kind) &&
+                !string.IsNullOrEmpty(rule.Name)), "A resource name rule needs a kind and a name.");
+            Require(resourceNames.Select(rule => rule.Kind).Distinct().Count() == resourceNames.Count,
+                "A resource name rule repeats a kind.");
             Require(earnReasons.All(rule => rule != null && !string.IsNullOrEmpty(rule.Source) &&
                 !string.IsNullOrEmpty(rule.Reason)), "An earn reason rule needs a source and a reason.");
             Require(earnReasons.Select(rule => rule.Source).Distinct().Count() == earnReasons.Count,
@@ -154,6 +167,25 @@ namespace Game.Tracking
             public string Prefix => prefix;
             public string Type => type;
             public bool StripPrefix => stripPrefix;
+        }
+
+        [Serializable]
+        public sealed class ResourceNameRule
+        {
+            [SerializeField, Tooltip("The reward kind, for example booster_complete_order.")]
+            private string kind;
+
+            [SerializeField, Tooltip("The resource_name it reports, for example grip.")]
+            private string name;
+
+            public ResourceNameRule(string kind, string name)
+            {
+                this.kind = kind;
+                this.name = name;
+            }
+
+            public string Kind => kind;
+            public string Name => name;
         }
 
         [Serializable]

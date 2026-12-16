@@ -371,7 +371,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
                     AnalyticsTrackStatus.Accepted,
                     AnalyticsTrackStatus.DroppedCollectionDisabled,
                     AnalyticsTrackStatus.DroppedDisposed,
-                    AnalyticsTrackStatus.DroppedQueueFull
+                    AnalyticsTrackStatus.DroppedQueueFull,
+                    AnalyticsTrackStatus.DroppedNotSent
                 },
                 Enum.GetValues(typeof(AnalyticsTrackStatus)));
         }

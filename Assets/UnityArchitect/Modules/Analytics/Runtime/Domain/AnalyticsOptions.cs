@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace UnityArchitect.Systems.Analytics
 {
@@ -22,13 +24,19 @@ namespace UnityArchitect.Systems.Analytics
         public int MaximumPropertiesPerEvent { get; }
         public int MaximumStringLength { get; }
 
+        /// <summary>Event names that are discarded when tracked, such as events another tracking plan omits.</summary>
+        public IReadOnlyCollection<string> EventsNotSent => _eventsNotSent;
+
+        private readonly HashSet<string> _eventsNotSent;
+
         public AnalyticsOptions(
             bool collectionEnabled = true,
             int queueCapacity = DefaultQueueCapacity,
             int batchSize = DefaultBatchSize,
             int maximumPropertiesPerEvent =
                 DefaultMaximumPropertiesPerEvent,
-            int maximumStringLength = DefaultMaximumStringLength)
+            int maximumStringLength = DefaultMaximumStringLength,
+            IEnumerable<string> eventsNotSent = null)
         {
             if (queueCapacity <= 0 ||
                 queueCapacity > MaximumQueueCapacity)
@@ -73,7 +81,14 @@ namespace UnityArchitect.Systems.Analytics
             BatchSize = batchSize;
             MaximumPropertiesPerEvent = maximumPropertiesPerEvent;
             MaximumStringLength = maximumStringLength;
+            _eventsNotSent = new HashSet<string>(
+                (eventsNotSent ?? Enumerable.Empty<string>()).Select(name =>
+                    RequireName(name, nameof(eventsNotSent), "event not sent")),
+                StringComparer.Ordinal);
         }
+
+        /// <summary>Whether an event with this name is delivered, rather than listed in <see cref="EventsNotSent"/>.</summary>
+        public bool Sends(string eventName) => eventName == null || !_eventsNotSent.Contains(eventName);
 
         internal static string RequireName(string value, string parameterName, string label)
         {

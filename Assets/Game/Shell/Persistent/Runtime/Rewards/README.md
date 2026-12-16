@@ -21,6 +21,8 @@ The shell's reward system: one way to give the player anything, for every templa
 - `RewardAnalyticsObserver` — one `resource_earn` event per item and one `resource_spend` per wallet spend
   (`resource_type`, `resource_name`, `resource_amount`, `reason`, `placement`); currencies are typed `currency`,
   other kinds `item`. Silent when the game has no analytics.
+- `IRewardBalanceSource` — optional for a handler that also lists its kinds: how much of a kind the player holds,
+  so tracking reports `balance_<name>_n` for the kinds the Tracking Config names.
 
 Progress sections: `rewards.wallet` (balances, editable in Diagnostics) and `rewards.ledger` (the latest
 256 grant ids, read-only).
