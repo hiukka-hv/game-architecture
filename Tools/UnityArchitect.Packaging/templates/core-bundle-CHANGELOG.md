@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.41]
+
 - IAP Editor purchases open the Confirm / Cancel simulator when the core package names the module folder `Iap`
   (before, buying in the Editor failed with "IAP purchase simulator prefab is unavailable").
 - Rewarded ads: `GameRewardedAds.CanShow` allows a placement whose format is removed and `ShowResultAsync` returns
