@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.28]
+
 - Optimizer: each platform override has Format Rules (texture type, alpha, largest source side) read top to
   bottom, so small textures, normal maps and alpha textures stop blurring at the row's block size. Defaults: 4x4 for
   sources of 256 px or less, normal maps and alpha textures in Balanced; 6x6 for normal maps and alpha in Size
