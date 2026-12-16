@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.37]
+## [1.0.0-beta.38]
+
+## [1.0.0-beta.38]
+
+- Tutorial: `TutorialStyle.highlight` chooses `Rect` (as before) or `Shape`, which lights only the target's outline
+  from the renderers an `ITutorialHighlightSource` (or a scene `TutorialTarget`) lists. The shell overlay prefab has a
+  `ShapeShade` image and a `spotlight` style.
 
 ## [1.0.0-beta.37]
 
