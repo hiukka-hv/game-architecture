@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.44]
+
 - *Customize Screen For Game* gives a game a prefab variant of the Menu, Application UI or Splash screen and its
   own config pointing at it, listed in the game's feature set. Screen configs mark that field with `[ScreenPrefab]`;
   `SplashConfig` now names the shell's `SplashScreen.prefab`.
