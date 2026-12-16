@@ -54,6 +54,12 @@ is never copied as a pattern for new files.
     routing, base controls).
   - **Function:** inside a scene folder, one folder per function (`Board`, `Boosters`, `Hud`, `Result`,
     `Tutorial`). A small scene keeps its asset-kind folders directly.
+  - **Popups:** a popup belongs to a function, never to a `Popups` folder or an `Art/Popups` split. A popup that
+    serves one function lives in that function (the booster offer in `Boosters`, win and lose in `Result`); a popup
+    that is a feature of its own gets its own function folder (`Settings`, `Pause`, `Shop`, `RemoveAds`,
+    `DailyGift`). Put that folder in the scene that opens it, or in `Shared` when several scenes do. Popup chrome
+    every popup reuses (frame, inset, close button) stays in `Shared/Art/Hud`; code several popups share stays in
+    the function that owns it and the others reference it.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
     `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`, created when they get content. `Editor`,
     `Tests` and `Documentation` stay at the owner root, next to one `Resources/GameFeatures` per feature set.
@@ -71,6 +77,11 @@ is never copied as a pattern for new files.
   - `Art/Effects` for particles, flashes and shards.
   Add a new purpose folder only when none of these fits, and name it the same
   way.
+- A Spine skeleton gets its own folder inside the `Art` of the function that shows it (`Art/King`), because
+  spine-unity writes its `_Atlas`, `_SkeletonData` and materials next to the `.json`. The `.json` and `.atlas.txt`
+  take the skeleton's PascalCase name; the atlas page `.png` files keep the names the `.atlas.txt` lists. Never copy
+  the generated `.asset` and `.mat` files from another project: import the `.json`, `.atlas.txt` and pages and let
+  spine-unity generate them. A UI skeleton is a `SkeletonGraphic` prefab in that function's `Prefabs`.
 - Split `Audio` by use: `Audio/Music`, `Audio/Ambience`, `Audio/Sfx`.
 - Split `Prefabs` by role: `Prefabs/Hud`, `Prefabs/Popups`, `Prefabs/Levels`,
   and the board pieces at the `Prefabs` root.
