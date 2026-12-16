@@ -158,12 +158,12 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
                 Assert.That(config.LogEventsInEditor, Is.True);
-                Assert.That(config.LogEventsInDevelopmentBuilds, Is.False);
+                Assert.That(config.LogEventsOnDevice, Is.False);
 
-                serialized.FindProperty("logEventsInDevelopmentBuilds").boolValue = true;
+                serialized.FindProperty("logEventsOnDevice").boolValue = true;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
 
-                Assert.That(config.LogEventsInDevelopmentBuilds, Is.True);
+                Assert.That(config.LogEventsOnDevice, Is.True);
             }
             finally
             {

@@ -265,8 +265,10 @@ may buffer before initialization completes.
 Enable `Log Events In Editor` on Analytics Config to write one structured
 Unity Console entry for each tracking result while running in the Editor. The
 entry includes the event name, acceptance status, typed properties, and pending
-queue count. Enable `Log Events In Development Builds` to write the same
-entries on devices in development builds; release builds never write them.
+queue count. Enable `Log Events On Device` to write the same
+entries on devices in any build, through the Logging service: its `LogConfig`
+decides what reaches the output, so a Production config that drops them keeps
+them out of store builds.
 Both switches default to disabled and cannot change event acceptance or
 provider delivery when diagnostics fail.
 
