@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- A game can replace the template's logic from its own installer: `ILevelWinInterstitial`, `ILevelWinRewards` and
+  `ILevelAnalytics` are now registered through these interfaces, next to `IGameplayModeSelector`. See the Gameplay
+  README, "Replace the template's logic". Needs core with `ReplaceSingleton`.
+
 ## [1.0.0-beta.15]
 
 - Mission: claiming the win reward with a rewarded ad gives the coins without an ad when the rewarded format is

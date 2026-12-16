@@ -70,14 +70,14 @@ namespace Game.Gameplay
             builder.Services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(
                 new LevelCampaignDefinitions(CatalogModeIds()));
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(Config.ModeCatalog));
-            builder.Services.AddSingleton<LevelAnalytics>(serviceProvider => new LevelAnalytics(
+            builder.Services.AddSingleton<ILevelAnalytics>(serviceProvider => new LevelAnalytics(
                 Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble,
                 serviceProvider.GetService<IUnityLifecycle>()));
-            builder.Services.AddSingleton<LevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
+            builder.Services.AddSingleton<ILevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
                 Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),
                 serviceProvider.GetRequiredService<ILogService>(), Shared<AdTrackingPlacements>(serviceProvider)));
-            builder.Services.AddSingleton<LevelWinRewards>(serviceProvider =>
+            builder.Services.AddSingleton<ILevelWinRewards>(serviceProvider =>
             {
                 var rewards = Shared<RewardService>(serviceProvider);
                 ILogService log = serviceProvider.GetService<ILogService>();
