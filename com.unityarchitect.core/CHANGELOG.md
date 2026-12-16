@@ -1,6 +1,25 @@
 # Changelog
 
-## [1.0.0-beta.43]
+## [1.0.0-beta.44]
+
+## [1.0.0-beta.44]
+
+- *Customize Screen For Game* gives a game a prefab variant of the Menu, Application UI or Splash screen and its
+  own config pointing at it, listed in the game's feature set. Screen configs mark that field with `[ScreenPrefab]`;
+  `SplashConfig` now names the shell's `SplashScreen.prefab`.
+
+- Menu: the Menu scene mounts its screen from the prefab that `MenuScreenConfig` names, so a game shows its own
+  menu screen by supplying that config; the scene no longer holds a `MenuScreen` instance.
+
+- *Copy Example To Game* also copies from a sample imported into `Assets/Samples/<Package>/<Version>/<Sample>`
+  (to `Assets/Game/<Game>/<Sample>/…`), and the build check flags a game's feature set that uses an imported
+  sample's asset, which a game's Addressables do not register.
+
+- Feature sets: a config from an Example feature set replaces the template's config of the same type, as a game's
+  does (Game over Example over Template); before, the two clashed or the template's won by name order.
+
+- Packaging: a package definition or bundle part can ship Package Manager `samples` from a mapping into
+  `Samples~/<Name>`; the export lists them in package.json and keeps their `.meta` files.
 
 ## [1.0.0-beta.43]
 

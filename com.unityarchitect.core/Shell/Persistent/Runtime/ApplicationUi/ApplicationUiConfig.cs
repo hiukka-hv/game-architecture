@@ -1,4 +1,5 @@
 using System;
+using Game.Bootstrap;
 using UnityEngine;
 
 namespace Game.Persistent.ApplicationUi
@@ -14,6 +15,7 @@ namespace Game.Persistent.ApplicationUi
     {
         [Tooltip("Prefab with a UnityUIScope on its root; it holds no scene service installer.")]
         [SerializeField]
+        [ScreenPrefab]
         private GameObject prefab;
 
         public GameObject Prefab => prefab;

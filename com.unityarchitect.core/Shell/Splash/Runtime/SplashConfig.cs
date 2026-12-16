@@ -1,4 +1,5 @@
 using System;
+using Game.Bootstrap;
 using UnityEngine;
 
 namespace Game.Splash
@@ -16,6 +17,7 @@ namespace Game.Splash
 
         [Tooltip("Splash screen prefab. Empty shows the shell's SplashScreen prefab.")]
         [SerializeField]
+        [ScreenPrefab]
         private GameObject screenPrefab;
 
         // Derived from Player Settings by the Editor before Play/build.

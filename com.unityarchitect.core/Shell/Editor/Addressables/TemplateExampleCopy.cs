@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Game.Editor
 {
     /// <summary>
-    /// Copies a template's example (an asset under a package's <c>&lt;Scene&gt;/Examples/</c> folder) into the game,
+    /// Copies a template's example (an asset under a package's <c>&lt;Scene&gt;/Examples/</c> folder, or of a sample
+    /// imported into <c>Assets/Samples</c>) into the game,
     /// to the same scene folder of <c>Assets/Game/&lt;Game&gt;</c>, named after the game, with a new GUID: the game
     /// then owns the copy and changes it freely. References inside the copy still point at the package; copy those
     /// examples too, or the build stops (<see cref="TemplateExampleReferences"/>). Editor only.
@@ -61,14 +62,32 @@ namespace Game.Editor
         /// </summary>
         internal static string Destination(string source, string projectFolder)
         {
-            int examples = source.IndexOf(TemplateExampleReferences.ExamplesFolder, StringComparison.Ordinal);
-            if (examples < 0)
+            string scene;
+            string rest;
+            if (source.StartsWith(TemplateExampleReferences.SamplesFolder, StringComparison.Ordinal))
             {
-                return null;
+                // Assets/Samples/<Package>/<Version>/<Sample>/<rest> keeps the sample's folder: <project>/<Sample>/<rest>.
+                string[] segments = source.Split('/');
+                if (segments.Length < 6)
+                {
+                    return null;
+                }
+
+                scene = segments[4];
+                rest = string.Join("/", segments.Skip(5));
+            }
+            else
+            {
+                int examples = source.IndexOf(TemplateExampleReferences.ExamplesFolder, StringComparison.Ordinal);
+                if (examples < 0)
+                {
+                    return null;
+                }
+
+                scene = Path.GetFileName(source.Substring(0, examples));
+                rest = source.Substring(examples + TemplateExampleReferences.ExamplesFolder.Length);
             }
 
-            string scene = Path.GetFileName(source.Substring(0, examples));
-            string rest = source.Substring(examples + TemplateExampleReferences.ExamplesFolder.Length);
             string game = Path.GetFileName(projectFolder);
             string folder = Path.GetDirectoryName(rest)?.Replace('\\', '/');
             string file = Path.GetFileName(rest);
@@ -82,7 +101,7 @@ namespace Game.Editor
                 : $"{projectFolder}/{scene}/{folder}/{file}";
         }
 
-        private static string FindGameFolder()
+        internal static string FindGameFolder()
         {
             string featureSet = GameFeatureProjectBuildValidator.FindFeatureSetPaths()
                 .FirstOrDefault(path => path.StartsWith("Assets/Game/", StringComparison.Ordinal));
