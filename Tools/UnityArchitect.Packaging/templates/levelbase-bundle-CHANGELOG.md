@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.19]
+
 - **Breaking:** the template's Gameplay scene, prefabs and configs ship as the **LevelBase** sample instead of
   package content; the package keeps the scripts. A game imports it and moves it into its own folder with
   *Game Setup > Package samples > Import And Move*; GUIDs are kept, so an existing game's references resolve to
