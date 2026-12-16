@@ -62,6 +62,7 @@ namespace Game.Editor
             string root = "Assets" + Path.GetFullPath(sample.importPath).Replace('\\', '/')
                 .Substring(Path.GetFullPath(Application.dataPath).Replace('\\', '/').Length);
             GameSampleMove.Result result = GameSampleMove.Move(root, $"Assets/Game/{_game}");
+            _report.AddRange(AddressablesSync.Sync());
             _report.Add($"{sample.displayName}: moved {result.Moved.Count} assets into Assets/Game/{_game}.");
             _report.AddRange(result.Kept.Select(path => $"  kept in the sample (the game has its own): {path}"));
             Reload();
