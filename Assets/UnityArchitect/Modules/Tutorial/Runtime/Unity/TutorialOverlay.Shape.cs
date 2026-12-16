@@ -47,7 +47,22 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             _shapeMaterial.SetFloat(SpreadId, _style.shapeSpread / TutorialShapeMask.Downscale);
             _shapeMaterial.SetFloat(SoftnessId, _style.shapeSoftness);
             shapeShade.texture = _shapeMask.Texture;
+            shapeShade.uvRect = ShadeUv(Camera.main);
             return true;
+        }
+
+        // The mask covers the camera's view; the image may not (safe area, scaler), so it samples only its own part.
+        private Rect ShadeUv(Camera camera)
+        {
+            var corners = new Vector3[4];
+            shapeShade.rectTransform.GetWorldCorners(corners);
+            Camera canvasCamera = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? _canvas.worldCamera : null;
+            Vector2 min = RectTransformUtility.WorldToScreenPoint(canvasCamera, corners[0]);
+            Vector2 max = RectTransformUtility.WorldToScreenPoint(canvasCamera, corners[2]);
+            Rect view = camera.pixelRect;
+            return Rect.MinMaxRect((min.x - view.xMin) / view.width, (min.y - view.yMin) / view.height,
+                (max.x - view.xMin) / view.width, (max.y - view.yMin) / view.height);
         }
 
         private bool DrawShape()

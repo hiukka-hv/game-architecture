@@ -46,7 +46,7 @@ A style's `highlight` picks what the shade leaves lit:
 - `Rect` (default): a rectangle around the target, `spacing` included, from four shade images.
 - `Shape`: only the target's own outline. A resolver that also implements `ITutorialHighlightSource` lists the
   target's renderers (`TryGetRenderers`); a scene `TutorialTarget` lists its own. Each frame `TutorialShapeMask` draws
-  their silhouettes, as the main camera sees them, into a quarter-size texture, and the prefab's `ShapeShade` image
+  their silhouettes, as the main camera sees them, into a half-size texture, and the prefab's `ShapeShade` image
   darkens everything else, HUD included. `shapeSpread` grows the lit outline in screen pixels and `shapeSoftness`
   fades its edge. Without renderers (UI targets) or without the prefab's `ShapeShade` and shaders, the step uses
   `Rect`.

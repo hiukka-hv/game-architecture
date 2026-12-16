@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.39]
+
+- Tutorial Shape highlight: the lit outline lines up with the target when the overlay image does not cover the
+  camera's whole view, and its edge is smoother (half-size mask, two-ring spread).
+
 ## [1.0.0-beta.38]
 
 - Tutorial: `TutorialStyle.highlight` chooses `Rect` (as before) or `Shape`, which lights only the target's outline

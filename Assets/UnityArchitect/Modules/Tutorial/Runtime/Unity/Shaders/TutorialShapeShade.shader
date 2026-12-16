@@ -57,16 +57,18 @@ Shader "Hidden/UnityArchitect/Tutorial/ShapeShade"
 
             fixed4 frag(v2f input) : SV_Target
             {
-                float2 step = _MainTex_TexelSize.xy * _Spread;
+                // Grows the lit outline by _Spread texels: the brightest mask sample on two rings of 12 directions.
+                float2 radius = _MainTex_TexelSize.xy * _Spread;
                 fixed lit = tex2D(_MainTex, input.uv).a;
-                lit = max(lit, tex2D(_MainTex, input.uv + float2(step.x, 0)).a);
-                lit = max(lit, tex2D(_MainTex, input.uv - float2(step.x, 0)).a);
-                lit = max(lit, tex2D(_MainTex, input.uv + float2(0, step.y)).a);
-                lit = max(lit, tex2D(_MainTex, input.uv - float2(0, step.y)).a);
-                lit = max(lit, tex2D(_MainTex, input.uv + step).a);
-                lit = max(lit, tex2D(_MainTex, input.uv - step).a);
-                lit = max(lit, tex2D(_MainTex, input.uv + float2(step.x, -step.y)).a);
-                lit = max(lit, tex2D(_MainTex, input.uv + float2(-step.x, step.y)).a);
+                [unroll]
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = i * 0.5235988;
+                    float2 direction = float2(cos(angle), sin(angle));
+                    lit = max(lit, tex2D(_MainTex, input.uv + direction * radius).a);
+                    lit = max(lit, tex2D(_MainTex, input.uv + direction * radius * 0.5).a);
+                }
+
                 fixed cut = smoothstep(0, _Softness, lit);
                 fixed4 color = _Color * input.color;
                 color.a *= 1 - cut;

@@ -12,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
     /// </summary>
     public sealed class TutorialShapeMask : IDisposable
     {
-        public const int Downscale = 4;
+        public const int Downscale = 2;
 
         private readonly Material _material;
         private readonly CommandBuffer _buffer = new CommandBuffer { name = "Tutorial Shape Mask" };
