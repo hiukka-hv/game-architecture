@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- IAP Editor purchases open the Confirm / Cancel simulator when the core package names the module folder `Iap`
+  (before, buying in the Editor failed with "IAP purchase simulator prefab is unavailable").
+
 ## [1.0.0-beta.40]
 
 - Analytics: `Batch Size` defaults to 1 so providers that stamp the receive time (Firebase) log each event at its
