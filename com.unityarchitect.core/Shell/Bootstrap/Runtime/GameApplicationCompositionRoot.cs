@@ -90,7 +90,8 @@ namespace Game.Bootstrap
 
                 if (orderedInstallers[index] is CoreInfrastructureFeatureInstaller coreInstaller)
                 {
-                    coreInstaller.ConfigureLogConfig(runtimeConfig.LogConfig);
+                    coreInstaller.ConfigureLogConfig(
+                        runtimeConfig.LogConfig, runtimeOptions.Mode != GameRuntimeMode.Sandbox);
                 }
 
                 orderedInstallers[index].Prepare(content);
