@@ -15,6 +15,19 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
+            if (record.SpriteImportMode == SpriteImportMode.Multiple && record.SpriteCount <= 1)
+            {
+                findings.Add(new OptimizationModels.OptimizationFinding(
+                    "texture.sprite-multiple-single", record.AssetPath, record.AssetKind,
+                    OptimizationModels.FindingSeverity.Information,
+                    OptimizationModels.ChangeSafety.ManualAction,
+                    OptimizationModels.EvidenceKind.Calculated,
+                    "Sprite Mode Multiple holds one sprite",
+                    "Switch to Single to drop the sliced sub-asset. Scenes, prefabs and animations that reference " +
+                    "the sliced sprite must be relinked to the new one.",
+                    0L, 0L));
+            }
+
             if (record.IsReadable)
             {
                 findings.Add(new OptimizationModels.OptimizationFinding(

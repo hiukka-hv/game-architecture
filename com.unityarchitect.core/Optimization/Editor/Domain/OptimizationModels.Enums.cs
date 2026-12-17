@@ -26,10 +26,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             AudioSampleRate = 64,
             TextureReadable = 128,
             TexturePlatformOverrides = 256,
+
+            /// <summary>Sprites imported for the first time use Sprite Mode Single; existing sprites are kept.</summary>
+            TextureSpriteMode = 512,
+            AudioForceToMono = 1024,
+            AudioPreload = 2048,
+            AudioLoadInBackground = 4096,
+            AudioClipFlags = AudioForceToMono | AudioPreload | AudioLoadInBackground,
             LegacyDefaults = TextureMaxSize | TextureCompression | TextureCompressionQuality |
                              AudioLoadType | AudioCompressionFormat | AudioQuality | AudioSampleRate,
-            MobileDefaults = LegacyDefaults | TexturePlatformOverrides,
-            All = LegacyDefaults | TextureReadable | TexturePlatformOverrides
+            MobileDefaults = LegacyDefaults | TexturePlatformOverrides | TextureSpriteMode,
+            All = LegacyDefaults | TextureReadable | TexturePlatformOverrides | TextureSpriteMode | AudioClipFlags
         }
 
         public enum AssetKind
@@ -80,7 +87,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             TextureFormat,
             AudioSampleRateSetting,
             AudioSampleRateOverride,
-            TextureOverrideEnabled
+            TextureOverrideEnabled,
+            AudioForceToMono,
+            AudioPreload,
+            AudioLoadInBackground
         }
 
         internal enum ImporterSettingScope

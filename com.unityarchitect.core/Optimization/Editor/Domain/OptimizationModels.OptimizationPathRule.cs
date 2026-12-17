@@ -21,23 +21,31 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             [SerializeField]
             private bool isExcluded;
 
+            [SerializeField]
+            [Tooltip("Match this folder path anywhere, such as Audio/Sfx inside any parent folder, instead of " +
+                     "only as a prefix from Assets/.")]
+            private bool matchAnywhere;
+
             public string PathPrefix => pathPrefix;
             public AssetKind AssetKind => assetKind;
             public string ProfileId => profileId;
             public bool IsExcluded => isExcluded;
+            public bool MatchAnywhere => matchAnywhere;
 
             internal static OptimizationPathRule Create(
                 string pathPrefix,
                 AssetKind assetKind,
                 string profileId,
-                bool isExcluded)
+                bool isExcluded,
+                bool matchAnywhere = false)
             {
                 return new OptimizationPathRule
                 {
                     pathPrefix = pathPrefix,
                     assetKind = assetKind,
                     profileId = profileId,
-                    isExcluded = isExcluded
+                    isExcluded = isExcluded,
+                    matchAnywhere = matchAnywhere
                 };
             }
         }

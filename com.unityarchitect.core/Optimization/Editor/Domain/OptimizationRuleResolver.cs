@@ -29,7 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 OptimizationModels.OptimizationPathRule rule =
                     config.PathRules[index];
-                if (rule == null || !Matches(rule, assetPath, assetKind))
+                int length = rule == null ? -1 : MatchedLength(rule, assetPath, assetKind);
+                if (length < 0)
                 {
                     continue;
                 }
@@ -39,7 +40,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     reason = "Excluded by " + rule.PathPrefix;
                     return null;
                 }
-                int length = Normalize(rule.PathPrefix).Length;
                 if (length > bestLength ||
                     (length == bestLength && rule.IsExcluded))
                 {
@@ -67,7 +67,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return config.FindProfile(config.DefaultProfileId);
         }
 
-        private static bool Matches(
+        /// <summary>
+        /// Length of the asset path up to the end of the matched folder, or -1 when the rule does not match, so the
+        /// deepest matched folder wins whether a rule is a prefix or matches its folder anywhere.
+        /// </summary>
+        private static int MatchedLength(
             OptimizationModels.OptimizationPathRule rule,
             string assetPath,
             OptimizationModels.AssetKind assetKind)
@@ -75,27 +79,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (rule.AssetKind != OptimizationModels.AssetKind.Unknown &&
                 rule.AssetKind != assetKind)
             {
-                return false;
+                return -1;
             }
 
             string prefix = Normalize(rule.PathPrefix);
             string path = Normalize(assetPath);
             if (string.IsNullOrEmpty(prefix) || string.IsNullOrEmpty(path))
             {
-                return false;
+                return -1;
             }
 
-            return string.Equals(
-                       path,
-                       prefix,
-                       StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(
-                       prefix,
-                       "Assets",
-                       StringComparison.OrdinalIgnoreCase) ||
-                   path.StartsWith(
-                       prefix + "/",
-                       StringComparison.OrdinalIgnoreCase);
+            if (rule.MatchAnywhere)
+            {
+                string folder = "/" + prefix.TrimStart('/') + "/";
+                int index = ("/" + path).LastIndexOf(folder, StringComparison.OrdinalIgnoreCase);
+                return index < 0 ? -1 : index + folder.Length - 2;
+            }
+
+            bool matches = string.Equals(path, prefix, StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(prefix, "Assets", StringComparison.OrdinalIgnoreCase) ||
+                           path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+            return matches ? prefix.Length : -1;
         }
 
         private static string Normalize(string value)

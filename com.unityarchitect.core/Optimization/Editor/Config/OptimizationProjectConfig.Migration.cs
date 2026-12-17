@@ -6,7 +6,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     public sealed partial class OptimizationProjectConfig
     {
-        private const int CurrentImportPolicyVersion = 3;
+        private const int CurrentImportPolicyVersion = 4;
+        private const int MobileDefaultsVersion = 3;
 
         /// <summary>Prepares a config created by the Optimizer: current policy version and New Assets Only import.</summary>
         internal void InitializeNew()
@@ -14,6 +15,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             importPolicyVersion = CurrentImportPolicyVersion;
             importMode = OptimizationModels.ImportAutomationMode.NewAssetsOnly;
             EnsureDefaults();
+            if (pathRules.Count == 0)
+            {
+                pathRules.AddRange(OptimizationDefaultProfiles.CreatePathRules());
+            }
         }
 
         /// <summary>Converts the version 0 boolean automation flag to an import mode.</summary>
@@ -34,7 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private bool MigrateMobileDefaults()
         {
-            if (importPolicyVersion >= CurrentImportPolicyVersion)
+            if (importPolicyVersion >= MobileDefaultsVersion)
             {
                 return false;
             }
@@ -45,6 +50,51 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             AddDefaultFormatRules();
+            importPolicyVersion = MobileDefaultsVersion;
+            return true;
+        }
+
+        /// <summary>
+        /// Upgrades a version 3 config: the SFX profile is added when missing, built-in audio profiles manage their
+        /// clip flags, built-in profiles set new sprites to Single, and the default audio folder rules are added
+        /// when no rule names those folders. Assets already imported change only when the team applies a plan.
+        /// </summary>
+        private bool MigrateAudioRoles()
+        {
+            if (importPolicyVersion >= CurrentImportPolicyVersion)
+            {
+                return false;
+            }
+
+            // Not FindProfile: it runs EnsureDefaults, which runs this migration again.
+            bool hasSfx = profiles.Exists(profile => profile != null && string.Equals(
+                profile.Id, OptimizationDefaultProfiles.SfxId, StringComparison.OrdinalIgnoreCase));
+            if (!hasSfx)
+            {
+                profiles.Add(OptimizationDefaultProfiles.Create().Find(profile =>
+                    profile.Id == OptimizationDefaultProfiles.SfxId));
+            }
+
+            foreach (OptimizationModels.OptimizationProfile profile in profiles)
+            {
+                if (profile != null && OptimizationDefaultProfiles.CreateOverrides(profile.Id).Count > 0)
+                {
+                    profile.TryAdoptSpriteMode();
+                    profile.TryAdoptClipFlags(OptimizationDefaultProfiles.ClipDefaults(profile.Id));
+                }
+            }
+
+            foreach (OptimizationModels.OptimizationPathRule rule in OptimizationDefaultProfiles.CreatePathRules())
+            {
+                bool named = pathRules.Exists(existing => existing != null &&
+                    (existing.PathPrefix ?? string.Empty).Replace('\\', '/').Trim('/').EndsWith(rule.PathPrefix,
+                        StringComparison.OrdinalIgnoreCase));
+                if (!named)
+                {
+                    pathRules.Add(rule);
+                }
+            }
+
             importPolicyVersion = CurrentImportPolicyVersion;
             return true;
         }

@@ -134,7 +134,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return false;
                 }
 
-                if (!TryValidatePathPrefix(rule.PathPrefix, out string pathError))
+                if (!TryValidatePathPrefix(rule.PathPrefix, rule.MatchAnywhere, out string pathError))
                 {
                     error = $"Optimization path rule at index {index} is " +
                             "invalid: " + pathError;
@@ -206,6 +206,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 pathRules = new List<OptimizationModels.OptimizationPathRule>();
                 changed = true;
             }
+
+            changed |= MigrateAudioRoles();
 
             if (sizeBudgets == null)
             {
@@ -402,6 +404,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private static bool TryValidatePathPrefix(
             string value,
+            bool matchAnywhere,
             out string error)
         {
             error = string.Empty;
@@ -415,7 +418,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
-            if (!string.Equals(
+            normalized = matchAnywhere ? normalized.TrimStart('/') : normalized;
+            if (!matchAnywhere && !string.Equals(
                     normalized,
                     "Assets",
                     StringComparison.OrdinalIgnoreCase) &&

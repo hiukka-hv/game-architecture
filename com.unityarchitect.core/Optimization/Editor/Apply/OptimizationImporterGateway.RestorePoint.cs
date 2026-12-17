@@ -296,7 +296,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             bool textureAsset = asset.AssetKind == OptimizationModels.AssetKind.Texture;
 
             if (textureProperty != textureAsset ||
-                (property.Property == OptimizationModels.ImporterProperty.TextureReadable &&
+                ((property.Property == OptimizationModels.ImporterProperty.TextureReadable ||
+                  IsAudioImporterProperty(property.Property)) &&
                  property.Scope != OptimizationModels.ImporterSettingScope.Default))
             {
                 return "Restore point property does not match its asset or scope.";

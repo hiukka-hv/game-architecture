@@ -83,6 +83,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 internal set;
             }
             public int AudioSampleRateOverride { get; internal set; }
+            public bool AudioForceToMono { get; internal set; }
+            public bool AudioPreload { get; internal set; }
+            public bool AudioLoadInBackground { get; internal set; }
+            public SpriteImportMode SpriteImportMode { get; internal set; }
+
+            /// <summary>Sprites the texture is cut into; 1 for a single sprite, 0 for a texture that is no sprite.</summary>
+            public int SpriteCount { get; internal set; }
 
             /// <summary>Source size, alpha and type that platform format rules match against.</summary>
             internal OptimizationModels.TextureFacts SourceFacts { get; set; }

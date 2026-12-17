@@ -63,6 +63,25 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             private float streamingThresholdSeconds = 10f;
 
             [SerializeField]
+            [Tooltip("Force To Mono, when Audio Force To Mono is managed: on for effects, off keeps stereo music.")]
+            private bool audioForceToMono;
+
+            [SerializeField]
+            [Tooltip("Preload Audio Data, when Audio Preload is managed: on for effects played at once, off for " +
+                "streamed music.")]
+            private bool audioPreload = true;
+
+            [SerializeField]
+            [Tooltip("Load In Background, when Audio Load In Background is managed: on lets long clips load " +
+                "without blocking.")]
+            private bool audioLoadInBackground;
+
+            [SerializeField]
+            [Tooltip("Analyze flags a clip of this profile longer than this many seconds as too long for Decompress " +
+                "On Load; 0 turns the check off.")]
+            private float decompressMaxSeconds;
+
+            [SerializeField]
             [Tooltip("Per-platform texture overrides written when Texture Platform Overrides is managed.")]
             private List<TexturePlatformOverride> textureOverrides = new List<TexturePlatformOverride>();
 
@@ -88,6 +107,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public AudioClipLoadType AudioLoadType => audioLoadType;
             public float StreamingThresholdSeconds =>
                 streamingThresholdSeconds;
+            public bool AudioForceToMono => audioForceToMono;
+            public bool AudioPreload => audioPreload;
+            public bool AudioLoadInBackground => audioLoadInBackground;
+            public float DecompressMaxSeconds => decompressMaxSeconds;
             public IReadOnlyList<TexturePlatformOverride> TextureOverrides =>
                 textureOverrides ?? (IReadOnlyList<TexturePlatformOverride>)Array.Empty<TexturePlatformOverride>();
 
@@ -208,13 +231,19 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     AudioSampleRateSetting.OptimizeSampleRate,
                 int audioSampleRateOverride = 44100,
                 float streamingThresholdSeconds = 10f,
-                IEnumerable<TexturePlatformOverride> textureOverrides = null)
+                IEnumerable<TexturePlatformOverride> textureOverrides = null,
+                AudioClipDefaults clipFlags = null)
             {
                 return new OptimizationProfile
                 {
-                    managedFields = textureOverrides == null
+                    audioForceToMono = clipFlags?.ForceToMono ?? false,
+                    audioPreload = clipFlags?.Preload ?? true,
+                    audioLoadInBackground = clipFlags?.LoadInBackground ?? false,
+                    decompressMaxSeconds = clipFlags?.DecompressMaxSeconds ?? 0f,
+                    managedFields = (textureOverrides == null
                         ? ManagedImportFields.LegacyDefaults
-                        : ManagedImportFields.MobileDefaults,
+                        : ManagedImportFields.MobileDefaults) |
+                        (clipFlags == null ? ManagedImportFields.None : ManagedImportFields.AudioClipFlags),
                     textureOverrides = textureOverrides == null
                         ? new List<TexturePlatformOverride>()
                         : new List<TexturePlatformOverride>(textureOverrides),
@@ -232,6 +261,51 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     streamingThresholdSeconds = streamingThresholdSeconds
                 };
             }
+
+            /// <summary>Manages the clip flags with these values when the profile does not manage them yet.</summary>
+            internal bool TryAdoptClipFlags(AudioClipDefaults flags)
+            {
+                if (flags == null || Manages(ManagedImportFields.AudioClipFlags))
+                {
+                    return false;
+                }
+
+                audioForceToMono = flags.ForceToMono;
+                audioPreload = flags.Preload;
+                audioLoadInBackground = flags.LoadInBackground;
+                decompressMaxSeconds = flags.DecompressMaxSeconds;
+                managedFields |= ManagedImportFields.AudioClipFlags;
+                return true;
+            }
+
+            /// <summary>Manages Sprite Mode Single for new sprite imports.</summary>
+            internal bool TryAdoptSpriteMode()
+            {
+                if (Manages(ManagedImportFields.TextureSpriteMode))
+                {
+                    return false;
+                }
+
+                managedFields |= ManagedImportFields.TextureSpriteMode;
+                return true;
+            }
+        }
+
+        /// <summary>The per-clip audio flags a built-in profile starts with.</summary>
+        internal sealed class AudioClipDefaults
+        {
+            public AudioClipDefaults(bool forceToMono, bool preload, bool loadInBackground, float decompressMaxSeconds = 0f)
+            {
+                ForceToMono = forceToMono;
+                Preload = preload;
+                LoadInBackground = loadInBackground;
+                DecompressMaxSeconds = decompressMaxSeconds;
+            }
+
+            public bool ForceToMono { get; }
+            public bool Preload { get; }
+            public bool LoadInBackground { get; }
+            public float DecompressMaxSeconds { get; }
         }
     }
 }
