@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Tutorial overlay: the mascot keeps away from the target also when the bubble is anchored (not beside the target):
+  with a target it sits above the bubble when the target is below it and below the bubble when the target is above.
+
+## [1.0.0-beta.62]
+
 - Tutorial overlay: beside a target the mascot sits on the bubble's far side from it (above a bubble above the
   target, below one below it) instead of always at **Mascot Offset**, so it no longer covers the target the hand
   points at. Without a target the offset applies as before.

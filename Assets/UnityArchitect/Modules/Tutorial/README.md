@@ -70,8 +70,9 @@ prefab as padding; the prefab height is the most. Give the frame a sliced sprite
 shape. The text keeps its place on the frame's body when the frame flips below a target.
 
 `Mascot Offset` places the mascot against the bubble centre. Without a target it applies as set, so the tail can
-point at the mascot as it talks. Beside a target its vertical part points away from the target: the mascot sits
-above a bubble that is above the target and below one that is below it, so it never covers what the hand points at.
+point at the mascot as it talks. With a target its vertical part points away from the target, wherever the bubble
+is placed: the mascot sits above the bubble when the target is below it and below the bubble when the target is
+above, so it never covers what the hand points at.
 
 ## Extending
 

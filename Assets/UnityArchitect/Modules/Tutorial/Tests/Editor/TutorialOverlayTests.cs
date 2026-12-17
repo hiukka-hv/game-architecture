@@ -15,15 +15,15 @@ namespace UnityArchitect.Platforms.Unity.Tutorial.Tests
         }
 
         [Test]
-        public void Mascot_BesideATargetBelowTheBubble_SitsAboveTheBubble()
+        public void Mascot_WithATargetBelowTheBubble_SitsAboveTheBubble()
         {
-            Assert.That(TutorialOverlay.MascotPosition(Bubble, Offset, true, false), Is.EqualTo(new Vector2(140f, 210f)));
+            Assert.That(TutorialOverlay.MascotPosition(Bubble, Offset, true, true), Is.EqualTo(new Vector2(140f, 210f)));
         }
 
         [Test]
-        public void Mascot_BesideATargetAboveTheBubble_SitsBelowTheBubble()
+        public void Mascot_WithATargetAboveTheBubble_SitsBelowTheBubble()
         {
-            Assert.That(TutorialOverlay.MascotPosition(Bubble, new Vector2(130f, 190f), true, true),
+            Assert.That(TutorialOverlay.MascotPosition(Bubble, new Vector2(130f, 190f), true, false),
                 Is.EqualTo(new Vector2(140f, -170f)));
         }
     }
