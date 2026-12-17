@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- The LevelBase sample sends analytics to Firebase and Adjust through a composite `AnalyticsProvider`; its
+  `AdjustConfig` has empty app tokens, so Adjust stays off with one warning until a game fills them.
+  `LevelBaseRemoteConfig` declares `inter_first_level`, `inter_level_interval` and `inter_cooldown_seconds`.
+- Needs core 1.0.0-beta.57 and Adjust 1.0.0-beta.5.
+
 - Back home on a won level's result popup shows the win interstitial when it is due, after the coins fly and
   before leaving for the menu, as Next does; skipping the ad through Back home is no longer possible.
 
