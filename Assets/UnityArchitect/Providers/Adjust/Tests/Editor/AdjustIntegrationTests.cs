@@ -136,6 +136,44 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         }
 
         [Test]
+        public void EmptyAppToken_PassesValidation_AndKeepsAdjustOff()
+        {
+            var settings = AdjustConfig.Create(string.Empty, string.Empty, null);
+            try
+            {
+                settings.Validate();
+                var runtime = new AdjustRuntime(settings, _sdk);
+
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Warning,
+                    new System.Text.RegularExpressions.Regex("no Adjust app token"));
+                runtime.SetCollectionEnabled(true);
+                runtime.SetCollectionEnabled(true);
+
+                Assert.That(_sdk.Starts, Is.Zero);
+                Assert.That(runtime.IsStarted, Is.False);
+                Assert.That(runtime.TrackMappedEvent("level_end"), Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void AppTokenWithSpaces_FailsValidation()
+        {
+            var settings = AdjustConfig.Create(" token", "iostoken", null);
+            try
+            {
+                Assert.Throws<InvalidOperationException>(settings.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
         public void Settings_RejectVerboseLoggingInProduction()
         {
             var settings = AdjustConfig.Create();

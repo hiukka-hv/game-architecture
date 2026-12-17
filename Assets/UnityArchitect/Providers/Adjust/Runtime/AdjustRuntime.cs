@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         private string _pushToken;
         private bool _started;
         private bool _enabled;
+        private bool _warnedMissingToken;
 
         public AdjustRuntime(AdjustConfig settings)
             : this(settings, new UnityAdjustSdk())
@@ -69,6 +70,12 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         /// <summary>Applies the collection state; the first call that allows collection starts Adjust.</summary>
         public void SetCollectionEnabled(bool enabled)
         {
+            if (!Settings.HasAppToken)
+            {
+                WarnMissingTokenOnce();
+                return;
+            }
+
             bool start;
             bool changed;
             lock (_sync)
@@ -88,6 +95,18 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             {
                 _sdk.SetEnabled(enabled);
             }
+        }
+
+        private void WarnMissingTokenOnce()
+        {
+            if (_warnedMissingToken)
+            {
+                return;
+            }
+
+            _warnedMissingToken = true;
+            UnityEngine.Debug.LogWarning(
+                $"{Settings.name}: no Adjust app token for this platform, so Adjust stays off.");
         }
 
         /// <summary>Tracks an Adjust event; false when it was skipped because Adjust is not tracking.</summary>
