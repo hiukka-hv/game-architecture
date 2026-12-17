@@ -151,6 +151,9 @@ production adapter:
   optionally the mockup's face color and font size (with a minimum, the text auto sizes between them).
   `UGuiTextStyleBinding` keeps a text on it: when a localized font replaces the text's font, the text gets the
   style's preset for that font. Texts that share a style share its materials; it shows in the Editor too.
+  A build may hold two copies of one font, such as the localized font profile's copy in Resources and a prefab's
+  copy in an Addressables bundle. A text on the other copy still gets the preset of the font with the same name,
+  as a runtime copy drawn from that copy's atlas; so keep font asset names unique.
 - `UGuiImageSlot` sizes an Image from its sprite whenever the sprite changes (native size, or native size shrunk
   into a box) so art set by code or data keeps its proportions. The sprite saved in the prefab is the demo shown
   while editing. `UGuiLayoutChecks` finds stretched art, slots without a demo and texts without a style for a

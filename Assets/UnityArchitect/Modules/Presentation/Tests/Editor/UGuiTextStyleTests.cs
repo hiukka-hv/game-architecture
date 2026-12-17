@@ -21,6 +21,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         {
             _first = Object.Instantiate(TMP_Settings.defaultFontAsset);
             _second = Object.Instantiate(TMP_Settings.defaultFontAsset);
+            _first.name = "First";
+            _second.name = "Second";
             _firstPreset = Preset(_first);
             _secondPreset = Preset(_second);
             _style = ScriptableObject.CreateInstance<UGuiTextStyle>();
@@ -65,6 +67,31 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
             Assert.That(binding.Refresh(), Is.False);
             Assert.That(_text.fontSharedMaterial, Is.SameAs(own));
+        }
+
+        [Test]
+        public void Refresh_OnAnotherCopyOfAListedFont_UsesThePresetOnThatCopysAtlas()
+        {
+            SetEntries((_first, _firstPreset));
+            UGuiTextStyleBinding binding = Bind();
+            var atlas = new Texture2D(8, 8);
+            TMP_FontAsset twin = Object.Instantiate(TMP_Settings.defaultFontAsset);
+            twin.name = _first.name;
+            twin.atlasTextures = new[] { atlas };
+            _text.font = twin;
+
+            Assert.That(binding.Refresh(), Is.True);
+            Material copy = _text.fontSharedMaterial;
+            Assert.That(copy, Is.Not.SameAs(_firstPreset));
+            Assert.That(copy.GetTexture(ShaderUtilities.ID_MainTex), Is.SameAs(atlas));
+            Assert.That(copy.GetFloat(ShaderUtilities.ID_OutlineWidth), Is.EqualTo(0.3f), "The preset's outline.");
+            Assert.That(_style.MaterialFor(twin), Is.SameAs(copy), "One copy per preset and font.");
+            Assert.That(binding.Refresh(), Is.False);
+
+            Object.DestroyImmediate(_style);
+            Assert.That(copy == null, Is.True, "The copy goes with the style.");
+            _style = ScriptableObject.CreateInstance<UGuiTextStyle>();
+            Object.DestroyImmediate(atlas);
         }
 
         [Test]
