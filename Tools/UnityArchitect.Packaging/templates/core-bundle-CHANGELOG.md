@@ -5,6 +5,9 @@
 - Tutorial overlay: beside a target the mascot sits on the bubble's far side from it (above a bubble above the
   target, below one below it) instead of always at **Mascot Offset**, so it no longer covers the target the hand
   points at. Without a target the offset applies as before.
+
+## [1.0.0-beta.61]
+
 - IAP server reporter: **Endpoint** is now one server address for both stores, and **Google Play Path** /
   **App Store Path** (default `/api/validateGooglePlayReceipt`, `/api/validateAppStoreReceipt`) are added to it per
   store, so one Remote Config value serves Android and iOS. The Android and iOS endpoint fields are gone: set
