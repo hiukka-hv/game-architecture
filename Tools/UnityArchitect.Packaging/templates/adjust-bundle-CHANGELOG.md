@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** ad revenue from AppLovin MAX now reaches Adjust. The MAX gateway reports the provider key
+  `applovin_max`, but the default ad revenue source was listed under `max`, so every impression was skipped with a
+  warning. The default is now `applovin_max` → `applovin_max_sdk`, and an existing `max` entry still matches.
+
+## [1.0.0-beta.5]
+
 - An empty Android or iOS app token no longer fails validation: Adjust logs one warning and stays off on that
   platform, and the other analytics providers in the composite keep running. A token with spaces still fails.
 
