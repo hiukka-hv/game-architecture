@@ -35,7 +35,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             "height is the most. Zero keeps the prefab height.")]
         [SerializeField, Min(0f)] private float bubbleMinHeight;
         [SerializeField] private RectTransform mascot;
-        [Tooltip("Mascot position against the bubble centre, in canvas units.")]
+        [Tooltip("Mascot position against the bubble centre, in canvas units. Beside a target the vertical part points " +
+            "away from the target, so the mascot never covers it.")]
         [SerializeField] private Vector2 mascotOffset = new Vector2(120f, -200f);
         [SerializeField] private RectTransform hand;
         [SerializeField] private GameObject continueLine;
@@ -63,6 +64,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         private float _bubbleHeight;
         private float _textPadding;
         private string _fittedText;
+        private bool _nearTarget;
+        private bool _bubbleBelow;
 
         /// <summary>Starts showing the service's steps; the clock, when given, pauses game time for steps that ask.</summary>
         public void Bind(ITutorialService service, IGameClock clock = null)
@@ -280,7 +283,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             LayoutBubble(area, focus);
             if (_style.showMascot)
             {
-                mascot.anchoredPosition = bubble.anchoredPosition + mascotOffset;
+                mascot.anchoredPosition = MascotPosition(bubble.anchoredPosition, mascotOffset, _nearTarget, _bubbleBelow);
             }
 
             if (_style.showHand && focus.HasValue)
@@ -333,9 +336,27 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             position.x = Mathf.Clamp(position.x, area.xMin + size.x * 0.5f, area.xMax - size.x * 0.5f);
             position.y = Mathf.Clamp(position.y, area.yMin + size.y * 0.5f, area.yMax - size.y * 0.5f);
             bubble.anchoredPosition = position;
+            _nearTarget = near;
+            _bubbleBelow = below;
             bubbleFrame.localScale = new Vector3(1f, below ? -1f : 1f, 1f);
             // The text keeps its place on the frame's body, which moves to the other side of the tail when flipped.
             _textRect.anchoredPosition = new Vector2(_textOffset.x, below ? -_textOffset.y : _textOffset.y);
+        }
+
+        /// <summary>
+        /// Where the mascot sits for a bubble at <paramref name="bubble"/>. Away from a target the offset applies as
+        /// set; beside one its vertical part points away from the target: up when the bubble is above the target,
+        /// down when it is below.
+        /// </summary>
+        public static Vector2 MascotPosition(Vector2 bubble, Vector2 offset, bool nearTarget, bool bubbleBelow)
+        {
+            if (!nearTarget)
+            {
+                return bubble + offset;
+            }
+
+            float away = Mathf.Abs(offset.y);
+            return bubble + new Vector2(offset.x, bubbleBelow ? -away : away);
         }
 
         // Sizes the bubble to its text once per text: the text's inset in the prefab stays the padding.
