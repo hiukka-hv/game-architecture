@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Back home on a won level's result popup shows the win interstitial when it is due, after the coins fly and
+  before leaving for the menu, as Next does; skipping the ad through Back home is no longer possible.
+
 ## [1.0.0-beta.19]
 
 - **Breaking:** the template's Gameplay scene, prefabs and configs ship as the **LevelBase** sample instead of

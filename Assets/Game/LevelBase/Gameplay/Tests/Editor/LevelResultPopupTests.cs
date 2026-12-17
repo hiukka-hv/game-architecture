@@ -32,6 +32,7 @@ namespace Game.Tests.Gameplay
         private LevelResultPopupNavigationTarget _target;
         private Navigator _navigator;
         private Presentation _presentation;
+        private Interstitial _interstitial;
 
         [SetUp]
         public void SetUp()
@@ -46,6 +47,7 @@ namespace Game.Tests.Gameplay
             _popups = new Popups();
             _navigator = new Navigator();
             _presentation = new Presentation(_popups, _levels);
+            _interstitial = new Interstitial(_navigator);
             _target = target;
             _presenter = CreatePresenter(0);
         }
@@ -54,8 +56,7 @@ namespace Game.Tests.Gameplay
         {
             var presenter = new LevelResultPopupPresenter(_view, _target, new Text(), _popups, _navigator,
                 AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ResolveReturnRoute(ShellRouting()), _levels,
-                new Logs(), new LevelWinInterstitial(new LevelWinInterstitialSettings(string.Empty, 1, 1, 0),
-                    _ => null, () => 0, null, new Logs()), returnHomeFromLevel, _presentation);
+                new Logs(), _interstitial, returnHomeFromLevel, _presentation);
             presenter.Initialize();
             return presenter;
         }
@@ -142,6 +143,36 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task WonThenBackHome_FliesTheCoinsThenShowsTheInterstitialBeforeGoingHome()
+        {
+            var coins = new[] { new Game.Rewards.RewardItem("coin", 40) };
+            var rewardRoot = new GameObject("RewardRoot", typeof(RectTransform));
+            rewardRoot.transform.SetParent(_view.transform, false);
+            typeof(LevelResultPopupView).GetField("rewardRoot", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_view, rewardRoot);
+            await Open(new LevelOutcome("mode", 3, true, true, false, coins));
+
+            Click("OnReturnToMenuClicked");
+            await _navigator.Navigated.Task;
+
+            Assert.That(_presentation.Log, Has.Count.EqualTo(2), "The coins fly as with the claim button.");
+            Assert.That(_interstitial.Log, Is.EqualTo(new[] { "level 3 before 0 routes" }));
+            Assert.That(_navigator.Routes, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task LostThenBackHome_GoesHomeWithoutTheInterstitial()
+        {
+            await Open(new LevelOutcome("mode", 3, false, true, true));
+
+            Click("OnReturnToMenuClicked");
+            await _navigator.Navigated.Task;
+
+            Assert.That(_interstitial.Log, Is.Empty);
+            Assert.That(_navigator.Routes, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public async Task WonWithCoins_ClosedWithoutAClaim_ReleasesTheHeldCoins()
         {
             await Open(new LevelOutcome("mode", 3, true, true, false,
@@ -220,8 +251,25 @@ namespace Game.Tests.Gameplay
             .GetField("_" + field.Replace("Button", string.Empty), BindingFlags.Instance | BindingFlags.NonPublic)
             .GetValue(_view)).IsVisible;
 
-        private void Click(string handler) => typeof(LevelResultPopupView)
-            .GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_view, null);
+        private void Click(string handler) => (typeof(LevelResultPopupView)
+                .GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? typeof(ResultPopupViewBase).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic))
+            .Invoke(_view, null);
+
+        private sealed class Interstitial : ILevelWinInterstitial
+        {
+            private readonly Navigator _navigator;
+
+            public Interstitial(Navigator navigator) => _navigator = navigator;
+
+            public List<string> Log { get; } = new List<string>();
+
+            public Task ShowAfterWinAsync(int levelNumber, CancellationToken cancellationToken)
+            {
+                Log.Add($"level {levelNumber} before {_navigator.Routes.Count} routes");
+                return Task.CompletedTask;
+            }
+        }
 
         private sealed class Presentation : Game.Rewards.IRewardPresentationService
         {

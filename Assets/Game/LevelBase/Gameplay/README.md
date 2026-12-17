@@ -158,6 +158,10 @@ prefab or point the field at a copy for another look; its fade times are on the 
 that level on, Next on a won level shows the interstitial as usual and then leaves for the menu. The win is already
 saved, so the menu's Play opens the next level. 0 (the default) always opens the next level.
 
+Back home on the result popup of a won level works like Next: the coins fly into their counter, the popup closes,
+the interstitial shows when it is due (`ILevelWinInterstitial`), then the game leaves for the return route. A lost
+level goes home with no interstitial. While one button runs, every button of the popup is locked.
+
 ## Next level on the Menu
 
 `ILevelContinuation.NextLevelNumber` (application scope) is the level Play opens next: the selected mode's campaign
