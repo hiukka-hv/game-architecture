@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- IAP / Shop: `IAPPack.Sold In Shop` (on by default); a pack with it off stays in the catalog and is paid as usual,
+  but the Shop does not list it, for a pack sold only from its own popup.
+
 - Rewards: `RewardClaims.ClaimAsync` and `IAPPackPurchases.PurchaseAsync` return once the reward is saved or the
   purchase ends; the flight plays on without them, so the Shop and offer popups stay usable while coins fly.
 

@@ -58,6 +58,17 @@ namespace Game.Tests
         }
 
         [Test]
+        public async Task Activate_LeavesOutPacksNotSoldInTheShop()
+        {
+            _world = await IAPPackTestWorld.CreateAsync();
+            _world.Catalog.FindById("starter").SoldInShop = false;
+
+            RecordingShopView view = Show(new RecordingIAPService(Snapshot(IAPServiceState.Ready, true, true)));
+
+            Assert.That(view.Packs.Select(pack => pack.PackId), Is.EqualTo(new[] { "coins_small", "coins_large" }));
+        }
+
+        [Test]
         public async Task Activate_WhenTheStoreHasNotListedAProduct_ShowsItUnavailable()
         {
             RecordingShopView view =

@@ -32,6 +32,10 @@ namespace Game.Persistent.IAP
         private List<RewardEntry> rewards = new List<RewardEntry> { new RewardEntry() };
 
         [Header("Shop")]
+        [SerializeField, Tooltip("Listed in the Shop. Turn off for a pack sold only elsewhere, such as an offer " +
+            "popup; it is still bought, restored and paid the same way.")]
+        private bool soldInShop = true;
+
         [SerializeField, Tooltip("The pack's art in the Shop, such as a coin pile; empty shows none.")]
         private Sprite icon;
 
@@ -55,6 +59,12 @@ namespace Game.Persistent.IAP
         public int PurchaseLimit => purchaseLimit;
         public IReadOnlyList<RewardEntry> Rewards => rewards;
         public Sprite Icon => icon;
+        public bool SoldInShop
+        {
+            get => soldInShop;
+            internal set => soldInShop = value;
+        }
+
         public string ShopStyle => shopStyle ?? string.Empty;
 
         /// <summary>The reward kind that counts a purchase of this pack; granted with the pack's rewards.</summary>
