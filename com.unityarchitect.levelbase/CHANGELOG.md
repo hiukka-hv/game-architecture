@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.22]
+
+- Win double: `LevelResultPopupView.doubleRewardButton` (optional) offers a rewarded ad on a won level that paid,
+  from `GameplayConfig` > Level Win Double First Level (or its remote config key) on; once watched the win's
+  rewards are paid again as a `rewarded_ad` grant, once per attempt, reported under the double's tracking
+  placement. `ILevelWinDouble` can be replaced. The sample popup and configs use it.
+
 ## [1.0.0-beta.21]
 
 - The sample `AdjustConfig` lists AppLovin MAX ad revenue under `applovin_max`, the key the MAX gateway reports,

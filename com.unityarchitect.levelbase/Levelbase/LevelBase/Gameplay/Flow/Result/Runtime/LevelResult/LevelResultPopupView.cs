@@ -35,12 +35,27 @@ namespace Game.Gameplay
         [Tooltip("Optional text for the amount the win paid.")]
         private MonoBehaviour rewardAmountText;
 
+        [SerializeField]
+        [Tooltip("Optional action button that plays a rewarded ad to pay the win's rewards once more.")]
+        private MonoBehaviour doubleRewardButton;
+
         private IActionButtonView _next;
         private IActionButtonView _retry;
         private IActionButtonView _skip;
         private IUiTextContent _rewardAmount;
+        private IActionButtonView _doubleReward;
 
         public event Action<LevelResultAction> ActionRequested;
+
+        /// <summary>Raised when the player asks for the win's rewards once more through a rewarded ad.</summary>
+        public event Action DoubleRewardRequested;
+
+        /// <summary>Shows or hides the double reward button; does nothing on a popup without one.</summary>
+        public void SetDoubleRewardVisible(bool isVisible)
+        {
+            ResolveReferences();
+            _doubleReward?.SetVisible(isVisible);
+        }
 
         public void SetActionVisible(LevelResultAction action, bool isVisible)
         {
@@ -75,8 +90,13 @@ namespace Game.Gameplay
         public void SetActionsBusy(bool isBusy)
         {
             ResolveReferences();
-            foreach (IActionButtonView button in new[] { _next, _retry, _skip })
+            foreach (IActionButtonView button in new[] { _next, _retry, _skip, _doubleReward })
             {
+                if (button == null)
+                {
+                    continue;
+                }
+
                 button.SetBusy(isBusy);
                 button.SetInteractable(!isBusy);
             }
@@ -93,6 +113,8 @@ namespace Game.Gameplay
             _skip = Resolve<IActionButtonView>(skipButton, nameof(skipButton));
             _rewardAmount = rewardAmountText == null ? null
                 : Resolve<IUiTextContent>(rewardAmountText, nameof(rewardAmountText));
+            _doubleReward = doubleRewardButton == null ? null
+                : Resolve<IActionButtonView>(doubleRewardButton, nameof(doubleRewardButton));
         }
 
         protected override void Listen()
@@ -101,6 +123,10 @@ namespace Game.Gameplay
             _next.Clicked += OnNext;
             _retry.Clicked += OnRetry;
             _skip.Clicked += OnSkip;
+            if (_doubleReward != null)
+            {
+                _doubleReward.Clicked += OnDouble;
+            }
         }
 
         protected override void StopListening()
@@ -109,6 +135,10 @@ namespace Game.Gameplay
             _next.Clicked -= OnNext;
             _retry.Clicked -= OnRetry;
             _skip.Clicked -= OnSkip;
+            if (_doubleReward != null)
+            {
+                _doubleReward.Clicked -= OnDouble;
+            }
         }
 
         private IActionButtonView Button(LevelResultAction action)
@@ -129,5 +159,7 @@ namespace Game.Gameplay
         private void OnRetry() => ActionRequested?.Invoke(LevelResultAction.Retry);
 
         private void OnSkip() => ActionRequested?.Invoke(LevelResultAction.Skip);
+
+        private void OnDouble() => DoubleRewardRequested?.Invoke();
     }
 }

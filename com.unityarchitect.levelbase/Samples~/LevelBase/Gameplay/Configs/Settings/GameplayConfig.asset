@@ -22,6 +22,10 @@ MonoBehaviour:
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu
   levelWinInterstitialPlacementId: 
+  levelWinDoublePlacementId: reward
+  levelWinDoubleTrackingPlacement: 
+  levelWinDoubleFirstLevel: 1
+  levelWinDoubleFirstLevelKey: win_x2_first_level
   interstitialFirstLevel: 8
   interstitialLevelInterval: 2
   interstitialCooldownSeconds: 100

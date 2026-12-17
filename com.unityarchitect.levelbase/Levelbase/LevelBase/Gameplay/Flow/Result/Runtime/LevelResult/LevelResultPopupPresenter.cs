@@ -28,6 +28,7 @@ namespace Game.Gameplay
         private readonly ILevelWinInterstitial _interstitial;
         private readonly int _returnHomeFromLevel;
         private readonly IRewardPresentationService _presentation;
+        private readonly ILevelWinDouble _double;
         private RewardReservation _reservation;
         private LevelOutcome _outcome;
         private bool _observing;
@@ -37,9 +38,10 @@ namespace Game.Gameplay
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
             ApplicationRoute returnRoute, IGameplayLevels levels, ILogService logging,
             ILevelWinInterstitial interstitial, int returnHomeFromLevel = 0,
-            IRewardPresentationService presentation = null)
+            IRewardPresentationService presentation = null, ILevelWinDouble winDouble = null)
             : base(view)
         {
+            _double = winDouble;
             _presentation = presentation;
             _returnHomeFromLevel = returnHomeFromLevel;
             _interstitial = interstitial ?? throw new ArgumentNullException(nameof(interstitial));
@@ -57,6 +59,7 @@ namespace Game.Gameplay
             _observing = true;
             View.ActionRequested += OnActionRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
+            View.DoubleRewardRequested += OnDoubleRewardRequested;
             _localization.LocaleChanged += OnLocaleChanged;
             _target.Prepared += Show;
             View.SetActionsBusy(_busy);
@@ -85,11 +88,12 @@ namespace Game.Gameplay
             View.SetActionVisible(LevelResultAction.Retry, !outcome.Won);
             View.SetActionVisible(LevelResultAction.Skip, !outcome.Won && outcome.CanSkip);
             View.SetReward(RewardAmount(outcome));
+            View.SetDoubleRewardVisible(_double != null && _double.IsOffered(outcome));
         }
 
         // The first reward's amount: a result popup shows one, typically the coins the win paid.
-        internal static string RewardAmount(LevelOutcome outcome) => outcome.Rewards.Count == 0 ? null
-            : outcome.Rewards[0].Amount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        internal static string RewardAmount(LevelOutcome outcome, long times = 1) => outcome.Rewards.Count == 0 ? null
+            : (outcome.Rewards[0].Amount * times).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
         private void Render()
         {
@@ -156,6 +160,25 @@ namespace Game.Gameplay
             });
         }
 
+        // The ad pays the win once more and its rewards fly at once; the popup then shows the doubled amount.
+        private async void OnDoubleRewardRequested()
+        {
+            LevelOutcome outcome = _outcome;
+            if (_double == null || outcome == null)
+            {
+                return;
+            }
+
+            await RunAsync("Doubling the level win reward failed.", async token =>
+            {
+                if (await _double.ClaimAsync(outcome, View.RewardOrigin, token) && !IsDisposed)
+                {
+                    View.SetDoubleRewardVisible(false);
+                    View.SetReward(RewardAmount(outcome, 2));
+                }
+            });
+        }
+
         // The paid reward flies from the popup into its counter before the popup closes and any ad shows.
         private async Task ClaimRewardAsync(CancellationToken token)
         {
@@ -210,6 +233,7 @@ namespace Game.Gameplay
             _observing = false;
             View.ActionRequested -= OnActionRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
+            View.DoubleRewardRequested -= OnDoubleRewardRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _target.Prepared -= Show;
             ReleaseReward();

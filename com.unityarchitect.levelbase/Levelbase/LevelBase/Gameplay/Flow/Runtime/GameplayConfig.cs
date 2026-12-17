@@ -82,6 +82,24 @@ namespace Game.Gameplay
         [Tooltip("The placement resource_earn reports for the rewards paid when a level is won.")]
         private string levelWinRewardPlacement = "level_win";
 
+        [SerializeField]
+        [AdvertisingPlacementId(AdvertisingBehavior.Rewarded)]
+        [Tooltip("The rewarded ad the level result popup offers to pay a win's rewards once more. Empty offers none.")]
+        private string levelWinDoublePlacementId = string.Empty;
+
+        [SerializeField, TrackingPlacement(TrackingPlacementKind.Ad)]
+        [Tooltip("The placement the win double's ad events and resource_earn report; empty reports the ad placement.")]
+        private string levelWinDoubleTrackingPlacement = string.Empty;
+
+        [SerializeField, Min(1)]
+        [Tooltip("The first level whose win offers the double.")]
+        private int levelWinDoubleFirstLevel = 1;
+
+        [SerializeField]
+        [RemoteConfigKey(RemoteConfigValueType.Integer)]
+        [Tooltip("Optional remote config key replacing the first level that offers the double.")]
+        private string levelWinDoubleFirstLevelKey = string.Empty;
+
         [SerializeField, Min(1)]
         [Tooltip("The first level whose win can be followed by the interstitial.")]
         private int interstitialFirstLevel = 8;
@@ -158,6 +176,9 @@ namespace Game.Gameplay
             levelWinInterstitialPlacementId, interstitialFirstLevel, interstitialLevelInterval,
             interstitialCooldownSeconds, interstitialFirstLevelKey, interstitialLevelIntervalKey,
             interstitialCooldownSecondsKey, levelWinInterstitialTrackingPlacement, interstitialShowOnFirstDueWin);
+
+        internal LevelWinDoubleSettings LevelWinDouble => new LevelWinDoubleSettings(levelWinDoublePlacementId,
+            levelWinDoubleTrackingPlacement, levelWinDoubleFirstLevel, levelWinDoubleFirstLevelKey);
 
         public string LevelWinRewardPlacement => levelWinRewardPlacement ?? string.Empty;
 

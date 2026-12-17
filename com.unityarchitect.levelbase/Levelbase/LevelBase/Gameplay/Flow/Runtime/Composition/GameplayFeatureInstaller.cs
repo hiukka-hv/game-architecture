@@ -77,6 +77,9 @@ namespace Game.Gameplay
                 Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),
                 serviceProvider.GetRequiredService<ILogService>(), Shared<AdTrackingPlacements>(serviceProvider)));
+            builder.Services.AddSingleton<ILevelWinDouble>(serviceProvider => new LevelWinDouble(
+                Config.LevelWinDouble, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
+                Shared<RewardClaims>(serviceProvider), serviceProvider.GetRequiredService<ILogService>()));
             builder.Services.AddSingleton<ILevelWinRewards>(serviceProvider =>
             {
                 var rewards = Shared<RewardService>(serviceProvider);
