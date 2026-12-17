@@ -78,6 +78,10 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         private int userPropertyValueLength = 36;
 
         public string AppToken => Application.platform == RuntimePlatform.IPhonePlayer ? iosAppToken : androidAppToken;
+
+        /// <summary>False while this platform's app token is empty; Adjust then stays off and the game runs.</summary>
+        public bool HasAppToken => !string.IsNullOrEmpty(AppToken);
+
         public AdjustBuildEnvironment Environment => environment;
         public AdjustSdkLogLevel LogLevel => logLevel;
         public int AttConsentWaitingSeconds => attConsentWaitingSeconds;
@@ -113,11 +117,14 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             return null;
         }
 
-        /// <summary>Throws when the settings cannot run: a missing token or a debug log level in Production.</summary>
+        /// <summary>
+        /// Throws when the settings cannot run: a token with spaces, a missing event token or a debug log level in
+        /// Production. An empty app token is allowed, so a template or a new game runs before it has its tokens.
+        /// </summary>
         public void Validate()
         {
-            RequireToken(androidAppToken, "Android app token");
-            RequireToken(iosAppToken, "iOS app token");
+            RejectSpaces(androidAppToken, "Android app token");
+            RejectSpaces(iosAppToken, "iOS app token");
             if (environment == AdjustBuildEnvironment.Production && logLevel < AdjustSdkLogLevel.Warn)
             {
                 throw new InvalidOperationException(
@@ -142,6 +149,14 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             }
         }
 
+        private void RejectSpaces(string value, string label)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                RequireToken(value, label);
+            }
+        }
+
         private void RequireToken(string value, string label)
         {
             if (string.IsNullOrWhiteSpace(value) || value.Trim() != value)
@@ -154,11 +169,16 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         /// <summary>Creates settings in tests without an asset file.</summary>
         internal static AdjustConfig Create(
             string purchaseEventToken = null,
+            params (string eventName, string token)[] events) =>
+            Create("androidtoken", "iostoken", purchaseEventToken, events);
+
+        /// <summary>Creates settings with the given app tokens in tests without an asset file.</summary>
+        internal static AdjustConfig Create(string androidToken, string iosToken, string purchaseEventToken,
             params (string eventName, string token)[] events)
         {
             var settings = CreateInstance<AdjustConfig>();
-            settings.androidAppToken = "androidtoken";
-            settings.iosAppToken = "iostoken";
+            settings.androidAppToken = androidToken;
+            settings.iosAppToken = iosToken;
             settings.purchaseEventToken = purchaseEventToken;
             foreach ((string eventName, string token) in events)
             {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.5]
+
+- An empty Android or iOS app token no longer fails validation: Adjust logs one warning and stays off on that
+  platform, and the other analytics providers in the composite keep running. A token with spaces still fails.
+
 ## [1.0.0-beta.4]
 
 - The Adjust Services installer registers `IIAPDeviceIdSource`: purchase reports sent to the game's server carry the
