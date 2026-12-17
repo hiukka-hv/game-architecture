@@ -1,6 +1,9 @@
 # Changelog
 
-## [1.0.0-beta.3]
+## [1.0.0-beta.4]
+
+- The Adjust Services installer registers `IIAPDeviceIdSource`: purchase reports sent to the game's server carry the
+  Adjust id and the advertising id (IDFA / Google Advertising ID), each after at most 5 s. Needs core 1.0.0-beta.56.
 
 ## [1.0.0-beta.3]
 

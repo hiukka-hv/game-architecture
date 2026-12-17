@@ -5,12 +5,15 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Analytics;
+using UnityArchitect.Systems.IAP;
+using UnityArchitect.Platforms.Unity.IAP;
 
 namespace UnityArchitect.Platforms.Unity.Adjust
 {
     /// <summary>
-    /// Adds Adjust to the app: the <see cref="AdjustRuntime"/>, ad revenue from the advertising service and the
-    /// attribution user properties. Put it in the scene that installs analytics (the Persistent scene) and list the
+    /// Adds Adjust to the app: the <see cref="AdjustRuntime"/>, ad revenue from the advertising service, the
+    /// attribution user properties and the Adjust and advertising ids for purchase reports. Put it in the scene
+    /// that installs analytics (the Persistent scene) and list the
     /// Adjust analytics provider in the composite analytics provider, which starts Adjust once consent allows.
     /// </summary>
     [AddComponentMenu("Unity Architect/Adjust Services")]
@@ -36,6 +39,10 @@ namespace UnityArchitect.Platforms.Unity.Adjust
                     ? NoLifetime.Instance
                     : new AdjustAdRevenueTracker(advertising, provider.GetRequiredService<AdjustRuntime>(), Warn);
             });
+
+            services.AddSingleton<IIAPDeviceIdSource>(provider => new AdjustIAPDeviceIdSource(
+                provider.GetRequiredService<AdjustRuntime>(), UnityIAPDeviceIdSource.Instance,
+                AdjustIAPDeviceIdSource.Timeout));
 
             if (!configured.AttributionUserProperties)
             {
