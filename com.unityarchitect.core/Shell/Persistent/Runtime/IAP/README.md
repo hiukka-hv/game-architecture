@@ -96,10 +96,11 @@ after it was granted. Assign the asset as the processor's **Reporter**.
 
 | Field | Use |
 | --- | --- |
-| Enabled, Android Endpoint, iOS Endpoint, API Key | the values used when Remote Config has none |
+| Enabled, Endpoint, API Key | the values used when Remote Config has none. Endpoint is the server address (`https://host:3009`), one for both stores |
+| Google Play Path / App Store Path | added to the endpoint per store (`/api/validateGooglePlayReceipt`, `/api/validateAppStoreReceipt`) |
 | API Key Header | header that carries the key (`x-api-key`) |
 | Timeout Seconds | one request's limit |
-| Enabled / Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report. One Endpoint key serves both platforms: give its Remote Config entry Android and iOS provider keys, or use a platform condition in the console, for a different endpoint per platform |
+| Enabled / Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report. The Endpoint key holds the same server address for both platforms; each store's path is added to it |
 
 The default request is the receipt contract (`IAPServerReceiptFormat`):
 
