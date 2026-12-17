@@ -31,6 +31,21 @@ namespace Game.Shop
             "that opened it.")]
         private string earnPlacement;
 
+        private string _placement;
+
+        /// <summary>
+        /// The placement the Shop reports now: the one set with <see cref="UsePlacement"/>, else the request the popup
+        /// opened with, else <c>trackingPlacement</c>.
+        /// </summary>
+        public string Placement => !string.IsNullOrEmpty(_placement) ? _placement
+            : target != null && target.Current != null ? target.Current.Placement : trackingPlacement;
+
+        /// <summary>
+        /// Makes the Shop report <paramref name="placement"/> from its next show on, for a Shop shown outside its
+        /// popup (a tab opened from a coin plus); empty goes back to the popup's request or <c>trackingPlacement</c>.
+        /// </summary>
+        public void UsePlacement(string placement) => _placement = placement;
+
         protected override IPresenter CreatePresenter(IServiceProvider serviceProvider)
         {
             if (serviceProvider == null)
@@ -52,7 +67,7 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
                 serviceProvider.GetService<IapPromotionTracking>(),
-                () => target != null && target.Current != null ? target.Current.Placement : trackingPlacement,
+                () => Placement,
                 serviceProvider.GetService<RewardIcons>(), earnPlacement,
                 serviceProvider.GetService<IAPPackPurchases>());
         }

@@ -13,6 +13,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
+  the placement of the button that opened it; the popup keeps its request or field placement.
 - IAP: server purchase reporter (receipt + device ids to the game's server, settings from fields or Remote Config) and
   `IIAPDeviceIdSource`, which the Adjust Services installer fills with the Adjust and advertising ids.
 - Optimizer: SFX profile (Decompress On Load, mono, preload), clip-flag managed fields, path rules with **Match
