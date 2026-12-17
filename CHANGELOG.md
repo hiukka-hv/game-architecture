@@ -9,6 +9,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- IAP / Shop: `IAPPack.Sold In Shop`; the Shop leaves out a pack with it off, which is still bought and paid as usual.
 - Rewards: `RewardClaims` / `RewardClaimButton` pay and show a reward in one call (grant id once, optional rewarded-ad
   bonus, flight from an origin); per-kind and per-claim looks and sounds (**Presentation > Kinds**,
   `RewardFlyOverride`) with pooled fly icons; `RewardTargetView` makes any counter a target, read by `RewardBalances`.
