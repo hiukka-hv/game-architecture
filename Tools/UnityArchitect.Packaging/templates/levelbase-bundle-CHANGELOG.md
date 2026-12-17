@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- The sample `AdjustConfig` lists AppLovin MAX ad revenue under `applovin_max`, the key the MAX gateway reports,
+  so ad revenue reaches Adjust. Needs Adjust 1.0.0-beta.6.
+
+## [1.0.0-beta.20]
+
 - The LevelBase sample sends analytics to Firebase and Adjust through a composite `AnalyticsProvider`; its
   `AdjustConfig` has empty app tokens, so Adjust stays off with one warning until a game fills them.
   `LevelBaseRemoteConfig` declares `inter_first_level`, `inter_level_interval` and `inter_cooldown_seconds`.

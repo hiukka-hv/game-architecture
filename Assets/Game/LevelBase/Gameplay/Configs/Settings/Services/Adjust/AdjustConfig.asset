@@ -20,7 +20,7 @@ MonoBehaviour:
   eventTokens: []
   purchaseEventToken: 
   adRevenueSources:
-  - providerKey: max
+  - providerKey: applovin_max
     source: applovin_max_sdk
   - providerKey: admob
     source: admob_sdk
