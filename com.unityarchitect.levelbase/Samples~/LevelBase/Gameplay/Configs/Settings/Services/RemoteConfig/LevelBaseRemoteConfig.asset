@@ -30,3 +30,42 @@ MonoBehaviour:
     outputVariable: {fileID: 11400000, guid: 15cb64f17e4645f8bb9d5506cbf58b9d, type: 2}
     writeToVariable: 1
     serializationVersion: 1
+  - key: inter_first_level
+    androidKeyOverride: 
+    iosKeyOverride: 
+    type: 2
+    stringValue: 
+    booleanValue: 0
+    integerValue: 8
+    numberValue: 0
+    jsonValue: '{}'
+    description: First level whose win can show an interstitial.
+    outputVariable: {fileID: 0}
+    writeToVariable: 0
+    serializationVersion: 1
+  - key: inter_level_interval
+    androidKeyOverride: 
+    iosKeyOverride: 
+    type: 2
+    stringValue: 
+    booleanValue: 0
+    integerValue: 2
+    numberValue: 0
+    jsonValue: '{}'
+    description: Wins between two interstitials after the first one.
+    outputVariable: {fileID: 0}
+    writeToVariable: 0
+    serializationVersion: 1
+  - key: inter_cooldown_seconds
+    androidKeyOverride: 
+    iosKeyOverride: 
+    type: 2
+    stringValue: 
+    booleanValue: 0
+    integerValue: 100
+    numberValue: 0
+    jsonValue: '{}'
+    description: Least seconds between two interstitials.
+    outputVariable: {fileID: 0}
+    writeToVariable: 0
+    serializationVersion: 1

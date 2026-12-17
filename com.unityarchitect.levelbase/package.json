@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.levelbase",
-  "version": "1.0.0-beta.19",
+  "version": "1.0.0-beta.20",
   "displayName": "Unity Architect LevelBase",
   "description": "Level-based game template on the core: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow.",
   "unity": "6000.3",
@@ -14,8 +14,9 @@
   ],
   "dependencies": {
     "com.unity.addressables": "2.9.1",
+    "com.unityarchitect.adjust": "1.0.0-beta.5",
     "com.unityarchitect.applovin-max": "1.0.0-beta.2",
-    "com.unityarchitect.core": "1.0.0-beta.45",
+    "com.unityarchitect.core": "1.0.0-beta.57",
     "com.unityarchitect.firebase": "1.0.0-beta.2"
   },
   "samples": [

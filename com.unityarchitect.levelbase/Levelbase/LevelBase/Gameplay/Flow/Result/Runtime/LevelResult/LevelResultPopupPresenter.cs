@@ -13,7 +13,7 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// Shows a settled <see cref="LevelOutcome"/> and runs the command the player picks: next level, retry, skip or
-    /// back to the menu. From the configured level on, next goes back to the menu instead. One command at a time;
+    /// back to the menu; a won level shows its interstitial before either way out. From the configured level on, next goes back to the menu instead. One command at a time;
     /// main thread only, for the lifetime of its popup.
     /// </summary>
     public sealed class LevelResultPopupPresenter : Presenter<LevelResultPopupView>
@@ -146,6 +146,12 @@ namespace Game.Gameplay
             {
                 await ClaimRewardAsync(token);
                 await _popups.DismissAllAsync(true, token);
+                // Going home from a win counts as leaving the win, so its interstitial is due as after next.
+                if (_outcome != null && _outcome.Won)
+                {
+                    await _interstitial.ShowAfterWinAsync(_outcome.LevelNumber, token);
+                }
+
                 await _navigator.NavigateAsync(_returnRoute, token);
             });
         }
