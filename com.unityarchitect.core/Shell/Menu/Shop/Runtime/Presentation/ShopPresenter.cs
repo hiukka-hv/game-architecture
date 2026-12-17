@@ -141,9 +141,12 @@ namespace Game.Shop
             }
         }
 
+        // Packs sold only elsewhere, such as an offer popup, stay out of the Shop.
+        private IEnumerable<IAPPackOffer> ShopOffers() => _packs.GetOffers().Where(offer => offer.Pack.SoldInShop);
+
         private async void OnPurchaseRequested(string packId)
         {
-            IAPPackOffer offer = _packs.GetOffers().FirstOrDefault(item => item.Pack.Id == packId);
+            IAPPackOffer offer = ShopOffers().FirstOrDefault(item => item.Pack.Id == packId);
             if (offer == null)
             {
                 return;
@@ -255,7 +258,7 @@ namespace Game.Shop
         private void Render()
         {
             IAPServiceSnapshot snapshot = _iap.Current;
-            View.SetPacks(_packs.GetOffers().Select(offer => ItemOf(offer, snapshot)).ToList());
+            View.SetPacks(ShopOffers().Select(offer => ItemOf(offer, snapshot)).ToList());
 
             string statusKey = _operationStatusKey ?? GetServiceStatusKey(snapshot.State);
             View.SetStatus(Text(statusKey, statusKey));

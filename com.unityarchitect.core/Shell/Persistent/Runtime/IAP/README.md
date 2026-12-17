@@ -54,6 +54,8 @@ The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Eac
 - **Shop Style**: the row template the pack uses. `ShopView` > Sections pairs each template (its `ShopPackView`
   names the style) with the list it fills, so bundles can sit in a column and coin packs in a grid. A pack without
   a style uses the default row.
+- **Sold In Shop**: on by default. Turn it off for a pack sold only from its own popup, such as an offer shown when
+  a level is lost; it stays in the pack catalog, so buying, restoring and paying it work the same.
 
 A row drawn from art can leave the title and rewards texts empty and use the pack icon, a currency amount (such as
 4400 on a coin pile) and one `ShopRewardView` per reward: the reward's own **Icon** when the pack sets one (such as a gift box for
