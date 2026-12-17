@@ -21,18 +21,32 @@ game's `HapticsServiceInstaller` uses the scene-service path and synchronizes
 `GameSettings.VibrationEnabled`; consuming projects may implement an equivalent
 settings policy without coupling the reusable package to Game settings.
 
-No scene is modified automatically. The default provider uses
-`Handheld.Vibrate`, reports `Basic` only on Android and iOS players whose
+No scene is modified automatically. The default provider reports `Basic` and
+`SemanticPatterns` only on Android and iOS players whose
 `SystemInfo.supportsVibration` is true, and reports `Unsupported` in the
 Editor and on other platforms or devices without vibration. The assembly
 remains available on every platform so shared game code continues to compile.
-It deliberately does not pretend that `Light`, `Heavy`, or result patterns feel
-different on hardware. A native or SDK provider can implement
-`IHapticsProvider` later while keeping all gameplay calls unchanged.
 
-The config has only an enable default and a bounded minimum interval, so its
-`CreateAssetMenu` entry and Unity's default Inspector are the complete authoring
-workflow. A custom Editor window would duplicate two clear fields. Runtime
+Each pattern plays as its own feedback:
+
+- **Android** plays the pattern's pulse from `HapticsConfig > Android Pulses`
+  through the system Vibrator: `VibrationEffect.createOneShot(ms, strength)`
+  from Android 8, a timed vibration before it (strength ignored there and on
+  devices without amplitude control). Without a Vibrator handle it falls back to
+  `Handheld.Vibrate`, which also keeps Unity's VIBRATE permission in the build.
+- **iOS** plays the system feedback (`Plugins/iOS/UnityArchitectHaptics.mm`):
+  `Selection` a selection tick, `Light`/`Medium`/`Heavy` an impact of that
+  style, `Success`/`Warning`/`Error` a notification. The pulse values do not
+  apply on iOS.
+
+A pattern missing from Android Pulses uses the package default (short and soft
+for `Selection` and `Light`, longer and stronger for `Heavy` and `Error`).
+Lower a pattern's milliseconds first to make it lighter: duration works on every
+Android device, strength only on those with amplitude control.
+
+The config has an enable default, a bounded minimum interval and the Android
+pulses, so its `CreateAssetMenu` entry and Unity's default Inspector are the
+complete authoring workflow. Runtime
 device testing belongs in a project test script or an existing Device debug
 page rather than a package-owned debug shell.
 

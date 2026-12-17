@@ -26,7 +26,7 @@ FILES_ALL = "all"
 FILES_CODE = "code"
 FILES_CONTENT = "content"
 FILE_SELECTIONS = {FILES_ALL, FILES_CODE, FILES_CONTENT}
-CODE_SUFFIXES = {".cs", ".asmdef", ".asmref", ".md"}
+CODE_SUFFIXES = {".cs", ".asmdef", ".asmref", ".md", ".mm"}
 ALLOWED_SOURCE_SUFFIXES = {
     ".asmdef",
     ".cs",
@@ -37,6 +37,7 @@ ALLOWED_SOURCE_SUFFIXES = {
     ".controller",
     ".inputactions",
     ".mat",
+    ".mm",
     ".mp3",
     ".ogg",
     ".otf",

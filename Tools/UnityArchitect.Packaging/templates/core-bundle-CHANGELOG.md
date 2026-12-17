@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Haptics: each pattern now feels like itself instead of one long `Handheld.Vibrate`. Android plays the pattern's
+  pulse from `HapticsConfig > Android Pulses` (milliseconds and strength 1-255; strength from Android 8), and iOS
+  plays the system selection, impact (light, medium, heavy) or notification feedback. The provider reports
+  `SemanticPatterns`. Existing configs get the package defaults; a game tunes them in its own config.
+
 - IAP: `IAPServerPurchaseReporter` (**Game > IAP > Server Purchase Reporter**) posts each granted purchase to the
   game's server with the store receipt and device ids, with endpoints, API key and an on/off switch from fields or
   Remote Config; the answer decides sent, retry later or drop. `IIAPDeviceIdSource` gives the ids: Unity's device and
