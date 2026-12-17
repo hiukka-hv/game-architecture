@@ -39,6 +39,8 @@ queue. iOS can make Adjust wait for the ATT answer with `ATT Consent Waiting Sec
 1. Copy `Configs/AdjustConfig.asset` and `Configs/AdjustAnalyticsProvider.asset` from the package into the game
    (Game Setup lists them), or create **Unity Architect > Adjust > Config**. Fill in the Android and iOS app tokens, environment and log level (Production
    accepts Warn or quieter), the event tokens, and the purchase event token if the app reports purchases.
+   While an app token is empty, Adjust logs one warning and stays off on that platform, so a template or a new
+   game can list Adjust before it has its tokens.
 2. Create **Unity Architect > Analytics > Providers > Adjust**, assign the config, and a **Composite** provider that
    lists the main provider (Firebase) and Adjust; supply the composite as the analytics provider (in a game, through
    its feature set's Configs). The Adjust provider then also reports ad revenue and attribution itself.
