@@ -8,6 +8,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- IAP server reporter: one server address for both stores plus a path per store (Google Play / App Store).
 - IAP server reporter: one Endpoint Key for both platforms; per-platform keys come from the Remote Config entry's provider keys.
 - Adjust: an empty app token keeps Adjust off with one warning instead of failing analytics creation.
 - Optimizer: an upgraded config is saved on Editor load and on Analyze, also when the upgrade first ran during an import.

@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+- IAP server reporter: **Endpoint** is now one server address for both stores, and **Google Play Path** /
+  **App Store Path** (default `/api/validateGooglePlayReceipt`, `/api/validateAppStoreReceipt`) are added to it per
+  store, so one Remote Config value serves Android and iOS. The Android and iOS endpoint fields are gone: set
+  Endpoint to the server address again.
+
+## [1.0.0-beta.60]
+
 - IAP server reporter: one **Endpoint Key** replaces the Android and iOS endpoint keys (an existing Android key
   carries over). For a different endpoint per platform, give the Remote Config entry Android and iOS provider keys
   or use a platform condition in the console; the Android and iOS endpoint fields stay as the fallbacks.

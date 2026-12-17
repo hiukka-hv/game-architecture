@@ -79,10 +79,10 @@ namespace Game.Tests.Persistent.IAP
         }
 
         [Test]
-        public void ReadSettings_RemoteValuesWinOverFields()
+        public void ReadSettings_OneAddressGetsEachStoresPath_AndRemoteValuesWin()
         {
-            var factory = IAPServerPurchaseReporterFactory.Create(true, "https://field", "https://ios",
-                "iap_server_check", "iap_endpoint");
+            var factory = IAPServerPurchaseReporterFactory.Create(true, "https://field:3009/", "iap_server_check",
+                "iap_endpoint");
             try
             {
                 var values = new Dictionary<string, RemoteConfigValue>
@@ -92,14 +92,28 @@ namespace Game.Tests.Persistent.IAP
                 };
 
                 IAPServerReportSettings remote = factory.ReadSettings(values.TryGetValue, appStore: false);
-                IAPServerReportSettings local = factory.ReadSettings(null, appStore: true);
 
                 Assert.That(remote.Enabled, Is.False);
-                Assert.That(remote.Endpoint, Is.EqualTo("https://remote"));
+                Assert.That(remote.Endpoint, Is.EqualTo("https://remote/api/validateGooglePlayReceipt"));
                 Assert.That(factory.ReadSettings(values.TryGetValue, appStore: true).Endpoint,
-                    Is.EqualTo("https://remote"));
-                Assert.That(local.Enabled, Is.True);
-                Assert.That(local.Endpoint, Is.EqualTo("https://ios"));
+                    Is.EqualTo("https://remote/api/validateAppStoreReceipt"));
+                Assert.That(factory.ReadSettings(null, appStore: false).Endpoint,
+                    Is.EqualTo("https://field:3009/api/validateGooglePlayReceipt"));
+                Assert.That(factory.ReadSettings(null, appStore: true).Enabled, Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(factory);
+            }
+        }
+
+        [Test]
+        public void ReadSettings_NoAddressGivesNoEndpoint()
+        {
+            var factory = IAPServerPurchaseReporterFactory.Create(true, string.Empty);
+            try
+            {
+                Assert.That(factory.ReadSettings(null, appStore: false).Endpoint, Is.Empty);
             }
             finally
             {
