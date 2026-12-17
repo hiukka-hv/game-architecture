@@ -69,3 +69,16 @@ MonoBehaviour:
     outputVariable: {fileID: 0}
     writeToVariable: 0
     serializationVersion: 1
+  - key: win_x2_first_level
+    androidKeyOverride: 
+    iosKeyOverride: 
+    type: 2
+    stringValue: 
+    booleanValue: 0
+    integerValue: 1
+    numberValue: 0
+    jsonValue: '{}'
+    description: First level whose win offers the rewarded double.
+    outputVariable: {fileID: 0}
+    writeToVariable: 0
+    serializationVersion: 1

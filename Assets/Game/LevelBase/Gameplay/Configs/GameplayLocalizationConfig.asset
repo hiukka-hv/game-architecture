@@ -41,6 +41,8 @@ MonoBehaviour:
       value: "Level {0}"
     - key: ui.gameplay.level.next
       value: "Next"
+    - key: ui.gameplay.level.double
+      value: "Get x2"
     - key: ui.gameplay.level.skip
       value: "Skip"
     - key: ui.loading.enter_gameplay
@@ -70,6 +72,8 @@ MonoBehaviour:
       value: "M\u00e0n {0}"
     - key: ui.gameplay.level.next
       value: "M\u00e0n ti\u1ebfp"
+    - key: ui.gameplay.level.double
+      value: "Nh\u1eadn x2"
     - key: ui.gameplay.level.skip
       value: "B\u1ecf qua"
     - key: ui.loading.enter_gameplay
@@ -99,6 +103,8 @@ MonoBehaviour:
       value: "\u7b2c {0} \u5173"
     - key: ui.gameplay.level.next
       value: "\u4e0b\u4e00\u5173"
+    - key: ui.gameplay.level.double
+      value: "\u53cc\u500d\u9886\u53d6"
     - key: ui.gameplay.level.skip
       value: "\u8df3\u8fc7"
     - key: ui.loading.enter_gameplay
@@ -128,6 +134,8 @@ MonoBehaviour:
       value: "\u30ec\u30d9\u30eb {0}"
     - key: ui.gameplay.level.next
       value: "\u6b21\u3078"
+    - key: ui.gameplay.level.double
+      value: "2\u500d\u3082\u3089\u3046"
     - key: ui.gameplay.level.skip
       value: "\u30b9\u30ad\u30c3\u30d7"
     - key: ui.loading.enter_gameplay
@@ -158,6 +166,8 @@ MonoBehaviour:
       value: "\ub808\ubca8 {0}"
     - key: ui.gameplay.level.next
       value: "\ub2e4\uc74c"
+    - key: ui.gameplay.level.double
+      value: "2\ubc30 \ubc1b\uae30"
     - key: ui.gameplay.level.skip
       value: "\uac74\ub108\ub6f0\uae30"
     - key: ui.loading.enter_gameplay

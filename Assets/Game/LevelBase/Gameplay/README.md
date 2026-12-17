@@ -224,6 +224,24 @@ A mode pays a won level through the Rewards module: list them under **Win Reward
   `rewardTarget` is its `Icon`, bound by `MvpScope/Presenter/CoinBalancePresenter`. The icons only fly once the coin
   currency has an icon in `RewardsConfig`; without one the counter still counts up as the reward lands.
 
+### Win double
+
+A won level can offer a rewarded ad that pays the win's rewards once more, so the player ends with twice the win.
+
+- `GameplayConfig` > **Advertising**: `Level Win Double Placement Id` (a rewarded placement; empty offers nothing),
+  `Level Win Double Tracking Placement` (the placement its ad events and `resource_earn` report), `Level Win Double
+  First Level` and `Level Win Double First Level Key` (an Integer remote config key replacing the first level).
+- `LevelResultPopupView`'s optional `doubleRewardButton` shows on a win that paid from the first level on, until the
+  double of that attempt is paid. Without the button nothing changes.
+- On click the ad plays through `RewardClaims`; once watched, the win's rewards are paid again as a `rewarded_ad`
+  grant (`resource_earn` reason from the TrackingConfig, such as `watch_ads`) with the id
+  `level_win_<mode>_<level>_<run>_double`, they fly from `rewardRoot`, the amount shows doubled and the button hides.
+  A skipped or missing ad pays nothing and keeps the button. Other buttons wait while the ad runs.
+- `ILevelWinDouble` decides and pays; a game replaces it from its own installer for its own rule.
+- The template's `LevelResultPopup` has `DoubleRewardButton` (label `ui.gameplay.level.double`) in the slot Skip
+  uses on a loss; `GameplayConfig` uses the `reward` placement and `LevelBaseRemoteConfig` declares
+  `win_x2_first_level` (1).
+
 ## Debug
 
 In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** section,

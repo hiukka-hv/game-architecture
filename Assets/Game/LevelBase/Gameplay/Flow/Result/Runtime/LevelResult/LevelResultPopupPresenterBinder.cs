@@ -43,7 +43,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<ILogService>(),
                 serviceProvider.GetRequiredService<ILevelWinInterstitial>(),
                 config.ReturnHomeFromLevel,
-                serviceProvider.GetService<IRewardPresentationService>());
+                serviceProvider.GetService<IRewardPresentationService>(),
+                serviceProvider.GetService<ILevelWinDouble>());
         }
     }
 }

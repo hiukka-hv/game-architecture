@@ -17,6 +17,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Template: win double: a rewarded button on the level result popup pays the win's rewards once more
+  (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.
 - Template: Adjust in the example (`AdjustConfig` with empty tokens, Adjust provider, composite `AnalyticsProvider`

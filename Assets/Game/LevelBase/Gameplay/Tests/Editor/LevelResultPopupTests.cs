@@ -33,6 +33,7 @@ namespace Game.Tests.Gameplay
         private Navigator _navigator;
         private Presentation _presentation;
         private Interstitial _interstitial;
+        private WinDouble _double;
 
         [SetUp]
         public void SetUp()
@@ -48,6 +49,7 @@ namespace Game.Tests.Gameplay
             _navigator = new Navigator();
             _presentation = new Presentation(_popups, _levels);
             _interstitial = new Interstitial(_navigator);
+            _double = new WinDouble();
             _target = target;
             _presenter = CreatePresenter(0);
         }
@@ -56,7 +58,7 @@ namespace Game.Tests.Gameplay
         {
             var presenter = new LevelResultPopupPresenter(_view, _target, new Text(), _popups, _navigator,
                 AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath).ResolveReturnRoute(ShellRouting()), _levels,
-                new Logs(), _interstitial, returnHomeFromLevel, _presentation);
+                new Logs(), _interstitial, returnHomeFromLevel, _presentation, _double);
             presenter.Initialize();
             return presenter;
         }
@@ -238,6 +240,62 @@ namespace Game.Tests.Gameplay
                 LevelResultPopupRequest.FindPopups(null, new Services(null)));
         }
 
+        [Test]
+        public async Task WinDouble_OfferedOnAPaidWin_PaysOnceAndShowsTheDoubledAmount()
+        {
+            _double.Offered = true;
+            await Open(new LevelOutcome("mode", 3, true, true, false, new[] { new Game.Rewards.RewardItem("coin", 25) }));
+
+            Assert.That(Visible("doubleRewardButton"), Is.True);
+            Click("OnDouble");
+            await _double.Claimed.Task;
+            await Task.Yield();
+
+            Assert.That(_double.Claims, Is.EqualTo(1));
+            Assert.That(Visible("doubleRewardButton"), Is.False);
+            Assert.That(RewardText(), Is.EqualTo("50"));
+        }
+
+        [Test]
+        public async Task WinDouble_SkippedAd_KeepsTheButtonAndTheAmount()
+        {
+            _double.Offered = true;
+            _double.Pays = false;
+            await Open(new LevelOutcome("mode", 3, true, true, false, new[] { new Game.Rewards.RewardItem("coin", 25) }));
+
+            Click("OnDouble");
+            await _double.Claimed.Task;
+            await Task.Yield();
+
+            Assert.That(Visible("doubleRewardButton"), Is.True);
+            Assert.That(RewardText(), Is.EqualTo("25"));
+        }
+
+        [Test]
+        public async Task WinDouble_NotOffered_HidesTheButton()
+        {
+            await Open(new LevelOutcome("mode", 3, true, true, false, new[] { new Game.Rewards.RewardItem("coin", 25) }));
+
+            Assert.That(Visible("doubleRewardButton"), Is.False);
+        }
+
+        // The amount label's shown text, read from whichever text component it drives.
+        private string RewardText()
+        {
+            var label = (MonoBehaviour)typeof(LevelResultPopupView)
+                .GetField("rewardAmountText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
+            foreach (Component part in label.GetComponents<Component>())
+            {
+                PropertyInfo text = part.GetType().GetProperty("text", typeof(string));
+                if (text != null)
+                {
+                    return (string)text.GetValue(part);
+                }
+            }
+
+            return null;
+        }
+
         private async Task Open(LevelOutcome outcome)
         {
             MethodInfo prepare = typeof(LevelResultPopupNavigationTarget).GetMethod("OnPrepareAsync",
@@ -298,6 +356,24 @@ namespace Game.Tests.Gameplay
                 var held = new List<Game.Rewards.RewardItem>(items);
                 Log.Add($"reserve {string.Join(", ", held)}");
                 return new Game.Rewards.RewardReservation(held, _ => Log.Add("release"));
+            }
+        }
+
+        private sealed class WinDouble : ILevelWinDouble
+        {
+            public bool Offered { get; set; }
+            public bool Pays { get; set; } = true;
+            public int Claims { get; private set; }
+            public TaskCompletionSource<bool> Claimed { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public bool IsOffered(LevelOutcome outcome) => Offered;
+
+            public Task<bool> ClaimAsync(LevelOutcome outcome, RectTransform origin, CancellationToken token)
+            {
+                Claims++;
+                Claimed.TrySetResult(true);
+                return Task.FromResult(Pays);
             }
         }
 
