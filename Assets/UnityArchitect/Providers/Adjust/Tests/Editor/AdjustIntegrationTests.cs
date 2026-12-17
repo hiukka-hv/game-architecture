@@ -169,6 +169,23 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         }
 
         [Test]
+        public async Task DeviceIds_AddAdjustIds_AndLeaveALateOneEmpty()
+        {
+            var device = new FixedDeviceIds();
+            var source = new AdjustIAPDeviceIdSource(_runtime, device, TimeSpan.FromMilliseconds(50));
+
+            IAPDeviceIds beforeStart = await source.GetAsync(CancellationToken.None);
+            _runtime.SetCollectionEnabled(true);
+            IAPDeviceIds started = await source.GetAsync(CancellationToken.None);
+
+            Assert.That(beforeStart.AttributionId, Is.Empty);
+            Assert.That(beforeStart.DeviceId, Is.EqualTo("dev"));
+            Assert.That(started.AttributionId, Is.Empty, "The Adjust id never came, so it waits only the timeout.");
+            Assert.That(started.AdvertisingId, Is.EqualTo("gaid"));
+            Assert.That(started.VendorId, Is.EqualTo("vendor"));
+        }
+
+        [Test]
         public void Runtimes_UseTheInstallersRuntime_OrOneSharedPerSettings()
         {
             AdjustRuntime registered =
@@ -282,6 +299,12 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
             }
 
             public void CompleteAdid(string adid) => _adid(adid);
+        }
+   
+        private sealed class FixedDeviceIds : IIAPDeviceIdSource
+        {
+            public Task<IAPDeviceIds> GetAsync(CancellationToken cancellationToken) =>
+                Task.FromResult(new IAPDeviceIds("dev", "vendor"));
         }
     }
 }
