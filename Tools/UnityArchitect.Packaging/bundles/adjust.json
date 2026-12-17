@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.adjust",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "displayName": "Unity Architect Adjust",
   "description": "Adjust attribution for Unity Architect: mapped events, ad revenue, attribution user properties and purchase revenue.",
   "unity": "6000.3",
