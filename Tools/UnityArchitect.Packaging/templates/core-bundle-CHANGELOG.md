@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- IAP server reporter: one **Endpoint Key** replaces the Android and iOS endpoint keys (an existing Android key
+  carries over). For a different endpoint per platform, give the Remote Config entry Android and iOS provider keys
+  or use a platform condition in the console; the Android and iOS endpoint fields stay as the fallbacks.
+
+## [1.0.0-beta.59]
+
 - Text styles: a text whose font is another copy of a listed font (same name; a build can hold one in Resources and
   one in an Addressables bundle) gets the style's outline preset again, drawn from that copy's atlas. Before, such
   texts lost their outline on devices while the Editor showed it.

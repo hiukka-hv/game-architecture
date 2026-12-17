@@ -99,7 +99,7 @@ after it was granted. Assign the asset as the processor's **Reporter**.
 | Enabled, Android Endpoint, iOS Endpoint, API Key | the values used when Remote Config has none |
 | API Key Header | header that carries the key (`x-api-key`) |
 | Timeout Seconds | one request's limit |
-| Enabled / Android Endpoint / iOS Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report |
+| Enabled / Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report. One Endpoint key serves both platforms: give its Remote Config entry Android and iOS provider keys, or use a platform condition in the console, for a different endpoint per platform |
 
 The default request is the receipt contract (`IAPServerReceiptFormat`):
 

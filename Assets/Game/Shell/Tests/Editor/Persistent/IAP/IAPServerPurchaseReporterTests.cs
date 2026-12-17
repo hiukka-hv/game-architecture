@@ -82,13 +82,13 @@ namespace Game.Tests.Persistent.IAP
         public void ReadSettings_RemoteValuesWinOverFields()
         {
             var factory = IAPServerPurchaseReporterFactory.Create(true, "https://field", "https://ios",
-                "iap_server_check", "iap_android_endpoint");
+                "iap_server_check", "iap_endpoint");
             try
             {
                 var values = new Dictionary<string, RemoteConfigValue>
                 {
                     ["iap_server_check"] = RemoteConfigValue.FromBoolean(false),
-                    ["iap_android_endpoint"] = RemoteConfigValue.FromString("https://remote"),
+                    ["iap_endpoint"] = RemoteConfigValue.FromString("https://remote"),
                 };
 
                 IAPServerReportSettings remote = factory.ReadSettings(values.TryGetValue, appStore: false);
@@ -96,6 +96,8 @@ namespace Game.Tests.Persistent.IAP
 
                 Assert.That(remote.Enabled, Is.False);
                 Assert.That(remote.Endpoint, Is.EqualTo("https://remote"));
+                Assert.That(factory.ReadSettings(values.TryGetValue, appStore: true).Endpoint,
+                    Is.EqualTo("https://remote"));
                 Assert.That(local.Enabled, Is.True);
                 Assert.That(local.Endpoint, Is.EqualTo("https://ios"));
             }

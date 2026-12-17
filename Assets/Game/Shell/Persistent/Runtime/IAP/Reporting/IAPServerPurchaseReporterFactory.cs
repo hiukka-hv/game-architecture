@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
@@ -44,11 +45,10 @@ namespace Game.Persistent.IAP
         [SerializeField, RemoteConfigKey(RemoteConfigValueType.Boolean)]
         private string enabledKey = string.Empty;
 
-        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
-        private string androidEndpointKey = string.Empty;
-
-        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
-        private string iosEndpointKey = string.Empty;
+        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String), FormerlySerializedAs("androidEndpointKey")]
+        [Tooltip("One key for both platforms: give it Android and iOS provider keys in the Remote Config asset, or a " +
+            "platform condition in the console, for a different endpoint per platform.")]
+        private string endpointKey = string.Empty;
 
         [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
         private string apiKeyKey = string.Empty;
@@ -96,9 +96,7 @@ namespace Game.Persistent.IAP
                 sends = remoteOn;
             }
 
-            string endpoint = appStore
-                ? Text(remote, iosEndpointKey, iosEndpoint)
-                : Text(remote, androidEndpointKey, androidEndpoint);
+            string endpoint = Text(remote, endpointKey, appStore ? iosEndpoint : androidEndpoint);
             return new IAPServerReportSettings(sends, endpoint, apiKeyHeader, Text(remote, apiKeyKey, apiKey));
         }
 
@@ -128,14 +126,14 @@ namespace Game.Persistent.IAP
 #if UNITY_EDITOR
         /// <summary>Builds a factory in memory for tests and tools; keys are Remote Config keys or empty.</summary>
         public static IAPServerPurchaseReporterFactory Create(bool enabled, string androidEndpoint, string iosEndpoint,
-            string enabledKey = "", string androidEndpointKey = "")
+            string enabledKey = "", string endpointKey = "")
         {
             var factory = CreateInstance<IAPServerPurchaseReporterFactory>();
             factory.enabled = enabled;
             factory.androidEndpoint = androidEndpoint;
             factory.iosEndpoint = iosEndpoint;
             factory.enabledKey = enabledKey;
-            factory.androidEndpointKey = androidEndpointKey;
+            factory.endpointKey = endpointKey;
             factory.hideFlags = HideFlags.DontSave;
             return factory;
         }
