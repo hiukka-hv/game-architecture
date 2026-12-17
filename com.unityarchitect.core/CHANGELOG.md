@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0-beta.58]
+## [1.0.0-beta.59]
 
 - Text styles: a text whose font is another copy of a listed font (same name; a build can hold one in Resources and
   one in an Addressables bundle) gets the style's outline preset again, drawn from that copy's atlas. Before, such
