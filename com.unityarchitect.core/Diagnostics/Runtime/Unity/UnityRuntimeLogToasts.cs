@@ -9,6 +9,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
     /// Shows Unity log messages as short toasts in the top-left of the safe area, on its own UI Toolkit panel above
     /// the game. It never uses the game's in-app notifications, so game toasts keep their slots. Captures logs from
     /// any thread through <see cref="RuntimeLogToastQueue"/> and renders on the main thread; touches pass through.
+    /// While <see cref="DebugOverlay.Logs"/> is hidden it shows nothing and drops new messages, so none burst in
+    /// when it shows again; the Diagnostics Logs page still records them.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityRuntimeLogToasts : MonoBehaviour
@@ -27,14 +29,16 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private GameObject _viewHost;
         private VisualElement _list;
         private Rect _appliedSafeArea;
+        private DebugOverlaySettings _overlays;
 
-        public void Configure(DebugSeverity minimumLevel)
+        public void Configure(DebugSeverity minimumLevel, DebugOverlaySettings overlays = null)
         {
             if (_queue != null)
             {
                 return;
             }
 
+            _overlays = overlays;
             _queue = new RuntimeLogToastQueue(minimumLevel, DurationSeconds);
             Application.logMessageReceivedThreaded += Receive;
         }
@@ -53,9 +57,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
+        private bool IsShown => _overlays == null || _overlays.IsShown(DebugOverlay.Logs);
+
         private void Receive(string message, string stackTrace, LogType type)
         {
-            if (!_isRendering)
+            if (!_isRendering && IsShown)
             {
                 _queue?.Add(type, message);
             }
@@ -68,10 +74,22 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return;
             }
 
+            bool shown = IsShown;
+            DisplayStyle display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_list != null && _list.style.display != display)
+            {
+                _list.style.display = display;
+            }
+
             _isRendering = true;
             try
             {
                 bool changed = _queue.Tick(Time.unscaledTime);
+                if (!shown)
+                {
+                    return;
+                }
+
                 if (changed || _list != null && Screen.safeArea != _appliedSafeArea)
                 {
                     Render();

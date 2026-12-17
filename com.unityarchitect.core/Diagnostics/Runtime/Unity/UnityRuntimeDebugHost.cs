@@ -58,6 +58,41 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private string _logsPageId;
         private Action _showErrors;
         private bool _viewDirty = true;
+        private DebugOverlaySettings _overlays;
+
+        /// <summary>Hides the FPS launcher while <see cref="DebugOverlay.Fps"/> is hidden.</summary>
+        public void ConfigureOverlays(DebugOverlaySettings overlays)
+        {
+            if (_overlays != null)
+            {
+                _overlays.Changed -= OnOverlayChanged;
+            }
+
+            _overlays = overlays;
+            if (_overlays != null)
+            {
+                _overlays.Changed += OnOverlayChanged;
+            }
+
+            _viewDirty = true;
+        }
+
+        /// <summary>Opens the Diagnostics panel, also while the launcher is hidden; ignored before initialization.</summary>
+        public void Open()
+        {
+            if (_isAllowed && _initialized && !_stopped)
+            {
+                OpenHub();
+            }
+        }
+
+        private void OnOverlayChanged(DebugOverlay overlay)
+        {
+            if (overlay == DebugOverlay.Fps)
+            {
+                _viewDirty = true;
+            }
+        }
 
         public void ConfigureLogShortcut(UnityRuntimeLogBuffer logs, string pageId, Action showErrors)
         {
@@ -128,6 +163,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnDestroy()
         {
+            ConfigureOverlays(null);
             StopAcceptingOperations();
             ReleaseView();
         }

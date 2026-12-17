@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TMPro;
+using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Systems.Logging;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,8 @@ namespace Game.GameDebug
     /// <summary>
     /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a row of small buttons at the bottom-left of the
     /// debug canvas, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
-    /// it builds its buttons in code, so no scene or prefab carries them.
+    /// it builds its buttons in code, so no scene or prefab carries them. The whole row hides while
+    /// <see cref="DebugOverlay.Shortcuts"/> is hidden in <see cref="DebugOverlaySettings"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameDebugShortcutBar : MonoBehaviour
@@ -26,13 +28,15 @@ namespace Game.GameDebug
 
         private GameDebugShortcuts _shortcuts;
         private ILogService _log;
+        private DebugOverlaySettings _overlays;
         private CancellationTokenSource _lifetime;
         private int _version = -1;
         private bool _running;
 
         internal int ButtonCount => _buttons.Count;
 
-        internal static GameDebugShortcutBar Create(Transform canvas, GameDebugShortcuts shortcuts, ILogService log)
+        internal static GameDebugShortcutBar Create(Transform canvas, GameDebugShortcuts shortcuts, ILogService log,
+            DebugOverlaySettings overlays = null)
         {
             var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             var rect = (RectTransform)root.transform;
@@ -49,6 +53,7 @@ namespace Game.GameDebug
             GameDebugShortcutBar bar = root.AddComponent<GameDebugShortcutBar>();
             bar._shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
             bar._log = log;
+            bar._overlays = overlays;
             bar.Refresh();
             return bar;
         }
@@ -76,10 +81,11 @@ namespace Game.GameDebug
                 Rebuild();
             }
 
+            bool rowShown = _overlays == null || _overlays.IsShown(DebugOverlay.Shortcuts);
             float width = 0f;
             foreach ((GameDebugShortcut shortcut, Button button) in _buttons)
             {
-                bool visible = shortcut.IsVisible;
+                bool visible = rowShown && shortcut.IsVisible;
                 button.gameObject.SetActive(visible);
                 button.interactable = !_running;
                 width += visible ? ButtonSize.x + Spacing : 0f;

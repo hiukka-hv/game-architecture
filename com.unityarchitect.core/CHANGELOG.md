@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.0.0-beta.52]
+## [1.0.0-beta.53]
+
+- Debug: the Debug popup's new **Overlays** section shows or hides the shortcut buttons (Back / Next), the FPS
+  launcher and the on-screen logs, kept across launches, and opens Diagnostics while the FPS launcher is hidden.
+  `DebugOverlaySettings` holds the choice; `UnityRuntimeDebugHost.Open()` opens the panel from code.
 
 - IAP / Shop: `IAPPack.Sold In Shop` (on by default); a pack with it off stays in the catalog and is paid as usual,
   but the Shop does not list it, for a pack sold only from its own popup.

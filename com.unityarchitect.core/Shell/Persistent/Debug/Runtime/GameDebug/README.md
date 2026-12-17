@@ -25,6 +25,9 @@ every template and game.
 - Floating shortcuts: a `GameDebugShortcut` is a small button at the bottom-left of the screen, under the popup,
   for actions QA repeats while playing (next or previous level). `GameDebugShortcutBar` builds the buttons in code
   under `DebugCanvas`, one action at a time, and logs failures. A shortcut shows only while its condition holds.
+- **Overlays** section (last): switches for the shortcut buttons, the Diagnostics FPS launcher and the on-screen
+  logs, through the application's `DebugOverlaySettings`, kept across launches; **Open Diagnostics** opens the
+  panel while its launcher is hidden. Rows for an overlay the build lacks are left out.
 - The presenter runs one action at a time, reports `Done: …` or the error in the status line, logs failures,
   and reads every value again afterwards.
 
