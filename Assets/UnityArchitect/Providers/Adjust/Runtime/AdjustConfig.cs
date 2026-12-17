@@ -67,7 +67,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         [SerializeField]
         private List<AdRevenueSource> adRevenueSources = new List<AdRevenueSource>
         {
-            new AdRevenueSource { providerKey = "max", source = "applovin_max_sdk" },
+            new AdRevenueSource { providerKey = "applovin_max", source = "applovin_max_sdk" },
             new AdRevenueSource { providerKey = "admob", source = "admob_sdk" },
         };
 
@@ -76,6 +76,11 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 
         [SerializeField, Min(1), Tooltip("Attribution values are cut to this length (Firebase accepts 36).")]
         private int userPropertyValueLength = 36;
+
+        /// <summary>The provider key the AppLovin MAX gateway reports ad revenue with.</summary>
+        public const string MaxProviderKey = "applovin_max";
+
+        private const string LegacyMaxProviderKey = "max";
 
         public string AppToken => Application.platform == RuntimePlatform.IPhonePlayer ? iosAppToken : androidAppToken;
 
@@ -103,12 +108,17 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             return null;
         }
 
+        // Older configs named the AppLovin MAX provider "max"; its gateway reports "applovin_max".
+        private static string ProviderKeyOf(string key) =>
+            string.Equals(key, LegacyMaxProviderKey, StringComparison.OrdinalIgnoreCase) ? MaxProviderKey : key;
+
         /// <summary>The Adjust ad revenue source of an ads provider; null when it has none.</summary>
         public string AdRevenueSourceOf(string providerKey)
         {
             foreach (AdRevenueSource entry in adRevenueSources)
             {
-                if (string.Equals(entry.providerKey, providerKey, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(ProviderKeyOf(entry.providerKey), ProviderKeyOf(providerKey),
+                        StringComparison.OrdinalIgnoreCase))
                 {
                     return entry.source;
                 }

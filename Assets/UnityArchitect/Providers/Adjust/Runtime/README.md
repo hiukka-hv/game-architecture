@@ -9,7 +9,7 @@ so a game without Adjust still builds.
 | Part | What it sends to Adjust |
 | --- | --- |
 | `AdjustAnalyticsProvider` | Starts Adjust with the analytics collection state and sends the analytics events listed in the settings as Adjust events. Other events and user properties stay out of Adjust. |
-| `AdjustAdRevenueTracker` | The revenue of every paid ad impression from `IAdvertisingService.RevenuePaid`, under the provider's ad revenue source (`max` → `applovin_max_sdk`, `admob` → `admob_sdk`), with network and placement. |
+| `AdjustAdRevenueTracker` | The revenue of every paid ad impression from `IAdvertisingService.RevenuePaid`, under the provider's ad revenue source (`applovin_max` → `applovin_max_sdk`, `admob` → `admob_sdk`; an older `max` entry still matches AppLovin MAX), with network and placement. |
 | `AdjustAttributionTracker` | Not to Adjust: writes the install's attribution as analytics user properties for every backend: `attribution_id` (adid), `ua_network`, `ua_campaign`, `ua_adgroup`, `ua_creative`. Empty fields are `unavailable`; values are cut to `User Property Value Length` (36, Firebase's limit). |
 | `AdjustPurchaseReporter` | Purchase revenue with the transaction id (deduplication), when the game does not verify purchases on its own server. |
 | `AdjustIAPDeviceIdSource` | Not to Adjust: gives purchase reports the Adjust id and the advertising id (IDFA / Google Advertising ID), each after at most 5 s, empty before Adjust starts. The Adjust Services installer registers it as `IIAPDeviceIdSource`. |

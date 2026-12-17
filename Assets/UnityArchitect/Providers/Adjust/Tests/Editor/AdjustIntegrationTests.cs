@@ -92,11 +92,30 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         public void AdRevenue_UsesTheProvidersSourceAndSkipsAnUnknownProvider()
         {
             _runtime.SetCollectionEnabled(true);
-            AdjustAdRevenueTracker.Track(_runtime, Revenue("max"), _warnings.Add);
+            AdjustAdRevenueTracker.Track(_runtime, Revenue("applovin_max"), _warnings.Add);
             AdjustAdRevenueTracker.Track(_runtime, Revenue("other"), _warnings.Add);
 
             Assert.That(_sdk.AdRevenue, Is.EqualTo(new[] { "applovin_max_sdk:0.02:USD:AppLovin:interstitial" }));
             Assert.That(_warnings, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void AdRevenue_FromMax_FindsTheSourceUnderTheOldMaxKeyToo()
+        {
+            var settings = AdjustConfig.Create();
+            try
+            {
+                var serialized = new UnityEditor.SerializedObject(settings);
+                serialized.FindProperty("adRevenueSources").GetArrayElementAtIndex(0)
+                    .FindPropertyRelative("providerKey").stringValue = "max";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.That(settings.AdRevenueSourceOf(AdjustConfig.MaxProviderKey), Is.EqualTo("applovin_max_sdk"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(settings);
+            }
         }
 
         [Test]
