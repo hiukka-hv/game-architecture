@@ -245,10 +245,20 @@ A game adds its own level actions (spawn items, fill a goal…) as another `IGam
 
 The shell ships without providers. The template supplies them through `GameplayFeatureSet` Configs, from
 `Configs/Settings/Services`: the AppLovin MAX `AdvertisingConfiguration` (with its catalog, rewarded placement and
-ad removal policy), the Firebase analytics provider, and `LevelBaseRemoteConfig`, a copy of the shell's remote config
-defaults whose source is Firebase. Both LevelBase feature sets are marked Layer `Template`, so a game replaces any
+ad removal policy), the composite `AnalyticsProvider` (Firebase and Adjust), and `LevelBaseRemoteConfig`, a copy of
+the shell's remote config defaults whose source is Firebase, plus the interstitial pacing keys. Both LevelBase feature sets are marked Layer `Template`, so a game replaces any
 of them by supplying its own config of the same type in its own feature set. When the
 shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
+
+### Set up a new game
+
+- **Adjust:** `Services/Adjust/AdjustConfig` ships with empty app tokens, so Adjust logs one warning and stays off.
+  Fill the Android and iOS app tokens, switch Environment to Production before a store build, and set the purchase
+  event token if purchases go to Adjust. The provider runs on its own (ad revenue and attribution included); add the
+  Adjust Services installer to the Persistent scene, with the same config, when purchase reports need the Adjust id.
+- **Interstitial pacing:** `LevelBaseRemoteConfig` declares `inter_first_level`, `inter_level_interval` and
+  `inter_cooldown_seconds` (Integer) with the `GameplayConfig` values. Firebase only fetches declared keys, so keep
+  them in the game's own remote config and create the same keys in the Firebase console to change the pacing.
 
 `LevelAnalytics` sends `level_start` and `level_end` per attempt (`level`, `play_type` `home` / `restart` /
 `win_continue`, `play_index`, `lose_index`; the end adds `result` `win` / `lose` / `quit` / `replay`, `lose_by` and

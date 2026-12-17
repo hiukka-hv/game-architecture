@@ -13,6 +13,9 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Template: Adjust in the example (`AdjustConfig` with empty tokens, Adjust provider, composite `AnalyticsProvider`
+  with Firebase) and the interstitial keys `inter_first_level`, `inter_level_interval`, `inter_cooldown_seconds` in
+  `LevelBaseRemoteConfig`; README "Set up a new game".
 - IAP: server purchase reporter (receipt + device ids to the game's server, settings from fields or Remote Config) and
   `IIAPDeviceIdSource`, which the Adjust Services installer fills with the Adjust and advertising ids.
 - Optimizer: SFX profile (Decompress On Load, mono, preload), clip-flag managed fields, path rules with **Match

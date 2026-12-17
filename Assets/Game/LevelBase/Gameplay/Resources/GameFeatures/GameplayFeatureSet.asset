@@ -25,7 +25,7 @@ MonoBehaviour:
   playRoute: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
   configs:
   - {fileID: 11400000, guid: 85cc6baf447b4da7b09af8d9d9f1bc9a, type: 2}
-  - {fileID: 11400000, guid: 255ea9fbf769440e85348e8d1cb449dd, type: 2}
+  - {fileID: 11400000, guid: 9e372c664fb844e79a5e38c3df8ab4ef, type: 2}
   - {fileID: 11400000, guid: 231166428b86423da1f9c42795134db4, type: 2}
   localization:
   - {fileID: 11400000, guid: 0a5e432b50aa8fe4989ee92f24945436, type: 2}
