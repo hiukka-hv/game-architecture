@@ -33,10 +33,12 @@ namespace Game.Bootstrap
         private DiagnosticsUiConfig debugConfig;
 
         private bool _isDiagnosticsEnabled;
+        private DebugOverlaySettings _overlays;
 
-        internal void ConfigureAvailability(bool isDiagnosticsEnabled)
+        internal void ConfigureAvailability(bool isDiagnosticsEnabled, DebugOverlaySettings overlays = null)
         {
             _isDiagnosticsEnabled = isDiagnosticsEnabled;
+            _overlays = overlays;
         }
 
         protected override void PrepareConfiguration(GameConfigOverrides overrides)
@@ -71,6 +73,8 @@ namespace Game.Bootstrap
             }
 
             host.Configure(debugConfig, _isDiagnosticsEnabled);
+            host.ConfigureOverlays(_overlays);
+            builder.Services.AddSingleton(host);
             AddDataPages(builder.Services);
             AddLogsPage(builder, context, host);
         }

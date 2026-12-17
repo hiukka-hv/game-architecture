@@ -46,6 +46,22 @@ host.AddComponent<UnityRuntimeLogToasts>().Configure(DebugSeverity.Warning);
 The shell turns it on from `GameRuntimeConfig` > Sandbox Options > **Show Logs On Screen** and **Minimum On Screen
 Log Level** (Warning by default). Production ignores both.
 
+## Hiding overlays
+
+`DebugOverlaySettings` says which debug overlays show: `Shortcuts` (the shell's floating debug buttons), `Fps` (the
+launcher) and `Logs` (the toasts). Every overlay shows until a tester hides it; the choice is kept in PlayerPrefs,
+so it stays hidden across launches for videos and screenshots. A hidden launcher leaves the panel reachable through
+`UnityRuntimeDebugHost.Open()`; hidden toasts drop new messages, which the Logs page still records.
+
+```csharp
+var overlays = new DebugOverlaySettings();
+host.ConfigureOverlays(overlays);
+toasts.Configure(DebugSeverity.Warning, overlays);
+overlays.SetShown(DebugOverlay.Fps, false);
+```
+
+The shell makes one per application and registers it; the Debug popup's **Overlays** section switches them.
+
 ## Composition
 
 Create pages with `DebugPageBuilder`, register each provider as an
