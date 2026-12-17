@@ -68,6 +68,24 @@ namespace Game.Tests.Rewards
         }
 
         [Test]
+        public async Task Claim_ReturnsWhileTheFlightPlays_AndCancellingShowsTheRealBalance()
+        {
+            await OpenAsync();
+            _presentation.Block = true;
+            var claims = new RewardClaims(_rewards, _presentation);
+            using var screen = new CancellationTokenSource();
+
+            Task<RewardClaimResult> claim = claims.ClaimAsync(
+                new RewardClaim(new[] { new RewardItem("coin", 40) }, RewardSource.Gift), screen.Token);
+            RewardClaimResult result = await claim;
+
+            Assert.That(result.Outcome, Is.EqualTo(RewardClaimOutcome.Claimed));
+            Assert.That(_presentation.Held, Is.EqualTo(40));
+            screen.Cancel();
+            Assert.That(_presentation.Held, Is.Zero);
+        }
+
+        [Test]
         public async Task Claim_WithoutAnIdPaysEveryTime()
         {
             await OpenAsync();
@@ -192,6 +210,7 @@ namespace Game.Tests.Rewards
         private sealed class Presentation : IRewardPresentationService
         {
             public long Held { get; private set; }
+            public bool Block { get; set; }
             public List<string> Presented { get; } = new List<string>();
 
             public RewardReservation Reserve(IEnumerable<RewardItem> items)
@@ -201,11 +220,15 @@ namespace Game.Tests.Rewards
                 return new RewardReservation(held, reservation => Held -= reservation.Items.Sum(item => item.Amount));
             }
 
-            public UniTask PresentAsync(RewardPresentationRequest request, CancellationToken cancellationToken)
+            public async UniTask PresentAsync(RewardPresentationRequest request, CancellationToken cancellationToken)
             {
                 Presented.AddRange(request.Items.Select(item => $"{item.Kind}:{item.Amount}"));
+                if (Block)
+                {
+                    await UniTask.Never(cancellationToken);
+                }
+
                 request.Reservation?.Dispose();
-                return UniTask.CompletedTask;
             }
         }
     }

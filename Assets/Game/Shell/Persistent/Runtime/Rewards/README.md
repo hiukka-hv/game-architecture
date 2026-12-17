@@ -78,7 +78,8 @@ from `RewardBalances`, which reads currencies from the wallet and other kinds fr
 ## Claiming rewards
 
 `RewardClaims.ClaimAsync(new RewardClaim(items, source, grantId, placement, origin, styleId, fly, adBonus))` pays
-and shows in one call: it holds the counters, saves the grant, then flies the items from `origin`.
+and shows in one call: it holds the counters, saves the grant, then flies the items from `origin`. It returns
+once saved; the flight plays on, so the screen stays usable.
 
 - **Grant id**: a claim with an id pays once (`AlreadyClaimed` afterwards, `WasClaimed(id)` to hide its button);
   without one it pays every time.

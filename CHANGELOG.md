@@ -4,6 +4,10 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
+### Changed
+- Rewards: `RewardClaims` and `IAPPackPurchases` no longer wait for the flight, so the screen stays usable while
+  rewards fly; closing it stops the flight and the counters show the saved balance.
+
 ### Added
 - Rewards: `RewardClaims` / `RewardClaimButton` pay and show a reward in one call (grant id once, optional rewarded-ad
   bonus, flight from an origin); per-kind and per-claim looks and sounds (**Presentation > Kinds**,

@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Rewards: `RewardClaims.ClaimAsync` and `IAPPackPurchases.PurchaseAsync` return once the reward is saved or the
+  purchase ends; the flight plays on without them, so the Shop and offer popups stay usable while coins fly.
+
 - Rewards: `RewardClaims.ClaimAsync(RewardClaim)` pays and shows a reward in one call: once per grant id, an
   optional rewarded-ad bonus that multiplies the items (paid without an ad when rewarded ads are removed), and the
   flight from an origin. `RewardClaimButton` does the same from the inspector.

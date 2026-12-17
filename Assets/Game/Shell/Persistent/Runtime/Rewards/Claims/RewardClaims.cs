@@ -9,7 +9,8 @@ namespace Game.Rewards
     /// <summary>
     /// The one way a screen pays a reward the player claims: an optional rewarded ad first, then the counters of
     /// the paid kinds hold their old number, the grant is saved whole through the <see cref="RewardService"/> and
-    /// the rewards fly from the claim's origin. A failed save shows nothing and pays nothing. Main thread only.
+    /// the rewards fly from the claim's origin. The claim returns once saved and the flight plays on, so the screen
+    /// stays usable. A failed save shows nothing and pays nothing. Main thread only.
     /// </summary>
     public sealed class RewardClaims
     {
@@ -68,28 +69,21 @@ namespace Game.Rewards
                 return new RewardClaimResult(RewardClaimOutcome.Failed, error: exception);
             }
 
-            await PresentAsync(claim, reservation, cancellationToken);
+            Present(claim, reservation, cancellationToken);
             return new RewardClaimResult(
                 claim.AdBonus == null ? RewardClaimOutcome.Claimed : RewardClaimOutcome.ClaimedWithBonus, grant.Items);
         }
 
-        // Cancelling only stops the animation: the counters still end on the saved balance.
-        private async Task PresentAsync(RewardClaim claim, RewardReservation reservation, CancellationToken token)
+        // The flight runs on its own: the claim returns once saved, so the screen stays usable while it plays.
+        private void Present(RewardClaim claim, RewardReservation reservation, CancellationToken token)
         {
             if (_presentation == null || reservation == null)
             {
                 return;
             }
 
-            try
-            {
-                await _presentation.PresentAsync(
-                    new RewardPresentationRequest(reservation, claim.Origin, claim.StyleId, claim.Fly), token);
-            }
-            catch (OperationCanceledException)
-            {
-                reservation.Dispose();
-            }
+            RewardFlight.Start(_presentation,
+                new RewardPresentationRequest(reservation, claim.Origin, claim.StyleId, claim.Fly), token);
         }
     }
 }

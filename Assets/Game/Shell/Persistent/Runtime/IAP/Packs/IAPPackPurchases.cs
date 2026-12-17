@@ -10,8 +10,8 @@ namespace Game.Persistent.IAP
     /// <summary>
     /// Buys a pack from a screen and shows its rewards flying from the buy button: the counters of the pack's kinds
     /// hold their old number during the purchase, the rewards fly in when it succeeds and the counters show the real
-    /// balance at once when it does not. Use it for every pack bought from a screen, such as the Shop or an offer
-    /// popup. Main thread only.
+    /// balance at once when it does not. It returns when the purchase ends, without waiting for the flight. Use it
+    /// for every pack bought from a screen, such as the Shop or an offer popup. Main thread only.
     /// </summary>
     public sealed class IAPPackPurchases
     {
@@ -55,15 +55,7 @@ namespace Game.Persistent.IAP
                 return result;
             }
 
-            try
-            {
-                await _presentation.PresentAsync(new RewardPresentationRequest(reservation, origin), cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                reservation.Dispose();
-            }
-
+            RewardFlight.Start(_presentation, new RewardPresentationRequest(reservation, origin), cancellationToken);
             return result;
         }
     }
