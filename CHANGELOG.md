@@ -4,7 +4,29 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
+### Changed
+- Optimizer: an upgraded config is saved on Editor load and on Analyze, also when the upgrade first ran during an import.
+- Optimizer: Music Streaming no longer preloads and loads in the background; built-in profiles set new sprites to
+  Sprite Mode Single. Older configs upgrade once (policy version 4).
+- Rewards: `RewardClaims` and `IAPPackPurchases` no longer wait for the flight, so the screen stays usable while
+  rewards fly; closing it stops the flight and the counters show the saved balance.
+
 ### Added
+- IAP: server purchase reporter (receipt + device ids to the game's server, settings from fields or Remote Config) and
+  `IIAPDeviceIdSource`, which the Adjust Services installer fills with the Adjust and advertising ids.
+- Optimizer: SFX profile (Decompress On Load, mono, preload), clip-flag managed fields, path rules with **Match
+  Anywhere** and default audio folder rules, and findings for one-sprite Multiple sheets and over-long effects.
+- IAP / Shop: `IAPPack.Sold In Shop`; the Shop leaves out a pack with it off, which is still bought and paid as usual.
+- Rewards: `RewardClaims` / `RewardClaimButton` pay and show a reward in one call (grant id once, optional rewarded-ad
+  bonus, flight from an origin); per-kind and per-claim looks and sounds (**Presentation > Kinds**,
+  `RewardFlyOverride`) with pooled fly icons; `RewardTargetView` makes any counter a target, read by `RewardBalances`.
+- IAP / Shop: `IAPPackPurchases` buys a pack and flies its items; the Shop flies them from the bought row.
+- UI Navigation: each popup transition (`UnityUIPopupNavigationTransition`) has an optional **Open Sound** and
+  **Close Sound** (audio addresses), played as the popup starts to open or close; empty plays nothing. UI Navigation
+  now depends on Audio.
+- Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
+  screen that leaves no longer stops the track the next screen asked for while it was loading. `CurrentMusicKey`
+  docs now say it names a track only once it has loaded.
 - Gameplay Config `Interstitial Show On First Due Win`: the level win interstitial shows on the first win past the
   first level and cooldown, then keeps the level interval.
 - Tracking placements in Gameplay Config: the level win interstitial's ad events report `level_end` and the level win

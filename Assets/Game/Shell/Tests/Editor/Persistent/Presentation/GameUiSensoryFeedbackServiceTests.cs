@@ -198,6 +198,14 @@ namespace Game.Tests.Persistent.Presentation
                 return Task.CompletedTask;
             }
 
+            public Task StopMusicAsync(
+                string key,
+                float fadeDuration = 0f,
+                CancellationToken cancellationToken = default)
+            {
+                return Task.CompletedTask;
+            }
+
             public Task PlaySfxAsync(
                 string key,
                 SfxPlayOptions options = null,

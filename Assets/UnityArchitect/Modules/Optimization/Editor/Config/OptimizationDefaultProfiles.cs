@@ -15,6 +15,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         public const string SizeFocusedId = "size-focused";
         public const string VisualQualityId = "visual-quality";
         public const string MusicStreamingId = "music-streaming";
+        public const string SfxId = "sfx";
+
+        /// <summary>Short effects play often and need no decode delay: decoded in memory, mono, preloaded.</summary>
+        internal static readonly OptimizationModels.AudioClipDefaults SfxClips =
+            new OptimizationModels.AudioClipDefaults(true, true, false, 1f);
+
+        /// <summary>Music streams from disk: no preload, loaded off the main thread.</summary>
+        internal static readonly OptimizationModels.AudioClipDefaults MusicClips =
+            new OptimizationModels.AudioClipDefaults(false, false, true);
 
         private const string AndroidPlatform = "Android";
         private const string IosPlatform = "iPhone";
@@ -29,6 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 CreateTextureProfile(VisualQualityId, "Visual Quality", 4096, 85, 0.85f)
             };
             profiles.Add(CreateMusicStreaming());
+            profiles.Add(CreateSfx());
             return profiles;
         }
 
@@ -39,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 case BalancedId:
                 case MusicStreamingId:
+                case SfxId:
                     return Pair(2048, TextureImporterFormat.ASTC_6x6, 2048, TextureImporterFormat.ASTC_6x6, profileId);
                 case SizeFocusedId:
                     return Pair(1024, TextureImporterFormat.ASTC_8x8, 1024, TextureImporterFormat.ASTC_6x6, profileId);
@@ -61,6 +72,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 case BalancedId:
                 case MusicStreamingId:
+                case SfxId:
                     return new[]
                     {
                         OptimizationModels.TextureFormatRule.Create(TextureImporterFormat.ASTC_4x4, SmallSourceSize),
@@ -113,7 +125,56 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 70,
                 0.5f,
                 AudioClipLoadType.Streaming,
-                textureOverrides: CreateOverrides(MusicStreamingId));
+                textureOverrides: CreateOverrides(MusicStreamingId),
+                clipFlags: MusicClips);
+        }
+
+        private static OptimizationModels.OptimizationProfile CreateSfx()
+        {
+            return OptimizationModels.OptimizationProfile.Create(
+                SfxId,
+                "SFX",
+                2048,
+                70,
+                0.5f,
+                AudioClipLoadType.DecompressOnLoad,
+                textureOverrides: CreateOverrides(SfxId),
+                clipFlags: SfxClips);
+        }
+
+        /// <summary>Clip flags of a built-in audio profile; null for any other ID.</summary>
+        public static OptimizationModels.AudioClipDefaults ClipDefaults(string profileId)
+        {
+            switch (profileId)
+            {
+                case MusicStreamingId:
+                    return MusicClips;
+                case SfxId:
+                    return SfxClips;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// Folder rules a new config starts with: music streams, ambience stays compressed in memory, effects and UI
+        /// sounds use SFX. Each matches its folder anywhere in the project, such as Assets/Game/Audio/Sfx.
+        /// </summary>
+        public static List<OptimizationModels.OptimizationPathRule> CreatePathRules()
+        {
+            return new List<OptimizationModels.OptimizationPathRule>
+            {
+                FolderRule("Audio/Music", MusicStreamingId),
+                FolderRule("Audio/Ambience", BalancedId),
+                FolderRule("Audio/Sfx", SfxId),
+                FolderRule("Audio/UI", SfxId)
+            };
+        }
+
+        private static OptimizationModels.OptimizationPathRule FolderRule(string folder, string profileId)
+        {
+            return OptimizationModels.OptimizationPathRule.Create(
+                folder, OptimizationModels.AssetKind.Audio, profileId, false, matchAnywhere: true);
         }
 
         private static OptimizationModels.TexturePlatformOverride[] Pair(

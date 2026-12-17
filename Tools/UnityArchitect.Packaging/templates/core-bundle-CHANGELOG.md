@@ -2,6 +2,66 @@
 
 ## [{{VERSION}}]
 
+- Haptics: each pattern now feels like itself instead of one long `Handheld.Vibrate`. Android plays the pattern's
+  pulse from `HapticsConfig > Android Pulses` (milliseconds and strength 1-255; strength from Android 8), and iOS
+  plays the system selection, impact (light, medium, heavy) or notification feedback. The provider reports
+  `SemanticPatterns`. Existing configs get the package defaults; a game tunes them in its own config.
+
+- IAP: `IAPServerPurchaseReporter` (**Game > IAP > Server Purchase Reporter**) posts each granted purchase to the
+  game's server with the store receipt and device ids, with endpoints, API key and an on/off switch from fields or
+  Remote Config; the answer decides sent, retry later or drop. `IIAPDeviceIdSource` gives the ids: Unity's device and
+  vendor id, plus the Adjust id and advertising id when the Adjust Services installer is in the scene.
+
+- Optimizer: an upgraded config is written to disk when the Editor loads or Analyze runs, also when the upgrade first
+  ran during an import and its unsaved change was lost.
+
+- Debug: the Debug popup's new **Overlays** section shows or hides the shortcut buttons (Back / Next), the FPS
+  launcher and the on-screen logs, kept across launches, and opens Diagnostics while the FPS launcher is hidden.
+  `DebugOverlaySettings` holds the choice; `UnityRuntimeDebugHost.Open()` opens the panel from code.
+
+- Optimizer: a sprite imported for the first time with Sprite Mode Multiple becomes Single (managed field
+  **Texture Sprite Mode**); sprites already imported keep their mode. Analyze lists a Multiple sheet with one sprite.
+- Optimizer: new built-in **SFX** profile (Decompress On Load, mono, preload); Music Streaming no longer preloads and
+  loads in the background. Profiles manage **Force To Mono**, **Preload** and **Load In Background**, and Analyze warns
+  about an effect longer than the profile's **Decompress Max Seconds** (SFX: 1 s).
+- Optimizer: a path rule with **Match Anywhere** matches its folder under any parent; new configs start with
+  `Audio/Music`, `Audio/Ambience`, `Audio/Sfx` and `Audio/UI` rules. Older configs upgrade once (policy version 4)
+  and keep any rule the team already set for those folders.
+
+- IAP / Shop: `IAPPack.Sold In Shop` (on by default); a pack with it off stays in the catalog and is paid as usual,
+  but the Shop does not list it, for a pack sold only from its own popup.
+
+- Rewards: `RewardClaims.ClaimAsync` and `IAPPackPurchases.PurchaseAsync` return once the reward is saved or the
+  purchase ends; the flight plays on without them, so the Shop and offer popups stay usable while coins fly.
+
+- Rewards: `RewardClaims.ClaimAsync(RewardClaim)` pays and shows a reward in one call: once per grant id, an
+  optional rewarded-ad bonus that multiplies the items (paid without an ad when rewarded ads are removed), and the
+  flight from an origin. `RewardClaimButton` does the same from the inspector.
+- Rewards: **Presentation > Kinds** and `RewardFlyOverride` on a request set the style, icon prefab, start / launch
+  / land sounds and icon count per kind or per claim; fly icons are pooled.
+- Rewards: `RewardTargetView` + `RewardTargetPresenterBinder` make any counter (such as a booster button) a flight
+  target; `RewardBalances` reads the balance of any kind.
+- IAP / Shop: `IAPPackPurchases.PurchaseAsync(productId, origin)` buys a pack and flies its items from the origin;
+  the Shop flies them from the bought pack's row (`IShopView.PackAnchor`).
+
+- UI Navigation: a popup can name an **Open Sound** and a **Close Sound** on its `UnityUIPopupNavigationTransition`;
+  each plays as the popup starts to open or close, and an empty field plays nothing.
+
+- Analytics: `AnalyticsConfig.Events Not Sent` lists event names that `Track` drops on purpose
+  (`AnalyticsTrackStatus.DroppedNotSent`), so a game can omit events its tracking plan does not want, such as
+  `ad_request` or `tutorial_step`.
+- Tracking: `TrackingConfig` **Resource names** give one reward kind its own `resource_name`
+  (`booster_complete_order` → `grip`). A reward handler that implements the new `IRewardBalanceSource` has the
+  balance of each named kind reported as the `balance_<name>_n` user property.
+- Tracking: a pack's `resource_earn` can report where it was bought apart from where the Shop opened:
+  `ShopPresenterBinder.Earn Placement` and `IapPromotionTracking.TrackClick(…, earnPlacement)`
+  (`EarnPlacementOf`); empty keeps the opening placement.
+
+## [1.0.0-beta.47]
+
+- Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
+  screen that leaves no longer stops the track the next screen asked for while it was loading.
+
 - Documentation: Templates explains that packages hold code and their content ships as samples a game
   moves in and owns, with diagrams of the release flow and of how core, template and game meet at run time.
 

@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Configuration;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.UINavigation;
@@ -31,6 +32,9 @@ namespace Game.GameDebug
         {
             services.AddSingleton(new GameDebugSceneSections());
             services.AddSingleton(new GameDebugShortcuts());
+            services.AddSingletonToCollection<IGameDebugSection>(provider => new OverlaysDebugSection(
+                provider.GetService(typeof(DebugOverlaySettings)) as DebugOverlaySettings,
+                provider.GetService(typeof(UnityRuntimeDebugHost)) as UnityRuntimeDebugHost));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new PullDownLifetime(pullDown,
                 provider));
         }
@@ -58,7 +62,8 @@ namespace Game.GameDebug
                     // App-wide and Persistent shortcuts stay for the session; scenes add and take back their own.
                     var shortcuts = _services.GetRequiredService<GameDebugShortcuts>();
                     _appShortcuts = shortcuts.Add(_services.GetServicesFromAllScopes<GameDebugShortcut>());
-                    _shortcutBar = GameDebugShortcutBar.Create(_pullDown.transform, shortcuts, log);
+                    var overlays = _services.GetService(typeof(DebugOverlaySettings)) as DebugOverlaySettings;
+                    _shortcutBar = GameDebugShortcutBar.Create(_pullDown.transform, shortcuts, log, overlays);
                 }
 
                 return UniTask.CompletedTask;

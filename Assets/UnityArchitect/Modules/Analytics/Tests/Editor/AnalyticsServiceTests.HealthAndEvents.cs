@@ -9,6 +9,31 @@ namespace UnityArchitect.Systems.Analytics.Tests
     public sealed partial class AnalyticsServiceTests
     {
         [Test]
+        public async Task EventsNotSent_AreDroppedBeforeValidationAndOthersStillSend()
+        {
+            using var provider = new RecordingAnalyticsProvider();
+            using var service = new AnalyticsService(provider,
+                new AnalyticsOptions(batchSize: 1, eventsNotSent: new[] { "ad_request", "tutorial_step" }));
+            await service.InitializeAsync();
+
+            AnalyticsTrackResult dropped = service.Track("ad_request");
+            AnalyticsTrackResult sent = service.Track("level_start");
+            await provider.WaitForSentCountAsync(1);
+            await service.FlushAsync();
+
+            Assert.That(dropped.Status, Is.EqualTo(AnalyticsTrackStatus.DroppedNotSent));
+            Assert.That(sent.Status, Is.EqualTo(AnalyticsTrackStatus.Accepted));
+            Assert.That(provider.SentEvents.ConvertAll(e => e.Name), Is.EqualTo(new[] { "level_start" }));
+            Assert.That(service.Current.DroppedEventCount, Is.Zero, "A listed event is not a lost event.");
+        }
+
+        [Test]
+        public void EventsNotSent_RejectAnEmptyName()
+        {
+            Assert.Throws<ArgumentException>(() => new AnalyticsOptions(eventsNotSent: new[] { " " }));
+        }
+
+        [Test]
         public async Task Health_DeliveryFailureSurvivesSuccessfulPropertySync()
         {
             using var provider = new RecordingAnalyticsProvider { SendFailuresRemaining = 1 };

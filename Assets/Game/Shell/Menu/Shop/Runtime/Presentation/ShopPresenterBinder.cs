@@ -26,6 +26,11 @@ namespace Game.Shop
          Tooltip("The placement iap_show, iap_click and iap_purchase report when the Shop opens without a request.")]
         private string trackingPlacement = "shop";
 
+        [SerializeField, TrackingPlacement(TrackingPlacementKind.ResourceEarn),
+         Tooltip("The placement resource_earn reports for a pack bought in this Shop; empty reports the placement " +
+            "that opened it.")]
+        private string earnPlacement;
+
         protected override IPresenter CreatePresenter(IServiceProvider serviceProvider)
         {
             if (serviceProvider == null)
@@ -48,7 +53,8 @@ namespace Game.Shop
                 serviceProvider.GetRequiredService<ILogService>(), serviceProvider.GetService<RewardsConfig>(),
                 serviceProvider.GetService<IapPromotionTracking>(),
                 () => target != null && target.Current != null ? target.Current.Placement : trackingPlacement,
-                serviceProvider.GetService<RewardIcons>());
+                serviceProvider.GetService<RewardIcons>(), earnPlacement,
+                serviceProvider.GetService<IAPPackPurchases>());
         }
     }
 }

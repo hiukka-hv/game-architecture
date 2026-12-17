@@ -30,7 +30,9 @@ namespace UnityArchitect.Platforms.Unity.Haptics
             HapticsOptions options = config.CreateOptions();
             services.AddSingleton(config);
             services.AddSingleton(options);
-            services.AddSingleton<UnityHapticsProvider>(provider => new UnityHapticsProvider(provider.GetRequiredService<IMainThreadDispatcher>(), options));
+            HapticPulse[] pulses = config.CreatePulses();
+            services.AddSingleton<UnityHapticsProvider>(provider =>
+                new UnityHapticsProvider(provider.GetRequiredService<IMainThreadDispatcher>(), options, pulses));
             services.AddSingleton<IHapticsProvider>(provider => provider.GetRequiredService<UnityHapticsProvider>());
 
             return services;

@@ -89,6 +89,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         private List<string> retiredUserPropertyNames =
             new List<string>();
 
+        [Tooltip(
+            "Event names dropped when tracked, before validation and delivery, so a game can omit events the " +
+            "shell sends (such as ad_request) that its tracking plan does not want.")]
+        [SerializeField]
+        private List<string> eventsNotSent = new List<string>();
+
         public bool CollectionEnabled => collectionEnabled;
         public AnalyticsConsentMode ConsentMode => consentMode;
         public bool LogEventsInEditor => logEventsInEditor;
@@ -104,6 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             userProperties;
         public IReadOnlyList<string> RetiredUserPropertyNames =>
             retiredUserPropertyNames;
+        public IReadOnlyList<string> EventsNotSent => eventsNotSent;
         internal bool HasUserPropertyConfiguration =>
             userProperties.Count > 0 || retiredUserPropertyNames.Count > 0;
 
@@ -114,7 +121,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 queueCapacity,
                 batchSize,
                 maximumPropertiesPerEvent,
-                maximumStringLength);
+                maximumStringLength,
+                eventsNotSent);
         }
 
         public void Validate()

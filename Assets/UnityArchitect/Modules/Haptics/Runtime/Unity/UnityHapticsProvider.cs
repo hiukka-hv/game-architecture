@@ -8,18 +8,22 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Haptics
 {
+    /// <summary>
+    /// Plays each pattern on the device as its own feedback (see <see cref="NativeHaptics"/>), at most once per
+    /// minimum interval. Capability is probed once at construction; plays only on the main thread.
+    /// </summary>
     internal sealed class UnityHapticsProvider : IHapticsProvider
     {
         private readonly IMainThreadDispatcher _mainThread;
         private readonly double _minimumIntervalSeconds;
         private readonly Func<double> _readTime;
-        private readonly Action _vibrate;
+        private readonly Action<HapticPattern> _vibrate;
         private double _nextAllowedTime;
 
         public HapticCapabilities Capabilities { get; }
 
-        public UnityHapticsProvider(IMainThreadDispatcher mainThread, HapticsOptions options)
-            : this(mainThread, options, SupportsVibration, ReadRealtime, Vibrate)
+        public UnityHapticsProvider(IMainThreadDispatcher mainThread, HapticsOptions options, HapticPulse[] pulses)
+            : this(mainThread, options, SupportsVibration, ReadRealtime, VibrateWith(pulses))
         {
         }
 
@@ -28,7 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics
             HapticsOptions options,
             Func<bool> supportsVibration,
             Func<double> readTime,
-            Action vibrate)
+            Action<HapticPattern> vibrate)
         {
             _mainThread = mainThread ?? throw new ArgumentNullException(nameof(mainThread));
             if (options == null)
@@ -49,7 +53,9 @@ namespace UnityArchitect.Platforms.Unity.Haptics
             }
 
             _minimumIntervalSeconds = options.MinimumIntervalSeconds;
-            Capabilities = supportsVibration() ? HapticCapabilities.Basic : HapticCapabilities.None;
+            Capabilities = supportsVibration()
+                ? HapticCapabilities.Basic | HapticCapabilities.SemanticPatterns
+                : HapticCapabilities.None;
         }
 
         public HapticPlayResult TryPlay(HapticPattern pattern)
@@ -73,7 +79,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics
 
             try
             {
-                _vibrate();
+                _vibrate(pattern);
                 _nextAllowedTime = now + _minimumIntervalSeconds;
                 return HapticPlayResult.Played;
             }
@@ -102,13 +108,19 @@ namespace UnityArchitect.Platforms.Unity.Haptics
 
         private static double ReadRealtime() => Time.realtimeSinceStartupAsDouble;
 
-        private static void Vibrate()
+        private static Action<HapticPattern> VibrateWith(HapticPulse[] pulses)
         {
-#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            Handheld.Vibrate();
-#else
-            throw new NotSupportedException("Vibration is not available on this platform.");
-#endif
+            if (pulses == null)
+            {
+                throw new ArgumentNullException(nameof(pulses));
+            }
+
+            if (pulses.Length != Enum.GetValues(typeof(HapticPattern)).Length)
+            {
+                throw new ArgumentException("One pulse is needed for every haptic pattern.", nameof(pulses));
+            }
+
+            return pattern => NativeHaptics.Play(pattern, pulses[(int)pattern]);
         }
     }
 }

@@ -112,6 +112,47 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             }
         }
 
+        [TestCase("Assets/Game/Audio/Sfx/Hit.wav", OptimizationDefaultProfiles.SfxId)]
+        [TestCase("Assets/Game/Shared/Audio/UI/Click.wav", OptimizationDefaultProfiles.SfxId)]
+        [TestCase("Assets/Game/Audio/Music/Home.wav", OptimizationDefaultProfiles.MusicStreamingId)]
+        [TestCase("Assets/Game/MyAudio/Sfx/Hit.wav", OptimizationDefaultProfiles.BalancedId)]
+        public void Resolve_WhenNewConfig_MatchesAudioFoldersAnywhere(string path, string expected)
+        {
+            OptimizationProjectConfig config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.InitializeNew();
+                Assert.That(new OptimizationRuleResolver().Resolve(config, path,
+                    OptimizationModels.AssetKind.Audio).Id, Is.EqualTo(expected));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void Resolve_WhenPrefixRuleIsDeeperThanFolderRule_UsesPrefixRule()
+        {
+            OptimizationProjectConfig config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.InitializeNew();
+                AddRule(config, "Assets/Game/Audio/Sfx/Long", OptimizationModels.AssetKind.Audio,
+                    OptimizationDefaultProfiles.BalancedId, false);
+                var resolver = new OptimizationRuleResolver();
+                Assert.That(resolver.Resolve(config, "Assets/Game/Audio/Sfx/Long/Fire.wav",
+                    OptimizationModels.AssetKind.Audio).Id, Is.EqualTo(OptimizationDefaultProfiles.BalancedId));
+                Assert.That(resolver.Resolve(config, "Assets/Game/Audio/Sfx/Hit.wav",
+                    OptimizationModels.AssetKind.Audio).Id, Is.EqualTo(OptimizationDefaultProfiles.SfxId));
+                Assert.That(config.TryValidate(out string error), Is.True, error);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         private static OptimizationProjectConfig CreateConfig()
         {
             OptimizationProjectConfig config =

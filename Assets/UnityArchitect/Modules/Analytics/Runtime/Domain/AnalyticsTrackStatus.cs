@@ -13,6 +13,9 @@ namespace UnityArchitect.Systems.Analytics
         /// <summary>The service was disposed, so the event was discarded; tracking during shutdown never throws.</summary>
         DroppedDisposed = 2,
 
-        DroppedQueueFull = 3
+        DroppedQueueFull = 3,
+
+        /// <summary>The options list the event as not sent, so it was discarded on purpose.</summary>
+        DroppedNotSent = 4
     }
 }

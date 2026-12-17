@@ -137,7 +137,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         internal void Rebuild()
         {
             bool open = _host.IsHubOpen;
-            Show(_launcher, !open);
+            Show(_launcher, !open && _host.ShowsLauncher);
             Show(_overlay, open);
             if (!open)
             {

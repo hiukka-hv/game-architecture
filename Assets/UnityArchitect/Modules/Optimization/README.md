@@ -65,7 +65,8 @@ to bottom; the first rule a texture matches sets its format (and Max Size when t
 | Size Focused | Android | ASTC 4x4 | ASTC 6x6 | ASTC 6x6 | ASTC 8x8 · 1024 |
 | Size Focused | iOS | ASTC 4x4 | ASTC 6x6 | ASTC 6x6 | ASTC 6x6 · 1024 |
 | Visual Quality | Android, iOS | ASTC 4x4 | ASTC 4x4 | ASTC 4x4 | ASTC 4x4 · 2048 |
-| Music Streaming | Android, iOS | as Balanced; audio Vorbis 0.5, Streaming | | | |
+| Music Streaming | Android, iOS | as Balanced; audio Vorbis 0.5, Streaming, no preload, load in background | | | |
+| SFX | Android, iOS | as Balanced; audio Vorbis 0.5, Decompress On Load, mono, preload | | | |
 
 Why: Unity's own Android defaults use 6x6 for RGB and 4x4 for RGBA; Arm reports 6x6 usable for normal maps since
 astcenc 4.4, with 4x4 as the high-quality choice; and a small texture saves only a few KB with a larger block (a
@@ -82,8 +83,27 @@ not a Unity figure. These are starting points, not measured results. Tune them p
 - **`OptimizeProfile:<id>` label**: an asset with this label uses that profile wherever it sits. It wins over
   path rules but not over an exclusion or `OptimizeSkip`. Text or flat-color UI that still bands at 4x4 can get a
   profile of its own this way, for example with an uncompressed format.
-- **Path Rules**: give UI, text and normal-map folders Visual Quality (8x8 blurs sharp alpha edges), and
-  music folders Music Streaming. Effects keep Compressed In Memory.
+- **Path Rules**: give UI, text and normal-map folders Visual Quality (8x8 blurs sharp alpha edges). A new config
+  starts with audio folder rules that tick **Match Anywhere**, so `Audio/Sfx` matches that folder under any parent:
+
+  | Folder | Profile | Why |
+  | --- | --- | --- |
+  | `Audio/Music` | Music Streaming | long tracks read from disk; a decoded 3-minute stereo track is about 30 MB |
+  | `Audio/Ambience` | Balanced (Compressed In Memory) | loops that play for long, decoded as they play |
+  | `Audio/Sfx`, `Audio/UI` | SFX | short, frequent sounds play without decode delay |
+
+  The deepest matched folder wins, whether its rule is a prefix or Match Anywhere. Rename or remove these rules to
+  fit the game's folders.
+- **Audio clip flags** (Managed Fields **Audio Force To Mono**, **Audio Preload**, **Audio Load In Background**):
+  SFX and Music Streaming manage them; Balanced, Size Focused and Visual Quality leave them as they are. Mono halves
+  the size of a stereo effect; tick it off on an effect that needs stereo.
+- **Decompress Max Seconds** on a profile: Analyze warns about a clip that decompresses on load and runs longer,
+  since its decoded copy fills memory for its whole length (SFX: 1 s; 0 turns the check off). Move such a clip to an
+  ambience or music folder, or give it an `OptimizeProfile:` label.
+- **Sprite Mode**: built-in profiles manage **Texture Sprite Mode**: a sprite imported for the first time with Sprite
+  Mode Multiple becomes Single. A sprite already imported keeps its mode even under Enforce Policy, since a switch
+  breaks every reference to its sliced parts. Analyze lists a Multiple sheet that holds one sprite as a manual
+  action; switch it to Single and relink the references by hand.
 - **Player Settings > Android > Texture Compression Formats**: add ETC2 after ASTC so devices without ASTC
   get a compressed fallback instead of decompressed RGBA32.
 - **`OptimizeSkip` label**: an asset with this label is left out of import policy and plans, so its
@@ -91,7 +111,11 @@ not a Unity figure. These are starting points, not measured results. Tune them p
 
 Configs from earlier versions upgrade once when the Editor loads them: built-in profiles without overrides
 get the table above, rows of built-in profiles without rules get the default rules, and Music Streaming is added;
-custom profiles and rows that already have rules stay unchanged. Commit the changed config.
+custom profiles and rows that already have rules stay unchanged. A config from before the SFX profile gains it,
+built-in profiles start managing Sprite Mode and their audio clip flags, and each default audio folder rule is added
+unless a rule already ends with that folder. Under New Assets Only this changes only assets imported later; apply a
+plan to bring existing assets in line. The upgrade is saved when the Editor loads and on Analyze. Commit the
+changed config.
 After applying, rebuild, compare in Size Intelligence and check visuals and audio on the lowest target device.
 
 ## Import policy
@@ -105,7 +129,8 @@ After applying, rebuild, compare in Size Intelligence and check visuals and audi
 
 Each profile has **Managed Fields**: checked means Set Value; unchecked means Keep
 Existing. Sample Rate manages its policy and Hz together. Read/Write is opt-in. Load Type is an explicit profile value
-for both short and long audio. Use separate path rules for music and effects.
+for both short and long audio. Use separate path rules for music and effects (a new config has them). Force To Mono
+and Load In Background are importer-wide, so plans change them on the default settings only.
 
 Analyze and import both use `OptimizationImportPolicy`. Analyze previews default
 importer settings even when a platform override exists. It never writes assets;

@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
 using Game.Rewards;
+using Game.Tracking;
 using NUnit.Framework;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.PlayerProgress;
 using UnityArchitect.Systems.Save;
 using UnityEngine;
@@ -140,6 +143,32 @@ namespace Game.Tests.Rewards
         }
 
         [Test]
+        public async Task BalanceProperties_ReportOnlyTheKindsTheTrackingConfigNames()
+        {
+            await OpenAsync();
+            await _rewards.GrantAsync(new RewardGrant("gift_1", RewardSource.Gift, new[]
+            {
+                new RewardItem("coin", 5), new RewardItem("booster_shuffle", 3), new RewardItem("booster_add_slot", 2)
+            }));
+            TrackingConfig config = ScriptableObject.CreateInstance<TrackingConfig>();
+            typeof(TrackingConfig).GetField("resourceNames", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(config, new List<TrackingConfig.ResourceNameRule>
+                    { new TrackingConfig.ResourceNameRule("booster_shuffle", "shuffle") });
+            var source = new RewardBalanceUserPropertySource(_progress, new IRewardHandler[]
+            {
+                new CurrencyRewardHandler(new[] { "coin" }), new BalanceHandler()
+            }, config);
+            var properties = new Dictionary<string, AnalyticsValue>();
+
+            source.Collect(properties);
+
+            Assert.That(properties.Keys, Is.EqualTo(new[] { "balance_shuffle_n" }));
+            Assert.That(properties["balance_shuffle_n"], Is.EqualTo(AnalyticsValue.FromInteger(3)));
+            Assert.That(config.DescribeResource("booster_shuffle", false), Is.EqualTo(("item", "shuffle")));
+            UnityEngine.Object.DestroyImmediate(config);
+        }
+
+        [Test]
         public void Ledger_KeepsTheLatestIds()
         {
             var ledger = new RewardLedgerData();
@@ -167,6 +196,21 @@ namespace Game.Tests.Rewards
 
             public static long Read(GamePlayerProgressService progress) =>
                 progress.Session.Read(RewardsProgress.Wallet).BalanceOf("_booster_shuffle");
+        }
+
+        // The same storage as CountHandler, also naming its kinds and reading their balance.
+        private sealed class BalanceHandler : IRewardHandler, IRewardKindSource, IRewardBalanceSource
+        {
+            private readonly CountHandler _store = new CountHandler();
+
+            public IEnumerable<string> Kinds => new[] { "booster_shuffle", "booster_add_slot" };
+
+            public bool CanHandle(string kind) => _store.CanHandle(kind);
+
+            public void Apply(PlayerProgressDraft draft, RewardItem item) => _store.Apply(draft, item);
+
+            public long BalanceOf(PlayerProgressSession progress, string kind) =>
+                progress.Read(RewardsProgress.Wallet).BalanceOf("_" + kind);
         }
 
         private sealed class Observer : IRewardGrantObserver

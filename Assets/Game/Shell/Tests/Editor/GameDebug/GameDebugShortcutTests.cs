@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Game.GameDebug;
 using NUnit.Framework;
+using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -50,6 +51,34 @@ namespace Game.Tests.GameDebug
             finally
             {
                 Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void Bar_WhileTheShortcutsOverlayIsHidden_ShowsNoButton()
+        {
+            var overlays = new DebugOverlaySettings();
+            bool saved = overlays.IsShown(DebugOverlay.Shortcuts);
+            var shortcuts = new GameDebugShortcuts();
+            var canvas = new GameObject("Canvas", typeof(RectTransform));
+            try
+            {
+                shortcuts.Add(new[] { new GameDebugShortcut("Next", _ => Task.CompletedTask) });
+                GameDebugShortcutBar bar = GameDebugShortcutBar.Create(canvas.transform, shortcuts, null, overlays);
+                Button next = bar.GetComponentInChildren<Button>(true);
+
+                overlays.SetShown(DebugOverlay.Shortcuts, false);
+                bar.Refresh();
+                Assert.That(next.gameObject.activeSelf, Is.False);
+
+                overlays.SetShown(DebugOverlay.Shortcuts, true);
+                bar.Refresh();
+                Assert.That(next.gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+                overlays.SetShown(DebugOverlay.Shortcuts, saved);
             }
         }
     }

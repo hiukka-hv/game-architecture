@@ -23,6 +23,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(findings.TrueForAll(item => item.EstimatedSavingsBytes == 0), Is.True);
         }
 
+        [TestCase(1, true)]
+        [TestCase(3, false)]
+        public void Observations_WhenSheetHoldsOneSprite_SuggestsSingleManually(int spriteCount, bool expected)
+        {
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Bg.png", "test", OptimizationModels.AssetKind.Texture, 0L)
+            {
+                SpriteImportMode = SpriteImportMode.Multiple, SpriteCount = spriteCount
+            };
+            var findings = new List<OptimizationModels.OptimizationFinding>();
+            new TextureOptimizationAnalyzer().AnalyzeObservations(record, findings);
+            OptimizationModels.OptimizationFinding finding =
+                findings.Find(item => item.RuleId == "texture.sprite-multiple-single");
+            Assert.That(finding != null, Is.EqualTo(expected));
+            Assert.That(finding?.Proposal, Is.Null);
+        }
+
         [Test]
         public void EstimatePayload_WhenFormatAndMipsDiffer_UsesActualLayout()
         {

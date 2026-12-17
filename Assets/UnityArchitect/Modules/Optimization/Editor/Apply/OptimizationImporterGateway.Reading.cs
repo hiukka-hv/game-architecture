@@ -167,6 +167,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             value = null;
             error = string.Empty;
+            switch (property)
+            {
+                case OptimizationModels.ImporterProperty.AudioForceToMono:
+                    value = OptimizationModels.OptimizationPropertyValue.FromBoolean(importer.forceToMono);
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioLoadInBackground:
+                    value = OptimizationModels.OptimizationPropertyValue.FromBoolean(importer.loadInBackground);
+                    return true;
+            }
+
             AudioImporterSampleSettings settings;
             if (scope ==
                 OptimizationModels.ImporterSettingScope.PlatformOverride)
@@ -229,6 +239,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
                     value = OptimizationModels.OptimizationPropertyValue
                         .FromInteger((int)settings.sampleRateOverride);
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioPreload:
+                    value = OptimizationModels.OptimizationPropertyValue.FromBoolean(settings.preloadAudioData);
                     return true;
                 default:
                     error = $"Property {property} does not belong to an " +

@@ -11,6 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
     public sealed partial class UnityRuntimeDebugHost
     {
         internal bool IsHubOpen => _open;
+        internal bool ShowsLauncher => _overlays == null || _overlays.IsShown(DebugOverlay.Fps);
         internal bool IsBusy => _busy;
         internal bool ShowsStatus => _busy || _operationFailed;
         internal bool OperationFailed => _operationFailed;

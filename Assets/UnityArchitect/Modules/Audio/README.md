@@ -23,8 +23,18 @@ using (suspension.AcquireSuspension())   // IAudioSuspension: silences everythin
 }
 ```
 
-`CurrentMusicKey` is the key of the music that is playing or starting, or null. Playing the key that is
-already playing keeps the track and only updates its volume and loop; the fade duration is ignored. Volume and
+`CurrentMusicKey` is the key of the music that is playing, or null. A track asked for with `PlayMusicAsync` is
+named only once it has loaded and started. Music calls run in order, so `StopMusicAsync(fade)` stops whatever is
+playing when its turn comes, including a track the next screen asked for just before. To stop only your own track,
+call `StopMusicAsync(key, fade)`: it stops only if that key is still the track when the stop runs.
+
+```csharp
+await audio.StopMusicAsync("MusicLevel", 0.3f);   // the menu's track, asked for meanwhile, keeps playing
+```
+
+Do not decide a stop by reading `CurrentMusicKey` first: between the check and the stop, another track may already
+be loading. Playing the key that is already playing keeps the track and only updates its volume and loop; the fade
+duration is ignored. Volume and
 mute settings are held in memory by the backend. Persisting them is the application's job (in this repository,
 the Settings feature saves them and reapplies them at startup).
 

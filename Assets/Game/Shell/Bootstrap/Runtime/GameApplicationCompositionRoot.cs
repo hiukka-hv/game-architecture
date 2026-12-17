@@ -59,7 +59,10 @@ namespace Game.Bootstrap
 
             GameRuntimeOptions runtimeOptions = runtimeConfig.CreateOptions();
             builder.Services.AddSingleton(runtimeOptions);
-            StartOnScreenLogs(runtimeOptions, context);
+            // One overlay state for the toasts, the FPS launcher and the Debug popup's shortcut bar and section.
+            var overlays = new DebugOverlaySettings();
+            builder.Services.AddSingleton(overlays);
+            StartOnScreenLogs(runtimeOptions, context, overlays);
             builder.Services.AddSingleton(content.ConfigOverrides);
             PopupTransitionConfig popupTransitions = content.ConfigOverrides.Resolve<PopupTransitionConfig>(null);
             if (popupTransitions != null)
@@ -85,7 +88,7 @@ namespace Game.Bootstrap
             {
                 if (orderedInstallers[index] is DebugFeatureInstaller debugInstaller)
                 {
-                    debugInstaller.ConfigureAvailability(runtimeOptions.IsDiagnosticsEnabled);
+                    debugInstaller.ConfigureAvailability(runtimeOptions.IsDiagnosticsEnabled, overlays);
                 }
 
                 if (orderedInstallers[index] is CoreInfrastructureFeatureInstaller coreInstaller)
@@ -106,7 +109,8 @@ namespace Game.Bootstrap
             }
         }
 
-        private static void StartOnScreenLogs(GameRuntimeOptions options, UnityApplicationContext context)
+        private static void StartOnScreenLogs(GameRuntimeOptions options, UnityApplicationContext context,
+            DebugOverlaySettings overlays)
         {
             if (!options.IsOnScreenLogEnabled || context.IsValidation)
             {
@@ -119,7 +123,7 @@ namespace Game.Bootstrap
                 toasts = context.Host.AddComponent<UnityRuntimeLogToasts>();
             }
 
-            toasts.Configure(options.MinimumOnScreenLogLevel);
+            toasts.Configure(options.MinimumOnScreenLogLevel, overlays);
         }
 
         private static Dictionary<Type, GameFeatureInstaller> IndexInstallersByType(

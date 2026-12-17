@@ -33,6 +33,8 @@ offers only ids that exist and a typo cannot ship.
 | Currency id | `[CurrencyId]` | `Game.Rewards` (`UnityArchitect.Game`) |
 | Tracking placement | `[TrackingPlacement(TrackingPlacementKind.Iap)]` (or another kind) | `Game.Tracking` (`UnityArchitect.Game`) |
 | Reward presentation style | `[RewardPresentationStyleId]` | `Game.Rewards` (`UnityArchitect.Game`) |
+| Reward kind (currency or a handler's kind) | `[RewardKind]` | `Game.Rewards` (`UnityArchitect.Game`) |
+| Reward source | `[RewardSourceId]` | `Game.Rewards` (`UnityArchitect.Game`) |
 | Privacy purpose id | `[PrivacyPurposeId]` | `UnityArchitect.Platforms.Unity.Privacy` |
 | Input map / action id | `[InputMapId]`, `[InputActionId(nameof(mapField))]` | `UnityArchitect.Platforms.Unity.Input` |
 | Texture importer platform name | `[TexturePlatformName]` | `UnityArchitect.Platforms.Unity.Optimization.Editor` (Editor-only) |

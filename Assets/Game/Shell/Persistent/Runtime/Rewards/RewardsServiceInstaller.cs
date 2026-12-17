@@ -66,13 +66,22 @@ namespace Game.Rewards
             services.AddSingletonToCollection<IRewardPresentationStyle>(provider =>
                 new FlyRewardPresentationStyle(configuration, provider.GetService<IAudioService>()));
             services.AddSingleton(provider => new RewardPresentationService(configuration,
-                provider.GetServicesFromAllScopes<IRewardPresentationStyle>()));
+                provider.GetServicesFromAllScopes<IRewardPresentationStyle>(),
+                provider.GetRequiredService<RewardIcons>()));
             services.AddSingleton<IRewardPresentationService>(provider =>
                 provider.GetRequiredService<RewardPresentationService>());
             services.AddSingleton<IRewardTargetRegistry>(provider =>
                 provider.GetRequiredService<RewardPresentationService>());
+            services.AddSingleton(provider => new RewardBalances(provider.GetRequiredService<Wallet>(),
+                provider.GetRequiredService<GamePlayerProgressService>(),
+                provider.GetServicesFromAllScopes<IRewardHandler>(), configuration.CurrencyIds));
+            services.AddSingleton(provider => new RewardClaims(provider.GetRequiredService<RewardService>(),
+                provider.GetService<IRewardPresentationService>(), provider.GetService<GameRewardedAds>()));
             services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
                 new WalletUserPropertySource(provider.GetRequiredService<Wallet>(), configuration.CurrencyIds));
+            services.AddSingletonToCollection<ITrackingUserPropertySource>(provider =>
+                new RewardBalanceUserPropertySource(provider.GetRequiredService<GamePlayerProgressService>(),
+                    provider.GetServicesFromAllScopes<IRewardHandler>(), provider.GetService<TrackingConfig>()));
             services.AddSingletonToCollection<IGameDebugSection>(provider => new RewardsDebugSection(
                 provider.GetRequiredService<RewardService>(), provider.GetRequiredService<Wallet>(), configuration));
         }

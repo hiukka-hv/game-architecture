@@ -127,6 +127,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.OptimizationPropertyValue.FromFloat(r.AudioQuality),
                     OptimizationModels.OptimizationPropertyValue.FromFloat(p.AudioQuality));
             }
+            EvaluateAudioFlags(findings, r, p);
             if (!p.Manages(OptimizationModels.ManagedImportFields.AudioSampleRate))
             {
                 return;
@@ -139,6 +140,29 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 Add(findings, r, p, OptimizationModels.ImporterProperty.AudioSampleRateOverride,
                     OptimizationModels.OptimizationPropertyValue.FromInteger(r.AudioSampleRateOverride),
                     OptimizationModels.OptimizationPropertyValue.FromInteger(p.AudioSampleRateOverride));
+            }
+        }
+
+        private static void EvaluateAudioFlags(List<OptimizationModels.OptimizationFinding> findings,
+            OptimizationAssetSnapshot.AssetRecord r, OptimizationModels.OptimizationProfile p)
+        {
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioForceToMono))
+            {
+                Add(findings, r, p, OptimizationModels.ImporterProperty.AudioForceToMono,
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(r.AudioForceToMono),
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(p.AudioForceToMono));
+            }
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioPreload))
+            {
+                Add(findings, r, p, OptimizationModels.ImporterProperty.AudioPreload,
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(r.AudioPreload),
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(p.AudioPreload));
+            }
+            if (p.Manages(OptimizationModels.ManagedImportFields.AudioLoadInBackground))
+            {
+                Add(findings, r, p, OptimizationModels.ImporterProperty.AudioLoadInBackground,
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(r.AudioLoadInBackground),
+                    OptimizationModels.OptimizationPropertyValue.FromBoolean(p.AudioLoadInBackground));
             }
         }
 
@@ -201,7 +225,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
                 OptimizationModels.OptimizationPropertyValue value = finding.Proposal.DesiredValue;
                 if (!TryApplyTexture(t, finding.Proposal.Property, value) &&
-                    !TryApplyAudio(ref a, finding.Proposal.Property, value))
+                    !TryApplyAudio(ref a, finding.Proposal.Property, value) &&
+                    !TryApplyAudioImporter(audio, finding.Proposal.Property, value))
                 {
                     throw new InvalidOperationException("Unsupported policy property.");
                 }
@@ -213,6 +238,40 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (t != null && profile.Manages(OptimizationModels.ManagedImportFields.TexturePlatformOverrides))
             {
                 ApplyNamedOverrides(t, profile);
+            }
+            if (t != null && profile.Manages(OptimizationModels.ManagedImportFields.TextureSpriteMode))
+            {
+                ApplySpriteMode(t);
+            }
+        }
+
+        // Only a first import: turning an existing sheet into one sprite would break every reference to its parts.
+        private static void ApplySpriteMode(TextureImporter importer)
+        {
+            if (importer.importSettingsMissing && importer.textureType == TextureImporterType.Sprite &&
+                importer.spriteImportMode == SpriteImportMode.Multiple)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+            }
+        }
+
+        private static bool TryApplyAudioImporter(AudioImporter importer, OptimizationModels.ImporterProperty property,
+            OptimizationModels.OptimizationPropertyValue value)
+        {
+            if (importer == null)
+            {
+                return false;
+            }
+            switch (property)
+            {
+                case OptimizationModels.ImporterProperty.AudioForceToMono:
+                    importer.forceToMono = value.BooleanValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioLoadInBackground:
+                    importer.loadInBackground = value.BooleanValue;
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -251,6 +310,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 record.AudioQuality = a.quality;
                 record.AudioSampleRateSetting = a.sampleRateSetting;
                 record.AudioSampleRateOverride = (int)Math.Min(a.sampleRateOverride, int.MaxValue);
+                record.AudioPreload = a.preloadAudioData;
+                if (importer is AudioImporter audio)
+                {
+                    record.AudioForceToMono = audio.forceToMono;
+                    record.AudioLoadInBackground = audio.loadInBackground;
+                }
             }
             return record;
         }
@@ -296,6 +361,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return true;
                 case OptimizationModels.ImporterProperty.AudioSampleRateOverride:
                     a.sampleRateOverride = (uint)value.IntegerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioPreload:
+                    a.preloadAudioData = value.BooleanValue;
                     return true;
                 default:
                     return false;

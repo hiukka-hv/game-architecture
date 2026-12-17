@@ -134,7 +134,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return false;
                 }
 
-                if (!TryValidatePathPrefix(rule.PathPrefix, out string pathError))
+                if (!TryValidatePathPrefix(rule.PathPrefix, rule.MatchAnywhere, out string pathError))
                 {
                     error = $"Optimization path rule at index {index} is " +
                             "invalid: " + pathError;
@@ -185,6 +185,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return true;
         }
 
+        // An upgrade can run during an import, where the dirty flag does not last; PrepareActiveConfig saves it later.
+        [NonSerialized]
+        private bool _hasUnsavedUpgrade;
+
         internal void EnsureDefaults()
         {
             bool changed = MigrateLegacyImportMode();
@@ -207,6 +211,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 changed = true;
             }
 
+            changed |= MigrateAudioRoles();
+
             if (sizeBudgets == null)
             {
                 sizeBudgets =
@@ -225,6 +231,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 EditorUtility.SetDirty(this);
             }
+
+            _hasUnsavedUpgrade |= changed;
         }
 
         internal OptimizationModels.OptimizationProfile FindProfile(
@@ -402,6 +410,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private static bool TryValidatePathPrefix(
             string value,
+            bool matchAnywhere,
             out string error)
         {
             error = string.Empty;
@@ -415,7 +424,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
-            if (!string.Equals(
+            normalized = matchAnywhere ? normalized.TrimStart('/') : normalized;
+            if (!matchAnywhere && !string.Equals(
                     normalized,
                     "Assets",
                     StringComparison.OrdinalIgnoreCase) &&

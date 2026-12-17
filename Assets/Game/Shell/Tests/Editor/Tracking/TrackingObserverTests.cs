@@ -61,6 +61,20 @@ namespace Game.Tests.Tracking
         }
 
         [Test]
+        public void IapPromotion_EarnPlacementIsWhereThePackIsBought_ElseWhereTheShopOpened()
+        {
+            var promotions = new IapPromotionTracking(new FakeAnalytics());
+
+            promotions.TrackClick("coin_plus_home", IapPromotionTracking.ShopShowType, "coins", "coins_1", "shop");
+            promotions.TrackClick("home_popup", IapPromotionTracking.PackShowType, "starter", "starter_1");
+
+            Assert.That(promotions.EarnPlacementOf("coins_1"), Is.EqualTo("shop"));
+            Assert.That(promotions.ClickPlacementOf("coins_1"), Is.EqualTo("coin_plus_home"));
+            Assert.That(promotions.EarnPlacementOf("starter_1"), Is.EqualTo("home_popup"));
+            Assert.That(promotions.EarnPlacementOf("unknown"), Is.Empty);
+        }
+
+        [Test]
         public void Feature_TracksOnlyTheListedFeaturesWithPlacementOpenIndexAndDuration()
         {
             var analytics = new FakeAnalytics();

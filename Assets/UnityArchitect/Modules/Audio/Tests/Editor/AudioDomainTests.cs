@@ -333,6 +333,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
                 return GetPlaybackResult();
             }
 
+            public Task StopMusicAsync(string key, float fadeDuration, CancellationToken cancellationToken = default)
+            {
+                Key = key;
+                return StopMusicAsync(fadeDuration, cancellationToken);
+            }
+
             public Task PlaySfxAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken = default)
             {
                 Calls++;

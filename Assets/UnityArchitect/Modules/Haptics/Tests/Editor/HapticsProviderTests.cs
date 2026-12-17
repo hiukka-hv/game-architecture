@@ -19,7 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
             _device = new TestDevice();
         }
 
-        [TestCase(true, HapticCapabilities.Basic)]
+        [TestCase(true, HapticCapabilities.Basic | HapticCapabilities.SemanticPatterns)]
         [TestCase(false, HapticCapabilities.None)]
         public void Capabilities_AreProbedOnceAtInitialization(bool supported, HapticCapabilities expected)
         {
@@ -48,11 +48,13 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
         public void Initialization_RejectsNullDependencies()
         {
             var options = new HapticsOptions();
-            Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(null, options)).ParamName, Is.EqualTo("mainThread"));
-            Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, null)).ParamName, Is.EqualTo("options"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(null, options, Pulses())).ParamName, Is.EqualTo("mainThread"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, null, Pulses())).ParamName, Is.EqualTo("options"));
             Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, options, null, _device.ReadTime, _device.Vibrate)).ParamName, Is.EqualTo("supportsVibration"));
             Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, options, _device.Probe, null, _device.Vibrate)).ParamName, Is.EqualTo("readTime"));
             Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, options, _device.Probe, _device.ReadTime, null)).ParamName, Is.EqualTo("vibrate"));
+            Assert.That(Assert.Throws<ArgumentNullException>(() => new UnityHapticsProvider(_dispatcher, options, null)).ParamName, Is.EqualTo("pulses"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new UnityHapticsProvider(_dispatcher, options, new HapticPulse[1])).ParamName, Is.EqualTo("pulses"));
             Assert.That(_device.ProbeCalls, Is.Zero);
         }
 
@@ -68,7 +70,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
         [Test]
         public void ProductionProvider_Editor_IsUnsupportedWithoutDeviceRequest()
         {
-            var provider = new UnityHapticsProvider(_dispatcher, new HapticsOptions());
+            var provider = new UnityHapticsProvider(_dispatcher, new HapticsOptions(), Pulses());
             Assert.That(provider.Capabilities, Is.EqualTo(HapticCapabilities.None));
             Assert.That(provider.TryPlay(HapticPattern.Selection), Is.EqualTo(HapticPlayResult.Unsupported));
         }
@@ -109,13 +111,14 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
         [TestCase(HapticPattern.Success)]
         [TestCase(HapticPattern.Warning)]
         [TestCase(HapticPattern.Error)]
-        public void Play_AllPatterns_UseBasicVibration(HapticPattern pattern)
+        public void Play_EveryPattern_ReachesTheDeviceAsItself(HapticPattern pattern)
         {
             UnityHapticsProvider provider = CreateProvider();
             Assert.That(provider.TryPlay(pattern), Is.EqualTo(HapticPlayResult.Played));
             Assert.That(_device.ClockCalls, Is.EqualTo(1));
             Assert.That(_device.VibrationCalls, Is.EqualTo(1));
-            Assert.That(provider.Capabilities, Is.EqualTo(HapticCapabilities.Basic));
+            Assert.That(_device.LastPattern, Is.EqualTo(pattern));
+            Assert.That(provider.Capabilities & HapticCapabilities.SemanticPatterns, Is.Not.EqualTo(HapticCapabilities.None));
         }
 
         [Test]
@@ -203,6 +206,19 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
             Assert.That(_device.VibrationCalls, Is.EqualTo(2));
         }
 
+        private static HapticPulse[] Pulses()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<HapticsConfig>();
+            try
+            {
+                return config.CreatePulses();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
         private UnityHapticsProvider CreateProvider(float interval = 0.25f)
         {
             return new UnityHapticsProvider(_dispatcher, new HapticsOptions(true, interval), _device.Probe, _device.ReadTime, _device.Vibrate);
@@ -217,6 +233,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
             public int ProbeCalls { get; private set; }
             public int ClockCalls { get; private set; }
             public int VibrationCalls { get; private set; }
+            public HapticPattern LastPattern { get; private set; }
 
             public bool Probe()
             {
@@ -235,9 +252,10 @@ namespace UnityArchitect.Platforms.Unity.Haptics.Tests
                 return Now;
             }
 
-            public void Vibrate()
+            public void Vibrate(HapticPattern pattern)
             {
                 VibrationCalls++;
+                LastPattern = pattern;
                 if (VibrationFailure != null)
                 {
                     throw VibrationFailure;

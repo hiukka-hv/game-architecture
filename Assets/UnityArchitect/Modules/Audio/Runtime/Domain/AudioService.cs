@@ -32,6 +32,13 @@ namespace UnityArchitect.Systems.Audio
             return _backend.StopMusicAsync(fadeDuration, cancellationToken);
         }
 
+        public Task StopMusicAsync(string key, float fadeDuration = 0f, CancellationToken cancellationToken = default)
+        {
+            ValidateKey(key);
+            AudioOptionValidation.ValidateFadeDuration(fadeDuration);
+            return _backend.StopMusicAsync(key, fadeDuration, cancellationToken);
+        }
+
         public Task PlaySfxAsync(string key, SfxPlayOptions options = null, CancellationToken cancellationToken = default)
         {
             ValidateKey(key);

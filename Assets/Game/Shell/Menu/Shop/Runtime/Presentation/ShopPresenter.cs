@@ -30,7 +30,9 @@ namespace Game.Shop
         private readonly RewardsConfig _rewards;
         private readonly IapPromotionTracking _tracking;
         private readonly Func<string> _trackingPlacement;
+        private readonly string _earnPlacement;
         private readonly RewardIcons _icons;
+        private readonly IAPPackPurchases _purchases;
         private readonly AsyncInteractionGate _interactionGate = new AsyncInteractionGate();
 
         private bool _initializationActive;
@@ -49,9 +51,12 @@ namespace Game.Shop
 
         /// <param name="trackingPlacement">Read each time the Shop is shown, so the button that opened it is
         /// reported.</param>
+        /// <param name="earnPlacement">Where a pack bought here is earned (<c>resource_earn</c>); empty reports the
+        /// tracking placement.</param>
         public ShopPresenter(IShopView view, IIAPService iap, IAPPackService packs, ILocalizationService localization,
             IUIPopupService popups, ILogService logging, RewardsConfig rewards, IapPromotionTracking tracking,
-            Func<string> trackingPlacement, RewardIcons icons)
+            Func<string> trackingPlacement, RewardIcons icons, string earnPlacement = null,
+            IAPPackPurchases purchases = null)
             : base(view)
         {
             _iap = iap ?? throw new ArgumentNullException(nameof(iap));
@@ -63,6 +68,8 @@ namespace Game.Shop
             _tracking = tracking;
             _trackingPlacement = trackingPlacement ?? (() => string.Empty);
             _icons = icons;
+            _earnPlacement = earnPlacement;
+            _purchases = purchases;
         }
 
         protected override void OnInitialize()
@@ -134,18 +141,24 @@ namespace Game.Shop
             }
         }
 
+        // Packs sold only elsewhere, such as an offer popup, stay out of the Shop.
+        private IEnumerable<IAPPackOffer> ShopOffers() => _packs.GetOffers().Where(offer => offer.Pack.SoldInShop);
+
         private async void OnPurchaseRequested(string packId)
         {
-            IAPPackOffer offer = _packs.GetOffers().FirstOrDefault(item => item.Pack.Id == packId);
+            IAPPackOffer offer = ShopOffers().FirstOrDefault(item => item.Pack.Id == packId);
             if (offer == null)
             {
                 return;
             }
 
-            _tracking?.TrackClick(Placement(), IapPromotionTracking.ShopShowType, packId, offer.ProductId);
+            _tracking?.TrackClick(Placement(), IapPromotionTracking.ShopShowType, packId, offer.ProductId,
+                _earnPlacement);
             await RunInteractionAsync(ShopInteraction.Purchase, packId, async token =>
             {
-                IAPPurchaseResult result = await _iap.PurchaseAsync(offer.ProductId, token);
+                IAPPurchaseResult result = _purchases != null
+                    ? await _purchases.PurchaseAsync(offer.ProductId, View.PackAnchor(packId), token)
+                    : await _iap.PurchaseAsync(offer.ProductId, token);
                 _operationStatusKey = GetPurchaseStatusKey(result.Status);
             }, "Purchasing a Shop pack failed.");
         }
@@ -245,7 +258,7 @@ namespace Game.Shop
         private void Render()
         {
             IAPServiceSnapshot snapshot = _iap.Current;
-            View.SetPacks(_packs.GetOffers().Select(offer => ItemOf(offer, snapshot)).ToList());
+            View.SetPacks(ShopOffers().Select(offer => ItemOf(offer, snapshot)).ToList());
 
             string statusKey = _operationStatusKey ?? GetServiceStatusKey(snapshot.State);
             View.SetStatus(Text(statusKey, statusKey));

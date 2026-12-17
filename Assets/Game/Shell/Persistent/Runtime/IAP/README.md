@@ -54,6 +54,8 @@ The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Eac
 - **Shop Style**: the row template the pack uses. `ShopView` > Sections pairs each template (its `ShopPackView`
   names the style) with the list it fills, so bundles can sit in a column and coin packs in a grid. A pack without
   a style uses the default row.
+- **Sold In Shop**: on by default. Turn it off for a pack sold only from its own popup, such as an offer shown when
+  a level is lost; it stays in the pack catalog, so buying, restoring and paying it work the same.
 
 A row drawn from art can leave the title and rewards texts empty and use the pack icon, a currency amount (such as
 4400 on a coin pile) and one `ShopRewardView` per reward: the reward's own **Icon** when the pack sets one (such as a gift box for
@@ -86,3 +88,37 @@ Reporting never blocks a purchase: the pack is already granted and confirmed. To
 instead, use the core module's server verification, which runs before the processor.
 
 Keep backend and store secrets off the client: the reporter asset ships with the game.
+
+### Server reporter
+
+`IAPServerPurchaseReporter` (**Game > IAP > Server Purchase Reporter**) posts each purchase to the game's server
+after it was granted. Assign the asset as the processor's **Reporter**.
+
+| Field | Use |
+| --- | --- |
+| Enabled, Android Endpoint, iOS Endpoint, API Key | the values used when Remote Config has none |
+| API Key Header | header that carries the key (`x-api-key`) |
+| Timeout Seconds | one request's limit |
+| Enabled / Android Endpoint / iOS Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report |
+
+The default request is the receipt contract (`IAPServerReceiptFormat`):
+
+| Store | Body |
+| --- | --- |
+| Google Play | `Receipt`, `test`, `adid`, `deviceId`, `gpsAdId` (the device id when no advertising id) |
+| App Store | `Receipt`, `PurchasePrice`, `CurrencyCode`, `test`, `adid`, `deviceId`, `idfa`, `idfv` |
+
+`test` is true in the Editor and development builds. The server answers `{"valid": bool, "error": string}`.
+
+| Answer | Outcome |
+| --- | --- |
+| 2xx with `valid: true` | sent |
+| 2xx with `valid: false` or unreadable, other 4xx | dropped with a warning |
+| no connection, timeout, 408, 429, 5xx | sent again later |
+| turned off, no endpoint, no receipt (simulated purchase) | dropped without a request |
+
+Ids come from the registered `IIAPDeviceIdSource`: the Adjust Services installer adds the Adjust id and the
+advertising id (each waits at most 5 s, else empty); without it, Unity's device id and the iOS vendor id. For another
+server contract, derive the asset and override `CreateFormat`. The reporter never logs the API key or the endpoint.
+When the server forwards revenue to an attribution service, do not also assign that service's reporter, so a purchase
+is not counted twice.

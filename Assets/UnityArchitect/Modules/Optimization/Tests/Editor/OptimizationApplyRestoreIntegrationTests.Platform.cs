@@ -138,7 +138,24 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(OptimizationProjectConfig.TryGetActive(out OptimizationProjectConfig active), Is.True);
             Assert.That(active, Is.SameAs(config));
             Assert.That(EditorUtility.IsDirty(config), Is.False);
-            Assert.That(new SerializedObject(config).FindProperty("importPolicyVersion").intValue, Is.EqualTo(3));
+            Assert.That(new SerializedObject(config).FindProperty("importPolicyVersion").intValue, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void SaveUpgrade_WhenUpgradeLostItsDirtyFlag_WritesTheUpgradedConfig()
+        {
+            var config = UnityEngine.ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            AssetDatabase.CreateAsset(config, _configPath);
+            var serialized = new SerializedObject(config);
+            serialized.FindProperty("importPolicyVersion").intValue = 3;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+
+            config.EnsureDefaults();
+            EditorUtility.ClearDirty(config);
+            config.SaveUpgrade();
+
+            Assert.That(System.IO.File.ReadAllText(_configPath), Does.Contain("importPolicyVersion: 4"));
         }
 
         private static TextureImporter GetImporter(string path)

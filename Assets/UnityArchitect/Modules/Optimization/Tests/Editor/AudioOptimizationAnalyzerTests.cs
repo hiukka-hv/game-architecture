@@ -22,6 +22,24 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(findings.TrueForAll(item => item.EstimatedSavingsBytes == 0), Is.True);
         }
 
+        [TestCase(0.5f, false)]
+        [TestCase(3f, true)]
+        public void Analyze_WhenEffectRunsPastItsLimit_SuggestsAnotherProfile(float seconds, bool expected)
+        {
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Audio/Sfx/Fire.wav", "guid", OptimizationModels.AssetKind.Audio, 0L)
+            {
+                AudioLengthSeconds = seconds,
+                AudioLoadType = AudioClipLoadType.DecompressOnLoad,
+                AudioCompressionFormat = AudioCompressionFormat.Vorbis
+            };
+            OptimizationModels.OptimizationProfile sfx = OptimizationDefaultProfiles.Create()
+                .Find(profile => profile.Id == OptimizationDefaultProfiles.SfxId);
+            var findings = new List<OptimizationModels.OptimizationFinding>();
+            new AudioOptimizationAnalyzer().Analyze(record, sfx, findings);
+            Assert.That(findings.Exists(item => item.RuleId == "audio.effect-too-long"), Is.EqualTo(expected));
+        }
+
         [TestCase(0.1f)]
         [TestCase(120f)]
         public void EvaluatePolicy_WhenLoadTypeManaged_DoesNotDependOnClipDuration(float duration)

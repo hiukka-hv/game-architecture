@@ -27,12 +27,14 @@ namespace Game.Rewards
         private readonly IRewardTarget _target;
         private long _received;
 
-        public RewardPresentationContext(RewardItem item, IRewardTarget target, RectTransform origin, Sprite icon)
+        public RewardPresentationContext(RewardItem item, IRewardTarget target, RectTransform origin, Sprite icon,
+            RewardFlyOverride fly = null)
         {
             Item = item ?? throw new ArgumentNullException(nameof(item));
             _target = target ?? throw new ArgumentNullException(nameof(target));
             Origin = origin;
             Icon = icon;
+            Fly = fly;
         }
 
         public RewardItem Item { get; }
@@ -43,8 +45,11 @@ namespace Game.Rewards
         /// <summary>Where the item lands.</summary>
         public RectTransform Destination => _target.Anchor;
 
-        /// <summary>The kind's icon from the Rewards config; null when it has none.</summary>
+        /// <summary>The kind's icon: a currency's from the Rewards config, another kind's from its handler.</summary>
         public Sprite Icon { get; }
+
+        /// <summary>The request's fly look; a style applies it over the kind's and the default.</summary>
+        public RewardFlyOverride Fly { get; }
 
         /// <summary>The part of the item that has not landed yet.</summary>
         public long Remaining => Item.Amount - _received;

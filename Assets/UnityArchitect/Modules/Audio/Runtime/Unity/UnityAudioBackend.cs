@@ -154,7 +154,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public Task StopMusicAsync(float fadeDuration, CancellationToken cancellationToken = default)
         {
-            return StopMusicWithShutdownAsync(fadeDuration, cancellationToken);
+            return StopMusicWithShutdownAsync(null, fadeDuration, cancellationToken);
+        }
+
+        public Task StopMusicAsync(string key, float fadeDuration, CancellationToken cancellationToken = default)
+        {
+            return StopMusicWithShutdownAsync(key, fadeDuration, cancellationToken);
         }
 
         public Task PlaySfxAsync(string key, SfxPlayOptions options, CancellationToken cancellationToken = default)
@@ -178,11 +183,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        private async Task StopMusicWithShutdownAsync(float fadeDuration, CancellationToken cancellationToken)
+        private async Task StopMusicWithShutdownAsync(string key, float fadeDuration,
+            CancellationToken cancellationToken)
         {
             using (CancellationTokenSource operationSource = CreateOperationSource(cancellationToken))
             {
-                await _musicPlayer.StopAsync(fadeDuration, operationSource.Token);
+                await _musicPlayer.StopAsync(key, fadeDuration, operationSource.Token);
             }
         }
 

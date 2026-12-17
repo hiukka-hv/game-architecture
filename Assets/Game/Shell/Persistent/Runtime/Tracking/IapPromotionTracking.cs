@@ -33,15 +33,27 @@ namespace Game.Tracking
             Track(ShowEvent, placement, showType, Join(packNames));
 
         /// <param name="productId">The store product the tap buys; its purchase reports this click.</param>
-        public void TrackClick(string placement, string showType, string packName, string productId = null)
+        /// <param name="earnPlacement">Where the player buys it, reported by the purchase's <c>resource_earn</c>;
+        /// empty reports <paramref name="placement"/>.</param>
+        public void TrackClick(string placement, string showType, string packName, string productId = null,
+            string earnPlacement = null)
         {
             Track(ClickEvent, placement, showType, packName);
-            _clicks[productId ?? packName ?? string.Empty] = new Click(placement, showType, packName);
+            _clicks[productId ?? packName ?? string.Empty] = new Click(placement, showType, packName, earnPlacement);
         }
 
         /// <summary>The placement of the last click on <paramref name="productId"/>, empty when none; kept.</summary>
         public string ClickPlacementOf(string productId) =>
             _clicks.TryGetValue(productId ?? string.Empty, out Click click) ? click.Placement ?? string.Empty
+                : string.Empty;
+
+        /// <summary>
+        /// The <c>resource_earn</c> placement of the last click on <paramref name="productId"/>: its earn placement,
+        /// else its placement; empty when none. Kept.
+        /// </summary>
+        public string EarnPlacementOf(string productId) =>
+            _clicks.TryGetValue(productId ?? string.Empty, out Click click)
+                ? (string.IsNullOrEmpty(click.EarnPlacement) ? click.Placement : click.EarnPlacement) ?? string.Empty
                 : string.Empty;
 
         /// <summary>The last click on <paramref name="productId"/>, removed once read.</summary>
@@ -73,16 +85,18 @@ namespace Game.Tracking
 
         private readonly struct Click
         {
-            public Click(string placement, string showType, string packName)
+            public Click(string placement, string showType, string packName, string earnPlacement)
             {
                 Placement = placement;
                 ShowType = showType;
                 PackName = packName;
+                EarnPlacement = earnPlacement;
             }
 
             public string Placement { get; }
             public string ShowType { get; }
             public string PackName { get; }
+            public string EarnPlacement { get; }
         }
     }
 }
