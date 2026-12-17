@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- Optimizer: an upgraded config is written to disk when the Editor loads or Analyze runs, also when the upgrade first
+  ran during an import and its unsaved change was lost.
+
 - Debug: the Debug popup's new **Overlays** section shows or hides the shortcut buttons (Back / Next), the FPS
   launcher and the on-screen logs, kept across launches, and opens Diagnostics while the FPS launcher is hidden.
   `DebugOverlaySettings` holds the choice; `UnityRuntimeDebugHost.Open()` opens the panel from code.

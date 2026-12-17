@@ -184,8 +184,20 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 config.SetAsActive();
             }
 
-            config.EnsureDefaults();
-            AssetDatabase.SaveAssetIfDirty(config);
+            config.SaveUpgrade();
+        }
+
+        /// <summary>Upgrades the config and writes it to disk when an upgrade ran since the last save.</summary>
+        internal void SaveUpgrade()
+        {
+            EnsureDefaults();
+            if (_hasUnsavedUpgrade && EditorUtility.IsPersistent(this))
+            {
+                EditorUtility.SetDirty(this);
+            }
+
+            AssetDatabase.SaveAssetIfDirty(this);
+            _hasUnsavedUpgrade = false;
         }
 
         internal static List<OptimizationProjectConfig> FindProjectConfigs()

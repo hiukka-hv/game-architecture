@@ -185,6 +185,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return true;
         }
 
+        // An upgrade can run during an import, where the dirty flag does not last; PrepareActiveConfig saves it later.
+        [NonSerialized]
+        private bool _hasUnsavedUpgrade;
+
         internal void EnsureDefaults()
         {
             bool changed = MigrateLegacyImportMode();
@@ -227,6 +231,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 EditorUtility.SetDirty(this);
             }
+
+            _hasUnsavedUpgrade |= changed;
         }
 
         internal OptimizationModels.OptimizationProfile FindProfile(

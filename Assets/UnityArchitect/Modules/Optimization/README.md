@@ -114,7 +114,8 @@ get the table above, rows of built-in profiles without rules get the default rul
 custom profiles and rows that already have rules stay unchanged. A config from before the SFX profile gains it,
 built-in profiles start managing Sprite Mode and their audio clip flags, and each default audio folder rule is added
 unless a rule already ends with that folder. Under New Assets Only this changes only assets imported later; apply a
-plan to bring existing assets in line. Commit the changed config.
+plan to bring existing assets in line. The upgrade is saved when the Editor loads and on Analyze. Commit the
+changed config.
 After applying, rebuild, compare in Size Intelligence and check visuals and audio on the lowest target device.
 
 ## Import policy

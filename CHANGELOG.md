@@ -5,6 +5,7 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Changed
+- Optimizer: an upgraded config is saved on Editor load and on Analyze, also when the upgrade first ran during an import.
 - Optimizer: Music Streaming no longer preloads and loads in the background; built-in profiles set new sprites to
   Sprite Mode Single. Older configs upgrade once (policy version 4).
 - Rewards: `RewardClaims` and `IAPPackPurchases` no longer wait for the flight, so the screen stays usable while
