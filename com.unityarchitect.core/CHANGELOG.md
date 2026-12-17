@@ -1,6 +1,11 @@
 # Changelog
 
-## [1.0.0-beta.55]
+## [1.0.0-beta.56]
+
+- IAP: `IAPServerPurchaseReporter` (**Game > IAP > Server Purchase Reporter**) posts each granted purchase to the
+  game's server with the store receipt and device ids, with endpoints, API key and an on/off switch from fields or
+  Remote Config; the answer decides sent, retry later or drop. `IIAPDeviceIdSource` gives the ids: Unity's device and
+  vendor id, plus the Adjust id and advertising id when the Adjust Services installer is in the scene.
 
 - Optimizer: an upgraded config is written to disk when the Editor loads or Analyze runs, also when the upgrade first
   ran during an import and its unsaved change was lost.
