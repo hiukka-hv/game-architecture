@@ -138,7 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(OptimizationProjectConfig.TryGetActive(out OptimizationProjectConfig active), Is.True);
             Assert.That(active, Is.SameAs(config));
             Assert.That(EditorUtility.IsDirty(config), Is.False);
-            Assert.That(new SerializedObject(config).FindProperty("importPolicyVersion").intValue, Is.EqualTo(3));
+            Assert.That(new SerializedObject(config).FindProperty("importPolicyVersion").intValue, Is.EqualTo(4));
         }
 
         private static TextureImporter GetImporter(string path)

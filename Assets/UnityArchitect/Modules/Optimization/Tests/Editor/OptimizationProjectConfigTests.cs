@@ -110,7 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 config.EnsureDefaults();
 
                 Assert.That(config.ApplyRulesOnImport, Is.False);
-                Assert.That(config.Profiles.Count, Is.EqualTo(4));
+                Assert.That(config.Profiles.Count, Is.EqualTo(5));
                 Assert.That(
                     config.FindProfile(OptimizationDefaultProfiles.MusicStreamingId).AudioLoadType,
                     Is.EqualTo(AudioClipLoadType.Streaming));

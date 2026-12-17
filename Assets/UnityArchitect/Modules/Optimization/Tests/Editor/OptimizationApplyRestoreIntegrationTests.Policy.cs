@@ -16,26 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         {
             OptimizationProjectConfig config = CreateActiveConfig();
             string path = _testRoot + "/Sample.wav";
-            using (BinaryWriter writer = new BinaryWriter(File.Create(path)))
-            {
-                const int sampleCount = 4410;
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
-                writer.Write(36 + sampleCount * 2);
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
-                writer.Write(16);
-                writer.Write((short)1);
-                writer.Write((short)1);
-                writer.Write(44100);
-                writer.Write(88200);
-                writer.Write((short)2);
-                writer.Write((short)16);
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
-                writer.Write(sampleCount * 2);
-                for (int index = 0; index < sampleCount; index++)
-                {
-                    writer.Write((short)(Math.Sin(index * 0.1d) * 10000));
-                }
-            }
+            WriteWav(path, 1);
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             AudioImporter importer = (AudioImporter)AssetImporter.GetAtPath(path);
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
@@ -204,6 +185,46 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             config = AssetDatabase.LoadAssetAtPath<OptimizationProjectConfig>(_configPath);
             Assert.That(config.ImportMode, Is.EqualTo(OptimizationModels.ImportAutomationMode.EnforcePolicy));
             Assert.That(config.ApplyRulesOnImport, Is.True);
+        }
+   
+        [Test]
+        public void Policy_WhenEffectOrMusicProfile_SetsClipFlags()
+        {
+            OptimizationProjectConfig config = CreateActiveConfig();
+            string path = _testRoot + "/Stereo.wav";
+            WriteWav(path, 2);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+
+            OptimizationImportPolicy.Apply(importer, config.FindProfile(OptimizationDefaultProfiles.SfxId));
+            Assert.That(importer.forceToMono, Is.True);
+            Assert.That(importer.loadInBackground, Is.False);
+            Assert.That(importer.defaultSampleSettings.preloadAudioData, Is.True);
+            Assert.That(importer.defaultSampleSettings.loadType, Is.EqualTo(AudioClipLoadType.DecompressOnLoad));
+
+            OptimizationImportPolicy.Apply(importer, config.FindProfile(OptimizationDefaultProfiles.MusicStreamingId));
+            Assert.That(importer.forceToMono, Is.False);
+            Assert.That(importer.loadInBackground, Is.True);
+            Assert.That(importer.defaultSampleSettings.preloadAudioData, Is.False);
+            Assert.That(importer.defaultSampleSettings.loadType, Is.EqualTo(AudioClipLoadType.Streaming));
+        }
+
+        [Test]
+        public void Import_WhenSpriteSheetReimported_KeepsMultiple()
+        {
+            OptimizationProjectConfig config = CreateActiveConfig();
+            ConfigureImportPolicy(config, OptimizationModels.ImportAutomationMode.EnforcePolicy,
+                OptimizationModels.ManagedImportFields.TextureSpriteMode);
+            string path = _testRoot + "/Sheet.png";
+            CreateTextureAsset(path, true);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.SaveAndReimport();
+
+            importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            Assert.That(importer.spriteImportMode, Is.EqualTo(SpriteImportMode.Multiple),
+                "Only a first import may switch a sheet to Single.");
         }
     }
 }

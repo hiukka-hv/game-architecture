@@ -56,6 +56,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             AddCompression(record, profile, findings);
             AddLoadType(record, profile, findings);
+            AddLongDecompressed(record, profile, findings);
             AddQuality(record, profile, findings);
             AddSampleRate(record, profile, findings);
         }
@@ -121,6 +122,30 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         OptimizationModels.ImporterProperty.AudioLoadType,
                         (int)record.AudioLoadType,
                         (int)profile.AudioLoadType)));
+        }
+
+        /// <summary>A clip in a short-effects profile that runs longer than the profile allows for decoding.</summary>
+        private static void AddLongDecompressed(
+            OptimizationAssetSnapshot.AssetRecord record,
+            OptimizationModels.OptimizationProfile profile,
+            List<OptimizationModels.OptimizationFinding> findings)
+        {
+            if (profile.DecompressMaxSeconds <= 0f ||
+                profile.AudioLoadType != AudioClipLoadType.DecompressOnLoad ||
+                record.AudioLengthSeconds <= profile.DecompressMaxSeconds)
+            {
+                return;
+            }
+
+            findings.Add(new OptimizationModels.OptimizationFinding(
+                "audio.effect-too-long", record.AssetPath, record.AssetKind,
+                OptimizationModels.FindingSeverity.Warning,
+                OptimizationModels.ChangeSafety.ManualAction,
+                OptimizationModels.EvidenceKind.Calculated,
+                $"Clip is longer than {profile.DecompressMaxSeconds:0.#} s for {profile.DisplayName}",
+                "A decoded clip occupies memory for its full length. Move it to a folder or label with Compressed " +
+                "In Memory, or Streaming for music.",
+                0L, 0L));
         }
 
         private static void AddQuality(

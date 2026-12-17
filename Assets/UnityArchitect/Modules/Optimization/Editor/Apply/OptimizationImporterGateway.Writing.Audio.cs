@@ -149,6 +149,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             out string error)
         {
             error = string.Empty;
+            switch (property)
+            {
+                case OptimizationModels.ImporterProperty.AudioForceToMono:
+                    importer.forceToMono = value.booleanValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioLoadInBackground:
+                    importer.loadInBackground = value.booleanValue;
+                    return true;
+            }
+
             var group = (BuildTargetGroup)platform.buildTargetGroup;
             bool isOverride = scope == OptimizationModels.ImporterSettingScope.PlatformOverride;
 
@@ -212,6 +222,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return true;
                 case OptimizationModels.ImporterProperty.AudioSampleRateOverride:
                     settings.sampleRateOverride = (uint)value.integerValue;
+                    return true;
+                case OptimizationModels.ImporterProperty.AudioPreload:
+                    settings.preloadAudioData = value.booleanValue;
                     return true;
                 default:
                     return false;

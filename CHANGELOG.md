@@ -5,10 +5,14 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Changed
+- Optimizer: Music Streaming no longer preloads and loads in the background; built-in profiles set new sprites to
+  Sprite Mode Single. Older configs upgrade once (policy version 4).
 - Rewards: `RewardClaims` and `IAPPackPurchases` no longer wait for the flight, so the screen stays usable while
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Optimizer: SFX profile (Decompress On Load, mono, preload), clip-flag managed fields, path rules with **Match
+  Anywhere** and default audio folder rules, and findings for one-sprite Multiple sheets and over-long effects.
 - IAP / Shop: `IAPPack.Sold In Shop`; the Shop leaves out a pack with it off, which is still bought and paid as usual.
 - Rewards: `RewardClaims` / `RewardClaimButton` pay and show a reward in one call (grant id once, optional rewarded-ad
   bonus, flight from an origin); per-kind and per-claim looks and sounds (**Presentation > Kinds**,

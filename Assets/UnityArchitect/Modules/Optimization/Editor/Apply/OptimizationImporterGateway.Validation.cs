@@ -104,6 +104,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return false;
             }
 
+            if (IsAudioImporterProperty(property))
+            {
+                error = $"{property} has no platform override.";
+                return false;
+            }
+
             return true;
         }
 
@@ -160,6 +166,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 case OptimizationModels.ImporterProperty.TextureReadable:
                 case OptimizationModels.ImporterProperty.TextureOverrideEnabled:
+                case OptimizationModels.ImporterProperty.AudioForceToMono:
+                case OptimizationModels.ImporterProperty.AudioPreload:
+                case OptimizationModels.ImporterProperty.AudioLoadInBackground:
                     return OptimizationModels.PropertyValueKind.Boolean;
                 case OptimizationModels.ImporterProperty.AudioQuality:
                     return OptimizationModels.PropertyValueKind.Float;
@@ -243,6 +252,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 default:
                     return false;
             }
+        }
+
+        /// <summary>Audio settings stored on the importer itself, with no per-platform value.</summary>
+        internal static bool IsAudioImporterProperty(OptimizationModels.ImporterProperty property)
+        {
+            return property == OptimizationModels.ImporterProperty.AudioForceToMono ||
+                   property == OptimizationModels.ImporterProperty.AudioLoadInBackground;
         }
 
         private static bool IsTextureProperty(

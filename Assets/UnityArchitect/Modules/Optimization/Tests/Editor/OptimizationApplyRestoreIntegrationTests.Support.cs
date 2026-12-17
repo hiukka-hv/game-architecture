@@ -158,6 +158,32 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             WriteAndImportTexture(assetPath, png);
         }
 
+        /// <summary>Writes a 0.1 s, 16-bit, 44.1 kHz PCM sine clip.</summary>
+        private static void WriteWav(string path, short channels)
+        {
+            const int frames = 4410;
+            int dataBytes = frames * channels * 2;
+            using (var writer = new BinaryWriter(File.Create(path)))
+            {
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+                writer.Write(36 + dataBytes);
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                writer.Write(16);
+                writer.Write((short)1);
+                writer.Write(channels);
+                writer.Write(44100);
+                writer.Write(44100 * channels * 2);
+                writer.Write((short)(channels * 2));
+                writer.Write((short)16);
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+                writer.Write(dataBytes);
+                for (int index = 0; index < frames * channels; index++)
+                {
+                    writer.Write((short)(Math.Sin(index * 0.1d) * 10000));
+                }
+            }
+        }
+
         private static byte[] CreatePngBytes()
         {
             var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false);

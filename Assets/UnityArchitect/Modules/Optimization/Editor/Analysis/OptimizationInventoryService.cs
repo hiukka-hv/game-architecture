@@ -116,7 +116,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     : importer.compressionQuality,
                 TextureFormat = usesOverride
                     ? platformSettings.format
-                    : TextureImporterFormat.Automatic
+                    : TextureImporterFormat.Automatic,
+                SpriteImportMode = importer.textureType == TextureImporterType.Sprite
+                    ? importer.spriteImportMode
+                    : SpriteImportMode.None,
+                SpriteCount = CountSprites(path, importer)
             };
             OptimizationImportPolicy.CaptureNamedOverrides(record, importer);
             return record;
@@ -175,10 +179,32 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     AudioQuality = settings.quality,
                     AudioSampleRateSetting = settings.sampleRateSetting,
                     AudioSampleRateOverride = ToSafeSampleRate(
-                        settings.sampleRateOverride)
+                        settings.sampleRateOverride),
+                    AudioForceToMono = importer.forceToMono,
+                    AudioPreload = settings.preloadAudioData,
+                    AudioLoadInBackground = importer.loadInBackground
                 };
                 assets.Add(record);
             }
+        }
+
+        private static int CountSprites(string path, TextureImporter importer)
+        {
+            if (importer.textureType != TextureImporterType.Sprite)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
+            {
+                if (asset is Sprite)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static int ToSafeSampleRate(uint value)
