@@ -1,6 +1,7 @@
 using System;
 using Game.Rewards;
 using Game.Tracking;
+using UnityArchitect.Systems.Threading;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
@@ -42,9 +43,8 @@ namespace Game.Persistent.IAP
             Validate();
             IIAPPurchaseProcessor processor =
                 new IAPPackPurchaseProcessor(catalog, services.GetRequiredService<RewardService>(),
-                    services.GetService<IapPromotionTracking>() is IapPromotionTracking promotions
-                        ? promotions.EarnPlacementOf
-                        : (Func<string, string>)null);
+                    EarnPlacementOf(services), services.GetService<IAPPackClaims>(),
+                    productId => ProductTypeOf(services, productId));
             if (reporter == null)
             {
                 return processor;
@@ -57,16 +57,30 @@ namespace Game.Persistent.IAP
                 () => services.GetService<IIAPService>()?.Current, services.GetRequiredService<ILogService>());
         }
 
+        private static Func<string, string> EarnPlacementOf(IServiceProvider services) =>
+            services.GetService<IapPromotionTracking>() is IapPromotionTracking promotions
+                ? promotions.EarnPlacementOf
+                : (Func<string, string>)null;
+
+        // Read when an order arrives: the IAP service that builds this processor is not resolved yet.
+        private static IAPProductType? ProductTypeOf(IServiceProvider services, string productId) =>
+            services.GetService<IIAPService>()?.Current is IAPServiceSnapshot snapshot &&
+            snapshot.TryGetProduct(productId, out IAPProductSnapshot product)
+                ? product.Type
+                : (IAPProductType?)null;
+
         public void RegisterServices(ServiceCollection services)
         {
+            services.AddSingleton(provider => new IAPPackClaims(provider.GetService<IMainThreadDispatcher>()));
             services.AddSingleton(catalog);
             services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new IAPPackProgressContributor());
             services.AddSingletonToCollection<IRewardHandler>(new IAPPackPurchaseHandler(catalog));
             services.AddSingleton(provider => new IAPPackService(catalog,
                 provider.GetRequiredService<GamePlayerProgressService>(), provider.GetRequiredService<IClock>(),
-                provider.GetRequiredService<RewardService>()));
+                provider.GetRequiredService<RewardService>(), provider.GetRequiredService<IAPPackClaims>()));
             services.AddSingleton(provider => new IAPPackPurchases(provider.GetRequiredService<IIAPService>(), catalog,
-                provider.GetService<IRewardPresentationService>()));
+                provider.GetService<IRewardPresentationService>(), provider.GetRequiredService<IAPPackClaims>(),
+                provider.GetRequiredService<RewardService>(), EarnPlacementOf(provider)));
             if (reporter != null)
             {
                 services.AddSingleton(provider => new IAPPurchaseReportQueue(

@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+- IAP packs: a non-consumable the store reports as owned (Android and iOS, after a reinstall, a new device or
+  Restore) that this save has not paid is no longer granted silently. It waits in `IAPPackClaims`; the Shop shows
+  **Claim** instead of the price (`ui.shop.claim`) and buying it pays it once with the order's grant id, with the
+  reward flight and no store call. Consumables are still paid at once.
+
+## [1.0.0-beta.66]
+
 - Tutorial overlay: `Mascot Beside Tail` keeps the mascot on the tail's side of the bubble, as `Mascot Offset` is
   set (its vertical part mirrored when the bubble flips below its target), instead of moving it away from the
   target. Off by default, so existing overlays keep their layout.

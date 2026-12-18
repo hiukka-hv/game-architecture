@@ -18,6 +18,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.
 - IAP: server purchase reporter (receipt + device ids to the game's server, settings from fields or Remote Config) and

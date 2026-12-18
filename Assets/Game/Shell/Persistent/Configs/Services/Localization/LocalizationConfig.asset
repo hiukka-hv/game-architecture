@@ -161,6 +161,8 @@ MonoBehaviour:
       value: Product unavailable
     - key: ui.shop.price.unavailable
       value: Price unavailable
+    - key: ui.shop.claim
+      value: "Claim"
     - key: ui.shop.status.initializing
       value: Initializing purchases
     - key: ui.shop.status.ready
@@ -461,6 +463,8 @@ MonoBehaviour:
       value: "S\u1EA3n ph\u1EA9m kh\xF4ng kh\u1EA3 d\u1EE5ng"
     - key: ui.shop.price.unavailable
       value: "Ch\u01B0a c\xF3 gi\xE1"
+    - key: ui.shop.claim
+      value: "Nh\u1eadn"
     - key: ui.shop.status.initializing
       value: "\u0110ang kh\u1EDFi t\u1EA1o giao d\u1ECBch mua"
     - key: ui.shop.status.ready
@@ -733,6 +737,8 @@ MonoBehaviour:
       value: "\u5546\u54C1\u4E0D\u53EF\u7528"
     - key: ui.shop.price.unavailable
       value: "\u4EF7\u683C\u4E0D\u53EF\u7528"
+    - key: ui.shop.claim
+      value: "\u9886\u53d6"
     - key: ui.shop.status.initializing
       value: "\u6B63\u5728\u521D\u59CB\u5316\u8D2D\u4E70\u670D\u52A1"
     - key: ui.shop.status.ready
@@ -1004,6 +1010,8 @@ MonoBehaviour:
       value: "\u5546\u54C1\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
     - key: ui.shop.price.unavailable
       value: "\u4FA1\u683C\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.claim
+      value: "\u53d7\u3051\u53d6\u308b"
     - key: ui.shop.status.initializing
       value: "\u8CFC\u5165\u30B5\u30FC\u30D3\u30B9\u3092\u521D\u671F\u5316\u4E2D"
     - key: ui.shop.status.ready
@@ -1276,6 +1284,8 @@ MonoBehaviour:
       value: "\uC0C1\uD488\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - key: ui.shop.price.unavailable
       value: "\uAC00\uACA9\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.claim
+      value: "\ubc1b\uae30"
     - key: ui.shop.status.initializing
       value: "\uAD6C\uB9E4 \uC11C\uBE44\uC2A4 \uCD08\uAE30\uD654 \uC911"
     - key: ui.shop.status.ready
