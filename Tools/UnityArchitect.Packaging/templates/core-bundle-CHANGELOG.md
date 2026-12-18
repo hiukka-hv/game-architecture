@@ -2,6 +2,13 @@
 
 ## [{{VERSION}}]
 
+- Navigation with a loading scene no longer gets canceled when its caller goes away: once the loading screen
+  covers the source, closing popups and releasing the source destroy the button (or popup) that started the
+  navigation and cancel its token, which made every Home → Gameplay fall back to Home. From that point only
+  application shutdown stops the navigation. Restart closes popups only after its preparation has run.
+
+## [1.0.0-beta.64]
+
 - Navigation with a loading scene no longer flashes black: the loading screen is the transition. It fades in over
   the source route, the source is released (and unused assets unloaded) before the target loads, the target is
   entered under it, and after two frames it fades out. Restart and the startup hand-off to the first route work

@@ -53,7 +53,6 @@ namespace Game.ApplicationRouting
                 enteredLoading = true;
                 await EnterNavigationLoadingOwnerAsync(previous, loadingScene, InitialRoute.LoadingMessageKey, null,
                     cancellationToken);
-                await DismissPopupsSafelyAsync();
                 await _loading.RunAsync(prepare, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -137,6 +136,7 @@ namespace Game.ApplicationRouting
                 await _scenes.SetAsActiveSceneAsync(_restartLoadingScene.Id, token);
             }
             CurrentRoute = null;
+            await DismissPopupsSafelyAsync();
             foreach (ApplicationRoute route in _restartRoutes)
             {
                 List<Exception> failures = await ReleaseRouteStateSafelyAsync(route, true, true);

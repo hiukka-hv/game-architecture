@@ -840,6 +840,44 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(_assetMemory.EveryUnloadWasCovered, Is.True);
         }
 
+        // The button that starts a navigation lives in the source screen or a popup; releasing them cancels its token.
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Navigate_WithLoadingOwner_WhenCallerTokenDiesWithTheSource_StillEntersTarget(bool fromPopup)
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute sampleRoute = FindRoute(projectConfig, SampleRouting.RouteId);
+            GameScene loadingScene = AssetDatabase.LoadAssetAtPath<GameScene>(NavigationLoadingScenePath);
+            ApplicationRoutingConfig config = CreateConfig(projectConfig.StartupLoadingScene, loadingScene,
+                projectConfig.InitialRoute, projectConfig.InitialRoute, sampleRoute);
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var sourceContributor = new RecordingContributor(config.InitialRoute);
+            var popups = new RecordingPopupService { Depth = 1 };
+            _popups = popups;
+            _navigator = CreateNavigator(config, scenes, sourceContributor);
+            await EnterInitialRouteAsync(_navigator);
+            using (var caller = new CancellationTokenSource())
+            {
+                if (fromPopup)
+                {
+                    popups.OnDismissAll = caller.Cancel;
+                }
+                else
+                {
+                    sourceContributor.LastLease.OnRelease = caller.Cancel;
+                }
+
+                await _navigator.NavigateAsync(sampleRoute, caller.Token);
+
+                Assert.That(caller.IsCancellationRequested, Is.True);
+            }
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(sampleRoute));
+            Assert.That(scenes.ActiveSceneId, Is.EqualTo(sampleRoute.Scene.Id));
+            Assert.That(scenes.IsLoaded(config.InitialRoute.Scene.Id), Is.False);
+            Assert.That(scenes.IsLoaded(loadingScene.Id), Is.False);
+        }
+
         [Test]
         public async Task Navigate_WithLoadingOwner_ClosesPopupsUnderTheLoadingScreen()
         {
