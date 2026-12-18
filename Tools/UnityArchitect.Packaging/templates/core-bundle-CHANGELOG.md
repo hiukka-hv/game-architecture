@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Analytics: the composite provider logs each provider starting and its result (`[Analytics] AdjustAnalyticsProvider
+  initialized`), so a provider that never finishes or fails to start shows on a device.
+
+## [1.0.0-beta.69]
+
 - Rewards: `RewardClaims.ClaimAndPresentAsync` waits for the reward flight before returning.
 
 ## [1.0.0-beta.68]
