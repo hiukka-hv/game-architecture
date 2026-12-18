@@ -109,23 +109,26 @@ namespace Game.ApplicationRouting
             attempt.OwnerEntered = true;
             await EnterNavigationLoadingOwnerAsync(
                 attempt.Source, attempt.LoadingScene, targetRoute.LoadingMessageKey, timing, cancellationToken);
+            // Point of no return: closing popups and releasing the source destroy what started this navigation
+            // (a Play button, its popup, its screen) and cancel their tokens; only shutdown stops it from here.
+            CancellationToken token = _shutdownSource.Token;
             await DismissPopupsSafelyAsync();
 
             timing?.Begin("release");
             attempt.SourceReleased = await ReleaseExitedRouteBeforeLoadAsync(attempt.Source);
-            cancellationToken.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
 
             timing?.Begin("load");
             var progress = new RouteSceneLoadingProgress(_config, _loading, targetRoute.LoadingMessageKey);
-            await LoadRouteStateAsync(targetRoute, progress, cancellationToken);
+            await LoadRouteStateAsync(targetRoute, progress, token);
 
             timing?.Begin("prepare");
-            await PrepareRouteStateAsync(targetRoute, cancellationToken);
+            await PrepareRouteStateAsync(targetRoute, token);
             _loading.ReportProgress(_config.NavigationPreparationCompleteProgress, targetRoute.LoadingMessageKey);
 
             timing?.Begin("commit");
-            cancellationToken.ThrowIfCancellationRequested();
-            await _scenes.SetAsActiveSceneAsync(targetRoute.Scene.Id, cancellationToken);
+            token.ThrowIfCancellationRequested();
+            await _scenes.SetAsActiveSceneAsync(targetRoute.Scene.Id, token);
             CurrentRoute = targetRoute;
             attempt.Committed = true;
             _loading.ReportProgress(1f, targetRoute.LoadingMessageKey);
