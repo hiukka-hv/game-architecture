@@ -18,6 +18,7 @@ namespace UnityArchitect.Systems.Analytics
         private readonly Member[] _members;
         private readonly int _backlogCapacity;
         private readonly Action<Exception> _reportFailure;
+        private readonly Action<string> _reportProgress;
         private bool _collectionEnabled;
         private bool _disposed;
 
@@ -25,7 +26,8 @@ namespace UnityArchitect.Systems.Analytics
         public CompositeAnalyticsProvider(
             IReadOnlyList<IAnalyticsProvider> providers,
             Action<Exception> reportFailure,
-            int backlogCapacity = DefaultBacklogCapacity)
+            int backlogCapacity = DefaultBacklogCapacity,
+            Action<string> reportProgress = null)
         {
             if (providers == null || providers.Count == 0)
             {
@@ -38,6 +40,7 @@ namespace UnityArchitect.Systems.Analytics
             }
 
             _reportFailure = reportFailure ?? throw new ArgumentNullException(nameof(reportFailure));
+            _reportProgress = reportProgress;
             _backlogCapacity = backlogCapacity;
             _members = new Member[providers.Count];
             for (int index = 0; index < providers.Count; index++)
@@ -301,9 +304,11 @@ namespace UnityArchitect.Systems.Analytics
             }
 
             bool collectionEnabled = _collectionEnabled;
+            _reportProgress?.Invoke($"{Name(member)} initializing (collection {(collectionEnabled ? "on" : "off")}).");
             member.Initialized = await RunAsync(member,
                 () => member.Provider.InitializeAsync(collectionEnabled, cancellationToken), failures,
                 cancellationToken).ConfigureAwait(false);
+            _reportProgress?.Invoke($"{Name(member)} {(member.Initialized ? "initialized" : "failed to initialize")}.");
             return member.Initialized;
         }
 
