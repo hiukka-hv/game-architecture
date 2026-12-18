@@ -40,6 +40,9 @@ namespace Game.Shop
 
         public bool IsInteractable;
         public bool IsBusy;
+
+        /// <summary>The player owns the pack in the store but has not got it here: the price reads Claim.</summary>
+        public bool IsClaim;
     }
 
     public interface IShopView : IPresenterView

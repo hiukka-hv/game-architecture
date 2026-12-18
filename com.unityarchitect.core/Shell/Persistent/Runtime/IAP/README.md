@@ -46,6 +46,19 @@ Limits: the reward ledger remembers the latest 256 grant ids of all sources, so 
    rewarded ads through `GameRewardedAds` (`CanShow`, then `ShowAsync` or `ShowResultAsync` for the whole result),
    never the advertising service directly, which blocks a removed format.
 
+## Restored packs: Claim
+
+When the store reports a **non-consumable** the player owns (every start on Android and iOS, after a reinstall or on
+a new device, and after Restore on iOS) and this save has not paid its order, the pack is not paid silently:
+
+- `IAPPackPurchaseProcessor` confirms the order but keeps it in `IAPPackClaims` instead of granting it.
+- `IAPPackOffer.IsClaimable` is true; the Shop row's price reads **Claim** (`ui.shop.claim`, `ShopPackItem.IsClaim`).
+- Any `IAPPackPurchases.PurchaseAsync` of that pack claims it instead of calling the store: the rewards are paid
+  with the order's grant id `iap_<order id>` (once), fly from the button and report `resource_earn` with reason
+  `purchase`. No `iap_purchase`, no server report.
+- Consumables left pending and new purchases are still paid at once. Claims live in memory; the store reports owned
+  products again on the next start.
+
 ## Shop
 
 The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Each pack can carry Shop art:

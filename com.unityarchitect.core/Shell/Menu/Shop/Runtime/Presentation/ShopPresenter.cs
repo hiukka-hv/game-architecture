@@ -22,6 +22,9 @@ namespace Game.Shop
     /// </summary>
     public sealed class ShopPresenter : Presenter<IShopView>
     {
+        /// <summary>The price text of a pack the player owns and can claim again.</summary>
+        public const string ClaimKey = "ui.shop.claim";
+
         private readonly IIAPService _iap;
         private readonly IAPPackService _packs;
         private readonly ILocalizationService _localization;
@@ -274,6 +277,7 @@ namespace Game.Shop
             IAPProductSnapshot original = null;
             bool hasOriginal = offer.OriginalProductId != null &&
                 snapshot.TryGetProduct(offer.OriginalProductId, out original);
+            bool claim = offer.IsClaimable;
             return new ShopPackItem
             {
                 PackId = offer.Pack.Id,
@@ -284,12 +288,16 @@ namespace Game.Shop
                     ? product.Title
                     : Text("ui.shop.product.unavailable", "Product unavailable"),
                 Rewards = string.Join(" + ", offer.Pack.Rewards.Select(RewardText)),
-                Price = available ? product.LocalizedPrice : Text("ui.shop.price.unavailable", "Price unavailable"),
-                OriginalPrice = hasOriginal ? original.LocalizedPrice : null,
-                SaleEnds = offer.SaleEnds.HasValue ? SaleEndsText(offer.SaleEnds.Value - _packs.UtcNow) : null,
-                IsInteractable = !_interactionActive && !_initializationActive && snapshot.CanPurchase && available &&
-                    !snapshot.HasActivePurchase(offer.ProductId),
+                Price = claim ? Text(ClaimKey, "Claim")
+                    : available ? product.LocalizedPrice : Text("ui.shop.price.unavailable", "Price unavailable"),
+                OriginalPrice = hasOriginal && !claim ? original.LocalizedPrice : null,
+                SaleEnds = offer.SaleEnds.HasValue && !claim
+                    ? SaleEndsText(offer.SaleEnds.Value - _packs.UtcNow)
+                    : null,
+                IsInteractable = !_interactionActive && !_initializationActive && (claim || (snapshot.CanPurchase &&
+                    available && !snapshot.HasActivePurchase(offer.ProductId))),
                 IsBusy = _busyPackId == offer.Pack.Id,
+                IsClaim = claim,
             };
         }
 
