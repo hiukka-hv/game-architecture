@@ -26,5 +26,17 @@ namespace UnityArchitect.Platforms.Unity.Tutorial.Tests
             Assert.That(TutorialOverlay.MascotPosition(Bubble, new Vector2(130f, 190f), true, false),
                 Is.EqualTo(new Vector2(140f, -170f)));
         }
+
+        [Test]
+        public void MascotBesideTail_KeepsItsOffsetOnTheTailSide()
+        {
+            Assert.That(TutorialOverlay.MascotBesideTail(Bubble, Offset, false), Is.EqualTo(new Vector2(140f, -170f)));
+        }
+
+        [Test]
+        public void MascotBesideTail_WithTheBubbleFlipped_MirrorsTheVerticalPart()
+        {
+            Assert.That(TutorialOverlay.MascotBesideTail(Bubble, Offset, true), Is.EqualTo(new Vector2(140f, 210f)));
+        }
     }
 }

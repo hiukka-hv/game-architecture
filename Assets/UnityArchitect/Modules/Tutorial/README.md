@@ -74,6 +74,10 @@ point at the mascot as it talks. With a target its vertical part points away fro
 is placed: the mascot sits above the bubble when the target is below it and below the bubble when the target is
 above, so it never covers what the hand points at.
 
+`Mascot Beside Tail` keeps the mascot on the tail's side instead: the offset applies as set, its vertical part
+mirrored when the bubble flips below its target. Set the offset to the side of the tail (for example to the right
+of a tail near the bubble's right edge, overlapping the bubble's corner) so the mascot does not cover the target.
+
 ## Extending
 
 | Need | Add |

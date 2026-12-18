@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Tutorial overlay: `Mascot Beside Tail` keeps the mascot on the tail's side of the bubble, as `Mascot Offset` is
+  set (its vertical part mirrored when the bubble flips below its target), instead of moving it away from the
+  target. Off by default, so existing overlays keep their layout.
+
+## [1.0.0-beta.65]
+
 - Navigation with a loading scene no longer gets canceled when its caller goes away: once the loading screen
   covers the source, closing popups and releasing the source destroy the button (or popup) that started the
   navigation and cancel its token, which made every Home → Gameplay fall back to Home. From that point only
