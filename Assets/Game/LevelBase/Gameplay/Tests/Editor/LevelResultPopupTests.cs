@@ -244,9 +244,12 @@ namespace Game.Tests.Gameplay
         public async Task WinDouble_OfferedOnAPaidWin_PaysOnceAndShowsTheDoubledAmount()
         {
             _double.Offered = true;
+            GiveTheDoubleButtonAnAmount();
             await Open(new LevelOutcome("mode", 3, true, true, false, new[] { new Game.Rewards.RewardItem("coin", 25) }));
 
             Assert.That(Visible("doubleRewardButton"), Is.True);
+            Assert.That(RewardText(), Is.EqualTo("25"), "the claim shows the win");
+            Assert.That(TextOf("doubleRewardAmountText"), Is.EqualTo("50"), "the double shows what its ad ends with");
             Click("OnDouble");
             await _double.Claimed.Task;
             await Task.Yield();
@@ -279,11 +282,23 @@ namespace Game.Tests.Gameplay
             Assert.That(Visible("doubleRewardButton"), Is.False);
         }
 
-        // The amount label's shown text, read from whichever text component it drives.
-        private string RewardText()
+        // The shared prefab has no amount on its double button; a copy of the reward label stands in for one.
+        private void GiveTheDoubleButtonAnAmount()
         {
-            var label = (MonoBehaviour)typeof(LevelResultPopupView)
-                .GetField("rewardAmountText", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
+            var label = (MonoBehaviour)Field("rewardAmountText").GetValue(_view);
+            MonoBehaviour copy = UnityEngine.Object.Instantiate(label, label.transform.parent);
+            Field("doubleRewardAmountText").SetValue(_view, copy);
+        }
+
+        private static FieldInfo Field(string name) =>
+            typeof(LevelResultPopupView).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private string RewardText() => TextOf("rewardAmountText");
+
+        // A label's shown text, read from whichever text component it drives.
+        private string TextOf(string field)
+        {
+            var label = (MonoBehaviour)Field(field).GetValue(_view);
             foreach (Component part in label.GetComponents<Component>())
             {
                 PropertyInfo text = part.GetType().GetProperty("text", typeof(string));

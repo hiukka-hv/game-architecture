@@ -39,11 +39,16 @@ namespace Game.Gameplay
         [Tooltip("Optional action button that plays a rewarded ad to pay the win's rewards once more.")]
         private MonoBehaviour doubleRewardButton;
 
+        [SerializeField]
+        [Tooltip("Optional text on the double reward button for what the player ends with after its ad: twice the win.")]
+        private MonoBehaviour doubleRewardAmountText;
+
         private IActionButtonView _next;
         private IActionButtonView _retry;
         private IActionButtonView _skip;
         private IUiTextContent _rewardAmount;
         private IActionButtonView _doubleReward;
+        private IUiTextContent _doubleRewardAmount;
 
         public event Action<LevelResultAction> ActionRequested;
 
@@ -55,6 +60,16 @@ namespace Game.Gameplay
         {
             ResolveReferences();
             _doubleReward?.SetVisible(isVisible);
+        }
+
+        /// <summary>Shows what the double reward pays in all; does nothing on a popup without its text.</summary>
+        public void SetDoubleRewardAmount(string amount)
+        {
+            ResolveReferences();
+            if (amount != null)
+            {
+                _doubleRewardAmount?.SetLiteralText(amount);
+            }
         }
 
         public void SetActionVisible(LevelResultAction action, bool isVisible)
@@ -115,6 +130,8 @@ namespace Game.Gameplay
                 : Resolve<IUiTextContent>(rewardAmountText, nameof(rewardAmountText));
             _doubleReward = doubleRewardButton == null ? null
                 : Resolve<IActionButtonView>(doubleRewardButton, nameof(doubleRewardButton));
+            _doubleRewardAmount = doubleRewardAmountText == null ? null
+                : Resolve<IUiTextContent>(doubleRewardAmountText, nameof(doubleRewardAmountText));
         }
 
         protected override void Listen()

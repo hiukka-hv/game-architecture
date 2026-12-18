@@ -89,6 +89,7 @@ namespace Game.Gameplay
             View.SetActionVisible(LevelResultAction.Skip, !outcome.Won && outcome.CanSkip);
             View.SetReward(RewardAmount(outcome));
             View.SetDoubleRewardVisible(_double != null && _double.IsOffered(outcome));
+            View.SetDoubleRewardAmount(RewardAmount(outcome, 2));
         }
 
         // The first reward's amount: a result popup shows one, typically the coins the win paid.
