@@ -64,6 +64,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 HandleMRecRevenuePaid;
             MaxSdkCallbacks.MRec.OnAdExpandedEvent += HandleMRecExpanded;
             MaxSdkCallbacks.MRec.OnAdCollapsedEvent += HandleMRecCollapsed;
+            MaxSdkCallbacks.OnApplicationStateChangedEvent += HandleApplicationStateChanged;
         }
 
         private void UnsubscribeCallbacks()
@@ -125,6 +126,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 HandleMRecRevenuePaid;
             MaxSdkCallbacks.MRec.OnAdExpandedEvent -= HandleMRecExpanded;
             MaxSdkCallbacks.MRec.OnAdCollapsedEvent -= HandleMRecCollapsed;
+            MaxSdkCallbacks.OnApplicationStateChangedEvent -= HandleApplicationStateChanged;
         }
 
         private void HandleInterstitialLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
