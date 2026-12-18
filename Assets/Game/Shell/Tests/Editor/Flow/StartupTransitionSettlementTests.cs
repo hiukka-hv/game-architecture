@@ -436,6 +436,12 @@ namespace Game.Flow.Tests
                 return UniTask.CompletedTask;
             }
 
+            public UniTask HideAsync(CancellationToken cancellationToken = default)
+            {
+                _calls.Add("hide");
+                return UniTask.CompletedTask;
+            }
+
             public void ReportProgress(float progress, string message = null) { }
 
             public UniTask RunAsync(Func<CancellationToken, UniTask> operation, CancellationToken cancellationToken = default)

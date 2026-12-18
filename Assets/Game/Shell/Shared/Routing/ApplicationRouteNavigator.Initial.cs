@@ -80,21 +80,20 @@ namespace Game.ApplicationRouting
             }
         }
 
+        // The startup loading screen covers the hand-off: the initial route is entered under it, then it fades out
+        // and its scene unloads. The transition opens only if something else left it covered.
         private async UniTask CommitInitialRouteAsync(RouteState state, CancellationToken cancellationToken)
         {
             RequireInitialRouteReady(state);
             _transitionConfig.Validate();
-            float coverDuration = _transitionConfig.CoverDuration;
             float revealDuration = _transitionConfig.RevealDuration;
             cancellationToken.ThrowIfCancellationRequested();
-            await _transitions.CoverAsync(coverDuration, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            RequireInitialRouteReady(state);
             await _scenes.SetAsActiveSceneAsync(state.Route.Scene.Id, cancellationToken);
 
             // Activation is committed even when the caller cancels during its settlement.
             CurrentRoute = state.Route;
 
+            await HideStartupLoadingAsync();
             Exception unloadFailure = await TryUnloadSceneAsync(_config.StartupLoadingScene.Id);
             if (unloadFailure != null)
             {
@@ -106,8 +105,30 @@ namespace Game.ApplicationRouting
                 cancellationToken.ThrowIfCancellationRequested();
             }
 
-            await RevealInitialRouteAsync(revealDuration, cancellationToken);
+            if (_transitions.IsCovered)
+            {
+                await RevealInitialRouteAsync(revealDuration, cancellationToken);
+            }
+
             _initialRouteHandoffCompleted = true;
+        }
+
+        private async UniTask HideStartupLoadingAsync()
+        {
+            if (_shutdownSource.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
+                await SettleFramesAsync(_shutdownSource.Token);
+                await _loading.HideAsync(_shutdownSource.Token);
+            }
+            catch (Exception exception) when (!_shutdownSource.IsCancellationRequested)
+            {
+                LogCleanupFailureSafely("Hiding the startup loading screen failed; its scene unloads anyway.", exception);
+            }
         }
 
         private void RequireInitialRouteReady(RouteState state)

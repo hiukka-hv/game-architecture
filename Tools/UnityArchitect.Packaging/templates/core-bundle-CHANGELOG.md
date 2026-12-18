@@ -2,6 +2,21 @@
 
 ## [{{VERSION}}]
 
+- Navigation with a loading scene no longer flashes black: the loading screen is the transition. It fades in over
+  the source route, the source is released (and unused assets unloaded) before the target loads, the target is
+  entered under it, and after two frames it fades out. Restart and the startup hand-off to the first route work
+  the same way. Open popups close under the loading screen (the popup queue is kept). If the target fails after
+  the source was released, the source loads again under cover. Navigation without a loading scene is unchanged.
+- `ILoadingFlow` and `ILoadingPresentation` gain `HideAsync`; a custom `ILoadingPresentation` must implement it.
+  A loading view fade step is capped at 1/30 s so a long frame does not end the fade at once.
+- The shell's Loading and NavigationLoading canvases move to sort order 950, above popups (500) and the tutorial
+  overlay (800). A game with its own loading scenes should raise their canvas the same way, or popups show on top
+  of the loading screen.
+- With a loading scene, a route pair's **Custom Timing** no longer applies; the loading screen's show and hide
+  durations do. Navigation timing logs a `releaseMs` stage.
+
+## [1.0.0-beta.63]
+
 - Tutorial overlay: the mascot keeps away from the target also when the bubble is anchored (not beside the target):
   with a target it sits above the bubble when the target is below it and below the bubble when the target is above.
 

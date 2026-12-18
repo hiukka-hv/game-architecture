@@ -11,6 +11,8 @@ namespace Game.Loading
     [DisallowMultipleComponent]
     public abstract class LoadingView : MonoBehaviour, IView
     {
+        private const float MaxFadeStep = 1f / 30f;
+
         [Header("References")]
         [SerializeField]
         private CanvasGroup canvasGroup;
@@ -197,7 +199,8 @@ namespace Game.Loading
             while (elapsed < duration)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                elapsed += Time.unscaledDeltaTime;
+                // A long frame (a scene activating) would otherwise finish the fade in one step.
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, MaxFadeStep);
 
                 float progress = Mathf.Clamp01(elapsed / duration);
                 canvasGroup.alpha = Mathf.Lerp(from, to, SmoothStep(progress));

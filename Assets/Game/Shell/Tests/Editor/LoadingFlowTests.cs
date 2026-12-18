@@ -59,6 +59,26 @@ namespace Game.Tests
         }
 
         [Test]
+        public async Task HideAsync_WhenNotShown_DoesNothing()
+        {
+            _flow.Attach(_presentation);
+            await _flow.HideAsync().AsTask();
+            Assert.That(_presentation.HideCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task HideAsync_AfterShow_HidesOnceAndAllowsShowingAgain()
+        {
+            await ShowAsync();
+            await _flow.HideAsync().AsTask();
+            await _flow.HideAsync().AsTask();
+            Assert.That(_presentation.HideCount, Is.EqualTo(1));
+
+            await _flow.ShowAsync().AsTask();
+            Assert.That(_presentation.ShowCount, Is.EqualTo(2));
+        }
+
+        [Test]
         public async Task RunAsync_WhenSuccessful_InvokesOperationOnce()
         {
             await ShowAsync();
@@ -913,10 +933,18 @@ namespace Game.Tests
                 OnProgress?.Invoke();
             }
 
+            public int HideCount { get; private set; }
+
             public UniTask ShowAsync(CancellationToken cancellationToken = default)
             {
                 ShowCount++;
                 return OnShow == null ? UniTask.CompletedTask : OnShow(cancellationToken);
+            }
+
+            public UniTask HideAsync(CancellationToken cancellationToken = default)
+            {
+                HideCount++;
+                return UniTask.CompletedTask;
             }
         }
     }

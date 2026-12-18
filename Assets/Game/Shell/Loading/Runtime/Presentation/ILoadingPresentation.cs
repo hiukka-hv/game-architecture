@@ -11,5 +11,9 @@ namespace Game.Loading
 
         UniTask ShowAsync(
             CancellationToken cancellationToken = default);
+
+        /// <summary>Fades the presentation out; navigation calls it once the target route is entered.</summary>
+        UniTask HideAsync(
+            CancellationToken cancellationToken = default);
     }
 }

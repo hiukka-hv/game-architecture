@@ -226,9 +226,11 @@ teardown cancels its animations and suppresses stale recovery. Views do not
 restore destroyed Unity objects.
 
 Initial route entry validates the prepared route and the loaded, activated,
-initialized and entered startup-loading scene before and after covering. Scene
-activation commits the route; unloading startup Loading and revealing are a
-separate handoff settlement. A committed handoff failure remains observable and
+initialized and entered startup-loading scene, then enters the route under the
+startup loading screen: no black cover. Scene activation commits the route;
+fading the loading screen out (after two frames, so the route's first layout has
+settled) and unloading startup Loading are a separate handoff settlement. The
+transition opens only if something else left it covered. A committed handoff failure remains observable and
 blocks further routing. Caller cancellation after activation does not abandon
 committed cleanup. Shutdown may cancel visual reveal while awaiting settlement.
 
@@ -305,9 +307,10 @@ then run Menu → Gameplay → Menu twice to compare first-entry and repeat cost
 - `loadMs`: target scene loading before preparation.
 - `prepareMs`: scene activation/initialization and route contributors.
 - `commitMs`: active-scene handoff, including exit/enter callbacks.
-- `cleanupMs`: source-route release and temporary loading-scene unload.
-- `coverMs` / `revealMs`: transition calls around the final handoff.
-- `loadingOwnerMs`: optional loading-owner entry, including its own cover/reveal.
+- `releaseMs`: with a loading scene, source-route release before the target loads.
+- `cleanupMs`: without a loading scene, source-route release after the commit.
+- `coverMs` / `revealMs`: transition cover, and the final fade (loading screen or transition).
+- `loadingOwnerMs`: optional loading-owner entry and its fade in.
 - `totalMs`: elapsed navigation work, excluding waiting for the navigation lock.
 - `coveredMs`: sum of fully covered intervals before reveal starts, excluding
   fade animations. On failure/cancellation it is `-1` (not measured reliably).
@@ -320,6 +323,28 @@ Durations are wall-clock milliseconds, not CPU costs or frame times. They can
 locate a long wait but cannot establish 60 FPS or distinguish a stalled frame
 from many responsive frames. Use Profiler/device evidence for that distinction.
 When Info is disabled, no timing object or summary string is constructed.
+
+### Navigation with a loading scene
+
+The loading screen is the transition; the black cover is not used:
+
+1. The loading scene loads and its screen fades in over the source route.
+2. The loading scene becomes active: the source exits and lighting changes only once the screen is covered.
+3. Open popups close (`IUIPopupService.DismissAllAsync`, keeping the queue for the next screen).
+4. The source route is released (`ReleaseOnExit`) and unused assets unload, completely, before the target load
+   starts: Unity queues every scene operation behind a scene that waits for activation, so unloading during
+   the target load would hang.
+5. The target loads, prepares and becomes active.
+6. After two frames the loading screen fades out, then its scene unloads.
+
+A fade step is capped at 1/30 s, so a long first frame does not finish the fade at once. Restart follows the
+same order. If the target fails after the source was released, the source is loaded again under cover. Keep
+the loading canvas above every popup and overlay canvas (the shell uses sort order 950, under the transition's
+999). An object a scene's `Awake` creates lands in that scene, so it is unaffected.
+
+Without a loading scene (null), navigation keeps the transition flow below: the source stays visible while
+the target loads, the transition covers preparation and commit, the source is released, and the transition
+opens.
 
 The Routing Config Inspector places **Route Overrides** below Routes. Each entry
 selects a registered From route, a To route, and an optional GameScene override. Unlisted pairs
@@ -334,8 +359,8 @@ presentation, not which routes navigation is allowed to reach.
   Default Loading: it keeps the source visible during inactive loading, then uses
   the shared cover/reveal transition for preparation and commit.
 - **Custom Timing** gives the pair its own **Cover Duration** and **Reveal Duration** (seconds, 0 cuts at once)
-  in place of `TransitionConfig`'s, for every cover and reveal of that navigation, with or without a loading
-  scene. Pairs without it, startup and restart keep `TransitionConfig`'s times. A listed pair still chooses its
+  in place of `TransitionConfig`'s, for every cover and reveal of that navigation. With a loading scene the
+  loading screen's own show and hide durations apply instead. Pairs without it, startup and restart keep `TransitionConfig`'s times. A listed pair still chooses its
   loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
   assign Default Loading's scene as its Scene Override. A game lists its pairs in its `GameFeatureSet`'s
   **Route Overrides**.

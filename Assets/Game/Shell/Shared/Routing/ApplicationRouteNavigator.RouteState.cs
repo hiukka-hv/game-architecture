@@ -235,6 +235,18 @@ namespace Game.ApplicationRouting
             await UnloadReleasedRouteAssetsAsync();
         }
 
+        // Releases the source of a loading navigation before the target loads; returns whether its scene is gone.
+        private async UniTask<bool> ReleaseExitedRouteBeforeLoadAsync(ApplicationRoute route)
+        {
+            if (route.Retention == ApplicationRouteRetention.RetainUntilShutdown)
+            {
+                return false;
+            }
+
+            await ReleaseExitedRouteIfRequiredAsync(route);
+            return !_scenes.IsLoaded(route.Scene.Id);
+        }
+
         // Runs in the covered cleanup stage, after the exited route scene is released and before
         // reveal: its assets can stay in memory while their bundle remains open, and the unload
         // hitch is hidden by the cover.

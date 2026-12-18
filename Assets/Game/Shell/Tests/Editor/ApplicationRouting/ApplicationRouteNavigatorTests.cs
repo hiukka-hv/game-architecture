@@ -18,6 +18,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scene;
 using UnityArchitect.Systems.Time;
+using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Tests.ApplicationRouting
 {
@@ -36,6 +37,7 @@ namespace Game.Tests.ApplicationRouting
         private RecordingGameClock _gameClock;
         private RecordingAssetMemory _assetMemory;
         private RecordingLogService _logService;
+        private IUIPopupService _popups;
         private readonly List<IApplicationRouteContentLoader> _contentLoaders =
             new List<IApplicationRouteContentLoader>();
 
@@ -49,8 +51,8 @@ namespace Game.Tests.ApplicationRouting
                 _navigator = null;
             }
 
-            _loadingFlow = null;
             _transitionService = null;
+            _popups = null;
 
             for (int index = _temporaryAssets.Count - 1;
                  index >= 0;
@@ -320,33 +322,33 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
-        public async Task Startup_WhenLoadingOwnerLosesReadinessDuringCover_AllowsRetryAfterRecovery()
+        public async Task Startup_EntersUnderTheLoadingScreenThenHidesItWithoutCover()
         {
             ApplicationRoutingConfig config = LoadConfig();
             string loadingSceneId = config.StartupLoadingScene.Id;
             RecordingSceneService scenes = new RecordingSceneService(loadingSceneId);
             _navigator = CreateNavigator(config, scenes);
             await _navigator.PrepareInitialRouteAsync();
-            _transitionService.OnCover = () => scenes.InvalidateReadiness(loadingSceneId);
+            string activeAtHide = null;
+            bool loadingLoadedAtHide = false;
+            _loadingFlow.OnHide = () =>
+            {
+                activeAtHide = scenes.ActiveSceneId;
+                loadingLoadedAtHide = scenes.IsLoaded(loadingSceneId);
+            };
 
-            InvalidOperationException failure = await AsyncAssert.ThrowsAsync<InvalidOperationException>(
-                () => _navigator.EnterInitialRouteAsync().AsTask());
-            Assert.That(failure.Message, Does.Contain("Startup loading scene"));
-            Assert.That(_navigator.CurrentRoute, Is.Null);
-            Assert.That(scenes.SetActiveCount, Is.Zero);
-            Assert.That(_transitionService.IsCovered, Is.True);
-
-            _transitionService.OnCover = null;
-            await scenes.PrepareAsync(loadingSceneId, true);
             await _navigator.EnterInitialRouteAsync();
+
             Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
-            Assert.That(scenes.SetActiveCount, Is.EqualTo(1));
+            Assert.That(activeAtHide, Is.EqualTo(config.InitialRoute.Scene.Id), "The route is entered before the fade.");
+            Assert.That(loadingLoadedAtHide, Is.True, "The loading scene unloads after its fade.");
             Assert.That(scenes.IsLoaded(loadingSceneId), Is.False);
-            Assert.That(_transitionService.IsCovered, Is.False);
+            Assert.That(_transitionService.CoverDurations, Is.Empty);
+            Assert.That(_transitionService.RevealDurations, Is.Empty);
         }
 
         [Test]
-        public async Task Startup_WhenCoverCancels_DoesNotActivate()
+        public async Task Startup_WhenCancelledBeforeActivation_DoesNotActivate()
         {
             ApplicationRoutingConfig config = LoadConfig();
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
@@ -354,12 +356,12 @@ namespace Game.Tests.ApplicationRouting
             await _navigator.PrepareInitialRouteAsync();
             using (CancellationTokenSource source = new CancellationTokenSource())
             {
-                _transitionService.OnCover = source.Cancel;
+                source.Cancel();
                 await AsyncAssert.CatchAsync<OperationCanceledException>(() => _navigator.EnterInitialRouteAsync(source.Token).AsTask());
                 Assert.That(_navigator.CurrentRoute, Is.Null);
                 Assert.That(scenes.SetActiveCount, Is.Zero);
                 Assert.That(scenes.IsLoaded(config.StartupLoadingScene.Id), Is.True);
-                Assert.That(_transitionService.IsCovered, Is.True);
+                Assert.That(_loadingFlow.HideCount, Is.Zero);
             }
         }
 
@@ -423,6 +425,8 @@ namespace Game.Tests.ApplicationRouting
             InvalidOperationException recoveryFailure = new InvalidOperationException("recovery failure");
             _transitionService.RevealFailure = revealFailure;
             _transitionService.ImmediateRevealFailure = recoveryFails ? recoveryFailure : null;
+            // Startup left the transition covered, so the hand-off opens it.
+            _transitionService.SetCoveredImmediate();
 
             if (recoveryFails)
             {
@@ -571,6 +575,8 @@ namespace Game.Tests.ApplicationRouting
             await EnterInitialRouteAsync(_navigator);
             // Fail the route scene itself, not the loading scene that may load first.
             loader.OnLoad = () => scenes.LoadFailure = new InvalidOperationException("scene load failed");
+            // The source was released before the target load; recovery reloads it once the failure has passed.
+            scenes.OnLoadFailed = () => scenes.LoadFailure = null;
 
             await AsyncAssert.ThrowsAsync<InvalidOperationException>(async () => await _navigator.NavigateAsync(route));
 
@@ -790,6 +796,80 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Navigate_WithLoadingOwner_ReleasesSourceBeforeTargetLoadsAndNeverCovers()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute sampleRoute = FindRoute(projectConfig, SampleRouting.RouteId);
+            GameScene loadingScene = AssetDatabase.LoadAssetAtPath<GameScene>(NavigationLoadingScenePath);
+            ApplicationRoutingConfig config = CreateConfig(projectConfig.StartupLoadingScene, loadingScene,
+                projectConfig.InitialRoute, projectConfig.InitialRoute, sampleRoute);
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var loader = new RecordingContentLoader(sampleRoute);
+            _contentLoaders.Add(loader);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+            int coversBefore = _transitionService.CoverDurations.Count;
+            int hidesBefore = _loadingFlow.HideCount;
+            bool sourceLoadedAtTargetLoad = true;
+            bool shownAtTargetLoad = false;
+            int assetUnloadsAtTargetLoad = -1;
+            loader.OnLoad = () =>
+            {
+                sourceLoadedAtTargetLoad = scenes.IsLoaded(config.InitialRoute.Scene.Id);
+                shownAtTargetLoad = _loadingFlow.IsShown;
+                assetUnloadsAtTargetLoad = _assetMemory.UnloadCount;
+            };
+            string activeAtHide = null;
+            bool loadingLoadedAtHide = false;
+            _loadingFlow.OnHide = () =>
+            {
+                activeAtHide = scenes.ActiveSceneId;
+                loadingLoadedAtHide = scenes.IsLoaded(loadingScene.Id);
+            };
+
+            await _navigator.NavigateAsync(sampleRoute);
+
+            Assert.That(sourceLoadedAtTargetLoad, Is.False, "The source unloads before the target loads.");
+            Assert.That(assetUnloadsAtTargetLoad, Is.EqualTo(1), "Released assets unload before the target loads.");
+            Assert.That(shownAtTargetLoad, Is.True, "The loading screen covers the swap.");
+            Assert.That(activeAtHide, Is.EqualTo(sampleRoute.Scene.Id), "The target is entered before the fade.");
+            Assert.That(loadingLoadedAtHide, Is.True, "The loading scene unloads after its fade.");
+            Assert.That(scenes.IsLoaded(loadingScene.Id), Is.False);
+            Assert.That(_transitionService.CoverDurations.Count, Is.EqualTo(coversBefore), "No black cover.");
+            Assert.That(_loadingFlow.HideCount, Is.EqualTo(hidesBefore + 1));
+            Assert.That(_assetMemory.EveryUnloadWasCovered, Is.True);
+        }
+
+        [Test]
+        public async Task Navigate_WithLoadingOwner_ClosesPopupsUnderTheLoadingScreen()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute sampleRoute = FindRoute(projectConfig, SampleRouting.RouteId);
+            GameScene loadingScene = AssetDatabase.LoadAssetAtPath<GameScene>(NavigationLoadingScenePath);
+            ApplicationRoutingConfig config = CreateConfig(projectConfig.StartupLoadingScene, loadingScene,
+                projectConfig.InitialRoute, projectConfig.InitialRoute, sampleRoute);
+            var scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            var popups = new RecordingPopupService { Depth = 1 };
+            _popups = popups;
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+            bool shownAtDismiss = false;
+            bool sourceLoadedAtDismiss = false;
+            popups.OnDismissAll = () =>
+            {
+                shownAtDismiss = _loadingFlow.IsShown;
+                sourceLoadedAtDismiss = scenes.IsLoaded(config.InitialRoute.Scene.Id);
+            };
+
+            await _navigator.NavigateAsync(sampleRoute);
+
+            Assert.That(popups.DismissAllCount, Is.EqualTo(1));
+            Assert.That(popups.LastClearQueue, Is.False, "Queued popups stay for the next screen.");
+            Assert.That(shownAtDismiss, Is.True);
+            Assert.That(sourceLoadedAtDismiss, Is.True, "Popups close before their screen unloads.");
+        }
+
+        [Test]
         public async Task Navigate_WhenContributorFails_RestoresSourceOwner()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
@@ -967,6 +1047,8 @@ namespace Game.Tests.ApplicationRouting
             RecordingContributor contributor = new RecordingContributor(config.InitialRoute) { LeaseOverride = lease };
             _navigator = CreateNavigator(config, scenes, contributor);
             await _navigator.PrepareInitialRouteAsync();
+            // Startup left the transition covered, so the hand-off opens it.
+            _transitionService.SetCoveredImmediate();
             _transitionService.BlockNextReveal();
             Task active = _navigator.EnterInitialRouteAsync().AsTask();
             Task queued = null;
@@ -1084,6 +1166,8 @@ namespace Game.Tests.ApplicationRouting
             await _navigator.PrepareInitialRouteAsync();
             _transitionService.RevealFailure = new InvalidOperationException("reveal failed");
             _transitionService.ImmediateRevealFailure = new InvalidOperationException("recovery failed");
+            // Startup left the transition covered, so the hand-off opens it.
+            _transitionService.SetCoveredImmediate();
 
             AggregateException failure = await AsyncAssert.ThrowsAsync<AggregateException>(() => _navigator.EnterInitialRouteAsync().AsTask());
             Assert.That(await AsyncAssert.ThrowsAsync<AggregateException>(
@@ -1100,6 +1184,8 @@ namespace Game.Tests.ApplicationRouting
             RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
             await _navigator.PrepareInitialRouteAsync();
+            // Startup left the transition covered, so the hand-off opens it.
+            _transitionService.SetCoveredImmediate();
             _transitionService.BlockNextReveal();
             Task enter = _navigator.EnterInitialRouteAsync().AsTask();
             Task shutdown = null;
@@ -1633,7 +1719,7 @@ namespace Game.Tests.ApplicationRouting
                 Assert.That(_navigator.CurrentRoute, Is.Null);
                 Assert.That(_navigator.IsNavigating, Is.True);
                 Assert.That(_gameClock.IsPaused, Is.True);
-                Assert.That(_transitionService.IsCovered, Is.True);
+                Assert.That(_loadingFlow.IsShown, Is.True, "The loading screen keeps covering the failed restart.");
             }
             scenes.SetActiveFailureSceneId = null;
             try
@@ -1702,7 +1788,7 @@ namespace Game.Tests.ApplicationRouting
             _loadingFlow = new RecordingLoadingFlow();
             _transitionService = new RecordingTransitionService();
             _gameClock = new RecordingGameClock();
-            _assetMemory = new RecordingAssetMemory(_transitionService);
+            _assetMemory = new RecordingAssetMemory(_transitionService, _loadingFlow);
             _logService = new RecordingLogService();
 
             if (scenes is RecordingSceneService recordingScenes)
@@ -1721,7 +1807,11 @@ namespace Game.Tests.ApplicationRouting
                 _logService,
                 _gameClock,
                 _assetMemory,
-                _contentLoaders);
+                _contentLoaders,
+                _popups)
+            {
+                SettleFramesAsync = _ => UniTask.CompletedTask
+            };
         }
 
         private ApplicationRoute CreateRoute(
@@ -1955,6 +2045,7 @@ namespace Game.Tests.ApplicationRouting
             public int LoadCount { get; private set; }
             public Exception LoadFailure { get; set; }
             public bool RetainFailedLoad { get; set; }
+            public Action OnLoadFailed { get; set; }
             public Action OnActivated { get; set; }
 
             public void InvalidateReadiness(string sceneId) => _initialized.Remove(sceneId);
@@ -2005,7 +2096,9 @@ namespace Game.Tests.ApplicationRouting
                         _loaded.Add(request.SceneId);
                     }
 
-                    return Task.FromException(LoadFailure);
+                    Exception failure = LoadFailure;
+                    OnLoadFailed?.Invoke();
+                    return Task.FromException(failure);
                 }
 
                 _loaded.Add(request.SceneId);
@@ -2112,10 +2205,12 @@ namespace Game.Tests.ApplicationRouting
         private sealed class RecordingAssetMemory : IUnityAssetMemory
         {
             private readonly RecordingTransitionService _transitions;
+            private readonly RecordingLoadingFlow _loading;
 
-            public RecordingAssetMemory(RecordingTransitionService transitions)
+            public RecordingAssetMemory(RecordingTransitionService transitions, RecordingLoadingFlow loading)
             {
                 _transitions = transitions;
+                _loading = loading;
             }
 
             public int UnloadCount { get; private set; }
@@ -2125,7 +2220,7 @@ namespace Game.Tests.ApplicationRouting
             public Task UnloadUnusedAssetsAsync(CancellationToken cancellationToken = default)
             {
                 UnloadCount++;
-                EveryUnloadWasCovered &= _transitions.IsCovered;
+                EveryUnloadWasCovered &= _transitions.IsCovered || _loading.IsShown;
                 return Task.CompletedTask;
             }
         }
@@ -2328,11 +2423,28 @@ namespace Game.Tests.ApplicationRouting
                 return UniTask.CompletedTask;
             }
 
+            public int HideCount { get; private set; }
+            public bool IsShown { get; private set; }
+            public Action OnShow { get; set; }
+            public Action OnHide { get; set; }
+
             public UniTask ShowAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ShowCount++;
+                IsShown = true;
+                OnShow?.Invoke();
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask HideAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                HideCount++;
+                IsShown = false;
+                OnHide?.Invoke();
                 return UniTask.CompletedTask;
             }
 
@@ -2350,6 +2462,44 @@ namespace Game.Tests.ApplicationRouting
             {
                 await operation(cancellationToken);
             }
+        }
+
+        private sealed class RecordingPopupService : IUIPopupService
+        {
+            public string CurrentRoute => null;
+            public int Depth { get; set; }
+            public int QueuedCount => 0;
+            public bool IsNavigating => false;
+            public int DismissAllCount { get; private set; }
+            public bool? LastClearQueue { get; private set; }
+            public Action OnDismissAll { get; set; }
+
+            public event Action Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public Task PresentAsync(UINavigationRequest request,
+                UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
+                CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+            public Task<bool> DismissAsync(CancellationToken cancellationToken = default) =>
+                throw new NotSupportedException();
+
+            public Task<bool> DismissAsync(string route, CancellationToken cancellationToken = default) =>
+                throw new NotSupportedException();
+
+            public Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default)
+            {
+                DismissAllCount++;
+                LastClearQueue = clearQueue;
+                OnDismissAll?.Invoke();
+                Depth = 0;
+                return Task.CompletedTask;
+            }
+
+            public UINavigationSnapshot GetSnapshot() => throw new NotSupportedException();
         }
 
         private sealed class RecordingLogService : ILogService

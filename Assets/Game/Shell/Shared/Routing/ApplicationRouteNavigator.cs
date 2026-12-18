@@ -16,6 +16,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scene;
 using UnityArchitect.Systems.Time;
+using UnityArchitect.Systems.UINavigation;
 
 namespace Game.ApplicationRouting
 {
@@ -39,6 +40,7 @@ namespace Game.ApplicationRouting
         private readonly IApplicationRouteContributor[] _contributors;
         private readonly IApplicationRouteContentLoader[] _contentLoaders;
         private readonly IUnityAssetMemory _assetMemory;
+        private readonly IUIPopupService _popups;
         private readonly Dictionary<ApplicationRoute, RouteState> _states = new Dictionary<ApplicationRoute, RouteState>();
         private readonly SemaphoreSlim _operationGate = new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _shutdownSource = new CancellationTokenSource();
@@ -63,6 +65,10 @@ namespace Game.ApplicationRouting
 
         public ApplicationRoute CurrentRoute { get; private set; }
 
+        /// <summary>Waits for the entered route's first frames before the loading screen fades out.</summary>
+        internal Func<CancellationToken, UniTask> SettleFramesAsync { get; set; } =
+            token => UniTask.DelayFrame(2, PlayerLoopTiming.Update, token);
+
         public bool IsNavigating => _isNavigating;
         public bool IsRestartPending => _restartRoutes != null;
 
@@ -81,9 +87,11 @@ namespace Game.ApplicationRouting
             ILogService logging,
             IGameClock gameClock,
             IUnityAssetMemory assetMemory = null,
-            IReadOnlyList<IApplicationRouteContentLoader> contentLoaders = null)
+            IReadOnlyList<IApplicationRouteContentLoader> contentLoaders = null,
+            IUIPopupService popups = null)
         {
             _assetMemory = assetMemory;
+            _popups = popups;
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
             _scenes = scenes
