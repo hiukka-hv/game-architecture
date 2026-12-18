@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.71]
+
+- IAP packs: `IAPPack` gains `Replaced By`. Once one of those packs was bought, `GetOffers` leaves this pack out
+  and `Changed` is raised for it, such as a plain ad removal once a bigger pack with ad removal is owned.
+
 ## [1.0.0-beta.70]
 
 - Analytics: the composite provider logs each provider starting and its result (`[Analytics] AdjustAnalyticsProvider

@@ -31,6 +31,10 @@ namespace Game.Persistent.IAP
         [SerializeField]
         private List<RewardEntry> rewards = new List<RewardEntry> { new RewardEntry() };
 
+        [SerializeField, Tooltip("Packs that include this one: once any of them was bought this pack is no " +
+            "longer sold, such as a plain ad removal once a bigger pack with it is owned.")]
+        private List<IAPPack> replacedBy = new List<IAPPack>();
+
         [Header("Shop")]
         [SerializeField, Tooltip("Listed in the Shop. Turn off for a pack sold only elsewhere, such as an offer " +
             "popup; it is still bought, restored and paid the same way.")]
@@ -58,6 +62,7 @@ namespace Game.Persistent.IAP
         public string SaleProductId => saleProduct.IsAssigned ? saleProduct.ProductId : null;
         public int PurchaseLimit => purchaseLimit;
         public IReadOnlyList<RewardEntry> Rewards => rewards;
+        public IReadOnlyList<IAPPack> ReplacedBy => replacedBy ?? (IReadOnlyList<IAPPack>)Array.Empty<IAPPack>();
         public Sprite Icon => icon;
         public bool SoldInShop
         {
@@ -121,6 +126,9 @@ namespace Game.Persistent.IAP
                 : DateTimeOffset.MinValue;
 
 #if UNITY_EDITOR
+        /// <summary>Sets the packs that replace this one, for tests and tools.</summary>
+        public void SetReplacedBy(params IAPPack[] packs) => replacedBy = packs.ToList();
+
         /// <summary>Builds a pack in memory for tests and tools.</summary>
         public static IAPPack Create(string id, string productId, int purchaseLimit, IEnumerable<RewardEntry> rewards,
             string saleProductId = null, string saleStartsUtc = null, string saleEndsUtc = null,
@@ -136,6 +144,7 @@ namespace Game.Persistent.IAP
             pack.saleStartsUtc = saleStartsUtc;
             pack.saleEndsUtc = saleEndsUtc;
             pack.shopStyle = shopStyle;
+            pack.replacedBy = new List<IAPPack>();
             pack.hideFlags = HideFlags.DontSave;
             return pack;
         }
