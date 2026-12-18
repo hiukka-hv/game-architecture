@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Win popup: x2 waits for the coin flight to finish before closing and opening the next level.
+
+## [1.0.0-beta.27]
+
 - Win popup: Claim and x2 stay visible with input disabled during the rewarded ad.
 - A win popup can specify a reward flight origin independently of its button artwork.
 
