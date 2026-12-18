@@ -22,14 +22,16 @@ namespace Game.Persistent.IAP
         private readonly Func<string, string> _placementOf;
         private readonly IAPPackClaims _claims;
         private readonly Func<string, IAPProductType?> _productTypeOf;
+        private readonly IAPPackFulfillments _fulfillments;
 
         /// <param name="placementOf">The tracking placement a product was bought from, for its resource_earn.</param>
         /// <param name="claims">Holds restored non-consumables until claimed; null grants them at once.</param>
         /// <param name="productTypeOf">The store type of a product; null when unknown.</param>
         public IAPPackPurchaseProcessor(IAPPackCatalog catalog, RewardService rewards,
             Func<string, string> placementOf = null, IAPPackClaims claims = null,
-            Func<string, IAPProductType?> productTypeOf = null)
+            Func<string, IAPProductType?> productTypeOf = null, IAPPackFulfillments fulfillments = null)
         {
+            _fulfillments = fulfillments;
             _claims = claims;
             _productTypeOf = productTypeOf;
             _placementOf = placementOf;
@@ -67,6 +69,12 @@ namespace Game.Persistent.IAP
             try
             {
                 bool granted = await _rewards.GrantAsync(grant, cancellationToken);
+                if (granted && !order.IsRestored)
+                {
+                    _fulfillments?.Raise(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, productId,
+                        IAPStoreOrderIds.TrackingIdOf(order), order.TransactionId));
+                }
+
                 return IAPPurchaseProcessingResult.Fulfilled(granted ? null : "The order was already granted.");
             }
             catch (OperationCanceledException)

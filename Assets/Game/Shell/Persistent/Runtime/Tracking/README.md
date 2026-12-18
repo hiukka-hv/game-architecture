@@ -15,7 +15,7 @@ lowercase snake_case; durations are in milliseconds. Everything goes through `IA
 | `ad_complete` | `placement`, `result`, `is_rewarded` | a fullscreen or rewarded ad closing |
 | `iap_show` | `placement`, `show_type` (`shop` / `pack`), `pack_name` (`null` for a Shop, packs joined by `,`) | the Shop opening; offers call `IapPromotionTracking.TrackShow` |
 | `iap_click` | same as `iap_show` | a buy tap; offers call `IapPromotionTracking.TrackClick` |
-| `iap_purchase` | `placement`, `show_type`, `pack_name` from the click, `price`, `order_id`, `currency` when not USD | new successful purchases; restores are left out |
+| `iap_purchase` | `placement`, `show_type`, `pack_name` from the click, `price`, `order_id`, `currency` when not USD | new purchases, once each, when the pack is paid (with the pack processor: before the store confirms, so a late or failed confirmation never loses it); restores and claims are left out |
 | `loading_start` / `loading_finish` | `placement`, `load_time` (ms) on finish | start-up until the first playable scene |
 | `feature_open` / `feature_close` | `feature_name`, `placement` on open, `open_index`, `feature_duration` (ms) on close | the popups `TrackingConfig` lists as features |
 | `feature_first_show` | `feature_name`, `placement` | `FeatureTracking.TrackFirstShow`, once per player |

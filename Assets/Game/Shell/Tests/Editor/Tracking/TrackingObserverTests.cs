@@ -41,6 +41,28 @@ namespace Game.Tests.Tracking
         }
 
         [Test]
+        public async Task Iap_WithPackFulfillments_TracksWhenThePackIsPaid_NotWhenTheStoreConfirms()
+        {
+            var analytics = new FakeAnalytics();
+            var iap = new FakeIap();
+            var fulfillments = new Game.Persistent.IAP.IAPPackFulfillments();
+            var observer = new IapTrackingObserver(iap, analytics, null, fulfillments);
+            await observer.InitializeAsync();
+
+            iap.Complete(new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_1"));
+            typeof(Game.Persistent.IAP.IAPPackFulfillments)
+                .GetMethod("Raise", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(fulfillments, new object[]
+                {
+                    new IAPPurchaseResult(IAPPurchaseStatus.Succeeded, "pack_small", "order_2")
+                });
+            await observer.ShutdownAsync();
+
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "iap_purchase" }));
+            Assert.That(analytics.Events[0].Properties["order_id"], Is.EqualTo(AnalyticsValue.FromString("order_2")));
+        }
+
+        [Test]
         public void IapPromotion_SendsPlacementShowTypeAndPack()
         {
             var analytics = new FakeAnalytics();

@@ -122,7 +122,8 @@ The default request is the receipt contract (`IAPServerReceiptFormat`):
 | Google Play | `Receipt`, `test`, `adid`, `deviceId`, `gpsAdId` (the device id when no advertising id) |
 | App Store | `Receipt`, `PurchasePrice`, `CurrencyCode`, `test`, `adid`, `deviceId`, `idfa`, `idfv` |
 
-`test` is true in the Editor and development builds. The server answers `{"valid": bool, "error": string}`.
+`test` is true only in the Editor; every device build, development builds included, sends false. The server answers
+`{"valid": bool, "error": string}`; a refusal (HTTP 4xx) is logged with the start of the server's answer.
 
 | Answer | Outcome |
 | --- | --- |

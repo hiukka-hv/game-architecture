@@ -82,6 +82,38 @@ namespace Game.Tests.Persistent.IAP
             Assert.That(_world.Wallet.BalanceOf("coin"), Is.EqualTo(100));
         }
 
+        [Test]
+        public async Task Fulfillments_RaiseOncePerNewPaidOrder_NotForRestoredOrReplayed()
+        {
+            _world = await IAPPackTestWorld.CreateAsync();
+            var fulfillments = new IAPPackFulfillments();
+            int raised = 0;
+            fulfillments.Fulfilled += _ => raised++;
+            var processor = new IAPPackPurchaseProcessor(_world.Catalog, _world.Rewards, null, null, null,
+                fulfillments);
+
+            await processor.ProcessAsync(IAPPackTestWorld.Order("order-1", "coins_small"));
+            await processor.ProcessAsync(IAPPackTestWorld.Order("order-1", "coins_small"));
+            await processor.ProcessAsync(IAPPackTestWorld.Order("order-2", "coins_small", isRestored: true));
+
+            Assert.That(raised, Is.EqualTo(1));
+            Assert.That(_world.Wallet.BalanceOf("coin"), Is.EqualTo(200));
+        }
+
+        [Test]
+        public void TrackingOrderId_IsGooglePlaysOrderId_ElseTheOrderIdCutToTheLimit()
+        {
+            string token = new string('t', 150);
+            var google = new IAPPurchaseOrder(token, "x", new[] { "coins_small" }, "GooglePlay",
+                "{\"Payload\":\"{\\\"json\\\":\\\"{\\\\\\\"orderId\\\\\\\":\\\\\\\"GPA.3312-4556-7788-12345\\\\\\\"}\\\"}\"}",
+                null, false, true);
+            var other = new IAPPurchaseOrder(token, "x", new[] { "coins_small" }, "GooglePlay", "{}", null, false,
+                true);
+
+            Assert.That(IAPStoreOrderIds.TrackingIdOf(google), Is.EqualTo("GPA.3312-4556-7788-12345"));
+            Assert.That(IAPStoreOrderIds.TrackingIdOf(other), Has.Length.EqualTo(IAPStoreOrderIds.MaximumLength));
+        }
+
         private IAPPackPurchaseProcessor Processor(IAPPackClaims claims, IAPProductType type) =>
             new IAPPackPurchaseProcessor(_world.Catalog, _world.Rewards, null, claims, _ => type);
 

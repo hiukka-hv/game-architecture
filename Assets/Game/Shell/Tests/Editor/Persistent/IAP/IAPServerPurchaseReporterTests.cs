@@ -35,6 +35,18 @@ namespace Game.Tests.Persistent.IAP
         }
 
         [Test]
+        public async Task Report_WithoutTheAdjustId_WaitsWithoutSending()
+        {
+            var transport = new FakeTransport(new IAPServerResponse(true, 200, "{\"valid\":true}"));
+
+            IAPPurchaseReportOutcome outcome =
+                await Reporter(transport, adid: string.Empty).ReportAsync(Report(), CancellationToken.None);
+
+            Assert.That(outcome, Is.EqualTo(IAPPurchaseReportOutcome.RetryLater));
+            Assert.That(transport.Urls, Is.Empty);
+        }
+
+        [Test]
         public async Task Report_WhenTurnedOffOrWithoutReceipt_SendsNothing()
         {
             var transport = new FakeTransport(new IAPServerResponse(true, 200, "{\"valid\":true}"));
@@ -121,11 +133,12 @@ namespace Game.Tests.Persistent.IAP
             }
         }
 
-        private static IAPServerPurchaseReporter Reporter(FakeTransport transport, bool enabled = true)
+        private static IAPServerPurchaseReporter Reporter(FakeTransport transport, bool enabled = true,
+            string adid = "ad")
         {
             return new IAPServerPurchaseReporter(
                 () => new IAPServerReportSettings(enabled, Endpoint, "x-api-key", "key"),
-                () => new FixedIds(),
+                () => new FixedIds(adid),
                 new IAPServerReceiptFormat(false, true),
                 transport,
                 TimeSpan.FromSeconds(5),
@@ -180,8 +193,12 @@ namespace Game.Tests.Persistent.IAP
 
         private sealed class FixedIds : IIAPDeviceIdSource
         {
+            private readonly string _adid;
+
+            public FixedIds(string adid) => _adid = adid;
+
             public Task<IAPDeviceIds> GetAsync(CancellationToken cancellationToken) =>
-                Task.FromResult(new IAPDeviceIds("dev", "", "ad", "gaid"));
+                Task.FromResult(new IAPDeviceIds("dev", "", _adid, "gaid"));
         }
 
         private sealed class NoopLog : ILogService
