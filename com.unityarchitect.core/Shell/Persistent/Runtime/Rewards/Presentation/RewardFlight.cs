@@ -17,7 +17,7 @@ namespace Game.Rewards
             PlayAsync(presentation, request, cancellationToken).Forget();
         }
 
-        private static async UniTaskVoid PlayAsync(IRewardPresentationService presentation,
+        public static async UniTask PlayAsync(IRewardPresentationService presentation,
             RewardPresentationRequest request, CancellationToken cancellationToken)
         {
             try

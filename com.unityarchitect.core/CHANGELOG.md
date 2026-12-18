@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.0-beta.69]
+
+- Rewards: `RewardClaims.ClaimAndPresentAsync` waits for the reward flight before returning.
+
 ## [1.0.0-beta.68]
 
 - Tracking: with the pack processor, `iap_purchase` is sent when the pack is paid (`IAPPackFulfillments`), once
