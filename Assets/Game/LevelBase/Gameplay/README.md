@@ -159,8 +159,11 @@ that level on, Next on a won level shows the interstitial as usual and then leav
 saved, so the menu's Play opens the next level. 0 (the default) always opens the next level.
 
 Back home on the result popup of a won level works like Next: the coins fly into their counter, the popup closes,
-the interstitial shows when it is due (`ILevelWinInterstitial`), then the game leaves for the return route. A lost
-level goes home with no interstitial. While one button runs, every button of the popup is locked.
+the interstitial starts when it is due (`ILevelWinInterstitial`) and the game leaves for the return route at once.
+Neither way waits for the ad to close: the next level or the menu loads behind it, so an ad whose close callback
+never arrives (on Android, the app left and reopened from its icon while the ad showed) cannot keep the player on
+the finished level. A lost level goes home with no interstitial. While one button runs, every button of the popup
+is locked.
 
 ## Next level on the Menu
 

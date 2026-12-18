@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
+  to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.
 - Template: `Services/Adjust/AdjustConfig` lists MAX ad revenue under `applovin_max`, so it reaches Adjust.
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 

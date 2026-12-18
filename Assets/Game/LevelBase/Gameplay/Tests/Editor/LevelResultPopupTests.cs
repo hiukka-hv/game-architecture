@@ -124,6 +124,32 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task WonNext_WithAnInterstitialThatNeverCloses_StillOpensTheNextLevel()
+        {
+            _interstitial.NeverCloses = true;
+            await Open(new LevelOutcome("mode", 3, true, true, false));
+
+            Click("OnNext");
+            await _levels.Called.Task;
+
+            Assert.That(_interstitial.Log, Is.EqualTo(new[] { "level 3 before 0 routes" }));
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+        }
+
+        [Test]
+        public async Task WonBackHome_WithAnInterstitialThatNeverCloses_StillGoesHome()
+        {
+            _interstitial.NeverCloses = true;
+            await Open(new LevelOutcome("mode", 3, true, true, false));
+
+            Click("OnReturnToMenuClicked");
+            await _navigator.Navigated.Task;
+
+            Assert.That(_interstitial.Log, Is.EqualTo(new[] { "level 3 before 0 routes" }));
+            Assert.That(_navigator.Routes, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public async Task WonWithCoins_HoldsThemWhileShown_ThenFliesThemBeforeClosingAndTheNextLevel()
         {
             var coins = new[] { new Game.Rewards.RewardItem("coin", 40) };
@@ -337,10 +363,13 @@ namespace Game.Tests.Gameplay
 
             public List<string> Log { get; } = new List<string>();
 
+            // Set to keep the ad open forever, as when its close callback never arrives.
+            public bool NeverCloses { get; set; }
+
             public Task ShowAfterWinAsync(int levelNumber, CancellationToken cancellationToken)
             {
                 Log.Add($"level {levelNumber} before {_navigator.Routes.Count} routes");
-                return Task.CompletedTask;
+                return NeverCloses ? new TaskCompletionSource<bool>().Task : Task.CompletedTask;
             }
         }
 
