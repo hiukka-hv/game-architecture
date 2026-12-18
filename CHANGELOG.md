@@ -8,6 +8,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
 - Analytics: the composite provider logs each provider starting and its result.
 - Tracking: `iap_purchase` is sent when the pack is paid, not after the store confirms the order.
 - IAP server reporter: `test` only in the Editor; a refused purchase logs the server's reason.

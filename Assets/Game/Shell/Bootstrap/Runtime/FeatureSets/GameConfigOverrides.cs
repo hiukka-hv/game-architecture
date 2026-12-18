@@ -12,10 +12,14 @@ namespace Game.Bootstrap
     public sealed class GameConfigOverrides
     {
         private readonly List<ScriptableObject> _configs;
+        private readonly List<GameFeatureLayer> _layers;
 
-        internal GameConfigOverrides(IReadOnlyList<ScriptableObject> configs)
+        /// <param name="layers">The layer of each config; null treats them all as one layer.</param>
+        internal GameConfigOverrides(IReadOnlyList<ScriptableObject> configs,
+            IReadOnlyList<GameFeatureLayer> layers = null)
         {
             _configs = new List<ScriptableObject>(configs ?? throw new ArgumentNullException(nameof(configs)));
+            _layers = layers != null && layers.Count == _configs.Count ? new List<GameFeatureLayer>(layers) : null;
         }
 
         public static GameConfigOverrides Empty { get; } = new GameConfigOverrides(Array.Empty<ScriptableObject>());
@@ -28,20 +32,38 @@ namespace Game.Bootstrap
             return provider?.GetService(typeof(GameConfigOverrides)) as GameConfigOverrides ?? Empty;
         }
 
-        /// <summary>The supplied config that fits <typeparamref name="T"/>, or <paramref name="own"/>.</summary>
+        /// <summary>
+        /// The supplied config that fits <typeparamref name="T"/>, or <paramref name="own"/>. Throws when two configs
+        /// of the strongest layer that supplies one both fit it, such as a Firebase provider and a composite
+        /// provider in the same game feature set, so the one used is never decided by list order.
+        /// </summary>
         public T Resolve<T>(T own)
             where T : ScriptableObject
         {
+            int found = -1;
             for (int index = 0; index < _configs.Count; index++)
             {
-                if (_configs[index] is T supplied)
+                if (!(_configs[index] is T))
                 {
-                    return supplied;
+                    continue;
+                }
+
+                if (found < 0)
+                {
+                    found = index;
+                }
+                else if (LayerOf(index) == LayerOf(found))
+                {
+                    throw new InvalidOperationException(
+                        $"Feature sets supply two configs for {typeof(T).Name} in the {LayerOf(found)} layer " +
+                        $"('{_configs[found].name}', '{_configs[index].name}'); only one is allowed.");
                 }
             }
 
-            return own;
+            return found < 0 ? own : (T)_configs[found];
         }
+
+        private GameFeatureLayer LayerOf(int index) => _layers != null ? _layers[index] : GameFeatureLayer.Game;
 
         /// <summary>
         /// Drops each config that a config of the same type from a stronger layer replaces (Game over Example over
@@ -53,7 +75,15 @@ namespace Game.Bootstrap
         internal static List<ScriptableObject> ApplyLayers(
             IReadOnlyList<ScriptableObject> configs, IReadOnlyList<GameFeatureLayer> layers)
         {
+            return ApplyLayers(configs, layers, out _);
+        }
+
+        /// <param name="resultLayers">The layer of each kept config, in the same order.</param>
+        internal static List<ScriptableObject> ApplyLayers(IReadOnlyList<ScriptableObject> configs,
+            IReadOnlyList<GameFeatureLayer> layers, out List<GameFeatureLayer> resultLayers)
+        {
             var result = new List<ScriptableObject>(configs.Count);
+            resultLayers = new List<GameFeatureLayer>(configs.Count);
             foreach (GameFeatureLayer layer in new[] { GameFeatureLayer.Game, GameFeatureLayer.Example, GameFeatureLayer.Template })
             {
                 for (int index = 0; index < configs.Count; index++)
@@ -61,6 +91,7 @@ namespace Game.Bootstrap
                     if (layers[index] == layer && !ReplacedByStronger(configs, layers, index))
                     {
                         result.Add(configs[index]);
+                        resultLayers.Add(layer);
                     }
                 }
             }

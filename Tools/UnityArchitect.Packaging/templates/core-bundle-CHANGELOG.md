@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Feature sets: two configs of the same layer that both fit one setting (sibling types, such as a Firebase
+  analytics provider and a composite one) now fail at start-up with both names, instead of the first in the list
+  being used silently.
+
+## [1.0.0-beta.71]
+
 - IAP packs: `IAPPack` gains `Replaced By`. Once one of those packs was bought, `GetOffers` leaves this pack out
   and `Changed` is raised for it, such as a plain ad removal once a bigger pack with ad removal is owned.
 

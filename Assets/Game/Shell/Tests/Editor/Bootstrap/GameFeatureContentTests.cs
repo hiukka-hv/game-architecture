@@ -261,6 +261,25 @@ namespace Game.Tests
             Assert.That(overrides.Resolve<SlotConfig>(null), Is.SameAs(games));
         }
 
+        // A Firebase provider and a composite provider in one game feature set: sibling types of one layer, so the
+        // one used would follow list order. Resolving their shared type names both instead.
+        [Test]
+        public void Resolve_WhenOneLayerSuppliesTwoSiblingConfigs_Throws()
+        {
+            var first = ScriptableObject.CreateInstance<TemplateSlotConfig>();
+            var second = ScriptableObject.CreateInstance<GameSlotConfig>();
+            _created.Add(first);
+            _created.Add(second);
+            GameFeatureSet game = CreateSet("a-game", null, null);
+            SetArray(game, "configs", first, second);
+
+            GameConfigOverrides overrides = GameFeatureContent.Combine(new[] { game }).ConfigOverrides;
+
+            Assert.Throws<InvalidOperationException>(() => overrides.Resolve<SlotConfig>(null));
+            Assert.That(overrides.Resolve<TemplateSlotConfig>(null), Is.SameAs(first),
+                "an exact type is not ambiguous");
+        }
+
         public abstract class SlotConfig : ScriptableObject
         {
         }
