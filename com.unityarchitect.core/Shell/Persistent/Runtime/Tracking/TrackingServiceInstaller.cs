@@ -81,7 +81,8 @@ namespace Game.Tracking
                         provider.GetService<AdTrackingPlacements>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<IIAPService>(provider, (iap, analytics) =>
-                    new IapTrackingObserver(iap, analytics, provider.GetService<IapPromotionTracking>())));
+                    new IapTrackingObserver(iap, analytics, provider.GetService<IapPromotionTracking>(),
+                        provider.GetService<IAPPackFulfillments>())));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 Observe<ISceneService>(provider,
                     (scenes, analytics) => new LoadingTrackingObserver(scenes, analytics, shellScenes,

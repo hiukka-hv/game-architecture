@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.0-beta.68]
+
+- Tracking: with the pack processor, `iap_purchase` is sent when the pack is paid (`IAPPackFulfillments`), once
+  per order, instead of after the store confirms it, so a confirmation that fails or comes late no longer loses the
+  event while the player has the rewards. Restores and claims still send none.
+
+- IAP server reporter: `test` is true only in the Editor (development builds on a device send false, as the
+  receipt server expects), and a refused purchase (HTTP 4xx) logs the start of the server's answer.
+  Reports waiting for an Adjust ID are retried once the ID is available.
+
 ## [1.0.0-beta.67]
 
 - IAP packs: a non-consumable the store reports as owned (Android and iOS, after a reinstall, a new device or

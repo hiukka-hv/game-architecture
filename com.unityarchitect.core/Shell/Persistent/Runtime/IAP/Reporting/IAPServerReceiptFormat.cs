@@ -6,8 +6,8 @@ namespace Game.Persistent.IAP
 {
     /// <summary>
     /// The receipt contract: Google Play sends the receipt with the Adjust id, device id and Google Advertising ID;
-    /// the App Store adds the price, currency, IDFA and IDFV. Both carry <c>test</c> for Editor and development
-    /// builds. The server answers <c>{"valid": bool, "error": string}</c>. Field names are the server's.
+    /// the App Store adds the price, currency, IDFA and IDFV. Both carry <c>test</c>, true only in the
+    /// Editor. The server answers <c>{"valid": bool, "error": string}</c>. Field names are the server's.
     /// </summary>
     public sealed class IAPServerReceiptFormat : IIAPServerReportFormat
     {
@@ -51,6 +51,10 @@ namespace Game.Persistent.IAP
                 gpsAdId = string.IsNullOrEmpty(ids.AdvertisingId) ? ids.DeviceId : ids.AdvertisingId,
             });
         }
+
+        /// <summary>The server refuses an empty <c>adid</c>: the report waits until Adjust has one.</summary>
+        public string MissingIdOf(IAPDeviceIds ids) =>
+            ids == null || string.IsNullOrEmpty(ids.AttributionId) ? "Adjust id (adid)" : null;
 
         public IAPPurchaseReportOutcome ReadResponse(string body, out string error)
         {

@@ -70,7 +70,7 @@ namespace Game.Persistent.IAP
                     ? remote.TryGetValue
                     : (RemoteValueLookup)null, appStore),
                 () => services.GetService<IIAPDeviceIdSource>() ?? UnityIAPDeviceIdSource.Instance,
-                CreateFormat(appStore, Application.isEditor || Debug.isDebugBuild),
+                CreateFormat(appStore, Application.isEditor),
                 new UnityWebRequestIAPServerTransport(),
                 TimeSpan.FromSeconds(timeoutSeconds),
                 services.GetRequiredService<ILogService>());

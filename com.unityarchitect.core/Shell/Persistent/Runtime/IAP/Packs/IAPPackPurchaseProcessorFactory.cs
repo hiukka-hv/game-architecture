@@ -44,7 +44,7 @@ namespace Game.Persistent.IAP
             IIAPPurchaseProcessor processor =
                 new IAPPackPurchaseProcessor(catalog, services.GetRequiredService<RewardService>(),
                     EarnPlacementOf(services), services.GetService<IAPPackClaims>(),
-                    productId => ProductTypeOf(services, productId));
+                    productId => ProductTypeOf(services, productId), services.GetService<IAPPackFulfillments>());
             if (reporter == null)
             {
                 return processor;
@@ -72,6 +72,7 @@ namespace Game.Persistent.IAP
         public void RegisterServices(ServiceCollection services)
         {
             services.AddSingleton(provider => new IAPPackClaims(provider.GetService<IMainThreadDispatcher>()));
+            services.AddSingleton(provider => new IAPPackFulfillments(provider.GetService<IMainThreadDispatcher>()));
             services.AddSingleton(catalog);
             services.AddSingletonToCollection<IPlayerProgressDefinitionContributor>(new IAPPackProgressContributor());
             services.AddSingletonToCollection<IRewardHandler>(new IAPPackPurchaseHandler(catalog));
