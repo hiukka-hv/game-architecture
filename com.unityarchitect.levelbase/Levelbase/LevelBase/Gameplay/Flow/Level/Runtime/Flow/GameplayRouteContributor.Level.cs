@@ -60,6 +60,10 @@ namespace Game.Gameplay
 
         public Task<bool> PlayLevelAsync(int number) => _levelFlow?.PlayLevelAsync(number) ?? Task.FromResult(false);
 
+        /// <summary>Opens level <paramref name="number"/> and saves it as the next level to play (debug jumps).</summary>
+        internal Task<bool> PlayLevelAsCurrentAsync(int number) =>
+            _levelFlow?.PlayLevelAsCurrentAsync(number) ?? Task.FromResult(false);
+
         public event Action<LevelOutcome> OutcomeSettled;
 
         /// <summary>

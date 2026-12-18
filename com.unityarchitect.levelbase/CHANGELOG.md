@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.0.0-beta.23]
+## [1.0.0-beta.24]
+
+## [1.0.0-beta.24]
+
+- Debug popup: Back, Replay, Next and Play level save the level they open as the next to play, lower than the
+  progress or not, so the game reopens there (`ILevelCampaignCurrent`, `GameplayLevelFlow.PlayLevelAsCurrentAsync`).
+  The level test keeps it in memory.
 
 - Win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows on the double button what its ad ends
   with, twice the win, such as 300 for a 150 coin win; the claim keeps the win's amount until the ad pays.

@@ -123,7 +123,7 @@ namespace Game.Gameplay
             builder.Services.AddSingleton<LevelDebugSection>(serviceProvider =>
             {
                 var levels = serviceProvider.GetRequiredService<GameplayRouteContributor>();
-                return new LevelDebugSection(levels, () => levels.Session);
+                return new LevelDebugSection(levels, () => levels.Session, levels.PlayLevelAsCurrentAsync);
             });
             builder.Services.AddSingletonToCollection<IGameDebugSection>(
                 serviceProvider => serviceProvider.GetRequiredService<LevelDebugSection>());

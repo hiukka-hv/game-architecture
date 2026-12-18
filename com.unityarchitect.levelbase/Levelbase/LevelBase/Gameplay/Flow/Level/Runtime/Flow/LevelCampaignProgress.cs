@@ -10,7 +10,8 @@ namespace Game.Gameplay
 {
     // Registers the campaign data and commits level wins for the active profile on the game thread. Without a
     // progress service (isolated tests) nothing is read or saved and the campaign starts at level one.
-    internal sealed class LevelCampaignProgress : IPlayerProgressDefinitionContributor, ILevelCampaign
+    internal sealed class LevelCampaignProgress : IPlayerProgressDefinitionContributor, ILevelCampaign,
+        ILevelCampaignCurrent
     {
         // One level prefab ships with the template; add levels by raising this and giving each its own address.
         private const int LastLevel = 1;
@@ -69,6 +70,34 @@ namespace Game.Gameplay
             }
 
             return run.Selection.Number < LastLevel ? Select(run.Selection.Number + 1) : null;
+        }
+
+        public async Task SetCurrentAsync(int number, CancellationToken token)
+        {
+            int completed = Math.Max(0, Math.Min(number, LastLevel) - 1);
+            if (_progress == null)
+            {
+                return;
+            }
+
+            PlayerProgressSession session = _progress.Session;
+            using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
+            {
+                PlayerProgressDraft draft = session.BeginEdit();
+                Data data = ReadOrDefault(draft);
+                if (data.Completed == completed)
+                {
+                    return;
+                }
+
+                data.Completed = completed;
+                draft.Set(Definition, data);
+                PlayerProgressCommitResult result = await operation.CommitAsync(draft, true, token);
+                if (!result.Success)
+                {
+                    throw new InvalidOperationException($"Level progress commit rejected: {result.Status}.");
+                }
+            }
         }
 
         public LevelSelection Preview(int number) => number >= 1 && number <= LastLevel ? Select(number) : null;

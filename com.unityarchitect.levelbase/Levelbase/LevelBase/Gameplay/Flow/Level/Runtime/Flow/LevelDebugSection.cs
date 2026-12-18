@@ -11,8 +11,9 @@ namespace Game.Gameplay
     /// <summary>
     /// Debug popup section for the level being played: go back, replay or go to the next level, win or lose now,
     /// and play any level of the current mode. Every action goes through the real flow, so saves, analytics, result
-    /// popups and ads behave as in play. Back, Replay and Next open a level directly, from any state; the result
-    /// popup's own Retry and Skip are tried by losing. A debug loss reports the reason <c>debug</c>.
+    /// popups and ads behave as in play. Back, Replay, Next and Play level open a level directly, from any state, and
+    /// save it as the next level to play, also when it is lower than the progress, so the game reopens there; the
+    /// result popup's own Retry and Skip are tried by losing. A debug loss reports the reason <c>debug</c>.
     /// </summary>
     internal sealed class LevelDebugSection : IGameDebugSection
     {
@@ -20,12 +21,16 @@ namespace Game.Gameplay
 
         private readonly IGameplayLevels _levels;
         private readonly Func<LevelSession> _session;
+        private readonly Func<int, Task<bool>> _play;
         private string _number = "1";
 
-        public LevelDebugSection(IGameplayLevels levels, Func<LevelSession> session)
+        /// <param name="play">Opens a level and saves it as the next to play; null opens it only.</param>
+        public LevelDebugSection(IGameplayLevels levels, Func<LevelSession> session,
+            Func<int, Task<bool>> play = null)
         {
             _levels = levels ?? throw new ArgumentNullException(nameof(levels));
             _session = session ?? throw new ArgumentNullException(nameof(session));
+            _play = play ?? levels.PlayLevelAsync;
         }
 
         public int Order => 10;
@@ -95,7 +100,7 @@ namespace Game.Gameplay
                 throw new InvalidOperationException("This is the first level.");
             }
 
-            return Require(_levels.PlayLevelAsync(number), $"Level {number}");
+            return Require(_play(number), $"Level {number}");
         }
 
         private LevelSession Current() =>

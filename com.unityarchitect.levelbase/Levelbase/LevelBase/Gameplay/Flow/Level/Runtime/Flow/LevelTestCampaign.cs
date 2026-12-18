@@ -8,7 +8,7 @@ namespace Game.Gameplay
     /// The campaign of a level test: opens the chosen level address (as its catalog number when listed) and keeps
     /// progress in memory only, so testing never changes the saved game. Main thread only.
     /// </summary>
-    internal sealed class LevelTestCampaign : ILevelCampaign
+    internal sealed class LevelTestCampaign : ILevelCampaign, ILevelCampaignCurrent
     {
         private readonly LevelCampaign _inner;
         private readonly LevelSelection _first;
@@ -37,6 +37,9 @@ namespace Game.Gameplay
 
         public Task<LevelSelection> CommitWinAsync(LevelRun run, CancellationToken cancellationToken) =>
             _inner.CommitWinAsync(run, cancellationToken);
+
+        public Task SetCurrentAsync(int number, CancellationToken cancellationToken) =>
+            _inner.SetCurrentAsync(number, cancellationToken);
 
         public Task<LevelSelection> CommitLossAsync(LevelRun run, CancellationToken cancellationToken) =>
             _inner.CommitLossAsync(run, cancellationToken);

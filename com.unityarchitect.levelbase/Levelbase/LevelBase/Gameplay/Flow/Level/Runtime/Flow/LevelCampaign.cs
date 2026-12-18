@@ -13,7 +13,7 @@ namespace Game.Gameplay
     /// the catalog maps it to a level prefab (looping as configured), and progress is saved per mode id. Without a
     /// progress service (isolated tests) progress stays in memory. Main thread only.
     /// </summary>
-    public sealed class LevelCampaign : ILevelCampaign
+    public sealed class LevelCampaign : ILevelCampaign, ILevelCampaignCurrent
     {
         private static readonly Dictionary<string, PlayerProgressDataDefinition<Data>> Definitions =
             new Dictionary<string, PlayerProgressDataDefinition<Data>>(StringComparer.Ordinal);
@@ -105,11 +105,18 @@ namespace Game.Gameplay
             return _progress == null ? _completedInMemory : Read(_progress.Session.BeginEdit()).Completed;
         }
 
-        private async Task SaveAsync(int number, CancellationToken cancellationToken)
+        /// <summary>Saves <paramref name="number"/> as the next level to play, lower than the progress or not.</summary>
+        public Task SetCurrentAsync(int number, CancellationToken cancellationToken) =>
+            WriteAsync(Math.Max(0, number - 1), true, cancellationToken);
+
+        private Task SaveAsync(int number, CancellationToken cancellationToken) =>
+            WriteAsync(number, false, cancellationToken);
+
+        private async Task WriteAsync(int number, bool allowLower, CancellationToken cancellationToken)
         {
             if (_progress == null)
             {
-                _completedInMemory = Math.Max(_completedInMemory, number);
+                _completedInMemory = allowLower ? number : Math.Max(_completedInMemory, number);
                 return;
             }
 
@@ -118,7 +125,7 @@ namespace Game.Gameplay
             {
                 PlayerProgressDraft draft = session.BeginEdit();
                 Data data = Read(draft);
-                if (data.Completed >= number)
+                if (data.Completed == number || (!allowLower && data.Completed > number))
                 {
                     return;
                 }
