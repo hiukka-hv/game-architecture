@@ -132,6 +132,20 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Campaign_SetCurrentMovesTheProgressUpAndDown()
+        {
+            var campaign = new LevelCampaign("jump", Catalog(new[] { "a", "b", "c" }, 0, LevelLoopOrder.InOrder), null);
+
+            await campaign.SetCurrentAsync(3, CancellationToken.None);
+            Assert.That(campaign.Continue().Number, Is.EqualTo(3));
+            await campaign.SetCurrentAsync(1, CancellationToken.None);
+            Assert.That(campaign.Continue().Number, Is.EqualTo(1), "a jump back lowers the progress");
+
+            await campaign.CommitWinAsync(Run(campaign.Continue()), CancellationToken.None);
+            Assert.That(campaign.Continue().Number, Is.EqualTo(2));
+        }
+
+        [Test]
         public async Task Campaign_AdvancesOnLossOnlyWhenTheCatalogSaysSo()
         {
             var keep = new LevelCampaign("keep", Catalog(new[] { "a", "b" }, 0, LevelLoopOrder.InOrder), null);

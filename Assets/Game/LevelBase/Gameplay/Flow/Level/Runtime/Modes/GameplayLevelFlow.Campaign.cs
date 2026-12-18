@@ -33,6 +33,26 @@ namespace Game.Gameplay
             return selection == null ? Task.FromResult(false) : PlayAsync(selection, token);
         }
 
+        /// <summary>
+        /// Saves player level <paramref name="number"/> as the next one to play, lower than the progress or not, then
+        /// opens it. A campaign that cannot move its progress (no <see cref="ILevelCampaignCurrent"/>) only opens it.
+        /// </summary>
+        public async Task<bool> PlayLevelAsCurrentAsync(int number, CancellationToken token = default)
+        {
+            LevelSelection selection = _campaign?.Preview(number);
+            if (selection == null)
+            {
+                return false;
+            }
+
+            if (_campaign is ILevelCampaignCurrent current)
+            {
+                await current.SetCurrentAsync(number, token);
+            }
+
+            return await PlayAsync(selection, token);
+        }
+
         /// <summary>Saves a lost run as passed and opens the next level, when the mode allows it.</summary>
         public async Task<bool> SkipAsync(CancellationToken token = default)
         {

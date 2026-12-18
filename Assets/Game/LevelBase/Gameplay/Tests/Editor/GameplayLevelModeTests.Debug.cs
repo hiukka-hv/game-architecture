@@ -68,6 +68,29 @@ namespace Game.Tests.Gameplay
             Assert.That(section.NextShortcut.IsVisible, Is.False, "outside a level");
         }
 
+        [Test]
+        public async Task Debug_LevelJumpsGoThroughTheSavingPlay()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var levels = new PickedLevels(flow);
+            var saved = new System.Collections.Generic.List<int>();
+            var section = new LevelDebugSection(levels, () => flow.Session, number =>
+            {
+                saved.Add(number);
+                return Task.FromResult(true);
+            });
+            DebugPage page = section.CreatePage();
+            await flow.StartAsync(First);
+
+            await Button(page, "Next").ExecuteAsync(CancellationToken.None);
+            await section.NextShortcut.ExecuteAsync(CancellationToken.None);
+
+            Assert.That(saved, Is.EqualTo(new[] { 2, 2 }));
+            Assert.That(levels.Picked, Is.Empty, "the open-only path is not used");
+            await flow.ExitAsync();
+        }
+
         private static DebugButton Button(DebugPage page, string label) => page.Controls.OfType<DebugActionRow>()
             .SelectMany(row => row.Buttons).Single(button => button.Label == label);
 

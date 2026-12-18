@@ -249,11 +249,13 @@ In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** 
 `Level/Runtime/Flow/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
 
 - Mode, level number and flow state.
-- Back, Replay and Next open the previous, same or next level of the current mode from any state, through
-  `IGameplayLevels.PlayLevelAsync`. The result popup's Retry and Skip need a loss: try them with Lose now.
+- Back, Replay and Next open the previous, same or next level of the current mode from any state, and save it as
+  the next level to play, also when it is lower than the progress, so the game reopens there
+  (`GameplayLevelFlow.PlayLevelAsCurrentAsync`, through the campaign's `ILevelCampaignCurrent`; a game's own
+  campaign without it only opens the level). The result popup's Retry and Skip need a loss: try them with Lose now.
 - Win now and Lose now, only while a level is playing. They call `LevelSession.ReportWinAsync` and
   `ReportLose("debug")`, so saves, analytics, result popups and ads run as in play.
-- Play level N of the current mode.
+- Play level N of the current mode, saved the same way.
 
 The same section adds two floating buttons, `< Back` and `Next >`, at the bottom-left of the screen while a level
 is open (`GameDebugShortcut`, shown by the Debug canvas in Sandbox builds only).
