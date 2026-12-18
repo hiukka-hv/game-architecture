@@ -4,6 +4,10 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
+### Changed
+- Level result popup: Next, retry, skip and back home only lock the buttons while they run, as the double reward
+  does, instead of showing the busy look.
+
 ### Fixed
 - Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
   to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.

@@ -146,7 +146,7 @@ namespace Game.Gameplay
                         await _levels.SkipAsync();
                         break;
                 }
-            });
+            }, showBusyIndicator: false);
         }
 
         private async void OnReturnToMenuRequested()
@@ -163,7 +163,7 @@ namespace Game.Gameplay
                 }
 
                 await _navigator.NavigateAsync(_returnRoute);
-            });
+            }, showBusyIndicator: false);
         }
 
         // Starts the win interstitial and goes on at once: the next level or the menu loads behind the ad. A full-screen
@@ -234,6 +234,8 @@ namespace Game.Gameplay
             reservation?.Dispose();
         }
 
+        // Every command only locks the buttons: the coins flying or the ad playing shows the wait, so no button turns
+        // into a spinner and all of them keep their look.
         private async Task RunAsync(string failure, Func<CancellationToken, Task> command,
             bool showBusyIndicator = true)
         {

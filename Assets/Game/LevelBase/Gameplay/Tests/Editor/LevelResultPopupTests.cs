@@ -151,6 +151,24 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task WonNext_WhileTheCoinsFly_LocksTheButtonsWithoutTheBusyLook()
+        {
+            var coins = new[] { new Game.Rewards.RewardItem("coin", 40) };
+            _presentation.Hold = new UniTaskCompletionSource();
+            await Open(new LevelOutcome("mode", 3, true, true, false, coins));
+
+            Click("OnNext");
+            var next = (IActionButtonView)typeof(LevelResultPopupView)
+                .GetField("_next", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_view);
+            Assert.That(next.IsInteractable, Is.False);
+            Assert.That(next.IsBusy, Is.False, "the same look as during the double reward's ad");
+
+            _presentation.Hold.TrySetResult();
+            await _levels.Called.Task;
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+        }
+
+        [Test]
         public async Task WonWithCoins_HoldsThemWhileShown_ThenFliesThemBeforeClosingAndTheNextLevel()
         {
             var coins = new[] { new Game.Rewards.RewardItem("coin", 40) };
@@ -403,13 +421,16 @@ namespace Game.Tests.Gameplay
 
             public List<string> Log { get; } = new List<string>();
 
+            // Set to keep the coins flying until it completes.
+            public UniTaskCompletionSource Hold { get; set; }
+
             public UniTask PresentAsync(Game.Rewards.RewardPresentationRequest request,
                 CancellationToken cancellationToken = default)
             {
                 string origin = request.Origin != null ? "reward root" : "nowhere";
                 Log.Add($"present {string.Join(", ", request.Items)} from {origin}; " +
                         $"dismissed {_popups.Dismissed}, levels {_levels.Calls.Count}");
-                return UniTask.CompletedTask;
+                return Hold != null ? Hold.Task : UniTask.CompletedTask;
             }
 
             public Game.Rewards.RewardReservation Reserve(IEnumerable<Game.Rewards.RewardItem> items)
