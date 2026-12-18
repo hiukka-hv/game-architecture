@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+## [1.0.0-beta.24]
+
 - Debug popup: Back, Replay, Next and Play level save the level they open as the next to play, lower than the
   progress or not, so the game reopens there (`ILevelCampaignCurrent`, `GameplayLevelFlow.PlayLevelAsCurrentAsync`).
   The level test keeps it in memory.
