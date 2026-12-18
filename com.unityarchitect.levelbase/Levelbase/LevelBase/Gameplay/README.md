@@ -163,7 +163,8 @@ the interstitial starts when it is due (`ILevelWinInterstitial`) and the game le
 Neither way waits for the ad to close: the next level or the menu loads behind it, so an ad whose close callback
 never arrives (on Android, the app left and reopened from its icon while the ad showed) cannot keep the player on
 the finished level. A lost level goes home with no interstitial. While one button runs, every button of the popup
-is locked.
+is locked. They are only locked, never turned into a busy spinner, for every button alike:
+the coins flying or the ad playing shows the wait.
 
 ## Next level on the Menu
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.29]
+
+- Level result popup: Next, retry, skip and back home only lock the buttons while they run, as the double reward
+  does; no button switches to its busy look any more, so the win popup looks the same whichever button was pressed.
+
 ## [1.0.0-beta.28]
 
 - Win popup: x2 waits for the coin flight to finish before closing and opening the next level.
