@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.23]
+
+- Win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows on the double button what its ad ends
+  with, twice the win, such as 300 for a 150 coin win; the claim keeps the win's amount until the ad pays.
+
 ## [1.0.0-beta.22]
 
 - Win double: `LevelResultPopupView.doubleRewardButton` (optional) offers a rewarded ad on a won level that paid,

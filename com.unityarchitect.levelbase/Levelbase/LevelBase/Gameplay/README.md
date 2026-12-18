@@ -232,7 +232,8 @@ A won level can offer a rewarded ad that pays the win's rewards once more, so th
   `Level Win Double Tracking Placement` (the placement its ad events and `resource_earn` report), `Level Win Double
   First Level` and `Level Win Double First Level Key` (an Integer remote config key replacing the first level).
 - `LevelResultPopupView`'s optional `doubleRewardButton` shows on a win that paid from the first level on, until the
-  double of that attempt is paid. Without the button nothing changes.
+  double of that attempt is paid. Without the button nothing changes. Its optional `doubleRewardAmountText` shows
+  what the ad ends with, twice the win (300 for a 150 coin win), while `rewardAmountText` keeps the win's amount.
 - On click the ad plays through `RewardClaims`; once watched, the win's rewards are paid again as a `rewarded_ad`
   grant (`resource_earn` reason from the TrackingConfig, such as `watch_ads`) with the id
   `level_win_<mode>_<level>_<run>_double`, they fly from `rewardRoot`, the amount shows doubled and the button hides.
