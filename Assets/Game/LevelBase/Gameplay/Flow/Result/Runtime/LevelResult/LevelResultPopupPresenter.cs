@@ -122,14 +122,15 @@ namespace Game.Gameplay
             await RunAsync($"The level result action '{action}' failed.", async token =>
             {
                 await ClaimRewardAsync(token);
-                await _popups.DismissAllAsync(true, token);
+                token.ThrowIfCancellationRequested();
+                await _popups.DismissAllAsync(true);
                 switch (action)
                 {
                     case LevelResultAction.Next:
                         StartInterstitial(_outcome?.LevelNumber ?? 0);
                         if (ReturnsHome(_outcome))
                         {
-                            await _navigator.NavigateAsync(_returnRoute, token);
+                            await _navigator.NavigateAsync(_returnRoute);
                         }
                         else
                         {
@@ -152,14 +153,15 @@ namespace Game.Gameplay
             await RunAsync("Returning to menu from the level result failed.", async token =>
             {
                 await ClaimRewardAsync(token);
-                await _popups.DismissAllAsync(true, token);
+                token.ThrowIfCancellationRequested();
+                await _popups.DismissAllAsync(true);
                 // Going home from a win counts as leaving the win, so its interstitial is due as after next.
                 if (_outcome != null && _outcome.Won)
                 {
                     StartInterstitial(_outcome.LevelNumber);
                 }
 
-                await _navigator.NavigateAsync(_returnRoute, token);
+                await _navigator.NavigateAsync(_returnRoute);
             });
         }
 
@@ -183,21 +185,49 @@ namespace Game.Gameplay
             }
         }
 
-        // The ad pays the win once more and its rewards fly at once; the popup then shows the doubled amount.
         private async void OnDoubleRewardRequested()
         {
             LevelOutcome outcome = _outcome;
-            if (_double == null || outcome == null)
+            if (_double == null || outcome == null || !_double.IsOffered(outcome))
             {
                 return;
             }
 
             await RunAsync("Doubling the level win reward failed.", async token =>
             {
-                if (await _double.ClaimAsync(outcome, View.RewardOrigin, token) && !IsDisposed)
+                var origin = View.RewardOrigin;
+                View.SetActionVisible(LevelResultAction.Next, false);
+                View.SetDoubleRewardVisible(false);
+                bool claimed = false;
+                try
                 {
-                    View.SetDoubleRewardVisible(false);
-                    View.SetReward(RewardAmount(outcome, 2));
+                    claimed = await _double.ClaimAsync(outcome, origin, token);
+                    if (claimed && _observing && ReferenceEquals(_outcome, outcome))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        ReleaseReward();
+                        await _popups.DismissAllAsync(true);
+                        if (outcome.HasNext)
+                        {
+                            await _levels.NextAsync();
+                        }
+                        else
+                        {
+                            await _navigator.NavigateAsync(_returnRoute);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (_observing && !IsDisposed && ReferenceEquals(_outcome, outcome))
+                    {
+                        View.SetActionVisible(LevelResultAction.Next, outcome.HasNext);
+                        View.SetDoubleRewardVisible(!claimed);
+                        if (claimed)
+                        {
+                            View.SetReward(RewardAmount(outcome, 2));
+                        }
+                    }
                 }
             });
         }

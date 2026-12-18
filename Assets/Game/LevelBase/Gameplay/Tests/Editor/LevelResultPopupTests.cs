@@ -137,13 +137,14 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public async Task WonBackHome_WithAnInterstitialThatNeverCloses_StillGoesHome()
+        public async Task WonBackHome_WhenPopupIsDisposedAndInterstitialStaysOpen_StillGoesHome()
         {
             _interstitial.NeverCloses = true;
+            _popups.OnDismiss = _presenter.Dispose;
             await Open(new LevelOutcome("mode", 3, true, true, false));
 
             Click("OnReturnToMenuClicked");
-            await _navigator.Navigated.Task;
+            Assert.That(_presenter.IsDisposed, Is.True);
 
             Assert.That(_interstitial.Log, Is.EqualTo(new[] { "level 3 before 0 routes" }));
             Assert.That(_navigator.Routes, Has.Count.EqualTo(1));
@@ -267,9 +268,11 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public async Task WinDouble_OfferedOnAPaidWin_PaysOnceAndShowsTheDoubledAmount()
+        public async Task WinDouble_HidesBothButtonsThenOpensNextWithoutAnInterstitial()
         {
             _double.Offered = true;
+            _double.AdResult = new TaskCompletionSource<bool>();
+            _popups.OnDismiss = _presenter.Dispose;
             GiveTheDoubleButtonAnAmount();
             await Open(new LevelOutcome("mode", 3, true, true, false, new[] { new Game.Rewards.RewardItem("coin", 25) }));
 
@@ -277,12 +280,20 @@ namespace Game.Tests.Gameplay
             Assert.That(RewardText(), Is.EqualTo("25"), "the claim shows the win");
             Assert.That(TextOf("doubleRewardAmountText"), Is.EqualTo("50"), "the double shows what its ad ends with");
             Click("OnDouble");
-            await _double.Claimed.Task;
-            await Task.Yield();
+            Assert.That(Visible("nextButton"), Is.False);
+            Assert.That(Visible("doubleRewardButton"), Is.False);
+            Click("OnNext");
+            Click("OnReturnToMenuClicked");
+            Assert.That(_levels.Calls, Is.Empty);
+            Assert.That(_navigator.Routes, Is.Empty);
+
+            _double.AdResult.SetResult(true);
+            await _levels.Called.Task;
 
             Assert.That(_double.Claims, Is.EqualTo(1));
-            Assert.That(Visible("doubleRewardButton"), Is.False);
-            Assert.That(RewardText(), Is.EqualTo("50"));
+            Assert.That(_popups.Dismissed, Is.EqualTo(1));
+            Assert.That(_levels.Calls, Is.EqualTo(new[] { "next" }));
+            Assert.That(_interstitial.Log, Is.Empty);
         }
 
         [Test]
@@ -297,7 +308,9 @@ namespace Game.Tests.Gameplay
             await Task.Yield();
 
             Assert.That(Visible("doubleRewardButton"), Is.True);
+            Assert.That(Visible("nextButton"), Is.True);
             Assert.That(RewardText(), Is.EqualTo("25"));
+            Assert.That(_popups.Dismissed, Is.Zero);
         }
 
         [Test]
@@ -407,6 +420,7 @@ namespace Game.Tests.Gameplay
         {
             public bool Offered { get; set; }
             public bool Pays { get; set; } = true;
+            public TaskCompletionSource<bool> AdResult { get; set; }
             public int Claims { get; private set; }
             public TaskCompletionSource<bool> Claimed { get; } =
                 new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -417,7 +431,7 @@ namespace Game.Tests.Gameplay
             {
                 Claims++;
                 Claimed.TrySetResult(true);
-                return Task.FromResult(Pays);
+                return AdResult?.Task ?? Task.FromResult(Pays);
             }
         }
 
@@ -447,6 +461,7 @@ namespace Game.Tests.Gameplay
         private sealed class Popups : IUIPopupService
         {
             public int Dismissed { get; private set; }
+            public Action OnDismiss { get; set; }
             public string CurrentRoute => string.Empty;
             public int Depth => 0;
             public int QueuedCount => 0;
@@ -463,6 +478,8 @@ namespace Game.Tests.Gameplay
             public Task DismissAllAsync(bool clearQueue = true, CancellationToken cancellationToken = default)
             {
                 Dismissed++;
+                OnDismiss?.Invoke();
+                cancellationToken.ThrowIfCancellationRequested();
                 return Task.CompletedTask;
             }
         }
@@ -486,6 +503,7 @@ namespace Game.Tests.Gameplay
 
             public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 Routes.Add(targetRoute);
                 Navigated.TrySetResult(true);
                 return UniTask.CompletedTask;
