@@ -13,8 +13,10 @@ namespace Game.Gameplay
 {
     /// <summary>
     /// Shows a settled <see cref="LevelOutcome"/> and runs the command the player picks: next level, retry, skip or
-    /// back to the menu; a won level shows its interstitial before either way out. From the configured level on, next goes back to the menu instead. One command at a time;
-    /// main thread only, for the lifetime of its popup.
+    /// back to the menu. A won level starts its interstitial before either way out without waiting for it to close,
+    /// so an ad whose close callback never arrives cannot hold the player on the finished level. From the configured
+    /// level on, next goes back to the menu instead. One command at a time; main thread only, for the lifetime of its
+    /// popup.
     /// </summary>
     public sealed class LevelResultPopupPresenter : Presenter<LevelResultPopupView>
     {
@@ -124,7 +126,7 @@ namespace Game.Gameplay
                 switch (action)
                 {
                     case LevelResultAction.Next:
-                        await _interstitial.ShowAfterWinAsync(_outcome?.LevelNumber ?? 0, token);
+                        StartInterstitial(_outcome?.LevelNumber ?? 0);
                         if (ReturnsHome(_outcome))
                         {
                             await _navigator.NavigateAsync(_returnRoute, token);
@@ -154,11 +156,31 @@ namespace Game.Gameplay
                 // Going home from a win counts as leaving the win, so its interstitial is due as after next.
                 if (_outcome != null && _outcome.Won)
                 {
-                    await _interstitial.ShowAfterWinAsync(_outcome.LevelNumber, token);
+                    StartInterstitial(_outcome.LevelNumber);
                 }
 
                 await _navigator.NavigateAsync(_returnRoute, token);
             });
+        }
+
+        // Starts the win interstitial and goes on at once: the next level or the menu loads behind the ad. A full-screen
+        // ad may never report its close (the app left and reopened from its icon while it showed), so nothing waits
+        // for it. Not bound to the popup's lifetime, which ends with the level; a failure is logged.
+        private void StartInterstitial(int levelNumber)
+        {
+            _ = ShowInterstitialAsync(levelNumber);
+        }
+
+        private async Task ShowInterstitialAsync(int levelNumber)
+        {
+            try
+            {
+                await _interstitial.ShowAfterWinAsync(levelNumber, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                _logging.Error("The level win interstitial failed.", exception);
+            }
         }
 
         // The ad pays the win once more and its rewards fly at once; the popup then shows the doubled amount.

@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.0.0-beta.24]
+## [1.0.0-beta.25]
+
+- Level result popup: Next and back home start the win interstitial and go on at once; they no longer wait for the
+  ad to close. On Android an ad whose close callback never arrived (the app left and reopened from its icon while
+  it showed) held the player on the finished level. The next level or the menu now loads behind the ad.
 
 ## [1.0.0-beta.24]
 
