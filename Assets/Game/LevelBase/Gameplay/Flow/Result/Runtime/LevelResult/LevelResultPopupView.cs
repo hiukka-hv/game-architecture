@@ -24,6 +24,10 @@ namespace Game.Gameplay
         [SerializeField] private MonoBehaviour skipButton;
 
         [SerializeField]
+        [Tooltip("Optional origin for reward flights, such as the win art. Falls back to the reward shown on the next button.")]
+        private RectTransform rewardOrigin;
+
+        [SerializeField]
         [Tooltip("Optional: shown while the win paid a reward, such as a coin icon and amount on the next button.")]
         private GameObject rewardRoot;
 
@@ -78,9 +82,9 @@ namespace Game.Gameplay
             Button(action).SetVisible(isVisible);
         }
 
-        /// <summary>Where the paid reward starts when it flies to its counter: the reward root, or null.</summary>
-        public RectTransform RewardOrigin => rewardRoot != null && rewardRoot.activeSelf
-            ? rewardRoot.transform as RectTransform : null;
+        /// <summary>Where the paid reward starts when it flies to its counter.</summary>
+        public RectTransform RewardOrigin => rewardOrigin != null ? rewardOrigin
+            : rewardRoot != null && rewardRoot.activeSelf ? rewardRoot.transform as RectTransform : null;
 
         /// <summary>Shows the amount a win paid, or hides the reward when <paramref name="amount"/> is null.</summary>
         public void SetReward(string amount)
@@ -102,7 +106,9 @@ namespace Game.Gameplay
             }
         }
 
-        public void SetActionsBusy(bool isBusy)
+        public void SetActionsBusy(bool isBusy) => SetActionsBusy(isBusy, true);
+
+        internal void SetActionsBusy(bool isBusy, bool showBusyIndicator)
         {
             ResolveReferences();
             foreach (IActionButtonView button in new[] { _next, _retry, _skip, _doubleReward })
@@ -112,11 +118,11 @@ namespace Game.Gameplay
                     continue;
                 }
 
-                button.SetBusy(isBusy);
+                button.SetBusy(isBusy && showBusyIndicator);
                 button.SetInteractable(!isBusy);
             }
 
-            SetReturnToMenuBusy(isBusy);
+            SetReturnToMenuBusy(isBusy && showBusyIndicator);
             SetReturnToMenuInteractable(!isBusy);
         }
 

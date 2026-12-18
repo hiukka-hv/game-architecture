@@ -268,7 +268,7 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
-        public async Task WinDouble_HidesBothButtonsThenOpensNextWithoutAnInterstitial()
+        public async Task WinDouble_KeepsButtonsVisibleAndDisabledThenOpensNextWithoutAnInterstitial()
         {
             _double.Offered = true;
             _double.AdResult = new TaskCompletionSource<bool>();
@@ -280,8 +280,10 @@ namespace Game.Tests.Gameplay
             Assert.That(RewardText(), Is.EqualTo("25"), "the claim shows the win");
             Assert.That(TextOf("doubleRewardAmountText"), Is.EqualTo("50"), "the double shows what its ad ends with");
             Click("OnDouble");
-            Assert.That(Visible("nextButton"), Is.False);
-            Assert.That(Visible("doubleRewardButton"), Is.False);
+            Assert.That(Visible("nextButton"), Is.True);
+            Assert.That(Visible("doubleRewardButton"), Is.True);
+            Assert.That(((IActionButtonView)Field("nextButton").GetValue(_view)).IsInteractable, Is.False);
+            Assert.That(((IActionButtonView)Field("doubleRewardButton").GetValue(_view)).IsInteractable, Is.False);
             Click("OnNext");
             Click("OnReturnToMenuClicked");
             Assert.That(_levels.Calls, Is.Empty);
@@ -309,6 +311,8 @@ namespace Game.Tests.Gameplay
 
             Assert.That(Visible("doubleRewardButton"), Is.True);
             Assert.That(Visible("nextButton"), Is.True);
+            Assert.That(((IActionButtonView)Field("nextButton").GetValue(_view)).IsInteractable, Is.True);
+            Assert.That(((IActionButtonView)Field("doubleRewardButton").GetValue(_view)).IsInteractable, Is.True);
             Assert.That(RewardText(), Is.EqualTo("25"));
             Assert.That(_popups.Dismissed, Is.Zero);
         }

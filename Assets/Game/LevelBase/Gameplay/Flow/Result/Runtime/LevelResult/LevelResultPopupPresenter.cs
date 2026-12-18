@@ -35,6 +35,7 @@ namespace Game.Gameplay
         private LevelOutcome _outcome;
         private bool _observing;
         private bool _busy;
+        private bool _showBusyIndicator;
 
         internal LevelResultPopupPresenter(LevelResultPopupView view, LevelResultPopupNavigationTarget target,
             ILocalizationService localization, IUIPopupService popups, IApplicationRouteNavigator navigator,
@@ -64,7 +65,7 @@ namespace Game.Gameplay
             View.DoubleRewardRequested += OnDoubleRewardRequested;
             _localization.LocaleChanged += OnLocaleChanged;
             _target.Prepared += Show;
-            View.SetActionsBusy(_busy);
+            View.SetActionsBusy(_busy, _showBusyIndicator);
             if (_target.Current != null)
             {
                 Show(_target.Current);
@@ -195,41 +196,24 @@ namespace Game.Gameplay
 
             await RunAsync("Doubling the level win reward failed.", async token =>
             {
-                var origin = View.RewardOrigin;
-                View.SetActionVisible(LevelResultAction.Next, false);
-                View.SetDoubleRewardVisible(false);
-                bool claimed = false;
-                try
+                if (!await _double.ClaimAsync(outcome, View.RewardOrigin, token) ||
+                    !_observing || !ReferenceEquals(_outcome, outcome))
                 {
-                    claimed = await _double.ClaimAsync(outcome, origin, token);
-                    if (claimed && _observing && ReferenceEquals(_outcome, outcome))
-                    {
-                        token.ThrowIfCancellationRequested();
-                        ReleaseReward();
-                        await _popups.DismissAllAsync(true);
-                        if (outcome.HasNext)
-                        {
-                            await _levels.NextAsync();
-                        }
-                        else
-                        {
-                            await _navigator.NavigateAsync(_returnRoute);
-                        }
-                    }
+                    return;
                 }
-                finally
+
+                token.ThrowIfCancellationRequested();
+                ReleaseReward();
+                await _popups.DismissAllAsync(true);
+                if (outcome.HasNext)
                 {
-                    if (_observing && !IsDisposed && ReferenceEquals(_outcome, outcome))
-                    {
-                        View.SetActionVisible(LevelResultAction.Next, outcome.HasNext);
-                        View.SetDoubleRewardVisible(!claimed);
-                        if (claimed)
-                        {
-                            View.SetReward(RewardAmount(outcome, 2));
-                        }
-                    }
+                    await _levels.NextAsync();
                 }
-            });
+                else
+                {
+                    await _navigator.NavigateAsync(_returnRoute);
+                }
+            }, showBusyIndicator: false);
         }
 
         // The paid reward flies from the popup into its counter before the popup closes and any ad shows.
@@ -250,7 +234,8 @@ namespace Game.Gameplay
             reservation?.Dispose();
         }
 
-        private async Task RunAsync(string failure, Func<CancellationToken, Task> command)
+        private async Task RunAsync(string failure, Func<CancellationToken, Task> command,
+            bool showBusyIndicator = true)
         {
             if (!_observing || _busy)
             {
@@ -258,10 +243,11 @@ namespace Game.Gameplay
             }
 
             _busy = true;
+            _showBusyIndicator = showBusyIndicator;
             CancellationToken token = LifetimeToken;
             try
             {
-                View.SetActionsBusy(true);
+                View.SetActionsBusy(true, showBusyIndicator);
                 await command(token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
