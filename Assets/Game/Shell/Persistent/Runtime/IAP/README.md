@@ -8,10 +8,10 @@ this folder decides what an order gives.
 
 | Part | Role |
 | --- | --- |
-| `IAPPack` | One store product and what it gives: rewards (`RewardEntry`: kind and amount), a purchase limit (0 = no limit) and an optional sale, when a cheaper sale product replaces it between two UTC times (`yyyy-MM-dd HH:mm`). |
+| `IAPPack` | One store product and what it gives: rewards (`RewardEntry`: kind and amount), a purchase limit (0 = no limit), the packs that replace it (`Replaced By`: once one of them was bought this pack is no longer sold, such as a plain ad removal next to a bigger pack that includes it) and an optional sale, when a cheaper sale product replaces it between two UTC times (`yyyy-MM-dd HH:mm`). |
 | `IAPPackCatalog` | The packs in Shop order. A store product belongs to at most one pack. |
 | `IAPPackPurchaseProcessorFactory` | The purchase processor asset for `IAPConfiguration`. Registers the pack services below. |
-| `IAPPackService` | The offers now (`GetOffers`: packs not sold out, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved. |
+| `IAPPackService` | The offers now (`GetOffers`: packs not sold out and not replaced by a bought pack, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved, also for the packs it replaces. |
 | `IIAPPurchaseReporter` (core IAP module) | Optional: sends each new purchase to the game's server or to an attribution service. |
 
 ## How an order is granted
