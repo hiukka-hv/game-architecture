@@ -627,16 +627,6 @@ MonoBehaviour:
       m_LigatureGlyphID: 2018
     - m_ComponentGlyphIDs: 270000002200000039000000
       m_LigatureGlyphID: 508
-    - m_ComponentGlyphIDs: 1400000011000000bd390000
-      m_LigatureGlyphID: 2119
-    - m_ComponentGlyphIDs: 1400000012000000bd390000
-      m_LigatureGlyphID: 2120
-    - m_ComponentGlyphIDs: 14000000bd390000
-      m_LigatureGlyphID: 2092
-    - m_ComponentGlyphIDs: 14000000de3a0000
-      m_LigatureGlyphID: 1805
-    - m_ComponentGlyphIDs: 1400000083440000
-      m_LigatureGlyphID: 1957
     m_GlyphPairAdjustmentRecords:
     - m_FirstAdjustmentRecord:
         m_GlyphIndex: 55
