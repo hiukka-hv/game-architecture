@@ -86,6 +86,24 @@ namespace Game.Tests.Rewards
         }
 
         [Test]
+        public async Task ClaimAndPresent_WaitsForTheFlightAfterSavingTheReward()
+        {
+            await OpenAsync();
+            _presentation.FlightFinished = new UniTaskCompletionSource();
+            var claims = new RewardClaims(_rewards, _presentation);
+            var reward = new RewardClaim(new[] { new RewardItem("coin", 25) }, RewardSource.Gift);
+
+            Task<RewardClaimResult> claim = claims.ClaimAndPresentAsync(reward);
+            await _presentation.FlightStarted.Task;
+
+            Assert.That(_wallet.BalanceOf("coin"), Is.EqualTo(25));
+            Assert.That(claim.IsCompleted, Is.False);
+            _presentation.FlightFinished.TrySetResult();
+            Assert.That((await claim).Outcome, Is.EqualTo(RewardClaimOutcome.Claimed));
+            Assert.That(_presentation.Held, Is.Zero);
+        }
+
+        [Test]
         public async Task Claim_WithoutAnIdPaysEveryTime()
         {
             await OpenAsync();
@@ -211,6 +229,8 @@ namespace Game.Tests.Rewards
         {
             public long Held { get; private set; }
             public bool Block { get; set; }
+            public UniTaskCompletionSource FlightStarted { get; } = new UniTaskCompletionSource();
+            public UniTaskCompletionSource FlightFinished { get; set; }
             public List<string> Presented { get; } = new List<string>();
 
             public RewardReservation Reserve(IEnumerable<RewardItem> items)
@@ -223,6 +243,12 @@ namespace Game.Tests.Rewards
             public async UniTask PresentAsync(RewardPresentationRequest request, CancellationToken cancellationToken)
             {
                 Presented.AddRange(request.Items.Select(item => $"{item.Kind}:{item.Amount}"));
+                FlightStarted.TrySetResult();
+                if (FlightFinished != null)
+                {
+                    await FlightFinished.Task;
+                }
+
                 if (Block)
                 {
                     await UniTask.Never(cancellationToken);

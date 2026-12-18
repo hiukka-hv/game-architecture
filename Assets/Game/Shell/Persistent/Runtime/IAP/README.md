@@ -46,6 +46,19 @@ Limits: the reward ledger remembers the latest 256 grant ids of all sources, so 
    rewarded ads through `GameRewardedAds` (`CanShow`, then `ShowAsync` or `ShowResultAsync` for the whole result),
    never the advertising service directly, which blocks a removed format.
 
+## Restored packs: Claim
+
+When the store reports a **non-consumable** the player owns (every start on Android and iOS, after a reinstall or on
+a new device, and after Restore on iOS) and this save has not paid its order, the pack is not paid silently:
+
+- `IAPPackPurchaseProcessor` confirms the order but keeps it in `IAPPackClaims` instead of granting it.
+- `IAPPackOffer.IsClaimable` is true; the Shop row's price reads **Claim** (`ui.shop.claim`, `ShopPackItem.IsClaim`).
+- Any `IAPPackPurchases.PurchaseAsync` of that pack claims it instead of calling the store: the rewards are paid
+  with the order's grant id `iap_<order id>` (once), fly from the button and report `resource_earn` with reason
+  `purchase`. No `iap_purchase`, no server report.
+- Consumables left pending and new purchases are still paid at once. Claims live in memory; the store reports owned
+  products again on the next start.
+
 ## Shop
 
 The Shop popup (`Menu/Shop`) lists the packs on sale with their store price. Each pack can carry Shop art:
@@ -96,10 +109,11 @@ after it was granted. Assign the asset as the processor's **Reporter**.
 
 | Field | Use |
 | --- | --- |
-| Enabled, Android Endpoint, iOS Endpoint, API Key | the values used when Remote Config has none |
+| Enabled, Endpoint, API Key | the values used when Remote Config has none. Endpoint is the server address (`https://host:3009`), one for both stores |
+| Google Play Path / App Store Path | added to the endpoint per store (`/api/validateGooglePlayReceipt`, `/api/validateAppStoreReceipt`) |
 | API Key Header | header that carries the key (`x-api-key`) |
 | Timeout Seconds | one request's limit |
-| Enabled / Android Endpoint / iOS Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report |
+| Enabled / Endpoint / API Key **Key** | optional Remote Config keys; a value that is set wins, read for every report. The Endpoint key holds the same server address for both platforms; each store's path is added to it |
 
 The default request is the receipt contract (`IAPServerReceiptFormat`):
 
@@ -108,7 +122,8 @@ The default request is the receipt contract (`IAPServerReceiptFormat`):
 | Google Play | `Receipt`, `test`, `adid`, `deviceId`, `gpsAdId` (the device id when no advertising id) |
 | App Store | `Receipt`, `PurchasePrice`, `CurrencyCode`, `test`, `adid`, `deviceId`, `idfa`, `idfv` |
 
-`test` is true in the Editor and development builds. The server answers `{"valid": bool, "error": string}`.
+`test` is true only in the Editor; every device build, development builds included, sends false. The server answers
+`{"valid": bool, "error": string}`; a refusal (HTTP 4xx) is logged with the start of the server's answer.
 
 | Answer | Outcome |
 | --- | --- |

@@ -35,6 +35,18 @@ namespace Game.Tests.Persistent.IAP
         }
 
         [Test]
+        public async Task Report_WithoutTheAdjustId_WaitsWithoutSending()
+        {
+            var transport = new FakeTransport(new IAPServerResponse(true, 200, "{\"valid\":true}"));
+
+            IAPPurchaseReportOutcome outcome =
+                await Reporter(transport, adid: string.Empty).ReportAsync(Report(), CancellationToken.None);
+
+            Assert.That(outcome, Is.EqualTo(IAPPurchaseReportOutcome.RetryLater));
+            Assert.That(transport.Urls, Is.Empty);
+        }
+
+        [Test]
         public async Task Report_WhenTurnedOffOrWithoutReceipt_SendsNothing()
         {
             var transport = new FakeTransport(new IAPServerResponse(true, 200, "{\"valid\":true}"));
@@ -79,25 +91,27 @@ namespace Game.Tests.Persistent.IAP
         }
 
         [Test]
-        public void ReadSettings_RemoteValuesWinOverFields()
+        public void ReadSettings_OneAddressGetsEachStoresPath_AndRemoteValuesWin()
         {
-            var factory = IAPServerPurchaseReporterFactory.Create(true, "https://field", "https://ios",
-                "iap_server_check", "iap_android_endpoint");
+            var factory = IAPServerPurchaseReporterFactory.Create(true, "https://field:3009/", "iap_server_check",
+                "iap_endpoint");
             try
             {
                 var values = new Dictionary<string, RemoteConfigValue>
                 {
                     ["iap_server_check"] = RemoteConfigValue.FromBoolean(false),
-                    ["iap_android_endpoint"] = RemoteConfigValue.FromString("https://remote"),
+                    ["iap_endpoint"] = RemoteConfigValue.FromString("https://remote"),
                 };
 
                 IAPServerReportSettings remote = factory.ReadSettings(values.TryGetValue, appStore: false);
-                IAPServerReportSettings local = factory.ReadSettings(null, appStore: true);
 
                 Assert.That(remote.Enabled, Is.False);
-                Assert.That(remote.Endpoint, Is.EqualTo("https://remote"));
-                Assert.That(local.Enabled, Is.True);
-                Assert.That(local.Endpoint, Is.EqualTo("https://ios"));
+                Assert.That(remote.Endpoint, Is.EqualTo("https://remote/api/validateGooglePlayReceipt"));
+                Assert.That(factory.ReadSettings(values.TryGetValue, appStore: true).Endpoint,
+                    Is.EqualTo("https://remote/api/validateAppStoreReceipt"));
+                Assert.That(factory.ReadSettings(null, appStore: false).Endpoint,
+                    Is.EqualTo("https://field:3009/api/validateGooglePlayReceipt"));
+                Assert.That(factory.ReadSettings(null, appStore: true).Enabled, Is.True);
             }
             finally
             {
@@ -105,11 +119,26 @@ namespace Game.Tests.Persistent.IAP
             }
         }
 
-        private static IAPServerPurchaseReporter Reporter(FakeTransport transport, bool enabled = true)
+        [Test]
+        public void ReadSettings_NoAddressGivesNoEndpoint()
+        {
+            var factory = IAPServerPurchaseReporterFactory.Create(true, string.Empty);
+            try
+            {
+                Assert.That(factory.ReadSettings(null, appStore: false).Endpoint, Is.Empty);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(factory);
+            }
+        }
+
+        private static IAPServerPurchaseReporter Reporter(FakeTransport transport, bool enabled = true,
+            string adid = "ad")
         {
             return new IAPServerPurchaseReporter(
                 () => new IAPServerReportSettings(enabled, Endpoint, "x-api-key", "key"),
-                () => new FixedIds(),
+                () => new FixedIds(adid),
                 new IAPServerReceiptFormat(false, true),
                 transport,
                 TimeSpan.FromSeconds(5),
@@ -164,8 +193,12 @@ namespace Game.Tests.Persistent.IAP
 
         private sealed class FixedIds : IIAPDeviceIdSource
         {
+            private readonly string _adid;
+
+            public FixedIds(string adid) => _adid = adid;
+
             public Task<IAPDeviceIds> GetAsync(CancellationToken cancellationToken) =>
-                Task.FromResult(new IAPDeviceIds("dev", "", "ad", "gaid"));
+                Task.FromResult(new IAPDeviceIds("dev", "", _adid, "gaid"));
         }
 
         private sealed class NoopLog : ILogService

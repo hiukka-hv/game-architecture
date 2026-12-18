@@ -6,9 +6,43 @@ using AdjustApi = AdjustSdk.Adjust;
 
 namespace UnityArchitect.Platforms.Unity.Adjust
 {
-    /// <summary>The real Adjust SDK (5.8). It only acts on Android and iOS devices.</summary>
+    /// <summary>
+    /// The real Adjust SDK (5.8). It only acts on Android and iOS devices. Every call runs on Unity's main thread:
+    /// a call from another thread, such as analytics starting providers after an await, is queued on the SDK's own
+    /// dispatcher. A call that fails is logged as an error instead of being lost.
+    /// </summary>
     internal sealed class UnityAdjustSdk : IAdjustSdk
     {
+        private static int _mainThreadId;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void CaptureMainThread() =>
+            _mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
+
+        private static void OnMain(string call, Action action)
+        {
+            void Run()
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"[Adjust] {call} failed: {exception}");
+                }
+            }
+
+            if (_mainThreadId == 0 || System.Threading.Thread.CurrentThread.ManagedThreadId == _mainThreadId)
+            {
+                Run();
+            }
+            else
+            {
+                AdjustThreadDispatcher.RunOnMainThread(Run);
+            }
+        }
+
         public void Start(AdjustConfig settings, Action<AdjustAttributionInfo> attributionChanged)
         {
             var config = new AdjustSdk.AdjustConfig(settings.AppToken, settings.Environment == AdjustBuildEnvironment.Production
@@ -25,18 +59,18 @@ namespace UnityArchitect.Platforms.Unity.Adjust
                 config.AttConsentWaitingInterval = settings.AttConsentWaitingSeconds;
             }
 
-            AdjustApi.InitSdk(config);
+            OnMain("InitSdk", () => AdjustApi.InitSdk(config));
         }
 
         public void SetEnabled(bool enabled)
         {
             if (enabled)
             {
-                AdjustApi.Enable();
+                OnMain("Enable", () => AdjustApi.Enable());
             }
             else
             {
-                AdjustApi.Disable();
+                OnMain("Disable", () => AdjustApi.Disable());
             }
         }
 
@@ -65,7 +99,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
                 adjustEvent.AddPartnerParameter(parameter.Key, parameter.Value);
             }
 
-            AdjustApi.TrackEvent(adjustEvent);
+            OnMain("TrackEvent", () => AdjustApi.TrackEvent(adjustEvent));
         }
 
         public void TrackAdRevenue(AdjustAdRevenueRequest request)
@@ -78,10 +112,11 @@ namespace UnityArchitect.Platforms.Unity.Adjust
                 AdImpressionsCount = request.ImpressionsCount,
             };
             adRevenue.SetRevenue(request.Revenue, request.Currency);
-            AdjustApi.TrackAdRevenue(adRevenue);
+            OnMain("TrackAdRevenue", () => AdjustApi.TrackAdRevenue(adRevenue));
         }
 
-        public void TrackMeasurementConsent(bool consent) => AdjustApi.TrackMeasurementConsent(consent);
+        public void TrackMeasurementConsent(bool consent) =>
+            OnMain("TrackMeasurementConsent", () => AdjustApi.TrackMeasurementConsent(consent));
 
         public void TrackThirdPartySharing(AdjustThirdPartySharingRequest request)
         {
@@ -96,38 +131,41 @@ namespace UnityArchitect.Platforms.Unity.Adjust
                 sharing.AddPartnerSharingSetting(partner, key, value);
             }
 
-            AdjustApi.TrackThirdPartySharing(sharing);
+            OnMain("TrackThirdPartySharing", () => AdjustApi.TrackThirdPartySharing(sharing));
         }
 
-        public void GdprForgetMe() => AdjustApi.GdprForgetMe();
+        public void GdprForgetMe() => OnMain("GdprForgetMe", () => AdjustApi.GdprForgetMe());
 
-        public void SetPushToken(string pushToken) => AdjustApi.SetPushToken(pushToken);
+        public void SetPushToken(string pushToken) => OnMain("SetPushToken", () => AdjustApi.SetPushToken(pushToken));
 
         public void AddGlobalCallbackParameter(string key, string value) =>
-            AdjustApi.AddGlobalCallbackParameter(key, value);
+            OnMain("AddGlobalCallbackParameter", () => AdjustApi.AddGlobalCallbackParameter(key, value));
 
-        public void RemoveGlobalCallbackParameter(string key) => AdjustApi.RemoveGlobalCallbackParameter(key);
+        public void RemoveGlobalCallbackParameter(string key) =>
+            OnMain("RemoveGlobalCallbackParameter", () => AdjustApi.RemoveGlobalCallbackParameter(key));
 
         public void AddGlobalPartnerParameter(string key, string value) =>
-            AdjustApi.AddGlobalPartnerParameter(key, value);
+            OnMain("AddGlobalPartnerParameter", () => AdjustApi.AddGlobalPartnerParameter(key, value));
 
-        public void RemoveGlobalPartnerParameter(string key) => AdjustApi.RemoveGlobalPartnerParameter(key);
+        public void RemoveGlobalPartnerParameter(string key) =>
+            OnMain("RemoveGlobalPartnerParameter", () => AdjustApi.RemoveGlobalPartnerParameter(key));
 
-        public void GetAdid(Action<string> callback) => AdjustApi.GetAdid(callback);
+        public void GetAdid(Action<string> callback) => OnMain("GetAdid", () => AdjustApi.GetAdid(callback));
 
         public void GetAdvertisingId(Action<string> callback)
         {
             if (Application.platform == RuntimePlatform.IPhonePlayer)
             {
-                AdjustApi.GetIdfa(callback);
+                OnMain("GetIdfa", () => AdjustApi.GetIdfa(callback));
             }
             else
             {
-                AdjustApi.GetGoogleAdId(callback);
+                OnMain("GetGoogleAdId", () => AdjustApi.GetGoogleAdId(callback));
             }
         }
 
-        public void GetSdkVersion(Action<string> callback) => AdjustApi.GetSdkVersion(callback);
+        public void GetSdkVersion(Action<string> callback) =>
+            OnMain("GetSdkVersion", () => AdjustApi.GetSdkVersion(callback));
 
         private static AdjustLogLevel ToSdk(AdjustSdkLogLevel level)
         {

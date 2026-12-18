@@ -9,8 +9,8 @@ namespace Game.Rewards
     /// <summary>
     /// The one way a screen pays a reward the player claims: an optional rewarded ad first, then the counters of
     /// the paid kinds hold their old number, the grant is saved whole through the <see cref="RewardService"/> and
-    /// the rewards fly from the claim's origin. The claim returns once saved and the flight plays on, so the screen
-    /// stays usable. A failed save shows nothing and pays nothing. Main thread only.
+    /// the rewards fly from the claim's origin. Callers can wait for the flight before closing their screen.
+    /// A failed save shows nothing and pays nothing. Main thread only.
     /// </summary>
     public sealed class RewardClaims
     {
@@ -31,7 +31,16 @@ namespace Game.Rewards
         /// <summary>True when a claim with this grant id was already paid.</summary>
         public bool WasClaimed(string grantId) => !string.IsNullOrEmpty(grantId) && _rewards.WasGranted(grantId);
 
-        public async Task<RewardClaimResult> ClaimAsync(RewardClaim claim, CancellationToken cancellationToken = default)
+        /// <summary>Returns once the reward is saved, while the flight plays on.</summary>
+        public Task<RewardClaimResult> ClaimAsync(RewardClaim claim, CancellationToken cancellationToken = default) =>
+            ClaimAsync(claim, false, cancellationToken);
+
+        /// <summary>Returns after the saved reward's flight has finished.</summary>
+        public Task<RewardClaimResult> ClaimAndPresentAsync(RewardClaim claim,
+            CancellationToken cancellationToken = default) => ClaimAsync(claim, true, cancellationToken);
+
+        private async Task<RewardClaimResult> ClaimAsync(RewardClaim claim, bool waitForPresentation,
+            CancellationToken cancellationToken)
         {
             if (claim == null)
             {
@@ -69,21 +78,21 @@ namespace Game.Rewards
                 return new RewardClaimResult(RewardClaimOutcome.Failed, error: exception);
             }
 
-            Present(claim, reservation, cancellationToken);
-            return new RewardClaimResult(
-                claim.AdBonus == null ? RewardClaimOutcome.Claimed : RewardClaimOutcome.ClaimedWithBonus, grant.Items);
-        }
-
-        // The flight runs on its own: the claim returns once saved, so the screen stays usable while it plays.
-        private void Present(RewardClaim claim, RewardReservation reservation, CancellationToken token)
-        {
-            if (_presentation == null || reservation == null)
+            if (reservation != null)
             {
-                return;
+                var request = new RewardPresentationRequest(reservation, claim.Origin, claim.StyleId, claim.Fly);
+                if (waitForPresentation)
+                {
+                    await RewardFlight.PlayAsync(_presentation, request, cancellationToken);
+                }
+                else
+                {
+                    RewardFlight.Start(_presentation, request, cancellationToken);
+                }
             }
 
-            RewardFlight.Start(_presentation,
-                new RewardPresentationRequest(reservation, claim.Origin, claim.StyleId, claim.Fly), token);
+            return new RewardClaimResult(
+                claim.AdBonus == null ? RewardClaimOutcome.Claimed : RewardClaimOutcome.ClaimedWithBonus, grant.Items);
         }
     }
 }

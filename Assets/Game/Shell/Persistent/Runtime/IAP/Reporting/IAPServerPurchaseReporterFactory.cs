@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
@@ -25,11 +26,15 @@ namespace Game.Persistent.IAP
         [SerializeField, Tooltip("Sends purchases when the Enabled key is not set in Remote Config.")]
         private bool enabled = true;
 
-        [SerializeField, Tooltip("Google Play receipts go here.")]
-        private string androidEndpoint = string.Empty;
+        [SerializeField, Tooltip("The server address, such as https://host:3009, shared by both stores; the store " +
+            "path below is added to it. Used when the Endpoint key is not set in Remote Config.")]
+        private string endpoint = string.Empty;
 
-        [SerializeField, Tooltip("App Store receipts go here.")]
-        private string iosEndpoint = string.Empty;
+        [SerializeField, Tooltip("Added to the endpoint for Google Play receipts.")]
+        private string googlePlayPath = "/api/validateGooglePlayReceipt";
+
+        [SerializeField, Tooltip("Added to the endpoint for App Store receipts.")]
+        private string appStorePath = "/api/validateAppStoreReceipt";
 
         [SerializeField]
         private string apiKeyHeader = "x-api-key";
@@ -44,11 +49,9 @@ namespace Game.Persistent.IAP
         [SerializeField, RemoteConfigKey(RemoteConfigValueType.Boolean)]
         private string enabledKey = string.Empty;
 
-        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
-        private string androidEndpointKey = string.Empty;
-
-        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
-        private string iosEndpointKey = string.Empty;
+        [SerializeField, RemoteConfigKey(RemoteConfigValueType.String), FormerlySerializedAs("androidEndpointKey")]
+        [Tooltip("Replaces the endpoint, one server address for both stores; each store's path is still added.")]
+        private string endpointKey = string.Empty;
 
         [SerializeField, RemoteConfigKey(RemoteConfigValueType.String)]
         private string apiKeyKey = string.Empty;
@@ -67,7 +70,7 @@ namespace Game.Persistent.IAP
                     ? remote.TryGetValue
                     : (RemoteValueLookup)null, appStore),
                 () => services.GetService<IIAPDeviceIdSource>() ?? UnityIAPDeviceIdSource.Instance,
-                CreateFormat(appStore, Application.isEditor || Debug.isDebugBuild),
+                CreateFormat(appStore, Application.isEditor),
                 new UnityWebRequestIAPServerTransport(),
                 TimeSpan.FromSeconds(timeoutSeconds),
                 services.GetRequiredService<ILogService>());
@@ -96,10 +99,20 @@ namespace Game.Persistent.IAP
                 sends = remoteOn;
             }
 
-            string endpoint = appStore
-                ? Text(remote, iosEndpointKey, iosEndpoint)
-                : Text(remote, androidEndpointKey, androidEndpoint);
-            return new IAPServerReportSettings(sends, endpoint, apiKeyHeader, Text(remote, apiKeyKey, apiKey));
+            string address = Join(Text(remote, endpointKey, endpoint), appStore ? appStorePath : googlePlayPath);
+            return new IAPServerReportSettings(sends, address, apiKeyHeader, Text(remote, apiKeyKey, apiKey));
+        }
+
+        // The server address and the store path, with one slash between; no address gives none.
+        private static string Join(string address, string path)
+        {
+            if (string.IsNullOrWhiteSpace(address))
+            {
+                return string.Empty;
+            }
+
+            string trimmed = address.Trim().TrimEnd('/');
+            return string.IsNullOrWhiteSpace(path) ? trimmed : trimmed + "/" + path.Trim().TrimStart('/');
         }
 
         private static string Text(RemoteValueLookup remote, string key, string fallback)
@@ -127,15 +140,14 @@ namespace Game.Persistent.IAP
 
 #if UNITY_EDITOR
         /// <summary>Builds a factory in memory for tests and tools; keys are Remote Config keys or empty.</summary>
-        public static IAPServerPurchaseReporterFactory Create(bool enabled, string androidEndpoint, string iosEndpoint,
-            string enabledKey = "", string androidEndpointKey = "")
+        public static IAPServerPurchaseReporterFactory Create(bool enabled, string endpoint,
+            string enabledKey = "", string endpointKey = "")
         {
             var factory = CreateInstance<IAPServerPurchaseReporterFactory>();
             factory.enabled = enabled;
-            factory.androidEndpoint = androidEndpoint;
-            factory.iosEndpoint = iosEndpoint;
+            factory.endpoint = endpoint;
             factory.enabledKey = enabledKey;
-            factory.androidEndpointKey = androidEndpointKey;
+            factory.endpointKey = endpointKey;
             factory.hideFlags = HideFlags.DontSave;
             return factory;
         }

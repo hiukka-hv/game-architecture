@@ -69,6 +69,15 @@ target or anchored, and which parts show. Steps pick a style by name.
 prefab as padding; the prefab height is the most. Give the frame a sliced sprite so its corners and tail keep their
 shape. The text keeps its place on the frame's body when the frame flips below a target.
 
+`Mascot Offset` places the mascot against the bubble centre. Without a target it applies as set, so the tail can
+point at the mascot as it talks. With a target its vertical part points away from the target, wherever the bubble
+is placed: the mascot sits above the bubble when the target is below it and below the bubble when the target is
+above, so it never covers what the hand points at.
+
+`Mascot Beside Tail` keeps the mascot on the tail's side instead: the offset applies as set, its vertical part
+mirrored when the bubble flips below its target. Set the offset to the side of the tail (for example to the right
+of a tail near the bubble's right edge, overlapping the bubble's corner) so the mascot does not cover the target.
+
 ## Extending
 
 | Need | Add |

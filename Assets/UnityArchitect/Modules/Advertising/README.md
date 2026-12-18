@@ -195,6 +195,15 @@ lease. The service releases both only after the provider reports close,
 completion, failure, or shutdown. Advertising itself does not depend on Time or
 Input, and projects with their own pause policy can supply a different guard.
 
+On Android, MAX can lose the close of a full-screen ad: the player leaves the
+app while the ad shows and comes back through the launcher icon, and the
+singleTask game activity clears the ad activity above it. When the app resumes
+(`MaxSdkCallbacks.OnApplicationStateChangedEvent`) while a show still waits for
+its close, the MAX gateway ends that show 2 seconds later as if the ad closed,
+keeping a reward already earned, so the guard's pause and input lease are
+released and the next ad loads. A close that arrives later is ignored. iOS keeps
+the ad on screen over a resumed app and waits for the SDK as before.
+
 The Editor simulator uses unscaled IMGUI, so its close/reward/failure controls
 remain responsive while the game clock is paused.
 

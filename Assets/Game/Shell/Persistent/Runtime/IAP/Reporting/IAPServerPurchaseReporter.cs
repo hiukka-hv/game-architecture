@@ -28,6 +28,12 @@ namespace Game.Persistent.IAP
     {
         string CreateRequest(IAPPurchaseReport report, IAPDeviceIds ids);
 
+        /// <summary>
+        /// The device id the server requires that is still missing, such as the Adjust id right after install;
+        /// null when the request can be sent. A report waiting for one is sent again later.
+        /// </summary>
+        string MissingIdOf(IAPDeviceIds ids);
+
         /// <summary>The outcome of a 2xx answer, and the server's reason when it refused the purchase.</summary>
         IAPPurchaseReportOutcome ReadResponse(string body, out string error);
     }
@@ -87,6 +93,13 @@ namespace Game.Persistent.IAP
             }
 
             IAPDeviceIds ids = await _ids().GetAsync(cancellationToken);
+            string missing = _format.MissingIdOf(ids);
+            if (missing != null)
+            {
+                _logging.Information($"Purchase {report.OrderId} waits for the {missing} before it is sent.");
+                return IAPPurchaseReportOutcome.RetryLater;
+            }
+
             IAPServerResponse response = await _transport.PostJsonAsync(settings.Endpoint.Trim(),
                 _format.CreateRequest(report, ids), settings.ApiKeyHeader, settings.ApiKey, _timeout,
                 cancellationToken);
@@ -103,7 +116,8 @@ namespace Game.Persistent.IAP
 
             if (status < 200 || status >= 300)
             {
-                _logging.Warning($"The purchase server refused purchase {report.OrderId} (HTTP {status}).");
+                _logging.Warning($"The purchase server refused purchase {report.OrderId} (HTTP {status}): " +
+                    Excerpt(response.Body));
                 return IAPPurchaseReportOutcome.Discard;
             }
 
@@ -114,6 +128,19 @@ namespace Game.Persistent.IAP
             }
 
             return outcome;
+        }
+
+        // The server's answer, cut short for the log; it holds the reason, never the API key or the endpoint.
+        private static string Excerpt(string body)
+        {
+            const int Limit = 300;
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                return "no answer body";
+            }
+
+            string text = body.Trim();
+            return text.Length <= Limit ? text : text.Substring(0, Limit) + "…";
         }
     }
 }

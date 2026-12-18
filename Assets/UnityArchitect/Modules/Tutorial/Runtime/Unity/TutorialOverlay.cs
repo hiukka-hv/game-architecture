@@ -35,8 +35,13 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             "height is the most. Zero keeps the prefab height.")]
         [SerializeField, Min(0f)] private float bubbleMinHeight;
         [SerializeField] private RectTransform mascot;
-        [Tooltip("Mascot position against the bubble centre, in canvas units.")]
+        [Tooltip("Mascot position against the bubble centre, in canvas units. With a target its vertical part points " +
+            "away from the target, so the mascot never covers it.")]
         [SerializeField] private Vector2 mascotOffset = new Vector2(120f, -200f);
+        [Tooltip("Keeps the mascot on the tail's side of the bubble, as the mascot offset is set (mirrored when the " +
+            "bubble turns below its target), instead of moving it away from the target. Put the offset to the side of " +
+            "the tail so the mascot does not cover the target.")]
+        [SerializeField] private bool mascotBesideTail;
         [SerializeField] private RectTransform hand;
         [SerializeField] private GameObject continueLine;
         [Tooltip("Space between the target and the bubble, and around the target inside the hole, in canvas units.")]
@@ -280,7 +285,10 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             LayoutBubble(area, focus);
             if (_style.showMascot)
             {
-                mascot.anchoredPosition = bubble.anchoredPosition + mascotOffset;
+                bool targetBelow = focus.HasValue && focus.Value.center.y < bubble.anchoredPosition.y;
+                mascot.anchoredPosition = mascotBesideTail
+                    ? MascotBesideTail(bubble.anchoredPosition, mascotOffset, bubbleFrame.localScale.y < 0f)
+                    : MascotPosition(bubble.anchoredPosition, mascotOffset, focus.HasValue, targetBelow);
             }
 
             if (_style.showHand && focus.HasValue)
@@ -336,6 +344,31 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             bubbleFrame.localScale = new Vector3(1f, below ? -1f : 1f, 1f);
             // The text keeps its place on the frame's body, which moves to the other side of the tail when flipped.
             _textRect.anchoredPosition = new Vector2(_textOffset.x, below ? -_textOffset.y : _textOffset.y);
+        }
+
+        /// <summary>
+        /// Where the mascot sits for a bubble at <paramref name="bubble"/>. Without a target the offset applies as set;
+        /// with one its vertical part points away from the target: up when the target is below the bubble, down when
+        /// it is above.
+        /// </summary>
+        public static Vector2 MascotPosition(Vector2 bubble, Vector2 offset, bool hasTarget, bool targetBelow)
+        {
+            if (!hasTarget)
+            {
+                return bubble + offset;
+            }
+
+            float away = Mathf.Abs(offset.y);
+            return bubble + new Vector2(offset.x, targetBelow ? away : -away);
+        }
+
+        /// <summary>
+        /// Where the mascot sits when it keeps to the tail's side: the offset as set, its vertical part mirrored when
+        /// the bubble is flipped, so the mascot stays on the side its tail points to.
+        /// </summary>
+        public static Vector2 MascotBesideTail(Vector2 bubble, Vector2 offset, bool bubbleFlipped)
+        {
+            return bubble + new Vector2(offset.x, bubbleFlipped ? -offset.y : offset.y);
         }
 
         // Sizes the bubble to its text once per text: the text's inset in the prefab stays the padding.

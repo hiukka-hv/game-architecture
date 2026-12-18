@@ -17,7 +17,8 @@ namespace Game.ApplicationRouting
         [SerializeField]
         private GameScene loadingScene;
 
-        [Tooltip("Use this pair's own cover and reveal times instead of the Transition Config's.")]
+        [Tooltip("Use this pair's own cover and reveal times instead of the Transition Config's. " +
+                 "With a loading scene the loading screen's own fade times apply.")]
         [SerializeField]
         private bool customTiming;
 

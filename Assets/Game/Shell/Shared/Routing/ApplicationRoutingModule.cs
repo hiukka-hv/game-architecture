@@ -14,6 +14,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scene;
 using UnityArchitect.Systems.Time;
+using UnityArchitect.Systems.UINavigation;
 
 namespace Game.ApplicationRouting
 {
@@ -60,7 +61,8 @@ namespace Game.ApplicationRouting
                     provider.GetRequiredService<ILogService>(),
                     provider.GetRequiredService<IGameClock>(),
                     provider.GetService<IUnityAssetMemory>(),
-                    provider.GetServices<IApplicationRouteContentLoader>()));
+                    provider.GetServices<IApplicationRouteContentLoader>(),
+                    provider.GetService<IUIPopupService>()));
             services.AddSingleton<IApplicationRouteNavigator>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
             services.AddSingleton<IApplicationRouteStartup>(

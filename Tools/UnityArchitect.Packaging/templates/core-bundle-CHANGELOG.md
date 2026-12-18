@@ -2,6 +2,79 @@
 
 ## [{{VERSION}}]
 
+- Rewards: `RewardClaims.ClaimAndPresentAsync` waits for the reward flight before returning.
+
+## [1.0.0-beta.68]
+
+- Tracking: with the pack processor, `iap_purchase` is sent when the pack is paid (`IAPPackFulfillments`), once
+  per order, instead of after the store confirms it, so a confirmation that fails or comes late no longer loses the
+  event while the player has the rewards. Restores and claims still send none.
+
+- IAP server reporter: `test` is true only in the Editor (development builds on a device send false, as the
+  receipt server expects), and a refused purchase (HTTP 4xx) logs the start of the server's answer.
+  Reports waiting for an Adjust ID are retried once the ID is available.
+
+## [1.0.0-beta.67]
+
+- IAP packs: a non-consumable the store reports as owned (Android and iOS, after a reinstall, a new device or
+  Restore) that this save has not paid is no longer granted silently. It waits in `IAPPackClaims`; the Shop shows
+  **Claim** instead of the price (`ui.shop.claim`) and buying it pays it once with the order's grant id, with the
+  reward flight and no store call. Consumables are still paid at once.
+
+## [1.0.0-beta.66]
+
+- Tutorial overlay: `Mascot Beside Tail` keeps the mascot on the tail's side of the bubble, as `Mascot Offset` is
+  set (its vertical part mirrored when the bubble flips below its target), instead of moving it away from the
+  target. Off by default, so existing overlays keep their layout.
+
+## [1.0.0-beta.65]
+
+- Navigation with a loading scene no longer gets canceled when its caller goes away: once the loading screen
+  covers the source, closing popups and releasing the source destroy the button (or popup) that started the
+  navigation and cancel its token, which made every Home → Gameplay fall back to Home. From that point only
+  application shutdown stops the navigation. Restart closes popups only after its preparation has run.
+
+## [1.0.0-beta.64]
+
+- Navigation with a loading scene no longer flashes black: the loading screen is the transition. It fades in over
+  the source route, the source is released (and unused assets unloaded) before the target loads, the target is
+  entered under it, and after two frames it fades out. Restart and the startup hand-off to the first route work
+  the same way. Open popups close under the loading screen (the popup queue is kept). If the target fails after
+  the source was released, the source loads again under cover. Navigation without a loading scene is unchanged.
+- `ILoadingFlow` and `ILoadingPresentation` gain `HideAsync`; a custom `ILoadingPresentation` must implement it.
+  A loading view fade step is capped at 1/30 s so a long frame does not end the fade at once.
+- The shell's Loading and NavigationLoading canvases move to sort order 950, above popups (500) and the tutorial
+  overlay (800). A game with its own loading scenes should raise their canvas the same way, or popups show on top
+  of the loading screen.
+- With a loading scene, a route pair's **Custom Timing** no longer applies; the loading screen's show and hide
+  durations do. Navigation timing logs a `releaseMs` stage.
+
+## [1.0.0-beta.63]
+
+- Tutorial overlay: the mascot keeps away from the target also when the bubble is anchored (not beside the target):
+  with a target it sits above the bubble when the target is below it and below the bubble when the target is above.
+
+## [1.0.0-beta.62]
+
+- Tutorial overlay: beside a target the mascot sits on the bubble's far side from it (above a bubble above the
+  target, below one below it) instead of always at **Mascot Offset**, so it no longer covers the target the hand
+  points at. Without a target the offset applies as before.
+
+## [1.0.0-beta.61]
+
+- IAP server reporter: **Endpoint** is now one server address for both stores, and **Google Play Path** /
+  **App Store Path** (default `/api/validateGooglePlayReceipt`, `/api/validateAppStoreReceipt`) are added to it per
+  store, so one Remote Config value serves Android and iOS. The Android and iOS endpoint fields are gone: set
+  Endpoint to the server address again.
+
+## [1.0.0-beta.60]
+
+- IAP server reporter: one **Endpoint Key** replaces the Android and iOS endpoint keys (an existing Android key
+  carries over). For a different endpoint per platform, give the Remote Config entry Android and iOS provider keys
+  or use a platform condition in the console; the Android and iOS endpoint fields stay as the fallbacks.
+
+## [1.0.0-beta.59]
+
 - Text styles: a text whose font is another copy of a listed font (same name; a build can hold one in Resources and
   one in an Addressables bundle) gets the style's outline preset again, drawn from that copy's atlas. Before, such
   texts lost their outline on devices while the Editor showed it.

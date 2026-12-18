@@ -90,6 +90,8 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             {
                 _sdk.Start(Settings, OnAttributionChanged);
                 ApplyKeptSettings();
+                UnityEngine.Debug.Log($"[Adjust] Started ({Settings.Environment}, log {Settings.LogLevel}).");
+                PrefetchAdid();
             }
             else if (changed)
             {
@@ -107,6 +109,18 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             _warnedMissingToken = true;
             UnityEngine.Debug.LogWarning(
                 $"{Settings.name}: no Adjust app token for this platform, so Adjust stays off.");
+        }
+
+        // Asks for the Adjust id as soon as Adjust starts, so it is known before the first purchase report.
+        private void PrefetchAdid()
+        {
+            GetAdidAsync().ContinueWith(task =>
+            {
+                if (task.Status == TaskStatus.RanToCompletion && !string.IsNullOrEmpty(task.Result))
+                {
+                    UnityEngine.Debug.Log("[Adjust] Adjust id received.");
+                }
+            }, TaskScheduler.Default);
         }
 
         /// <summary>Tracks an Adjust event; false when it was skipped because Adjust is not tracking.</summary>

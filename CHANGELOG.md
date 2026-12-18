@@ -11,6 +11,10 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Tracking: `iap_purchase` is sent when the pack is paid, not after the store confirms the order.
+- IAP server reporter: `test` only in the Editor; a refused purchase logs the server's reason.
+- IAP server reporter: one server address for both stores plus a path per store (Google Play / App Store).
+- IAP server reporter: one Endpoint Key for both platforms; per-platform keys come from the Remote Config entry's provider keys.
 - Adjust: an empty app token keeps Adjust off with one warning instead of failing analytics creation.
 - Optimizer: an upgraded config is saved on Editor load and on Analyze, also when the upgrade first ran during an import.
 - Optimizer: Music Streaming no longer preloads and loads in the background; built-in profiles set new sprites to
@@ -22,6 +26,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
 - Template: win double: a rewarded button on the level result popup pays the win's rewards once more
   (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
+- IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.
 - Template: Adjust in the example (`AdjustConfig` with empty tokens, Adjust provider, composite `AnalyticsProvider`

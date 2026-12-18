@@ -10,8 +10,9 @@ namespace Game.Persistent.IAP
     /// <summary>A pack as the Shop shows it now: the product to buy and, on sale, the full-price product.</summary>
     public sealed class IAPPackOffer
     {
-        public IAPPackOffer(IAPPack pack, int purchases, DateTimeOffset utcNow)
+        public IAPPackOffer(IAPPack pack, int purchases, DateTimeOffset utcNow, bool isClaimable = false)
         {
+            IsClaimable = isClaimable;
             Pack = pack ?? throw new ArgumentNullException(nameof(pack));
             Purchases = purchases;
             IsOnSale = pack.IsOnSale(utcNow);
@@ -29,6 +30,12 @@ namespace Game.Persistent.IAP
 
         public DateTimeOffset? SaleEnds { get; }
         public bool IsSoldOut => Pack.PurchaseLimit > 0 && Purchases >= Pack.PurchaseLimit;
+
+        /// <summary>
+        /// The store says the player owns this non-consumable but this save has not paid it: the screen offers Claim
+        /// instead of the price, and buying it claims it.
+        /// </summary>
+        public bool IsClaimable { get; }
     }
 
     /// <summary>
@@ -41,15 +48,22 @@ namespace Game.Persistent.IAP
         private readonly GamePlayerProgressService _progress;
         private readonly IClock _clock;
         private readonly RewardService _rewards;
+        private readonly IAPPackClaims _claims;
 
+        /// <param name="claims">The restored packs waiting to be claimed; null offers none.</param>
         public IAPPackService(IAPPackCatalog catalog, GamePlayerProgressService progress, IClock clock,
-            RewardService rewards)
+            RewardService rewards, IAPPackClaims claims = null)
         {
+            _claims = claims;
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _rewards = rewards ?? throw new ArgumentNullException(nameof(rewards));
             _rewards.Granted += OnGranted;
+            if (_claims != null)
+            {
+                _claims.Changed += OnClaimsChanged;
+            }
         }
 
         /// <summary>A pack purchase was saved; offers may have changed.</summary>
@@ -66,14 +80,31 @@ namespace Game.Persistent.IAP
             IAPPackProgressData purchases = Purchases();
             DateTimeOffset now = _clock.UtcNow;
             return _catalog.Packs.Where(pack => pack != null)
-                .Select(pack => new IAPPackOffer(pack, purchases.CountOf(pack.Id), now))
+                .Select(pack => new IAPPackOffer(pack, purchases.CountOf(pack.Id), now,
+                    _claims != null && _claims.TryGetClaim(pack, out _, out _)))
                 .Where(offer => !offer.IsSoldOut)
                 .ToList();
         }
 
         public int PurchasesOf(string packId) => Purchases().CountOf(packId);
 
-        public void Dispose() => _rewards.Granted -= OnGranted;
+        public void Dispose()
+        {
+            _rewards.Granted -= OnGranted;
+            if (_claims != null)
+            {
+                _claims.Changed -= OnClaimsChanged;
+            }
+        }
+
+        private void OnClaimsChanged(string productId)
+        {
+            IAPPack pack = _catalog.FindByProduct(productId);
+            if (pack != null)
+            {
+                Changed?.Invoke(pack);
+            }
+        }
 
         private IAPPackProgressData Purchases() =>
             _progress.IsOpen ? IAPPackProgress.Of(_progress.Session) : new IAPPackProgressData();

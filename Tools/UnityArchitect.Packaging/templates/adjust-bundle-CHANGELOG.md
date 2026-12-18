@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- Dispatch Adjust SDK calls to Unity's main thread and request the Adjust ID at startup so purchase reporting can use it.
+
+## [1.0.0-beta.6]
+
 - **Fix:** ad revenue from AppLovin MAX now reaches Adjust. The MAX gateway reports the provider key
   `applovin_max`, but the default ad revenue source was listed under `max`, so every impression was skipped with a
   warning. The default is now `applovin_max` → `applovin_max_sdk`, and an existing `max` entry still matches.
