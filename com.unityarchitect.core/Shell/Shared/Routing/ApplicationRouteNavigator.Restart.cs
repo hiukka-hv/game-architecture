@@ -52,7 +52,8 @@ namespace Game.ApplicationRouting
                 loadingScene = _config.ResolveNavigationLoadingScene(previous, InitialRoute) ?? _config.StartupLoadingScene;
                 enteredLoading = true;
                 await EnterNavigationLoadingOwnerAsync(previous, loadingScene, InitialRoute.LoadingMessageKey, null,
-                    (_transitionConfig.CoverDuration, _transitionConfig.RevealDuration), cancellationToken);
+                    cancellationToken);
+                await DismissPopupsSafelyAsync();
                 await _loading.RunAsync(prepare, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -153,15 +154,16 @@ namespace Game.ApplicationRouting
             }
             await LoadRouteStateAsync(InitialRoute,
                 new RouteSceneLoadingProgress(_config, _loading, InitialRoute.LoadingMessageKey), token);
-            await _transitions.CoverAsync(_transitionConfig.CoverDuration, token);
             await PrepareRouteStateAsync(InitialRoute, token);
             await _scenes.SetAsActiveSceneAsync(InitialRoute.Scene.Id, token);
-            await UnloadNavigationLoadingOwnerSafelyAsync(_restartLoadingScene);
+            _loading.ReportProgress(1f, InitialRoute.LoadingMessageKey);
+            await HideLoadingOwnerAsync(_restartLoadingScene);
             if (_scenes.IsLoaded(_restartLoadingScene.Id))
             {
+                // The loading screen is gone; keep the screen covered until the retry finishes.
+                CoverImmediateSafely();
                 throw new InvalidOperationException("Loading scene cleanup is incomplete; retry recovery.");
             }
-            _loading.ReportProgress(1f, InitialRoute.LoadingMessageKey);
             CurrentRoute = InitialRoute;
             await RevealOrRestoreImmediateAsync();
             _restartRoutes = null;

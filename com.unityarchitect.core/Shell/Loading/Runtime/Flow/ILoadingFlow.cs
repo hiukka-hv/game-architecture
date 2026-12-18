@@ -18,9 +18,10 @@ namespace Game.Loading
         /// <summary>Shows the current ready attachment and commits its visibility after successful animation.</summary>
         UniTask ShowAsync(CancellationToken cancellationToken = default);
 
+        /// <summary>Hides a shown presentation; does nothing when it is not shown.</summary>
+        UniTask HideAsync(CancellationToken cancellationToken = default);
+
         void ReportProgress(float progress, string message = null);
-
-
 
         /// <summary>Runs an admitted operation once while the loading presentation is shown.</summary>
         /// <remarks>

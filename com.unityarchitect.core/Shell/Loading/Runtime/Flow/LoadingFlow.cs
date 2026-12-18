@@ -234,6 +234,51 @@ namespace Game.Loading
             }
         }
 
+        public async UniTask HideAsync(CancellationToken cancellationToken = default)
+        {
+            CancellationTokenSource operationSource = BeginOperation(cancellationToken);
+            bool ownsGate = false;
+            try
+            {
+                CancellationToken operationToken = operationSource.Token;
+                await _operationGate.WaitAsync(operationToken);
+                ownsGate = true;
+                operationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
+
+                ILoadingPresentation presentation;
+                lock (_stateLock)
+                {
+                    if (!_shown || _presentation == null)
+                    {
+                        return;
+                    }
+
+                    presentation = _presentation;
+                }
+
+                await presentation.HideAsync(operationToken);
+                lock (_stateLock)
+                {
+                    if (ReferenceEquals(_presentation, presentation))
+                    {
+                        _shown = false;
+                        _shownAtTimestamp = 0;
+                    }
+                }
+            }
+            finally
+            {
+                if (ownsGate)
+                {
+                    _operationGate.Release();
+                }
+
+                operationSource.Dispose();
+                EndOperation();
+            }
+        }
+
         public void ReportProgress(float progress, string message = null)
         {
             ThrowIfDisposed();
