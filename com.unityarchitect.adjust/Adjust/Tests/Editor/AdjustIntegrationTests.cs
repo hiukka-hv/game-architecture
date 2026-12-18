@@ -212,6 +212,16 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         }
 
         [Test]
+        public void Start_AsksForTheAdjustIdAtOnce()
+        {
+            Assert.That(_sdk.AdidRequests, Is.Zero);
+
+            _runtime.SetCollectionEnabled(true);
+
+            Assert.That(_sdk.AdidRequests, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task Adid_IsAskedOnceAndShared()
         {
             _runtime.SetCollectionEnabled(true);

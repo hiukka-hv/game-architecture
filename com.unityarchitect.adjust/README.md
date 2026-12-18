@@ -8,7 +8,7 @@ Add every Unity Architect package the game uses to `Packages/manifest.json` as a
 dependencies by itself, so a game lists the core too:
 
 ```json
-"com.unityarchitect.adjust": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.adjust#upm/adjust/1.0.0-beta.6"
+"com.unityarchitect.adjust": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.adjust#upm/adjust/1.0.0-beta.7"
 ```
 
 It needs `com.unityarchitect.core` and the Adjust SDK 5.8:

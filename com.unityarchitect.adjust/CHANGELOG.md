@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.0-beta.7]
+
+- Dispatch Adjust SDK calls to Unity's main thread and request the Adjust ID at startup so purchase reporting can use it.
+
 ## [1.0.0-beta.6]
 
 - **Fix:** ad revenue from AppLovin MAX now reaches Adjust. The MAX gateway reports the provider key
