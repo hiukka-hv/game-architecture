@@ -75,7 +75,7 @@ namespace Game.Gameplay
             string tracking = string.IsNullOrEmpty(_settings.TrackingPlacement) ? null : _settings.TrackingPlacement;
             var claim = new RewardClaim(outcome.Rewards, RewardSource.RewardedAd, GrantId(outcome), tracking, origin,
                 adBonus: new RewardAdBonus(_settings.PlacementId, 1, tracking));
-            RewardClaimResult result = await _claims.ClaimAsync(claim, cancellationToken);
+            RewardClaimResult result = await _claims.ClaimAndPresentAsync(claim, cancellationToken);
             if (result.Outcome == RewardClaimOutcome.Failed)
             {
                 _logging.Error("Paying the level win double failed.", result.Error);
