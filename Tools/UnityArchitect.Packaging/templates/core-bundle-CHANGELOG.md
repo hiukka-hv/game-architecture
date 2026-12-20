@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Rewarded ads: `GameRewardedAds` starts loading an ad when a show finds none ready, and `RequestLoad` does the same
+  for a screen that only checked `CanShow`.
+
+## [1.0.0-beta.72]
+
 - Feature sets: two configs of the same layer that both fit one setting (sibling types, such as a Firebase
   analytics provider and a composite one) now fail at start-up with both names, instead of the first in the list
   being used silently.

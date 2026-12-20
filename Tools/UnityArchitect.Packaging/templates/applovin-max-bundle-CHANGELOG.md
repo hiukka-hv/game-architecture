@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** a placement whose loads kept failing stopped loading after about a minute, until the app was reopened or
+  the connection came back. After `Maximum Retry Attempts` it now keeps retrying every `Maximum Retry Delay Seconds`.
+
+## [1.0.0-beta.4]
+
 - Android: a full-screen ad whose close MAX never reports (the app left and reopened from its launcher icon while
   the ad showed) no longer keeps the game paused with input locked. When the app resumes and the show still waits
   for its close, the show ends 2 seconds later as if closed, a reward already earned kept, and the next ad loads.
