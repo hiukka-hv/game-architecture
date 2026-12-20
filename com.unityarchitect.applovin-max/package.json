@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.applovin-max",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "displayName": "Unity Architect AppLovin MAX",
   "description": "AppLovin MAX advertising provider for Unity Architect.",
   "unity": "6000.3",

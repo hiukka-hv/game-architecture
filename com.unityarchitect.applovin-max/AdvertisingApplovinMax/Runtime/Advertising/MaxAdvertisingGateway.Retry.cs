@@ -35,8 +35,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             {
                 if (!CanLoadLocked(placement) ||
                     placement.Options.MaximumRetryAttempts == 0 ||
-                    placement.RetryAttempt >=
-                    placement.Options.MaximumRetryAttempts ||
                     (placement.Definition.IsDisplay && placement.IsVisible))
                 {
                     return MaxAdvertisingRetryDecision.None;
@@ -45,7 +43,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 placement.RetryAttempt++;
                 attempt = placement.RetryAttempt;
                 generation = ++placement.RetryGeneration;
-                delaySeconds = AdvertisingRetryBackoff.GetDelaySeconds(attempt, placement.Options.MaximumRetryDelaySeconds);
+                delaySeconds = RetryDelaySeconds(attempt, placement.Options);
                 lifetimeToken = _lifetimeToken;
             }
 
@@ -54,6 +52,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             return new MaxAdvertisingRetryDecision(true, attempt, delaySeconds);
         }
+
+        // Never gives up: past the growing delays it keeps trying at the longest one, so an ad that turns up later in
+        // the session is still loaded.
+        internal static double RetryDelaySeconds(int attempt, MaxAdvertisingPlacementOptions options) =>
+            attempt > options.MaximumRetryAttempts
+                ? options.MaximumRetryDelaySeconds
+                : AdvertisingRetryBackoff.GetDelaySeconds(attempt, options.MaximumRetryDelaySeconds);
 
         private async UniTask RetryAfterDelayAsync(
             MaxAdvertisingPlacement placement,
