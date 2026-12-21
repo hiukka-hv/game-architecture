@@ -93,6 +93,24 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        public async Task GatewayRecovery_AfterADegradedStart_PreloadsAutomaticPlacements()
+        {
+            var gateway = new ControlledAdvertisingGateway { IsDegraded = true };
+            using AdvertisingService service = AdvertisingTestFactory.CreateService(
+                gateway,
+                AdvertisingTestFactory.Rewarded(autoPreload: true));
+
+            await service.InitializeAsync();
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Degraded));
+            Assert.That(gateway.PreloadCalls, Is.Zero);
+
+            gateway.Recover();
+            await AdvertisingTestFactory.WaitUntilAsync(() => gateway.PreloadCalls == 1);
+
+            Assert.That(service.Current.State, Is.EqualTo(AdvertisingServiceState.Ready));
+        }
+
+        [Test]
         public async Task Changed_WhenObserverThrows_NotifiesRemainingObservers()
         {
             var gateway = new ControlledAdvertisingGateway();
@@ -221,13 +239,14 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             internal static AdvertisingPlacementDefinition Rewarded(
                 TimeSpan? minimumInterval = null,
-                int maxShowsPerSession = 0)
+                int maxShowsPerSession = 0,
+                bool autoPreload = false)
             {
                 return new AdvertisingPlacementDefinition(
                     "reward",
                     "rewarded",
                     AdvertisingBehavior.Rewarded,
-                    false,
+                    autoPreload,
                     minimumInterval ?? TimeSpan.Zero,
                     maxShowsPerSession);
             }
@@ -288,6 +307,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
             private IReadOnlyList<AdvertisingPlacementDefinition> _definitions =
                 Array.Empty<AdvertisingPlacementDefinition>();
 
+            public bool IsDegraded { get; set; }
             public bool HoldInitialization { get; set; }
             public bool HoldShow { get; set; }
             public int InitializationFailuresRemaining { get; set; }
@@ -426,6 +446,12 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 return Task.FromResult(Operation(request.PlacementId));
             }
 
+            public void Recover()
+            {
+                IsDegraded = false;
+                Publish();
+            }
+
             public void CompleteInitialization()
             {
                 _initializationCompletion.TrySetResult(true);
@@ -483,9 +509,9 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
                 Current = new AdvertisingGatewaySnapshot(
                     true,
-                    false,
+                    IsDegraded,
                     AdvertisingConsentStatus.NotRequired,
-                    true,
+                    !IsDegraded,
                     placements);
                 Changed?.Invoke(Current);
             }
