@@ -102,6 +102,22 @@ namespace UnityArchitect.Platforms.Unity.Tutorial.Tests
         }
 
         [Test]
+        public void Gate_HoldsTheStepUntilItLetsItShow()
+        {
+            var gate = new Gate();
+            _service.AddStepGate(gate);
+            _service.Register(Tutorial("intro", LevelOne, Anywhere("a")));
+
+            _service.Raise(LevelOne);
+            Assert.That(_service.CurrentStep, Is.Null);
+            Assert.That(_service.CurrentTutorialId, Is.EqualTo("intro"));
+
+            gate.Open = true;
+            _service.Tick(0.1);
+            Assert.That(_service.CurrentStep.TextKey, Is.EqualTo("a"));
+        }
+
+        [Test]
         public void Allows_FollowsTheInputPolicy()
         {
             Assert.That(_service.Allows("anything"), Is.True, "No step lets everything through.");
@@ -125,6 +141,13 @@ namespace UnityArchitect.Platforms.Unity.Tutorial.Tests
 
             Assert.That(_service.CurrentStep, Is.Null);
             Assert.That(_store.IsCompleted("intro"), Is.True);
+        }
+
+        private sealed class Gate : ITutorialStepGate
+        {
+            public bool Open;
+
+            public bool CanShow(TutorialDefinition tutorial, TutorialStep step) => Open;
         }
 
         private static TutorialDefinition Tutorial(string id, TutorialSignal start, params TutorialStep[] steps) =>
