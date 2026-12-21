@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.0-beta.30]
+
+- Debug popup: the level number field opens the phone's number keyboard. Needs core 1.0.0-beta.77.
+
 ## [1.0.0-beta.29]
 
 - Level result popup: Next, retry, skip and back home only lock the buttons while they run, as the double reward

@@ -50,7 +50,7 @@ namespace Game.Gameplay
                     new DebugButton("Replay", ReplayAsync), new DebugButton("Next", NextAsync))).When(InLevel)
                 .Control(new DebugActionRow("Result", new DebugButton("Win now", WinAsync),
                     new DebugButton("Lose now", LoseAsync, isDestructive: true))).When(IsPlaying)
-                .TextField("Level number", () => _number, value => _number = value?.Trim() ?? string.Empty, "1")
+                .NumberField("Level number", () => _number, value => _number = value?.Trim() ?? string.Empty, "1")
                 .When(InLevel)
                 .Button("Play level", PlayAsync).When(InLevel)
                 .Build();
