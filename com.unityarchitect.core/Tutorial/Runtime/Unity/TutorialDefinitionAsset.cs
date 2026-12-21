@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityArchitect.Platforms.Unity.Inspector;
+using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityArchitect.Systems.Tutorial;
 using UnityEngine;
 
@@ -17,6 +18,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         [Tooltip("Saved once the tutorial is done; changing it shows the tutorial again to players who finished it.")]
         [SerializeField] private string id;
         [SerializeReference, SubclassSelector] private ITutorialCondition start = new SignalCondition();
+        [Tooltip("Popups this tutorial is about, left open when a step shows; any other open popup is closed first.")]
+        [SerializeField, PopupRoute] private List<string> keptPopups = new List<string>();
         [SerializeField] private List<TutorialStepData> steps = new List<TutorialStepData>();
 
         public string Id => id;
@@ -29,7 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
                 created[i] = steps[i].CreateStep(i);
             }
 
-            return new TutorialDefinition(id, start, created);
+            return new TutorialDefinition(id, start, created, keptPopups.ToArray());
         }
     }
 

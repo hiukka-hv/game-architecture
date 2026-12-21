@@ -6,6 +6,7 @@
     "UnityArchitect.Systems.Tutorial",
     "UnityArchitect.Systems.Time",
     "UnityArchitect.Platforms.Unity.Inspector",
+    "UnityArchitect.Platforms.Unity.UINavigation",
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
     "UnityEngine.UI",
     "Unity.InputSystem",

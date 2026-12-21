@@ -20,4 +20,12 @@ Persistent scene (`TutorialServiceInstaller`, after `PlayerProgressInstaller`) a
    shade, bubble anchored, mascot and hand on the target) and `spotlight` (shade with only the target's outline lit,
    hand on it). `spotlight` needs a resolver that lists the target's renderers; see the module's Highlight section.
 
+## Popups
+
+`TutorialPopupInstaller` on a scene's UI navigation object closes the scene's open and queued popups before a step
+shows; the step waits until they are gone. Add it to every scene with popups (the shell's Menu has it). A tutorial about
+a popup lists its route in **Kept Popups**, and that popup stays. A popup that is buying or showing an ad is waited for;
+one opened after the step shows is left alone. The game still ignores taps that would open a popup while a tutorial is
+due, or the player sees the popup open and close.
+
 The text key `ui.tutorial.continue` is in the localization config.
