@@ -49,7 +49,7 @@ namespace Game.Tests.GameDebug
                 Assert.That(buttons[0].gameObject.activeSelf, Is.True);
                 var rect = (RectTransform)bar.transform;
                 Assert.That(rect.anchorMin, Is.EqualTo(Vector2.zero), "in the bottom-left corner");
-                Assert.That(rect.anchoredPosition.y + rect.sizeDelta.y, Is.LessThan(42f), "under the game's buttons");
+                Assert.That(rect.anchoredPosition.x + rect.sizeDelta.x, Is.LessThan(157f), "beside the game's buttons");
             }
             finally
             {
