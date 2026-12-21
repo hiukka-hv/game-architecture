@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-beta.76]
+
+- Presentation: `UGuiTabBar` with `UGuiTabButton` (tabs that slide between pages), `UnityUIPageScope` (a page's
+  presenters run only while it shows) and `UGuiPageCarousel` (pages to swipe that repeat, move on by themselves and show
+  dots).
+- Shop: `PackOfferRow`, `PackOfferPopup*` and `PackOfferButton` sell a pack outside the Shop. The Shop is unchanged.
+- New guide `Documentation/ReusableParts.md`: the shared parts to use before writing a new one.
+
 ## [1.0.0-beta.75]
 
 - Tutorial: `TutorialOverlay.bubbleTail` (optional) is a separate tail that slides along the bubble to the target and
