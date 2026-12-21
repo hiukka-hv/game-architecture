@@ -22,6 +22,7 @@ Create `Unity Architect/Tutorial/Tutorial` and add it to a `Unity Architect/Tuto
 | --- | --- |
 | `id` | Saved once done; a new id shows the tutorial again to players who finished the old one |
 | `start` | Condition met by a signal, usually `SignalCondition` (`level.start` with argument `1`) |
+| `keptPopups` | Routes of popups the tutorial is about; step gates that close popups leave them open |
 | step `textKey` | Localization key of the bubble text |
 | step `targetId` | What the step points at; empty for none |
 | step `style` | Name of a `TutorialStyle` on the overlay prefab; empty for the first |
@@ -97,4 +98,5 @@ drawn in the frame, placed by `Tail X`.
 | A new way to start or finish | A `[Serializable]` `ITutorialCondition` class; the Inspector lists it |
 | A new look | A `TutorialStyle` entry or a prefab variant |
 | Light only the target's outline | A style with `highlight: Shape` and an `ITutorialHighlightSource` on the resolver |
+| Something a step must wait for or clear away | An `ITutorialStepGate` added with `service.AddStepGate` |
 | Another save location | An `ITutorialProgressStore` |

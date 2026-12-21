@@ -4,14 +4,15 @@ using System.Collections.Generic;
 namespace UnityArchitect.Systems.Tutorial
 {
     /// <summary>
-    /// The default <see cref="ITutorialService"/>. A step waits its delay, then shows until its completion condition
-    /// is met by a signal or by time. Main thread only; not thread-safe.
+    /// The default <see cref="ITutorialService"/>. A step waits its delay and the step gates, then shows until its
+    /// completion condition is met by a signal or by time. Main thread only; not thread-safe.
     /// </summary>
     public sealed class TutorialService : ITutorialService
     {
         private readonly ITutorialProgressStore _store;
         private readonly List<TutorialDefinition> _definitions = new List<TutorialDefinition>();
         private readonly Queue<TutorialDefinition> _waiting = new Queue<TutorialDefinition>();
+        private readonly List<ITutorialStepGate> _gates = new List<ITutorialStepGate>();
         private TutorialDefinition _running;
         private int _stepIndex;
         private double _elapsed;
@@ -39,6 +40,21 @@ namespace UnityArchitect.Systems.Tutorial
             _definitions.RemoveAll(d => d.Id == definition.Id);
             _definitions.Add(definition);
         }
+
+        public void AddStepGate(ITutorialStepGate gate)
+        {
+            if (gate == null)
+            {
+                throw new ArgumentNullException(nameof(gate));
+            }
+
+            if (!_gates.Contains(gate))
+            {
+                _gates.Add(gate);
+            }
+        }
+
+        public void RemoveStepGate(ITutorialStepGate gate) => _gates.Remove(gate);
 
         public void Raise(TutorialSignal signal)
         {
@@ -74,10 +90,7 @@ namespace UnityArchitect.Systems.Tutorial
             TutorialStep step = _running.Steps[_stepIndex];
             if (!_shown)
             {
-                if (_elapsed >= step.DelaySeconds)
-                {
-                    Show();
-                }
+                ShowWhenReady();
 
                 return;
             }
@@ -171,7 +184,13 @@ namespace UnityArchitect.Systems.Tutorial
         {
             _elapsed = 0.0;
             _shown = false;
-            if (_running.Steps[_stepIndex].DelaySeconds <= 0.0)
+            ShowWhenReady();
+        }
+
+        private void ShowWhenReady()
+        {
+            TutorialStep step = _running.Steps[_stepIndex];
+            if (_elapsed >= step.DelaySeconds && _gates.TrueForAll(gate => gate.CanShow(_running, step)))
             {
                 Show();
             }

@@ -2,6 +2,23 @@
 
 ## [{{VERSION}}]
 
+- Tutorial: open and queued popups close before a step shows. Add `TutorialPopupInstaller` (**Game > Scene Services >
+  Tutorial Popups**) next to the UI navigation installer of each game scene with popups; the shell's Menu has it. A
+  tutorial's **Kept Popups** stay open, and a popup that is buying or showing an ad is waited for.
+- Tutorial: `ITutorialService.AddStepGate` holds a step back until an `ITutorialStepGate` lets it show.
+
+## [1.0.0-beta.79]
+
+- The floating Back / Next buttons are finger-sized again (148x88), stacked in the bottom-left corner beside the
+  game's own bottom buttons.
+
+## [1.0.0-beta.78]
+
+- The floating Back / Next buttons are back in the bottom-left corner, side by side and only 36 units high, so they
+  stay under the game's own bottom buttons.
+
+## [1.0.0-beta.77]
+
 - Debug popup, for use on a phone: each section is a tab, buttons, toggles and inputs are 128 units high, a tap
   anywhere on a toggle's row switches it, number fields open the number keyboard (`DebugPageBuilder.NumberField`), and
   the panel keeps to the safe area. Only dragging the header up or the Close button closes it; scrolling never does.

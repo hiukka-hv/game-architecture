@@ -27,6 +27,11 @@ namespace UnityArchitect.Systems.Tutorial
         /// <summary>Adds a tutorial; one with the same id replaces it.</summary>
         void Register(TutorialDefinition definition);
 
+        /// <summary>Adds a gate every step asks before it shows; adding it twice does nothing.</summary>
+        void AddStepGate(ITutorialStepGate gate);
+
+        void RemoveStepGate(ITutorialStepGate gate);
+
         /// <summary>Starts tutorials the signal meets and finishes the step it meets.</summary>
         void Raise(TutorialSignal signal);
 

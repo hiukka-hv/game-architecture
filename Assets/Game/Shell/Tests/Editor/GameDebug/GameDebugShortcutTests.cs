@@ -48,8 +48,8 @@ namespace Game.Tests.GameDebug
                 bar.Refresh();
                 Assert.That(buttons[0].gameObject.activeSelf, Is.True);
                 var rect = (RectTransform)bar.transform;
-                Assert.That(rect.anchorMin, Is.EqualTo(new Vector2(0f, 0.5f)), "on the left edge, half way up");
-                Assert.That(rect.sizeDelta.y, Is.GreaterThan(rect.sizeDelta.x), "the buttons are stacked");
+                Assert.That(rect.anchorMin, Is.EqualTo(Vector2.zero), "in the bottom-left corner");
+                Assert.That(rect.anchoredPosition.x + rect.sizeDelta.x, Is.LessThan(157f), "beside the game's buttons");
             }
             finally
             {

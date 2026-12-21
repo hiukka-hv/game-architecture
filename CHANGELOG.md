@@ -18,7 +18,7 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ### Changed
 - Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
-  button closes it; Back / Next float at the middle of the left edge.
+  button closes it; Back / Next are stacked in the bottom-left corner.
 - Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
 - Analytics: the composite provider logs each provider starting and its result.
 - Tracking: `iap_purchase` is sent when the pack is paid, not after the store confirms the order.

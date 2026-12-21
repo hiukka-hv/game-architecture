@@ -8,7 +8,9 @@ namespace UnityArchitect.Systems.Tutorial
     /// </summary>
     public sealed class TutorialDefinition
     {
-        public TutorialDefinition(string id, ITutorialCondition start, IReadOnlyList<TutorialStep> steps)
+        /// <param name="keptPopups">Routes of the popups this tutorial is about; none when null.</param>
+        public TutorialDefinition(string id, ITutorialCondition start, IReadOnlyList<TutorialStep> steps,
+            IReadOnlyList<string> keptPopups = null)
         {
             if (string.IsNullOrEmpty(id))
             {
@@ -23,10 +25,14 @@ namespace UnityArchitect.Systems.Tutorial
             Id = id;
             Start = start ?? throw new ArgumentNullException(nameof(start));
             Steps = steps;
+            KeptPopups = keptPopups ?? Array.Empty<string>();
         }
 
         public string Id { get; }
         public ITutorialCondition Start { get; }
         public IReadOnlyList<TutorialStep> Steps { get; }
+
+        /// <summary>Routes of the popups that stay open when a step shows; any other popup is in the way.</summary>
+        public IReadOnlyList<string> KeptPopups { get; }
     }
 }

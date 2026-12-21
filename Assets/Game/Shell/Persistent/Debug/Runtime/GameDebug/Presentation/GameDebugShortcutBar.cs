@@ -11,17 +11,18 @@ using UnityEngine.UI;
 namespace Game.GameDebug
 {
     /// <summary>
-    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a column of small buttons at the middle of the
-    /// debug canvas's left edge, clear of the game's top and bottom bars, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
-    /// it builds its buttons in code, so no scene or prefab carries them. The whole column hides while
-    /// <see cref="DebugOverlay.Shortcuts"/> is hidden in <see cref="DebugOverlaySettings"/>.
+    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a narrow column of buttons in the bottom-left corner of
+    /// the debug canvas, beside the game's own bottom buttons and below the Debug popup.
+    /// <see cref="GameDebugInstaller"/> creates it only when debug is allowed; it builds its buttons in code, so no
+    /// scene or prefab carries them. The whole column hides while <see cref="DebugOverlay.Shortcuts"/> is hidden in
+    /// <see cref="DebugOverlaySettings"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameDebugShortcutBar : MonoBehaviour
     {
-        private static readonly Vector2 ButtonSize = new Vector2(150f, 110f);
-        private const float Margin = 24f;
-        private const float Spacing = 12f;
+        private static readonly Vector2 ButtonSize = new Vector2(148f, 88f);
+        private const float Margin = 4f;
+        private const float Spacing = 8f;
 
         private readonly List<(GameDebugShortcut Shortcut, Button Button)> _buttons =
             new List<(GameDebugShortcut, Button)>();
@@ -42,8 +43,8 @@ namespace Game.GameDebug
             var rect = (RectTransform)root.transform;
             rect.SetParent(canvas, false);
             rect.SetAsFirstSibling();
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(Margin, 0f);
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(Margin, Margin);
             rect.sizeDelta = new Vector2(ButtonSize.x, 0f);
             var layout = root.GetComponent<VerticalLayoutGroup>();
             layout.spacing = Spacing;
