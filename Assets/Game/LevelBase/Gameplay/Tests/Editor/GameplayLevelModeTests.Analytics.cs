@@ -90,6 +90,29 @@ namespace Game.Tests.Gameplay
         }
 
         [Test]
+        public async Task Analytics_AnAdOverTheLevelIsNoExit()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode);
+            var analytics = new FakeAnalytics();
+            var lifecycle = new FakeLifecycle();
+            bool adShowing = true;
+            new LevelAnalytics(analytics, () => 0d, lifecycle, () => adShowing).Attach(flow, null);
+
+            await flow.StartAsync(First);
+            lifecycle.Focus(false);
+            lifecycle.Pause(true);
+            lifecycle.Pause(false);
+            lifecycle.Focus(true);
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "level_start" }));
+
+            adShowing = false;
+            lifecycle.Pause(true);
+            Assert.That(analytics.Names, Is.EqualTo(new[] { "level_start", "level_exit" }), "a real leave still counts");
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public async Task Analytics_ReplayMidLevelEndsTheAttemptAsReplay()
         {
             var mode = new RecordingMode();

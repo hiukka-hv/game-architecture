@@ -72,7 +72,8 @@ namespace Game.Gameplay
             builder.Services.AddSingleton<IGameplayModeSelector>(new GameplayModeSelector(Config.ModeCatalog));
             builder.Services.AddSingleton<ILevelAnalytics>(serviceProvider => new LevelAnalytics(
                 Shared<IAnalyticsService>(serviceProvider), () => Time.realtimeSinceStartupAsDouble,
-                serviceProvider.GetService<IUnityLifecycle>()));
+                serviceProvider.GetService<IUnityLifecycle>(),
+                () => Shared<IAdvertisingService>(serviceProvider)?.Current?.IsFullScreenShowing == true));
             builder.Services.AddSingleton<ILevelWinInterstitial>(serviceProvider => new LevelWinInterstitial(
                 Config.LevelWinInterstitial, RemoteIntegers(Shared<IRemoteConfigService>(serviceProvider)),
                 () => Time.realtimeSinceStartupAsDouble, Shared<IAdvertisingService>(serviceProvider),

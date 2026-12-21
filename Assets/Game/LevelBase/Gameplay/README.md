@@ -288,7 +288,8 @@ shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
 `LevelAnalytics` sends `level_start` and `level_end` per attempt (`level`, `play_type` `home` / `restart` /
 `win_continue`, `play_index`, `lose_index`; the end adds `result` `win` / `lose` / `quit` / `replay`, `lose_by` and
 `play_duration` in milliseconds), and `level_exit` each time the app goes to the background mid-level: the end's
-parameters with `result` `exit`, since the player may close the app and never end the attempt. A retry during play
+parameters with `result` `exit`, since the player may close the app and never end the attempt. A full-screen ad over
+the level sends none. A retry during play
 (`GameplayLevelFlow.ReplayAsync`) ends the attempt as `replay`. The user property `current_level_n` is the level the
 campaign opens next. `ILevelAnalyticsContributor` fills all three. Milestones such as
 "reached level N" are left to each game, from `level_start` or `level_end`.

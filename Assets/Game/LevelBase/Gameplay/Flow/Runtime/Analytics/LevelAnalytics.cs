@@ -11,7 +11,8 @@ namespace Game.Gameplay
     /// <c>level</c>, <c>play_type</c>, <c>play_index</c> and <c>lose_index</c>; the end adds <c>result</c>,
     /// <c>lose_by</c> and <c>play_duration</c> in milliseconds. Attempt counts are per level and last for the app
     /// session. <c>level_exit</c> (the end's parameters, <c>result</c> <c>exit</c>) is sent each time the app goes to
-    /// the background mid-level, because the player may never come back to end it. Games add parameters with
+    /// the background mid-level, because the player may never come back to end it; a full-screen ad over the game is no
+    /// leave. Games add parameters with
     /// <see cref="ILevelAnalyticsContributor"/>.
     /// </summary>
     public sealed class LevelAnalytics : ILevelAnalytics
@@ -33,13 +34,18 @@ namespace Game.Gameplay
         private readonly IAnalyticsService _analytics;
         private readonly Func<double> _clock;
         private readonly IUnityLifecycle _lifecycle;
+        private readonly Func<bool> _adShowing;
         private readonly Dictionary<string, Counts> _counts = new Dictionary<string, Counts>();
 
         /// <param name="analytics">Null when the game has no analytics: nothing is tracked.</param>
         /// <param name="clock">Seconds that keep running while the game is paused, for play durations.</param>
         /// <param name="lifecycle">App pause and focus, for <c>level_exit</c>; null sends no exit.</param>
-        public LevelAnalytics(IAnalyticsService analytics, Func<double> clock, IUnityLifecycle lifecycle = null)
+        /// <param name="adShowing">Whether a full-screen ad covers the game, which pauses the app too; null for no ads.
+        /// </param>
+        public LevelAnalytics(IAnalyticsService analytics, Func<double> clock, IUnityLifecycle lifecycle = null,
+            Func<bool> adShowing = null)
         {
+            _adShowing = adShowing;
             _lifecycle = lifecycle;
             _analytics = analytics;
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -168,7 +174,7 @@ namespace Game.Gameplay
             {
                 bool left = inBackground && !_inBackground;
                 _inBackground = inBackground;
-                if (left && _running != null)
+                if (left && _running != null && _owner._adShowing?.Invoke() != true)
                 {
                     Track(ExitEvent, _running, Ended(_running, ExitResult));
                 }

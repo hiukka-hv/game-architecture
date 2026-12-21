@@ -2,6 +2,10 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** `level_exit` is no longer sent when a full-screen ad covers a level; only when the player leaves the app.
+
+## [1.0.0-beta.30]
+
 - Debug popup: the level number field opens the phone's number keyboard. Needs core 1.0.0-beta.77.
 
 ## [1.0.0-beta.29]
