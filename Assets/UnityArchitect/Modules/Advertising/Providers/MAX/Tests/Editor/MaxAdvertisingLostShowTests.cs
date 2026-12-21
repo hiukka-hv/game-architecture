@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityArchitect.Systems.Advertising;
 
@@ -67,6 +70,36 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Tests
             Assert.That(_gateway.TryEndLostShowMainThread(closed), Is.False);
             Assert.That(current.Completion.Task.IsCompleted, Is.False);
             Assert.That(PendingShow(), Is.SameAs(current));
+        }
+
+        [Test]
+        public void AnAdStillOverTheGame_KeepsItsShowUntilItsOwnClose()
+        {
+            var turns = new ConcurrentQueue<Action>();
+            typeof(MaxAdvertisingGateway).GetField("_postToMainThread", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_gateway, (Action<Action>)turns.Enqueue);
+            MaxAdvertisingPendingShow show = Waiting("covered");
+            Task check = _gateway.EndLostShowLaterAsync(show);
+
+            // The game runs for a moment, then the ad covers it for longer than the grace.
+            RunNextTurn(turns);
+            Thread.Sleep(MaxAdvertisingGateway.LostShowGrace + TimeSpan.FromSeconds(1.5));
+            RunNextTurn(turns);
+            RunNextTurn(turns);
+            Assert.That(show.Completion.Task.IsCompleted, Is.False, "the covered time does not end the show");
+
+            // The ad's own close came in line behind it and ends the show; the check then finds nothing to do.
+            SetPendingShow(null);
+            RunNextTurn(turns);
+            Assert.That(check.Wait(TimeSpan.FromSeconds(5)), Is.True);
+            Assert.That(show.Completion.Task.IsCompleted, Is.False);
+        }
+
+        private static void RunNextTurn(ConcurrentQueue<Action> turns)
+        {
+            Action turn = null;
+            Assert.That(SpinWait.SpinUntil(() => turns.TryDequeue(out turn), TimeSpan.FromSeconds(5)), Is.True);
+            turn();
         }
 
         private MaxAdvertisingPendingShow Waiting(string requestId)

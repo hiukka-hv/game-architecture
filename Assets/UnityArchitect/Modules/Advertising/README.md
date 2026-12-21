@@ -199,9 +199,12 @@ On Android, MAX can lose the close of a full-screen ad: the player leaves the
 app while the ad shows and comes back through the launcher icon, and the
 singleTask game activity clears the ad activity above it. When the app resumes
 (`MaxSdkCallbacks.OnApplicationStateChangedEvent`) while a show still waits for
-its close, the MAX gateway ends that show 2 seconds later as if the ad closed,
-keeping a reward already earned, so the guard's pause and input lease are
-released and the next ad loads. A close that arrives later is ignored. iOS keeps
+its close, the MAX gateway ends that show once the game itself has run for 2
+seconds, as if the ad closed, keeping a reward already earned, so the guard's
+pause and input lease are released and the next ad loads. A close that arrives
+later is ignored. MAX sends the same event when the player returns to the ad from
+the store or the home screen; the game stays paused behind the ad, so that time
+does not count and the ad keeps its reward and its close. iOS keeps
 the ad on screen over a resumed app and waits for the SDK as before.
 
 The Editor simulator uses unscaled IMGUI, so its close/reward/failure controls
