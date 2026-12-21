@@ -65,5 +65,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics.Tests
             Assert.That(nextLaunch.IsShown(DebugOverlay.Fps), Is.False);
             Assert.That(nextLaunch.IsShown(DebugOverlay.Logs), Is.True);
         }
+
+        [Test]
+        public void GameUi_HiddenByATestBuild_StillShowsInABuildWithoutDebug()
+        {
+            new DebugOverlaySettings().SetShown(DebugOverlay.GameUi, false);
+
+            Assert.That(new DebugOverlaySettings(isDebugEnabled: true).IsShown(DebugOverlay.GameUi), Is.False);
+            Assert.That(new DebugOverlaySettings(isDebugEnabled: false).IsShown(DebugOverlay.GameUi), Is.True);
+        }
     }
 }

@@ -7,7 +7,7 @@ namespace Game.GameDebug
 {
     /// <summary>
     /// Debug popup section that shows or hides the debug overlays drawn over the game (shortcut buttons, FPS,
-    /// on-screen logs) through <see cref="DebugOverlaySettings"/>, and opens the Diagnostics panel, which stays
+    /// on-screen logs) and the gameplay UI the game chose to hide, through <see cref="DebugOverlaySettings"/>, and opens the Diagnostics panel, which stays
     /// reachable here while its FPS launcher is hidden. Rows for an overlay this build lacks are left out.
     /// Main thread only.
     /// </summary>
@@ -31,7 +31,8 @@ namespace Game.GameDebug
             {
                 page.Toggle("Back / Next", Get(DebugOverlay.Shortcuts), Set(DebugOverlay.Shortcuts))
                     .Toggle("FPS", Get(DebugOverlay.Fps), Set(DebugOverlay.Fps))
-                    .Toggle("On-screen logs", Get(DebugOverlay.Logs), Set(DebugOverlay.Logs));
+                    .Toggle("On-screen logs", Get(DebugOverlay.Logs), Set(DebugOverlay.Logs))
+                    .Toggle("Game UI", Get(DebugOverlay.GameUi), Set(DebugOverlay.GameUi));
             }
 
             if (_diagnostics != null)

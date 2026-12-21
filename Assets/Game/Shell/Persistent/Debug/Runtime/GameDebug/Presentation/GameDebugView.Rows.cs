@@ -19,17 +19,25 @@ namespace Game.GameDebug
         private DebugChoice _openChoice;
         private string _filter = string.Empty;
 
-        internal static void ResetSections() => Expanded.Clear();
+        internal static void ResetSections()
+        {
+            Expanded.Clear();
+            _lastTab = null;
+        }
 
         private bool IsVisible(Row row)
         {
-            if (row.Section != null && !(Expanded.TryGetValue(row.Section, out bool open) && open))
+            if (row.Section != null && !IsSectionOpen(row.Section))
             {
                 return false;
             }
 
             return (row.Control?.VisibleWhen == null || row.Control.VisibleWhen()) && (row.Extra == null || row.Extra());
         }
+
+        private bool IsSectionOpen(string section) => HasTabs
+            ? string.Equals(section, _tab, StringComparison.Ordinal)
+            : Expanded.TryGetValue(section, out bool open) && open;
 
         // Values and toggles that follow each other sit two per line; everything else takes a whole line.
         private void AddControls(IReadOnlyList<DebugControl> controls, string section)
@@ -94,7 +102,20 @@ namespace Game.GameDebug
         {
             GameObject root = Spawn(titleRow, content);
             TMP_Text label = root.GetComponentInChildren<TMP_Text>(true);
-            // The title text, or a clear image when the row root has no graphic, catches the tap.
+            AddTap(root, () =>
+            {
+                Expanded[section] = !IsSectionOpen(section);
+                RefreshValues();
+            });
+            _rows.Add(new Row(root, null, null)
+            {
+                Refresh = () => label.text = (IsSectionOpen(section) ? "-  " : "+  ") + text,
+            });
+        }
+
+        // Makes the whole row take the tap: its own graphic catches it, or a clear image when it has none.
+        private static void AddTap(GameObject root, Action tapped)
+        {
             Graphic hit = root.GetComponent<Graphic>();
             if (hit == null)
             {
@@ -103,16 +124,7 @@ namespace Game.GameDebug
             }
 
             hit.raycastTarget = true;
-            root.AddComponent<GameDebugTap>().Tapped += () =>
-            {
-                Expanded[section] = !(Expanded.TryGetValue(section, out bool open) && open);
-                RefreshValues();
-            };
-            _rows.Add(new Row(root, null, null)
-            {
-                Refresh = () => label.text = (Expanded.TryGetValue(section, out bool open) && open ? "-  " : "+  ")
-                    + text,
-            });
+            root.AddComponent<GameDebugTap>().Tapped += tapped;
         }
 
         private void AddText(string text, string section)
@@ -185,6 +197,13 @@ namespace Game.GameDebug
                     ToggleRequested?.Invoke(toggle, value);
                 }
             };
+            AddTap(root, () =>
+            {
+                if (!_busy)
+                {
+                    ToggleRequested?.Invoke(toggle, !toggle.GetValue());
+                }
+            });
             _rows.Add(new Row(root, toggle, section)
             {
                 Refresh = () =>
@@ -205,6 +224,11 @@ namespace Game.GameDebug
             if (input.placeholder is TMP_Text placeholder)
             {
                 placeholder.text = field.Placeholder;
+            }
+
+            if (field.IsNumber)
+            {
+                input.contentType = TMP_InputField.ContentType.IntegerNumber;
             }
 
             input.onEndEdit.AddListener(field.SetValue);

@@ -36,13 +36,13 @@ namespace Game.Tests.GameDebug
         }
 
         [Test]
-        public void Open_SwipeUpFromAStripCloses()
+        public void Open_OnlyADragUpOnTheHandleCloses()
         {
             var gesture = new GameDebugPullGesture();
 
-            Assert.That(gesture.TryBegin(0.5f, true, 0f), Is.False, "the middle scrolls the list");
-            Assert.That(gesture.TryBegin(0.97f, true, 0f), Is.True);
-            gesture.Move(0.5f, 0.1f);
+            Assert.That(gesture.TryBegin(0.97f, true, 0f), Is.False, "a scroll that starts at the bottom keeps it open");
+            Assert.That(gesture.TryBegin(0.6f, true, 0f, onHandle: true), Is.True);
+            gesture.Move(0.1f, 0.1f);
 
             Assert.That(gesture.Progress, Is.LessThan(1f));
             Assert.That(gesture.End(), Is.False);

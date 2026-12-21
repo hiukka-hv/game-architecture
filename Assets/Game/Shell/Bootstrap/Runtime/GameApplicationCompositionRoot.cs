@@ -60,7 +60,7 @@ namespace Game.Bootstrap
             GameRuntimeOptions runtimeOptions = runtimeConfig.CreateOptions();
             builder.Services.AddSingleton(runtimeOptions);
             // One overlay state for the toasts, the FPS launcher and the Debug popup's shortcut bar and section.
-            var overlays = new DebugOverlaySettings();
+            var overlays = new DebugOverlaySettings(runtimeOptions.IsDebugEnabled);
             builder.Services.AddSingleton(overlays);
             StartOnScreenLogs(runtimeOptions, context, overlays);
             builder.Services.AddSingleton(content.ConfigOverrides);

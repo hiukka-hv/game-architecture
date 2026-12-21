@@ -10,6 +10,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
+  button closes it; Back / Next float at the middle of the left edge.
 - Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
 - Analytics: the composite provider logs each provider starting and its result.
 - Tracking: `iap_purchase` is sent when the pack is paid, not after the store confirms the order.
@@ -24,6 +26,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Debug popup: a **Game UI** switch (`DebugOverlay.GameUi`) a game uses to hide its UI for videos and screenshots.
+- Debug pages: `DebugPageBuilder.NumberField` opens the phone's number keyboard.
 - Presentation: tab bar, page scope and a repeating page carousel (`UGuiTabBar`, `UnityUIPageScope`, `UGuiPageCarousel`).
 - Shop: pack rows, a one-pack popup and its button for selling packs outside the Shop (`PackOffer*`).
 - Guide to the shared parts: `Documentation/ReusableParts.md`.
