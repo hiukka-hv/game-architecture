@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 403096262}
   - component: {fileID: 403096263}
   - component: {fileID: 403096264}
+  - component: {fileID: 403096265}
   m_Layer: 0
   m_Name: GameplayServices
   m_TagString: Untagged
@@ -195,6 +196,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1b99348ba114bd39ead6e9da083badc, type: 3}
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Tracking.FeatureTrackingInstaller
+--- !u!114 &403096265
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 403096260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 174ea6119864416394609ef02929f7a9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Tutorial.TutorialPopupInstaller
 --- !u!1 &1542180933
 GameObject:
   m_ObjectHideFlags: 0
