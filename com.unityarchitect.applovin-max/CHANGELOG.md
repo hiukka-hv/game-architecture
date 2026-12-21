@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-beta.7]
+
+- **Fix (Android):** a player who left a rewarded ad for the store or the home screen and came back to it lost the
+  reward, and rewarded ads did not load again until the app was reopened. The lost-close check counted the time the ad
+  still covered the game; now it only ends a show after the game itself has run for 2 seconds.
+
 ## [1.0.0-beta.6]
 
 - **Fix:** when MAX first reports an unsuccessful start (such as an offline launch) and succeeds later, ads now load
