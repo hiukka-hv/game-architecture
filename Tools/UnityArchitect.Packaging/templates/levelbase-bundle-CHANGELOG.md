@@ -3,6 +3,7 @@
 ## [{{VERSION}}]
 
 - **Fix:** `level_exit` is no longer sent when a full-screen ad covers a level; only when the player leaves the app.
+- The Gameplay scene closes popups in the way before a tutorial step shows. Needs core 1.0.0-beta.80.
 
 ## [1.0.0-beta.30]
 
