@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0-beta.77]
+
+- Debug popup, for use on a phone: each section is a tab, buttons, toggles and inputs are 128 units high, a tap
+  anywhere on a toggle's row switches it, number fields open the number keyboard (`DebugPageBuilder.NumberField`), and
+  the panel keeps to the safe area. Only dragging the header up or the Close button closes it; scrolling never does.
+- The floating Back / Next buttons are stacked at the middle of the left edge, clear of the game's bottom bar.
+- New **Game UI** switch in Overlays (`DebugOverlay.GameUi`): the game reads it to hide its UI for videos and
+  screenshots. A build without debug always shows the UI.
+- A game with its own copy of `DebugPopup` keeps the old list of titles until it copies the tab row (**Tab Content**,
+  **Tab Template**, **Header**) from the shell's prefab. `GameDebugPullGesture.TryBegin` takes `onHandle`, and its
+  `OpenStrip` is gone.
+
 ## [1.0.0-beta.76]
 
 - Presentation: `UGuiTabBar` with `UGuiTabButton` (tabs that slide between pages), `UnityUIPageScope` (a page's
