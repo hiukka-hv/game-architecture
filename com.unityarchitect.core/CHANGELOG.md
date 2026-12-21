@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.79]
+
+- The floating Back / Next buttons are finger-sized again (148x88), stacked in the bottom-left corner beside the
+  game's own bottom buttons.
+
 ## [1.0.0-beta.78]
 
 - The floating Back / Next buttons are back in the bottom-left corner, side by side and only 36 units high, so they
