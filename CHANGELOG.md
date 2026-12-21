@@ -24,6 +24,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Tutorial: `TutorialOverlay` takes an optional separate bubble tail that slides to the target; the mascot keeps off it.
+- Tutorial: a Shape highlight on a mesh target, such as a Spine skeleton, lights its picture instead of whole quads.
 - IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.

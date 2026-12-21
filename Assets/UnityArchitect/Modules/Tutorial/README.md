@@ -78,6 +78,15 @@ above, so it never covers what the hand points at.
 mirrored when the bubble flips below its target. Set the offset to the side of the tail (for example to the right
 of a tail near the bubble's right edge, overlapping the bubble's corner) so the mascot does not cover the target.
 
+`Bubble Tail` (optional) is a tail of its own, a child of the bubble drawn pointing down with its pivot at the middle
+of its top. It slides along the bubble's edge to the target (`Tail Margin` keeps it off the round corners), so it also
+points at targets near the screen's sides, and turns over when the bubble sits below its target; the frame then never
+flips and needs a sprite without a tail. `Tail Inset Bottom` / `Tail Inset Top` hide its top inside the bubble's edge.
+With it, `Tail X` 0.5 centres the bubble on the target, and the mascot moves to the bubble's other side when it would
+cover the tail or the target or leave the screen. Without a target the tail points to the mascot. When the
+style shows the hand, the bubble stays above the target where there is room, clear of the hand. Empty keeps the tail
+drawn in the frame, placed by `Tail X`.
+
 ## Extending
 
 | Need | Add |

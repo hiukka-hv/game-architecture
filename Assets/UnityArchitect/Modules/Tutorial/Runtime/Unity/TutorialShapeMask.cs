@@ -14,7 +14,11 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
     {
         public const int Downscale = 2;
 
+        private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
         private readonly Material _material;
+        private readonly Dictionary<Texture, Material> _textured = new Dictionary<Texture, Material>();
+        private readonly List<Material> _parts = new List<Material>();
         private readonly CommandBuffer _buffer = new CommandBuffer { name = "Tutorial Shape Mask" };
         private RenderTexture _texture;
 
@@ -53,10 +57,12 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
                     continue;
                 }
 
-                int parts = Mathf.Max(1, renderer.sharedMaterials.Length);
+                renderer.GetSharedMaterials(_parts);
+                int parts = Mathf.Max(1, _parts.Count);
                 for (int part = 0; part < parts; part++)
                 {
-                    _buffer.DrawRenderer(renderer, _material, part);
+                    Material source = part < _parts.Count ? _parts[part] : null;
+                    _buffer.DrawRenderer(renderer, MaskFor(renderer, source), part);
                 }
 
                 drew = true;
@@ -74,7 +80,34 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         {
             _buffer.Release();
             Destroy(_material);
+            foreach (Material material in _textured.Values)
+            {
+                Destroy(material);
+            }
+
+            _textured.Clear();
             ReleaseTexture();
+        }
+
+        // A sprite brings its texture itself; a mesh, such as a Spine skeleton, keeps it in its material, so without
+        // this its silhouette would be its whole quads.
+        private Material MaskFor(Renderer renderer, Material source)
+        {
+            Texture texture = renderer is SpriteRenderer || source == null || !source.HasProperty(MainTexId)
+                ? null : source.GetTexture(MainTexId);
+            if (texture == null)
+            {
+                return _material;
+            }
+
+            if (!_textured.TryGetValue(texture, out Material material))
+            {
+                material = new Material(_material) { hideFlags = HideFlags.HideAndDontSave };
+                material.SetTexture(MainTexId, texture);
+                _textured.Add(texture, material);
+            }
+
+            return material;
         }
 
         private void EnsureTexture(int screenWidth, int screenHeight)
