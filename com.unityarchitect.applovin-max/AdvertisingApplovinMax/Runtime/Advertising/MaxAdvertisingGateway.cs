@@ -90,6 +90,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             _lifetimeToken = _lifetime.Token;
             _configurationByPlacementId = configurations;
             SubscribeCallbacks();
+            AppLovinMaxRuntime.InitializationRecovered += HandleInitializationRecovered;
         }
 
         public void ConfigureConsentOwnership(bool ownsAdvertisingConsent)
@@ -137,6 +138,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 "MAX advertising gateway was disposed."));
 
             var failures = new List<Exception>();
+            AppLovinMaxRuntime.InitializationRecovered -= HandleInitializationRecovered;
             AttemptCleanup(UnsubscribeCallbacks, failures);
             AttemptCleanup(_lifetime.Cancel, failures);
             AttemptCleanup(() => DestroyAdViewsOnMainThread(adViews), failures);
