@@ -33,6 +33,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Template: the Debug popup's level number field opens the number keyboard.
 - Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
 - Template: win double: a rewarded button on the level result popup pays the win's rewards once more
   (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
