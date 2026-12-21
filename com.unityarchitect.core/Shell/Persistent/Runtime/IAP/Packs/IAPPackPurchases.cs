@@ -48,7 +48,7 @@ namespace Game.Persistent.IAP
                 return await ClaimAsync(pack, claimed, orderId, origin, cancellationToken);
             }
 
-            RewardReservation reservation = pack != null ? _presentation?.Reserve(pack.ToItems()) : null;
+            RewardReservation reservation = pack != null ? _presentation?.ReserveUpcoming(pack.ToItems()) : null;
             IAPPurchaseResult result;
             try
             {
@@ -79,7 +79,7 @@ namespace Game.Persistent.IAP
         private async Task<IAPPurchaseResult> ClaimAsync(IAPPack pack, string productId, string orderId,
             RectTransform origin, CancellationToken cancellationToken)
         {
-            RewardReservation reservation = _presentation?.Reserve(pack.ToItems());
+            RewardReservation reservation = _presentation?.ReserveUpcoming(pack.ToItems());
             var grant = new RewardGrant(IAPPackPurchaseProcessor.GrantPrefix + orderId, RewardSource.Purchase,
                 pack.ToItems(), _placementOf?.Invoke(productId));
             bool granted;

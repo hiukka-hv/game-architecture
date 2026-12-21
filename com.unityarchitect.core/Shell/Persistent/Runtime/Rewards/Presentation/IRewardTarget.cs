@@ -15,8 +15,17 @@ namespace Game.Rewards
         /// <summary>The point rewards fly to, such as the counter's icon; null while it is not on screen.</summary>
         RectTransform Anchor { get; }
 
-        /// <summary>Holds back an amount that is on its way.</summary>
+        /// <summary>Holds back an amount that is on its way and already in the balance.</summary>
         void Hold(long amount);
+
+        /// <summary>
+        /// Holds back an amount the balance does not have yet, such as a pack being bought: the number stands still
+        /// now and when the balance grows.
+        /// </summary>
+        void HoldUpcoming(long amount) => Hold(amount);
+
+        /// <summary>Releases an amount held with <see cref="HoldUpcoming"/> without landing it.</summary>
+        void ReleaseUpcoming(long amount) => Receive(amount);
 
         /// <summary>Releases part of the held amount as it lands.</summary>
         void Receive(long amount);

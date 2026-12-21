@@ -13,7 +13,7 @@ namespace Game.Rewards
         private readonly RewardBalances _balances;
         private readonly IRewardTargetRegistry _targets;
         private IDisposable _registration;
-        private long _held;
+        private readonly RewardHold _hold = new RewardHold();
 
         public RewardTargetPresenter(RewardTargetView view, RewardBalances balances,
             IRewardTargetRegistry targets = null)
@@ -29,13 +29,25 @@ namespace Game.Rewards
 
         public void Hold(long amount)
         {
-            _held += Math.Max(0, amount);
+            _hold.Hold(amount);
+            Refresh();
+        }
+
+        public void HoldUpcoming(long amount)
+        {
+            _hold.HoldUpcoming(amount, BalanceOfKind());
+            Refresh();
+        }
+
+        public void ReleaseUpcoming(long amount)
+        {
+            _hold.ReleaseUpcoming(amount);
             Refresh();
         }
 
         public void Receive(long amount)
         {
-            _held = Math.Max(0, _held - Math.Max(0, amount));
+            _hold.Receive(amount);
             Refresh();
         }
 
@@ -74,8 +86,10 @@ namespace Game.Rewards
         {
             if (_balances != null)
             {
-                View.ShowAmount(Math.Max(0, _balances.BalanceOf(View.Kind) - _held));
+                View.ShowAmount(_hold.ShownOf(BalanceOfKind()));
             }
         }
+
+        private long BalanceOfKind() => _balances != null ? _balances.BalanceOf(View.Kind) : 0;
     }
 }
