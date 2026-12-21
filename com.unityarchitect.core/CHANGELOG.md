@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-beta.75]
+
+- Tutorial: `TutorialOverlay.bubbleTail` (optional) is a separate tail that slides along the bubble to the target and
+  turns over below it, instead of the tail fixed in the frame's picture; the mascot then moves to the bubble's other
+  side rather than cover the tail or target or leave the screen. Overlays without it look as before.
+- **Fix:** a Shape highlight on a mesh target, such as a Spine skeleton, lights its picture instead of whole quads.
+
 ## [1.0.0-beta.74]
 
 - **Fix:** Advertising recovers from a start that completed but cannot request ads, such as an offline launch:
