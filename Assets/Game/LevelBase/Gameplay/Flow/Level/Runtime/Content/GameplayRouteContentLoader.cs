@@ -36,7 +36,7 @@ namespace Game.Gameplay
         /// <summary>The Addressables address of the content asset.</summary>
         protected abstract string Address { get; }
 
-        public bool AppliesTo(ApplicationRoute route) => ReferenceEquals(route, _gameplay.Route);
+        public bool AppliesTo(ApplicationRoute route) => route != null && route.Id == _gameplay.Route.Id;
 
         public async UniTask<IApplicationRouteLease> LoadContentAsync(
             ApplicationRoute route, CancellationToken cancellationToken = default)

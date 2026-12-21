@@ -13,7 +13,7 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayConfigOverrideTests
     {
         private const string FeatureSetPath =
-            "Assets/Game/LevelBase/Gameplay/Resources/GameFeatures/GameplayFeatureSet.asset";
+            "Assets/Game/LevelBase/Gameplay/GameFeatures/GameplayFeatureSet.asset";
 
         // The shell ships without providers; the template supplies its ads, analytics and remote config source.
         [Test]

@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- The sample's feature sets are in `GameFeatures`, outside `Resources`; Sync Addressables registers them. Needs core
+  1.0.0-beta.81.
+- The Gameplay route is recognised by its id, so another copy of the route asset in a build still opens the level.
+
+## [1.0.0-beta.31]
+
 - **Fix:** `level_exit` is no longer sent when a full-screen ad covers a level; only when the player leaves the app.
 - The Gameplay scene closes popups in the way before a tutorial step shows. Needs core 1.0.0-beta.80.
 

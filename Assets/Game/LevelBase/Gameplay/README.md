@@ -10,7 +10,7 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 
 | Folder | Holds |
 | --- | --- |
-| `Resources/GameFeatures` | `GameplayFeatureSet`: installers prefab, scene, route, play route, text and input |
+| `GameFeatures` | `GameplayFeatureSet`: installers prefab, scene, route, play route, text and input |
 | `Configs` | Route, scene, popup catalog, input actions and text: structure, a game does not edit them |
 | `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
 | `Scenes` | `Gameplay.unity` |

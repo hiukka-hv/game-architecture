@@ -8,7 +8,7 @@ before the timer runs out. It is a function of the gameplay scene, so it lives i
 
 | Folder | Holds |
 | --- | --- |
-| `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `Resources/GameFeatures/MissionFeatureSet.asset` |
+| `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `GameFeatures/MissionFeatureSet.asset` |
 | `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
 | `Prefabs` | `Levels`, `World` (player, orb), `Controls` (joystick), `Hud` and `Popups/Result` (win/lose) |
 | `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.LevelBase.Mission`) |
@@ -31,7 +31,7 @@ through the loader, because progress lives in the persistent scope, not the appl
 1. Add `Gameplay/<Mode>` (next to `Mission`) with a runtime assembly that references `UnityArchitect.Game.LevelBase`.
 2. Put the mode's settings in an Addressable asset and derive a loader from `GameplayRouteContentLoader<T>`.
 3. Register the loader (and anything the save needs at boot) in a `GameFeatureInstaller` that installs after
-   `GameplayFeatureInstaller`, and list its prefab in a `GameFeatureSet` under `Resources/GameFeatures`.
+   `GameplayFeatureInstaller`, and list its prefab in a `GameFeatureSet` under `GameFeatures`.
 4. Put the mode's HUD and controls in its level prefab, its popups in its own UI catalog added to the Gameplay
    scene's `UnityUINavigationInstaller`, and its texts in its own localization config.
 5. Add the mode definition to `LevelModeCatalog`.

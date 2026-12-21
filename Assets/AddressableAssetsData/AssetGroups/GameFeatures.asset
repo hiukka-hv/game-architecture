@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: GameFeatures
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: GameFeatures
+  m_GUID: d8c2a5dc92a769744a5a5cde9dce64fc
+  m_SerializeEntries:
+  - m_GUID: 30d1ee0f283e10a469890cc848f898a9
+    m_Address: GameplayFeatureSet
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game-feature-set
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3cbd2f700e164f199ec59ff5e7192305
+    m_Address: MissionFeatureSet
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game-feature-set
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 3352b58fab0ea684490de9dbfc4c99b9, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 0e405f53cc2acd143a2d8217ec1af619, type: 2}
+    - {fileID: 11400000, guid: c9e19fc577ecf134da293c4c31dcf35f, type: 2}
