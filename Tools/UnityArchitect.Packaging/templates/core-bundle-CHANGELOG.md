@@ -2,6 +2,14 @@
 
 ## [{{VERSION}}]
 
+- Presentation: `UGuiTabBar` with `UGuiTabButton` (tabs that slide between pages), `UnityUIPageScope` (a page's
+  presenters run only while it shows) and `UGuiPageCarousel` (pages to swipe that repeat, move on by themselves and show
+  dots).
+- Shop: `PackOfferRow`, `PackOfferPopup*` and `PackOfferButton` sell a pack outside the Shop. The Shop is unchanged.
+- New guide `Documentation/ReusableParts.md`: the shared parts to use before writing a new one.
+
+## [1.0.0-beta.75]
+
 - Tutorial: `TutorialOverlay.bubbleTail` (optional) is a separate tail that slides along the bubble to the target and
   turns over below it, instead of the tail fixed in the frame's picture; the mascot then moves to the bubble's other
   side rather than cover the tail or target or leave the screen. Overlays without it look as before.

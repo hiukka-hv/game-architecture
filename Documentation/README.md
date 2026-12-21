@@ -8,6 +8,7 @@ Start here when working on the project:
 - [Naming](Naming.md): folder, asset and identifier names for the whole repository.
 - [Inspector Fields](InspectorFields.md): picker attributes for serialized ids, keys and routes.
 - [UI Layout](UILayout.md): canvas, anchors and safe area when building a screen from a mockup.
+- [Reusable Parts](ReusableParts.md): the shared UI, Shop, reward and tutorial parts to use before writing a new one.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 - [Graphify](../Graphity/README.md) explains how to build and query the repository-wide
@@ -23,7 +24,8 @@ Start here when working on the project:
    the current branch, use it to find symbols, callers, and call chains.
    Otherwise, trace them through source search. Resolve duplicate names by
    checking the path and the context where the item is used.
-3. **Inspect a comparable example before planning.** Open an existing
+3. **Inspect a comparable example before planning.** Check
+   [Reusable Parts](ReusableParts.md) for a part to use or extend first. Open an existing
    implementation or asset with a similar role. Check how it is created,
    configured, and used, including authoring tools and shared components.
    For example, when adding an asset, inspect an asset of that kind and its

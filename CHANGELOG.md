@@ -24,6 +24,9 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Presentation: tab bar, page scope and a repeating page carousel (`UGuiTabBar`, `UnityUIPageScope`, `UGuiPageCarousel`).
+- Shop: pack rows, a one-pack popup and its button for selling packs outside the Shop (`PackOffer*`).
+- Guide to the shared parts: `Documentation/ReusableParts.md`.
 - Tutorial: `TutorialOverlay` takes an optional separate bubble tail that slides to the target; the mascot keeps off it.
 - Tutorial: a Shape highlight on a mesh target, such as a Spine skeleton, lights its picture instead of whole quads.
 - IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
