@@ -30,7 +30,7 @@ namespace Game.Editor
             if (gameFolder == null)
             {
                 EditorUtility.DisplayDialog("Customize Screen For Game",
-                    "No game feature set under Assets/Game/<Game>/Resources/GameFeatures. Run Game Setup first.", "OK");
+                    "No game feature set under Assets/Game/<Game>/GameFeatures. Run Game Setup first.", "OK");
                 return;
             }
 

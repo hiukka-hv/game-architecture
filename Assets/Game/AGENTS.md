@@ -61,8 +61,8 @@ layer conventions.
 ## Genre Template Consumption
 
 - Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and data
-  through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature. The one
-  exception is `Resources/GameFeatures`, which holds `GameFeatureSet` assets.
+  through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature. `GameFeatureSet`
+  assets go in a `GameFeatures` folder, which Sync Addressables registers.
 - Author UI and prefabs in the Editor. Feature code may instantiate a prefab, bind data and toggle states, but never
   builds a hierarchy (`new GameObject`, `AddComponent`) or saves a prefab it built. Configuration and game data are
   ScriptableObject assets, not JSON.

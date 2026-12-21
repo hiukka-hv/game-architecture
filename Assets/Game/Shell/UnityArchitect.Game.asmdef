@@ -58,6 +58,8 @@
         "UnityArchitect.Platforms.Unity.UINavigation",
         "UnityArchitect.GameFlow",
         "UniTask",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.UI",

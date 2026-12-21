@@ -95,7 +95,7 @@ and a `GameFeatureSet`; see [Templates and branches](../../../Documentation/Temp
 
 A gameplay feature provides these parts, all inside its own folder:
 
-- A `GameFeatureSet` under `Resources/GameFeatures` naming the rest.
+- A `GameFeatureSet` under `GameFeatures` naming the rest; run Sync Addressables after adding one.
 - An installer prefab with its `GameFeatureInstaller`. Declare dependencies
   through `InstallAfter` and register feature services through the application
   builder.
@@ -275,7 +275,7 @@ copies what a game starts from into `Assets/Game/<Game>`, where the game owns it
 
 Each copy gets a new GUID; references between copies, including bare GUID keys
 such as a popup catalog's, move to the copies. The game's feature set
-(`Resources/GameFeatures/<Game>FeatureSet`, created when missing) lists the
+(`GameFeatures/<Game>FeatureSet`, created when missing) lists the
 copied configs and takes a copied example's installers, localization, input
 actions and popup catalogs; the game's Addressables manifest lists each copy in
 its source's group. Nothing the game already lists is removed or swapped.

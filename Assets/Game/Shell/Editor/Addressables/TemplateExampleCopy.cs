@@ -28,7 +28,7 @@ namespace Game.Editor
             if (project == null)
             {
                 EditorUtility.DisplayDialog("Copy Example To Game",
-                    "No game feature set under Assets/Game/<Game>/Resources/GameFeatures, so there is no game folder " +
+                    "No game feature set under Assets/Game/<Game>/GameFeatures, so there is no game folder " +
                     "to copy into.", "OK");
                 return;
             }

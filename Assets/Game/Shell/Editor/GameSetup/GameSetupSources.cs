@@ -58,14 +58,8 @@ namespace Game.Editor
                 .ThenBy(source => source.Path, StringComparer.Ordinal).ToList();
         }
 
-        /// <summary>The folder a feature set's content sits in: the parent of its Resources folder, ending in '/'.</summary>
-        internal static string RootOf(string featureSetPath)
-        {
-            int index = featureSetPath.IndexOf("/Resources/" + GameFeatureSet.ResourcesFolder + "/",
-                StringComparison.Ordinal);
-            return index < 0 ? featureSetPath.Substring(0, featureSetPath.LastIndexOf('/') + 1)
-                : featureSetPath.Substring(0, index + 1);
-        }
+        /// <summary>The folder a feature set's content sits in, ending in '/'.</summary>
+        internal static string RootOf(string featureSetPath) => GameFeatureProjects.ContentRootOf(featureSetPath);
 
         private static GameFeatureLayer? LayerOf(string path)
         {
