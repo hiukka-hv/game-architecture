@@ -14,8 +14,8 @@ using UnityArchitect.Systems.Network;
 namespace Game.Persistent
 {
     /// <summary>
-    /// Retries advertising startup after it failed, for example on an offline launch, and reloads automatic
-    /// placements whose provider gave up retrying.
+    /// Retries advertising startup after it failed or ended unable to request ads, for example on an offline
+    /// launch, and reloads automatic placements whose provider gave up retrying.
     /// </summary>
     /// <remarks>
     /// Startup initializes advertising once and only logs a failure. This
@@ -32,6 +32,7 @@ namespace Game.Persistent
 
         private readonly object _sync = new object();
         private readonly Func<AdvertisingServiceState> _state;
+        private readonly Func<bool> _canRequestAds;
         private readonly Func<CancellationToken, Task> _initialize;
         private readonly Func<CancellationToken, Task> _reloadUnavailable;
         private readonly Func<bool> _hasUnavailable;
@@ -54,6 +55,7 @@ namespace Game.Persistent
             ILogService logging)
             : this(
                 () => RequireService(advertising).Current.State,
+                () => RequireService(advertising).Current.CanRequestAds,
                 cancellationToken => RequireService(advertising)
                     .InitializeAsync(cancellationToken),
                 () => FindUnavailable(advertising, catalog).Count > 0,
@@ -67,6 +69,7 @@ namespace Game.Persistent
 
         internal AdvertisingRecoveryCoordinator(
             Func<AdvertisingServiceState> state,
+            Func<bool> canRequestAds,
             Func<CancellationToken, Task> initialize,
             Func<bool> hasUnavailable,
             Func<CancellationToken, Task> reloadUnavailable,
@@ -76,6 +79,7 @@ namespace Game.Persistent
             ILogService logging)
         {
             _state = state ?? throw new ArgumentNullException(nameof(state));
+            _canRequestAds = canRequestAds ?? throw new ArgumentNullException(nameof(canRequestAds));
             _initialize = initialize ?? throw new ArgumentNullException(nameof(initialize));
             _hasUnavailable = hasUnavailable ?? throw new ArgumentNullException(nameof(hasUnavailable));
             _reloadUnavailable = reloadUnavailable ?? throw new ArgumentNullException(nameof(reloadUnavailable));
@@ -228,9 +232,10 @@ namespace Game.Persistent
         private void TryRetry()
         {
             AdvertisingServiceState state = _state();
-            bool isFailed = state == AdvertisingServiceState.Failed;
-            bool isRunning = state == AdvertisingServiceState.Ready || state == AdvertisingServiceState.Degraded;
-            if (!isFailed && !(isRunning && _hasUnavailable()))
+            bool isDegraded = state == AdvertisingServiceState.Degraded;
+            bool needsInitialize = state == AdvertisingServiceState.Failed || (isDegraded && !_canRequestAds());
+            bool isRunning = state == AdvertisingServiceState.Ready || isDegraded;
+            if (!needsInitialize && !(isRunning && _hasUnavailable()))
             {
                 return;
             }
@@ -248,7 +253,7 @@ namespace Game.Persistent
 
                 _lastAttempt = now;
                 token = _lifetime.Token;
-                _retry = RetryAsync(isFailed, token);
+                _retry = RetryAsync(needsInitialize, token);
             }
         }
 
@@ -260,7 +265,14 @@ namespace Game.Persistent
                 if (initialize)
                 {
                     await _initialize(cancellationToken);
-                    _log.Information("Advertising recovered after a failed start.");
+                    if (_canRequestAds())
+                    {
+                        _log.Information("Advertising recovered after a failed start.");
+                    }
+                    else
+                    {
+                        _log.Warning("Advertising still cannot request ads; it will retry on the next reconnect or resume.");
+                    }
                 }
                 else
                 {

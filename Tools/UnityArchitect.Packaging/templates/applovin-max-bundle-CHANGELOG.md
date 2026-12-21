@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** when MAX first reports an unsuccessful start (such as an offline launch) and succeeds later, ads now load
+  instead of staying off until the app is reopened.
+
+## [1.0.0-beta.5]
+
 - **Fix:** a placement whose loads kept failing stopped loading after about a minute, until the app was reopened or
   the connection came back. After `Maximum Retry Attempts` it now keeps retrying every `Maximum Retry Delay Seconds`.
 

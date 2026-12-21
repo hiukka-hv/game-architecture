@@ -18,6 +18,12 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
             _initializationCompletion;
         private static bool _initializationCallbackSubscribed;
 
+        /// <summary>
+        /// Raised when MAX reports success after its first callback reported a failure, for example an offline launch
+        /// that got its connection later. <see cref="InitializeAsync"/> already returned the failed configuration.
+        /// </summary>
+        public static event Action InitializationRecovered;
+
         // Test seams: default to the real SDK.
         internal static Func<bool> IsSdkInitialized = MaxSdk.IsInitialized;
         internal static Func<MaxSdkBase.SdkConfiguration> GetSdkConfiguration = MaxSdk.GetSdkConfiguration;
@@ -101,14 +107,24 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
         internal static void HandleSdkInitialized(MaxSdkBase.SdkConfiguration configuration)
         {
             TaskCompletionSource<MaxSdkBase.SdkConfiguration> completion;
+            bool succeeded = configuration != null && configuration.IsSuccessfullyInitialized;
 
             lock (Sync)
             {
                 completion = _initializationCompletion;
-                UnsubscribeInitializationCallbackLocked();
+
+                // A failed first result keeps listening: MAX may still succeed later.
+                if (succeeded)
+                {
+                    UnsubscribeInitializationCallbackLocked();
+                }
             }
 
-            completion?.TrySetResult(configuration);
+            bool isFirstResult = completion == null || completion.TrySetResult(configuration);
+            if (succeeded && !isFirstResult)
+            {
+                InitializationRecovered?.Invoke();
+            }
         }
 
         private static void FailInitialization(Exception exception)
@@ -135,6 +151,7 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX
                 UnsubscribeInitializationCallbackLocked();
             }
 
+            InitializationRecovered = null;
             IsSdkInitialized = MaxSdk.IsInitialized;
             GetSdkConfiguration = MaxSdk.GetSdkConfiguration;
             StartSdkInitialization = MaxSdk.InitializeSdk;

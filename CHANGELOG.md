@@ -5,6 +5,7 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Ads: a game opened offline gets ads once the connection returns, also when MAX first reported an unsuccessful start.
 - Ads: AppLovin MAX keeps retrying a failed load instead of stopping after about a minute; a rewarded request with no ad ready starts a load.
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 

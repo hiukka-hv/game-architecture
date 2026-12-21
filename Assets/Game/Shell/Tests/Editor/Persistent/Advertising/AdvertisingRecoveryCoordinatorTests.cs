@@ -13,6 +13,7 @@ namespace Game.Tests.Persistent.Advertising
     public sealed class AdvertisingRecoveryCoordinatorTests
     {
         private AdvertisingServiceState _state;
+        private bool _canRequestAds;
         private int _initializeCalls;
         private int _reloadCalls;
         private bool _hasUnavailable;
@@ -24,6 +25,7 @@ namespace Game.Tests.Persistent.Advertising
         public void SetUp()
         {
             _state = AdvertisingServiceState.Failed;
+            _canRequestAds = false;
             _initializeCalls = 0;
             _reloadCalls = 0;
             _hasUnavailable = false;
@@ -31,6 +33,7 @@ namespace Game.Tests.Persistent.Advertising
             _gate = new FakeGate(Offline());
             _coordinator = new AdvertisingRecoveryCoordinator(
                 () => _state,
+                () => _canRequestAds,
                 _ =>
                 {
                     _initializeCalls++;
@@ -76,9 +79,31 @@ namespace Game.Tests.Persistent.Advertising
         }
 
         [Test]
+        public async Task Reconnect_WhenStartEndedUnableToRequestAds_InitializesAgain()
+        {
+            _state = AdvertisingServiceState.Degraded;
+            _gate.Publish(Online());
+            await WaitUntilAsync(() => _initializeCalls == 1);
+
+            Assert.That(_reloadCalls, Is.Zero);
+        }
+
+        [Test]
+        public async Task Reconnect_WhenDegradedButAbleToRequestAds_DoesNothing()
+        {
+            _state = AdvertisingServiceState.Degraded;
+            _canRequestAds = true;
+            _gate.Publish(Online());
+            await Task.Delay(50);
+
+            Assert.That(_initializeCalls, Is.Zero);
+        }
+
+        [Test]
         public async Task Reconnect_WhenAdvertisingIsReady_DoesNothing()
         {
             _state = AdvertisingServiceState.Ready;
+            _canRequestAds = true;
             _gate.Publish(Online());
             await Task.Delay(50);
 

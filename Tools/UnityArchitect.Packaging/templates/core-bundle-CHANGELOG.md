@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** Advertising recovers from a start that completed but cannot request ads, such as an offline launch:
+  `AdvertisingRecoveryCoordinator` initializes again on reconnect or resume, and automatic placements preload when a
+  degraded gateway becomes ready.
+
+## [1.0.0-beta.73]
+
 - Rewarded ads: `GameRewardedAds` starts loading an ad when a show finds none ready, and `RequestLoad` does the same
   for a screen that only checked `CanShow`.
 

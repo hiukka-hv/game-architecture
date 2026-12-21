@@ -595,7 +595,7 @@ Menu route, not navigating, and online. A failed startup fetch is also retried
 by Analytics connectivity recovery when the connection returns.
 
 Optional Advertising, when the game supplies it, starts after the first frame. If that start fails (for
-example an offline launch, where consent cannot resolve),
+example an offline launch, where consent cannot resolve) or ends unable to request ads,
 `AdvertisingRecoveryCoordinator` retries when the connection returns or the app
 resumes online, at most every 30 seconds.
 Settings are included in the active player's game checkpoint through

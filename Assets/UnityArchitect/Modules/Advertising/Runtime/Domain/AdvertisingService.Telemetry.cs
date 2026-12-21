@@ -12,6 +12,7 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             AdvertisingServiceSnapshot serviceSnapshot;
+            bool recovered;
 
             lock (_sync)
             {
@@ -20,6 +21,7 @@ namespace UnityArchitect.Systems.Advertising
                     return;
                 }
 
+                bool wasDegraded = _state == AdvertisingServiceState.Degraded;
                 _gatewaySnapshot = snapshot;
 
                 if (_state == AdvertisingServiceState.Ready ||
@@ -27,10 +29,17 @@ namespace UnityArchitect.Systems.Advertising
                 {
                     UpdateOperationalStateLocked();
                 }
+                recovered = wasDegraded && _state == AdvertisingServiceState.Ready;
                 serviceSnapshot = CreateSnapshotLocked();
             }
 
             NotifyChanged(serviceSnapshot);
+
+            if (recovered)
+            {
+                // The preload after initialization was refused while degraded; loaded placements skip this one.
+                _ = ObserveFailureAsync(RunAutoPreloadAsync());
+            }
         }
 
         private void HandleImpressionRecorded(AdvertisingImpression value)
