@@ -56,7 +56,7 @@ namespace Game.Gameplay
 
         public bool AppliesTo(ApplicationRoute route)
         {
-            return ReferenceEquals(route, _config.Route);
+            return route != null && route.Id == _config.Route.Id;
         }
 
         public async UniTask<IApplicationRouteLease> PrepareAsync(
