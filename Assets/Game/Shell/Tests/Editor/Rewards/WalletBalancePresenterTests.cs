@@ -106,6 +106,43 @@ namespace Game.Tests.Rewards
             }
         }
 
+        [Test]
+        public async Task UpcomingReward_LeavesTheNumberStill_ThenCountsUpAsItLands()
+        {
+            (View view, WalletBalancePresenter presenter) = await ShowAsync(3000);
+
+            presenter.HoldUpcoming(600);
+            await GrantAsync("pack", "coin", 600);
+            presenter.Receive(200);
+            presenter.Receive(400);
+
+            Assert.That(view.Shown, Is.EqualTo(new long[] { 3000, 3000, 3000, 3200, 3600 }));
+        }
+
+        [Test]
+        public async Task UpcomingReward_ThatNeverComes_LeavesTheNumberAndOtherRewardsAlone()
+        {
+            (View view, WalletBalancePresenter presenter) = await ShowAsync(3000);
+            presenter.Hold(50);
+
+            presenter.HoldUpcoming(600);
+            presenter.ReleaseUpcoming(600);
+            await GrantAsync("later", "coin", 10);
+
+            Assert.That(view.Shown, Is.EqualTo(new long[] { 3000, 2950, 2950, 2950, 2960 }),
+                "The win's 50 stay held; a later reward shows at once.");
+        }
+
+        private async Task<(View, WalletBalancePresenter)> ShowAsync(long coins)
+        {
+            await OpenAsync();
+            await GrantAsync("start", "coin", coins);
+            var view = new View("coin");
+            var presenter = new WalletBalancePresenter(view, _wallet);
+            presenter.Initialize();
+            return (view, presenter);
+        }
+
         private Task<bool> GrantAsync(string id, string currency, long amount) =>
             _rewards.GrantAsync(new RewardGrant(id, RewardSource.LevelWin, new[] { new RewardItem(currency, amount) }));
 

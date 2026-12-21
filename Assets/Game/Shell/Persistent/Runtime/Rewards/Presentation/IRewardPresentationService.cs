@@ -27,6 +27,12 @@ namespace Game.Rewards
         /// shows the real balance at once.
         /// </summary>
         RewardReservation Reserve(IEnumerable<RewardItem> items);
+
+        /// <summary>
+        /// As <see cref="Reserve"/>, for items about to be granted: the counters stand still from now until the items
+        /// are presented. Dispose it when the grant does not happen, such as a cancelled purchase.
+        /// </summary>
+        RewardReservation ReserveUpcoming(IEnumerable<RewardItem> items) => Reserve(items);
     }
 
     /// <summary>Items held back from their targets until presented; dispose to release them without a presentation.</summary>
@@ -36,13 +42,18 @@ namespace Game.Rewards
 
         /// <param name="items">The items held back.</param>
         /// <param name="release">Called once when disposed while still held; a service shows the real balance.</param>
-        public RewardReservation(IReadOnlyList<RewardItem> items, Action<RewardReservation> release)
+        /// <param name="isUpcoming">True when the items were not granted yet as they were reserved.</param>
+        public RewardReservation(IReadOnlyList<RewardItem> items, Action<RewardReservation> release,
+            bool isUpcoming = false)
         {
+            IsUpcoming = isUpcoming;
             Items = items ?? throw new ArgumentNullException(nameof(items));
             _release = release;
         }
 
         public IReadOnlyList<RewardItem> Items { get; }
+
+        internal bool IsUpcoming { get; }
 
         /// <summary>False once presented or disposed.</summary>
         public bool IsHeld => _release != null;

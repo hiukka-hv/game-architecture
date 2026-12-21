@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- Buying a pack no longer takes its coins off the counter while the store's sheet is open. The number stands still,
+  then counts up as the coins land; a cancelled or failed purchase changes nothing. Reward claims do the same while
+  they save. `IRewardPresentationService.ReserveUpcoming` is new, for rewards not granted yet; `Reserve` is unchanged.
+
+## [1.0.0-beta.81]
+
 - Feature sets ship in Addressables. Keep them in a `GameFeatures` folder outside `Resources` and run
   **Tools > Unity Architect > Sync Addressables**, which registers them with the label `game-feature-set`. A config or
   pack that popups also use is then loaded once instead of as two copies. `Resources/GameFeatures` still works.

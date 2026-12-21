@@ -48,6 +48,9 @@ real balance.
 - **Reserve** when the counter shows before the claim, such as a win popup: `Reserve(items)` when it opens keeps the
   old number on every counter of the kind, then present the reservation (`new RewardPresentationRequest(reservation,
   origin)`) when the player claims. Disposing it unpresented shows the real balance at once.
+- **ReserveUpcoming** when the items are not granted yet, such as a pack being bought: the number stands still while
+  the store's sheet is open and when the balance grows, then counts up as the items land. Dispose it when nothing is
+  granted. `Reserve` there would take the coins off the counter first. Pack purchases and `RewardClaims` use it.
 - **No counter on screen**: a currency waits in memory and plays when its next counter shows (for example the
   menu's after a level). Other kinds show where they are used. A closed app loses only the animation.
 - **Styles**: `fly` (`FlyRewardPresentationStyle`) bursts the kind's icon from `RewardsConfig` out of the origin and

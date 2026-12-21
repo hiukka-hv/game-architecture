@@ -62,7 +62,7 @@ namespace Game.Rewards
             var grant = claim.GrantId == null
                 ? RewardGrant.Once(claim.Source, claim.PaidItems, claim.Placement)
                 : new RewardGrant(claim.GrantId, claim.Source, claim.PaidItems, claim.Placement);
-            RewardReservation reservation = _presentation?.Reserve(grant.Items);
+            RewardReservation reservation = _presentation?.ReserveUpcoming(grant.Items);
             try
             {
                 // An earned ad must still pay when the screen closes: the save does not take the caller's token.
