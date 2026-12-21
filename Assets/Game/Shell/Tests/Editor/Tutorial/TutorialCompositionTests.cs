@@ -27,7 +27,9 @@ namespace Game.Tests.Tutorial
             field.NextVisible(true);
             while (field.NextVisible(false))
             {
-                if (field.propertyType == SerializedPropertyType.ObjectReference && field.name != "m_Script")
+                // The separate tail is optional: without it the frame's own picture carries the tail.
+                if (field.propertyType == SerializedPropertyType.ObjectReference && field.name != "m_Script" &&
+                    field.name != "bubbleTail")
                 {
                     Assert.That(field.objectReferenceValue, Is.Not.Null, field.name);
                 }
