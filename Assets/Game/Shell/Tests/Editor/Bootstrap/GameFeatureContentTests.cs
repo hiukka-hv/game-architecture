@@ -109,6 +109,41 @@ namespace Game.Tests
             Assert.That(shell.InitialRoute, Is.SameAs(shellInitial));
         }
 
+        // A feature set in a bundle holds its own copy of each asset the built-in Bootstrap scene also references.
+        [Test]
+        public void Extend_WithCopiesOfTheShellsAssets_UsesTheRegisteredRouteAndItsOverrides()
+        {
+            ApplicationRoutingConfig shell = LoadRouting();
+            ApplicationRoute registered = shell.InitialRoute;
+            ApplicationRoute menuCopy = UnityEngine.Object.Instantiate(registered);
+            ApplicationRoute level = CreateRoute("template-level");
+            GameScene loading = CreateScene("template-loading");
+            GameScene loadingCopy = UnityEngine.Object.Instantiate(loading);
+            _created.Add(menuCopy);
+            _created.Add(loadingCopy);
+
+            ApplicationRoutingConfig extended = shell.CreateExtended(new ApplicationRoutingExtension(
+                new[] { level }, new[] { Override(menuCopy, level, loadingCopy) }, level, null, loading, menuCopy));
+            _created.Add(extended);
+
+            extended.Validate();
+            Assert.That(extended.InitialRoute, Is.SameAs(registered));
+            Assert.That(extended.ResolveNavigationLoadingScene(registered, level), Is.SameAs(loadingCopy));
+        }
+
+        private static ApplicationRouteTransition Override(ApplicationRoute from, ApplicationRoute to, GameScene loading)
+        {
+            var transition = new ApplicationRouteTransition();
+            foreach ((string field, object value) in new (string, object)[]
+                         { ("fromRoute", from), ("toRoute", to), ("loadingScene", loading) })
+            {
+                typeof(ApplicationRouteTransition).GetField(field, System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).SetValue(transition, value);
+            }
+
+            return transition;
+        }
+
         [TestCase("playRoute", "play route", GameFeatureLayer.Game)]
         [TestCase("initialRoute", "initial route", GameFeatureLayer.Game)]
         [TestCase("splashScene", "splash scene", GameFeatureLayer.Game)]

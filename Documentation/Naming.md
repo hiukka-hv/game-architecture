@@ -61,8 +61,8 @@ is never copied as a pattern for new files.
     every popup reuses (frame, inset, close button) stays in `Shared/Art/Hud`; code several popups share stays in
     the function that owns it and the others reference it.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
-    `Audio`, `Scenes`, `Resources/GameFeatures`, `Documentation`, created when they get content. `Editor`,
-    `Tests` and `Documentation` stay at the owner root, next to one `Resources/GameFeatures` per feature set.
+    `Audio`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. `Editor`,
+    `Tests` and `Documentation` stay at the owner root, next to one `GameFeatures` per feature set.
 - A template's tuning values a game replaces with its own (`GameplayConfig`, mode catalogs) go in
   `Configs/Settings`; its other configs (routes, scenes, catalogs, input, text) are structure. See
   [Templates](Templates.md#what-a-game-may-change).

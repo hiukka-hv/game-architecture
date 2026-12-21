@@ -13,7 +13,7 @@
 ## Adoption
 
 The shell is read-only. A game changes it only through its own project folder, `Assets/Game/<Project>`: a
-`GameFeatureSet` in that folder's `Resources/GameFeatures` adds installers, scenes, routes, popups and configs, and
+`GameFeatureSet` in that folder's `GameFeatures` adds installers, scenes, routes, popups and configs, and
 replaces the shell's Splash, Loading, Menu and fonts where it supplies its own. Removing a part of the game falls
 back to the shell's version. See the shell's `Shell/README.md` and the repository's `Documentation/Templates.md`.
 

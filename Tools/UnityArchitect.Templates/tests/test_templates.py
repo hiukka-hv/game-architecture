@@ -143,7 +143,7 @@ class NewTemplateFeatureTests(unittest.TestCase):
                  for path in feature.rglob('*.meta')]
         self.assertEqual(len(guids), len(set(guids)))
         prefab_meta = (feature / 'Gameplay/Prefabs/PuzzleFeatures.prefab.meta').read_text(encoding='utf-8')
-        feature_set = (feature / 'Gameplay/Resources/GameFeatures/PuzzleFeatureSet.asset').read_text(encoding='utf-8')
+        feature_set = (feature / 'Gameplay/GameFeatures/PuzzleFeatureSet.asset').read_text(encoding='utf-8')
         self.assertIn(re.search(r'guid: (\w+)', prefab_meta).group(1), feature_set)
         self.assertIn('a' * 32, feature_set)
         self.assertNotRegex(''.join(path.read_text(encoding='utf-8') for path in assets if path.is_file()),

@@ -10,13 +10,18 @@ namespace Game.Bootstrap
 {
     /// <summary>
     /// Everything a game template adds to the application shell. It is found in any
-    /// <c>Resources/GameFeatures</c> folder, so a template branch adds assets and never edits a shell asset.
+    /// <c>GameFeatures</c> folder, so a template branch adds assets and never edits a shell asset. A build loads it
+    /// from Addressables by <see cref="Label"/>, which Sync Addressables sets.
     /// Read once while the application is composed; main thread only.
     /// </summary>
     [CreateAssetMenu(fileName = "GameFeatureSet", menuName = "Unity Architect/Application/Game Feature Set")]
     public sealed class GameFeatureSet : ScriptableObject
     {
-        public const string ResourcesFolder = "GameFeatures";
+        /// <summary>The folder a feature set is found in, in Addressables or (older projects) under Resources.</summary>
+        public const string Folder = "GameFeatures";
+
+        /// <summary>The Addressables label of the feature sets a build loads at startup.</summary>
+        public const string Label = "game-feature-set";
 
         [Tooltip("Template for a template's feature sets: a game's config of the same type then replaces the " +
                  "template's. Game for a game's own.")]

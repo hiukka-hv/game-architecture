@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Game.Bootstrap;
 using Game.Editor;
 using NUnit.Framework;
 using UnityEditor;
@@ -139,5 +140,43 @@ namespace Game.Tests
         {
             Assert.That(AddressablesSync.SkipsMissingAssets(path), Is.EqualTo(skips));
         }
+
+        private const string GameSet = "Assets/Game/Fruit/GameFeatures/Game.asset";
+        private const string OldSet = "Assets/Game/Fruit/Resources/GameFeatures/Old.asset";
+        private const string TemplateSet = "Packages/com.t/GameFeatures/Template.asset";
+        private const string PackagedExample = "Packages/com.t/Examples/E/GameFeatures/Example.asset";
+        private const string OwnExample = "Assets/Game/T/Examples/E/GameFeatures/Example.asset";
+
+        [Test]
+        public void SelectFeatureSets_LeavesOutResourcesAndExamplesTheBuildDoesNotUse()
+        {
+            Assert.That(AddressablesSync.SelectFeatureSets(
+                new[] { TemplateSet, PackagedExample, OwnExample, OldSet, GameSet }, LayerOf),
+                Is.EqualTo(new[] { GameSet, TemplateSet }));
+            Assert.That(AddressablesSync.SelectFeatureSets(
+                new[] { TemplateSet, PackagedExample, OwnExample }, LayerOf),
+                Is.EqualTo(new[] { OwnExample, TemplateSet }), "a template's own repository runs its examples");
+        }
+
+        [Test]
+        public void Build_StopsWhenItCouldNotLoadAFeatureSet()
+        {
+            Assert.That(GameFeatureProjectBuildValidator.FindUnloadable(
+                new[] { GameSet }, BuildTarget.Android, true), Is.Null);
+            StringAssert.Contains("not built", GameFeatureProjectBuildValidator.FindUnloadable(
+                new[] { GameSet }, BuildTarget.Android, false));
+            StringAssert.Contains("WebGL", GameFeatureProjectBuildValidator.FindUnloadable(
+                new[] { GameSet }, BuildTarget.WebGL, true));
+            Assert.That(GameFeatureProjectBuildValidator.FindUnloadable(
+                new[] { OldSet }, BuildTarget.WebGL, false), Is.Null);
+            StringAssert.Contains(PackagedExample, GameFeatureProjectBuildValidator.FindExampleOnly(
+                new[] { TemplateSet, PackagedExample }, path => LayerOf(path).Value));
+            Assert.That(GameFeatureProjectBuildValidator.FindExampleOnly(
+                new[] { TemplateSet, PackagedExample, GameSet }, path => LayerOf(path).Value), Is.Null);
+        }
+
+        private static GameFeatureLayer? LayerOf(string path) =>
+            path.Contains("/Examples/") ? GameFeatureLayer.Example
+            : path == TemplateSet ? GameFeatureLayer.Template : GameFeatureLayer.Game;
     }
 }

@@ -52,7 +52,7 @@ At run time the layers meet through the game's feature set and the template's ex
 ```
 CORE (package code)              TEMPLATE (package code)               GAME (Assets/Game/<Game>)
 GameFlowPipeline       ◀───── reads ───────────────────────────────── Shared/Configs/Flow (phases, steps)
-GameFeatureContent     ◀── Resources/GameFeatures ─────────────────── the game's feature set (Layer Game):
+GameFeatureContent     ◀── GameFeatures ───────────────────────────── the game's feature set (Layer Game):
   routing, scene catalog,                                               scenes, routes, overrides, configs,
   UI navigation, services                                               text, input maps, popup catalogs
                                  feature installers    ◀───────────── installers prefab of the feature set
@@ -80,7 +80,7 @@ Assets/Game/<Template>/
 │  └─ Examples/             to copy: sample mode, Hud, Win/Lose/Pause popups, sample configs and levels
 ├─ Editor/                  editors, validators, AddressablesManifest (flow assets only)
 ├─ Tests/
-└─ Resources/GameFeatures/
+└─ GameFeatures/
 ```
 
 A template lists its examples in an `AddressablesManifest` of their own with **Examples** ticked. Sync registers it in
@@ -112,7 +112,7 @@ Assets/Game/<Game>/
 │                           Result, Pause (each with Runtime, Prefabs, Art, Configs as needed)
 ├─ Editor/                  the game's tools and AddressablesManifest
 ├─ Tests/Editor/
-├─ Resources/GameFeatures/  the game's feature set
+├─ GameFeatures/            the game's feature set
 └─ Documentation/           README and Changelog
 ```
 
@@ -185,16 +185,26 @@ its own repository and rewrites the root `README.md` instead.
 
 Create `Assets/Game/<Genre>/` with a folder per scene it adds to or replaces, its own assembly, and one
 `GameFeatureSet` per scene feature (*Create > Unity Architect > Application > Game Feature Set*) under
-`<Genre>/<Scene>/Resources/GameFeatures/`.
+`<Genre>/<Scene>/GameFeatures/`, then run *Tools > Unity Architect > Sync Addressables*.
 The shell finds it at composition; no shell asset refers to it.
 
 One project is active at a time. A feature set belongs to the project folder it lives in (`Assets/Game/<Project>/`);
 one in a package belongs to a template. A project may hold several feature sets, for example one per game mode, but
 feature sets from two project folders stop Play mode in the Editor and stop a build, with the projects named. Keep a
-project you only borrow from outside `Assets`, or delete its `Resources/GameFeatures` folders.
+project you only borrow from outside `Assets`, or delete its `GameFeatures` folders.
 
-`Resources/GameFeatures` is the **only** use of a `Resources` folder: the shell reads the feature sets synchronously
-before Addressables starts. Everything else a template ships (prefabs, sprites, configs, level data) is registered in
+Feature sets ship in Addressables with the label `game-feature-set`. Sync Addressables registers and labels them: one
+already in a group stays there, a new one goes to the group `GameFeatures`. Put it in the group that holds most of the
+game's content, so configs its installers and the game's popups share are packed once. The Editor reads feature sets
+straight from the project; a build loads them while the application starts, and stops when one is not registered.
+
+A bundle holds its own copy of an asset the built-in Bootstrap scene also references, so compare routes, scenes and
+packs by id, never by reference.
+
+`Resources/GameFeatures` still works for a project made before this. To move one: move the folder out of `Resources`
+in Unity (keep the `.meta` files), then Sync Addressables. WebGL cannot wait for bundles at startup, so a WebGL game
+keeps the feature sets in `Resources/GameFeatures`. Never use a `Resources` folder for anything else. Everything else
+a template ships (prefabs, sprites, configs, level data) is registered in
 its own Addressables group and loaded with `IResourceService` or `IUnityResourceService`, and released when its route
 ends. Anything under `Resources` is packed into every build and indexed at startup whether or not it is used.
 
@@ -257,7 +267,7 @@ Set the game up once:
    `Shell` sample and then the template's sample. The scenes, screens, popups and configs land in
    `Assets/Game/<Game>/` under their own names and GUIDs, Build Settings start from the moved `Bootstrap` scene and
    Addressables are synced.
-4. Give the game its own assemblies and one `GameFeatureSet` under `Resources/GameFeatures` with Layer `Game`, or
+4. Give the game its own assemblies and one `GameFeatureSet` under `GameFeatures` with Layer `Game`, or
    fold the template's moved feature set into it (see [Roles](#roles)).
 
 Then build the game in its own folder:

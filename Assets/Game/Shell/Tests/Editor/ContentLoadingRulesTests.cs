@@ -10,13 +10,14 @@ namespace Game.Tests
     /// <summary>
     /// Product content is loaded through Addressables, never through <c>Resources</c>: everything under a
     /// <c>Resources</c> folder ships in every build and is indexed at startup, whether or not it is used. The only
-    /// exception is the feature set catalog, which the shell must read synchronously before Addressables starts.
+    /// exception is <c>Resources/GameFeatures</c>, where a project made before feature sets moved to Addressables may
+    /// still keep them.
     /// </summary>
     public sealed class ContentLoadingRulesTests
     {
         private const string GameRoot = "Assets/Game";
         private const string AllowedFolder = "GameFeatures";
-        private const string AllowedLoader = "Shell/Bootstrap/Runtime/FeatureSets/GameFeatureContent.cs";
+        private const string AllowedLoader = "Shell/Bootstrap/Runtime/FeatureSets/GameFeatureSetLoader.cs";
 
         [Test]
         public void ResourcesFolders_UnderGame_HoldOnlyFeatureSets()

@@ -52,5 +52,17 @@ namespace Game.Tests
         {
             Assert.That(GameFeatureProjects.FindLayerMismatch(path, layer) != null, Is.EqualTo(mismatch));
         }
+
+        [TestCase("Assets/Game/Fruit/GameFeatures/A.asset", true, false, "Assets/Game/Fruit/")]
+        [TestCase("Assets/Game/Fruit/Resources/GameFeatures/A.asset", true, true, "Assets/Game/Fruit/")]
+        [TestCase("Packages/com.t/Gameplay/GameFeatures/A.asset", true, false, "Packages/com.t/Gameplay/")]
+        [TestCase("Assets/Game/Fruit/Configs/A.asset", false, false, "Assets/Game/Fruit/Configs/")]
+        public void FeatureSetPath_IsFoundInItsFolderWithOrWithoutResources(
+            string path, bool isFeatureSet, bool inResources, string root)
+        {
+            Assert.That(GameFeatureProjects.IsFeatureSetPath(path), Is.EqualTo(isFeatureSet));
+            Assert.That(GameFeatureProjects.IsInResources(path), Is.EqualTo(inResources));
+            Assert.That(GameFeatureProjects.ContentRootOf(path), Is.EqualTo(root));
+        }
     }
 }

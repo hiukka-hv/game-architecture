@@ -67,7 +67,7 @@ namespace Game.Tests.@NAME@
         public void FeatureSet_WhenImported_SuppliesItsInstaller()
         {
             GameFeatureSet featureSet = AssetDatabase.LoadAssetAtPath<GameFeatureSet>(
-                "Assets/Game/@NAME@/Gameplay/Resources/GameFeatures/@NAME@FeatureSet.asset");
+                "Assets/Game/@NAME@/Gameplay/GameFeatures/@NAME@FeatureSet.asset");
 
             Assert.That(featureSet, Is.Not.Null);
             GameFeatureContent content = GameFeatureContent.Combine(new[] { featureSet });
@@ -221,7 +221,7 @@ def plan(repository: Path, name: str) -> dict[str, str]:
 
     # Project, then scene, then function: the first scene holds the assembly, installer, prefab and feature set.
     for folder in ('', f'/{FIRST_SCENE}', f'/{FIRST_SCENE}/Runtime', f'/{FIRST_SCENE}/Prefabs',
-                   f'/{FIRST_SCENE}/Resources', f'/{FIRST_SCENE}/Resources/GameFeatures', '/Tests', '/Tests/Editor'):
+                   f'/{FIRST_SCENE}/GameFeatures', '/Tests', '/Tests/Editor'):
         add(root + folder, None, 'folder')
 
     runtime = f'UnityArchitect.Game.{name}'
@@ -231,7 +231,7 @@ def plan(repository: Path, name: str) -> dict[str, str]:
     prefab = add(f'{scene}/Prefabs/{name}Features.prefab', fill(
         PREFAB, NAME=name, SCRIPT=installer, GAME_OBJECT=GAME_OBJECT_ID, TRANSFORM=TRANSFORM_ID,
         INSTALLER=INSTALLER_ID), 'prefab')
-    add(f'{scene}/Resources/GameFeatures/{name}FeatureSet.asset', fill(
+    add(f'{scene}/GameFeatures/{name}FeatureSet.asset', fill(
         FEATURE_SET, NAME=name, SCRIPT=set_script, PREFAB=prefab, GAME_OBJECT=GAME_OBJECT_ID), 'asset')
     add(f'{root}/Tests/Editor/{TEST_ASSEMBLY}.asmdef', assembly(TEST_ASSEMBLY, 'Game.Tests', [
         'UnityArchitect.Core', 'UnityArchitect.Game', 'UnityArchitect.Game.Tests', runtime,
