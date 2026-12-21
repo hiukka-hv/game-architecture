@@ -61,7 +61,38 @@ namespace Game.Persistent
 
             Requested?.Invoke(
                 new GameAdRequest(placementId, placement.FormatKey, IsLoaded(placementId), trackingPlacement));
-            return await _advertising.ShowAsync(placementId, cancellationToken);
+            AdvertisingShowResult result = await _advertising.ShowAsync(placementId, cancellationToken);
+            if (result.Status == AdvertisingShowStatus.NotReady)
+            {
+                RequestLoad(placementId);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Starts loading the placement now when no ad is ready or loading, instead of waiting for the provider's next
+        /// retry. Call it when a player looks for an ad and none is there. Returns at once; a failure is left to the
+        /// provider's retries.
+        /// </summary>
+        public void RequestLoad(string placementId)
+        {
+            if (!IsRemoved(placementId) && !IsLoaded(placementId))
+            {
+                _ = LoadAsync(placementId);
+            }
+        }
+
+        private async Task LoadAsync(string placementId)
+        {
+            try
+            {
+                await _advertising.PreloadAsync(placementId);
+            }
+            catch (Exception)
+            {
+                // The provider reports the failed load and retries it; nobody waits for this one.
+            }
         }
 
         private bool IsRemoved(string placementId) => _removal.IsRemoved(Require(placementId).FormatKey);

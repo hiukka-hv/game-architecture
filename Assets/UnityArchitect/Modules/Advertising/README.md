@@ -216,7 +216,12 @@ early once initialized. Providers must not re-run native SDK initialization:
 the AppLovin runtime calls `MaxSdk.InitializeSdk` once and shares that result,
 as AppLovin requires. The module does not schedule retries; the Game's
 `AdvertisingRecoveryCoordinator` retries on reconnect or resume, at most every
-30 s.
+30 s, also when the start completed but the service cannot request ads
+(`Degraded` with `CanRequestAds` false).
+
+When MAX first reports an unsuccessful start and succeeds later, the gateway picks
+up the late result by itself. Whenever a degraded gateway becomes ready, the
+service preloads its automatic placements.
 
 ## Provider callbacks
 
@@ -254,6 +259,9 @@ from changing a replacement owner, but MAX callbacks only identify the ad unit
 and format; a callback first received during a later show or load cannot always
 be distinguished from that later operation. No synthetic native request ID is
 assumed. A known earned reward survives a correlated display failure or disposal.
+A failed MAX load is retried after 1, 2, 4... seconds for `Maximum Retry Attempts`, then every `Maximum Retry Delay
+Seconds` for as long as the app runs; 0 attempts turns retries off. A game asks for a load at once with
+`GameRewardedAds.RequestLoad` when a player looks for an ad and none is ready.
 Retry admission requires an operational, consent-allowed, currently registered
 placement. Shutdown settles waiters and attempts cleanup even when another
 cleanup fails. Consent entry points are serialized per service instance; the

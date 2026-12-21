@@ -54,6 +54,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Tests
             Assert.That(placement.AcceptsLoadCallback(0), Is.EqualTo(expected));
         }
 
+        [TestCase(1, 1d)]
+        [TestCase(6, 32d)]
+        [TestCase(7, 64d)]
+        [TestCase(5000, 64d)]
+        public void RetryDelay_GrowsThenStaysAtTheMaximum(int attempt, double expected)
+        {
+            Assert.That(MaxAdvertisingGateway.RetryDelaySeconds(attempt, MaxAdvertisingPlacementOptions.Default()),
+                Is.EqualTo(expected));
+        }
+
         private static MaxAdvertisingPlacement CreatePlacement(string formatKey, AdvertisingBehavior behavior)
         {
             var definition = new AdvertisingPlacementDefinition("placement", formatKey, behavior, true, TimeSpan.Zero, 0);

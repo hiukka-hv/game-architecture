@@ -277,6 +277,24 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     : MaxAdvertisingConsentGeography.Unknown;
         }
 
+        private void HandleInitializationRecovered()
+        {
+            DispatchToMainThread(
+                () =>
+                {
+                    bool isInitialized;
+                    lock (_sync)
+                    {
+                        isInitialized = _isInitialized;
+                    }
+
+                    if (isInitialized)
+                    {
+                        RefreshConsentStateMainThread();
+                    }
+                });
+        }
+
         private void RefreshConsentStateMainThread()
         {
             MaxSdkBase.SdkConfiguration configuration =

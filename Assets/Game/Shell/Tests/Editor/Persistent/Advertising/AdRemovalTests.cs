@@ -89,6 +89,23 @@ namespace Game.Tests.Persistent.Advertising
         }
 
         [Test]
+        public async Task Rewarded_WhenNoAdIsReady_StartsLoadingOne()
+        {
+            var removal = new AdRemoval();
+            ShowRecorder service = ShowRecorder.Create(AdvertisingShowStatus.NotReady);
+            var ads = new GameRewardedAds((IAdvertisingService)(object)service, new Catalog(), removal);
+
+            Assert.That(await ads.ShowAsync("revive"), Is.False);
+            Assert.That(service.Loads, Is.EqualTo(1));
+            ads.RequestLoad("revive");
+            Assert.That(service.Loads, Is.EqualTo(2));
+
+            removal.SetPurchased(new[] { "rewarded" });
+            ads.RequestLoad("revive");
+            Assert.That(service.Loads, Is.EqualTo(2), "A removed format needs no ad.");
+        }
+
+        [Test]
         public void DebugSection_TogglesEachFormatAndShowsThePurchase()
         {
             var removal = new AdRemoval();
@@ -119,10 +136,11 @@ namespace Game.Tests.Persistent.Advertising
 
         }
 
-        // Only ShowAsync is used; every other member of the service fails the test if called.
+        // Only ShowAsync and PreloadAsync are used; every other member of the service fails the test if called.
         public class ShowRecorder : DispatchProxy
         {
             public int Shows { get; private set; }
+            public int Loads { get; private set; }
             private AdvertisingShowStatus _status;
 
             public static ShowRecorder Create(AdvertisingShowStatus status)
@@ -137,6 +155,13 @@ namespace Game.Tests.Persistent.Advertising
                 if (targetMethod.Name == "get_Current")
                 {
                     return null;
+                }
+
+                if (targetMethod.Name == nameof(IAdvertisingService.PreloadAsync))
+                {
+                    Loads++;
+                    return Task.FromResult(new AdvertisingOperationResult((string)args[0],
+                        AdvertisingOperationStatus.Completed, string.Empty));
                 }
 
                 if (targetMethod.Name != nameof(IAdvertisingService.ShowAsync))

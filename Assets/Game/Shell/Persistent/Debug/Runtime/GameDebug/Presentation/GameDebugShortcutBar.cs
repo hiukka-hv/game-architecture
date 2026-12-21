@@ -11,15 +11,15 @@ using UnityEngine.UI;
 namespace Game.GameDebug
 {
     /// <summary>
-    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a row of small buttons at the bottom-left of the
-    /// debug canvas, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
-    /// it builds its buttons in code, so no scene or prefab carries them. The whole row hides while
+    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a column of small buttons at the middle of the
+    /// debug canvas's left edge, clear of the game's top and bottom bars, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
+    /// it builds its buttons in code, so no scene or prefab carries them. The whole column hides while
     /// <see cref="DebugOverlay.Shortcuts"/> is hidden in <see cref="DebugOverlaySettings"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameDebugShortcutBar : MonoBehaviour
     {
-        private static readonly Vector2 ButtonSize = new Vector2(150f, 90f);
+        private static readonly Vector2 ButtonSize = new Vector2(150f, 110f);
         private const float Margin = 24f;
         private const float Spacing = 12f;
 
@@ -38,14 +38,14 @@ namespace Game.GameDebug
         internal static GameDebugShortcutBar Create(Transform canvas, GameDebugShortcuts shortcuts, ILogService log,
             DebugOverlaySettings overlays = null)
         {
-            var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(VerticalLayoutGroup));
             var rect = (RectTransform)root.transform;
             rect.SetParent(canvas, false);
             rect.SetAsFirstSibling();
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(Margin, Margin);
-            rect.sizeDelta = new Vector2(0f, ButtonSize.y);
-            var layout = root.GetComponent<HorizontalLayoutGroup>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = new Vector2(Margin, 0f);
+            rect.sizeDelta = new Vector2(ButtonSize.x, 0f);
+            var layout = root.GetComponent<VerticalLayoutGroup>();
             layout.spacing = Spacing;
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
@@ -81,17 +81,17 @@ namespace Game.GameDebug
                 Rebuild();
             }
 
-            bool rowShown = _overlays == null || _overlays.IsShown(DebugOverlay.Shortcuts);
-            float width = 0f;
+            bool barShown = _overlays == null || _overlays.IsShown(DebugOverlay.Shortcuts);
+            float height = 0f;
             foreach ((GameDebugShortcut shortcut, Button button) in _buttons)
             {
-                bool visible = rowShown && shortcut.IsVisible;
+                bool visible = barShown && shortcut.IsVisible;
                 button.gameObject.SetActive(visible);
                 button.interactable = !_running;
-                width += visible ? ButtonSize.x + Spacing : 0f;
+                height += visible ? ButtonSize.y + Spacing : 0f;
             }
 
-            ((RectTransform)transform).sizeDelta = new Vector2(Mathf.Max(0f, width - Spacing), ButtonSize.y);
+            ((RectTransform)transform).sizeDelta = new Vector2(ButtonSize.x, Mathf.Max(0f, height - Spacing));
         }
 
         private void Rebuild()

@@ -12,9 +12,15 @@ All notable changes to this template. Package versions are listed in the root RE
 - Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
   to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.
 - Template: `Services/Adjust/AdjustConfig` lists MAX ad revenue under `applovin_max`, so it reaches Adjust.
+- Ads: a game opened offline gets ads once the connection returns, also when MAX first reported an unsuccessful start.
+- Ads: AppLovin MAX keeps retrying a failed load instead of stopping after about a minute; a rewarded request with no ad ready starts a load.
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
+  button closes it; Back / Next float at the middle of the left edge.
+- Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
+- Analytics: the composite provider logs each provider starting and its result.
 - Tracking: `iap_purchase` is sent when the pack is paid, not after the store confirms the order.
 - IAP server reporter: `test` only in the Editor; a refused purchase logs the server's reason.
 - IAP server reporter: one server address for both stores plus a path per store (Google Play / App Store).
@@ -30,6 +36,13 @@ All notable changes to this template. Package versions are listed in the root RE
 - Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
 - Template: win double: a rewarded button on the level result popup pays the win's rewards once more
   (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
+- Debug popup: a **Game UI** switch (`DebugOverlay.GameUi`) a game uses to hide its UI for videos and screenshots.
+- Debug pages: `DebugPageBuilder.NumberField` opens the phone's number keyboard.
+- Presentation: tab bar, page scope and a repeating page carousel (`UGuiTabBar`, `UnityUIPageScope`, `UGuiPageCarousel`).
+- Shop: pack rows, a one-pack popup and its button for selling packs outside the Shop (`PackOffer*`).
+- Guide to the shared parts: `Documentation/ReusableParts.md`.
+- Tutorial: `TutorialOverlay` takes an optional separate bubble tail that slides to the target; the mascot keeps off it.
+- Tutorial: a Shape highlight on a mesh target, such as a Spine skeleton, lights its picture instead of whole quads.
 - IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.

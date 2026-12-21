@@ -159,6 +159,8 @@ production adapter:
   while editing. `UGuiLayoutChecks` finds stretched art, slots without a demo and texts without a style for a
   game's content tests, and **Tools > Unity Architect > UI > Mockup Overlay** lays a mockup over the prefab open
   in Prefab Mode. See [UI Layout](../../../../Documentation/UILayout.md).
+- `UGuiTabBar`, `UGuiTabButton` and `UnityUIPageScope` switch the pages of one screen; `UGuiPageCarousel` slides
+  through pages that repeat. See the two sections below.
 - `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
 - `UGuiAdaptiveCanvasScaler` configures a sibling `CanvasScaler` for
   `ScaleWithScreenSize` plus `Expand`, using `1920x1080` in landscape and
@@ -183,6 +185,36 @@ height, grids, selection state, async paging, and item-specific interaction are
 consumer policies layered on top of the binder; they are not hidden inside the
 base component. UI Toolkit remains a future adapter candidate rather than a
 dependency of this UGUI implementation.
+
+## Tabs and pages
+
+`UGuiTabBar` keeps one tab selected and shows only its page, sliding the new page in from the side of its tab.
+
+1. Lay the pages over each other in one parent. Give each a `RectMask2D`, so a background wider than the screen does not
+   show over the page beside it during a slide.
+2. Add a `UGuiTabButton` per tab: **Button**, **Page**, and the parts shown only while selected, idle or locked.
+   **Face** rises by **Selected Rise** while selected; **Layout** switches between **Idle Width** and **Selected
+   Width**. **Locked** stops the tab from being selected.
+3. Add `UGuiTabBar` to the bar, list the tabs in order and set **Default Tab**. **Slide Duration** 0 switches at once.
+4. A page with presenters of its own gets a `UnityUIScope` and a `UnityUIPageScope`; list the page scope as a
+   participant of the screen's navigation lifecycle bridge. Its presenters, and their show tracking, then run only while
+   the page shows.
+
+From code: `Select(index)` (false for a locked tab), `SelectedIndex`, and `Selected` after each change.
+
+## Page carousel
+
+`UGuiPageCarousel` shows one page at a time, repeats endlessly both ways and moves on by itself.
+
+1. Put it on an object with a raycast target as large as the swipe area, and the pages below it at the same place. No
+   mask is needed: the hidden pages wait off the screen.
+2. Optional dots: assign one **Dot** image in a parent of its own and both dot sprites. It is copied per page,
+   **Dot Spacing** apart and centered on the parent, so the parent has no layout group.
+3. Call `Show(pages, first)` with the pages to slide; the caller hides the others. One page shows no dots and stays.
+4. Set `Locked` while a page must stay, such as during a purchase. `PageShown` reports each page that becomes the shown
+   one, the first included.
+
+**Auto Next Seconds** 0 waits for a swipe. A finger that rests on the pages holds them.
 
 ## Adoption
 

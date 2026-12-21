@@ -11,13 +11,16 @@ namespace Game.GameDebug
 {
     /// <summary>
     /// Opens the Debug popup with a finger: any finger dragging down from the top edge pulls it down and it follows
-    /// the finger; dragging up from its top or bottom strip pushes it back. Put it on the canvas that holds the
+    /// the finger; dragging its header up pushes it back. Put it on the canvas that holds the
     /// popup root, so the popup's <see cref="UnityUISlideNavigationTransition"/> finds it as its driver.
     /// <see cref="GameDebugInstaller"/> binds it, only when debug is allowed.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameDebugPullDown : MonoBehaviour, IUINavigationTransitionDriver
     {
+        // Where a drag closes a popup whose view names no header: its top strip, as a fraction of the screen.
+        private const float HeaderStrip = 0.15f;
+
         [SerializeField] private string route = GameDebugRoutes.Debug;
 
         private readonly GameDebugPullGesture _gesture = new GameDebugPullGesture();
@@ -70,7 +73,7 @@ namespace Game.GameDebug
             float time = Time.unscaledTime;
             if (!_gesture.IsDragging)
             {
-                if (pressed && !_popups.IsNavigating && _gesture.TryBegin(y, IsOpen, time))
+                if (pressed && !_popups.IsNavigating && TryBegin(position, y, time))
                 {
                     Begin();
                 }
@@ -79,6 +82,18 @@ namespace Game.GameDebug
             }
 
             _gesture.Move(y, time);
+        }
+
+        private bool TryBegin(Vector2 position, float y, float time)
+        {
+            bool isOpen = IsOpen;
+            return _gesture.TryBegin(y, isOpen, time, isOpen && IsOnHeader(position, y));
+        }
+
+        private bool IsOnHeader(Vector2 position, float y)
+        {
+            GameDebugView view = GetComponentInChildren<GameDebugView>();
+            return view != null && view.HeaderBottom is float bottom ? position.y >= bottom : y <= HeaderStrip;
         }
 
         private bool IsOpen => string.Equals(_popups.CurrentRoute, route, StringComparison.Ordinal);

@@ -82,11 +82,15 @@ namespace Game.Persistent.IAP
             return _catalog.Packs.Where(pack => pack != null)
                 .Select(pack => new IAPPackOffer(pack, purchases.CountOf(pack.Id), now,
                     _claims != null && _claims.TryGetClaim(pack, out _, out _)))
-                .Where(offer => !offer.IsSoldOut)
+                .Where(offer => !offer.IsSoldOut && !IsReplaced(offer.Pack, purchases))
                 .ToList();
         }
 
         public int PurchasesOf(string packId) => Purchases().CountOf(packId);
+
+        // A pack another bought pack includes is no longer sold.
+        private static bool IsReplaced(IAPPack pack, IAPPackProgressData purchases) =>
+            pack.ReplacedBy.Any(other => other != null && purchases.CountOf(other.Id) > 0);
 
         public void Dispose()
         {
@@ -114,9 +118,17 @@ namespace Game.Persistent.IAP
             foreach (RewardItem item in grant.Items)
             {
                 IAPPack pack = _catalog.FindByPurchaseKind(item.Kind);
-                if (pack != null)
+                if (pack == null)
                 {
-                    Changed?.Invoke(pack);
+                    continue;
+                }
+
+                Changed?.Invoke(pack);
+                // Packs this one replaces leave the offers too, so their rows and buttons refresh.
+                foreach (IAPPack replaced in _catalog.Packs.Where(other =>
+                             other != null && other.ReplacedBy.Contains(pack)))
+                {
+                    Changed?.Invoke(replaced);
                 }
             }
         }

@@ -29,7 +29,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         [Tooltip("The bubble frame; flipped upside down when the bubble sits below the target.")]
         [SerializeField] private RectTransform bubbleFrame;
         [SerializeField] private UnityLocalizedText bubbleText;
-        [Tooltip("Where the frame's tail is, as a fraction of the bubble's width from the left.")]
+        [Tooltip("Where the frame's tail is, as a fraction of the bubble's width from the left. With a separate tail, " +
+            "where the bubble likes it: 0.5 centres the bubble on the target.")]
         [SerializeField, Range(0f, 1f)] private float tailX = 0.5f;
         [Tooltip("When above zero, the bubble shrinks to fit its text, down to this height, in canvas units; its prefab " +
             "height is the most. Zero keeps the prefab height.")]
@@ -62,6 +63,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         private TutorialStyle _style;
         private Rect? _hole;
         private bool _pressStarted;
+        private bool _bubbleBelow;
         private RectTransform _textRect;
         private TMP_Text _textMesh;
         private Vector2 _textOffset;
@@ -287,8 +289,12 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             {
                 bool targetBelow = focus.HasValue && focus.Value.center.y < bubble.anchoredPosition.y;
                 mascot.anchoredPosition = mascotBesideTail
-                    ? MascotBesideTail(bubble.anchoredPosition, mascotOffset, bubbleFrame.localScale.y < 0f)
+                    ? MascotBesideTail(bubble.anchoredPosition, mascotOffset, _bubbleBelow)
                     : MascotPosition(bubble.anchoredPosition, mascotOffset, focus.HasValue, targetBelow);
+                if (bubbleTail != null && focus.HasValue)
+                {
+                    mascot.anchoredPosition = MascotSide(mascot.anchoredPosition, area, focus.Value);
+                }
             }
 
             if (_style.showHand && focus.HasValue)
@@ -324,12 +330,13 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         {
             Vector2 size = bubble.rect.size;
             bool near = _style.placement == TutorialBubblePlacement.NearTarget && focus.HasValue;
-            bool below = near && focus.Value.center.y > area.center.y;
+            bool below = near && focus.Value.center.y > area.center.y && !FitsAboveHand(area, focus.Value, size.y);
             Vector2 position;
             if (near)
             {
                 Rect f = focus.Value;
-                float y = below ? f.yMin - spacing - size.y * 0.5f : f.yMax + spacing + size.y * 0.5f;
+                float away = spacing + TailLength(below) + size.y * 0.5f;
+                float y = below ? f.yMin - away : f.yMax + away;
                 position = new Vector2(f.center.x - (tailX - 0.5f) * size.x, y);
             }
             else
@@ -341,6 +348,13 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             position.x = Mathf.Clamp(position.x, area.xMin + size.x * 0.5f, area.xMax - size.x * 0.5f);
             position.y = Mathf.Clamp(position.y, area.yMin + size.y * 0.5f, area.yMax - size.y * 0.5f);
             bubble.anchoredPosition = position;
+            _bubbleBelow = below;
+            if (bubbleTail != null)
+            {
+                LayoutTail(position, size, near ? focus.Value.center.x : (float?)null, below);
+                return;
+            }
+
             bubbleFrame.localScale = new Vector3(1f, below ? -1f : 1f, 1f);
             // The text keeps its place on the frame's body, which moves to the other side of the tail when flipped.
             _textRect.anchoredPosition = new Vector2(_textOffset.x, below ? -_textOffset.y : _textOffset.y);

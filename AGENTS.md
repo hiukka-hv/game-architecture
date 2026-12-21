@@ -6,6 +6,8 @@
   [Naming](Documentation/Naming.md); read it before creating or importing assets.
 - Give every serialized field that holds an id, key, route or address its picker
   attribute from [Inspector Fields](Documentation/InspectorFields.md).
+- Before writing a UI, Shop, reward or tutorial part, look in [Reusable Parts](Documentation/ReusableParts.md) and use
+  or extend what exists; list a new shared part there.
 - Build every screen, popup or HUD from a mockup by [UI Layout](Documentation/UILayout.md):
   canvas reference, anchors, safe area, and renders at several screen sizes.
 - When asked to use Graphify, read [the Graphify skill](Graphity/SKILL.md) and

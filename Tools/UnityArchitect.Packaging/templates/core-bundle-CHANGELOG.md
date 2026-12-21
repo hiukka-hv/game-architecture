@@ -2,6 +2,60 @@
 
 ## [{{VERSION}}]
 
+- Debug popup, for use on a phone: each section is a tab, buttons, toggles and inputs are 128 units high, a tap
+  anywhere on a toggle's row switches it, number fields open the number keyboard (`DebugPageBuilder.NumberField`), and
+  the panel keeps to the safe area. Only dragging the header up or the Close button closes it; scrolling never does.
+- The floating Back / Next buttons are stacked at the middle of the left edge, clear of the game's bottom bar.
+- New **Game UI** switch in Overlays (`DebugOverlay.GameUi`): the game reads it to hide its UI for videos and
+  screenshots. A build without debug always shows the UI.
+- A game with its own copy of `DebugPopup` keeps the old list of titles until it copies the tab row (**Tab Content**,
+  **Tab Template**, **Header**) from the shell's prefab. `GameDebugPullGesture.TryBegin` takes `onHandle`, and its
+  `OpenStrip` is gone.
+
+## [1.0.0-beta.76]
+
+- Presentation: `UGuiTabBar` with `UGuiTabButton` (tabs that slide between pages), `UnityUIPageScope` (a page's
+  presenters run only while it shows) and `UGuiPageCarousel` (pages to swipe that repeat, move on by themselves and show
+  dots).
+- Shop: `PackOfferRow`, `PackOfferPopup*` and `PackOfferButton` sell a pack outside the Shop. The Shop is unchanged.
+- New guide `Documentation/ReusableParts.md`: the shared parts to use before writing a new one.
+
+## [1.0.0-beta.75]
+
+- Tutorial: `TutorialOverlay.bubbleTail` (optional) is a separate tail that slides along the bubble to the target and
+  turns over below it, instead of the tail fixed in the frame's picture; the mascot then moves to the bubble's other
+  side rather than cover the tail or target or leave the screen. Overlays without it look as before.
+- **Fix:** a Shape highlight on a mesh target, such as a Spine skeleton, lights its picture instead of whole quads.
+
+## [1.0.0-beta.74]
+
+- **Fix:** Advertising recovers from a start that completed but cannot request ads, such as an offline launch:
+  `AdvertisingRecoveryCoordinator` initializes again on reconnect or resume, and automatic placements preload when a
+  degraded gateway becomes ready.
+
+## [1.0.0-beta.73]
+
+- Rewarded ads: `GameRewardedAds` starts loading an ad when a show finds none ready, and `RequestLoad` does the same
+  for a screen that only checked `CanShow`.
+
+## [1.0.0-beta.72]
+
+- Feature sets: two configs of the same layer that both fit one setting (sibling types, such as a Firebase
+  analytics provider and a composite one) now fail at start-up with both names, instead of the first in the list
+  being used silently.
+
+## [1.0.0-beta.71]
+
+- IAP packs: `IAPPack` gains `Replaced By`. Once one of those packs was bought, `GetOffers` leaves this pack out
+  and `Changed` is raised for it, such as a plain ad removal once a bigger pack with ad removal is owned.
+
+## [1.0.0-beta.70]
+
+- Analytics: the composite provider logs each provider starting and its result (`[Analytics] AdjustAnalyticsProvider
+  initialized`), so a provider that never finishes or fails to start shows on a device.
+
+## [1.0.0-beta.69]
+
 - Rewards: `RewardClaims.ClaimAndPresentAsync` waits for the reward flight before returning.
 
 ## [1.0.0-beta.68]

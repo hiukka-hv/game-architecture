@@ -8,10 +8,10 @@ this folder decides what an order gives.
 
 | Part | Role |
 | --- | --- |
-| `IAPPack` | One store product and what it gives: rewards (`RewardEntry`: kind and amount), a purchase limit (0 = no limit) and an optional sale, when a cheaper sale product replaces it between two UTC times (`yyyy-MM-dd HH:mm`). |
+| `IAPPack` | One store product and what it gives: rewards (`RewardEntry`: kind and amount), a purchase limit (0 = no limit), the packs that replace it (`Replaced By`: once one of them was bought this pack is no longer sold, such as a plain ad removal next to a bigger pack that includes it) and an optional sale, when a cheaper sale product replaces it between two UTC times (`yyyy-MM-dd HH:mm`). |
 | `IAPPackCatalog` | The packs in Shop order. A store product belongs to at most one pack. |
 | `IAPPackPurchaseProcessorFactory` | The purchase processor asset for `IAPConfiguration`. Registers the pack services below. |
-| `IAPPackService` | The offers now (`GetOffers`: packs not sold out, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved. |
+| `IAPPackService` | The offers now (`GetOffers`: packs not sold out and not replaced by a bought pack, the product to buy, the full-price product and end of a sale) and `Changed` after a pack purchase is saved, also for the packs it replaces. |
 | `IIAPPurchaseReporter` (core IAP module) | Optional: sends each new purchase to the game's server or to an attribution service. |
 
 ## How an order is granted
@@ -80,6 +80,31 @@ Code opens it the same way: `new UINavigationRequest(route, new ShopRequest(plac
 The shell ships an example: `Persistent/Configs/Services/IAP/Packs` (Starter Pack once, a small coin pack, a large
 coin pack with a sale) and the Shop popup that lists them. A game replaces the catalogs with its own through its
 feature set.
+
+## Packs outside the Shop
+
+The parts in `Menu/Shop/Runtime/PackOffer` sell packs of the same catalog from other places, through the same purchase
+and tracking as the Shop. The packs are usually **Sold In Shop** off.
+
+**A popup for one pack**, such as Remove Ads:
+
+1. Make a popup prefab with `PackOfferPopupNavigationTarget` on its root, a `PackOfferPopupView` (a `ShopPackView` row and
+   a close button) and a `PackOfferPopupPresenterBinder` listed in the popup's `ViewRoot`. Assign the pack and the
+   placements, and add the popup to the UI Navigation catalog.
+2. Put a `PackOfferButton` on the screen that opens it: the button, the content to hide, the pack, the popup route and the
+   placement. List it in the screen's `ViewRoot` binders, or a tap does nothing.
+
+The popup closes and the button hides once the pack is sold out, also after a restore.
+
+**Rows in a popup of the game's own**, such as a revive offer: create one `PackOfferRow` per `ShopPackView` with
+`PackOfferRow.Services.From(provider)`, `Start` it with the screen and `Stop` it when the screen closes. `Bought` and
+`SoldOut` tell what happened, `PurchasingChanged` when to lock the rest of the screen, `SetBlocked` turns the row off.
+For several packs, slide the rows with
+[`UGuiPageCarousel`](../../../../../UnityArchitect/Modules/Presentation/README.md#page-carousel): start each row with
+`shown: false` and call `TrackShown` from `PageShown`, so `iap_show` counts only the packs the player saw.
+
+A row leaves out the remove-ads reward, which the art shows, and draws no full price or end of a sale; a pack on sale
+still shows and charges its sale price.
 
 ## Reporting purchases to a backend
 

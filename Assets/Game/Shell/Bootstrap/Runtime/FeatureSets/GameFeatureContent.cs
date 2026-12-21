@@ -125,9 +125,10 @@ namespace Game.Bootstrap
                 content.Add(featureSet);
             }
 
-            List<ScriptableObject> configs = GameConfigOverrides.ApplyLayers(content._configs, content._configLayers);
+            List<ScriptableObject> configs = GameConfigOverrides.ApplyLayers(content._configs, content._configLayers,
+                out List<GameFeatureLayer> configLayers);
             GameConfigOverrides.RejectSameType(configs);
-            content.ConfigOverrides = new GameConfigOverrides(configs);
+            content.ConfigOverrides = new GameConfigOverrides(configs, configLayers);
             content.PlayRoute = content._playRoute.Resolve();
             content.SplashScene = content._splashScene.Resolve();
             content.StartupLoadingScene = content._startupLoadingScene.Resolve();

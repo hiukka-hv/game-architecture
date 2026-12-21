@@ -4,13 +4,12 @@ namespace Game.GameDebug
 {
     /// <summary>
     /// The finger logic of the Debug sheet, in screen fractions measured from the top (0 top, 1 bottom). Closed, a
-    /// drag that starts in the top strip pulls the sheet down; open, a drag that starts in the top or bottom strip
-    /// pushes it up. On release the sheet stays open past <see cref="OpenThreshold"/> unless flicked back.
+    /// drag that starts in the top strip pulls the sheet down; open, a drag that starts on the sheet's handle (its
+    /// header) pushes it up, so scrolling its rows never closes it. On release the sheet stays open past <see cref="OpenThreshold"/> unless flicked back.
     /// </summary>
     public sealed class GameDebugPullGesture
     {
         public const float EdgeStrip = 0.08f;
-        public const float OpenStrip = 0.15f;
         public const float OpenThreshold = 0.3f;
         public const float FlickSpeed = 1.5f;
 
@@ -25,9 +24,10 @@ namespace Game.GameDebug
         /// <summary>0 hidden, 1 fully shown.</summary>
         public float Progress { get; private set; }
 
-        public bool TryBegin(float y, bool isOpen, float time)
+        /// <param name="onHandle">Whether the finger is on the open sheet's handle; ignored while closed.</param>
+        public bool TryBegin(float y, bool isOpen, float time, bool onHandle = false)
         {
-            bool inStrip = isOpen ? y <= OpenStrip || y >= 1f - EdgeStrip : y <= EdgeStrip;
+            bool inStrip = isOpen ? onHandle : y <= EdgeStrip;
             if (IsDragging || !inStrip)
             {
                 return false;

@@ -57,6 +57,17 @@ namespace UnityArchitect.Core.Diagnostics
             return this;
         }
 
+        /// <summary>A text field for a whole number; a phone shows its number keyboard for it.</summary>
+        public DebugPageBuilder NumberField(
+            string label,
+            Func<string> getValue,
+            Action<string> setValue,
+            string placeholder = "")
+        {
+            _controls.Add(new DebugTextField(label, getValue, setValue, placeholder, isNumber: true));
+            return this;
+        }
+
         public DebugPage Build()
         {
             return new DebugPage(_id, _displayName, _controls, _open);

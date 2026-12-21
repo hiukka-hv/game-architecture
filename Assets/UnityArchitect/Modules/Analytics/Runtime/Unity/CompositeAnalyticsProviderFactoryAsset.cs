@@ -34,7 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                         $"{factory.name} created no analytics provider."));
                 }
 
-                return new CompositeAnalyticsProvider(created, ReportFailure, backlogCapacity);
+                return new CompositeAnalyticsProvider(created, ReportFailure, backlogCapacity, ReportProgress);
             }
             catch
             {
@@ -87,6 +87,9 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 }
             }
         }
+
+        // Shows on a device which provider is still starting, so a provider that never finishes can be found.
+        private static void ReportProgress(string message) => Debug.Log($"[Analytics] {message}");
 
         private static void ReportFailure(Exception exception)
         {

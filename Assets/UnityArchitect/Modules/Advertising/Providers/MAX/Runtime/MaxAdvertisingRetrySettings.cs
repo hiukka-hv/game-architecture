@@ -6,6 +6,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
     [Serializable]
     public sealed class MaxAdvertisingRetrySettings
     {
+        [Tooltip("Failed loads retried with a growing delay (1, 2, 4... seconds). After them the placement keeps " +
+            "retrying at the maximum delay. 0 turns retries off.")]
         [Min(0)]
         [SerializeField]
         private int maximumRetryAttempts = 6;

@@ -93,6 +93,41 @@ namespace UnityArchitect.Platforms.Unity.AppLovinMAX.Tests
             Assert.That(_starts, Is.EqualTo(1));
         }
 
+        [Test]
+        public async Task SuccessAfterAFailedResult_RaisesRecoveredOnce()
+        {
+            int recovered = 0;
+            AppLovinMaxRuntime.InitializationRecovered += () => recovered++;
+            Task<MaxSdkBase.SdkConfiguration> start = AppLovinMaxRuntime.InitializeAsync();
+            AppLovinMaxRuntime.HandleSdkInitialized(Configuration(false));
+            AppLovinMaxRuntime.HandleSdkInitialized(Configuration(false));
+
+            Assert.That((await start).IsSuccessfullyInitialized, Is.False);
+            Assert.That(recovered, Is.Zero);
+
+            AppLovinMaxRuntime.HandleSdkInitialized(Configuration(true));
+            Assert.That(recovered, Is.EqualTo(1));
+            Assert.That(_starts, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task SuccessOnTheFirstResult_DoesNotRaiseRecovered()
+        {
+            int recovered = 0;
+            AppLovinMaxRuntime.InitializationRecovered += () => recovered++;
+            Task<MaxSdkBase.SdkConfiguration> start = AppLovinMaxRuntime.InitializeAsync();
+            AppLovinMaxRuntime.HandleSdkInitialized(Configuration(true));
+
+            Assert.That((await start).IsSuccessfullyInitialized, Is.True);
+            Assert.That(recovered, Is.Zero);
+        }
+
+        private static MaxSdkBase.SdkConfiguration Configuration(bool succeeded) =>
+            MaxSdkBase.SdkConfiguration.Create(new Dictionary<string, object>
+            {
+                ["isSuccessfullyInitialized"] = succeeded ? "true" : "false",
+            });
+
         private static async Task<Exception> CaptureAsync<T>(Task<T> task)
         {
             try

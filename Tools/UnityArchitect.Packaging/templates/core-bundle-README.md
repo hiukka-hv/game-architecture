@@ -17,3 +17,9 @@ Also add UniTask (`https://github.com/Cysharp/UniTask.git?path=src/UniTask/Asset
 TextMesh Pro Essential Resources. The core is read-only: a game changes it through its own `Assets/Game/<Project>`
 folder and a `GameFeatureSet`. After installing or updating, run `Tools > Unity Architect > Sync Addressables` and put
 `Shell/Bootstrap/Scenes/Bootstrap.unity` first in Build Settings.
+
+## Reusable parts
+
+Tabs, a page carousel, pack offers, reward counters, tutorial steps and more are ready to use. Look in
+[Reusable Parts](https://github.com/hiukka-hv/game-architecture/blob/main/Documentation/ReusableParts.md) before
+writing one.

@@ -49,7 +49,7 @@ namespace Game.Rewards
             return page
                 .Control(new DebugChoice("Kind", () => kinds, () => IndexOf(kinds, _kind),
                     index => _kind = kinds[index]))
-                .TextField("Amount", () => _amount, value => _amount = value?.Trim() ?? string.Empty, "100")
+                .NumberField("Amount", () => _amount, value => _amount = value?.Trim() ?? string.Empty, "100")
                 .Control(new DebugActionRow("Presets", Preset("10"), Preset("100"), Preset("1000")))
                 .Control(new DebugActionRow("Apply", new DebugButton("Grant", GrantAsync),
                     new DebugButton("Spend", SpendAsync, isDestructive: true)))

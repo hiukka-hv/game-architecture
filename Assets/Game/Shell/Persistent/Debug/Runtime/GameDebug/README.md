@@ -6,7 +6,7 @@ every template and game.
 
 - Lives in the Persistent scene, so it opens over every scene. Any finger dragging down from the top edge pulls
   it down and it follows the finger; past 30% or on a quick flick it stays open, otherwise it slides back. Dragging
-  up from its top or bottom strip closes it; the close button still works.
+  its header up closes it, as does the Close button; a drag on the rows only scrolls.
 - Only when `GameRuntimeOptions.IsDebugEnabled` (Sandbox builds): `GameDebugInstaller` binds the gesture then.
 - `Presentation/Prefabs/Popups/Debug/DebugPopup.prefab`, Addressable `DebugPopup`, route `debug` in
   `Configs/Presentation/PersistentUINavigationCatalog.asset`. Persistent's `DebugCanvas` holds `GameDebugPullDown`,
@@ -14,22 +14,45 @@ every template and game.
   and `GameDebugInstaller`. The popup uses `UnityUISlideNavigationTransition`, which follows the gesture as its
   `IUINavigationTransitionDriver`.
 - Content is a list of `IGameDebugSection`, each returning a Core `DebugPage`. The view builds rows from the
-  inactive templates under `Scroll/Viewport/Content`; text is plain QA text, not localized. Layout, all in one
-  vertical list:
-  - Each section is a title: tap it to open or fold the section. Only the first starts open; the popup remembers
-    the rest for the session.
-  - Values or toggles that follow each other sit two per line (balances, one toggle per ad format).
+  inactive templates under `Scroll/Viewport/Content`; text is plain QA text, not localized. Layout:
+  - Each section is a tab in the row over the list; a tap shows only that section, and the popup reopens on the last
+    one for the session. More tabs than fit scroll sideways.
+  - A popup prefab whose view has no **Tab Content** lists the sections as titles that open and fold instead, so an
+    older copy of the prefab keeps working.
+  - Values or toggles that follow each other sit two per line (balances, one toggle per ad format). A tap anywhere on a toggle's row
+    switches it.
+  - `DebugPageBuilder.NumberField` is a text field that opens the phone's number keyboard; use it for whole numbers.
   - A `DebugActionRow` puts its buttons side by side (presets, Grant and Spend, Win and Lose).
   - A `DebugChoice` shows its selection; tapping it lists the options under it, with a search field from seven
     options on.
-- Floating shortcuts: a `GameDebugShortcut` is a small button at the bottom-left of the screen, under the popup,
+- Floating shortcuts: a `GameDebugShortcut` is a small button at the left edge half way up the screen, under the popup,
   for actions QA repeats while playing (next or previous level). `GameDebugShortcutBar` builds the buttons in code
   under `DebugCanvas`, one action at a time, and logs failures. A shortcut shows only while its condition holds.
-- **Overlays** section (last): switches for the shortcut buttons, the Diagnostics FPS launcher and the on-screen
-  logs, through the application's `DebugOverlaySettings`, kept across launches; **Open Diagnostics** opens the
+- **Overlays** section (last): switches for the shortcut buttons, the Diagnostics FPS launcher the on-screen
+  logs and the **Game UI**, through the application's `DebugOverlaySettings`, kept across launches; **Open Diagnostics** opens the
   panel while its launcher is hidden. Rows for an overlay the build lacks are left out.
 - The presenter runs one action at a time, reports `Done: …` or the error in the status line, logs failures,
   and reads every value again afterwards.
+
+## Copying the popup into a game
+
+A game's own `DebugPopup` keeps the view's fields: **Tab Content** and **Tab Template** (the tab row), **Header** (the
+drag that closes it; without one, the top strip of the screen) and the row templates. Buttons, toggles and inputs are
+128 units high, the size of a finger; the panel's `UGuiSafeAreaFitter` keeps it off the notch and the home bar.
+
+## Hiding the game's UI
+
+The **Game UI** switch is for clean videos and screenshots. The shell only keeps the choice; the game decides what it
+hides, and nothing happens until it does. Fade the parts with a `CanvasGroup` (alpha 0, no raycasts) instead of
+deactivating them, so the layout does not move:
+
+```csharp
+overlays = route.FindService<DebugOverlaySettings>();
+overlays.Changed += Refresh;                                  // and once on start; unsubscribe on exit
+bool shown = overlays.IsShown(DebugOverlay.GameUi);
+```
+
+A build without debug (`GameRuntimeOptions.IsDebugEnabled` false) always answers shown.
 
 ## Adding debug to a template or game
 
