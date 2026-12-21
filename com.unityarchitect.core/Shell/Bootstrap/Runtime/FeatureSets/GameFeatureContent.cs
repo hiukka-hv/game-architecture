@@ -76,7 +76,7 @@ namespace Game.Bootstrap
 
         public static GameFeatureContent Load()
         {
-            GameFeatureSet[] featureSets = Resources.LoadAll<GameFeatureSet>(GameFeatureSet.ResourcesFolder);
+            IReadOnlyList<GameFeatureSet> featureSets = GameFeatureSetLoader.LoadAll();
 #if UNITY_EDITOR
             // A player build is checked before it is made (GameFeatureProjectBuildValidator).
             var paths = new List<string>();

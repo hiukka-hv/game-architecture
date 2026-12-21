@@ -39,7 +39,7 @@ namespace Game.Editor
             if (project == null)
             {
                 EditorUtility.DisplayDialog("Move Samples To Game",
-                    "No game feature set under Assets/Game/<Game>/Resources/GameFeatures, so there is no game folder " +
+                    "No game feature set under Assets/Game/<Game>/GameFeatures, so there is no game folder " +
                     "to move into.", "OK");
                 return;
             }

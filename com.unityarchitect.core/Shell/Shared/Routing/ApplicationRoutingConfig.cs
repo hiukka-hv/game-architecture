@@ -120,7 +120,11 @@ namespace Game.ApplicationRouting
             return false;
         }
 
-        /// <summary>This config when nothing is added, otherwise an unsaved copy that includes the additions.</summary>
+        /// <summary>
+        /// This config when nothing is added, otherwise an unsaved copy that includes the additions. Its initial and
+        /// play routes are the registered instances: a feature set in a bundle holds its own copy of a route this
+        /// config also lists.
+        /// </summary>
         internal ApplicationRoutingConfig CreateExtended(ApplicationRoutingExtension extension)
         {
             if (extension == null)
@@ -138,16 +142,30 @@ namespace Game.ApplicationRouting
             extended.hideFlags = HideFlags.DontSave;
             extended.routes = Append(routes, extension.Routes);
             extended.routeOverrides = Append(routeOverrides, extension.RouteOverrides);
-            extended.playRoute = extension.PlayRoute != null ? extension.PlayRoute : playRoute;
+            extended.playRoute = extended.RegisteredOr(extension.PlayRoute != null ? extension.PlayRoute : playRoute);
             extended.startupLoadingScene = extension.StartupLoadingScene != null
                 ? extension.StartupLoadingScene
                 : startupLoadingScene;
             extended.navigationLoadingScene = extension.NavigationLoadingScene != null
                 ? extension.NavigationLoadingScene
                 : navigationLoadingScene;
-            extended.initialRoute = extension.InitialRoute != null ? extension.InitialRoute : initialRoute;
+            extended.initialRoute =
+                extended.RegisteredOr(extension.InitialRoute != null ? extension.InitialRoute : initialRoute);
             return extended;
         }
+
+        private ApplicationRoute RegisteredOr(ApplicationRoute route) =>
+            TryGetRegistered(route, out ApplicationRoute registered) ? registered : route;
+
+        private static bool IsSame(ApplicationRoute first, ApplicationRoute second) =>
+            ReferenceEquals(first, second) ||
+            first != null && second != null && string.Equals(first.Id, second.Id, StringComparison.Ordinal);
+
+        private static bool IsSame(GameScene first, GameScene second) =>
+            ReferenceEquals(first, second) ||
+            string.Equals(first.Id, second.Id, StringComparison.Ordinal) &&
+            string.Equals(first.Address, second.Address, StringComparison.Ordinal) &&
+            first.Persistent == second.Persistent;
 
         private static T[] Append<T>(T[] existing, IReadOnlyList<T> additions)
         {
@@ -187,7 +205,7 @@ namespace Game.ApplicationRouting
 
             foreach (ApplicationRouteTransition entry in routeOverrides)
             {
-                if (entry != null && ReferenceEquals(entry.FromRoute, from) && ReferenceEquals(entry.ToRoute, to))
+                if (entry != null && IsSame(entry.FromRoute, from) && IsSame(entry.ToRoute, to))
                 {
                     return entry;
                 }
@@ -320,7 +338,7 @@ namespace Game.ApplicationRouting
                     throw new InvalidOperationException(
                         $"Route override {index + 1} must select From and To from the registered Routes.");
                 }
-                if (ReferenceEquals(entry.FromRoute, entry.ToRoute) ||
+                if (IsSame(entry.FromRoute, entry.ToRoute) ||
                     !pairs.Add((entry.FromRoute.Id, entry.ToRoute.Id)))
                 {
                     throw new InvalidOperationException(
@@ -352,7 +370,7 @@ namespace Game.ApplicationRouting
                     }
                 }
                 if (loadingScenes.TryGetValue(sceneId, out GameScene existing) &&
-                    !ReferenceEquals(existing, entry.LoadingScene))
+                    !IsSame(existing, entry.LoadingScene))
                 {
                     throw new InvalidOperationException($"Loading scene id '{sceneId}' has multiple descriptors.");
                 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-beta.81]
+
+- Feature sets ship in Addressables. Keep them in a `GameFeatures` folder outside `Resources` and run
+  **Tools > Unity Architect > Sync Addressables**, which registers them with the label `game-feature-set`. A config or
+  pack that popups also use is then loaded once instead of as two copies. `Resources/GameFeatures` still works.
+- A build stops when a feature set is not registered, its content is not built, or the target is WebGL (which must
+  keep them in `Resources`).
+- Routing treats a feature set's copy of a route or loading scene as the registered one with the same id.
+
 ## [1.0.0-beta.80]
 
 - Tutorial: open and queued popups close before a step shows. Add `TutorialPopupInstaller` (**Game > Scene Services >

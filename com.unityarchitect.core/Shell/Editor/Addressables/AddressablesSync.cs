@@ -15,9 +15,10 @@ namespace Game.Editor
     /// Makes the project's Addressables match every <see cref="AddressablesManifest"/> in Assets and Packages: it
     /// creates missing groups, registers each asset under its file name and removes, from the groups the manifests
     /// name, entries no manifest lists. Groups no manifest names are left alone. A template's examples manifest counts
-    /// only in the template's own repository (see <see cref="AddressablesManifest.Examples"/>).
+    /// only in the template's own repository (see <see cref="AddressablesManifest.Examples"/>). Feature sets need no
+    /// manifest: it registers them itself.
     /// </summary>
-    public static class AddressablesSync
+    public static partial class AddressablesSync
     {
         /// <summary>The shell's font profile and fonts; left out of the build when a game supplies its own profile.</summary>
         public const string ShellFontsGroup = "ShellFonts";
@@ -69,8 +70,7 @@ namespace Game.Editor
             {
                 if (settings.FindGroup(group) == null)
                 {
-                    settings.CreateGroup(group, false, false, false, settings.DefaultGroup.Schemas,
-                        settings.DefaultGroup.SchemaTypes.ToArray());
+                    CreateGroup(settings, group);
                     changes.Add($"group {group} created");
                 }
             }
@@ -98,6 +98,7 @@ namespace Game.Editor
                 changes.Add($"{AssetDatabase.GUIDToAssetPath(stale)} removed");
             }
 
+            SyncFeatureSets(settings, changes);
             if (changes.Count > 0)
             {
                 settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
@@ -130,6 +131,7 @@ namespace Game.Editor
 
             drift.AddRange(FindStale(settings, all, wanted)
                 .Select(guid => $"{AssetDatabase.GUIDToAssetPath(guid)} is listed by no manifest"));
+            drift.AddRange(FindFeatureSetDrift(settings));
             return drift;
         }
 
@@ -251,12 +253,19 @@ namespace Game.Editor
         {
             var managed = new HashSet<string>(all.Select(value => value.Group), StringComparer.Ordinal);
             var listed = new HashSet<string>(wanted.Select(value => value.Guid), StringComparer.Ordinal);
+            listed.UnionWith(FindShippedFeatureSets().Select(AssetDatabase.AssetPathToGUID));
             return settings.groups
                 .Where(group => group != null && managed.Contains(group.Name))
                 .SelectMany(group => group.entries)
                 .Select(entry => entry.guid)
                 .Where(guid => !listed.Contains(guid))
                 .ToList();
+        }
+
+        private static AddressableAssetGroup CreateGroup(AddressableAssetSettings settings, string name)
+        {
+            return settings.CreateGroup(name, false, false, false, settings.DefaultGroup.Schemas,
+                settings.DefaultGroup.SchemaTypes.ToArray());
         }
 
         private static AddressableAssetSettings RequireSettings()

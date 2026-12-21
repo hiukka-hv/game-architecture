@@ -80,7 +80,7 @@ namespace Game.Editor
                 .OrderBy(candidate => candidate, StringComparer.Ordinal)
                 .FirstOrDefault();
             return path ?? throw new InvalidOperationException(
-                "The game has no feature set of layer Game under Assets/Game/<Game>/Resources/GameFeatures. " +
+                "The game has no feature set of layer Game under Assets/Game/<Game>/GameFeatures. " +
                 "Create one first; its configs replace the shell's and the template's.");
         }
 

@@ -18,7 +18,7 @@ namespace Game.Editor
     {
         internal static string FeatureSetPath(string game)
         {
-            return $"Assets/Game/{game}/Resources/{GameFeatureSet.ResourcesFolder}/{game}FeatureSet.asset";
+            return $"Assets/Game/{game}/{GameFeatureSet.Folder}/{game}FeatureSet.asset";
         }
 
         internal static string ManifestPath(string game)
