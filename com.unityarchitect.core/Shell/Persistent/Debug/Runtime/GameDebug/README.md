@@ -25,7 +25,7 @@ every template and game.
   - A `DebugActionRow` puts its buttons side by side (presets, Grant and Spend, Win and Lose).
   - A `DebugChoice` shows its selection; tapping it lists the options under it, with a search field from seven
     options on.
-- Floating shortcuts: a `GameDebugShortcut` is a small button at the left edge half way up the screen, under the popup,
+- Floating shortcuts: a `GameDebugShortcut` is a small, low button in the bottom-left corner of the screen, under the popup,
   for actions QA repeats while playing (next or previous level). `GameDebugShortcutBar` builds the buttons in code
   under `DebugCanvas`, one action at a time, and logs failures. A shortcut shows only while its condition holds.
 - **Overlays** section (last): switches for the shortcut buttons, the Diagnostics FPS launcher the on-screen

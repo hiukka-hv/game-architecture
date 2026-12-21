@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.78]
+
+- The floating Back / Next buttons are back in the bottom-left corner, side by side and only 36 units high, so they
+  stay under the game's own bottom buttons.
+
 ## [1.0.0-beta.77]
 
 - Debug popup, for use on a phone: each section is a tab, buttons, toggles and inputs are 128 units high, a tap

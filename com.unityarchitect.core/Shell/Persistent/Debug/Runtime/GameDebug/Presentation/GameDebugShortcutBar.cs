@@ -11,16 +11,17 @@ using UnityEngine.UI;
 namespace Game.GameDebug
 {
     /// <summary>
-    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a column of small buttons at the middle of the
-    /// debug canvas's left edge, clear of the game's top and bottom bars, under the Debug popup. <see cref="GameDebugInstaller"/> creates it only when debug is allowed;
-    /// it builds its buttons in code, so no scene or prefab carries them. The whole column hides while
-    /// <see cref="DebugOverlay.Shortcuts"/> is hidden in <see cref="DebugOverlaySettings"/>.
+    /// Shows the scenes' <see cref="GameDebugShortcut"/>s as a low row of small buttons in the bottom-left corner of
+    /// the debug canvas, under the game's own bottom buttons and below the Debug popup.
+    /// <see cref="GameDebugInstaller"/> creates it only when debug is allowed; it builds its buttons in code, so no
+    /// scene or prefab carries them. The whole row hides while <see cref="DebugOverlay.Shortcuts"/> is hidden in
+    /// <see cref="DebugOverlaySettings"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameDebugShortcutBar : MonoBehaviour
     {
-        private static readonly Vector2 ButtonSize = new Vector2(150f, 110f);
-        private const float Margin = 24f;
+        private static readonly Vector2 ButtonSize = new Vector2(150f, 36f);
+        private const float Margin = 4f;
         private const float Spacing = 12f;
 
         private readonly List<(GameDebugShortcut Shortcut, Button Button)> _buttons =
@@ -38,14 +39,14 @@ namespace Game.GameDebug
         internal static GameDebugShortcutBar Create(Transform canvas, GameDebugShortcuts shortcuts, ILogService log,
             DebugOverlaySettings overlays = null)
         {
-            var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            var root = new GameObject("DebugShortcuts", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             var rect = (RectTransform)root.transform;
             rect.SetParent(canvas, false);
             rect.SetAsFirstSibling();
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(Margin, 0f);
-            rect.sizeDelta = new Vector2(ButtonSize.x, 0f);
-            var layout = root.GetComponent<VerticalLayoutGroup>();
+            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(Margin, Margin);
+            rect.sizeDelta = new Vector2(0f, ButtonSize.y);
+            var layout = root.GetComponent<HorizontalLayoutGroup>();
             layout.spacing = Spacing;
             layout.childControlWidth = layout.childControlHeight = false;
             layout.childForceExpandWidth = layout.childForceExpandHeight = false;
@@ -82,16 +83,16 @@ namespace Game.GameDebug
             }
 
             bool barShown = _overlays == null || _overlays.IsShown(DebugOverlay.Shortcuts);
-            float height = 0f;
+            float width = 0f;
             foreach ((GameDebugShortcut shortcut, Button button) in _buttons)
             {
                 bool visible = barShown && shortcut.IsVisible;
                 button.gameObject.SetActive(visible);
                 button.interactable = !_running;
-                height += visible ? ButtonSize.y + Spacing : 0f;
+                width += visible ? ButtonSize.x + Spacing : 0f;
             }
 
-            ((RectTransform)transform).sizeDelta = new Vector2(ButtonSize.x, Mathf.Max(0f, height - Spacing));
+            ((RectTransform)transform).sizeDelta = new Vector2(Mathf.Max(0f, width - Spacing), ButtonSize.y);
         }
 
         private void Rebuild()
@@ -127,7 +128,7 @@ namespace Game.GameDebug
             textRect.offsetMin = textRect.offsetMax = Vector2.zero;
             var label = text.GetComponent<TextMeshProUGUI>();
             label.text = shortcut.Label;
-            label.fontSize = 34f;
+            label.fontSize = 28f;
             label.alignment = TextAlignmentOptions.Center;
             label.color = Color.white;
             label.raycastTarget = false;
