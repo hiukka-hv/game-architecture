@@ -68,7 +68,7 @@ Store, packs, Shop, offers outside the Shop, Remove Ads, restore.
 | Packs that give rewards or entitlements, and a restored pack's claim | `IAPPackCatalog`, `IAPPackPurchases`, `IAPPackClaims` | `Shell/Persistent/Runtime/IAP` | Shell | [Shell IAP](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#how-an-order-is-granted) |
 | A Shop popup, a pack popup outside the Shop, pack rows in a screen | `ShopView`, `PackOfferPopup*`, `PackOfferRow` | `Shell/Menu/Shop` | Shell | [Reusable Parts](ReusableParts.md#shop-and-packs) |
 | Report purchases to a backend | `IAPServerPurchaseReporter` | `Shell/Persistent/Runtime/IAP` | Shell | [Reporting](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#reporting-purchases-to-a-backend) |
-| Remove Ads from a pack | `AdRemoval`, `AdRemovalEntitlementSync` | `Shell/Persistent/Runtime/Advertising` | Shell | no README yet |
+| Remove Ads from a pack | `AdRemoval`, `AdRemovalPolicyFactory`, `remove_ads` reward | `Shell/Persistent/Runtime/Advertising` | Shell | [Shell Advertising](../Assets/Game/Shell/Persistent/Runtime/Advertising/README.md) |
 
 ## Ads
 Interstitial, rewarded, banner, placements, ad-free.
@@ -77,7 +77,7 @@ Interstitial, rewarded, banner, placements, ad-free.
 | --- | --- | --- | --- | --- |
 | Show ads by placement without vendor ids in gameplay | `AdvertisingPlacementAsset`, advertising service | `Modules/Advertising` | Core | [Advertising](../Assets/UnityArchitect/Modules/Advertising/README.md) |
 | AppLovin MAX as the ad provider | MAX runtime and adapters | `Providers/AppLovinMAX` | Core | [AppLovin MAX](../Assets/UnityArchitect/Providers/AppLovinMAX/README.md) |
-| Rewarded ads, a guard over fullscreen ads, retry after an offline start | `GameRewardedAds`, `GameAdvertisingPresentationGuard`, `AdvertisingRecoveryCoordinator` | `Shell/Persistent/Runtime/Advertising` | Shell | no README yet |
+| Rewarded ads, a guard over fullscreen ads, retry after an offline start | `GameRewardedAds`, `GameAdvertisingPresentationGuard`, `AdvertisingRecoveryCoordinator` | `Shell/Persistent/Runtime/Advertising` | Shell | [Shell Advertising](../Assets/Game/Shell/Persistent/Runtime/Advertising/README.md) |
 | An interstitial after a won level | `ILevelWinInterstitial` | `Gameplay/Flow/Level` | Template | level-base Gameplay README, Results |
 
 ## Levels and gameplay
@@ -118,7 +118,7 @@ Settings popup, consent, privacy and terms.
 
 | Need | Use | Where | Layer | How |
 | --- | --- | --- | --- | --- |
-| Volumes, vibration, quality and language, saved | `GameSettings`, settings synchronizers | `Shell/Persistent/Runtime/Settings` | Shell | no README yet |
+| Volumes, vibration, quality and language, saved | `GameSettings`, settings synchronizers | `Shell/Persistent/Runtime/Settings` | Shell | [Shell Settings](../Assets/Game/Shell/Persistent/Runtime/Settings/README.md) |
 | A Settings popup: sound, notifications, privacy, account | `Settings*`, `SoundSettings*`, `PrivacySettings*`, `AccountSettings*` | `Shell/Menu/Settings` | Shell | [Privacy in Settings](../Assets/Game/Shell/README.md#privacy-in-settings) |
 | Consent per purpose that gates analytics and ads | Privacy Consent, app-owned provider | `Modules/Privacy` | Core | [Privacy](../Assets/UnityArchitect/Modules/Privacy/README.md) |
 | Runtime permissions | Shell setup | `Shell` | Shell | [Permissions](../Assets/Game/Shell/README.md#runtime-permissions) |
@@ -129,7 +129,7 @@ Settings popup, consent, privacy and terms.
 | --- | --- | --- | --- | --- |
 | Music and sounds through one service | Audio contracts and Unity adapter | `Modules/Audio` | Core | [Audio](../Assets/UnityArchitect/Modules/Audio/README.md) |
 | Vibration by meaning, rate limited | Haptics | `Modules/Haptics` | Core | [Haptics](../Assets/UnityArchitect/Modules/Haptics/README.md) |
-| UI sounds and haptics on taps | `GameUiSensoryFeedbackService`, `UiSensoryFeedbackProfile` | `Shell/Persistent/Runtime/Presentation` | Shell | no README yet |
+| UI sounds and haptics on taps | `GameUiSensoryFeedbackService`, `UiSensoryFeedbackProfile` | `Shell/Persistent/Runtime/Presentation` | Shell | [UI Sensory Feedback](../Assets/Game/Shell/Persistent/Runtime/Presentation/README.md) |
 
 ## Analytics and tracking
 
@@ -146,7 +146,7 @@ Settings popup, consent, privacy and terms.
 | Need | Use | Where | Layer | How |
 | --- | --- | --- | --- | --- |
 | Values changed from a server, with local defaults | Remote Config snapshot | `Modules/RemoteConfig` | Core | [RemoteConfig](../Assets/UnityArchitect/Modules/RemoteConfig/README.md) |
-| Refresh remote values when the app comes back | `RemoteConfigResumeRefresher` | `Shell/Persistent/Runtime/RemoteConfig` | Shell | no README yet |
+| Refresh remote values when the app comes back | `RemoteConfigResumeRefresher` | `Shell/Persistent/Runtime/RemoteConfig` | Shell | [Shell Remote Config](../Assets/Game/Shell/Persistent/Runtime/RemoteConfig/README.md) |
 | Local notifications on Android and iOS | Local notifications | `Modules/LocalNotifications` | Core | [LocalNotifications](../Assets/UnityArchitect/Modules/LocalNotifications/README.md) |
 
 ## Assets, loading and pooling
@@ -156,7 +156,7 @@ Addressables, resources, object pools, feature sets.
 | --- | --- | --- | --- | --- |
 | Load and release assets through Addressables | Resource contracts and adapter | `Modules/Resource` | Core | [Resource](../Assets/UnityArchitect/Modules/Resource/README.md) |
 | Reuse objects instead of creating them | `IObjectPool<T>`, GameObject pools | `Modules/Pooling` | Core | [Pooling](../Assets/UnityArchitect/Modules/Pooling/README.md) |
-| Keep Addressables groups in step with feature sets | Addressables manifest and sync | `Shell/Editor/Addressables` | Shell | no README yet |
+| Keep Addressables groups in step with feature sets | Addressables manifest and sync | `Shell/Editor/Addressables` | Shell | [Addressables Sync](../Assets/Game/Shell/Editor/Addressables/README.md) |
 | Cut import cost and build size per platform | Optimizer profiles | `Modules/Optimization` | Core | [Optimization](../Assets/UnityArchitect/Modules/Optimization/README.md) |
 
 ## Infrastructure
@@ -176,7 +176,7 @@ Events, logging, diagnostics, time and scheduling, threading, input, quality, ne
 | Inspector pickers, hierarchy marks, asset finder | Inspector attributes and tools | `Modules/Inspector` | Core | [Inspector](../Assets/UnityArchitect/Modules/Inspector/README.md) |
 | Install only the packages the used modules need | Package Setup window | `Foundation/Core/Editor/PackageManagement` | Core | [Package Setup](../Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/README.md) |
 | Run Edit Mode tests from a tool in the open Editor | Automation bridge | `Foundation/Platforms/Unity/Automation` | Core | [Automation](../Tools/UnityArchitect.Automation/README.md) |
-| See modules, startup and validation in one window | Architecture dashboard | `Shell/Editor/Architecture` | Shell | no README yet |
+| See modules, startup and validation in one window | Architecture dashboard | `Shell/Editor/Architecture` | Shell | [Architecture Dashboard](../Assets/Game/Shell/Editor/Architecture/README.md) |
 
 ## Proposing a new capability
 
