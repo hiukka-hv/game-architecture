@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Editor;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Automation.Editor;
@@ -39,6 +40,18 @@ namespace Game.Tests
 
             Assert.That(result.Passed, Is.False);
             Assert.That(result.Message, Does.StartWith("D10:"));
+        }
+
+        [Test]
+        public void CountUnlisted_LeavesOutTheAssetsBeingRegistered()
+        {
+            var listed = new HashSet<string> { "listed" };
+            var registering = new HashSet<string> { "created" };
+
+            int unlisted = AddressablesRegisterCommand.CountUnlisted(new[] { "listed", "created", "other" }, listed,
+                registering);
+
+            Assert.That(unlisted, Is.EqualTo(1));
         }
 
         [Test]

@@ -20,15 +20,18 @@ namespace Game.Editor
             string problem = manifest == null
                 ? $"No AddressablesManifest at '{arguments.manifest}'."
                 : ValidateManifestPath(arguments.manifest);
+            EntryArgument[] entries = arguments.entries ?? Array.Empty<EntryArgument>();
+            var registering = new HashSet<string>(entries.Select(entry => AssetDatabase.AssetPathToGUID(entry.asset)),
+                StringComparer.Ordinal);
             var added = new List<AddressablesManifest.Entry>();
-            foreach (EntryArgument entry in arguments.entries ?? Array.Empty<EntryArgument>())
+            foreach (EntryArgument entry in entries)
             {
                 if (problem != null)
                 {
                     break;
                 }
 
-                problem = Validate(entry, manifest, out AddressablesManifest.Entry value);
+                problem = Validate(entry, manifest, registering, out AddressablesManifest.Entry value);
                 if (problem == null)
                 {
                     added.Add(value);
@@ -63,7 +66,7 @@ namespace Game.Editor
         }
 
         private static string Validate(EntryArgument argument, AddressablesManifest manifest,
-            out AddressablesManifest.Entry entry)
+            ISet<string> registering, out AddressablesManifest.Entry entry)
         {
             entry = null;
             UnityEngine.Object asset = AssetDatabase.LoadMainAssetAtPath(argument.asset);
@@ -77,7 +80,7 @@ namespace Game.Editor
                 return $"'{argument.asset}' is already in the manifest.";
             }
 
-            string unlisted = UnlistedEntries(argument.group);
+            string unlisted = UnlistedEntries(argument.group, registering);
             if (unlisted != null)
             {
                 return unlisted;
@@ -87,7 +90,7 @@ namespace Game.Editor
             return null;
         }
 
-        private static string UnlistedEntries(string groupName)
+        private static string UnlistedEntries(string groupName, ISet<string> registering)
         {
             AddressableAssetGroup group = AddressableAssetSettingsDefaultObject.Settings?.FindGroup(groupName);
             if (group == null)
@@ -98,12 +101,16 @@ namespace Game.Editor
             var listed = new HashSet<string>(
                 AddressablesSync.Collect(AddressablesSync.FindManifests()).Select(value => value.Guid),
                 StringComparer.Ordinal);
-            int unlisted = group.entries.Count(value => !listed.Contains(value.guid));
+            int unlisted = CountUnlisted(group.entries.Select(value => value.guid), listed, registering);
             return unlisted == 0
                 ? null
                 : $"Group '{groupName}' has {unlisted} entries no manifest lists; Sync would remove them. Run " +
                   "Tools > Unity Architect > Create Addressables Manifests From Groups for its owner first.";
         }
+
+        internal static int CountUnlisted(IEnumerable<string> groupGuids, ISet<string> listed,
+            ISet<string> registering) =>
+            groupGuids.Count(guid => !listed.Contains(guid) && !registering.Contains(guid));
 
         [Serializable]
         private sealed class Arguments
