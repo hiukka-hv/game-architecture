@@ -1,0 +1,49 @@
+# Making a screen or HUD
+
+## When
+
+A new screen, HUD or full-screen panel, or a change to one's layout. A popup follows [Making a popup](Popup.md) first;
+its layout follows the steps below. A widget inside a screen follows [Making a prefab or widget](Prefab.md).
+
+## What already exists
+
+- Screens to copy or extend: [Capabilities](../Capabilities.md#screens-popups-and-ui-parts) ("A home screen with a
+  Play button": `MenuScreen.prefab`; "UI that lives above every route": `ApplicationUi.prefab`).
+- Layout parts: `UGuiAdaptiveCanvasScaler`, `UGuiSafeAreaFitter`, `UGuiImageSlot`, `UGuiTextStyle`, `LocalizedText`,
+  the controls of "Buttons and controls"; the rules and their reasons are [UI Layout](../UILayout.md).
+- Commands: `prefab.check`, `prefab.render` (with `mockup` for an overlay).
+
+## Where
+
+The screen's function folder, or the scene's `Prefabs` when it is the scene's root screen holding several functions
+([Naming](../Naming.md#folder-layout) D13); its art in the same owner's `Art` (D19).
+
+## Steps
+
+1. Read the mockup's size; it is the reference resolution (F1–F3).
+2. Lay out the layers: Background, Header, Content, Overlay, Full-screen effect (F4–F8); put `UGuiSafeAreaFitter`
+   on each layer the player reads or taps (F9).
+3. In each layer, the anchor groups `TopLeft` ... `BottomRight` (F11–F13); each element in the group of the edge it
+   sits on, positioned from the mockup (F14–F18).
+4. Widgets: reuse the controls and shared prefabs; a part used twice is its own prefab (F27, F29); tappable parts
+   about 100 x 100 (F30); stretchable frames 9-sliced (F31); decorations without Raycast Target (F33); scale 1 (F34).
+5. Text: `LocalizedText`, its rect the free space of its frame, Auto Size, a `UGuiTextStyle` per mockup style, a view
+   component for values code fills (F19–F28); run **Apply Default Font To Prefabs** (F28).
+6. `prefab.check`, then `prefab.render` with the mockup at the three sizes; fix offsets until the mockup-size render
+   overlays the mockup and the notch and tablet renders keep everything inside (F40).
+7. The game's content tests call `UGuiLayoutChecks` on the prefab (F41); then `find_tests.py` and `check_source.py`.
+
+A render shows the saved prefab: children saved active (a notice, a combo text) show, parts spawned at run time (one
+button per item) do not, and texts show their placeholders.
+
+Steps 2 to 5 are done by hand in the Editor (B5), with the exact objects and values given to the user, until a
+layout command exists.
+
+## Rules
+
+B5, C8, D13, D19, D29, F1–F38, F40, F41.
+
+## Check before handing over
+
+- `prefab.check` reports nothing.
+- The three renders are shown to the user next to the mockup, the mockup-size one as an overlay.

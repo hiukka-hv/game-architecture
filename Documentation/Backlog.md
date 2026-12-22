@@ -57,6 +57,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
 - Lệnh tạo prefab, tạo Prefab Variant và lồng một instance (cùng đợt `prefab.apply`).
+- `prefab.render` chỉ bật được object (`activate`), chưa tắt được; chưa render được giao diện lúc chạy (ẩn thông báo,
+  combo) nên ảnh khác màn hình thật.
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
 - Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
   là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).

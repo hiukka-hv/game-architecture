@@ -34,6 +34,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: `Documentation/Tasks/UIScreen.md` and `Config.md`: building a screen or HUD, and adding a config or tuning value.
 - Docs: `Documentation/Tasks/Prefab.md`: choosing a prefab, a Prefab Variant or child objects, and making them.
 - Docs: `Documentation/Tasks/Popup.md`: making a popup with the Editor commands, step by step; it stops on a broken
   catalog, follows the catalog's route form and uses `NavigationOnly` for a popup without logic of its own.
