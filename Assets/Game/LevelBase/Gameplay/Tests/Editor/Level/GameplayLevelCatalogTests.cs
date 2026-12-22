@@ -351,7 +351,7 @@ namespace Game.Tests.Gameplay
             var flow = new GameplayLevelFlow(mode, campaign, instances, root.transform, null, null);
             await flow.StartAsync(campaign.Continue());
 
-            Assert.That(await GameplayRouteContributor.RetryBehindCoverAsync(flow, cover), Is.True);
+            Assert.That(await LevelTransitionCover.RetryBehindAsync(flow, cover), Is.True);
             Assert.That(mode.CoverAtPrepare, Is.EqualTo(new[] { 0f, 1f }), "The retry loads while covered.");
             Assert.That(cover.Cover.alpha, Is.Zero);
             Assert.That(cover.Cover.blocksRaycasts, Is.False, "Taps reach the game again.");
