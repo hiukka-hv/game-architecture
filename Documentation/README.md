@@ -2,6 +2,8 @@
 
 Start here when working on the project:
 
+- [Workflow](Workflow.md): the steps for every request.
+- [Capabilities](Capabilities.md): what the core and the template already give.
 - [Architecture](Architecture.md): responsibilities, design rules and the
   observed composition flow.
 - [Project Structure](ProjectStructure.md): source layout and locations.
@@ -16,28 +18,8 @@ Start here when working on the project:
 
 ## Working on a part of the project
 
-1. **Identify the owner.** Read the relevant part of [Architecture](Architecture.md)
-   to determine which layer or module owns the behavior and what it may depend on.
-2. **Trace the current implementation.** Use [Project Structure](ProjectStructure.md)
-   and the relevant module documentation to locate entry points and
-   dependencies. If a [Graphify](../Graphity/README.md) index is available for
-   the current branch, use it to find symbols, callers, and call chains.
-   Otherwise, trace them through source search. Resolve duplicate names by
-   checking the path and the context where the item is used.
-3. **Inspect a comparable example before planning.** Check
-   [Reusable Parts](ReusableParts.md) for a part to use or extend first. Open an existing
-   implementation or asset with a similar role. Check how it is created,
-   configured, and used, including authoring tools and shared components.
-   For example, when adding an asset, inspect an asset of that kind and its
-   references to determine what to reuse, what to override, and how the new
-   asset will be registered or used. A serialized field that holds an id, key,
-   route or address gets its picker attribute from
-   [Inspector Fields](InspectorFields.md).
-4. **Verify the change.** Confirm tool results and behavior in source and, where applicable, in
-   assembly definitions, asset wiring, and tests. After editing code, refresh
-   the current branch's Graphify index if you use one. Update
-   [Architecture](Architecture.md) when a responsibility, dependency rule,
-   or documented flow changes.
+Follow [Workflow](Workflow.md) for every request. Check [Capabilities](Capabilities.md) before building, and
+keep module READMEs in the shape of the [Module README template](ModuleReadme.md).
 
 ## Reading rules
 

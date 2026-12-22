@@ -1,0 +1,76 @@
+# Workflow
+
+Follow these steps for every new request, from step 1.
+
+## 1. Read the entry rules
+
+`AGENTS.md` at the repository root, and `Assets/Game/AGENTS.md` when the work is in `Assets/Game`.
+
+## 2. Classify, do nothing yet
+
+- Kind: question, bug, new feature, change, review, release.
+- Parts touched, and the docs to read for them (the table in `AGENTS.md`).
+- Look in [Capabilities](Capabilities.md): exists (use it), exists but short (extend it in its owner), missing (build).
+- Restate in one or two lines what you understood. Ask when the request can be read more than one way.
+- Output: kind, parts, capability found or missing, docs to read.
+
+## 3. Read the rules and trace the flow, change nothing yet
+
+1. Read the README of each part (see [Module README template](ModuleReadme.md)) and the shared rules that apply.
+2. Read the real code: entry point, callers, data and configs, async steps.
+3. Find every other user of what you will touch: Shell, template, games. A change to a public API, saved data,
+   a serialized field, a GUID or a config path breaks games.
+4. Check the layer: does the change belong to the core, the template or the game? Game names, genre examples and
+   game values never go into the core or the template.
+5. Open a similar part that exists, to reuse rather than write anew.
+6. For a bug: reproduce it, or trace it to the exact line. A symptom is not a cause.
+7. Compare the docs with the code. Where they differ, the code is the fact; note the doc to fix.
+
+Output, short: current flow with files; other users; what must not change; the cause with evidence (bug); what was
+read and what is still a guess.
+
+Stop and ask when a conclusion rests on a guess, docs and code disagree on what is intended, or the scope is larger
+than the request.
+
+| Kind | Depth |
+| --- | --- |
+| Question | Enough to answer with evidence; answer and stop here. |
+| Bug | All of the above, reproduction or exact cause required. |
+| New feature | Items 3, 4 and 5 required; answer "would another game need it?" |
+| Release | Changes since the last release and the file list. |
+
+## 4. Plan
+
+Write, short: the cause or current state with evidence; the approach and why; the files to change; what stays the
+same; who is affected; how it will be checked, chosen before the change; whether another game would need it (if
+yes, propose the core or the template).
+
+Wait for approval for a large change, a core or template change, a shared flow, deleting what you did not create,
+a release or a push. Small work goes ahead: one part, no change to shared behavior, one commit.
+
+## 5. Implement
+
+Only the approved scope, by the code rules in `AGENTS.md`. Never hide an error. Need something beyond the plan:
+ask, do not add it. Three failed tries at the same problem: stop, recheck the assumptions and ask.
+
+## 6. Verify
+
+- Run the tests of what changed.
+- Run the tests of every part that uses it: the users found in step 3, their test classes. A user without tests is
+  reported as "no test", never skipped silently.
+- A core or template change also runs the tests of the games on that version.
+- A bug fix adds a test that fails before and passes after; a new rule gets a test.
+- Before a release, run every test of the repository.
+- Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
+  device, store, ads).
+
+## 7. Finish
+
+- Docs: the README of each part (by the [Module README template](ModuleReadme.md)) and [Capabilities](Capabilities.md).
+  The report says which capability rows changed, or "no capability changed".
+- Changelog entry: what changed, which tests ran, what is not checked.
+- Read the file list; leave out work in progress and Unity noise (fonts, Addressables settings, ProjectSettings).
+  Commit per part as `-type: summary`; push only when asked.
+- Report what was done, what was checked and what was not.
+- A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
+  misread.

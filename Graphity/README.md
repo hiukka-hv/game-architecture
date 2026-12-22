@@ -29,5 +29,5 @@ and cache stay together in the Git-ignored `graphify-out/` subfolder.
 The code-only build runs locally without an API key and reads
 `.graphifyignore` from the source tree root.
 
-See the [project workflow](../Documentation/README.md#working-on-a-part-of-the-project)
+See the [project workflow](../Documentation/Workflow.md)
 for how to use Graphify during project changes.
