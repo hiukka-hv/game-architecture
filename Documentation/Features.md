@@ -1,0 +1,78 @@
+# Features
+
+How a feature is split into small parts, so that adding, removing or changing one part touches only that part's
+files. It binds the core, every template and every game. Existing code that is not split this way is not a model; it
+is split when it is reworked.
+
+## Goal
+
+- **Add** a part or a variant (a reward kind, a startup step, a popup, a mode): add its files and one registration.
+- **Remove** it: delete its files and that registration.
+- **Change** it: edit its own files.
+
+No other file changes in any of the three. When one would, the split is wrong.
+
+## Parts of a feature
+
+| Part | Holds | Never |
+| --- | --- | --- |
+| Config | Values, as a ScriptableObject | Logic |
+| Data | State and its saved form | Behavior of other parts |
+| Logic | Rules on the data: one class per job | Views, Unity UI, popups |
+| Variant | One class (and its asset) per kind: each reward kind, each step, each mode | Code of other variants |
+| Coordinator | Calls the parts in order and raises the feature's events | Work of a part |
+| Presentation | Prefab, View and Presenter | Rules or saved state |
+| Observer | Listens to events: analytics, tracking, sound, haptics | Being called by the logic |
+| Contract | The interface or event other features use | Exposing classes inside the feature |
+| Installer | Registers the parts (`GameFeatureInstaller`, a `GameFeatureSet` entry) | Logic |
+| Tests | One test class per part | Testing several parts through one |
+
+## Rules
+
+1. One class does one job of the table above. A file named after a job (`Mode.Payment.cs`) is a separate job: make
+   it its own class.
+2. Each variant is its own class with its own asset, behind one contract the feature calls. The feature never
+   special-cases a variant by type (`is X`, a `switch` on a kind): what differs lives in the variant.
+3. The coordinator stays thin: it starts, orders and ends the parts. A flow that belongs to another feature (an offer
+   popup inside an item file, a purchase inside a level flow) moves to that feature.
+4. Features talk through a contract or an event channel (the [Events](../Assets/UnityArchitect/Modules/Events/README.md)
+   module), never by reaching into another feature's classes.
+5. Each method belongs to the feature and the job its folder and file name say.
+6. A feature registers itself: its installer and its `GameFeatureSet` entry. Removing the feature is deleting its
+   folder and that entry.
+7. Split when a class (all its partial files together) passes about 500 lines, holds more than about 7 services, or
+   has partial files named after jobs.
+
+## Folders
+
+```text
+<Scene>/<Function>/
+├── Configs/
+├── Prefabs/
+├── Art/  Audio/
+├── Runtime/
+│   ├── <Part>/          one folder per part with several files (Presentation, Tracking, Tutorial, ...)
+│   └── <Variant>.cs     variants with their contract
+├── GameFeatures/
+└── Tests/
+```
+
+Folder and file names follow [Naming](Naming.md); views and presenters go in `Presentation`, as
+[Assets/Game/AGENTS.md](../Assets/Game/AGENTS.md) says.
+
+## Models in the core and the template
+
+- **Reward kinds:** `RewardService` grants items through every registered `IRewardHandler`. Rewards adds
+  `CurrencyRewardHandler`, Advertising adds `AdRemovalReward`, IAP adds `IAPPackPurchaseHandler`, each from its own
+  installer. A new kind is a new handler and one registration; `RewardService` does not change.
+- **Rewards** (`Assets/Game/Shell/Persistent/Runtime/Rewards`): `Wallet`, `WalletSpend`, `RewardService`,
+  `RewardClaims`, presenters, `RewardAnalyticsObserver` and an installer, one job each.
+- **Startup steps:** each step is its own `GameFlowStep` type and asset in `Shell/Shared/Configs/Flow/Steps`; the
+  pipeline lists them, so a step is added or removed without changing the others.
+- **A mode of the template:** `Gameplay/Examples/Mission` on `template/level-base` (its README, "Making another mode
+  feature").
+
+## Check
+
+Before reporting a feature done, answer with evidence: adding one more variant needs which files? Removing the
+feature deletes which folder and which entry? A step that answers "edit file X of another part" is a split to fix.

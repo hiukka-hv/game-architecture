@@ -30,6 +30,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | `Assets/Game` (Shell, a template or a game folder) | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md), required |
 | A module, a Shell part or a template part | its README, in the shape of [Module README template](Documentation/ModuleReadme.md) |
 | Layers, dependencies, startup | [Architecture](Documentation/Architecture.md) |
+| A feature, or how one is split into parts | [Features](Documentation/Features.md): small parts, one variant per class, added or removed by their own files |
 | Template branches and extension points | [Templates](Documentation/Templates.md) |
 | New or renamed folders, assets, identifiers | [Naming](Documentation/Naming.md) |
 | Serialized ids, keys, routes, addresses | [Inspector Fields](Documentation/InspectorFields.md) |
@@ -64,7 +65,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
   levels. Do not wrap a call or declaration that fits on one line. A long partial class is still one class: split by
   responsibility.
 - One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
-  and no boundary.
+  and no boundary. A feature is split into parts as [Features](Documentation/Features.md) says.
 - A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.
 - Comments explain contracts only on interfaces and abstract or base classes. Ordinary classes, their methods and
   fields get no comments; a one-line comment inside a method stays only where the code cannot say why (a frame
