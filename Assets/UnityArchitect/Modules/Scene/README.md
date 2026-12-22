@@ -76,10 +76,11 @@ serialized config for one the parent scope supplies; the default does nothing.
 A package scene can show content that the game picks: put a subclass of `UnitySceneContentMount` under the scene
 root and return the prefab from `SelectPrefab(applicationServices)`, usually from a config the game may override.
 Before the root looks for its service scope, it instantiates each mount's prefab under the mount's `parent` (or the
-mount itself). With `participatesInLifecycle`, the participants on the instance root initialize, enter, exit and
-dispose after the authored ones. Shutdown and a failed initialization destroy the instances. A mounted prefab must
-not contain a `UnitySceneServiceInstaller`: installers stay in the scene and reach the content through the mount's
-`Instance`.
+mount itself). With `participatesInLifecycle`, the outermost lifecycle participants of the instance (anywhere inside
+it, with no participant above them in the instance) initialize, enter, exit and dispose after the authored ones; a
+participant below another stays owned by it. Shutdown and a failed initialization destroy the instances. A mounted
+prefab must not contain a `UnitySceneServiceInstaller`: installers stay in the scene and reach the content through
+the mount's `Instance`.
 
 Scoped lifetimes initialize in registration order and shut down in reverse
 order. A local scope owns only the lifetime registrations declared by its own

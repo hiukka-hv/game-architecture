@@ -14,7 +14,7 @@ Core -> Systems (engine-independent modules) -> Platforms.Unity (Unity adapters)
 | --- | --- |
 | `Assets/UnityArchitect/Foundation` | Core (DI, application, modules), Unity bootstrap, GameFlow, shared Editor UI |
 | `Assets/UnityArchitect/Modules` | Optional capabilities; each has tests and, where needed, provider adapters (most have a README) |
-| `Assets/UnityArchitect/Providers` | Shared SDK integration (Firebase, AppLovin MAX) |
+| `Assets/UnityArchitect/Providers` | Shared SDK integration (Firebase, AppLovin MAX, Adjust) |
 | `Assets/Game` | Application shell: composition, configuration and presentation from boot to the Menu |
 | `Tools` | Packaging, public API inventory, source checks, Editor automation |
 | `Documentation` | [Architecture](Documentation/Architecture.md), [Project Structure](Documentation/ProjectStructure.md) |
@@ -42,10 +42,12 @@ Each module README under `Assets/UnityArchitect/Modules/<Module>` explains setup
 
 ## Modules
 
-Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/packages`):
+Parts defined in `Tools/UnityArchitect.Packaging/packages`; games install them grouped in bundles over git
+([Packaging](Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install)):
 
 | Package | Version | Summary |
 | --- | --- | --- |
+| `com.unityarchitect.adjust-integration` | 0.1.0-beta.1 | Adjust attribution for Unity Architect: an analytics provider for mapped events, ad revenue from the advertising service, attribution user properties and a purchase reporter, started by the game's analytics consent. |
 | `com.unityarchitect.advertising.admob` | 0.1.0-beta.12 | Google Mobile Ads provider adapter for Unity Architect Advertising, including Google UMP advertising consent, AdMob-native callbacks, and placement assets. |
 | `com.unityarchitect.advertising.applovin-max` | 0.1.0-beta.20 | Complete AppLovin MAX provider for Unity Architect Advertising, including shared SDK initialization, advertising consent coordination, provider-native callbacks, and placement assets. |
 | `com.unityarchitect.advertising` | 0.1.0-beta.28 | Provider-neutral advertising contracts, placement policy, lifecycle-safe presentation ownership, Unity catalog authoring, and validation tooling. |
@@ -53,6 +55,7 @@ Packages exported by the packaging tools (from `Tools/UnityArchitect.Packaging/p
 | `com.unityarchitect.analytics` | 0.1.0-beta.5 | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. |
 | `com.unityarchitect.audio` | 0.1.0-beta.8 | Engine-independent audio contracts, lifecycle-safe Addressable music and SFX playback, pooled Unity sources, and focused audio authoring tools for Unity Architect projects. |
 | `com.unityarchitect.authentication` | 0.1.0-beta.2 | Provider-neutral player account commands with a Unity Authentication implementation and a Unity Player Accounts adapter. |
+| `com.unityarchitect.automation` | 0.1.0-beta.1 | Editor-only bridge that lets Tools/UnityArchitect.Automation ask an open editor to refresh, compile, run focused Edit Mode tests, run Editor commands and drive Play Mode through request and result files in Library. |
 | `com.unityarchitect.platforms.unity.bootstrap` | 0.1.0-beta.9 | Unity application bootstrap, installer composition, scene consumer initialization, and initial-scene release ownership for Unity Architect projects. |
 | `com.unityarchitect.core` | 0.1.0-beta.15 | Engine-independent application lifecycle, dependency injection, module ordering, and diagnostics contracts for Unity Architect projects. |
 | `com.unityarchitect.diagnostics` | 0.1.0-beta.2 | Unity runtime host for the debug page contracts in Unity Architect Core: an on-device page menu, log shortcut and allow-list gate. |
@@ -102,13 +105,9 @@ All packages are `0.1.0-beta.*`: the API can still change before `1.0.0`.
 python -B Tools/UnityArchitect.Validation/check_source.py   # package catalog + Python tool tests, no Unity needed
 ```
 
-Unity tests run in Edit Mode, for example:
-
-```sh
-Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode -assemblyNames UnityArchitect.Game.Tests -testCategory "!LiveSandbox"
-```
-
-Close other Unity instances first. Source checks do not compile C# or run Unity tests.
+Pick the Unity tests of a change and its users with `find_tests.py`, then run them in a slot of their own with
+`unity_slots.py` ([Automation](Tools/UnityArchitect.Automation/README.md)). Source checks do not compile C# or run
+Unity tests.
 
 ## Before you ship a game
 

@@ -356,9 +356,9 @@ presentation, not which routes navigation is allowed to reach.
 - **Custom Timing** gives the pair its own **Cover Duration** and **Reveal Duration** (seconds, 0 cuts at once)
   in place of `TransitionConfig`'s, for every cover and reveal of that navigation. With a loading scene the
   loading screen's own show and hide durations apply instead. Pairs without it, startup and restart keep
-  `TransitionConfig`'s times. A listed pair still chooses its loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
-  assign Default Loading's scene as its Scene Override. A game lists its pairs in its `GameFeatureSet`'s
-  **Route Overrides**.
+  `TransitionConfig`'s times. A listed pair still chooses its loading scene from Scene Override, so to change only
+  the timing of a pair that should keep Default Loading, assign Default Loading's scene as its Scene Override. A
+  game lists its pairs in its `GameFeatureSet`'s **Route Overrides**.
 
 Duplicate pairs, self-pairs, unregistered endpoints and loading scenes owned by
 startup or a route are rejected during validation. The chosen loading scene is
@@ -474,9 +474,10 @@ local cache data and must not be committed. The same export is available from
 local tooling. A schema upgrade refreshes the manifest once after the next
 Editor domain reload; normal asset changes require an explicit export.
 
-In Editor and development builds, tap the FPS text in a screen corner to open the safe-area-aware Runtime Debug
-Hub ([Diagnostics](../../UnityArchitect/Modules/Diagnostics/README.md)). Its pages cover app health and startup,
-device, time, localization, scenes, settings, save data, remote config, player progress, audio, resources and logs.
+When `GameRuntimeConfig` runs in Sandbox with **Enable Diagnostics** on, tap the FPS text in a screen corner to open
+the safe-area-aware Runtime Debug Hub ([Diagnostics](../../UnityArchitect/Modules/Diagnostics/README.md)). Its
+pages cover app health and startup, device, time, localization, scenes, settings, save data, remote config, player
+progress, audio, resources and logs.
 Destructive actions require a second tap within three seconds (`DiagnosticsUiConfig`). Internal module correctness
 probes belong in tests or logs instead of permanent phone UI.
 
