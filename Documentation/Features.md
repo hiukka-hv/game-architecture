@@ -47,7 +47,8 @@ No other file changes in any of the three. When one would, the split is wrong.
 
 ## Folders
 
-Shared parts go by kind; each variant that has more than one file gets a folder of its own holding all of them:
+Where a function sits and which file goes where is [Naming](Naming.md#folder-layout) D13. Inside a function,
+shared parts go by kind; each variant that has more than one file gets a folder of its own holding all of them:
 
 ```text
 <Scene>/<Function>/

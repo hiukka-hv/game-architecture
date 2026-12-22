@@ -50,29 +50,46 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
 
 - **D12** A core module uses `Runtime`, `Editor`, `Tests` and, when it wraps an SDK, `Providers/<Provider>`, each with
   the same children again; a module keeps its `README.md` at its root.
-- **D13** Under `Assets/Game`, folders go project, then scene, then function, then asset kind:
+- **D13** Under `Assets/Game`, a file lives in the smallest owner that holds every user of it: used by one function,
+  in that function; by several functions of one scene, in the scene's asset-kind folders; by several scenes, in
+  `Shared`. The layout:
+
+  ```text
+  Assets/Game/<Project>/
+  ├── <Scene>/                  Bootstrap, Splash, Persistent, Loading, Menu, Gameplay
+  │   ├── Scenes/               the scene file
+  │   ├── Configs/              what the whole scene reads: its scene asset, its UINavigationCatalog
+  │   ├── Runtime/              the scene's installer and scene-wide code
+  │   ├── Prefabs/ Art/ Audio/  what several functions of the scene use (its root screen, its background)
+  │   └── <Function>/           Board, Hud, Result, Shop, Settings, DailyGift
+  │       ├── Runtime/          with Runtime/<Part>/ for a part of several files (Features)
+  │       ├── Configs/ Prefabs/ Art/ Audio/
+  │       └── <Variant>/        a variant with more than one file (Features)
+  ├── Shared/                   what several scenes use, laid out like a scene: Fonts/, Configs/, Art/, Audio/,
+  │                             Prefabs/ and <Function>/ (Shop, RemoveAds)
+  ├── GameFeatures/             one per feature set
+  ├── Editor/<Function>/
+  ├── Tests/Editor/<Function>/  (D18)
+  └── Documentation/
+  ```
+
   - **Project:** one folder per project, never shared: `Shell` for the application shell on `main`, the template's
     name on a template branch (`LevelBase`), the game's name in a game repository (`<Game>`). A project keeps
     everything it owns under its folder (fonts, art, configs, scenes, code) and never adds a file to another
     project's folder.
-  - **Scene:** inside a project folder, one folder per scene it owns or replaces (`Bootstrap`, `Splash`,
-    `Persistent`, `Loading`, `Menu`, `Gameplay`), plus `Shared` for what several scenes use (fonts, common art,
-    routing, base controls).
-  - **Function:** inside a scene folder, one folder per function (`Board`, `Hud`, `Result`, `Shop`, `Tutorial`).
-    A small scene keeps its asset-kind folders directly. The parts inside a function and its variant folders
-    follow [Features](Features.md#folders).
-  - **Variant:** inside a function, a variant with more than one file (its own class, config, prefab, art or
-    audio) gets one folder holding all of them (`<Function>/<Variant>`), so removing it deletes that folder. A
-    variant with a single file stays in the function's `Runtime` or `Configs`.
-  - **Popups:** a popup belongs to a function, never to a `Popups` folder or an `Art/Popups` split. A popup that
-    serves one function lives in that function (an offer for one function in it, win and lose in `Result`); a
-    popup that is a feature of its own gets its own function folder (`Settings`, `Pause`, `Shop`, `RemoveAds`,
-    `DailyGift`). Put that folder in the scene that opens it, or in `Shared` when several scenes do. Popup chrome
-    every popup reuses (frame, inset, close button) stays in `Shared/Art/Hud`; code several popups share stays in
-    the function that owns it and the others reference it.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
-    `Audio`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. `Editor`, `Tests` and
-    `Documentation` stay at the owner root, next to one `GameFeatures` per feature set.
+    `Audio`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. Inside a function they are
+    not split further; at a scene or `Shared` they split by purpose: `Art` (D19), `Audio` (D21), `Prefabs` (D22).
+  - **Popups:** a popup belongs to a function, never to a `Popups` folder at any level. A popup that serves one
+    function lives in it (an offer for one function in it, win and lose in `Result`); a popup that is a feature of
+    its own gets its own function folder (`Settings`, `Pause`, `Shop`, `RemoveAds`, `DailyGift`) in the scene that
+    opens it, or in `Shared` when several scenes do. Popup chrome every popup reuses (frame, inset, close button)
+    stays in `Shared/Art/Hud`; code several popups share stays in the function that owns it.
+  - **Deciding:** name the project, then who uses the file (one function, several functions of one scene, several
+    scenes), then its asset kind, then at a scene or `Shared` its purpose folder, then its name (Asset names by
+    kind): `Menu/DailyGift/Prefabs/DailyGiftPopup.prefab`, `Shared/Shop/Prefabs/ShopPopup.prefab`,
+    `Gameplay/Levels/Prefabs/Level21.prefab`, `Gameplay/Boosters/Art/IconHammer.png`,
+    `Menu/Prefabs/MenuScreen.prefab`, `Shared/Prefabs/Controls/ActionButton.prefab`.
 - **D14** An asset used by only one function stays in that function's folder: its scripts, configs, prefabs, art,
   audio and scenes.
 - **D15** Content moves to the project's `Shared` folder only when several scenes use it.
@@ -97,8 +114,8 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   the generated `.asset` and `.mat` files from another project: import the `.json`, `.atlas.txt` and pages and let
   spine-unity generate them. A UI skeleton is a `SkeletonGraphic` prefab in that function's `Prefabs`.
 - **D21** Split `Audio` by use: `Audio/Music`, `Audio/Ambience`, `Audio/Sfx`.
-- **D22** Split `Prefabs` by role: `Prefabs/Hud`, `Prefabs/Levels`, and the board pieces at the `Prefabs` root.
-  Popups live in the folder of their function (D13), never in `Prefabs/Popups`.
+- **D22** A scene's or `Shared`'s `Prefabs` splits by role (`Prefabs/Controls`, `Prefabs/Text`); a function's
+  `Prefabs` does not split. Popups live in the folder of their function (D13), never in a `Popups` folder.
 
 ## Configs
 
@@ -124,7 +141,7 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
 | Sound effect | `Sfx<Event>.wav` | `Audio/Sfx/SfxLevelComplete.wav` |
 | Ambience or music | `Ambience<Subject>Loop.wav` / `Music<Subject>.ogg` | `Audio/Music/MusicMenu.ogg` |
 | Prefab | `<Purpose>.prefab` | `Prefabs/ItemPiece.prefab` |
-| Level prefab | `Level<Number>.prefab`, no padding | `Prefabs/Levels/Level21.prefab` |
+| Level prefab | `Level<Number>.prefab`, no padding | `Levels/Prefabs/Level21.prefab` |
 | ScriptableObject | `<Purpose><Role>.asset` | `Configs/ItemCatalog.asset` |
 | Scene | `<Purpose>.unity` | `Scenes/Gameplay.unity` |
 | Material or shader | `<Purpose>.mat` / `<Purpose>.shader` | `Board.mat` |
