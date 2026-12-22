@@ -59,6 +59,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Lệnh tạo prefab, tạo Prefab Variant và lồng một instance (cùng đợt `prefab.apply`).
 - `prefab.render` chỉ bật được object (`activate`), chưa tắt được; chưa render được giao diện lúc chạy (ẩn thông báo,
   combo) nên ảnh khác màn hình thật.
+- README Shell ("Debugging and validation") trỏ tới `.agents/skills/unity-architecture/scripts/query_architecture.py`,
+  file không còn trong repo: sửa hoặc bỏ đoạn đó.
+- Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
 - Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
   là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).

@@ -35,6 +35,10 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | A particle, sound, vibration or other feedback | [Making effects and feedback](Documentation/Tasks/Effects.md) |
 | A Spine skeleton, an Animator or a move in code | [Making animation](Documentation/Tasks/Animation.md) |
 | New sprites, textures, fonts, materials, sounds or music | [Adding art and audio](Documentation/Tasks/ArtAndAudio.md) |
+| A scene | [Adding or changing a scene](Documentation/Tasks/Scene.md) |
+| `ProjectSettings`, platform files, SDK settings, a build | [Project settings and builds](Documentation/Tasks/SettingsAndBuild.md) |
+| Compiling, tests, logs, Play Mode, profiling | [Running, debugging and measuring](Documentation/Tasks/RunAndDebug.md) |
+| A menu item, window, drawer or Editor command | [Making an Editor tool](Documentation/Tasks/EditorTool.md) |
 | `Assets/Game` (Shell, a template or a game folder) | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md), required |
 | A module, a Shell part or a template part | its README, in the shape of [Module README template](Documentation/ModuleReadme.md) |
 | Layers, dependencies, startup | [Architecture](Documentation/Architecture.md) |

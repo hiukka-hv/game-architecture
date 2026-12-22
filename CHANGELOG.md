@@ -34,6 +34,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: the last task guides: `Scene.md`, `SettingsAndBuild.md`, `RunAndDebug.md`, `EditorTool.md`.
 - Docs: `Documentation/Tasks/Animation.md` and `ArtAndAudio.md`: Spine, Animator or code motion; importing art and audio.
 - Docs: `Documentation/Tasks/World2D.md` and `Effects.md`; Game rules C19–C21 (sorting layers by role, effects over
   UI, pools for objects made often).
