@@ -10,8 +10,8 @@ bounded, individually approved refactors.
 
 ## Responsibilities and dependencies
 
-Arrows below mean that the consumer may depend on the named responsibility, not
-that every assembly must reference every lower layer.
+- **I1** A consumer depends only along the arrows below. An arrow means the consumer may depend on the named
+  responsibility, not that every assembly must reference every lower layer.
 
 ```text
 Game composition and features -> GameFlow, Unity adapters and reusable systems
@@ -31,40 +31,43 @@ Editor tools                  -> the owners they author or validate
 | Composition, product configuration, presentation and game-specific gameplay | Game |
 | Repeated configuration, authoring and diagnosis | Editor tools |
 
-`Assets/UnityArchitect` owns the reusable platform. `Assets/Game` owns each
-project's composition and content, one folder per project: `Shell` for the
-application shell, then a template's or game's own folder. A feature moves into a shared module
-only for a demonstrated common responsibility. Folder placement alone does not
-justify an assembly, service, interface or abstraction.
+`Assets/UnityArchitect` owns the reusable platform. `Assets/Game` owns each project's composition and content, one
+folder per project. When a part moves into the core is [Reusable Parts](ReusableParts.md) (G2); folder placement
+alone does not justify an assembly, service, interface or abstraction (B2, C17).
 
 ## Frozen Core
 
-Dependency Injection, Packages, Application and Modules are frozen boundaries.
-Preserve their existing public APIs and contracts; report any proposed contract
-change, impact and migration for separate approval. Use the existing DI system.
-Core runtime is pure C#: no UnityEngine, MonoBehaviour, ScriptableObject,
-Addressables, UniTask or ZLinq. Core asynchronous APIs use `Task` and
-`CancellationToken`.
+- **I2** Dependency Injection, Packages, Application and Modules are frozen boundaries. Preserve their public APIs and
+  contracts and use the existing DI system; a proposed contract change, its impact and migration get separate
+  approval.
+- **I3** Core runtime is pure C#: no UnityEngine, MonoBehaviour, ScriptableObject, Addressables, UniTask or ZLinq.
+  Core asynchronous APIs use `Task` and `CancellationToken`.
 
 ## Composition and lifecycle
 
-Bootstrap constructs the application and starts GameFlow. Composition chooses
-services and providers before execution. Use declared module and installer
-dependencies for ordering, not Inspector or hierarchy order. GameFlow owns the
-startup sequence; feature startup must not bypass it.
+Bootstrap constructs the application and starts GameFlow. Composition chooses services and providers before
+execution.
 
-Every mutable state, scope, subscription and resource has an explicit owner.
-Validate input before observable mutation. Cancellation of a caller must not
-abandon cleanup after ownership commits. Cleanup and failures remain observable;
-retry only work whose contract permits it. Release Addressables handles exactly
-once, keep Unity object access on the main thread and do not synchronously block
-that thread. Preserve a valid visual owner until a scene or screen handoff commits.
+- **I4** Order by declared dependencies, never by Inspector, hierarchy or component order. Module `Dependencies`
+  order service registration; installer `InstallAfter` orders only builder side effects (for example configuration
+  an installer applies before others install). Do not use one for the other's job.
+- **I5** GameFlow owns the startup sequence; feature startup never bypasses it.
+- **I6** Every mutable state, scope, subscription and resource has one explicit owner. Validate input before an
+  observable change. A caller's cancellation never abandons cleanup after ownership commits; cleanup and failures
+  stay observable; retry only work whose contract permits it. Keep a valid visual owner until a scene or screen
+  handoff commits.
+- **I7** Release Addressables handles exactly once, touch Unity objects on the main thread only and never block that
+  thread synchronously.
+- **I8** Use calls for operations that need a result and events for committed facts observed independently. Modules
+  communicate through C# events and service calls; ScriptableObject event channels are a designer-facing bridge
+  that lives in Game or in an optional bridge assembly, never in a module's required path.
+- **I9** Service events reach observers on the Unity main thread unless the interface documents otherwise, and are
+  raised so that one failing observer cannot stop the others; the failure is logged (`SafeEventInvoker`).
+- **I10** Every reusable module exposes one documented way to install it. A Unity module registers everything it
+  needs and never declares a dependency on a module it registers itself.
 
-Game owns business rules, route policy and feature data meaning. Shared Save
-mechanisms do not own feature schema or entitlement policy. Configuration owns
-variable content, provider choices and tunable values; preserve saved IDs and
-serialized references. Use calls for operations needing a result and events for
-committed facts observed independently.
+Game owns business rules, route policy and feature data meaning. Shared Save mechanisms do not own feature schema or
+entitlement policy. Configuration owns variable content, provider choices and tunable values.
 
 ## Current composition flow
 
@@ -92,16 +95,10 @@ startup and shutdown.
 
 ## Compatibility and verification
 
-Preserve public APIs, serialized data, scene and prefab references, asset GUIDs,
-save keys and other persisted identifiers. Do not move or rename assets without
-their `.meta` files and an explicit migration plan. Review and refactor for a
-concrete problem rather than file count or line count.
+What must not change and how to find its users is A3 in [AGENTS.md](../AGENTS.md); moving and renaming is
+[Naming › Renaming](Naming.md#renaming); what to trace and report before a change is [Workflow](Workflow.md).
 
-For each component identify its owner, consumers, end-to-end flow, lifecycle,
-dependencies, protected contracts, evidenced problems, exact changed files and
-verification before requesting approval. Report source analysis, automated
-checks, actual-host workflow verification and remaining work separately.
-Measure target-device frame time and allocations before claiming performance.
+- **I11** Measure target-device frame time and allocations before claiming performance.
 
 Templates and their extension points are described in [Templates](Templates.md).
 
@@ -113,27 +110,7 @@ Done: Unity Lifecycle and Pooling take the host object or root transform instead
 Play Mode test covers Bootstrap, GameFlow, the initial route and shutdown (`ApplicationStartupFlowTests`). The other
 changes decided that day are open work in [Backlog](Backlog.md).
 
-Conventions:
-
-- **Ordering.** Module `Dependencies` order service registration. Installer
-  `InstallAfter` orders only builder side effects (for example configuration
-  an installer applies before others install). Both stay; do not use one for
-  the other's job.
-- **Events.** Modules communicate through C# events and service calls.
-  ScriptableObject event channels are a designer-facing bridge only and live
-  in Game or in optional bridge assemblies, never in a module's required path.
-- **Event thread.** Service events reach observers on the Unity main thread
-  unless the interface documents otherwise.
-- **Observer failures.** C# events are raised so that one failing observer
-  cannot stop the others, and the failure is logged (`SafeEventInvoker`).
-- **File size.** Split a class by responsibility, not by line count. A
-  cohesive class may exceed 500 lines (up to about 800) instead of being cut
-  into partial files that each show part of one behavior. Methods still aim
-  for about 60 lines.
-- **Module registration.** Every reusable module exposes one documented way to
-  install it. A Unity module registers everything it needs and never declares
-  a dependency on a module it registers itself. A guide for adding a service or feature end to end is to be
-  written with the first module audit.
+The conventions decided that day are I4 and I8–I10 above; class size is B1 in [AGENTS.md](../AGENTS.md).
 
 Deferred: crash reporting, deep links, forced app update, Addressables catalog
 updates, build environment configuration; sharing one fade primitive between
