@@ -58,7 +58,7 @@ installer.
 Data that only a mode reads is not loaded at boot. Each mode feature derives a loader from
 `GameplayRouteContentLoader<TContent>` and registers it as an `IApplicationRouteContentLoader`: the navigator loads
 it before the gameplay scene and releases it after the scene unloads (see the route flow in
-[Game README](../../README.md#application-routing)). Gameplay itself knows no mode.
+[Shell README](../../Shell/README.md#application-routing)). Gameplay itself knows no mode.
 
 | Where | What | Example |
 | --- | --- | --- |
