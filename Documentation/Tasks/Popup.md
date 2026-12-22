@@ -23,10 +23,15 @@ name (D10); its route is in the function's `UINavigationCatalog`.
 ## Steps
 
 1. Choose the function folder and its catalog. When the function has no catalog, create one in `<Function>/Configs`
-   and list it in the `popupCatalogs` of the game's feature set.
-2. Write the View, Presenter and Binder in `<Function>/Runtime`
+   and list it in the `popupCatalogs` of the game's feature set. Give the route the form the catalog's other routes
+   use.
+2. A popup with logic of its own: write the View, Presenter and Binder in `<Function>/Runtime`
    ([MVP](../../Assets/UnityArchitect/Modules/MVP/README.md#authoring-a-feature)), then compile through the bridge.
-3. `popup.create` with the name, function folder, catalog, group, view type and binder type.
+   A popup that only shows content and uses existing parts (`RewardClaimButton`, close button) needs no scripts:
+   use the `NavigationOnly` mode.
+3. `popup.create` with the name, function folder, catalog, group, mode, route, and the view and binder types when
+   step 2 wrote them. When it refuses because the catalog is broken (a route or prefab in two catalogs), stop and
+   report it to the user; do not move the popup to another catalog to get around it.
 4. When the project keeps an owner manifest, `addressables.register` the prefab in it.
 5. Build the layout in the Editor under `View/VisualRoot` (F1–F38), then run **Apply Default Font To Prefabs**.
 6. Open it from a `[PopupRoute]` field set to the new route; close it with `DismissAsync`.
@@ -37,6 +42,9 @@ name (D10); its route is in the function's `UINavigationCatalog`.
 ## Rules
 
 B5, C8, D1, D10, D13, D16, D29, E1, F1–F41, H1–H7.
+
+Creating the popup also rewrites the hash line of `AddressableAssetSettings.asset`; that line changes with any
+group change. A render shows the saved prefab: texts a presenter fills at run time are empty in it.
 
 ## Check before handing over
 

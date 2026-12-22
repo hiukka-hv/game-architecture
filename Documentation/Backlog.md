@@ -51,7 +51,13 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
   `Library/PackageCache`).
 - Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
-- Lệnh `asset.set` (sửa field qua SerializedObject) để B5 không còn phải sửa YAML bằng tay.
+- Lệnh `asset.set` (sửa field qua SerializedObject) để B5 không còn phải sửa YAML bằng tay; cùng với nó là
+  `asset.create` (tạo ScriptableObject, ví dụ một `UINavigationCatalog`) và thêm phần tử vào danh sách của một
+  asset (ví dụ `popupCatalogs` của feature set).
+- Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
+  riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
+- F30: nút trong popup của Food Sort cao 56–64, quy tắc đòi khoảng 100×100; chờ quyết giữ hay hạ. `prefab.check`
+  chỉ đo rect của chính Selectable, chưa tính ảnh con có raycast lớn hơn.
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
