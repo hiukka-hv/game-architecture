@@ -29,6 +29,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ### `template/level-base`
 
+- Áp quy tắc thư mục mới (D13, D14, D19, D37): Mission chia thành tính năng `Player`, `Orb`, `Input`; asset event
+  channel vào `Events`; biến thể ở lại trong thư mục loại của tính năng.
+
 - Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
 - `GameplayConfig` mặc định của template còn trỏ catalog tới mode Mission (nay là ví dụ); đổi sang catalog trống để
   phần Flow không phụ thuộc Examples.
@@ -49,6 +52,9 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Chưa thấy cảnh báo khi một service trong scene scope che service dùng chung cùng kiểu.
 
 ## Editor và công cụ
+
+- D36 (`unity_files.py`) báo cả sprite chỉ dùng làm texture của particle hay material, nơi atlas không giúp gì. Khi
+  game đầu tiên áp dụng: quyết định cho chúng vào atlas hay thêm ngoại lệ có lý do (vd. `Art/Effects` của particle).
 
 - `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
   `Library/PackageCache`).

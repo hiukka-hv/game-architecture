@@ -15,7 +15,8 @@ how it is set up in Unity.
 
 ## Where
 
-The prefab and its art in the function that shows it (`Gameplay/Board/Prefabs`, `Gameplay/Board/Art`; D13, D14);
+The prefab and its art in the function that shows it (`Gameplay/Board/Prefabs`, `Gameplay/Board/Art`; D13, D14,
+D37); its sprites packed by the scene's Sprite Atlas (D36);
 sorting layers, physics layers and the collision matrix in `ProjectSettings` (TagManager, Physics2DSettings).
 
 ## Steps
@@ -35,7 +36,7 @@ sorting layers, physics layers and the collision matrix in `ProjectSettings` (Ta
 
 ## Rules
 
-B5, C8, C19, C21, D13, D14, D29, E1.
+B5, C8, C19, C21, D13, D14, D29, D36, D37, E1.
 
 ## Check before handing over
 

@@ -47,26 +47,30 @@ No other file changes in any of the three. When one would, the split is wrong.
 
 ## Folders
 
-Where a function sits and which file goes where is [Naming](Naming.md#folder-layout) D13. Inside a function,
-shared parts go by kind; each variant that has more than one file gets a folder of its own holding all of them:
+Where a function sits and which file goes where is [Naming](Naming.md#folder-layout) D13. A function splits its
+files by kind; its variants never get a folder of their own and sit next to each other in those kind folders:
 
 ```text
-<Scene>/<Function>/
-├── Runtime/             the contract, the coordinator and the shared parts
-│   └── <Part>/          a shared part with several files (Presentation, Tracking, Remote, ...)
-├── Configs/  Prefabs/  Art/  Audio/      shared assets
-├── <VariantA>/          everything of one variant: its class, config, prefab, art, audio, tutorial
-├── <VariantB>/
-├── GameFeatures/
-└── Tests/
+<Scene>/<Function>/                 Gameplay/Boosters/
+├── Runtime/                        the contract, the coordinator, the installer, HammerBooster.cs, BombBooster.cs
+│   └── <Job>/                      a shared job with several files (Presentation, Tracking, Remote, ...)
+├── Configs/                        BoosterConfig.asset, HammerBooster.asset, BombBooster.asset
+├── Prefabs/                        the function's prefabs and its variants' prefabs
+├── Art/                            IconHammer.png, IconBomb.png
+├── Audio/                          SfxHammerHit.wav, SfxBombBlast.wav
+└── Events/                         event channel assets the function raises
 ```
 
-- Adding a variant copies a variant folder and registers it; removing one deletes its folder and its entry.
-- A variant with a single file (one class, or one class and its asset) stays in `Runtime` and `Configs`.
-- Inside a variant folder, files split by asset kind (`Runtime`, `Art`, ...) only when it holds several kinds and
-  more than a few files.
-- The core already does this for providers: `Modules/Advertising/Providers/AdMob` and `.../MAX` each hold one
-  provider whole.
+- Adding a variant adds its files to the kind folders and one registration; removing one deletes those files,
+  found by the variant's name (D37), and its entry.
+- A thing of the game with its own behavior and assets (a player, an enemy set, an offer) is a function with its
+  own folder, not a variant (D13).
+- A kind folder exists only when the function has files of that kind (D17).
+- An asset that a second function or scene starts to use moves up to the smallest owner holding all its users (D13).
+- Pack the function folder in the scene's Sprite Atlas, so a new variant's sprites are packed too (D36).
+- Editor code and tests stay in the project's `Editor/<Function>` and `Tests/Editor/<Function>` (D18).
+- Core modules differ: a provider wraps an SDK and keeps a folder of its own (`Modules/Advertising/Providers/AdMob`,
+  D12).
 - The shell's Loading and Splash show the shared parts: `Runtime/Flow` holds the execution contracts and services,
   `Runtime/Presentation` the presenters, binders and views; the config and module stay at the `Runtime` root.
 

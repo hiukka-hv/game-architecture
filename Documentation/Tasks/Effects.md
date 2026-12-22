@@ -16,7 +16,8 @@ covers how it is made and wired in Unity.
 
 ## Where
 
-The effect's prefab, art and sounds in the function that plays it (`Prefabs`, `Art`, `Audio/Sfx`; D13, D14, D21);
+The effect's prefab, art and sounds in the function that plays it (`Prefabs`, `Art`, `Audio`; D13, D14,
+D21), up in the scene's `Prefabs`, `Art/Effects` and `Audio/Sfx` only when several functions play it;
 names `Fx...` for effect art and `Sfx...` for sounds (Naming, asset kinds).
 
 ## Steps

@@ -38,7 +38,10 @@ It runs:
 - The Unity files check (`unity_files.py`): under `Assets`, a file or folder without its `.meta`, a `.meta` without
   its asset, and a GUID in two `.meta` files fail (B6, C18, D33, D35). Names Unity hides (starting with `.`, ending
   with `~` or `.tmp`) are skipped, and so is the inside of a folder Unity imports as one asset (its `.meta` has no
-  `folderAsset: yes`, such as an `.androidlib`). References to a GUID that no longer exists are not checked.
+  `folderAsset: yes`, such as an `.androidlib`). References to a GUID that no longer exists are not checked. A
+  sprite (`textureType: 8`) in an `Art` folder under `Assets/Game` that no `.spriteatlas` or `.spriteatlasv2`
+  packs, by its own GUID or a parent folder's, is listed in `unpackedSprite` (D36); `Art/Background` and Spine
+  pages (a folder with an `.atlas.txt`) are skipped.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
   that suite), `Templates` and `Validation`.

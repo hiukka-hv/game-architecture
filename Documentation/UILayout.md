@@ -106,7 +106,7 @@ a larger font.
 | **F29** | A widget used more than once is its own prefab (`CurrencyCounter.prefab`); screens hold instances. | One fix reaches every copy. |
 | **F30** | A button's tap area is its art at its sprite's proportions (F16), with no transparent hit area around it. Draw a button about 100 canvas units on its short side where the design allows; smaller art is accepted and not reported. | Stretching the art to a minimum size distorts it; the design decides the size. |
 | **F31** | A frame that can stretch (pill, panel) is a 9-slice sprite (Sprite Editor borders) on an `Image` of type **Sliced**. | Stretching a simple sprite bends its rounded ends. |
-| **F32** | A screen's UI sprites share a Sprite Atlas (`Art/Hud.spriteatlasv2`) with **Tight Packing** and **Rotation** off; full-screen backgrounds stay out. | Fewer draw calls; UI images draw the whole sprite rect, so tight packing shows neighbors. |
+| **F32** | A screen's UI sprites share a Sprite Atlas (`Art/Hud.spriteatlasv2`) with **Tight Packing** and **Rotation** off; full-screen backgrounds stay out. Which folders an atlas packs is D36. | Fewer draw calls; UI images draw the whole sprite rect, so tight packing shows neighbors. |
 | **F33** | Decorative images and texts have **Raycast Target** off. | They must not swallow taps meant for a button. |
 | **F34** | A RectTransform's scale stays 1; size comes from its rect. Scale is for animation only. | Scale breaks hit areas, auto size and safe area. |
 | **F35** | Text that changes often (timers, rolling amounts) sits under its own child `Canvas`. | A change redraws only that canvas. |
