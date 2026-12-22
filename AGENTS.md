@@ -1,7 +1,7 @@
 # Working in this repository
 
 This file is the entry: the steps of every request, what to read, the rules that always hold, and the code rules.
-Templates and games built from this repository keep these rules and add their own. Repository rules win over
+Templates and games built from this repository keep these rules and may add their own; they never loosen one. Repository rules win over
 skills, memory and habit when they disagree.
 
 ## Every request

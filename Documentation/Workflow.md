@@ -58,6 +58,8 @@ Flow:       the steps of the current flow → file:line
 Users:      Shell / template / game → file:line, or the command run and its result
 Keep:       public API, saved data, fields, GUIDs, config paths that must not change → where they are used
 Cause:      (bug) the line that fails, or the log or test that reproduces it
+Reuse:      what the core or template already gives for this (its Capabilities block, the README read);
+            building something new instead says why
 Read:       the docs and files read
 Unchecked:  what is still a guess, and how to check it
 ```
@@ -86,6 +88,8 @@ Approach:  what and why; with several ways, the recommended one first, the other
 Files:     each file and its change
 Affects:   each line of Users from step 2 → whether it must change too
 Keep:      from Keep in step 2
+Guide:     the task guide followed (Documentation/Tasks/<kind>.md), or "none yet"
+Rules:     the codes that apply (for example C19, D2, E1, H2)
 Check:     the tests (from find_tests, find_references), the checks by hand, what only the user can check (device)
 Docs:      the README, Capabilities and changelog entries to write
 Commit:    the commits, split by part, with their messages
@@ -117,6 +121,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 - Run `python -B Tools/UnityArchitect.Validation/check_source.py` (code and doc rules, tool tests). It fails on
   a new defect only; when a part is fixed, shrink the baseline (see the Validation README).
 - Before a release, run every test of the repository.
+- Check each code in `Rules`: pass or fail, with its source (the line, the tool output, a render). A failed rule
+  is fixed, or reported with the reason; never left unsaid.
 - Check the result against `Done when` from step 1: each point → its evidence (a test, a render, a log, a measured
   value). A point without evidence is not done: say so, and how the user can check it (device, store, ads).
 - Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
@@ -135,6 +141,7 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   `-type: summary` (`fix`, `feat`, `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the
   only author, no co-author lines.
   Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
-- Report what was done, each `Done when` point with its evidence, what was checked and what was not.
+- Report what was done, each `Done when` point with its evidence, each rule code with its result, what was checked
+  and what was not.
 - A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
   misread.
