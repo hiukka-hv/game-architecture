@@ -59,7 +59,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 ## 6. Verify
 
 - Run the tests of what changed.
-- Run the tests of every part that uses it: the users found in step 3, their test classes. A user without tests is
+- Run the tests of every part that uses it: the users found in step 3, their test classes.
+  `Tools/UnityArchitect.Automation/find_tests.py` lists them per project. A user without tests is
   reported as "no test", never skipped silently.
 - A core or template change also runs the tests of the games on that version.
 - A bug fix adds a test that fails before and passes after; a new rule gets a test.

@@ -10,6 +10,23 @@ waits in line (`queue/` tickets, first come first served) instead of failing.
 immediate `busy` answer. Every result is accepted only when its token and
 canonical source hash match the request.
 
+## Which tests to run: `find_tests.py`
+
+```sh
+python -B Tools/UnityArchitect.Automation/find_tests.py --since HEAD --also ../level-base --also ../food-sort
+python -B Tools/UnityArchitect.Automation/find_tests.py --path Assets/Game/Shell/Persistent/Runtime/Rewards/Wallet.cs
+```
+
+It reads the changed C# files (`--path`, or `--since <ref>` for the git diff plus untracked files), takes the types
+they declare at namespace level, and lists, per project, the test fixtures that name a changed type (`direct`), that
+name a type of a file using it (`user`), or that changed themselves (`changed`), with each fixture's assembly. Pass
+the assemblies as `--assembly` and the fixtures as `--test-name` to `unity_slots.py` or `unity_automation.py`.
+
+`--also` adds a template or a game that uses this code; files it shares with this repository (the same path, such
+as a copied Shell) are left out, so only its own code counts. It matches names as words in the text, so it can list
+a fixture more than needed, never one that names a changed type. It does not trace prefabs, scenes or assets (they
+are listed under `notTraced`) or code that reaches the type through reflection or a string: add those tests by hand.
+
 ## Which runner to use
 
 | Need | Use |
