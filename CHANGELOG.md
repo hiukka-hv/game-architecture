@@ -4,14 +4,12 @@ All notable changes to this template. Package versions are listed in the root RE
 
 ## [Unreleased]
 
-### Changed
-- Level result popup: Next, retry, skip and back home only lock the buttons while they run, as the double reward
-  does, instead of showing the busy look.
-
 ### Fixed
-- Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
-  to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.
-- Template: `Services/Adjust/AdjustConfig` lists MAX ad revenue under `applovin_max`, so it reaches Adjust.
+- Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`
+  for a shared or persistent config) instead of a `Configs` folder at the game's root (D13).
+- Docs: module, shell and root READMEs match the code again (bundles over git, debug hub access, remote config
+  timeout, settings debug page, scene mounts, provider recovery); the removed agent query tool is no longer cited, and
+  D35 no longer asks for an architecture manifest no tool reads.
 - Automation: `prefab.check` no longer reports the names Unity gives inside a Dropdown template, a Slider or a
   Scrollbar; their tap sizes and texts are still checked.
 - Automation: `addressables.register` accepts a prefab `popup.create` just added to the group; the new entry no
@@ -46,10 +44,6 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
-- Template: the Debug popup's level number field opens the number keyboard.
-- Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
-- Template: win double: a rewarded button on the level result popup pays the win's rewards once more
-  (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
 - Validation: `unity_files.py` lists sprites in a game `Art` folder that no Sprite Atlas packs (D36).
 - Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
   every move before moving any and can remove the folders it emptied.
@@ -99,9 +93,6 @@ All notable changes to this template. Package versions are listed in the root RE
 - IAP packs: restored non-consumables wait for the player to Claim them (Shop shows Claim) instead of being paid silently.
 - Shop: `ShopPresenterBinder.UsePlacement` and `Placement`, so a Shop shown outside its popup (such as a tab) reports
   the placement of the button that opened it; the popup keeps its request or field placement.
-- Template: Adjust in the example (`AdjustConfig` with empty tokens, Adjust provider, composite `AnalyticsProvider`
-  with Firebase) and the interstitial keys `inter_first_level`, `inter_level_interval`, `inter_cooldown_seconds` in
-  `LevelBaseRemoteConfig`; README "Set up a new game".
 - IAP: server purchase reporter (receipt + device ids to the game's server, settings from fields or Remote Config) and
   `IIAPDeviceIdSource`, which the Adjust Services installer fills with the Adjust and advertising ids.
 - Optimizer: SFX profile (Decompress On Load, mono, preload), clip-flag managed fields, path rules with **Match
@@ -117,16 +108,6 @@ All notable changes to this template. Package versions are listed in the root RE
 - Audio: `StopMusicAsync(key, fade)` stops the music only if that key is still the track when the stop runs, so a
   screen that leaves no longer stops the track the next screen asked for while it was loading. `CurrentMusicKey`
   docs now say it names a track only once it has loaded.
-- Gameplay Config `Interstitial Show On First Due Win`: the level win interstitial shows on the first win past the
-  first level and cooldown, then keeps the level interval.
-- Tracking placements in Gameplay Config: the level win interstitial's ad events report `level_end` and the level win
-  rewards' `resource_earn` reports `level_win`, both picked from the game's `TrackingConfig`.
-- Level tracking: `level_exit` each time the app goes to the background mid-level, with the `level_end` parameters
-  and `result` `exit`; `result` `replay` for a retry during play; user property `current_level_n`.
-- The level result popup shows the paid reward arriving: it reserves the reward when it opens and, on Next or Home,
-  flies it from `rewardRoot` into the coin counter before it closes and the interstitial shows.
-- The template's `LevelResultPopup` has a reward row (`rewardRoot`, amount) and a coin counter in a safe-area
-  header for the reward to land in.
 - Tutorial: a style's `highlight: Shape` lights only the target's outline (a food item, a pot, a board) instead of a
   rectangle, from the renderers an `ITutorialHighlightSource` lists; `Rect` stays the default. The shell overlay adds
   a `spotlight` style.
@@ -139,8 +120,6 @@ All notable changes to this template. Package versions are listed in the root RE
   toasts on their own layer, apart from the game's notifications. Production ignores it.
 
 ### Fixed
-- Mission: the rewarded-ad win claim goes through `GameRewardedAds`, so a removed rewarded format gives the coins
-  without an ad instead of reporting the ad unavailable.
 - Popup transition Overrides in the Inspector: each checkbox sits before its field instead of over the field label,
   and the values line up with the other fields.
 - Sandbox builds on devices log every enabled level: a Sandbox `GameRuntimeConfig` makes Logging ignore `Release
@@ -226,10 +205,6 @@ All notable changes to this template. Package versions are listed in the root RE
   (`StartupLoadingSceneReplacement`). Before, only routing used it and start-up stopped with "not ready to hand off".
 
 ### Changed
-- Level tracking follows the studio tracking template: `play_type` `next` → `win_continue`, `play_duration` in
-  milliseconds, no `mode` parameter.
-- Win rewards pay every won attempt, replays included: the grant id is `level_win_<mode>_<level>_<attempt>`
-  (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
 - Feature tracking covers only the features `TrackingConfig` lists (popup route → `feature_name`); other popups such
   as win or pause no longer send `feature_open` / `feature_close`. `feature_open` and `feature_first_show` carry a
   `placement` (`FeatureTracking.SetOpenPlacement`, new placement kind `Feature`).
@@ -257,8 +232,6 @@ All notable changes to this template. Package versions are listed in the root RE
   font changes; `WalletBalanceView` can shorten large amounts (12.5K, 1.2M).
 - `Documentation/UILayout.md`: how to build a screen from a mockup (canvas reference, anchors, safe area,
   checks at several screen sizes).
-- `ILevelContinuation` gives the level Play opens next without a gameplay scene, and `NextLevelLabelView` (with
-  `NextLevelLabelPresenterBinder`) shows it on a Menu, such as "Level 10" on the Play button.
 - `WalletBalanceView` (with `WalletBalancePresenterBinder`) shows one currency's balance on any screen and updates
   when it changes; `[CurrencyId]` picks the currency from the Rewards config in use.
 - A game's feature set replaces the startup configs (Splash, Loading, Transition). The startup background color
@@ -266,9 +239,6 @@ All notable changes to this template. Package versions are listed in the root RE
   runs with and offers **Create Game Copy** for one from a read-only package.
 - A game's Play Route, Initial Route, Splash and Loading scenes replace a template's, as configs do, so a game can
   have its own Gameplay or Menu; two of one layer is still an error.
-- Package `levelbase` (`0.1.0-beta.3`): the LevelBase template installs from the registry on top of the shell. Its
-  feature set supplies the AppLovin MAX advertising configuration, the Firebase analytics provider and a remote
-  config with the Firebase source, which the shell no longer ships.
 - Feature set Layer: a template's feature sets are `Template` and a game's are `Game`; when both supply a config of
   the same type, the game's wins, so a game built on a template replaces its ad, analytics or remote config. A
   feature set from a package must be `Template`.
@@ -338,10 +308,6 @@ All notable changes to this template. Package versions are listed in the root RE
 - UniTask is pinned to tag 2.5.11, the same version as the starter.
 
 ### Fixed
-- A mode that revives could not leave `AwaitingRevive`: `LevelSession.ReviveAsync` and `LevelSession.DeclineRevive`
-  let the mode's own revive popup resume the attempt or settle the loss and show its result.
-- A win paid nothing when the player paused and retried or returned to the menu during the win delay: the flow now
-  pays as soon as the win is saved. Tests cover each path of the level flow (`GameplayLevelModeTests.Paths`).
 - A game on packages can Play: an unsaved scene plays through Bootstrap, and the Scenes menu, Scene Catalog and
   GameScene Inspector no longer try to open scenes from read-only packages.
 - MAX consent synchronization picks the game's `AdvertisingConfiguration` over a template package's instead of

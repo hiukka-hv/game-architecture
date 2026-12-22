@@ -14,6 +14,9 @@ namespace Game.Editor
     /// </summary>
     internal static class GameConfigsInUse
     {
+        private const string ShellSegment = "/Shell/";
+        private const string ConfigsSegment = "/Configs/";
+
         /// <summary>The config of type <typeparamref name="T"/> the project runs with, or null when none.</summary>
         internal static T Find<T>() where T : ScriptableObject
         {
@@ -34,10 +37,6 @@ namespace Game.Editor
             return source.HasValue && source.Value != PackageSource.Embedded && source.Value != PackageSource.Local;
         }
 
-        /// <summary>
-        /// Copies <paramref name="source"/> into the game's Configs folder and adds the copy to the game's feature set,
-        /// so the game runs with it and can edit it.
-        /// </summary>
         internal static T CreateGameCopy<T>(T source) where T : ScriptableObject
         {
             if (source == null)
@@ -47,9 +46,11 @@ namespace Game.Editor
 
             string featureSetPath = FindGameFeatureSetPath(GameFeatureProjectBuildValidator.FindFeatureSetPaths(),
                 path => AssetDatabase.LoadAssetAtPath<GameFeatureSet>(path)?.Layer);
-            string copyPath = AssetDatabase.GenerateUniqueAssetPath(CopyPathFor(featureSetPath, source.name));
+            string sourcePath = AssetDatabase.GetAssetPath(source);
+            string copyPath =
+                AssetDatabase.GenerateUniqueAssetPath(CopyPathFor(featureSetPath, sourcePath, source.name));
             EnsureFolder(copyPath.Substring(0, copyPath.LastIndexOf('/')));
-            if (!AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source), copyPath))
+            if (!AssetDatabase.CopyAsset(sourcePath, copyPath))
             {
                 throw new InvalidOperationException($"Unity could not copy '{source.name}' to '{copyPath}'.");
             }
@@ -84,15 +85,28 @@ namespace Game.Editor
                 "Create one first; its configs replace the shell's and the template's.");
         }
 
-        /// <summary>
-        /// Where a game's copy goes: <c>Assets/Game/&lt;Game&gt;/Configs/&lt;Game&gt;&lt;Name&gt;.asset</c>.
-        /// </summary>
-        internal static string CopyPathFor(string featureSetPath, string configName)
+        internal static string CopyPathFor(string featureSetPath, string sourcePath, string configName)
         {
             string project = GameFeatureProjects.ProjectOf(featureSetPath) ??
                 throw new ArgumentException("The feature set is not in a game folder.", nameof(featureSetPath));
             string name = configName.StartsWith(project, StringComparison.Ordinal) ? configName : project + configName;
-            return $"Assets/Game/{project}/Configs/{name}.asset";
+            return $"Assets/Game/{project}/{TargetFolderOf(sourcePath)}/{name}.asset";
+        }
+
+        private static string TargetFolderOf(string sourcePath)
+        {
+            int shell = sourcePath.IndexOf(ShellSegment, StringComparison.Ordinal);
+            int configs = shell < 0 ? -1 : sourcePath.IndexOf(ConfigsSegment, shell, StringComparison.Ordinal);
+            if (configs < 0)
+            {
+                return GameSetupSources.ShellConfigsTarget("Shared");
+            }
+
+            int scene = shell + ShellSegment.Length;
+            string folder = GameSetupSources.ShellConfigsTarget(sourcePath.Substring(scene, configs - scene));
+            string relative = sourcePath.Substring(configs + ConfigsSegment.Length);
+            int slash = relative.LastIndexOf('/');
+            return slash < 0 ? folder : folder + "/" + relative.Substring(0, slash);
         }
 
         private static GameFeatureSet[] LoadFeatureSets()

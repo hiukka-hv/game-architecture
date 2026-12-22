@@ -138,11 +138,15 @@ namespace Game.Editor
             {
                 int configs = path.IndexOf("/Configs/", shellRoot.Length - 1, StringComparison.Ordinal);
                 string scene = path.Substring(shellRoot.Length, configs - shellRoot.Length);
-                string target = scene == "Persistent" || scene == "Shared" ? "Shared/Configs" : scene + "/Configs";
                 Add(sources, new GameSetupSource(AssetDatabase.AssetPathToGUID(path), path, GameSetupKind.Shell,
-                    "Shell", path.Substring(0, configs + "/Configs/".Length), target, null, false)
+                    "Shell", path.Substring(0, configs + "/Configs/".Length), ShellConfigsTarget(scene), null, false)
                     { IsConfigRoot = seeds.Contains(path) });
             }
+        }
+
+        internal static string ShellConfigsTarget(string scene)
+        {
+            return scene == "Persistent" || scene == "Shared" ? "Shared/Configs" : scene + "/Configs";
         }
 
         /// <summary>

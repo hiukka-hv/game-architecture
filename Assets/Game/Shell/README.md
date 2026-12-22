@@ -242,8 +242,9 @@ Loading, and transition timing together. It edits the configs the project runs
 with: a feature set's `SplashConfig`, `LoadingConfig` or `TransitionConfig`, or
 the shell's own. In a game the shell's configs arrive with the `Shell` sample and
 are the game's once moved in (see [The shell's content as a sample](#the-shells-content-as-a-sample));
-**Create Game Copy** is for a config the game has not moved in yet: it copies one into
-`Assets/Game/<Game>/Configs` and adds it to the game's feature set, which then replaces the shell's.
+**Create Game Copy** is for a config the game has not moved in yet: it copies one into the folder Game Setup would
+use (`<Scene>/Configs`, or `Shared/Configs` for a shared or persistent config, D13) under `Assets/Game/<Game>`, named
+`<Game><Name>`, and adds it to the game's feature set, which then replaces the shell's.
 The seamless visual handoff action writes one opaque color to the Unity Splash
 background and `TransitionConfig.OverlayColor`, which the transition overlay
 takes at startup; validation requires the transition to start covered and both
