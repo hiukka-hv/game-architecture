@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check Unity identity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique."""
+"""Check Unity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique, and every
+game sprite in an Art folder is packed by a Sprite Atlas."""
 
 from __future__ import annotations
 
@@ -15,6 +16,10 @@ sys.dont_write_bytecode = True
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 GUID = re.compile(r'^guid:\s*([0-9a-fA-F]{32})\s*$', re.MULTILINE)
 FOLDER_ASSET = re.compile(r'^folderAsset:\s*yes\s*$', re.MULTILINE)
+SPRITE = re.compile(r'^\s*textureType:\s*8\s*$', re.MULTILINE)
+PACKABLE = re.compile(r'^\s*-\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})', re.MULTILINE)
+ATLAS_SUFFIXES = ('.spriteatlas', '.spriteatlasv2')
+GAME_ART = re.compile(r'^Assets/Game/(?:.+/)?Art/')
 
 
 def hidden(name: str) -> bool:
@@ -30,9 +35,32 @@ def imported_as_one_asset(folder: Path) -> bool:
     return meta.is_file() and not FOLDER_ASSET.search(read(meta))
 
 
+def packed_paths(repository: Path, atlases: list[str], guids: dict[str, list[str]]) -> list[str]:
+    packed = []
+    for atlas in atlases:
+        section = read(repository / atlas).partition('packables:')[2]
+        for guid in PACKABLE.findall(section):
+            packed.extend(meta[:-len('.meta')] for meta in guids.get(guid.lower(), []))
+    return packed
+
+
+def unpacked_sprites(repository: Path, sprites: list[str], atlases: list[str], guids: dict[str, list[str]],
+                     spine_folders: set[str]) -> list[str]:
+    packed = packed_paths(repository, atlases, guids)
+    unpacked = []
+    for sprite in sprites:
+        folder = sprite.rpartition('/')[0]
+        if not GAME_ART.match(sprite) or '/Art/Background/' in sprite or folder in spine_folders:
+            continue
+        if not any(sprite == path or sprite.startswith(path + '/') for path in packed):
+            unpacked.append(sprite)
+    return unpacked
+
+
 def check(repository: Path) -> dict[str, list]:
     assets = repository / 'Assets'
-    missing, orphaned = [], []
+    missing, orphaned, sprites, atlases = [], [], [], []
+    spine_folders: set[str] = set()
     guids: dict[str, list[str]] = defaultdict(list)
     for folder, folders, files in os.walk(assets):
         current = Path(folder)
@@ -42,12 +70,20 @@ def check(repository: Path) -> dict[str, list]:
             if hidden(name):
                 continue
             path = current / name
+            relative = path.relative_to(repository).as_posix()
+            if name.endswith('.atlas.txt'):
+                spine_folders.add(relative.rpartition('/')[0])
+            elif name.endswith(ATLAS_SUFFIXES):
+                atlases.append(relative)
             if name.endswith('.meta'):
                 if name[:-len('.meta')] not in names:
-                    orphaned.append(path.relative_to(repository).as_posix())
-                match = GUID.search(read(path))
+                    orphaned.append(relative)
+                text = read(path)
+                match = GUID.search(text)
                 if match:
-                    guids[match.group(1).lower()].append(path.relative_to(repository).as_posix())
+                    guids[match.group(1).lower()].append(relative)
+                if SPRITE.search(text):
+                    sprites.append(relative[:-len('.meta')])
             elif name + '.meta' not in names:
                 missing.append(path.relative_to(repository).as_posix())
         for name in folders:
@@ -55,7 +91,8 @@ def check(repository: Path) -> dict[str, list]:
                 missing.append((current / name).relative_to(repository).as_posix())
         folders[:] = [name for name in folders if not imported_as_one_asset(current / name)]
     duplicates = [{'guid': guid, 'metas': metas} for guid, metas in sorted(guids.items()) if len(metas) > 1]
-    return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates}
+    unpacked = unpacked_sprites(repository, sorted(sprites), atlases, guids, spine_folders)
+    return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates, 'unpackedSprite': unpacked}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     findings = check(arguments.repository.resolve())
     passed = not any(findings.values())
-    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D33', 'D35'], **findings}, indent=2))
+    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D33', 'D35', 'D36'], **findings}, indent=2))
     return 0 if passed else 1
 
 
