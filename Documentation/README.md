@@ -13,8 +13,6 @@ Start here when working on the project:
 - [Reusable Parts](ReusableParts.md): the shared UI, Shop, reward and tutorial parts to use before writing a new one.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
-- [Graphify](../Graphity/README.md) explains how to build and query the repository-wide
-  code index.
 
 ## Working on a part of the project
 

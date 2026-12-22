@@ -35,7 +35,6 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | A screen, popup or HUD from a mockup | [UI Layout](Documentation/UILayout.md): canvas reference, anchors, safe area, several sizes |
 | Running Unity tests | [Automation](Tools/UnityArchitect.Automation/README.md): `unity_slots.py` with a session name of its own |
 | Package releases | [Packaging](Tools/UnityArchitect.Packaging/README.md) |
-| Code search, when asked | [Graphify](Graphity/README.md) and [its skill](Graphity/SKILL.md) |
 
 ## Always
 
