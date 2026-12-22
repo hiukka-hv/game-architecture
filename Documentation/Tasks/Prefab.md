@@ -17,7 +17,8 @@ hold. Popups follow [Making a popup](Popup.md); screen layout follows [UI Layout
 ## Where
 
 The smallest owner that holds every user ([Naming](../Naming.md#folder-layout) D13): one function,
-`<Scene>/<Function>/Prefabs/<Purpose>.prefab`; several functions of a scene, `<Scene>/Prefabs/<Role>/`; several
+`<Scene>/<Function>/Prefabs/<Purpose>.prefab`, its variants' prefabs included (function named by D37); several
+functions of a scene, `<Scene>/Prefabs/<Role>/`; several
 scenes, `Shared/<Function>/Prefabs/` or `Shared/Prefabs/<Role>/` (D22). Levels are
 `<Scene>/Levels/Prefabs/Level<Number>.prefab`.
 
@@ -44,7 +45,7 @@ scenes, `Shared/<Function>/Prefabs/` or `Shared/Prefabs/<Role>/` (D22). Levels a
 
 ## Rules
 
-A3, B5, B6, C8, C12, D13–D15, D22, D29, F10, F29–F38.
+A3, B5, B6, C8, C12, D13–D15, D22, D29, D37, F10, F29–F38.
 
 ## Check before handing over
 

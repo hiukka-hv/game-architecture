@@ -14,6 +14,9 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Naming: a function splits its files by kind (`Runtime`, `Configs`, `Prefabs`, `Art`, `Audio`, `Events`); its
+  variants stay in those folders, named by their subject (D13, D14, D37); a scene's `Art` holds only art several
+  functions use (D19).
 - UI layout: F30 takes a button's art as its tap area, with no transparent hit area and no minimum size;
   `prefab.check` no longer measures tap sizes.
 - Naming: D13 places a file in the smallest owner holding all its users (function, scene, `Shared`) with one
@@ -36,6 +39,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Validation: `unity_files.py` lists sprites in a game `Art` folder that no Sprite Atlas packs (D36).
 - Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
   every move before moving any and can remove the folders it emptied.
 - Automation: `play.run` has a `measure` step that samples frame time, main thread time, GC allocation, draw calls,

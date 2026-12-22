@@ -658,6 +658,11 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Editor/**/Automation` · Layer: Core
 - How: [Editor commands](../Tools/UnityArchitect.Automation/README.md#editor-commands)
 
+### Check Unity files: metas, GUIDs, sprites outside every atlas
+- Use: `Tools/UnityArchitect.Validation/unity_files.py` (run by `check_source.py`)
+- Where: `Tools/UnityArchitect.Validation` · Layer: Core
+- How: [Validation](../Tools/UnityArchitect.Validation/README.md)
+
 ### See modules, dependencies, startup and validation in one window
 - Editor: *Tools > Unity Architect > Architecture Dashboard*, *Tools > Unity Architect > Architecture > Export Manifest*
 - Where: `Assets/Game/Shell/Editor/Architecture` · Layer: Shell

@@ -51,8 +51,9 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
 - **D12** A core module uses `Runtime`, `Editor`, `Tests` and, when it wraps an SDK, `Providers/<Provider>`, each with
   the same children again; a module keeps its `README.md` at its root.
 - **D13** Under `Assets/Game`, a file lives in the smallest owner that holds every user of it: used by one function,
-  in that function; by several functions of one scene, in the scene's asset-kind folders; by several scenes, in
-  `Shared`. The layout:
+  in that function's kind folders; by several functions of one scene, in the scene's kind folders; by several
+  scenes, in `Shared`. The users of an asset are the prefabs, scenes, configs and code that reference it
+  (`find_references.py`). The layout:
 
   ```text
   Assets/Game/<Project>/
@@ -62,9 +63,7 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   │   ├── Runtime/              the scene's installer and scene-wide code
   │   ├── Prefabs/ Art/ Audio/  what several functions of the scene use (its root screen, its background)
   │   └── <Function>/           Board, Hud, Result, Shop, Settings, DailyGift
-  │       ├── Runtime/          with Runtime/<Part>/ for a part of several files (Features)
-  │       ├── Configs/ Prefabs/ Art/ Audio/
-  │       └── <Variant>/        a variant with more than one file (Features)
+  │       └── Runtime/ Configs/ Prefabs/ Art/ Audio/ Events/   everything of the function, its variants included
   ├── Shared/                   what several scenes use, laid out like a scene: Fonts/, Configs/, Art/, Audio/,
   │                             Prefabs/ and <Function>/ (Shop, RemoveAds)
   ├── GameFeatures/             one per feature set
@@ -78,8 +77,15 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
     everything it owns under its folder (fonts, art, configs, scenes, code) and never adds a file to another
     project's folder.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
-    `Audio`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. Inside a function they are
-    not split further; at a scene or `Shared` they split by purpose: `Art` (D19), `Audio` (D21), `Prefabs` (D22).
+    `Audio`, `Events`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. `Events` holds
+    event channel assets; their classes are code and stay in `Runtime`. A function always splits its files by
+    these kinds. Inside a function they are not split further; at a scene or `Shared` they split by purpose: `Art`
+    (D19), `Audio` (D21), `Prefabs` (D22).
+  - **Variants:** the kinds of one function (each booster, each enemy type, each reward kind: one class behind one
+    contract, H2) never get a folder of their own; their class, config, prefab, art and sound go in the function's
+    kind folders next to the others (`Boosters/Runtime/HammerBooster.cs`, `Boosters/Art/IconHammer.png`). A thing
+    of the game with its own behavior and its own assets (`Player`, `Enemies`, `Boosters`) is a function, not a
+    variant.
   - **Popups:** a popup belongs to a function, never to a `Popups` folder at any level. A popup that serves one
     function lives in it (an offer for one function in it, win and lose in `Result`); a popup that is a feature of
     its own gets its own function folder (`Settings`, `Pause`, `Shop`, `RemoveAds`, `DailyGift`) in the scene that
@@ -89,33 +95,45 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
     scenes), then its asset kind, then at a scene or `Shared` its purpose folder, then its name (Asset names by
     kind): `Menu/DailyGift/Prefabs/DailyGiftPopup.prefab`, `Shared/Shop/Prefabs/ShopPopup.prefab`,
     `Gameplay/Levels/Prefabs/Level21.prefab`, `Gameplay/Boosters/Art/IconHammer.png`,
-    `Menu/Prefabs/MenuScreen.prefab`, `Shared/Prefabs/Controls/ActionButton.prefab`.
+    `Gameplay/Boosters/Audio/SfxHammerHit.wav`, `Menu/Prefabs/MenuScreen.prefab`,
+    `Shared/Prefabs/Controls/ActionButton.prefab`.
+  - **Moving:** when a new user appears in another function or scene, the asset moves up to the smallest owner
+    holding every user, with `asset.move`; when its last user outside one function goes, it moves back down.
 - **D14** An asset used by only one function stays in that function's folder: its scripts, configs, prefabs, art,
-  audio and scenes.
+  audio and event channels.
 - **D15** Content moves to the project's `Shared` folder only when several scenes use it.
 - **D16** No catch-all folders: no `Common`, `Misc`, `Managers`, `Helpers`, `Custom` or `Overrides`. A replacement
   lives under its real owner (`<Game>/Loading/Runtime`).
 - **D17** No empty placeholder folders: a subfolder is added when its owner has content for it.
 - **D18** Tests mirror the runtime responsibility below their test mode (`Tests/Editor/Bootstrap`); folders without
   tests are not mirrored.
-- **D19** Split an `Art` folder that holds several purposes by gameplay purpose (inside a function folder it needs no
-  split), one folder per group, never a catch-all such as `Kit`, `Sprites`, `Textures`, `Images` or `New`:
+- **D19** A scene's or `Shared`'s `Art` holds only art several functions use, split by purpose (inside a function it
+  needs no split), one folder per group, never a catch-all such as `Kit`, `Sprites`, `Textures`, `Images`
+  or `New`:
   - `Art/Background` for backgrounds and scene dressing;
-  - `Art/Board` for play-field pieces (slots, pieces, containers);
-  - `Art/Items` (or the genre's item name) for one sprite per item;
-  - `Art/Hud` for in-level HUD and shared UI pieces;
-  - `Art/Result` for win and lose popups;
-  - `Art/Effects` for particles, flashes and shards.
-  A function's own art stays in its function folder (D14). Add a new purpose folder only when none of these fits,
-  and name it the same way.
-- **D20** A Spine skeleton gets its own folder inside the `Art` of the function that shows it (`Art/Hero`), because
-  spine-unity writes its `_Atlas`, `_SkeletonData` and materials next to the `.json`. The `.json` and `.atlas.txt`
-  take the skeleton's PascalCase name; the atlas page `.png` files keep the names the `.atlas.txt` lists. Never copy
-  the generated `.asset` and `.mat` files from another project: import the `.json`, `.atlas.txt` and pages and let
-  spine-unity generate them. A UI skeleton is a `SkeletonGraphic` prefab in that function's `Prefabs`.
-- **D21** Split `Audio` by use: `Audio/Music`, `Audio/Ambience`, `Audio/Sfx`.
+  - `Art/Hud` for HUD and UI pieces several functions show;
+  - `Art/Effects` for particles, flashes and shards several functions play.
+  Art of one function stays in it (D14): board pieces in `Board/Art`, items in the items' function,
+  win and lose art in `Result/Art`. Add a new purpose folder only when none of these fits, and name it the same way.
+- **D20** A Spine skeleton gets its own folder inside the `Art` of the function that shows it (`Art/Hero`),
+  because spine-unity writes its `_Atlas`, `_SkeletonData` and materials next to the `.json`. The `.json` and
+  `.atlas.txt` take the skeleton's PascalCase name; the atlas page `.png` files keep the names the `.atlas.txt`
+  lists. Never copy the generated `.asset` and `.mat` files from another project: import the `.json`, `.atlas.txt`
+  and pages and let spine-unity generate them. A UI skeleton is a `SkeletonGraphic` prefab in the `Prefabs` of the
+  same function.
+- **D21** A scene's or `Shared`'s `Audio` splits by use: `Audio/Music`, `Audio/Ambience`, `Audio/Sfx`; a function's
+  `Audio` does not split.
 - **D22** A scene's or `Shared`'s `Prefabs` splits by role (`Prefabs/Controls`, `Prefabs/Text`); a function's
   `Prefabs` does not split. Popups live in the folder of their function (D13), never in a `Popups` folder.
+- **D36** Every sprite in an `Art` folder under `Assets/Game` is packed by a Sprite Atlas of its scene or `Shared`,
+  which lists its folder or a parent folder; packing a function folder (`Gameplay/Boosters`) packs every variant
+  added later. Full-screen backgrounds (`Art/Background`) and Spine atlas pages (a folder with an `.atlas.txt`)
+  stay out. `Tools/UnityArchitect.Validation/unity_files.py` reports a sprite no atlas packs.
+- **D37** A function folder takes the name of what it is in the game, in PascalCase: plural for a set of variants
+  (`Boosters`, `Enemies`, `Levels`), singular for one thing (`Player`, `Hud`, `Shop`). A variant's files carry the
+  variant's name as their subject (D4): `HammerBooster.cs`, `HammerBooster.asset`, `IconHammer.png`,
+  `SfxHammerHit.wav`, so a search for the name finds all of them. Never a role word that says nothing about the
+  game (`Base`, `Core`, `Common`, `Logic`, `Data`, `Parts`, D16).
 
 ## Configs
 

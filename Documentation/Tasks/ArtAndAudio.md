@@ -13,9 +13,10 @@ New or replaced sprites, textures, fonts, materials, sounds or music from a desi
 
 ## Where
 
-The `Art` or `Audio` of the smallest owner using it (D13, D14): inside a function without a split; at a scene or
-`Shared`, `Art/<Purpose>` (D19) and `Audio/Music`, `Audio/Ambience`, `Audio/Sfx` (D21). A Spine skeleton gets its own
-folder (D20). Fonts in the project's `Shared/Fonts`.
+The `Art` or `Audio` of the smallest owner using it (D13, D14): one function, `<Function>/Art` and `<Function>/Audio`,
+its variants' files included, without a split. At a scene or `Shared`, `Art/<Purpose>` (D19) and
+`Audio/Music`, `Audio/Ambience`, `Audio/Sfx` (D21). A Spine skeleton gets its own folder (D20). Fonts in the
+project's `Shared/Fonts`.
 
 ## Steps
 
@@ -25,17 +26,19 @@ folder (D20). Fonts in the project's `Shared/Fonts`.
    skeleton's `.json` and `.atlas.txt` take its PascalCase name, its page images keep the names the atlas lists (D20).
 3. Let Unity import them (B5); the Optimizer sets the import settings. Check the result in the Inspector against the
    rules below instead of editing `.meta` files.
-4. UI sprites: 9-slice borders for frames that stretch (F31); the screen's sprites in its Sprite Atlas, full-screen
-   backgrounds out of it (F32).
-5. A file loaded by address: `addressables.register` it in the owner's manifest; its file name is its address and is
+4. UI sprites: 9-slice borders for frames that stretch (F31); packing settings of the atlas (F32).
+5. Every sprite is packed by a Sprite Atlas of its scene that lists its folder or a parent, full-screen backgrounds
+   and Spine pages out (D36); a new folder outside every packed folder is added to the atlas. `check_source.py`
+   reports a sprite no atlas packs.
+6. A file loaded by address: `addressables.register` it in the owner's manifest; its file name is its address and is
    unique in the project (D10).
-6. A sound plays through `IAudioService` by its address ([Making effects and feedback](Effects.md)).
+7. A sound plays through `IAudioService` by its address ([Making effects and feedback](Effects.md)).
 7. `unity_files.py` (through `check_source.py`) for the `.meta` files; `prefab.render` of the screens that show the
    new art.
 
 ## Rules
 
-B5, B6, D2–D7, D10, D11, D13, D14, D19–D21, F31, F32.
+B5, B6, D2–D7, D10, D11, D13, D14, D19–D21, D36, D37, F31, F32.
 
 ## Check before handing over
 
