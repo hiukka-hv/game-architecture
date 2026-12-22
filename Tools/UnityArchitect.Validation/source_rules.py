@@ -136,7 +136,8 @@ def broken_links(repository: Path) -> list[str]:
 
 
 def cited_paths(text: str) -> set[str]:
-    return {path.rstrip('/') for path in re.findall(r'`([A-Za-z][\w./-]*)`', text)}
+    paths = {path.rstrip('/') for path in re.findall(r'`([A-Za-z][\w./-]*)`', text)}
+    return {re.sub(r'^Assets/(UnityArchitect|Game)/', '', path) for path in paths}
 
 
 def missing_capabilities(repository: Path) -> list[str]:
@@ -212,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({'updated': True, 'baseline': BASELINE.as_posix()}, indent=2))
         return 0
     errors = new_defects(defects, baseline or {})
-    errors.extend(f'missingCapability: {part} has no row in {CAPABILITIES.as_posix()}' for part in missing)
+    errors.extend(f'missingCapability: {part} is not cited in {CAPABILITIES.as_posix()}' for part in missing)
     print(json.dumps({'passed': not errors, 'errors': errors, 'warnings': soft}, indent=2))
     return 1 if errors else 0
 

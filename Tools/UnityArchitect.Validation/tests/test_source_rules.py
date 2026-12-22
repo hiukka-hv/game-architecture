@@ -84,7 +84,7 @@ class SourceRulesTests(unittest.TestCase):
         self.write('Assets/UnityArchitect/Modules/Audio/README.md', '# Audio\n')
         code, result = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn('missingCapability: Modules/Audio has no row in Documentation/Capabilities.md',
+        self.assertIn('missingCapability: Modules/Audio is not cited in Documentation/Capabilities.md',
                       result['errors'])
         self.assertEqual(result['warnings']['moduleReadmesOffShape'], 1)
 
@@ -93,10 +93,17 @@ class SourceRulesTests(unittest.TestCase):
         self.write('Assets/Game/Shell/Persistent/Runtime/README.md', '# Persistent\n')
         self.write('Assets/Game/Shell/Persistent/Runtime/Rewards/README.md', '# Rewards\n')
         code, result = self.run_main()
-        self.assertEqual(result['errors'], ['missingCapability: Shell/Persistent/Runtime/Rewards has no row in '
+        self.assertEqual(result['errors'], ['missingCapability: Shell/Persistent/Runtime/Rewards is not cited in '
                                             'Documentation/Capabilities.md'])
         self.write('Documentation/Capabilities.md', '`Modules/Save` `Shell/Persistent/Runtime/Rewards`\n')
         self.assertEqual(self.run_main()[0], 0)
+
+    def test_full_asset_paths_count_as_cited(self) -> None:
+        self.write('Assets/Game/Shell/Persistent/Runtime/Rewards/README.md', '# Rewards\n')
+        self.write('Documentation/Capabilities.md', '- Where: `Assets/UnityArchitect/Modules/Save` · '
+                   '`Assets/Game/Shell/Persistent/Runtime/Rewards`\n')
+        code, result = self.run_main()
+        self.assertEqual((code, result['errors']), (0, []))
 
     def test_baseline_accepts_known_defects_and_only_shrinks(self) -> None:
         long_line = 'var value = ' + 'Call(a) + ' * 15 + 'b;\n'
