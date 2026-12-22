@@ -19,7 +19,7 @@ namespace Game.Mission
             _completed = true;
             _successful = isSuccessful;
             _input.SetMovementEnabled(false);
-            CancelRespawns();
+            _orbs.CancelRespawns();
             PublishSnapshot(true);
         }
 
