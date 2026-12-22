@@ -5,12 +5,31 @@ the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `As
 
 ## 1. Classify, do nothing yet
 
+- Read the message against the conversation:
+  - A reply is read as the answer to the last question still waiting for the user. When no question is waiting, or
+    it is not clear which one it answers, ask.
+  - A message with several requests is split into tasks, done in the order written; each task gets its own kind.
 - Kind: question, bug, change, new feature, ads/purchases/revenue, review or audit, docs, release (the rows of the
-  table in step 2).
-- Parts touched, and the docs to read for them (the table in `AGENTS.md`).
+  table in step 2). A task that fits two kinds takes the one with the deeper row.
+- Parts touched, and the docs to read for them (the table in `AGENTS.md`). When it is unclear whether the work belongs
+  to the Shell, the template or the game, ask.
 - Look in [Capabilities](Capabilities.md): exists (use it), exists but short (extend it in its owner), missing (build).
-- Restate in one or two lines what you understood. Ask when the request can be read more than one way.
-- Output: kind, parts, capability found or missing, docs to read.
+- The correct behavior comes from the user or the docs, never from the current code, which may be the defect.
+- A question gets an answer with evidence, the cause and a proposed fix, and nothing changes, also when it points at
+  a defect. It skips the block below and stops there.
+- Work that changes something starts with this block, in the user's language. Ask when the request can be read
+  more than one way:
+
+  ```text
+  Understood: what is wanted, in one or two lines
+  Kind:       the kind, and the depth row it follows
+  Parts:      the parts touched, and the docs to read
+  Exists:     what Capabilities already gives, or "missing"
+  Keep:       what must not change
+  Questions:  the questions, or "none, going on to step 2"
+  ```
+
+- When the block asks something, stop and wait for the answer. When it does not, go on to step 2 in the same turn.
 
 ## 2. Read the rules and trace the flow, change nothing yet
 

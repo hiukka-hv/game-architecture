@@ -10,7 +10,7 @@ Start here when working on the project:
 - [Naming](Naming.md): folder, asset and identifier names for the whole repository.
 - [Inspector Fields](InspectorFields.md): picker attributes for serialized ids, keys and routes.
 - [UI Layout](UILayout.md): canvas, anchors and safe area when building a screen from a mockup.
-- [Reusable Parts](ReusableParts.md): the shared UI, Shop, reward and tutorial parts to use before writing a new one.
+- [Reusable Parts](ReusableParts.md): the rules for adding a shared part or moving one to the core.
 - [Templates and branches](Templates.md): how game templates inherit from `main`.
 - [Backlog](Backlog.md): open work and standing decisions.
 

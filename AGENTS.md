@@ -7,7 +7,8 @@ skills, memory and habit when they disagree.
 ## Every request
 
 1. Classify, change nothing: kind, parts, and whether [Capabilities](Documentation/Capabilities.md) already has it.
-   Restate it in one or two lines; ask when it reads more than one way. A question gets an answer, not a fix.
+   Restate it in one or two lines; ask when it reads more than one way. A question gets an answer, not a fix. A
+   reply answers the last question still waiting; when it is unclear which, ask.
 2. Read the rules of each part (its README, the table below) and trace the real code and every user of it (Shell,
    template, games). Say what was read and what is still a guess; do not act on a guess.
 3. Plan with evidence (file and line, output) and how it will be checked. Wait for approval of a core, template or
@@ -31,7 +32,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | Template branches and extension points | [Templates](Documentation/Templates.md) |
 | New or renamed folders, assets, identifiers | [Naming](Documentation/Naming.md) |
 | Serialized ids, keys, routes, addresses | [Inspector Fields](Documentation/InspectorFields.md) |
-| A UI, Shop, reward or tutorial part | [Reusable Parts](Documentation/ReusableParts.md) |
+| A new shared part, or moving a part to the core | [Reusable Parts](Documentation/ReusableParts.md) |
 | A screen, popup or HUD from a mockup | [UI Layout](Documentation/UILayout.md): canvas reference, anchors, safe area, several sizes |
 | Running Unity tests | [Automation](Tools/UnityArchitect.Automation/README.md): `unity_slots.py` with a session name of its own |
 | Package releases | [Packaging](Tools/UnityArchitect.Packaging/README.md) |
