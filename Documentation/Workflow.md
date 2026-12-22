@@ -26,6 +26,8 @@ the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `As
   Parts:      the parts touched, and the docs to read
   Exists:     what Capabilities already gives, or "missing"
   Keep:       what must not change
+  Done when:  what the user will see or can check when the work is done, taken from the request; a point added
+              beyond the request goes under Questions
   Questions:  the questions, or "none, going on to step 2"
   ```
 
@@ -76,14 +78,27 @@ than the request.
 
 ## 3. Plan
 
-Write, short: the cause or current state with evidence; the approach and why; the files to change; what stays the
-same; who is affected; how it will be checked, chosen before the change; whether another game would need it (if
-yes, propose the core or the template). Give the evidence (file and line, output) and, for a choice, the options
-considered and the trade-off accepted.
+Built from the output of step 2, in the user's language and this shape:
 
-Wait for approval for a large change, a core or template change, a shared flow, deleting what you did not create,
-a release or a push. Small work (one part, no change to shared behavior) goes ahead without waiting for the plan;
-its commit still waits for the user's approval.
+```text
+State:     the cause or current state → its source from step 2
+Approach:  what and why; with several ways, the recommended one first, the others and the trade-off
+Files:     each file and its change
+Affects:   each line of Users from step 2 → whether it must change too
+Keep:      from Keep in step 2
+Check:     the tests (from find_tests, find_references), the checks by hand, what only the user can check (device)
+Docs:      the README, Capabilities and changelog entries to write
+Commit:    the commits, split by part, with their messages
+Approval:  wait or go ahead, and why
+```
+
+A new game would need it too? Propose the core or the template in `Approach`.
+
+Go ahead without waiting only when all hold: the work stays in the part asked for; no line of `Affects` must
+change; it is not ads, purchases or revenue; nothing is deleted. In the core and template repositories every code
+change is a core or template change and waits. A release or a push always waits. Commits always wait.
+
+Anything the approved plan does not hold, found while changing: stop, say what and why, and wait for approval.
 
 ## 4. Change
 
@@ -102,6 +117,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 - Run `python -B Tools/UnityArchitect.Validation/check_source.py` (code and doc rules, tool tests). It fails on
   a new defect only; when a part is fixed, shrink the baseline (see the Validation README).
 - Before a release, run every test of the repository.
+- Check the result against `Done when` from step 1: each point → its evidence (a test, a render, a log, a measured
+  value). A point without evidence is not done: say so, and how the user can check it (device, store, ads).
 - Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
   device, store, ads).
 
@@ -118,6 +135,6 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   `-type: summary` (`fix`, `feat`, `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the
   only author, no co-author lines.
   Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
-- Report what was done, what was checked and what was not.
+- Report what was done, each `Done when` point with its evidence, what was checked and what was not.
 - A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
   misread.

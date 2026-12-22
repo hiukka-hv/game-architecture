@@ -11,8 +11,9 @@ skills, memory and habit when they disagree.
    reply answers the last question still waiting; when it is unclear which, ask.
 2. Read the rules of each part (its README, the table below) and trace the real code and every user of it (Shell,
    template, games). Say what was read and what is still a guess; do not act on a guess.
-3. Plan with evidence (file and line, output) and how it will be checked. Wait for approval of a core, template or
-   shared change, a deletion or a large change.
+3. Plan from what step 2 found, in the shape in [Workflow](Documentation/Workflow.md#3-plan): what changes, who is
+   affected, how it is checked, docs and commits. Wait for approval of a core, template or shared change, a deletion
+   or a large change; anything outside the approved plan waits for approval again.
 4. Change only the approved scope.
 5. Verify: `Tools/UnityArchitect.Automation/find_tests.py` for the tests of the change and of its users, then
    `Tools/UnityArchitect.Validation/check_source.py`. Report what ran, what failed and what was not checked.

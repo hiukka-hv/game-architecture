@@ -11,15 +11,30 @@ is never copied as a pattern for new files.
 - Use `PascalCase` with no spaces for project-owned technical folders and asset
   filenames. Letters and digits only: no spaces, `_`, `-`, `.` or `()` in the
   base name, and no lowercase first letter.
-- Do not use asset-type prefixes such as `SO_`, `PF_`, `MAT_`, `SCN_`, `SPR_`,
-  `TEX_`, `SFX_`, `sfx_`, `btn_`, `icon_` or `fx_`. The folder and the file
-  extension already say what the asset is.
-- Name by what the asset is in the game, subject first, then an optional
-  variant, then an optional state: `Slot.png`, `SlotLocked.png`,
-  `TileRoundLarge.png`, `ButtonGreen.png`, `TileDrop.wav`.
+- Audio and UI art start with their kind prefix (table below), so a name read alone, in code, a picker or an
+  Addressables address, says what the asset is. An image and a sound of one subject then never share an address:
+  Sync Addressables takes the file name without its extension as the address and stops on a repeat.
+
+  | Kind | Prefix | Example |
+  | --- | --- | --- |
+  | Sound effect | `Sfx` | `Audio/Sfx/SfxPlateDrop.wav` |
+  | Music | `Music` | `Audio/Music/MusicMenu.ogg` |
+  | Ambience loop | `Ambience` | `Audio/Ambience/AmbienceKitchenLoop.wav` |
+  | Voice | `Voice` | `Audio/Voice/VoiceWelcome.wav` |
+  | Background | `Background` | `Art/Background/BackgroundMenu.png` |
+  | Icon | `Icon` | `Art/Hud/IconCoin.png` |
+  | UI frame, button, panel | `Ui` | `Art/Hud/UiButtonGreen.png` |
+  | Effect | `Fx` | `Art/Effects/FxSparkle.png` |
+  | Gameplay sprite (board piece, item, character) | none | `Art/Board/Slot.png`, `Art/Items/Star.png` |
+
+- Any other type prefix is not used: no `SO_`, `PF_`, `MAT_`, `SCN_`, `SPR_`, `TEX_`, `SFX_`, `sfx_`, `btn_`,
+  `icon_` or `fx_`.
+- After the prefix, name by what the asset is in the game, subject first, then an optional variant, then an
+  optional state: `Slot.png`, `SlotLocked.png`, `TileRoundLarge.png`, `UiButtonGreen.png`, `SfxTileDrop.wav`.
 - Do not repeat the folder word in the file name: `Art/Items/Star.png`, not
   `Art/Items/ItemStar.png`; `Prefabs/Hud/Hud.prefab` is fine because the
-  file is the folder's root object.
+  file is the folder's root object, and a kind prefix (`Audio/Sfx/SfxTileDrop.wav`) is fine because it is the
+  prefix.
 - Number repeated pieces with two digits starting at `01`:
   `TileShard01.png`. A digit that is the meaning itself stays one digit:
   `ComboDigit0.png` to `ComboDigit9.png`.
@@ -83,8 +98,8 @@ is never copied as a pattern for new files.
   the generated `.asset` and `.mat` files from another project: import the `.json`, `.atlas.txt` and pages and let
   spine-unity generate them. A UI skeleton is a `SkeletonGraphic` prefab in that function's `Prefabs`.
 - Split `Audio` by use: `Audio/Music`, `Audio/Ambience`, `Audio/Sfx`.
-- Split `Prefabs` by role: `Prefabs/Hud`, `Prefabs/Popups`, `Prefabs/Levels`,
-  and the board pieces at the `Prefabs` root.
+- Split `Prefabs` by role: `Prefabs/Hud`, `Prefabs/Levels`, and the board pieces at the `Prefabs` root. Popups
+  live in the folder of their function (see Popups above), never in `Prefabs/Popups`.
 - Group `Configs` children by the system that reads them
   (`Configs/Boosters`); a config used alone stays at the `Configs` root.
 
@@ -92,10 +107,10 @@ is never copied as a pattern for new files.
 
 | Kind | Pattern | Example |
 | --- | --- | --- |
-| Sprite or texture | `<Subject><Variant><State>.png` | `Art/Board/SlotLocked.png` |
+| Sprite or texture | `<Prefix><Subject><Variant><State>.png` | `Art/Board/SlotLocked.png`, `Art/Hud/IconCoin.png` |
 | Item sprite | `<Item>.png`, item name in English | `Art/Items/Star.png` |
-| Sound effect | `<Event>.wav` | `Audio/Sfx/LevelComplete.wav` |
-| Loop or music | `<Subject>Loop.wav` / `<Subject>.ogg` | `Audio/Ambience/AmbienceLoop.wav` |
+| Sound effect | `Sfx<Event>.wav` | `Audio/Sfx/SfxLevelComplete.wav` |
+| Ambience or music | `Ambience<Subject>Loop.wav` / `Music<Subject>.ogg` | `Audio/Music/MusicMenu.ogg` |
 | Prefab | `<Purpose>.prefab` | `Prefabs/ItemTile.prefab` |
 | Level prefab | `Level<Number>.prefab`, no padding | `Prefabs/Levels/Level21.prefab` |
 | ScriptableObject | `<Purpose><Role>.asset` | `Configs/ItemCatalog.asset` |
