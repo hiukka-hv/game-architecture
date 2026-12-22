@@ -158,9 +158,9 @@ and timing settings. Other assets define their own compatibility and access.
 
 For the Unity Cloud Code implementation, device cross-player reads require deploying the
 readonly Cloud Code gateway and configuring its server-owned protected caller
-grant. No privileged credential is embedded in the build. See
-`Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
-deployment and device acceptance. Local compilation/tests do not close deployed
+grant. No privileged credential is embedded in the build. Gateway deployment,
+server capacity policy and device acceptance are not documented in this
+repository. Local compilation/tests do not close deployed
 cloud access or physical device keyboard/network/Init acceptance gates.
 
 ### Unity Cloud Code lookup setup Inspector

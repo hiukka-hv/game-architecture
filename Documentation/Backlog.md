@@ -103,7 +103,7 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Tách file (làm cuối cùng)
 
 - File mã và test trên 500 dòng: GameFlow Editor authoring, Bootstrap/GameFlow tests, test Audio, test Game
-  (`ApplicationRouteNavigator`, `GamePlayerCloudProgress`, `UnityRuntimeDebugHost`, ...), PublicApi, Packaging tests.
+  (`ApplicationRouteNavigator`, `UnityRuntimeDebugHost`, ...), PublicApi, Packaging tests.
 - README Game.
 - Chuyển các test cloud save còn ở Game sang assembly test của PlayerProgress để bỏ `InternalsVisibleTo` cuối cùng.
 

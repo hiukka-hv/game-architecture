@@ -128,13 +128,13 @@ its Game-layer feature set). After every installer has installed, the compositio
 game's installers only:
 
 ```csharp
-public sealed class PuzzleRulesInstaller : GameFeatureInstaller
+public sealed class GameRulesInstaller : GameFeatureInstaller
 {
     protected override void InstallFeature(ApplicationBuilder builder, UnityApplicationContext context) { }
 
     protected override void ReplaceServices(ApplicationBuilder builder, UnityApplicationContext context)
     {
-        builder.Services.ReplaceSingleton<ILevelWinInterstitial>(services => new PuzzleWinInterstitial(...));
+        builder.Services.ReplaceSingleton<ILevelWinInterstitial>(services => new GameWinInterstitial(...));
     }
 }
 ```
@@ -376,7 +376,7 @@ the complete route registry, and normalized relative weights for scene loading,
 route preparation, and route commit progress. Each `ApplicationRoute` holds a
 stable lowercase slash-path id, a direct `GameScene` reference, a localized
 navigation message key, and an explicit retention policy. Use ids such as
-`menu`, `gameplay`, or `mode/puzzle`; consumers still select route assets
+`menu`, `gameplay`, or `mode/<name>`; consumers still select route assets
 directly rather than entering those ids as strings. In a player build, content
 in an Addressables bundle holds its own copy of a route asset that the built-in
 Bootstrap scene registers, so the navigator resolves a requested route to the
@@ -798,16 +798,14 @@ registration is needed. Game- or package-specific variants extend the shared
 atoms by prefab composition and presenter binders rather than introducing a
 hard dependency from base Presentation to UI Navigation or Game.
 
-Gameplay result presentation follows the payload boundary instead of using a
-shared mutable repository as a mailbox. `GameplaySceneServiceInstaller` owns
-the route-scoped result repository and resolves the Persistent save service
-through the local scope's parent provider. Mission completion records the
-result first, then passes the immutable `MissionResult` in a
-`UINavigationRequest`. `ResultPopupNavigationTarget` validates and prepares
-that typed payload before visual ownership changes; its presenter renders the
-prepared value and retains it only for locale-driven rerendering. Future
-outcome popups should follow the same split: persistence belongs to the owning
-feature scope, while one presentation request carries one immutable result.
+A result popup follows the payload boundary instead of using a shared mutable
+repository as a mailbox. The feature that produces the result records it in its
+own route-scoped repository first, then passes the immutable result in a
+`UINavigationRequest`. The popup's navigation target validates and prepares that
+typed payload before visual ownership changes; its presenter renders the prepared
+value and retains it only for locale-driven rerendering. Persistence belongs to
+the owning feature scope, while one presentation request carries one immutable
+result.
 
 `Shared/Prefabs/Controls/ActionButton.prefab` keeps the Unity Button
 transition at `None` and composes custom unscaled motion,

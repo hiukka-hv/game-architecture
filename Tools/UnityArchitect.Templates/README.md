@@ -5,14 +5,14 @@ Python 3 and Git 2.38 or newer. Branch rules are in [Templates and branches](../
 ## Start a template
 
 ```sh
-git switch -c template/puzzle main
-python -B Tools/UnityArchitect.Templates/new_template_feature.py Puzzle          # shows the files
-python -B Tools/UnityArchitect.Templates/new_template_feature.py Puzzle --apply
+git switch -c template/<name> main
+python -B Tools/UnityArchitect.Templates/new_template_feature.py <Name>          # shows the files
+python -B Tools/UnityArchitect.Templates/new_template_feature.py <Name> --apply
 ```
 
-It writes `Assets/Game/Puzzle/Gameplay` (and `Assets/Game/Puzzle/Tests`) with a runtime assembly, an empty installer on its prefab, the feature set
-that points at the prefab, and a test assembly. Open Unity, then add scenes, routes, text and input maps to the
-feature set. Create the template's Addressables group in Unity.
+It writes `Assets/Game/<Name>/Gameplay` (and `Assets/Game/<Name>/Tests`) with a runtime assembly, an empty
+installer on its prefab, the feature set that points at the prefab, and a test assembly. Open Unity, then add scenes,
+routes, text and input maps to the feature set. Create the template's Addressables group in Unity.
 
 ## Check the templates
 

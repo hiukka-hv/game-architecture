@@ -24,7 +24,7 @@ Assets keep their path and their `.meta`; folders and names follow [Naming](../N
    3. by hand in the Editor: give the user the exact steps (object, component, field, value);
    4. its YAML by hand, only for a value no command or tool sets yet: ask the user to save or close that file in
       the Editor first, change only the lines needed, and add the missing command to the Backlog.
-3. Import and compile through the bridge (`unity_automation.py --operation compile`); a command does it itself.
+3. Import and compile through the bridge (`unity_automation.py compile`); a command does it itself.
 4. Check: the command's own check (`prefab.check`, `popup.check`), `find_references.py` again, the tests from
    `find_tests.py`, then `check_source.py`.
 5. Commit each asset with its `.meta`; a rename is its own commit (D34). Move or rename an asset or a folder with
