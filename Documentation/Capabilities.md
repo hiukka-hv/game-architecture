@@ -240,10 +240,10 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 
 ### Coins for a won level, and a rewarded ad that doubles them
 - Use: `LevelWinRewards`, `ILevelWinDouble`
-- Prefab: template `Assets/Game/LevelBase/Gameplay/Flow/Result/Prefabs/LevelResultPopup.prefab`
+- Prefab: template `Assets/Game/LevelBase/Gameplay/Result/Prefabs/LevelResultPopup.prefab`
 - Config: template `LevelModeDefinition` (Win Rewards), `Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset`
   (Advertising)
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Result/Runtime/Win` · Layer: Template
 - How: level-base Gameplay README, Win rewards
 
 ## Purchases
@@ -317,7 +317,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 ### An interstitial after a won level
 - Use: `ILevelWinInterstitial`
 - Config: template `Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Result/Runtime/Win` · Layer: Template
 - How: level-base Gameplay README, Results
 
 ## Levels and gameplay
@@ -329,41 +329,41 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 
 ### Load a level prefab, run a mode's rules, save progress per mode
 - Use: `GameplayLevelFlow`, `LevelMode`, `LevelModeDefinition`, `LevelCampaign`, `LevelSession`, `IGameplayLevels`
-- Prefab: template `Assets/Game/LevelBase/Gameplay/Flow/Prefabs/GameplayScreen.prefab`,
-  `Assets/Game/LevelBase/Gameplay/Flow/Prefabs/GameplayFeatures.prefab` (installers)
+- Prefab: template `Assets/Game/LevelBase/Gameplay/Prefabs/GameplayScreen.prefab`,
+  `Assets/Game/LevelBase/Gameplay/Prefabs/GameplayFeatures.prefab` (installers)
 - Config: template `Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset`,
   `Assets/Game/LevelBase/Gameplay/Configs/Settings/LevelModeCatalog.asset`,
   `Assets/Game/LevelBase/Gameplay/Configs/GameplayScreenConfig.asset`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Level/Runtime` · Layer: Template
 - How: level-base Gameplay README, Flow and Add a mode
 
 ### Many levels by address, packs, loop order
 - Use: `LevelCatalog`, the level tools
 - Editor: *Window > Game > Levels*, *Assets > Play This Level*
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level`, `Assets/Game/LevelBase/Gameplay/Editor` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Level/Runtime`, `Assets/Game/LevelBase/Gameplay/Editor` · Layer: Template
 - How: level-base Gameplay README, Add levels and Level tools
 
 ### Win and lose popup: next, retry, skip, home
 - Use: `LevelResultPopupView`, `LevelResultPopupPresenter`, `LevelOutcome`
-- Prefab: template `Assets/Game/LevelBase/Gameplay/Flow/Result/Prefabs/LevelResultPopup.prefab`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Result` · Layer: Template
+- Prefab: template `Assets/Game/LevelBase/Gameplay/Result/Prefabs/LevelResultPopup.prefab`
+- Where: `Assets/Game/LevelBase/Gameplay/Result` · Layer: Template
 - How: level-base Gameplay README, Results
 
 ### Cover a retry
 - Use: the `Level Transition` field of `GameplayConfig`
-- Prefab: template `Assets/Game/LevelBase/Gameplay/Flow/Level/Prefabs/LevelTransitionFade.prefab`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level` · Layer: Template
+- Prefab: template `Assets/Game/LevelBase/Gameplay/Level/Prefabs/LevelTransitionFade.prefab`
+- Where: `Assets/Game/LevelBase/Gameplay/Level` · Layer: Template
 - How: level-base Gameplay README, Results
 
 ### Pause popup: resume, home, retry
 - Use: `PausePopupView`, `PausePopupPresenter`
-- Prefab: template `Assets/Game/LevelBase/Gameplay/Flow/Pause/Prefabs/PausePopup.prefab`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Pause` · Layer: Template
+- Prefab: template `Assets/Game/LevelBase/Gameplay/Pause/Prefabs/PausePopup.prefab`
+- Where: `Assets/Game/LevelBase/Gameplay/Pause` · Layer: Template
 - How: level-base Gameplay README, Layout
 
 ### The next level number on the Menu's Play button
 - Use: `ILevelContinuation`, `NextLevelLabelView`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Level/Runtime` · Layer: Template
 - How: level-base Gameplay README, Next level on the Menu
 
 ### A sample mode to copy: HUD, win and lose popups, rewarded claim, joystick
@@ -396,7 +396,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 
 ### Start a tutorial when a level's opening ends
 - Use: `LevelTutorialSignals`, `GameplayConfig > Tutorial Level Start Signal`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Level` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Tutorial` · Layer: Template
 - How: level-base Gameplay README, Flow
 
 ## Save, progress and accounts
@@ -522,7 +522,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 
 ### Level start, win and loss events
 - Use: `LevelAnalytics`, `ILevelAnalyticsContributor`
-- Where: `Assets/Game/LevelBase/Gameplay/Flow/Runtime` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Runtime/Analytics` · Layer: Template
 - How: level-base Gameplay README, Ads, analytics and remote config
 
 ## Remote config and notifications
