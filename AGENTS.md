@@ -36,7 +36,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | New or renamed folders, assets, identifiers | [Naming](Documentation/Naming.md) |
 | Serialized ids, keys, routes, addresses | [Inspector Fields](Documentation/InspectorFields.md) |
 | A new shared part, or moving a part to the core | [Reusable Parts](Documentation/ReusableParts.md) |
-| A screen, popup or HUD | [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
+| A screen, popup or HUD | [Making a popup](Documentation/Tasks/Popup.md) for a popup; [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
 | Ads, purchases, rewards, revenue | Shell [Advertising](Assets/Game/Shell/Persistent/Runtime/Advertising/README.md), [IAP](Assets/Game/Shell/Persistent/Runtime/IAP/README.md), [Rewards](Assets/Game/Shell/Persistent/Runtime/Rewards/README.md), [Tracking](Assets/Game/Shell/Persistent/Runtime/Tracking/README.md); trace the path end to end |
 | Saved data, progress, settings | [Save](Assets/UnityArchitect/Modules/Save/README.md), Shell [PlayerProgress](Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md): keys, schema versions, migrations |
 | Assets, Addressables | [Naming](Documentation/Naming.md), [Addressables Sync](Assets/Game/Shell/Editor/Addressables/README.md) |

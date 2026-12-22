@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Automation: `addressables.register` accepts a prefab `popup.create` just added to the group; the new entry no
+  longer counts as one no manifest lists.
 - Ads: a game opened offline gets ads once the connection returns, also when MAX first reported an unsuccessful start.
 - Ads: AppLovin MAX keeps retrying a failed load instead of stopping after about a minute; a rewarded request with no ad ready starts a load.
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
@@ -28,6 +30,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: `Documentation/Tasks/Popup.md`: making a popup with the Editor commands, step by step.
 - Docs: `Documentation/Tasks/UnityFiles.md`, the first task guide: how a scene, prefab, asset or `.meta` is changed;
   rules B5–B7 (through the Editor, no copied `.meta`, no line merge of scenes and prefabs).
 - Validation: `check_source.py` runs `unity_files.py`; a missing or orphaned `.meta` and a duplicate GUID fail.

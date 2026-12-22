@@ -106,9 +106,11 @@ visual owner for scene swaps.
    navigation lease controls its active lifetime.
 4. Create one `UINavigationCatalog` per feature or scene. Use **Create
    Popup...** in its Inspector, choose the ownership mode, editable script
-   paths, prefab path, Addressables group, and transition. New popup content is
-   grouped under `Assets/Game/UI/Popups/{PopupName}` by default, with generated
-   scripts in its `Scripts` child folder. The prefab keeps navigation ownership
+   paths, prefab path, Addressables group, and transition. The window proposes
+   `Assets/Game/UI/Popups/{PopupName}` with scripts in a `Scripts` child folder;
+   change them to the function's `Prefabs` and `Runtime` folders (Naming D13,
+   D16), or use the `popup.create` command, which places them there and uses the
+   file name as the address. The prefab keeps navigation ownership
    on its shell. Every generated prefab contains a direct `View` visual owner
    with `CanvasGroup` and an initially empty `VisualRoot` for layout and product
    content. MVP mode adds a sibling `MvpScope` containing `ViewRoot` plus the UI
@@ -128,8 +130,9 @@ emit a legacy parallel tree that consumers need to rename after generation.
    exactly one `UnityUINavigationPopup` component (a derived or typed popup is
    supported). Registration adds a missing Addressables entry to the default
    group with address `UI/Popups/{PrefabName}`, generates a route from the
-   prefab name, and adds the catalog entry as one rollback-safe operation. The
-   tool never scans every popup into every catalog.
+   prefab name, and adds the catalog entry as one rollback-safe operation. Set
+   that address to the file name afterwards (Naming D10). The tool never scans
+   every popup into every catalog.
 6. Assign the required catalogs and Popup Root to the installer. Catalogs
    from outside the scene come from an `IUINavigationCatalogSource` in the
    parent scope: the installer adds the ones returned for its scene's name.
