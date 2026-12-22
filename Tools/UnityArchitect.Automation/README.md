@@ -84,6 +84,35 @@ python Tools/UnityArchitect.Automation/unity_automation.py compile `
   --assembly UnityArchitect.Affected.Assembly
 ```
 
+## Editor commands
+
+An agent does Editor work (creating a popup, registering Addressables, rendering and checking a prefab) through
+named commands, never by editing prefab or settings YAML. The open Editor runs a command after the request's
+source compiled; each command checks the rules it owns before writing and reports what it checked by rule code.
+
+```powershell
+python Tools/UnityArchitect.Automation/unity_automation.py command --command prefab.render `
+  --arguments '{"prefab": "Assets/Game/Shell/Menu/Settings/Prefabs/SettingsPopup.prefab", "activate": ["View"]}' `
+  --path Assets/Game/Shell/Menu/Settings/Prefabs/SettingsPopup.prefab `
+  --assembly UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
+```
+
+`--arguments` takes a JSON object or the path of a JSON file. `--path` binds the files the command depends on (the
+scripts just written, the prefab); `--assembly` names the assembly that holds the command. The result carries
+`commandName` and `commandOutput`; a failed rule fails the request.
+
+| Command | Arguments | Does | Rules |
+| --- | --- | --- | --- |
+| `popup.create` | `name`, `functionFolder`, `catalog`, `group`, `mode` (`Mvp`, `NavigationOnly`, `CustomTarget`), `viewType`, `binderType`, `popupType`, `route`, `loadPolicy`, `preload` | Creates `<functionFolder>/Prefabs/<name>.prefab` with the shared transition, registers it in the catalog with the address `<name>`; rejects a folder outside a project's function folder before writing. Scripts are written and compiled first. | D1, D10, D13, D16, F39 |
+| `popup.check` | `prefab` | Checks the popup standard and that the address is the file name. | D10, F39 |
+| `prefab.check` | `prefab` | Lists every element that breaks a measurable layout rule, with its path. | D29, F16, F25, F30, F34, F38 |
+| `prefab.render` | `prefab`, `activate` (children to show, `View` for a popup), `sizes` (`label`, `width`, `height`, `safeTop`, `safeBottom`, `safeLeft`, `safeRight`), `mockup`, `keepSize`, `referenceWidth`, `referenceHeight` | Renders the prefab at the F40 sizes (mockup, tall phone with a notch, tablet) into `Library/UnityArchitect/Automation/Renders/<Prefab>/`; with a mockup of the same size also an overlay. Open the PNGs and compare. | F40 |
+| `addressables.register` | `manifest`, `entries` (`asset`, `group`) | Adds the assets to the owner's manifest and syncs. Refuses a group that holds entries no manifest lists, because Sync would remove them. | D10 |
+| `addressables.sync` | `apply` | Reports how Addressables differ from the manifests; with `apply` it syncs. | D10 |
+
+A new command is a top-level class implementing `IUnityAutomationCommand` in the Editor assembly of the module that
+owns the work, with a test; add it to this table.
+
 ## Focused Edit Mode tests
 
 ```powershell

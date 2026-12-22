@@ -28,6 +28,12 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Automation: Editor commands through the bridge (`unity_automation.py --command <name> --arguments <json>`):
+  `popup.create`, `popup.check`, `prefab.check`, `prefab.render` (PNGs at several sizes with the safe area, plus a
+  mockup overlay), `addressables.register` and `addressables.sync`. Each check reports the rule codes it broke.
+  Commands implement `IUnityAutomationCommand`.
+- Create Popup: the saved root Canvas now overrides sorting and enables the TextMesh Pro shader channels, as the
+  popup standard asks; before, Unity dropped the sorting flag on the root canvas.
 - Validation: `source_rules.py` fails on new `new GameObject`/`AddComponent` and `Resources.Load` in game code
   (C19, C18) and on new doc comments outside interfaces and base classes (B4); it warns on classes over 500 lines
   across partial files or holding more than 7 services (H7), game interfaces with one implementation (B2) and id
