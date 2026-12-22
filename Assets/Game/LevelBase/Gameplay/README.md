@@ -15,9 +15,11 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
 | `Scenes` | `Gameplay.unity` |
 | `Runtime`, `Prefabs` | **The flow every game uses and never edits**, scene-wide parts: installer, config, scene context, analytics, the gameplay screen; `GameplayFeatures` (installers) and `GameplayScreen`. The assembly `UnityArchitect.Game.LevelBase` sits at `Gameplay`'s root and covers every function folder |
-| `Level` | Route content, level flow, modes, rewards, debug and the level frame; `LevelTransitionFade` |
-| `Result` | Result popup base, the default level result popup and its prefab |
+| `Level` | Campaign, route content, level flow, modes, the level frame, the next-level label; `LevelTransitionFade` |
+| `Result` | Result popup base, the default level result popup and its prefab; `Runtime/Win`: win rewards, win double and the win interstitial |
 | `Pause` | The default pause popup and its prefab: Resume, Return to Menu (Home) and Retry |
+| `Tutorial` | The level start signal for tutorials |
+| `Debug` | The Level section of the Debug popup |
 | `Examples/` | **Examples a game copies** (*Copy Example To Game*); the package ships them as Package Manager samples (`Samples~`), not as package content |
 | `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly, tests, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded) and `MissionAddressablesManifest` (marked Examples) |
 | `Editor`, `Tests` | Level tools and tests, each with its own assembly |
@@ -132,7 +134,8 @@ route content itself in a feature installer: that loads it at boot and keeps it 
      and then from round 1 again, on every device. The order only changes when you generate it again, so adding
      levels does not move players already in the loop; the inspector warns when the settings no longer match.
    - `Next Level When Lose`: offers Skip after a loss.
-   - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level sets. Pick it from the keys declared in the Remote Config Manager (a String key).
+   - `Remote Variant Key`: a remote config key whose string value is appended to every address, for A/B level
+     sets. Pick it from the keys declared in the Remote Config Manager (a String key).
 
 Objects that should be saved to a level JSON implement `ILevelDataParticipant` or derive `LevelDataBehaviour<T>`; see
 the [Level Flow module](../../../UnityArchitect/Modules/LevelFlow/README.md#level-data). The [level tools](#level-tools)
@@ -208,8 +211,9 @@ Integration tests that run the real app use `GameplayPlayModeHarness` (assembly
 A mode pays a won level through the Rewards module: list them under **Win Rewards** on its `LevelModeDefinition`
 (a kind the Rewards handlers name, such as `coin`, and an amount).
 
-- `LevelWinRewards` grants them with the id `level_win_<mode>_<level>_<attempt>`, so every won attempt pays,
-  replays included, while a re-settled win of the same attempt pays nothing more. Without a Rewards service, or when paying fails (logged), the result still shows.
+- `LevelWinRewards` grants them with the id `level_win_<mode>_<level>_<run>` (`<run>` is the attempt's run id), so
+  every won attempt pays, replays included, while a re-settled win of the same attempt pays nothing more. Without a
+  Rewards service, or when paying fails (logged), the result still shows.
 - The flow pays as soon as the win is saved (`GameplayLevelFlow.PayOutcome`), before the win delay, so a player who
   pauses and retries or leaves during the delay keeps the reward.
 - The settled `LevelOutcome.Rewards` holds what this win paid; `IGameplayLevels.OutcomeSettled` and the result popup
@@ -269,9 +273,9 @@ A game adds its own level actions (spawn items, fill a goal…) as another `IGam
 The shell ships without providers. The template supplies them through `GameplayFeatureSet` Configs, from
 `Configs/Settings/Services`: the AppLovin MAX `AdvertisingConfiguration` (with its catalog, rewarded placement and
 ad removal policy), the composite `AnalyticsProvider` (Firebase and Adjust), and `LevelBaseRemoteConfig`, a copy of
-the shell's remote config defaults whose source is Firebase, plus the interstitial pacing keys. Both LevelBase feature sets are marked Layer `Template`, so a game replaces any
-of them by supplying its own config of the same type in its own feature set. When the
-shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
+the shell's remote config defaults whose source is Firebase, plus the interstitial pacing keys. Both LevelBase
+feature sets are marked Layer `Template`, so a game replaces any of them by supplying its own config of the same type
+in its own feature set. When the shell adds a remote config entry, add it to `LevelBaseRemoteConfig` too.
 
 ### Set up a new game
 

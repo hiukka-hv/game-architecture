@@ -9,7 +9,8 @@ depends on [Gameplay](../../README.md); Gameplay does not know it.
 | Folder | Holds |
 | --- | --- |
 | `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `GameFeatures/MissionFeatureSet.asset` |
-| `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
+| `GameFeatures` | `MissionFeatureSet.asset` (Layer `Example`) |
+| `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), `MissionConfig`, the mode definition `MissionMode`, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded), localization, the win/lose UI catalog and `MissionAddressablesManifest` |
 | `Events` | `MissionSnapshotEventChannel.asset`, the snapshot channel the session raises (its class is in `Runtime`) |
 | `Runtime` | Mode, session, content loader, notifications and save sections; the assembly `UnityArchitect.Game.LevelBase.Mission` sits at the folder's root and covers every function folder |
 | `Hud` | `Runtime`: `MissionHud`, `MissionHudView`; `Prefabs`: `MissionHud.prefab` |
@@ -35,7 +36,8 @@ through the loader, because progress lives in the persistent scope, not the appl
 
 ## Making another mode feature
 
-1. Add `Gameplay/<Mode>` (next to `Mission`) with a runtime assembly that references `UnityArchitect.Game.LevelBase`.
+1. Add the mode as a function of the game's gameplay scene, `Assets/Game/<Game>/Gameplay/<Mode>`, with a runtime
+   assembly that references `UnityArchitect.Game.LevelBase`.
 2. Put the mode's settings in an Addressable asset and derive a loader from `GameplayRouteContentLoader<T>`.
 3. Register the loader (and anything the save needs at boot) in a `GameFeatureInstaller` that installs after
    `GameplayFeatureInstaller`, and list its prefab in a `GameFeatureSet` under `GameFeatures`.

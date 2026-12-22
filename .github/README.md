@@ -19,11 +19,14 @@ Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/She
 ## Make a game from it
 
 1. Create the game's repository from this branch.
-2. Add each mode as a feature next to Mission: derive `LevelMode`, give it a `LevelCatalog` of level prefabs and
-   register it in the mode catalog ([Add a mode](../Assets/Game/LevelBase/Gameplay/README.md#add-a-mode)).
-3. Author levels with the level tools ([Add levels](../Assets/Game/LevelBase/Gameplay/README.md#add-levels),
+2. Run **Tools > Unity Architect > Game Setup** to copy the template's configs, and the Mission example when wanted,
+   into `Assets/Game/<Game>` ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
+3. Add each mode as a function of the game's gameplay scene, `Assets/Game/<Game>/Gameplay/<Mode>`: derive
+   `LevelMode`, give it a `LevelCatalog` of level prefabs and register it in the mode catalog
+   ([Add a mode](../Assets/Game/LevelBase/Gameplay/README.md#add-a-mode)).
+4. Author levels with the level tools ([Add levels](../Assets/Game/LevelBase/Gameplay/README.md#add-levels),
    [Level tools](../Assets/Game/LevelBase/Gameplay/README.md#level-tools)).
-4. Replace the root `README.md` with the game's own page; the game is its own repository.
+5. Replace the root `README.md` with the game's own page; the game is its own repository.
 
 Core changes (modules, startup flow, shell) are made in the core and arrive here by merge; this branch only adds
 files ([Templates and branches](../Documentation/Templates.md)).
@@ -35,5 +38,5 @@ python -B Tools/UnityArchitect.Validation/check_source.py
 python -B Tools/UnityArchitect.Templates/check_templates.py --branch template/level-base
 ```
 
-Unity Edit Mode tests for the template run in the `UnityArchitect.Game.Tests` assembly. Known issues are listed in
+Unity tests for the template run in the `UnityArchitect.Game.Template.Tests` assembly. Known issues are listed in
 [Gameplay](../Assets/Game/LevelBase/Gameplay/README.md#known-issues).
