@@ -25,6 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public List<string> steps = new List<string>();
         public List<string> screenshots = new List<string>();
         public List<string> errors = new List<string>();
+        public List<UnityAutomationPlayMeasurement> measurements = new List<UnityAutomationPlayMeasurement>();
 
         public static bool TryRead(out UnityAutomationPlayProgress progress)
         {

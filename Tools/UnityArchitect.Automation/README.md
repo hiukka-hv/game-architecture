@@ -148,7 +148,8 @@ Editor is busy for the whole run; keep its Game view open, since screenshots are
   {"action": "waitFor", "target": "MenuScreen", "seconds": 60},
   {"action": "click", "target": "SettingsButton"},
   {"action": "waitFor", "target": "Header/CloseButton", "seconds": 10},
-  {"action": "screenshot", "name": "Settings"}
+  {"action": "screenshot", "name": "Settings"},
+  {"action": "measure", "seconds": 5, "name": "Settings"}
 ]}
 ```
 
@@ -158,9 +159,12 @@ Editor is busy for the whole run; keep its Game view open, since screenshots are
 | `wait` | `seconds` | Waits that long in real time. |
 | `click` | `target`, `seconds` | Waits for the object, then taps its center through the EventSystem; fails when another object covers it. |
 | `screenshot` | `name` | Saves the Game view to `Library/UnityArchitect/Automation/Play/<name>.png`. |
+| `measure` | `seconds`, `name` | Samples every frame through `ProfilerRecorder`: frame time (average, p95, max), main thread, GC per frame, draw calls, batches, SetPass, used memory; -1 when Unity gives no counter. |
 
-The output lists each step's outcome, the screenshots, the Game view size, every error or exception logged during
-the run and the number of warnings. A step that fails stops the run; a logged error fails it unless `allowErrors`.
+The output lists each step's outcome, the screenshots, the measurements, the Game view size, every error or
+exception logged during the run and the number of warnings. Editor numbers include the Editor's own work: compare a
+change by running the same script before and after it on the same machine, and take absolute numbers from a device.
+A step that fails stops the run; a logged error fails it unless `allowErrors`.
 Give `--wait-seconds` enough for startup; the steps stop about 20 seconds before it so Play Mode can end. Batch
 slots cannot run it: there is no Game view.
 

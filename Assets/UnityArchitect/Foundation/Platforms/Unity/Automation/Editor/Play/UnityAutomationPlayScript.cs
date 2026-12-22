@@ -58,8 +58,13 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     return !string.IsNullOrEmpty(step.name) && FileName.IsMatch(step.name)
                         ? null
                         : "screenshot needs a name of letters, digits, '-' or '_'.";
+                case UnityAutomationPlayStep.Measure:
+                    return step.seconds <= 0f ? "measure needs seconds above 0."
+                        : string.IsNullOrEmpty(step.name) || !FileName.IsMatch(step.name)
+                            ? "measure needs a name of letters, digits, '-' or '_'."
+                            : ValidSeconds(step);
                 default:
-                    return $"unknown action '{step?.action}'; use waitFor, wait, click or screenshot.";
+                    return $"unknown action '{step?.action}'; use waitFor, wait, click, screenshot or measure.";
             }
         }
 

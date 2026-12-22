@@ -15,6 +15,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         [TestCase("{\"steps\":[{\"action\":\"click\"}]}", "Step 1: click needs a target.")]
         [TestCase("{\"steps\":[{\"action\":\"wait\"}]}", "Step 1: wait needs seconds above 0.")]
         [TestCase("{\"steps\":[{\"action\":\"screenshot\",\"name\":\"a b\"}]}", "Step 1: screenshot needs a name")]
+        [TestCase("{\"steps\":[{\"action\":\"measure\",\"name\":\"Menu\"}]}", "Step 1: measure needs seconds")]
+        [TestCase("{\"steps\":[{\"action\":\"measure\",\"seconds\":2}]}", "Step 1: measure needs a name")]
         [TestCase("{\"steps\":[{\"action\":\"jump\"}]}", "Step 1: unknown action 'jump'")]
         [TestCase("{\"startScene\":\"Assets/None.unity\",\"steps\":[{\"action\":\"wait\",\"seconds\":1}]}",
             "No scene at 'Assets/None.unity'.")]
@@ -30,6 +32,31 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         public void Targets_MatchTheEndOfAPath(string path, string target, bool expected)
         {
             Assert.That(UnityAutomationPlayTargets.Matches(path, target), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Measurement_SummarizesTheFrames()
+        {
+            var frames = new[] { 10f, 30f, 20f, 40f, 50f, 60f, 70f, 80f, 90f, 100f };
+            Assert.That(UnityAutomationPlayMeasurement.Average(frames), Is.EqualTo(55f).Within(0.001f));
+            Assert.That(UnityAutomationPlayMeasurement.Percentile(frames, 95f), Is.EqualTo(100f));
+            Assert.That(UnityAutomationPlayMeasurement.Percentile(frames, 50f), Is.EqualTo(50f));
+            Assert.That(UnityAutomationPlayMeasurement.Max(frames), Is.EqualTo(100f));
+            Assert.That(UnityAutomationPlayMeasurement.Average(new float[0]), Is.EqualTo(-1f));
+        }
+
+        [Test]
+        public void Meter_CountsEverySampledFrame()
+        {
+            using (var meter = new UnityAutomationPlayMeter())
+            {
+                meter.Sample();
+                meter.Sample();
+                UnityAutomationPlayMeasurement measurement = meter.Finish("Idle");
+                Assert.That(measurement.name, Is.EqualTo("Idle"));
+                Assert.That(measurement.frames, Is.EqualTo(2));
+                Assert.That(measurement.frameMsAverage, Is.GreaterThanOrEqualTo(0f));
+            }
         }
 
         [Test]

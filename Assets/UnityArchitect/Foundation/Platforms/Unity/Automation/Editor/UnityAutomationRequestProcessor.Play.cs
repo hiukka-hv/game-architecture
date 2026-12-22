@@ -156,6 +156,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             public string gameView;
             public List<string> steps;
             public List<string> screenshots;
+            public List<UnityAutomationPlayMeasurement> measurements;
             public List<string> errors;
             public int warningCount;
 
@@ -164,6 +165,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 gameView = progress.gameView;
                 steps = progress.steps;
                 screenshots = progress.screenshots;
+                measurements = progress.measurements;
                 errors = progress.errors;
                 warningCount = progress.warningCount;
             }

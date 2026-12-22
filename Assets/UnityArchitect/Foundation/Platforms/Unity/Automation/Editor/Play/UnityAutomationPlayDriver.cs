@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -70,6 +71,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     yield return null;
                 }
 
+                (work as IDisposable)?.Dispose();
                 string outcome = _progress.HasFailed ? _progress.failure : "done";
                 string subject = !string.IsNullOrEmpty(step.target) ? step.target
                     : !string.IsNullOrEmpty(step.name) ? step.name
@@ -101,8 +103,26 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     return WaitFor(step.target, step.seconds > 0f ? step.seconds : DefaultWaitForSeconds);
                 case UnityAutomationPlayStep.Click:
                     return Click(step.target, step.seconds > 0f ? step.seconds : DefaultWaitForSeconds);
+                case UnityAutomationPlayStep.Measure:
+                    return Measure(step.name, step.seconds);
                 default:
                     return Screenshot(step.name);
+            }
+        }
+
+        private IEnumerator Measure(string name, float seconds)
+        {
+            using (var meter = new UnityAutomationPlayMeter())
+            {
+                yield return null;
+                float end = Time.realtimeSinceStartup + seconds;
+                while (Time.realtimeSinceStartup < end)
+                {
+                    meter.Sample();
+                    yield return null;
+                }
+
+                _progress.measurements.Add(meter.Finish(name));
             }
         }
 

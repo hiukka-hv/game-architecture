@@ -20,9 +20,10 @@ task or to find a bug's cause.
 1. A bug: follow Workflow step 2 for its kind; reproduce it or name its exact cause before changing anything (A1).
 2. Compile and test through the bridge: the fixtures `find_tests.py` lists for the change and its users.
 3. Look at screens with `prefab.render`; at the running game with `play.run` (wait for an object, click it, take a
-   screenshot, collect the logged errors); say which checks were by hand (sound, motion, device).
+   screenshot, measure frames, collect the logged errors); say which checks were by hand (sound, motion, device).
 4. Logs: read the Editor or device log of the run; quote the lines that prove a cause.
-5. Performance: measure before and after with the Profiler on the same scene and device; report both numbers.
+5. Performance: run the same `play.run` script with a `measure` step before and after the change and report both
+   numbers; Editor numbers only compare, so confirm a frame-time or memory target on a device with the Profiler.
 6. A game on an unreleased core: export the bundle, point the game at it, compile first, run, then restore the
    game's manifest and lock file.
 
