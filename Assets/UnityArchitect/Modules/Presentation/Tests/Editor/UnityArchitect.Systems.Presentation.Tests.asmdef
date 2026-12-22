@@ -8,7 +8,8 @@
     "UnityArchitect.Platforms.Unity.UGUI.Presentation",
     "Unity.TextMeshPro",
     "UnityEngine.UI",
-    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor"
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
+    "UnityArchitect.Platforms.Unity.Automation.Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

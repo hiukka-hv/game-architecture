@@ -63,7 +63,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             Arguments arguments, string folder, Texture2D mockup)
         {
             Texture2D texture = UGuiPrefabRenderer.Render(
-                prefab, size, reference, arguments.activate ?? Array.Empty<string>(), !arguments.keepSize);
+                prefab, size, reference, arguments.activate ?? Array.Empty<string>(),
+                arguments.deactivate ?? Array.Empty<string>(), !arguments.keepSize);
             try
             {
                 var file = new RenderedFile
@@ -130,6 +131,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             public string prefab;
             public UGuiRenderSize[] sizes;
             public string[] activate;
+            public string[] deactivate;
             public string mockup;
             public bool keepSize;
             public int referenceWidth;

@@ -28,7 +28,7 @@ namespace UnityArchitect.Systems.Presentation.Tests
             AddImage(_root.transform, "Fill", Color.red);
 
             Texture2D texture = UGuiPrefabRenderer.Render(
-                _root, new UGuiRenderSize("Mockup", 108, 192), Reference, new string[0], true);
+                _root, new UGuiRenderSize("Mockup", 108, 192), Reference, new string[0], new string[0], true);
             try
             {
                 Assert.That(texture.width, Is.EqualTo(108));
@@ -51,7 +51,8 @@ namespace UnityArchitect.Systems.Presentation.Tests
             AddImage(layer.transform, "Fill", Color.red);
 
             Texture2D texture = UGuiPrefabRenderer.Render(
-                _root, new UGuiRenderSize("TallNotch", 108, 192, 20, 10), Reference, new string[0], true);
+                _root, new UGuiRenderSize("TallNotch", 108, 192, 20, 10), Reference, new string[0], new string[0],
+                true);
             try
             {
                 AssertRed(texture.GetPixel(54, 96));
@@ -75,7 +76,26 @@ namespace UnityArchitect.Systems.Presentation.Tests
             view.SetActive(false);
 
             Texture2D texture = UGuiPrefabRenderer.Render(
-                _root, new UGuiRenderSize("Mockup", 108, 192), Reference, new[] { "View" }, true);
+                _root, new UGuiRenderSize("Mockup", 108, 192), Reference, new[] { "View" }, new string[0], true);
+            try
+            {
+                AssertRed(texture.GetPixel(54, 96));
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void Render_DeactivatesTheRequestedChildren()
+        {
+            _root = CreateScreen("Popup");
+            AddImage(_root.transform, "Fill", Color.red);
+            AddImage(_root.transform, "Cover", Color.blue);
+
+            Texture2D texture = UGuiPrefabRenderer.Render(
+                _root, new UGuiRenderSize("Mockup", 108, 192), Reference, new string[0], new[] { "Cover" }, true);
             try
             {
                 AssertRed(texture.GetPixel(54, 96));

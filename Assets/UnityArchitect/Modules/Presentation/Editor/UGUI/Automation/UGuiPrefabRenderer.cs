@@ -13,7 +13,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
         private static readonly Color Background = new Color(0.5f, 0.5f, 0.5f, 1f);
 
         public static Texture2D Render(GameObject prefab, UGuiRenderSize size, Vector2 reference,
-            IReadOnlyList<string> activate, bool fill)
+            IReadOnlyList<string> activate, IReadOnlyList<string> deactivate, bool fill)
         {
             Scene scene = EditorSceneManager.NewPreviewScene();
             RenderTexture target = null;
@@ -31,7 +31,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                     Stretch((RectTransform)instance.transform);
                 }
 
-                Activate(instance.transform, activate);
+                SetActive(instance.transform, activate, true);
+                SetActive(instance.transform, deactivate, false);
                 ApplySafeArea(instance, size);
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)instance.transform);
@@ -112,17 +113,18 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             rect.localPosition = Vector3.zero;
         }
 
-        private static void Activate(Transform root, IReadOnlyList<string> paths)
+        private static void SetActive(Transform root, IReadOnlyList<string> paths, bool active)
         {
             foreach (string path in paths)
             {
                 Transform child = root.Find(path);
                 if (child == null)
                 {
-                    throw new ArgumentException($"'{root.name}' has no child '{path}' to activate.");
+                    throw new ArgumentException(
+                        $"'{root.name}' has no child '{path}' to {(active ? "activate" : "deactivate")}.");
                 }
 
-                child.gameObject.SetActive(true);
+                child.gameObject.SetActive(active);
             }
         }
 
