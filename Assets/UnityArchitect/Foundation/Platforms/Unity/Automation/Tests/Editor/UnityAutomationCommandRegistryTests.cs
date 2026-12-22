@@ -6,6 +6,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
     public sealed class UnityAutomationCommandRegistryTests
     {
         [Test]
+        public void Names_AcceptsEveryCommandOfTheProject()
+        {
+            Assert.That(UnityAutomationCommandRegistry.Names(), Has.Member("asset.create").And.Member("asset.set"));
+        }
+
+        [Test]
         public void Collect_WhenNamesAreUnique_MapsEachName()
         {
             var commands = UnityAutomationCommandRegistry.Collect(new[] { typeof(FirstCommand), typeof(OtherCommand) });
