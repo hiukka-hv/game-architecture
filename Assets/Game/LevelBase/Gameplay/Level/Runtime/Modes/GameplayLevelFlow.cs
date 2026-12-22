@@ -20,6 +20,8 @@ namespace Game.Gameplay
         private readonly IServiceProvider _services;
         private readonly Action<CancellationToken> _verify;
         private GameObject _boundLevel;
+        private Guid _endedRunId;
+        private string _leaveResult = LevelResult.Quit;
 
         public GameplayLevelFlow(
             LevelMode mode,
@@ -43,13 +45,33 @@ namespace Game.Gameplay
             _services = services;
             _verify = verify;
             _campaign = progression as ILevelCampaign;
-            _preloader = services?.GetService(typeof(UnityArchitect.Systems.Resource.IResourceService))
-                as UnityArchitect.Systems.Resource.IResourceService;
+            _prefabs = new LevelPrefabCache(
+                services?.GetService(typeof(UnityArchitect.Systems.Resource.IResourceService))
+                    as UnityArchitect.Systems.Resource.IResourceService);
             revive.Flow = this;
         }
 
         public LevelMode Mode => _mode;
         public LevelSession Session { get; private set; }
+
+        public event Action<LevelSession> LevelStarted;
+
+        public event Action<LevelSession> LevelBegun;
+
+        public event Action<LevelSession, string> LevelEnded;
+
+        public async Task<bool> ReplayAsync(CancellationToken token = default)
+        {
+            _leaveResult = LevelResult.Replay;
+            try
+            {
+                return await RetryAsync(token);
+            }
+            finally
+            {
+                _leaveResult = LevelResult.Quit;
+            }
+        }
 
         protected override bool HasPendingUnbind => Session != null && _mode.HasPendingCleanup;
 
@@ -105,6 +127,24 @@ namespace Game.Gameplay
                     Session = null;
                 }
             }
+        }
+
+        private void RaiseStarted()
+        {
+            _endedRunId = Guid.Empty;
+            LevelStarted?.Invoke(Session);
+        }
+
+        private void RaiseEnded(string result)
+        {
+            LevelSession session = Session;
+            if (session == null || _endedRunId == session.Run.Id)
+            {
+                return;
+            }
+
+            _endedRunId = session.Run.Id;
+            LevelEnded?.Invoke(session, result);
         }
 
         // A world level has no parent, so Unity puts it in whichever scene is active while the route prepares,

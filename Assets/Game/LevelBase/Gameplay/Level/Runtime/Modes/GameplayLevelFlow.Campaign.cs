@@ -2,24 +2,18 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Systems.LevelFlow;
-using UnityArchitect.Systems.Resource;
-using UnityEngine;
 
 namespace Game.Gameplay
 {
     /// <summary>
     /// Campaign navigation of the base flow: play any level by number, move on after a loss when the mode's
-    /// catalog says so, and keep the playing and the next level's prefabs loaded, so a retry and the next level
-    /// open without loading them again.
+    /// catalog says so; <see cref="LevelPrefabCache"/> keeps the playing and the next level's prefabs loaded, so a
+    /// retry and the next level open without loading them again.
     /// </summary>
     public sealed partial class GameplayLevelFlow
     {
         private readonly ILevelCampaign _campaign;
-        private readonly IResourceService _preloader;
-        private IResourceHandle<GameObject> _preloaded;
-        private int _preloadVersion;
-        private IResourceHandle<GameObject> _kept;
-        private int _keptVersion;
+        private readonly LevelPrefabCache _prefabs;
 
         public ILevelCampaign Campaign => _campaign;
 
@@ -66,101 +60,17 @@ namespace Game.Gameplay
         }
 
         /// <summary>Releases the kept playing level and the preloaded next one; called when the route ends.</summary>
-        public void ReleasePreload()
-        {
-            ReleaseNext();
-            ReleaseKept();
-        }
+        public void ReleasePreload() => _prefabs.Release();
 
-        private void ReleaseNext()
-        {
-            _preloadVersion++;
-            IResourceHandle<GameObject> handle = _preloaded;
-            _preloaded = null;
-            handle?.Release();
-        }
-
-        private void ReleaseKept()
-        {
-            _keptVersion++;
-            IResourceHandle<GameObject> handle = _kept;
-            _kept = null;
-            handle?.Release();
-        }
-
-        // Releasing an attempt drops its instance; without this handle the prefab would unload with it and a retry
-        // would load it again. The playing level is already loaded, so keeping it costs no load and no memory.
-        private void KeepPlaying(LevelRun run)
-        {
-            string key = run.Selection.ContentKey;
-            if (_preloader == null || string.IsNullOrEmpty(key) || (_kept != null && _kept.Key == key))
-            {
-                return;
-            }
-
-            ReleaseKept();
-            _ = KeepAsync(key, _keptVersion);
-        }
-
-        private async Task KeepAsync(string key, int version)
-        {
-            IResourceHandle<GameObject> handle;
-            try
-            {
-                handle = await _preloader.LoadAsync<GameObject>(key, CancellationToken.None);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"Keeping level '{key}' loaded failed; a retry loads it again. {exception.Message}");
-                return;
-            }
-
-            if (version != _keptVersion)
-            {
-                handle.Release();
-                return;
-            }
-
-            _kept = handle;
-        }
+        private void KeepPlaying(LevelRun run) => _prefabs.KeepPlaying(run.Selection.ContentKey);
 
         private void PreloadNext(LevelRun run)
         {
             LevelSelection next = _campaign?.Preview(run.Selection.Number + 1);
-            if (_preloader == null || next == null)
+            if (next != null)
             {
-                return;
+                _prefabs.PreloadNext(next.ContentKey);
             }
-
-            if (_preloaded != null && _preloaded.Key == next.ContentKey)
-            {
-                return;
-            }
-
-            ReleaseNext();
-            _ = PreloadAsync(next.ContentKey, _preloadVersion);
-        }
-
-        private async Task PreloadAsync(string key, int version)
-        {
-            IResourceHandle<GameObject> handle;
-            try
-            {
-                handle = await _preloader.LoadAsync<GameObject>(key, CancellationToken.None);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning($"Preloading level '{key}' failed; it will load when played. {exception.Message}");
-                return;
-            }
-
-            if (version != _preloadVersion)
-            {
-                handle.Release();
-                return;
-            }
-
-            _preloaded = handle;
         }
     }
 }
