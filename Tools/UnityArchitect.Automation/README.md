@@ -10,6 +10,19 @@ waits in line (`queue/` tickets, first come first served) instead of failing.
 immediate `busy` answer. Every result is accepted only when its token and
 canonical source hash match the request.
 
+## Who uses an asset: `find_references.py`
+
+```sh
+python -B Tools/UnityArchitect.Automation/find_references.py --path Assets/Game/Shell/Persistent/Prefabs/Rewards/RewardFlyIcon.prefab --also ../level-base
+```
+
+It reads the GUID from the `.meta` of each `--path` (an asset, a prefab or a script) and lists, per project, every
+prefab, scene, asset and other Unity file under `Assets` and `ProjectSettings` whose text holds that GUID, as
+`file:line`. A path without a `.meta` is listed under `noMeta`. `--also` adds a template or a game; files it shares
+with this repository (the same path, such as a copied Shell) are left out. Unity files saved in binary mode and
+references made through a string (an Addressables address, a `Resources.Load` path) are not found: search those by
+hand.
+
 ## Which tests to run: `find_tests.py`
 
 ```sh

@@ -26,6 +26,9 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Automation: `find_references.py` lists the prefabs, scenes and assets that use an asset or a script, in this
+  project and in the templates and games given with `--also`. Tested by `tests/test_find_references.py`; checked
+  against a plain search on the core, the template and one game.
 - Debug popup: a **Game UI** switch (`DebugOverlay.GameUi`) a game uses to hide its UI for videos and screenshots.
 - Debug pages: `DebugPageBuilder.NumberField` opens the phone's number keyboard.
 - Presentation: tab bar, page scope and a repeating page carousel (`UGuiTabBar`, `UnityUIPageScope`, `UGuiPageCarousel`).
