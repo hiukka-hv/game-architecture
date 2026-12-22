@@ -28,6 +28,9 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: `Documentation/Tasks/UnityFiles.md`, the first task guide: how a scene, prefab, asset or `.meta` is changed;
+  rules B5–B7 (through the Editor, no copied `.meta`, no line merge of scenes and prefabs).
+- Validation: `check_source.py` runs `unity_files.py`; a missing or orphaned `.meta` and a duplicate GUID fail.
 - Automation: Editor commands through the bridge (`unity_automation.py --command <name> --arguments <json>`):
   `popup.create`, `popup.check`, `prefab.check`, `prefab.render` (PNGs at several sizes with the safe area, plus a
   mockup overlay), `addressables.register` and `addressables.sync`. Each check reports the rule codes it broke.

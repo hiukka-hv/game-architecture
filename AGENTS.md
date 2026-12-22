@@ -27,6 +27,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | When you touch | Read first |
 | --- | --- |
 | Anything | [Capabilities](Documentation/Capabilities.md): what the core and the template already give |
+| A scene, prefab, asset, `ProjectSettings` or `.meta` file | [Changing Unity files](Documentation/Tasks/UnityFiles.md) |
 | `Assets/Game` (Shell, a template or a game folder) | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md), required |
 | A module, a Shell part or a template part | its README, in the shape of [Module README template](Documentation/ModuleReadme.md) |
 | Layers, dependencies, startup | [Architecture](Documentation/Architecture.md) |
@@ -89,3 +90,9 @@ Each rule has one owner document; another document points to its code instead of
 - **B4** Comments explain contracts only on interfaces and abstract or base classes. Ordinary classes, their methods and
   fields get no comments; a one-line comment inside a method stays only where the code cannot say why (a frame
   wait, an ignored cancel). Remove other comments when a part is audited.
+- **B5** Change a scene, prefab, asset or `ProjectSettings` file through the Unity Editor: an Editor command, a
+  reviewed Editor tool or by hand in the Editor. Its YAML is for reading; write it by hand only for a value no
+  command sets yet, as [Changing Unity files](Documentation/Tasks/UnityFiles.md) says.
+- **B6** A new `.meta` comes from Unity or from a reviewed tool that gives it a new GUID; never copy a `.meta`.
+- **B7** Never merge a scene or prefab line by line: when two branches changed one, keep one side and redo the other's
+  change in the Editor.

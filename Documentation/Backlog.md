@@ -48,6 +48,11 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ## Editor và công cụ
 
+- `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
+  `Library/PackageCache`).
+- Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
+- Lệnh `asset.set` (sửa field qua SerializedObject) để B5 không còn phải sửa YAML bằng tay.
+
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
 - Bump phiên bản các gói đã đổi nội dung (`editor-ui`, `scene`, `localization`, `audio`) trước khi xuất gói.
