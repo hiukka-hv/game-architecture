@@ -23,7 +23,7 @@ namespace Game.Tests.Mission
     public sealed class MissionPresenterLifecycleTests
     {
         private const string ConfigPath = "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";
-        private const string ResultPopupPath = "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Popups/Result/WinPopup.prefab";
+        private const string ResultPopupPath = "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/WinPopup.prefab";
 
         private GamePlayerProgressIntegrationTests.Context _progress;
         private GameObject _host;
@@ -168,7 +168,7 @@ namespace Game.Tests.Mission
         {
             GameplayConfig config = AssetDatabase.LoadAssetAtPath<GameplayConfig>(ConfigPath);
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Popups/Result/LosePopup.prefab");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/LosePopup.prefab");
             GameObject host = new GameObject("LosePopupHost");
             host.SetActive(false);
             GameObject instance = UnityEngine.Object.Instantiate(prefab, host.transform);

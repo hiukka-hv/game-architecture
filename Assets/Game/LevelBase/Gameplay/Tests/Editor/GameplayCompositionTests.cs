@@ -26,7 +26,7 @@ namespace Game.Tests.Gameplay
             "Assets/Game/LevelBase/Gameplay/Prefabs/" +
             "GameplayScreen.prefab";
         private const string Level01Path =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Levels/Prefabs/" +
             "MissionLevel1.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";

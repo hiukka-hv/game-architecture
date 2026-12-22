@@ -10,8 +10,13 @@ before the timer runs out. It is a function of the gameplay scene, so it lives i
 | --- | --- |
 | `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `GameFeatures/MissionFeatureSet.asset` |
 | `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
-| `Prefabs` | `Levels`, `World` (player, orb), `Controls` (joystick), `Hud` and `Popups/Result` (win/lose) |
-| `Runtime` | Mode, session, content loader, HUD and save sections (assembly `UnityArchitect.Game.LevelBase.Mission`) |
+| `Runtime` | Mode, session, content loader, notifications and save sections; the assembly `UnityArchitect.Game.LevelBase.Mission` sits at the folder's root and covers every function folder |
+| `Hud` | `MissionHud` and its prefab |
+| `Result` | The win and lose popups: `Runtime` (presenters, views, navigation target) and `Prefabs` |
+| `World` | Player motor, energy orb view and their prefabs |
+| `Input` | `GameplayInputReader` and the movement joystick prefab |
+| `Rewards` | Mission rewards and the rewarded ad claim |
+| `Levels/Prefabs` | The level prefabs |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |
 
 ## Lifetime

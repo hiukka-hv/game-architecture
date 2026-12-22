@@ -16,7 +16,7 @@ namespace Game.Tests.Mission
             "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/" +
             "MissionSnapshotEventChannel.asset";
         private const string EnergyOrbPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/World/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/World/" +
             "EnergyOrb.prefab";
 
         [Test]

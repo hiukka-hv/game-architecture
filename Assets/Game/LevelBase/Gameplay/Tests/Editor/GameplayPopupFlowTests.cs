@@ -19,13 +19,13 @@ namespace Game.Tests.Gameplay
             typeof(PausePopupView),
             typeof(PausePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
-            "Popups/Result/WinPopup.prefab",
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/" +
+            "WinPopup.prefab",
             typeof(WinPopupView),
             typeof(WinPopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
-            "Popups/Result/LosePopup.prefab",
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/" +
+            "LosePopup.prefab",
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
         [TestCase(
@@ -106,8 +106,8 @@ namespace Game.Tests.Gameplay
         public void LosePopup_WhenImported_OffersRetryAndHasNoReward()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
-                "Popups/Result/LosePopup.prefab");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/" +
+                "LosePopup.prefab");
 
             LosePopupView view = popup.GetComponentInChildren<LosePopupView>(true);
             LosePopupPresenterBinder binder = popup.GetComponentInChildren<LosePopupPresenterBinder>(true);
@@ -127,8 +127,8 @@ namespace Game.Tests.Gameplay
         public void WinPopup_WhenImported_UsesTypedMissionResultPayload()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/" +
-                "Popups/Result/WinPopup.prefab");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Result/Prefabs/" +
+                "WinPopup.prefab");
 
             Assert.That(popup, Is.Not.Null);
             ResultPopupNavigationTarget navigationTarget =

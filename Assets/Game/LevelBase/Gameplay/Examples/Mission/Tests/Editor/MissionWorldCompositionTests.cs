@@ -17,14 +17,14 @@ namespace Game.Tests.Mission
             "Assets/Game/LevelBase/Gameplay/Prefabs/" +
             "GameplayScreen.prefab";
         private const string LevelPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/MissionLevel1.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Levels/Prefabs/MissionLevel1.prefab";
         private const string HudPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Hud/MissionHud.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Hud/MissionHud.prefab";
         private const string MovementJoystickPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Controls/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Input/" +
             "MovementJoystick.prefab";
         private const string PlayerPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/World/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/World/" +
             "PlayerCharacter.prefab";
         private const string ContentGroupPath =
             "Assets/AddressableAssetsData/AssetGroups/" +
