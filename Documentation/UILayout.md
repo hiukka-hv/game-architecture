@@ -96,7 +96,8 @@ a larger font.
   `ActionButton` with its label hidden: the action button shows its label again when it stops being busy. Give
   `IconButton` its sprite on the root Image.
 - **F28** Text in a game's prefabs uses its font profile's default font, so the Editor shows what play shows: run
-  **Apply Default Font To Prefabs** on the profile after creating prefabs or changing that font.
+  **Apply Default Font To Prefabs** on the profile (or the `font.apply` command) after creating prefabs or
+  changing that font.
 
 ## Building blocks
 

@@ -650,6 +650,13 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - Where: `Assets/UnityArchitect/Foundation/Platforms/Unity/Automation` · Layer: Core
 - How: [Automation](../Tools/UnityArchitect.Automation/README.md)
 
+### Build prefabs, create and set assets, check and render them from a tool
+- Use: Editor commands `prefab.apply`, `asset.create`, `asset.set`, `font.apply`, `prefab.check`,
+  `prefab.render`, `popup.create`, `addressables.register`
+- Where: `Assets/UnityArchitect/Foundation/Platforms/Unity/Automation/Editor/AssetCommands`, each module's
+  `Editor/**/Automation` · Layer: Core
+- How: [Editor commands](../Tools/UnityArchitect.Automation/README.md#editor-commands)
+
 ### See modules, dependencies, startup and validation in one window
 - Editor: *Tools > Unity Architect > Architecture Dashboard*, *Tools > Unity Architect > Architecture > Export Manifest*
 - Where: `Assets/Game/Shell/Editor/Architecture` · Layer: Shell

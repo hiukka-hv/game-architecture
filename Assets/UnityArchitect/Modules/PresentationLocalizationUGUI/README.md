@@ -129,7 +129,9 @@ the profile gives every text in the prefabs of the project that owns the profile
 named after the old font (`OldFont Outline`) moves to the new font's material
 with the same suffix next to the font, otherwise to the font's default material.
 It saves through Unity, so run it on a game's prefabs, not on hand-written YAML
-prefabs whose file IDs other prefabs override.
+prefabs whose file IDs other prefabs override. An agent runs the same code with the
+`font.apply` command ([Automation](../../../../Tools/UnityArchitect.Automation/README.md#editor-commands)),
+which lists the texts first and changes them only with `apply`, optionally only in the given prefabs.
 
 Font/key authoring and Reuse/Create actions are disabled while entering/running
 Play Mode, compiling or importing. Read-only status and navigation remain

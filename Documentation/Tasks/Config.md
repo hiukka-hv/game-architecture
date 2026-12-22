@@ -26,9 +26,10 @@ tuning values in `Configs/Settings` (D27); Editor-only settings under `Editor` (
 2. A new config: a `ScriptableObject` named `<Purpose>Config` (D8) in the reader's `Runtime`, with
    `[CreateAssetMenu]`, each field serialized with a `Tooltip`, ids through their picker attribute (E1–E3).
 3. Defaults in the core and the template stay generic; the value a game needs goes in the game's own asset (A2).
-4. Create the asset in the Editor in the owner's `Configs` (B5). The part reads it through a serialized field of the
-   asset that owns it (its installer, or a definition such as a level mode), and through
-   `GameConfigOverrides.Resolve` when a game may replace the whole config.
+4. Create the asset with `asset.create` in the owner's `Configs`, its values with `asset.set` (B5). The part reads
+   it through a serialized field of the asset that owns it (its installer, or a definition such as a level mode),
+   set with `asset.set` and a `reference`, and through `GameConfigOverrides.Resolve` when a game may replace the
+   whole config.
 5. A game's value: its own asset of the same type in its feature set's **Configs**; never edit a package config
    (C12).
 6. A value to change live: a Remote Config key with the config value as its default.

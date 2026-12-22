@@ -28,7 +28,7 @@ The screen's function folder, or the scene's `Prefabs` when it is the scene's ro
 4. Widgets: reuse the controls and shared prefabs; a part used twice is its own prefab (F27, F29); tappable parts
    about 100 x 100 (F30); stretchable frames 9-sliced (F31); decorations without Raycast Target (F33); scale 1 (F34).
 5. Text: `LocalizedText`, its rect the free space of its frame, Auto Size, a `UGuiTextStyle` per mockup style, a view
-   component for values code fills (F19–F28); run **Apply Default Font To Prefabs** (F28).
+   component for values code fills (F19–F28); `font.apply` with the prefab and `apply` (F28).
 6. `prefab.check`, then `prefab.render` with the mockup at the three sizes; fix offsets until the mockup-size render
    overlays the mockup and the notch and tablet renders keep everything inside (F40).
 7. The game's content tests call `UGuiLayoutChecks` on the prefab (F41); then `find_tests.py` and `check_source.py`.
@@ -36,8 +36,10 @@ The screen's function folder, or the scene's `Prefabs` when it is the scene's ro
 A render shows the saved prefab: children saved active (a notice, a combo text) show, parts spawned at run time (one
 button per item) do not, and texts show their placeholders.
 
-Steps 2 to 5 are done by hand in the Editor (B5), with the exact objects and values given to the user, until a
-layout command exists.
+Steps 2 to 5 are `prefab.apply` operations (B5): `add` and `instance` for the layers, groups and widgets, `rect`
+for anchors and offsets, `component` and `set` for the parts and their fields. One call may hold all of them; a
+failed operation saves nothing. Only what no operation sets is done by hand in the Editor, with the exact objects
+and values given to the user, and the missing operation goes to the Backlog.
 
 ## Rules
 

@@ -51,14 +51,12 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
   `Library/PackageCache`).
 - Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
-- Lệnh `asset.set` (sửa field qua SerializedObject) để B5 không còn phải sửa YAML bằng tay; cùng với nó là
-  `asset.create` (tạo ScriptableObject, ví dụ một `UINavigationCatalog`) và thêm phần tử vào danh sách của một
-  asset (ví dụ `popupCatalogs` của feature set).
+- `asset.set` chưa sửa được file trong `ProjectSettings` (sorting layer theo C19, physics layer); hoãn vì sửa sai ảnh
+  hưởng cả project. Chưa có `prefab.apply` gỡ component, chưa sửa được object bên trong prefab lồng.
 - Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
-- Lệnh tạo prefab, tạo Prefab Variant và lồng một instance (cùng đợt `prefab.apply`).
-- `prefab.render` chỉ bật được object (`activate`), chưa tắt được; chưa render được giao diện lúc chạy (ẩn thông báo,
-  combo) nên ảnh khác màn hình thật.
+- `prefab.render` chưa render được giao diện lúc chạy (chữ code điền, nút sinh theo item) nên ảnh khác màn hình thật;
+  cần lệnh Play Mode (vòng 3).
 - README Shell ("Debugging and validation") trỏ tới `.agents/skills/unity-architecture/scripts/query_architecture.py`,
   file không còn trong repo: sửa hoặc bỏ đoạn đó.
 - Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.

@@ -7,7 +7,8 @@
     "UnityArchitect.Platforms.Unity.Localization.Editor",
     "UnityArchitect.Platforms.Unity.EditorUi",
     "UnityArchitect.Systems.Localization",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "UnityArchitect.Platforms.Unity.Automation.Editor"
   ],
   "includePlatforms": [
     "Editor"

@@ -34,6 +34,13 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Automation: `prefab.apply` builds or changes a prefab from a list of operations (add, nest an instance, remove,
+  rename, move, rect, add a component, set fields), creates a prefab or a Variant, saves only when every operation
+  succeeded and fails only on layout findings it added.
+- Automation: `asset.create` and `asset.set` create a ScriptableObject and write its fields, references and list
+  elements through SerializedObject; one wrong value writes nothing.
+- Automation: `font.apply` lists, then fixes, texts that do not use the font profile's default font (F28);
+  `prefab.render` takes `deactivate`.
 - Docs: the last task guides: `Scene.md`, `SettingsAndBuild.md`, `RunAndDebug.md`, `EditorTool.md`.
 - Docs: `Documentation/Tasks/Animation.md` and `ArtAndAudio.md`: Spine, Animator or code motion; importing art and audio.
 - Docs: `Documentation/Tasks/World2D.md` and `Effects.md`; Game rules C19–C21 (sorting layers by role, effects over

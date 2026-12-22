@@ -86,9 +86,10 @@ python Tools/UnityArchitect.Automation/unity_automation.py compile `
 
 ## Editor commands
 
-An agent does Editor work (creating a popup, registering Addressables, rendering and checking a prefab) through
-named commands, never by editing prefab or settings YAML. The open Editor runs a command after the request's
-source compiled; each command checks the rules it owns before writing and reports what it checked by rule code.
+An agent does Editor work (creating a popup, building a prefab, creating or setting an asset, registering
+Addressables, rendering and checking a prefab) through named commands, never by editing prefab or settings YAML. The
+open Editor runs a command after the request's source compiled; each command checks the rules it owns before writing
+and reports what it checked by rule code.
 
 ```powershell
 python Tools/UnityArchitect.Automation/unity_automation.py command --command prefab.render `
@@ -106,9 +107,35 @@ scripts just written, the prefab); `--assembly` names the assembly that holds th
 | `popup.create` | `name`, `functionFolder`, `catalog`, `group`, `mode` (`Mvp`, `NavigationOnly`, `CustomTarget`), `viewType`, `binderType`, `popupType`, `route`, `loadPolicy`, `preload` | Creates `<functionFolder>/Prefabs/<name>.prefab` with the shared transition, registers it in the catalog with the address `<name>`; rejects a folder outside a project's function folder before writing. Scripts are written and compiled first. | D1, D10, D13, D16, F39 |
 | `popup.check` | `prefab` | Checks the popup standard and that the address is the file name. | D10, F39 |
 | `prefab.check` | `prefab` | Lists every element that breaks a measurable layout rule, with its path. | D29, F16, F25, F30, F34, F38 |
-| `prefab.render` | `prefab`, `activate` (children to show, `View` for a popup), `sizes` (`label`, `width`, `height`, `safeTop`, `safeBottom`, `safeLeft`, `safeRight`), `mockup`, `keepSize`, `referenceWidth`, `referenceHeight` | Renders the prefab at the F40 sizes (mockup, tall phone with a notch, tablet) into `Library/UnityArchitect/Automation/Renders/<Prefab>/`; with a mockup of the same size also an overlay. Open the PNGs and compare. | F40 |
+| `prefab.render` | `prefab`, `activate` (children to show, `View` for a popup), `deactivate` (children to hide), `sizes` (`label`, `width`, `height`, `safeTop`, `safeBottom`, `safeLeft`, `safeRight`), `mockup`, `keepSize`, `referenceWidth`, `referenceHeight` | Renders the prefab at the F40 sizes (mockup, tall phone with a notch, tablet) into `Library/UnityArchitect/Automation/Renders/<Prefab>/`; with a mockup of the same size also an overlay. Open the PNGs and compare. | F40 |
+| `prefab.apply` | `prefab`, `create` with `ui` (a new prefab, RectTransform root) or `variantOf` (a new Variant of that prefab), `createFolders`, `operations` | Runs the operations on the prefab in memory and saves it only when each one succeeded. Then checks it like `prefab.check` and fails only on a finding the operations added; findings that were there before are listed as `remainingFindings`. | D1, D13, D29, F16, F25, F30, F34, F38 |
+| `asset.create` | `type` (full name of a ScriptableObject), `path`, `createFolders`, `values` | Creates the asset with its values; refuses a path that exists, a missing folder unless `createFolders`, or a type that cannot be saved. | D1, D13 |
+| `asset.set` | `asset`, `values` | Writes the values into an asset under `Assets` and lists each field before and after; one wrong value writes nothing. Refuses prefabs, scenes and package assets. | C12 |
+| `font.apply` | `profile`, `prefabs` (limit to these), `apply` | Lists the texts in the project's prefabs that do not use the profile's default font; with `apply` it gives them that font. | F28 |
 | `addressables.register` | `manifest`, `entries` (`asset`, `group`) | Adds the assets to the owner's manifest and syncs. Refuses a group that holds entries no manifest lists, because Sync would remove them. | D10 |
 | `addressables.sync` | `apply` | Reports how Addressables differ from the manifests; with `apply` it syncs. | D10 |
+
+A value in `values` is `{"property": "<SerializedProperty path>", "value": "<text>"}`, or `"reference": "<path>"`
+for a reference field, with `"append": true` to add it as a new element of a list. Text is read by the field's
+type: numbers with a dot, `true`/`false`, an enum name, a color `#RRGGBBAA`, a vector or rect as `x,y[,z,w]`.
+A reference is an asset path, or in `prefab.apply` the path of an object in the prefab (`.` is the root). Field
+paths are the serialized names (`m_RaycastTarget`, `items.Array.data[0]`); read them in the asset's YAML or the
+Inspector's debug mode.
+
+`prefab.apply` operations, each `{"op": ..., "path": "<object in the prefab, . or empty for the root>"}`; a path
+may start with the root's name, as the findings of `prefab.check` give it:
+
+| `op` | Fields | Does |
+| --- | --- | --- |
+| `add` | `name`, `index` | Adds an empty child of `path` (a RectTransform under UI). |
+| `instance` | `source`, `name`, `index` | Nests an instance of the prefab `source` under `path`. |
+| `remove`, `rename` | `name` for rename | Removes or renames the object; refused inside a nested prefab or on the root. |
+| `move` | `parent`, `index` | Moves the object under `parent` or to `index` among its siblings. |
+| `rect` | `anchorMin`, `anchorMax`, `pivot`, `anchoredPosition`, `sizeDelta` | Sets the given parts of its RectTransform. |
+| `component` | `component` | Adds the component (`Image` or a full name). |
+| `set` | `component` (`GameObject` for the object itself), `values` | Writes the values into that component. |
+
+A prefab Unity saved has no Undo; git is the way back, so read the diff of every prefab a command changed.
 
 A new command is a top-level class implementing `IUnityAutomationCommand` in the Editor assembly of the module that
 owns the work, with a test; add it to this table.

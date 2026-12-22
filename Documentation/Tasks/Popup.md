@@ -33,7 +33,8 @@ name (D10); its route is in the function's `UINavigationCatalog`.
    step 2 wrote them. When it refuses because the catalog is broken (a route or prefab in two catalogs), stop and
    report it to the user; do not move the popup to another catalog to get around it.
 4. When the project keeps an owner manifest, `addressables.register` the prefab in it.
-5. Build the layout in the Editor under `View/VisualRoot` (F1–F38), then run **Apply Default Font To Prefabs**.
+5. Build the layout under `View/VisualRoot` with `prefab.apply` (F1–F38), as the screen guide's steps 2 to 5 say,
+   then `font.apply` with the prefab and `apply` (F28).
 6. Open it from a `[PopupRoute]` field set to the new route; close it with `DismissAsync`.
 7. `popup.check` and `prefab.check`, then `prefab.render` at the three sizes with the mockup; fix until the
    mockup-size render overlays the mockup (F40).
