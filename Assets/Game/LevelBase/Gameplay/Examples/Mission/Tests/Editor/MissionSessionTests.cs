@@ -13,11 +13,11 @@ namespace Game.Tests.Mission
         private const string MissionConfigPath =
             "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionConfig.asset";
         private const string SnapshotChannelPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/" +
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Events/" +
             "MissionSnapshotEventChannel.asset";
         private const string EnergyOrbPath =
-            "Assets/Game/LevelBase/Gameplay/Examples/Mission/World/" +
-            "EnergyOrb.prefab";
+            "Assets/Game/LevelBase/Gameplay/Examples/Mission/Orbs/" +
+            "Prefabs/EnergyOrb.prefab";
 
         [Test]
         public void MissionAssets_WhenImported_AreValidAndComposable()

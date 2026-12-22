@@ -10,12 +10,14 @@ before the timer runs out. It is a function of the gameplay scene, so it lives i
 | --- | --- |
 | `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `GameFeatures/MissionFeatureSet.asset` |
 | `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), the mode definition, localization and the win/lose UI catalog |
+| `Events` | `MissionSnapshotEventChannel.asset`, the snapshot channel the session raises (its class is in `Runtime`) |
 | `Runtime` | Mode, session, content loader, notifications and save sections; the assembly `UnityArchitect.Game.LevelBase.Mission` sits at the folder's root and covers every function folder |
-| `Hud` | `MissionHud` and its prefab |
+| `Hud` | `Runtime`: `MissionHud`, `MissionHudView`; `Prefabs`: `MissionHud.prefab` |
 | `Result` | The win and lose popups: `Runtime` (presenters, views, navigation target) and `Prefabs` |
-| `World` | Player motor, energy orb view and their prefabs |
-| `Input` | `GameplayInputReader` and the movement joystick prefab |
-| `Rewards` | Mission rewards and the rewarded ad claim |
+| `Player` | `Runtime`: `GameplayPlayerMotor`; `Prefabs`: `PlayerCharacter.prefab` |
+| `Orbs` | `Runtime`: `MissionOrbField` (spawns, collects, respawns) and `EnergyOrbView`; `Prefabs`: `EnergyOrb.prefab` |
+| `Input` | `Runtime`: `GameplayInputReader`; `Prefabs`: `MovementJoystick.prefab` |
+| `Rewards` | `Runtime`: Mission rewards and the rewarded ad claim |
 | `Levels/Prefabs` | The level prefabs |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |
 

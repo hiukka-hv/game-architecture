@@ -76,7 +76,7 @@ namespace Game.Tests.Gameplay
         public void MissionHud_OffersPauseAndReturnToMenuThroughTheGameplayControls()
         {
             GameObject hud = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Hud/MissionHud.prefab");
+                "Assets/Game/LevelBase/Gameplay/Examples/Mission/Hud/Prefabs/MissionHud.prefab");
             var controls = new SerializedObject(hud.GetComponent<GameplayControlButtons>());
             var pause = (Component)controls.FindProperty("pauseButton").objectReferenceValue;
             var back = (Component)controls.FindProperty("returnToMenuButton").objectReferenceValue;
