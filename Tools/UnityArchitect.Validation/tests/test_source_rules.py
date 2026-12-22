@@ -105,6 +105,46 @@ class SourceRulesTests(unittest.TestCase):
         code, result = self.run_main()
         self.assertEqual((code, result['errors']), (0, []))
 
+    def test_game_runtime_code_must_not_build_hierarchy_or_load_resources(self) -> None:
+        self.write('Assets/Game/Shell/Editor/Tool.cs', 'var go = new GameObject("Tool");\n')
+        self.write('Assets/UnityArchitect/Modules/Save/Pool.cs', 'var go = new GameObject("Pool");\n')
+        self.write('Assets/Game/Shell/Runtime/Menu.cs', '[AddComponentMenu("Menu")]\n// new GameObject\n')
+        self.assertEqual(self.run_main()[0], 0)
+        self.write('Assets/Game/Shell/Runtime/Hud.cs', 'var go = new GameObject("Edge");\n'
+                   'go.AddComponent<Image>();\nvar set = Resources.LoadAll<Config>("Sets");\n')
+        code, result = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn('hierarchyInCode: Assets/Game/Shell/Runtime/Hud.cs has 2, baseline 0', result['errors'])
+        self.assertIn('resourcesLoad: Assets/Game/Shell/Runtime/Hud.cs has 1, baseline 0', result['errors'])
+
+    def test_doc_comments_only_on_interfaces_and_base_classes(self) -> None:
+        self.write('Assets/Game/IShop.cs', '/// <summary>Contract.</summary>\npublic interface IShop\n{\n}\n')
+        self.write('Assets/Game/Base.cs', '/// <summary>Base.</summary>\npublic abstract class Base\n{\n}\n')
+        self.assertEqual(self.run_main()[0], 0)
+        self.write('Assets/Game/Shop.cs', '/// <summary>Shop.</summary>\npublic sealed class Shop\n{\n'
+                   '    // A frame passes first.\n}\n')
+        code, result = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn('docComments: Assets/Game/Shop.cs has 1, baseline 0', result['errors'])
+
+    def test_design_warnings_measure_classes_across_partial_files(self) -> None:
+        fields = ''.join(f'    [NonSerialized] private IService{n} _service{n};\n' for n in range(8))
+        self.write('Assets/Game/Mode.cs', 'namespace Game\n{\npublic struct Result { }\n'
+                   'public sealed partial class Mode\n{\n' + fields + '}\n}\n' + '\n' * 300)
+        self.write('Assets/Game/Mode.Pause.cs', 'namespace Game\n{\npublic sealed partial class Mode\n{\n'
+                   '    private readonly List<int> _items = new List<int>();\n}\n}\n' + '\n' * 300)
+        self.write('Assets/Game/IOnly.cs', 'namespace Game\n{\npublic interface IOnly { }\n'
+                   'public sealed class Only : IOnly { }\n}\n')
+        self.write('Assets/Game/Record.cs', '[SerializeField] private string offerRoute;\n'
+                   '[SerializeField, PopupRoute] private string shopRoute;\npublic string Name;\n')
+        code, result = self.run_main('--details')
+        self.assertEqual(code, 0, result)
+        details = result['details']
+        self.assertEqual(list(details['classesOver500']), ['Game.Mode'])
+        self.assertEqual(details['classesOver7Dependencies'], {'Game.Mode': 8})
+        self.assertEqual(details['gameInterfacesWithOneImplementation'], ['IOnly'])
+        self.assertEqual(result['warnings']['idFieldsWithoutPicker'], 1)
+
     def test_baseline_accepts_known_defects_and_only_shrinks(self) -> None:
         long_line = 'var value = ' + 'Call(a) + ' * 15 + 'b;\n'
         self.write('Assets/Game/Long.cs', long_line)

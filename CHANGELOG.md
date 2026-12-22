@@ -26,6 +26,11 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Validation: `source_rules.py` fails on new `new GameObject`/`AddComponent` and `Resources.Load` in game code
+  (C19, C18) and on new doc comments outside interfaces and base classes (B4); it warns on classes over 500 lines
+  across partial files or holding more than 7 services (H7), game interfaces with one implementation (B2) and id
+  fields without a picker (E1). `--details` lists them. Existing cases are in the baseline. Tested by
+  `tests/test_source_rules.py`; run on the core and one game and checked against hand counts.
 - Automation: `find_references.py` lists the prefabs, scenes and assets that use an asset or a script, in this
   project and in the templates and games given with `--also`. Tested by `tests/test_find_references.py`; checked
   against a plain search on the core, the template and one game.
