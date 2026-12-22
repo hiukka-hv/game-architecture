@@ -33,18 +33,32 @@ the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `As
 
 ## 2. Read the rules and trace the flow, change nothing yet
 
-1. Read the README of each part (see [Module README template](ModuleReadme.md)) and the shared rules that apply.
+1. Read the README of each part (see [Module README template](ModuleReadme.md)) and the shared rules for the kind of
+   work (the table in `AGENTS.md`).
 2. Read the real code: entry point, callers, data and configs, async steps.
 3. Find every other user of what you will touch: Shell, template, games. A change to a public API, saved data,
-   a serialized field, a GUID or a config path breaks games.
+   a serialized field, a GUID or a config path breaks games. Run the tools rather than search by memory:
+   `find_tests.py --path <file>` for code and `find_references.py --path <asset or script>` for prefabs, scenes
+   and assets, each with `--also ../<template or game>` for every project checked out next to this one
+   ([Automation](../Tools/UnityArchitect.Automation/README.md)). A project that is not checked out is named as
+   not searched.
 4. Check the layer: does the change belong to the core, the template or the game? Game names, genre examples and
    game values never go into the core or the template.
 5. Open a similar part that exists, to reuse rather than write anew.
 6. For a bug: reproduce it, or trace it to the exact line. A symptom is not a cause.
 7. Compare the docs with the code. Where they differ, the code is the fact; note the doc to fix.
 
-Output, short: current flow with files; other users; what must not change; the cause with evidence (bug); what was
-read and what is still a guess.
+Output, in the user's language and this shape. Every line carries its source (file and line, or the command and
+its result); a line without one goes under `Unchecked`:
+
+```text
+Flow:       the steps of the current flow → file:line
+Users:      Shell / template / game → file:line, or the command run and its result
+Keep:       public API, saved data, fields, GUIDs, config paths that must not change → where they are used
+Cause:      (bug) the line that fails, or the log or test that reproduces it
+Read:       the docs and files read
+Unchecked:  what is still a guess, and how to check it
+```
 
 Stop and ask when a conclusion rests on a guess, docs and code disagree on what is intended, or the scope is larger
 than the request.

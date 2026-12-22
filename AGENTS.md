@@ -33,19 +33,27 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | New or renamed folders, assets, identifiers | [Naming](Documentation/Naming.md) |
 | Serialized ids, keys, routes, addresses | [Inspector Fields](Documentation/InspectorFields.md) |
 | A new shared part, or moving a part to the core | [Reusable Parts](Documentation/ReusableParts.md) |
-| A screen, popup or HUD from a mockup | [UI Layout](Documentation/UILayout.md): canvas reference, anchors, safe area, several sizes |
+| A screen, popup or HUD | [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
+| Ads, purchases, rewards, revenue | Shell [Advertising](Assets/Game/Shell/Persistent/Runtime/Advertising/README.md), [IAP](Assets/Game/Shell/Persistent/Runtime/IAP/README.md), [Rewards](Assets/Game/Shell/Persistent/Runtime/Rewards/README.md), [Tracking](Assets/Game/Shell/Persistent/Runtime/Tracking/README.md); trace the path end to end |
+| Saved data, progress, settings | [Save](Assets/UnityArchitect/Modules/Save/README.md), Shell [PlayerProgress](Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md): keys, schema versions, migrations |
+| Assets, Addressables | [Naming](Documentation/Naming.md), [Addressables Sync](Assets/Game/Shell/Editor/Addressables/README.md) |
+| Startup steps | [Startup flow](Assets/Game/Shell/README.md#startup-flow), [GameFlow](Assets/UnityArchitect/Foundation/GameFlow/README.md) |
 | Running Unity tests | [Automation](Tools/UnityArchitect.Automation/README.md): `unity_slots.py` with a session name of its own |
 | Package releases | [Packaging](Tools/UnityArchitect.Packaging/README.md) |
 
 ## Always
 
-- Never guess. Every cause, proposal or "done" rests on evidence: code read, test or log output, a measurement, the
-  documentation of the installed version. Say what is a guess; do not act on it.
+- Never guess. Every fact comes from the project: code or an asset with its file and line, the output of a command,
+  test or measurement run now, a log, a repository doc checked against the code, or the documentation of the
+  installed package version. Memory and habit are not evidence. A statement without a source is marked unchecked
+  and is not acted on.
 - The core and the template stay generic: no game names, genre examples or game values; search the change for game
   words before committing. Per-game values (placements, tracking names, multipliers, timings such as a win delay)
   are config fields the game fills; never bake a game's value into a core or template default.
 - Before changing anything other parts use (public API, saved data, serialized fields, GUIDs, config paths), find
-  every user in the Shell, the template and the games, and name what must not change.
+  every user in the Shell, the template and the games, and name what must not change. Code users come from
+  `find_tests.py`, prefab, scene and asset users from `find_references.py`; pass each template or game checked out
+  next to this repository with `--also`.
 - Never change or commit work that is not part of the task; read the file list before every commit or release.
 
 ## Code rules
