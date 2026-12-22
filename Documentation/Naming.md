@@ -69,6 +69,9 @@ is never copied as a pattern for new files.
     routing, base controls).
   - **Function:** inside a scene folder, one folder per function (`Board`, `Boosters`, `Hud`, `Result`,
     `Tutorial`). A small scene keeps its asset-kind folders directly.
+  - **Variant:** inside a function, a variant with more than one file (its own class, config, prefab, art or
+    audio) gets one folder holding all of them (`<Function>/<Variant>`), so removing it deletes that folder; see
+    [Features](Features.md#folders). A variant with a single file stays in the function's `Runtime` or `Configs`.
   - **Popups:** a popup belongs to a function, never to a `Popups` folder or an `Art/Popups` split. A popup that
     serves one function lives in that function (the booster offer in `Boosters`, win and lose in `Result`); a popup
     that is a feature of its own gets its own function folder (`Settings`, `Pause`, `Shop`, `RemoveAds`,

@@ -45,17 +45,25 @@ No other file changes in any of the three. When one would, the split is wrong.
 
 ## Folders
 
+Shared parts go by kind; each variant that has more than one file gets a folder of its own holding all of them:
+
 ```text
 <Scene>/<Function>/
-├── Configs/
-├── Prefabs/
-├── Art/  Audio/
-├── Runtime/
-│   ├── <Part>/          one folder per part with several files (Presentation, Tracking, Tutorial, ...)
-│   └── <Variant>.cs     variants with their contract
+├── Runtime/             the contract, the coordinator and the shared parts
+│   └── <Part>/          a shared part with several files (Presentation, Tracking, Remote, ...)
+├── Configs/  Prefabs/  Art/  Audio/      shared assets
+├── <VariantA>/          everything of one variant: its class, config, prefab, art, audio, tutorial
+├── <VariantB>/
 ├── GameFeatures/
 └── Tests/
 ```
+
+- Adding a variant copies a variant folder and registers it; removing one deletes its folder and its entry.
+- A variant with a single file (one class, or one class and its asset) stays in `Runtime` and `Configs`.
+- Inside a variant folder, files split by asset kind (`Runtime`, `Art`, ...) only when it holds several kinds and
+  more than a few files.
+- The core already does this for providers: `Modules/Advertising/Providers/AdMob` and `.../MAX` each hold one
+  provider whole.
 
 Folder and file names follow [Naming](Naming.md); views and presenters go in `Presentation`, as
 [Assets/Game/AGENTS.md](../Assets/Game/AGENTS.md) says.
