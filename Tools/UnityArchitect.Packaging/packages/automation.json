@@ -3,7 +3,7 @@
   "name": "com.unityarchitect.automation",
   "version": "0.1.0-beta.1",
   "displayName": "Unity Architect Automation",
-  "description": "Editor-only bridge that lets Tools/UnityArchitect.Automation ask an open editor to refresh, compile and run focused Edit Mode tests through request and result files in Library.",
+  "description": "Editor-only bridge that lets Tools/UnityArchitect.Automation ask an open editor to refresh, compile, run focused Edit Mode tests, run Editor commands and drive Play Mode through request and result files in Library.",
   "unity": "6000.3",
   "contentMappings": [
     {
@@ -15,7 +15,8 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.automation",
   "dependencies": {
-    "com.unity.test-framework": "1.6.0"
+    "com.unity.test-framework": "1.6.0",
+    "com.unity.ugui": "2.0.0"
   },
   "consumerDependencies": {},
   "documentation": {

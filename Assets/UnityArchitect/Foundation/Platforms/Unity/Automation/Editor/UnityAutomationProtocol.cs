@@ -32,6 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public const string CompilingStage = "compiling";
         public const string AwaitingReloadStage = "awaitingReload";
         public const string TestingStage = "testing";
+        public const string PlayingStage = "playing";
 
         internal const int MaximumTestFailures = 100;
         private const int MinimumTimeoutSeconds = 5;

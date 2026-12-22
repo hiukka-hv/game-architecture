@@ -92,6 +92,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 testRunId = runId;
             }
 
+            public void MarkPlaying()
+            {
+                stage = PlayingStage;
+            }
+
             public void SetDiscoveredTestCount(int count)
             {
                 discoveredTestCount = count;

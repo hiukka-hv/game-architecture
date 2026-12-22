@@ -41,6 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             EditorApplication.update += Poll;
             AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
             RestoreTestCallback();
+            InitializePlay();
         }
 
         private static void OnBeforeAssemblyReload()
@@ -197,6 +198,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
                 case UnityAutomationProtocol.TestingStage:
                     RestoreTestCallback();
+                    break;
+
+                case UnityAutomationProtocol.PlayingStage:
+                    FinishPlay(active, GetDiscoveredAssemblies());
                     break;
 
                 default:

@@ -7,6 +7,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
     {
         private static void RunCommand(UnityAutomationProtocol.ActiveState active, string[] discoveredAssemblies)
         {
+            if (active.Request.CommandName == PlayCommandName)
+            {
+                StartPlay(active, discoveredAssemblies);
+                return;
+            }
+
             UnityAutomationCommandResult outcome;
             if (!UnityAutomationCommandRegistry.TryFind(
                     active.Request.CommandName, out IUnityAutomationCommand command, out string reason))
@@ -27,6 +33,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 }
             }
 
+            CompleteCommand(active, outcome, discoveredAssemblies);
+        }
+
+        private static void CompleteCommand(UnityAutomationProtocol.ActiveState active,
+            UnityAutomationCommandResult outcome, string[] discoveredAssemblies)
+        {
             UnityAutomationProtocol.Result result = new UnityAutomationProtocol.Result(
                 active,
                 outcome.Passed ? UnityAutomationProtocol.PassedStatus : UnityAutomationProtocol.FailedStatus,
