@@ -26,7 +26,9 @@ rules and add their own.
 - Never guess. Every cause, proposal or "done" rests on evidence: code read, test or log output, a measurement, the
   documentation of the installed version. Say what is a guess; do not act on it.
 - Ask when a request can be read more than one way. A question gets an answer, not a fix.
-- The core and the template stay generic: no game names, genre examples or game values. Games set values in configs.
+- The core and the template stay generic: no game names, genre examples or game values; search the change for game
+  words before committing. Per-game values (placements, tracking names, multipliers, timings such as a win delay)
+  are config fields the game fills; never bake a game's value into a core or template default.
 - Before changing anything other parts use (public API, saved data, serialized fields, GUIDs, config paths), find
   every user in the Shell, the template and the games, and name what must not change.
 - Never change or commit work that is not part of the task; read the file list before every commit or release.
@@ -39,6 +41,7 @@ rules and add their own.
   is still one class: split by responsibility.
 - One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
   and no boundary.
+- A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.
 - Comments explain contracts only on interfaces and abstract or base classes. Ordinary classes, their methods and
   fields get no comments; a one-line comment inside a method stays only where the code cannot say why (a frame
   wait, an ignored cancel). Remove other comments when a part is audited.

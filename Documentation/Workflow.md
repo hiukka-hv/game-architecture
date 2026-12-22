@@ -36,6 +36,8 @@ than the request.
 | --- | --- |
 | Question | Enough to answer with evidence; answer and stop here. |
 | Bug | All of the above, reproduction or exact cause required. |
+| Ads, purchases, revenue | All of the above; trace serialized field, overriding property and consumer before calling anything a bug. |
+| Audit | Read every file of the part in full: list its classes (keep, redundant, wrong, missing), the capabilities it lacks and its main flow. |
 | New feature | Items 3, 4 and 5 required; answer "would another game need it?" |
 | Release | Changes since the last release and the file list. |
 
@@ -43,7 +45,8 @@ than the request.
 
 Write, short: the cause or current state with evidence; the approach and why; the files to change; what stays the
 same; who is affected; how it will be checked, chosen before the change; whether another game would need it (if
-yes, propose the core or the template).
+yes, propose the core or the template). Give the evidence (file and line, output) and, for a choice, the options
+considered and the trade-off accepted.
 
 Wait for approval for a large change, a core or template change, a shared flow, deleting what you did not create,
 a release or a push. Small work goes ahead: one part, no change to shared behavior, one commit.
@@ -68,9 +71,14 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 
 - Docs: the README of each part (by the [Module README template](ModuleReadme.md)) and [Capabilities](Capabilities.md).
   The report says which capability rows changed, or "no capability changed".
-- Changelog entry: what changed, which tests ran, what is not checked.
+- Usage: a new feature, tool or setting gets its how-to in the README of its part.
+- Changelog entry: what changed, which tests ran, what is not checked. A bug fix is one line; a refactor with no
+  change in behavior needs none. A package change goes in its bundle changelog under `{{VERSION}}`.
+- Notes made for the task (audit sheets, plans) are deleted when it ends; open work goes to `Documentation/Backlog.md`.
 - Read the file list; leave out work in progress and Unity noise (fonts, Addressables settings, ProjectSettings).
-  Commit per part as `-type: summary`; push only when asked.
+  Commit per part with explicit paths, never `commit -a`. Message: one line `-type: summary` (`fix`, `feat`,
+  `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the only author, no co-author lines.
+  Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
 - Report what was done, what was checked and what was not.
 - A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
   misread.
