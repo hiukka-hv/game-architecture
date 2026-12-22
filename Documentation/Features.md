@@ -29,18 +29,18 @@ No other file changes in any of the three. When one would, the split is wrong.
 
 ## Rules
 
-1. One class does one job of the table above. A file named after a job (`Mode.Payment.cs`) is a separate job: make
+1. **H1** One class does one job of the table above. A file named after a job (`Mode.Payment.cs`) is a separate job: make
    it its own class.
-2. Each variant is its own class with its own asset, behind one contract the feature calls. The feature never
+2. **H2** Each variant is its own class with its own asset, behind one contract the feature calls. The feature never
    special-cases a variant by type (`is X`, a `switch` on a kind): what differs lives in the variant.
-3. The coordinator stays thin: it starts, orders and ends the parts. A flow that belongs to another feature (an offer
+3. **H3** The coordinator stays thin: it starts, orders and ends the parts. A flow that belongs to another feature (an offer
    popup inside an item file, a purchase inside a level flow) moves to that feature.
-4. Features talk through a contract or an event channel (the [Events](../Assets/UnityArchitect/Modules/Events/README.md)
+4. **H4** Features talk through a contract or an event channel (the [Events](../Assets/UnityArchitect/Modules/Events/README.md)
    module), never by reaching into another feature's classes.
-5. Each method belongs to the feature and the job its folder and file name say.
-6. A feature registers itself: its installer and its `GameFeatureSet` entry. Removing the feature is deleting its
+5. **H5** Each method belongs to the feature and the job its folder and file name say.
+6. **H6** A feature registers itself: its installer and its `GameFeatureSet` entry. Removing the feature is deleting its
    folder and that entry.
-7. Split when a class (all its partial files together) passes about 500 lines, holds more than about 7 services, or
+7. **H7** Split when a class (all its partial files together) passes about 500 lines, holds more than about 7 services, or
    has partial files named after jobs.
 
 ## Folders

@@ -7,12 +7,12 @@ offers only ids that exist and a typo cannot ship.
 
 ## Rules
 
-- Before adding a serialized `string` that holds an id, key, route, address or
+- **E1** Before adding a serialized `string` that holds an id, key, route, address or
   name, find its attribute in the table below and add it next to
   `[SerializeField]`.
-- Add the attribute's assembly to the asmdef that declares the field.
-- Keep a default value when the field has one; the picker shows it as selected.
-- When a kind of id has no attribute yet, add the attribute and its drawer to
+- **E2** Add the attribute's assembly to the asmdef that declares the field.
+- **E3** Keep a default value when the field has one; the picker shows it as selected.
+- **E4** When a kind of id has no attribute yet, add the attribute and its drawer to
   the module that owns the id instead of leaving a text field, and add it to
   this table. A drawer that picks from a list subclasses `IdListPropertyDrawer`
   (`Game.Editor`) and only says where the ids come from.

@@ -43,30 +43,45 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | Running Unity tests | [Automation](Tools/UnityArchitect.Automation/README.md): `unity_slots.py` with a session name of its own |
 | Package releases | [Packaging](Tools/UnityArchitect.Packaging/README.md) |
 
+## Rule codes
+
+Every rule has a code, a letter for its document and a number in order; plans and reports cite the codes.
+
+| Code | Rules |
+| --- | --- |
+| A, B | This file: Always, Code rules |
+| C | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md) |
+| D | [Naming](Documentation/Naming.md) |
+| E | [Inspector Fields](Documentation/InspectorFields.md) |
+| F1–F7 | [UI Layout](Documentation/UILayout.md), its numbered sections |
+| G | [Reusable Parts](Documentation/ReusableParts.md) |
+| H | [Features](Documentation/Features.md) |
+
 ## Always
 
-- Never guess. Every fact comes from the project: code or an asset with its file and line, the output of a command,
+- **A1** Never guess. Every fact comes from the project: code or an asset with its file and line, the output of a command,
   test or measurement run now, a log, a repository doc checked against the code, or the documentation of the
   installed package version. Memory and habit are not evidence. A statement without a source is marked unchecked
   and is not acted on.
-- The core and the template stay generic: no game names, genre examples or game values; search the change for game
+- **A2** The core and the template stay generic: no game names, genre examples or game values; search the change for game
   words before committing. Per-game values (placements, tracking names, multipliers, timings such as a win delay)
   are config fields the game fills; never bake a game's value into a core or template default.
-- Before changing anything other parts use (public API, saved data, serialized fields, GUIDs, config paths), find
+- **A3** Before changing anything other parts use (public API, saved data, serialized fields, GUIDs, config paths), find
   every user in the Shell, the template and the games, and name what must not change. Code users come from
   `find_tests.py`, prefab, scene and asset users from `find_references.py`; pass each template or game checked out
   next to this repository with `--also`.
-- Never change or commit work that is not part of the task; read the file list before every commit or release.
+- **A4** Never change or commit work that is not part of the task; read the file list before every commit or release.
+- **A5** Existing code that breaks a rule is not a model: new and changed code follows the rule.
 
 ## Code rules
 
-- Format by `.editorconfig`: lines up to 120 characters (over 140 is a defect), methods about 60 lines, files about
+- **B1** Format by `.editorconfig`: lines up to 120 characters (over 140 is a defect), methods about 60 lines, files about
   500 lines (a cohesive class up to about 800, see [Architecture](Documentation/Architecture.md)), nesting up to 4
   levels. Do not wrap a call or declaration that fits on one line. A long partial class is still one class: split by
   responsibility.
-- One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
+- **B2** One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
   and no boundary. A feature is split into parts as [Features](Documentation/Features.md) says.
-- A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.
-- Comments explain contracts only on interfaces and abstract or base classes. Ordinary classes, their methods and
+- **B3** A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.
+- **B4** Comments explain contracts only on interfaces and abstract or base classes. Ordinary classes, their methods and
   fields get no comments; a one-line comment inside a method stays only where the code cannot say why (a frame
   wait, an ignored cancel). Remove other comments when a part is audited.
