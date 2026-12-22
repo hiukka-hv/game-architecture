@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Platforms.Unity.UGUI.Presentation",
     "UnityArchitect.Platforms.Unity.EditorUi",
-    "UnityArchitect.Platforms.Unity.Automation.Editor"
+    "UnityArchitect.Platforms.Unity.Automation.Editor",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -29,8 +30,14 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 
         private static void CheckNames(GameObject root, List<UGuiRuleFinding> findings)
         {
+            HashSet<Transform> namedByUnity = NamedByUnity(root);
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
             {
+                if (namedByUnity.Contains(child))
+                {
+                    continue;
+                }
+
                 if (!PascalCase.IsMatch(child.name))
                 {
                     findings.Add(new UGuiRuleFinding("D29", PathOf(child, root), "name is not PascalCase"));
@@ -39,6 +46,41 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                 {
                     findings.Add(new UGuiRuleFinding("F38", PathOf(child, root), "Unity default name, not a role"));
                 }
+            }
+        }
+
+        private static HashSet<Transform> NamedByUnity(GameObject root)
+        {
+            var parts = new HashSet<Transform>();
+            foreach (Dropdown dropdown in root.GetComponentsInChildren<Dropdown>(true))
+            {
+                AddTree(dropdown.template, parts);
+            }
+
+            foreach (TMP_Dropdown dropdown in root.GetComponentsInChildren<TMP_Dropdown>(true))
+            {
+                AddTree(dropdown.template, parts);
+            }
+
+            foreach (Selectable selectable in root.GetComponentsInChildren<Selectable>(true))
+            {
+                if (selectable is Slider || selectable is Scrollbar)
+                {
+                    foreach (Transform child in selectable.transform)
+                    {
+                        AddTree(child, parts);
+                    }
+                }
+            }
+
+            return parts;
+        }
+
+        private static void AddTree(Transform top, HashSet<Transform> parts)
+        {
+            if (top != null)
+            {
+                parts.UnionWith(top.GetComponentsInChildren<Transform>(true));
             }
         }
 

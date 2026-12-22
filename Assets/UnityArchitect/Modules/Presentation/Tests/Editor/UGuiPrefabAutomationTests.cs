@@ -108,6 +108,32 @@ namespace UnityArchitect.Systems.Presentation.Tests
         }
 
         [Test]
+        public void Check_LeavesTheNamesUnityGivesInsideAControlButStillMeasuresIt()
+        {
+            _root = CreateScreen("Popup");
+            Image language = AddImage(_root.transform, "LanguageDropdown", Color.white);
+            ((RectTransform)language.transform).sizeDelta = new Vector2(400f, 120f);
+            Dropdown dropdown = language.gameObject.AddComponent<Dropdown>();
+            Image template = AddImage(language.transform, "Template", Color.white);
+            dropdown.template = (RectTransform)template.transform;
+            Image item = AddImage(template.transform, "Item Background", Color.white);
+            item.gameObject.AddComponent<Toggle>();
+            var itemRect = (RectTransform)item.transform;
+            itemRect.anchorMin = itemRect.anchorMax = new Vector2(0.5f, 0.5f);
+            itemRect.sizeDelta = new Vector2(400f, 20f);
+            Image volume = AddImage(_root.transform, "VolumeSlider", Color.white);
+            ((RectTransform)volume.transform).sizeDelta = new Vector2(400f, 120f);
+            volume.gameObject.AddComponent<Slider>();
+            AddImage(volume.transform, "Fill Area", Color.white);
+
+            string[] codes = UGuiPrefabRules.Check(_root)
+                .Select(finding => finding.code + " " + finding.path)
+                .ToArray();
+
+            Assert.That(codes, Is.EquivalentTo(new[] { "F30 LanguageDropdown/Template/Item Background" }));
+        }
+
+        [Test]
         public void Size_RejectsASafeAreaOutsideTheScreen()
         {
             Assert.That(new UGuiRenderSize("Bad", 100, 100, 60, 60).Validate(), Does.Contain("safe area"));
