@@ -134,6 +134,46 @@ class UnityAutomationTests(unittest.TestCase):
                 test_runner=AUTOMATION.NUNIT_CONTRACT_RUNNER,
             )
 
+    def test_build_request_command_carries_name_and_arguments(self):
+        request = AUTOMATION.build_request(
+            "command",
+            self._entries(),
+            ["Tests"],
+            [],
+            5,
+            command_name="prefab.render",
+            command_arguments={"prefab": "Assets/Example.prefab"},
+        )
+
+        self.assertEqual("prefab.render", request["commandName"])
+        self.assertEqual({"prefab": "Assets/Example.prefab"}, json.loads(request["commandArguments"]))
+        self.assertEqual("", request["testMode"])
+
+    def test_build_request_command_rejects_bad_names_and_tests(self):
+        for name, tests in (("", []), ("Prefab.Render", []), ("prefab..render", []), ("prefab.render", ["A"])):
+            with self.subTest(name=name), self.assertRaises(AUTOMATION.AutomationInputError):
+                AUTOMATION.build_request("command", self._entries(), ["Tests"], tests, 5, command_name=name)
+
+    def test_build_request_only_commands_name_a_command(self):
+        with self.assertRaises(AUTOMATION.AutomationInputError):
+            AUTOMATION.build_request("compile", self._entries(), ["Tests"], [], 5, command_name="prefab.render")
+
+    def test_summarize_result_parses_command_output(self):
+        summary = AUTOMATION.summarize_result(
+            {"status": "passed", "commandName": "prefab.check", "commandOutput": '{"findings": []}'}
+        )
+
+        self.assertEqual({"findings": []}, summary["commandOutput"])
+
+    def test_read_command_arguments_accepts_inline_json_and_rejects_lists(self):
+        self.assertEqual({"a": 1}, AUTOMATION.read_command_arguments('{"a": 1}'))
+        with self.assertRaises(AUTOMATION.AutomationInputError):
+            AUTOMATION.read_command_arguments("[1]")
+
+    @staticmethod
+    def _entries():
+        return [{"path": "Assets/Example.cs", "exists": False, "sha256": ""}]
+
     def test_summarize_result_keeps_freshness_and_omits_full_discovery(self):
         result = {
             "schemaVersion": 1,

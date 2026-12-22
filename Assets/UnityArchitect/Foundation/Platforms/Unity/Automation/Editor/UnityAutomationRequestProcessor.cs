@@ -300,6 +300,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return;
             }
 
+            if (active.Request.Operation == UnityAutomationProtocol.CommandOperation)
+            {
+                RunCommand(active, discoveredAssemblies);
+                return;
+            }
+
             if (active.Request.TestRunner ==
                 UnityAutomationProtocol.NUnitContractRunner)
             {

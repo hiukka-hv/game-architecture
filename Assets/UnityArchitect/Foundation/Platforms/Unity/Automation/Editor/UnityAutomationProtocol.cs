@@ -16,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public const int SchemaVersion = 1;
         public const string CompileOperation = "compile";
         public const string TestOperation = "test";
+        public const string CommandOperation = "command";
         public const string EditMode = "EditMode";
         public const string UnityTestRunner = "unity-test-runner";
         public const string NUnitContractRunner = "nunit-contract";
@@ -48,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
             if (!TryValidateIdentity(request, out reason) ||
                 !TryValidateTestSelection(request, out reason) ||
+                !TryValidateCommand(request, out reason) ||
                 !TryValidateTiming(request, utcNow, out reason))
             {
                 return false;
@@ -77,7 +79,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             if (request.Operation != CompileOperation &&
-                request.Operation != TestOperation)
+                request.Operation != TestOperation &&
+                request.Operation != CommandOperation)
             {
                 reason = $"Unsupported operation '{request.Operation}'.";
                 return false;
@@ -116,10 +119,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            if (request.Operation == CompileOperation &&
+            if (request.Operation != TestOperation &&
                 request.TestRunner != UnityTestRunner)
             {
-                reason = "Compile requests cannot select a test runner.";
+                reason = "Only test requests can select a test runner.";
                 return false;
             }
 
@@ -132,10 +135,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return false;
             }
 
-            if (request.Operation == CompileOperation &&
+            if (request.Operation != TestOperation &&
                 !string.IsNullOrEmpty(request.TestMode))
             {
-                reason = "Compile requests must not specify a test mode.";
+                reason = "Only test requests can specify a test mode.";
                 return false;
             }
 
@@ -156,6 +159,54 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             reason = null;
+            return true;
+        }
+
+        private static bool TryValidateCommand(Request request, out string reason)
+        {
+            bool isCommand = request.Operation == CommandOperation;
+            if (!isCommand)
+            {
+                reason = string.IsNullOrEmpty(request.CommandName)
+                    ? null
+                    : "Only command requests can name a command.";
+                return reason == null;
+            }
+
+            if (!IsCommandName(request.CommandName))
+            {
+                reason = "A command request needs a command name such as 'prefab.render'.";
+                return false;
+            }
+
+            if (request.TestNames != null && request.TestNames.Length > 0)
+            {
+                reason = "Command requests must not name tests.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        internal static bool IsCommandName(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value[0] == '.' || value[value.Length - 1] == '.')
+            {
+                return false;
+            }
+
+            for (int index = 0; index < value.Length; index++)
+            {
+                char character = value[index];
+                bool allowed = (character >= 'a' && character <= 'z') ||
+                               (character == '.' && value[index - 1] != '.');
+                if (!allowed)
+                {
+                    return false;
+                }
+            }
+
             return true;
         }
 
@@ -305,6 +356,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             private int timeoutSeconds;
             [SerializeField]
             private string requestedUtc;
+            [SerializeField]
+            private string commandName;
+            [SerializeField]
+            private string commandArguments;
 
             public Request(
                 string token,
@@ -316,7 +371,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 string[] testNames,
                 int timeoutSeconds,
                 string requestedUtc,
-                string testRunner = null)
+                string testRunner = null,
+                string commandName = null,
+                string commandArguments = null)
             {
                 schemaVersion = UnityAutomationProtocol.SchemaVersion;
                 this.token = token;
@@ -329,6 +386,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 this.testNames = testNames;
                 this.timeoutSeconds = timeoutSeconds;
                 this.requestedUtc = requestedUtc;
+                this.commandName = commandName;
+                this.commandArguments = commandArguments;
             }
 
             public int SchemaVersion => schemaVersion;
@@ -345,6 +404,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             public string[] TestNames => testNames;
             public int TimeoutSeconds => timeoutSeconds;
             public string RequestedUtc => requestedUtc;
+            public string CommandName => commandName;
+            public string CommandArguments => string.IsNullOrEmpty(commandArguments) ? "{}" : commandArguments;
         }
 
         [Serializable]
