@@ -5,6 +5,11 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`
+  for a shared or persistent config) instead of a `Configs` folder at the game's root (D13).
+- Docs: module, shell and root READMEs match the code again (bundles over git, debug hub access, remote config
+  timeout, settings debug page, scene mounts, provider recovery); the removed agent query tool is no longer cited, and
+  D35 no longer asks for an architecture manifest no tool reads.
 - Automation: `prefab.check` no longer reports the names Unity gives inside a Dropdown template, a Slider or a
   Scrollbar; their tap sizes and texts are still checked.
 - Automation: `addressables.register` accepts a prefab `popup.create` just added to the group; the new entry no

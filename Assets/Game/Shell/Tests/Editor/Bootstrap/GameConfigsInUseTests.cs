@@ -46,21 +46,29 @@ namespace Game.Tests
             Assert.That(GameConfigsInUse.Resolve(Array.Empty<GameFeatureSet>(), shell), Is.SameAs(shell));
         }
 
-        [TestCase("SplashConfig", "Assets/Game/FoodSort/Configs/FoodSortSplashConfig.asset")]
-        [TestCase("FoodSortSplashConfig", "Assets/Game/FoodSort/Configs/FoodSortSplashConfig.asset")]
-        public void CopyPathFor_PutsTheCopyInTheGamesConfigsWithItsName(string configName, string expected)
+        [TestCase("Packages/com.unityarchitect.core/Shell/Splash/Configs/SplashConfig.asset", "SplashConfig",
+            "Assets/Game/MyGame/Splash/Configs/MyGameSplashConfig.asset")]
+        [TestCase("Packages/com.unityarchitect.core/Shell/Splash/Configs/SplashConfig.asset", "MyGameSplashConfig",
+            "Assets/Game/MyGame/Splash/Configs/MyGameSplashConfig.asset")]
+        [TestCase("Packages/com.unityarchitect.core/Shell/Shared/Configs/TransitionConfig.asset", "TransitionConfig",
+            "Assets/Game/MyGame/Shared/Configs/MyGameTransitionConfig.asset")]
+        [TestCase("Packages/com.unityarchitect.core/Shell/Persistent/Configs/Services/Logging/LogConfig.asset",
+            "LogConfig", "Assets/Game/MyGame/Shared/Configs/Services/Logging/MyGameLogConfig.asset")]
+        [TestCase("Packages/com.example.template/Gameplay/Configs/LoadingConfig.asset", "LoadingConfig",
+            "Assets/Game/MyGame/Shared/Configs/MyGameLoadingConfig.asset")]
+        public void CopyPathFor_PutsTheCopyInTheFolderGameSetupUses(string source, string configName, string expected)
         {
-            const string featureSet = "Assets/Game/FoodSort/Resources/GameFeatures/FoodSortFeatureSet.asset";
+            const string featureSet = "Assets/Game/MyGame/GameFeatures/MyGameFeatureSet.asset";
 
-            Assert.That(GameConfigsInUse.CopyPathFor(featureSet, configName), Is.EqualTo(expected));
+            Assert.That(GameConfigsInUse.CopyPathFor(featureSet, source, configName), Is.EqualTo(expected));
         }
 
         [Test]
         public void FindGameFeatureSetPath_PicksTheGamesSetNotATemplatesOrAPackages()
         {
-            const string template = "Packages/com.example.template/Resources/GameFeatures/TemplateFeatureSet.asset";
-            const string templateInAssets = "Assets/Game/LevelBase/Resources/GameFeatures/GameplayFeatureSet.asset";
-            const string game = "Assets/Game/FoodSort/Resources/GameFeatures/FoodSortFeatureSet.asset";
+            const string template = "Packages/com.example.template/GameFeatures/TemplateFeatureSet.asset";
+            const string templateInAssets = "Assets/Game/LevelBase/Gameplay/GameFeatures/GameplayFeatureSet.asset";
+            const string game = "Assets/Game/MyGame/GameFeatures/MyGameFeatureSet.asset";
             var layers = new Dictionary<string, GameFeatureLayer?>
             {
                 [template] = GameFeatureLayer.Template,
@@ -74,7 +82,7 @@ namespace Game.Tests
         [Test]
         public void FindGameFeatureSetPath_WithoutAGameSet_ExplainsWhatToCreate()
         {
-            const string template = "Assets/Game/LevelBase/Resources/GameFeatures/GameplayFeatureSet.asset";
+            const string template = "Assets/Game/LevelBase/Gameplay/GameFeatures/GameplayFeatureSet.asset";
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 GameConfigsInUse.FindGameFeatureSetPath(new[] { template }, _ => GameFeatureLayer.Template));
