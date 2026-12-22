@@ -8,7 +8,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         [Test]
         public void Names_AcceptsEveryCommandOfTheProject()
         {
-            Assert.That(UnityAutomationCommandRegistry.Names(), Has.Member("asset.create").And.Member("asset.set"));
+            Assert.That(UnityAutomationCommandRegistry.Names(), Has.Member("asset.create").And.Member("asset.set")
+                .And.Member("asset.move"));
         }
 
         [Test]

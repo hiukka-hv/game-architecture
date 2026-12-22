@@ -47,6 +47,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
 - Template: win double: a rewarded button on the level result popup pays the win's rewards once more
   (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
+- Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
+  every move before moving any and can remove the folders it emptied.
 - Automation: `play.run` has a `measure` step that samples frame time, main thread time, GC allocation, draw calls,
   batches, SetPass calls and used memory for a given time and reports them by name.
 - Automation: `play.run` enters Play Mode in the open Editor, waits for objects, taps them through the EventSystem
