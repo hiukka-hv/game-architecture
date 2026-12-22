@@ -1,20 +1,18 @@
 # Workflow
 
-Follow these steps for every new request, from step 1.
+The depth of the six steps in [AGENTS.md](../AGENTS.md#every-request), the same numbers. `AGENTS.md` is loaded at
+the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `Assets/Game`.
 
-## 1. Read the entry rules
+## 1. Classify, do nothing yet
 
-`AGENTS.md` at the repository root, and `Assets/Game/AGENTS.md` when the work is in `Assets/Game`.
-
-## 2. Classify, do nothing yet
-
-- Kind: question, bug, new feature, change, review, release.
+- Kind: question, bug, change, new feature, ads/purchases/revenue, review or audit, docs, release (the rows of the
+  table in step 2).
 - Parts touched, and the docs to read for them (the table in `AGENTS.md`).
 - Look in [Capabilities](Capabilities.md): exists (use it), exists but short (extend it in its owner), missing (build).
 - Restate in one or two lines what you understood. Ask when the request can be read more than one way.
 - Output: kind, parts, capability found or missing, docs to read.
 
-## 3. Read the rules and trace the flow, change nothing yet
+## 2. Read the rules and trace the flow, change nothing yet
 
 1. Read the README of each part (see [Module README template](ModuleReadme.md)) and the shared rules that apply.
 2. Read the real code: entry point, callers, data and configs, async steps.
@@ -36,12 +34,14 @@ than the request.
 | --- | --- |
 | Question | Enough to answer with evidence; answer and stop here. |
 | Bug | All of the above, reproduction or exact cause required. |
+| Change | All of the above except the reproduction; name the behavior that changes and the users that see it. |
 | Ads, purchases, revenue | All of the above; trace serialized field, overriding property and consumer before calling anything a bug. |
 | Audit | Read every file of the part in full: list its classes (keep, redundant, wrong, missing), the capabilities it lacks and its main flow. |
 | New feature | Items 3, 4 and 5 required; answer "would another game need it?" |
+| Docs | The part's README and the code it describes; the code is the fact. |
 | Release | Changes since the last release and the file list. |
 
-## 4. Plan
+## 3. Plan
 
 Write, short: the cause or current state with evidence; the approach and why; the files to change; what stays the
 same; who is affected; how it will be checked, chosen before the change; whether another game would need it (if
@@ -49,20 +49,22 @@ yes, propose the core or the template). Give the evidence (file and line, output
 considered and the trade-off accepted.
 
 Wait for approval for a large change, a core or template change, a shared flow, deleting what you did not create,
-a release or a push. Small work goes ahead: one part, no change to shared behavior, one commit.
+a release or a push. Small work (one part, no change to shared behavior) goes ahead without waiting for the plan;
+its commit still waits for the user's approval.
 
-## 5. Implement
+## 4. Change
 
 Only the approved scope, by the code rules in `AGENTS.md`. Never hide an error. Need something beyond the plan:
 ask, do not add it. Three failed tries at the same problem: stop, recheck the assumptions and ask.
 
-## 6. Verify
+## 5. Verify
 
 - Run the tests of what changed.
-- Run the tests of every part that uses it: the users found in step 3, their test classes.
+- Run the tests of every part that uses it: the users found in step 2, their test classes.
   `Tools/UnityArchitect.Automation/find_tests.py` lists them per project. A user without tests is
   reported as "no test", never skipped silently.
-- A core or template change also runs the tests of the games on that version.
+- A core or template change also runs the tests of the games, on the change before it is released
+  ([Testing a game on an unreleased change](../Tools/UnityArchitect.Packaging/README.md#testing-a-game-on-an-unreleased-change)).
 - A bug fix adds a test that fails before and passes after; a new rule gets a test.
 - Run `python -B Tools/UnityArchitect.Validation/check_source.py` (code and doc rules, tool tests). It fails on
   a new defect only; when a part is fixed, shrink the baseline (see the Validation README).
@@ -70,7 +72,7 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 - Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
   device, store, ads).
 
-## 7. Finish
+## 6. Finish
 
 - Docs: the README of each part (by the [Module README template](ModuleReadme.md)) and [Capabilities](Capabilities.md).
   The report says which capability rows changed, or "no capability changed".
@@ -79,8 +81,9 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   change in behavior needs none. A package change goes in its bundle changelog under `{{VERSION}}`.
 - Notes made for the task (audit sheets, plans) are deleted when it ends; open work goes to `Documentation/Backlog.md`.
 - Read the file list; leave out work in progress and Unity noise (fonts, Addressables settings, ProjectSettings).
-  Commit per part with explicit paths, never `commit -a`. Message: one line `-type: summary` (`fix`, `feat`,
-  `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the only author, no co-author lines.
+  Commit only after the user approves, per part, with explicit paths, never `commit -a`. Message: one line
+  `-type: summary` (`fix`, `feat`, `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the
+  only author, no co-author lines.
   Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
 - Report what was done, what was checked and what was not.
 - A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was

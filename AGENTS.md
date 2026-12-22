@@ -1,8 +1,24 @@
 # Working in this repository
 
-For every new request, follow [Workflow](Documentation/Workflow.md) from step 1. This file is the entry: what to
-read, the rules that always hold, and the code rules. Templates and games built from this repository keep these
-rules and add their own.
+This file is the entry: the steps of every request, what to read, the rules that always hold, and the code rules.
+Templates and games built from this repository keep these rules and add their own. Repository rules win over
+skills, memory and habit when they disagree.
+
+## Every request
+
+1. Classify, change nothing: kind, parts, and whether [Capabilities](Documentation/Capabilities.md) already has it.
+   Restate it in one or two lines; ask when it reads more than one way. A question gets an answer, not a fix.
+2. Read the rules of each part (its README, the table below) and trace the real code and every user of it (Shell,
+   template, games). Say what was read and what is still a guess; do not act on a guess.
+3. Plan with evidence (file and line, output) and how it will be checked. Wait for approval of a core, template or
+   shared change, a deletion or a large change.
+4. Change only the approved scope.
+5. Verify: `Tools/UnityArchitect.Automation/find_tests.py` for the tests of the change and of its users, then
+   `Tools/UnityArchitect.Validation/check_source.py`. Report what ran, what failed and what was not checked.
+6. Finish: the part's README, Capabilities, changelog. Commit only when the user approves, per part, with
+   explicit paths; push only when asked.
+
+The depth of each step per kind of request is in [Workflow](Documentation/Workflow.md).
 
 ## What to read
 
@@ -25,14 +41,12 @@ rules and add their own.
 
 - Never guess. Every cause, proposal or "done" rests on evidence: code read, test or log output, a measurement, the
   documentation of the installed version. Say what is a guess; do not act on it.
-- Ask when a request can be read more than one way. A question gets an answer, not a fix.
 - The core and the template stay generic: no game names, genre examples or game values; search the change for game
   words before committing. Per-game values (placements, tracking names, multipliers, timings such as a win delay)
   are config fields the game fills; never bake a game's value into a core or template default.
 - Before changing anything other parts use (public API, saved data, serialized fields, GUIDs, config paths), find
   every user in the Shell, the template and the games, and name what must not change.
 - Never change or commit work that is not part of the task; read the file list before every commit or release.
-- Test what changed and every part that uses it; report what was not checked.
 
 ## Code rules
 

@@ -71,6 +71,21 @@ downloading. Discard those changes in `Assets/AddressableAssetsData/AssetGroups`
 and the new `Assets/UniversalRenderPipelineGlobalSettings.asset` and `Assets/DefaultVolumeProfile.asset`, then reopen.
 The build scene path changes from `Packages/com.unityarchitect.shell/` to `Packages/com.unityarchitect.core/`; keep that.
 
+### Testing a game on an unreleased change
+
+Run a game's tests on a core or template change before releasing it:
+
+1. `python -B Tools/UnityArchitect.Packaging/bundle_packages.py export core` (or `levelbase`) writes the bundle to
+   `Build/UnityArchitectPackages/Bundles/<package>` from the working tree, in about a minute.
+2. In the game's `Packages/manifest.json`, point the package at it:
+   `"com.unityarchitect.core": "file:../../game-architecture/Build/UnityArchitectPackages/Bundles/com.unityarchitect.core"`
+   (relative to the game's `Packages` folder).
+3. With the game's Editor open, run a `compile` through [Automation](../UnityArchitect.Automation/README.md); Unity
+   resolves the package again. `packages-lock.json` then shows the package with `"source": "local"`.
+4. Run the game's fixtures that `find_tests.py --since <ref> --also <game>` lists, with the game's `unity_automation.py`.
+5. Put back `manifest.json` and `packages-lock.json` (`git checkout -- Packages/manifest.json Packages/packages-lock.json`)
+   and compile once more, so the game is on its released tag again. Never commit the `file:` path.
+
 ## Local package registry
 
 Legacy: the per-module packages were published to a Verdaccio registry on this machine (`http://127.0.0.1:4873`, scope
