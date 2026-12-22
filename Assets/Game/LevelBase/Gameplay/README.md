@@ -248,7 +248,7 @@ A won level can offer a rewarded ad that pays the win's rewards once more, so th
 ## Debug
 
 In Sandbox builds the Debug popup (pull down from the top edge) has a **Level** section,
-`Level/Runtime/Flow/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
+`Debug/Runtime/LevelDebugSection.cs`, registered by `GameplayFeatureInstaller`:
 
 - Mode, level number and flow state.
 - Back, Replay and Next open the previous, same or next level of the current mode from any state, and save it as
