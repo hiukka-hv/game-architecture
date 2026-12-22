@@ -14,6 +14,20 @@ It runs:
 
 - The package catalog validation (`Tools/UnityArchitect.Packaging/validate_package_catalog.py`):
   package definitions, source directories, internal dependency versions and cycles.
+- The code and documentation rules (`source_rules.py`), against `source-rules-baseline.json`:
+
+  | Rule | Result |
+  | --- | --- |
+  | A C# line over 140 characters (a long string literal excepted), a file over 800 lines | Fails when new or more than the baseline |
+  | A broken relative link or anchor in `AGENTS.md`, `Documentation`, `Assets` or `Tools` Markdown | Fails when not in the baseline |
+  | A module, or a Shell part with a README, without a row in `Documentation/Capabilities.md` | Fails (no baseline) |
+  | Lines of 121 to 140, files of 501 to 800 lines, methods over 60 lines or nested over 4 levels, module READMEs not in the shape of `Documentation/ModuleReadme.md` | Counted as warnings |
+
+  The method and nesting counts follow braces, so they are close, not exact. After fixing a part, run
+  `python -B Tools/UnityArchitect.Validation/source_rules.py --update-baseline`: it rewrites the baseline and
+  refuses when that would add a defect, so the baseline only shrinks. A repository without a baseline (a new
+  template or game) creates its first one with the same command. Each repository keeps its own baseline; on a merge
+  from `main`, keep the receiving branch's file and run the command again.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
   that suite), `Templates` and `Validation`.

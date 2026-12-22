@@ -63,6 +63,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   reported as "no test", never skipped silently.
 - A core or template change also runs the tests of the games on that version.
 - A bug fix adds a test that fails before and passes after; a new rule gets a test.
+- Run `python -B Tools/UnityArchitect.Validation/check_source.py` (code and doc rules, tool tests). It fails on
+  a new defect only; when a part is fixed, shrink the baseline (see the Validation README).
 - Before a release, run every test of the repository.
 - Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
   device, store, ads).
