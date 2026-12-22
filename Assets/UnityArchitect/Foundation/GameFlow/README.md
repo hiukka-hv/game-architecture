@@ -44,6 +44,10 @@ public sealed class WarmUpStep : GameFlowStep
 }
 ```
 
+The context resolves application services with `GetRequiredService<T>()`, an optional one with `GetService<T>()`
+(null when none is registered), a service of the Persistent shared scope with `GetRequiredSharedService<T>()`, and
+reports progress with `ReportProgress(0..1, message)`.
+
 Create the asset from the Create menu, add it to a phase in the pipeline inspector, and set `Timeout Seconds` (a step
 without one must record an untimed reason) and the failure mode (`Abort`, `Continue`, `RetryThenAbort` or `RetryThenContinue`).
 

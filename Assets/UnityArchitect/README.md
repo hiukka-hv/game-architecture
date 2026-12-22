@@ -10,72 +10,27 @@ consumes the framework.
 
 ## Structure
 
-- `Foundation/Core`: application lifecycle, dependency injection, module
-  ordering, and the Unity application bootstrap adapter. Distribution keeps
-  the engine-independent Core assembly separate from the Unity Bootstrap
-  adapter even though both are developed under this source boundary.
+- `Foundation/Core`: application lifecycle, dependency injection and module ordering, engine-independent.
+- `Foundation/Platforms/Unity`: the Unity application bootstrap adapter (`Bootstrap`), the Editor automation bridge
+  (`Automation`) and the shared Editor UI (`EditorUi`).
 - `Foundation/GameFlow`: reusable pipeline runtime, scene integration, and
   generic flow authoring tools.
 - `Modules/<Module>`: one independently selectable feature boundary. Its
   engine-independent runtime stays in `Runtime/Domain`; the sibling
   `Runtime/Unity` assembly contains Unity adapters when the module needs them.
+- `Providers/<Vendor>`: a vendor SDK integration several modules share; one module's adapter for a vendor lives in
+  `Modules/<Module>/Providers/<Vendor>`. Vendor parts ship in their own bundles
+  ([Packaging](../../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install)).
 
-The Core development project keeps source under `Assets/UnityArchitect` while
-using the same boundaries that will be exported later. Package boundaries
-follow the assembly layers: engine-independent Core and Systems assemblies do
-not gain Unity or vendor dependencies from sibling adapters. Each module root
-remains a contiguous development boundary with its own runtime assembly and
-optional Unity adapter, Editor tools, tests, documentation, and samples.
-Package manifests are generated only when publishing for another project; this
-project does not consume its own exported packages.
+The Core development project keeps source under `Assets/UnityArchitect` in the same boundaries it releases.
+Engine-independent Core and Systems assemblies do not gain Unity or vendor dependencies from sibling adapters. Each
+module root is a contiguous boundary with its own runtime assembly and optional Unity adapter, Editor tools, tests,
+documentation and samples. This project does not consume its own released packages. A module developed only for one
+game stays under `Assets/Game` until it is proven reusable and deliberately promoted
+([Reusable Parts](../../Documentation/ReusableParts.md)).
 
-The future `com.unityarchitect` meta-package installs the approved foundation
-set. Optional modules remain separate packages, so a project can omit Audio,
-Save, Localization, RemoteConfig, or another feature without compiling its
-code. A module developed only for one game remains under `Assets/Game` until
-it is proven reusable and deliberately promoted.
-
-## Future package distribution
-
-The default `com.unityarchitect` meta-package stays intentionally small. It
-installs only the framework required to compose an application, run GameFlow,
-and load and present Unity scenes:
-
-- `com.unityarchitect.core`, containing `UnityArchitect.Core`;
-- `com.unityarchitect.platforms.unity.bootstrap`, containing the Unity
-  Bootstrap adapter and depending on Core;
-- `Foundation/GameFlow`;
-- `Modules/Scene`, including its engine-independent contracts and Unity scene
-  adapter. MVP is an optional presentation integration; the current Unity
-  Scene assembly does not reference it.
-
-Every other folder under `Modules` is an optional package candidate: Audio,
-Diagnostics, Events, Input, Lifecycle, Localization, Logging, Network, Pooling,
-RemoteConfig, Resource, Save, Scheduling, Threading, Time,
-and Transition. Installing one of these packages must bring in only the
-dependencies declared by its current assembly graph. For example, RemoteConfig
-depends on Save, while Pooling depends on the shared Bootstrap, Threading,
-Resource, and Scene infrastructure. Optional packages must never be added to
-the meta-package merely because the Core development project demonstrates them.
-
-This repository continues to develop those boundaries directly under
-`Assets/UnityArchitect`. Do not add or consume generated `package.json` files
-inside the Core project's `Assets` or `Packages` folders. Local beta artifacts
-are exported to `Build/UnityArchitectPackages` with versions
-`0.1.0-beta.1`, `0.1.0-beta.2`, and so on. A clean consumer project imports an
-artifact through a local `file:` dependency and reports import, API,
-dependency, and lifecycle failures back to this Core project. Fixes are made
-and validated here, then exported as the next beta; consumer-specific patches
-must not become part of the workflow. Publish `1.0.0` only after the package
-boundaries, dependencies, lifecycle behavior, and required device validation
-are stable.
-
-`com.unityarchitect.platforms.unity.bootstrap` is exported independently from
-the Core package. It declares the Core beta as its UPM dependency and records
-the pinned UniTask Git package as an explicit project-level prerequisite. It
-contains the Unity bootstrap runtime plus an Editor-only Inspector action that
-builds and disposes a validation application to check installers, module
-dependencies, registrations, and composition validators before Play Mode.
+Games install the core as bundles over git (`com.unityarchitect.core` with every module and the shell, plus provider
+bundles); bundles, versions and releases are in [Packaging](../../Tools/UnityArchitect.Packaging/README.md).
 
 ## Assembly graph
 
@@ -150,9 +105,10 @@ package later.
 
 ## Diagnostics
 
-`Foundation/Core/Runtime/Diagnostics` contains engine-independent debug page contracts and
+`Foundation/Core/Runtime/Domain/Diagnostics` contains engine-independent debug page contracts and
 controls. A game registers one or more `IDebugPageProvider` implementations;
-the Unity platform renders them through `UnityRuntimeDebugHost`. Available
+the Diagnostics module renders them through `UnityRuntimeDebugHost`
+([Diagnostics](Modules/Diagnostics/README.md)). Available
 controls include live values, buttons, confirmed destructive actions, toggles,
 sliders, and text fields.
 

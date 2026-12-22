@@ -43,7 +43,8 @@ pick from a list filtered by asset type.
 - Groups stay yours. Mark a folder Addressable in a group (for example `Popups/` in `UI`, `Levels/Pack01/` in
   `Levels_Pack01`) and every asset saved in that folder gets its own entry in that group, under its file name.
 - File names must be unique across Addressable assets. Use a type suffix (`SettingsPopup`, `GameplayHud`) and
-  number repeated content without zero padding (`Level1` ... `Level1000`).
+  number repeated content without zero padding (`Level1` ... `Level1000`). When a rename gives two assets one
+  address, the rule logs a warning naming both.
 - An asset or folder with the label `manual-address` keeps the address set by hand.
 - When the rule changes an address it also updates assets, prefabs and scenes that stored the old one. Addresses
   written as code constants are not changed; keep defaults in code empty or equal to the file name.

@@ -27,5 +27,7 @@ MaxCmpError error = await AppLovinMaxCmpCoordinator.ShowForExistingUserAsync(can
 ```
 
 A caller's cancellation ends only that caller's wait. A failed start reaches the
-caller and the next call retries. Tests in `Tests/Editor` replace the SDK calls
+caller and the next call retries. After a failed first result (an offline launch) the runtime keeps listening: when
+MAX later reports success it raises `InitializationRecovered` once, and the MAX Advertising gateway refreshes its
+consent state so ads can load. Tests in `Tests/Editor` replace the SDK calls
 through internal seams; nothing public changes.
