@@ -1,9 +1,5 @@
 {
-  "brokenLinks": [
-    "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap/README.md -> ../../../../../../Documentation/ApplicationFlow.md",
-    "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap/README.md -> ../../../../../../Documentation/StartupFlow.md",
-    "Assets/UnityArchitect/Modules/Lifecycle/README.md -> ../../../../Documentation/ApplicationFlow.md#7-background-and-resume"
-  ],
+  "brokenLinks": [],
   "filesOver800": {
     "Assets/Game/Shell/Tests/Editor/ApplicationRouting/ApplicationRouteNavigatorTests.cs": 2583,
     "Assets/Game/Shell/Tests/Editor/Bootstrap/ApplicationStartupFlowTests.cs": 1067,

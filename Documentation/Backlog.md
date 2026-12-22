@@ -79,6 +79,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Localization Manager chưa có ô nhập `displayName`; chưa có test áp dụng bản dịch, thêm/xóa/sắp xếp ngôn ngữ, kiểm phủ
   glyph.
 
+- Audio chưa giải phóng clip đã cache khi nhận `LowMemory` (Lifecycle README liệt kê các phần đã làm).
+
 ## Tách file (làm cuối cùng)
 
 - File mã và test trên 500 dòng: GameFlow Editor authoring, Bootstrap/GameFlow tests, test Audio, test Game

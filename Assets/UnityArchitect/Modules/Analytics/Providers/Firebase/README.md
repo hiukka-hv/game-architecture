@@ -6,9 +6,13 @@ initialization; this provider owns Analytics collection state only.
 
 The provider follows the Analytics service collection state, which starts from
 `AnalyticsConfig.CollectionEnabled` and can change at runtime. Platform
-configuration keeps collection disabled before managed startup. The adapter
-does not call Firebase `SetConsent`, so enabling collection cannot silently
-replace consent state owned by the application or another consent workflow.
+configuration keeps collection disabled before managed startup. Whenever
+collection changes, the adapter also sets Consent Mode with `SetConsent`:
+analytics storage follows collection, and the three advertising types (ad
+storage, ad user data, ad personalization) stay denied, because no consent
+source grants them yet (`FirebaseAnalyticsProvider.CreateConsent`). A consent
+source for advertising will change `CreateConsent`; until then nothing else
+should call `SetConsent`, or the next collection change overwrites it.
 
 Firebase accepts at most 25 parameters per event, 40-character event and
 parameter names, and 100-character standard string values. Provider validation

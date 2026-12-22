@@ -30,13 +30,12 @@ signal and does not represent persistent application state.
 
 ## Low-memory responsibility
 
-The [Application Flow](../../../../Documentation/ApplicationFlow.md#7-background-and-resume)
-standard requires every owner of a rebuildable cache to release it on
+Every owner of a rebuildable cache releases it on
 `LowMemory`, because mobile operating systems terminate apps that keep memory
 after the warning. Lifecycle only delivers the signal; each owner decides what
 it can drop. Today Analytics (flushes), Pooling (idle instances), Resource
 (`UnityLowMemoryAssetUnloader`) and UINavigation subscribe; Audio's cached clips
-are not released yet (tracked in the Audio audit sheet).
+are not released yet ([Backlog](../../../../Documentation/Backlog.md)).
 
 ## Subscription and delivery
 
