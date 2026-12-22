@@ -27,7 +27,8 @@ Assets keep their path and their `.meta`; folders and names follow [Naming](../N
 3. Import and compile through the bridge (`unity_automation.py --operation compile`); a command does it itself.
 4. Check: the command's own check (`prefab.check`, `popup.check`), `find_references.py` again, the tests from
    `find_tests.py`, then `check_source.py`.
-5. Commit each asset with its `.meta`; a rename is its own commit (D34).
+5. Commit each asset with its `.meta`; a rename is its own commit (D34). Move or rename an asset or a folder with
+   `asset.move`, never by moving files on disk, so its GUID and every reference to it stay.
 
 ## Rules
 

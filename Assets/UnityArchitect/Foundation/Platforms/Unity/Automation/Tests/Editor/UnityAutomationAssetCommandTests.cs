@@ -124,6 +124,57 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             Assert.That(UnityAutomationAssetSetCommand.Load("Packages/com.x/Config.asset", out _), Does.Contain("C12"));
         }
 
+        [Test]
+        public void Move_KeepsTheGuidAndRemovesTheEmptiedFolder()
+        {
+            string from = TempFolder + "/Old/Asset.asset";
+            string to = TempFolder + "/New/Kind/Asset.asset";
+            new UnityAutomationAssetCreateCommand().Execute(
+                $"{{\"type\":\"{TypeName}\",\"path\":\"{from}\",\"createFolders\":true}}");
+            string guid = AssetDatabase.AssetPathToGUID(from);
+
+            UnityAutomationCommandResult move = new UnityAutomationAssetMoveCommand().Execute(
+                $"{{\"moves\":[{{\"from\":\"{from}\",\"to\":\"{to}\"}}],\"createFolders\":true," +
+                "\"removeEmptyFolders\":true}");
+
+            Assert.That(move.Passed, Is.True, move.Message);
+            Assert.That(AssetDatabase.AssetPathToGUID(to), Is.EqualTo(guid));
+            Assert.That(AssetDatabase.IsValidFolder(TempFolder + "/Old"), Is.False);
+            Assert.That(move.OutputJson, Does.Contain(TempFolder + "/Old"));
+        }
+
+        [Test]
+        public void Move_ChecksEveryMoveBeforeMovingAny()
+        {
+            string first = TempFolder + "/First.asset";
+            new UnityAutomationAssetCreateCommand().Execute(
+                $"{{\"type\":\"{TypeName}\",\"path\":\"{first}\",\"createFolders\":true}}");
+
+            UnityAutomationCommandResult move = new UnityAutomationAssetMoveCommand().Execute(
+                $"{{\"moves\":[{{\"from\":\"{first}\",\"to\":\"{TempFolder}/Moved.asset\"}}," +
+                $"{{\"from\":\"{TempFolder}/Missing.asset\",\"to\":\"{TempFolder}/Other.asset\"}}]}}");
+
+            Assert.That(move.Passed, Is.False);
+            Assert.That(move.Message, Does.Contain("does not exist").And.Contain("Nothing was moved"));
+            Assert.That(AssetDatabase.LoadMainAssetAtPath(first), Is.Not.Null);
+        }
+
+        [Test]
+        public void Move_RejectsAMoveThatBreaksTheRules()
+        {
+            string asset = TempFolder + "/Asset.asset";
+            new UnityAutomationAssetCreateCommand().Execute(
+                $"{{\"type\":\"{TypeName}\",\"path\":\"{asset}\",\"createFolders\":true}}");
+
+            Assert.That(Validate("Packages/a/X.asset", asset), Does.Contain("must be under Assets/"));
+            Assert.That(Validate(asset, TempFolder + "/Asset.prefab"), Does.Contain("keeps the extension"));
+            Assert.That(Validate(asset, asset), Does.Contain("already exists"));
+            Assert.That(Validate(asset, TempFolder + "/None/Asset.asset"), Does.Contain("createFolders"));
+        }
+
+        private static string Validate(string from, string to) => UnityAutomationAssetMoveCommand.Validate(
+            new[] { new UnityAutomationAssetMoveCommand.Move { from = from, to = to } }, false);
+
         private static UnityAutomationPropertyValue Value(string property, string value) =>
             new UnityAutomationPropertyValue { property = property, value = value };
     }

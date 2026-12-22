@@ -651,7 +651,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - How: [Automation](../Tools/UnityArchitect.Automation/README.md)
 
 ### Build prefabs, create and set assets, check and render them from a tool
-- Use: Editor commands `prefab.apply`, `asset.create`, `asset.set`, `font.apply`, `prefab.check`,
+- Use: Editor commands `prefab.apply`, `asset.create`, `asset.set`, `asset.move`, `font.apply`, `prefab.check`,
   `prefab.render`, `popup.create`, `addressables.register`, `play.run`
   (run the game, tap, screenshot, measure frames, logs)
 - Where: `Assets/UnityArchitect/Foundation/Platforms/Unity/Automation/Editor/AssetCommands`, each module's

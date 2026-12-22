@@ -36,6 +36,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
+  every move before moving any and can remove the folders it emptied.
 - Automation: `play.run` has a `measure` step that samples frame time, main thread time, GC allocation, draw calls,
   batches, SetPass calls and used memory for a given time and reports them by name.
 - Automation: `play.run` enters Play Mode in the open Editor, waits for objects, taps them through the EventSystem
