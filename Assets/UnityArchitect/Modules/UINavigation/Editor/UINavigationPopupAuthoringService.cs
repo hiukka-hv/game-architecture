@@ -103,7 +103,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static GameObject CreatePopupRoot(UINavigationPopupAuthoringRequest request)
+        internal static GameObject CreatePopupRoot(UINavigationPopupAuthoringRequest request)
         {
             GameObject root = new GameObject(
                 request.PopupName,
@@ -134,7 +134,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.overrideSorting = true;
+            canvas.additionalShaderChannels = UINavigationPopupStandard.TextChannels;
+            EnableOverrideSorting(canvas);
 
             CanvasGroup canvasGroup =
                 viewObject.GetComponent<CanvasGroup>();
@@ -194,6 +195,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             ConfigureRootRect(visualRect);
             viewObject.SetActive(false);
             return root;
+        }
+
+        private static void EnableOverrideSorting(Canvas canvas)
+        {
+            // Unity ignores the overrideSorting setter on a root canvas, so the saved value is written directly.
+            using var serialized = new SerializedObject(canvas);
+            serialized.FindProperty("m_OverrideSorting").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ConfigureRootRect(RectTransform rect)
