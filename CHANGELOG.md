@@ -34,6 +34,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: `Documentation/Tasks/World2D.md` and `Effects.md`; Game rules C19–C21 (sorting layers by role, effects over
+  UI, pools for objects made often).
 - Docs: `Documentation/Tasks/UIScreen.md` and `Config.md`: building a screen or HUD, and adding a config or tuning value.
 - Docs: `Documentation/Tasks/Prefab.md`: choosing a prefab, a Prefab Variant or child objects, and making them.
 - Docs: `Documentation/Tasks/Popup.md`: making a popup with the Editor commands, step by step; it stops on a broken

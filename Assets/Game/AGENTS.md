@@ -55,6 +55,17 @@ into parts is in [Features](../../Documentation/Features.md).
   justifies it.
 - **C17** Do not create an assembly merely because a feature folder exists.
 
+## World objects and effects
+
+- **C19** World objects draw in sorting layers named by role, back to front (for example `Background`, `Board`,
+  `Items`, `Effects`); `sortingOrder` orders objects inside one layer, and code changes only that order, never the
+  layer to fix an overlap. Parts that draw as one (a piece, its shadow, its contents) sit under one `SortingGroup`.
+- **C20** An effect shown over UI is a UI particle inside that canvas; a world particle never draws over a Screen
+  Space Overlay canvas. A world effect's renderer is in the `Effects` layer.
+- **C21** Objects a level makes and removes often (pieces, effects, list rows) come from a pool: an Addressable prefab
+  through `IUnityGameObjectPoolService`, a prefab in a serialized field through `IObjectPool<GameObject>`
+  ([Pooling](../UnityArchitect/Modules/Pooling/README.md)); never a pool of the game's own.
+
 ## Unity identity
 
 - **C18** Give every newly created Unity asset and folder a unique `.meta` GUID. Moving, renaming and reorganizing
