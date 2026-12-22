@@ -33,6 +33,8 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | A config or a tuning value | [Adding a config or a tuning value](Documentation/Tasks/Config.md) |
 | A sprite, collider or other world object | [Making world objects](Documentation/Tasks/World2D.md) |
 | A particle, sound, vibration or other feedback | [Making effects and feedback](Documentation/Tasks/Effects.md) |
+| A Spine skeleton, an Animator or a move in code | [Making animation](Documentation/Tasks/Animation.md) |
+| New sprites, textures, fonts, materials, sounds or music | [Adding art and audio](Documentation/Tasks/ArtAndAudio.md) |
 | `Assets/Game` (Shell, a template or a game folder) | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md), required |
 | A module, a Shell part or a template part | its README, in the shape of [Module README template](Documentation/ModuleReadme.md) |
 | Layers, dependencies, startup | [Architecture](Documentation/Architecture.md) |
