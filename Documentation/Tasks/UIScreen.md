@@ -25,8 +25,8 @@ The screen's function folder, or the scene's `Prefabs` when it is the scene's ro
    on each layer the player reads or taps (F9).
 3. In each layer, the anchor groups `TopLeft` ... `BottomRight` (F11–F13); each element in the group of the edge it
    sits on, positioned from the mockup (F14–F18).
-4. Widgets: reuse the controls and shared prefabs; a part used twice is its own prefab (F27, F29); tappable parts
-   about 100 x 100 (F30); stretchable frames 9-sliced (F31); decorations without Raycast Target (F33); scale 1 (F34).
+4. Widgets: reuse the controls and shared prefabs; a part used twice is its own prefab (F27, F29); a button keeps its
+   art's size (F30); stretchable frames 9-sliced (F31); decorations without Raycast Target (F33); scale 1 (F34).
 5. Text: `LocalizedText`, its rect the free space of its frame, Auto Size, a `UGuiTextStyle` per mockup style, a view
    component for values code fills (F19–F28); `font.apply` with the prefab and `apply` (F28).
 6. `prefab.check`, then `prefab.render` with the mockup at the three sizes; fix offsets until the mockup-size render

@@ -14,6 +14,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- UI layout: F30 takes a button's art as its tap area, with no transparent hit area and no minimum size;
+  `prefab.check` no longer measures tap sizes.
 - Naming: D13 places a file in the smallest owner holding all its users (function, scene, `Shared`) with one
   layout; D22 splits `Prefabs` by role only at a scene or `Shared`; level prefabs are `Levels/Prefabs/`.
 - Docs: every rule has one owner document and a code (Architecture I, Templates J, one F code per UI rule); class

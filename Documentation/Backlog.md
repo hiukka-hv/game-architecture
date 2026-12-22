@@ -63,8 +63,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
 - Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
   là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).
-- F30: nút trong popup của Food Sort cao 56–64, quy tắc đòi khoảng 100×100; chờ quyết giữ hay hạ. `prefab.check`
-  chỉ đo rect của chính Selectable, chưa tính ảnh con có raycast lớn hơn.
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.

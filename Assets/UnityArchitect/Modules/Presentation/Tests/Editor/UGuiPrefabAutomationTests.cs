@@ -113,9 +113,6 @@ namespace UnityArchitect.Systems.Presentation.Tests
             AddImage(_root.transform, "Image", Color.white);
             AddImage(_root.transform, "close button", Color.white);
             AddImage(_root.transform, "Badge", Color.white).transform.localScale = new Vector3(2f, 2f, 1f);
-            Image tap = AddImage(_root.transform, "PlayButton", Color.white);
-            tap.gameObject.AddComponent<Button>();
-            ((RectTransform)tap.transform).sizeDelta = new Vector2(40f, 40f);
 
             string[] codes = UGuiPrefabRules.Check(_root)
                 .Select(finding => finding.code + " " + finding.path)
@@ -123,12 +120,12 @@ namespace UnityArchitect.Systems.Presentation.Tests
 
             Assert.That(codes, Is.EquivalentTo(new[]
             {
-                "F38 Image", "D29 close button", "F34 Badge", "F30 PlayButton"
+                "F38 Image", "D29 close button", "F34 Badge"
             }));
         }
 
         [Test]
-        public void Check_LeavesTheNamesUnityGivesInsideAControlButStillMeasuresIt()
+        public void Check_LeavesTheNamesUnityGivesInsideAControl()
         {
             _root = CreateScreen("Popup");
             Image language = AddImage(_root.transform, "LanguageDropdown", Color.white);
@@ -138,9 +135,6 @@ namespace UnityArchitect.Systems.Presentation.Tests
             dropdown.template = (RectTransform)template.transform;
             Image item = AddImage(template.transform, "Item Background", Color.white);
             item.gameObject.AddComponent<Toggle>();
-            var itemRect = (RectTransform)item.transform;
-            itemRect.anchorMin = itemRect.anchorMax = new Vector2(0.5f, 0.5f);
-            itemRect.sizeDelta = new Vector2(400f, 20f);
             Image volume = AddImage(_root.transform, "VolumeSlider", Color.white);
             ((RectTransform)volume.transform).sizeDelta = new Vector2(400f, 120f);
             volume.gameObject.AddComponent<Slider>();
@@ -150,7 +144,7 @@ namespace UnityArchitect.Systems.Presentation.Tests
                 .Select(finding => finding.code + " " + finding.path)
                 .ToArray();
 
-            Assert.That(codes, Is.EquivalentTo(new[] { "F30 LanguageDropdown/Template/Item Background" }));
+            Assert.That(codes, Is.Empty);
         }
 
         [Test]

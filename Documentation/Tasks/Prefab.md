@@ -38,7 +38,7 @@ scenes, `Shared/<Function>/Prefabs/` or `Shared/Prefabs/<Role>/` (D22). Levels a
 3. Make it with `prefab.apply` (B5, C8): `create` for a new prefab, `variantOf` for a Variant, `instance` to nest
    one. Its scripts take references through serialized fields, set with a `set` operation and a `reference`. Only
    what no operation does is done by hand in the Editor, with the exact steps given to the user.
-4. Name each object by role in PascalCase (D29, F38); keep scale 1 (F34); size tappable parts (F30).
+4. Name each object by role in PascalCase (D29, F38); keep scale 1 (F34); a button keeps its art's size (F30).
 5. `prefab.check`; for UI, `prefab.render` of a screen that holds it, at the three sizes.
 6. Run `prefab.check` on each user from step 2, then the tests from `find_tests.py` and `check_source.py`.
 

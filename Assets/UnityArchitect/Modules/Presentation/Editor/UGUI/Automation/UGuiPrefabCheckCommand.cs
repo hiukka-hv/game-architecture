@@ -8,7 +8,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 {
     internal sealed class UGuiPrefabCheckCommand : IUnityAutomationCommand
     {
-        private static readonly string[] Checked = { "D29", "F16", "F25", "F30", "F34", "F38" };
+        private static readonly string[] Checked = { "D29", "F16", "F25", "F34", "F38" };
 
         public string Name => "prefab.check";
 

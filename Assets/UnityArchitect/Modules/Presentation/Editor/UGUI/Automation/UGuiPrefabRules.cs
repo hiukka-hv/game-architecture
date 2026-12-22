@@ -9,7 +9,6 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 {
     internal static class UGuiPrefabRules
     {
-        private const float MinimumTapSize = 90f;
         private static readonly Regex PascalCase = new Regex("^[A-Z][A-Za-z0-9]*$");
         private static readonly HashSet<string> DefaultNames = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -24,7 +23,6 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             Add(findings, "F25", UGuiLayoutChecks.UnstyledTexts(root), "text without a style binding");
             CheckNames(root, findings);
             CheckScale(root, findings);
-            CheckTapSize(root, findings);
             return findings;
         }
 
@@ -93,21 +91,6 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                 {
                     findings.Add(new UGuiRuleFinding(
                         "F34", PathOf(rect, root), $"scale {rect.localScale}, size must come from the rect"));
-                }
-            }
-        }
-
-        private static void CheckTapSize(GameObject root, List<UGuiRuleFinding> findings)
-        {
-            foreach (Selectable selectable in root.GetComponentsInChildren<Selectable>(true))
-            {
-                Rect rect = ((RectTransform)selectable.transform).rect;
-                bool measured = rect.width > 0f && rect.height > 0f;
-                if (measured && (rect.width < MinimumTapSize || rect.height < MinimumTapSize))
-                {
-                    findings.Add(new UGuiRuleFinding(
-                        "F30", PathOf(selectable.transform, root),
-                        $"tap area {rect.width:0}x{rect.height:0}, needs about 100x100"));
                 }
             }
         }
