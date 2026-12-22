@@ -18,6 +18,9 @@ Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/She
 
 ## Make a game from it
 
+The full steps, the rules they follow and the checks are in
+[Making a level game](../Assets/Game/LevelBase/Tasks/LevelGame.md).
+
 1. Create the game's repository from this branch.
 2. Run **Tools > Unity Architect > Game Setup** to copy the template's configs, and the Mission example when wanted,
    into `Assets/Game/<Game>` ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
