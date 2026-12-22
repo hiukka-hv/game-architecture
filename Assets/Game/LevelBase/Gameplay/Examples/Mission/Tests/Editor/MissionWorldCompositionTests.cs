@@ -14,7 +14,7 @@ namespace Game.Tests.Mission
         private const string InputActionsPath =
             "Assets/Game/LevelBase/Gameplay/Configs/GameplayInputActions.inputactions";
         private const string GameplayScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Prefabs/" +
             "GameplayScreen.prefab";
         private const string LevelPath =
             "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/MissionLevel1.prefab";

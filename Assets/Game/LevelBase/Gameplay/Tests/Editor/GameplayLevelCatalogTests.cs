@@ -329,7 +329,7 @@ namespace Game.Tests.Gameplay
         [Test]
         public async Task Retry_BehindTheTransitionPrefab_ReplacesTheLevelWhileCoveredAndUncoversAfter()
         {
-            const string prefabPath = "Assets/Game/LevelBase/Gameplay/Flow/Level/Prefabs/LevelTransitionFade.prefab";
+            const string prefabPath = "Assets/Game/LevelBase/Gameplay/Level/Prefabs/LevelTransitionFade.prefab";
             var prefab = AssetDatabase.LoadAssetAtPath<LevelTransitionFade>(prefabPath);
             Assert.That(prefab, Is.Not.Null, "The fade is a prefab.");
             Assert.That(prefab.Cover, Is.SameAs(prefab.GetComponent<CanvasGroup>()));

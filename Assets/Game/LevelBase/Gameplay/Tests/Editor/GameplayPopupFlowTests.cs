@@ -14,7 +14,7 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayPopupFlowTests
     {
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Flow/Pause/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Pause/Prefabs/" +
             "PausePopup.prefab",
             typeof(PausePopupView),
             typeof(PausePopupPresenterBinder))]
@@ -29,7 +29,7 @@ namespace Game.Tests.Gameplay
             typeof(LosePopupView),
             typeof(LosePopupPresenterBinder))]
         [TestCase(
-            "Assets/Game/LevelBase/Gameplay/Flow/Result/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Result/Prefabs/" +
             "LevelResultPopup.prefab",
             typeof(LevelResultPopupView),
             typeof(LevelResultPopupPresenterBinder))]
@@ -74,7 +74,7 @@ namespace Game.Tests.Gameplay
         public void PausePopup_WhenImported_WiresResumeHomeAndRetry()
         {
             GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Game/LevelBase/Gameplay/Flow/Pause/Prefabs/PausePopup.prefab");
+                "Assets/Game/LevelBase/Gameplay/Pause/Prefabs/PausePopup.prefab");
             PausePopupView view = popup.GetComponentInChildren<PausePopupView>(true);
 
             Assert.DoesNotThrow(view.ValidateConfiguration);

@@ -14,12 +14,10 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Configs` | Route, scene, popup catalog, input actions and text: structure, a game does not edit them |
 | `Configs/Settings` | `GameplayConfig` and `LevelModeCatalog`: values a game sets |
 | `Scenes` | `Gameplay.unity` |
-| `Flow/` | **The flow every game uses and never edits.** The assembly `UnityArchitect.Game.LevelBase` sits at `Gameplay`'s root and covers it |
-| `Flow/Prefabs` | `GameplayFeatures` (installers) and `GameplayScreen` |
-| `Flow/Runtime` | Installer, analytics and the gameplay screen |
-| `Flow/Level/Runtime` | Route content, level flow, modes, rewards, debug and the level frame |
-| `Flow/Result` | Result popup base, the default level result popup and its prefab |
-| `Flow/Pause` | The default pause popup and its prefab: Resume, Return to Menu (Home) and Retry |
+| `Runtime`, `Prefabs` | **The flow every game uses and never edits**, scene-wide parts: installer, config, scene context, analytics, the gameplay screen; `GameplayFeatures` (installers) and `GameplayScreen`. The assembly `UnityArchitect.Game.LevelBase` sits at `Gameplay`'s root and covers every function folder |
+| `Level` | Route content, level flow, modes, rewards, debug and the level frame; `LevelTransitionFade` |
+| `Result` | Result popup base, the default level result popup and its prefab |
+| `Pause` | The default pause popup and its prefab: Resume, Return to Menu (Home) and Retry |
 | `Examples/` | **Examples a game copies** (*Copy Example To Game*); the package ships them as Package Manager samples (`Samples~`), not as package content |
 | `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly, tests, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded) and `MissionAddressablesManifest` (marked Examples) |
 | `Editor`, `Tests` | Level tools and tests, each with its own assembly |
@@ -50,7 +48,7 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 
 `Gameplay.unity` holds only the scene services, `GameplayCanvas` and `PopupRoot`. `GameplayCanvas/GameplayScreen`
 is a `GameplayScreenMount`: when the scene starts it mounts the prefab that `GameplayScreenConfig` names
-(`Configs/GameplayScreenConfig.asset` names `Flow/Prefabs/GameplayScreen.prefab`) and runs its view roots with the
+(`Configs/GameplayScreenConfig.asset` names `Prefabs/GameplayScreen.prefab`) and runs its view roots with the
 scene. A game shows its own screen by adding its own `GameplayScreenConfig` to its feature set's configs. The prefab
 keeps a `UnityUIScope` on its root, a `GameplayView`, a `GameplaySceneContext` and the presenter binder, and no
 installer.
@@ -150,7 +148,7 @@ offers Next, Retry, Skip and Menu according to the outcome. To change it:
 - Return `false` from `ShowsResultPopup` and listen to `IGameplayLevels.OutcomeSettled` to present results yourself.
   Mission does this.
 
-`GameplayConfig > Level Transition` is a prefab (`Flow/Level/Prefabs/LevelTransitionFade`: a full-screen black cover
+`GameplayConfig > Level Transition` is a prefab (`Level/Prefabs/LevelTransitionFade`: a full-screen black cover
 on its own Canvas) that hides a retry: the cover fades in, the level is replaced, and it fades out. Restyle the
 prefab or point the field at a copy for another look; its fade times are on the prefab. Empty retries without it.
 

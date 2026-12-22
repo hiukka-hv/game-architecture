@@ -19,7 +19,7 @@ namespace Game.Tests.Gameplay
         private const string LosePopupPath =
             "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Popups/Result/LosePopup.prefab";
         private const string ScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/GameplayScreen.prefab";
+            "Assets/Game/LevelBase/Gameplay/Prefabs/GameplayScreen.prefab";
 
         [Test]
         public void Scene_WhenImported_SeparatesServicesAndScalesItsCanvas()

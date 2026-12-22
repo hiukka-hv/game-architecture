@@ -23,7 +23,7 @@ namespace Game.Tests.Gameplay
         private const string GameplayScenePath =
             "Assets/Game/LevelBase/Gameplay/Scenes/Gameplay.unity";
         private const string GameplayScreenPath =
-            "Assets/Game/LevelBase/Gameplay/Flow/Prefabs/" +
+            "Assets/Game/LevelBase/Gameplay/Prefabs/" +
             "GameplayScreen.prefab";
         private const string Level01Path =
             "Assets/Game/LevelBase/Gameplay/Examples/Mission/Prefabs/Levels/" +
