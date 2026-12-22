@@ -19,6 +19,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Game AGENTS: on a template or a game built from one, read the template's landing page and its task guides in
+  `Assets/Game/<Template>/Tasks/`.
 - Naming: a function splits its files by kind (`Runtime`, `Configs`, `Prefabs`, `Art`, `Audio`, `Events`); its
   variants stay in those folders, named by their subject (D13, D14, D37); a scene's `Art` holds only art several
   functions use (D19).

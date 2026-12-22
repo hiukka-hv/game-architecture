@@ -2,7 +2,8 @@
 
 These rules apply to all project-owned content under `Assets/Game`. The repository root `AGENTS.md` still applies.
 Where folders, assets and configs go is in [Naming](../../Documentation/Naming.md) (D12–D28); how a feature is split
-into parts is in [Features](../../Documentation/Features.md).
+into parts is in [Features](../../Documentation/Features.md). On a template branch or a game built from one, also read
+the template's landing page `.github/README.md` and its task guides in `Assets/Game/<Template>/Tasks/`.
 
 ## Ownership
 
