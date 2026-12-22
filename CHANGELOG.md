@@ -14,6 +14,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Naming: D13 places a file in the smallest owner holding all its users (function, scene, `Shared`) with one
+  layout; D22 splits `Prefabs` by role only at a scene or `Shared`; level prefabs are `Levels/Prefabs/`.
 - Docs: every rule has one owner document and a code (Architecture I, Templates J, one F code per UI rule); class
   size, events, folder and config rules no longer disagree; Game AGENTS codes renumbered (C1–C18, Naming D1–D35).
 - Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
@@ -32,6 +34,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Docs: `Documentation/Tasks/Prefab.md`: choosing a prefab, a Prefab Variant or child objects, and making them.
 - Docs: `Documentation/Tasks/Popup.md`: making a popup with the Editor commands, step by step; it stops on a broken
   catalog, follows the catalog's route form and uses `NavigationOnly` for a popup without logic of its own.
 - Docs: `Documentation/Tasks/UnityFiles.md`, the first task guide: how a scene, prefab, asset or `.meta` is changed;

@@ -28,6 +28,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | --- | --- |
 | Anything | [Capabilities](Documentation/Capabilities.md): what the core and the template already give |
 | A scene, prefab, asset, `ProjectSettings` or `.meta` file | [Changing Unity files](Documentation/Tasks/UnityFiles.md) |
+| A new prefab, widget, level or Prefab Variant | [Making a prefab or widget](Documentation/Tasks/Prefab.md) |
 | `Assets/Game` (Shell, a template or a game folder) | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md), required |
 | A module, a Shell part or a template part | its README, in the shape of [Module README template](Documentation/ModuleReadme.md) |
 | Layers, dependencies, startup | [Architecture](Documentation/Architecture.md) |

@@ -56,6 +56,10 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   asset (ví dụ `popupCatalogs` của feature set).
 - Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
+- Lệnh tạo prefab, tạo Prefab Variant và lồng một instance (cùng đợt `prefab.apply`).
+- Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
+- Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
+  là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).
 - F30: nút trong popup của Food Sort cao 56–64, quy tắc đòi khoảng 100×100; chờ quyết giữ hay hạ. `prefab.check`
   chỉ đo rect của chính Selectable, chưa tính ảnh con có raycast lớn hơn.
 
