@@ -181,5 +181,4 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   working without edits.
 - **D34** A rename is its own commit, never mixed with a behavior change.
 - **D35** After a rename batch, refresh Unity once, then check imports, compiler diagnostics, focused tests, `.meta`
-  pairs, GUID uniqueness, stale paths in code, tests and documentation, and that the architecture manifest is
-  current.
+  pairs, GUID uniqueness, and stale paths in code, tests and documentation.

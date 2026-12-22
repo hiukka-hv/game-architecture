@@ -27,17 +27,7 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Game chưa tắt được một service của Persistent (ví dụ không dùng IAP): installer nằm sẵn trong `Persistent.unity`.
   Hướng: cờ bật/tắt trong config của từng service, game đặt qua Configs của feature set. Chưa game nào cần.
 
-### `template/level-base`
-
-- Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
-- `GameplayConfig` mặc định của template còn trỏ catalog tới mode Mission (nay là ví dụ); đổi sang catalog trống để
-  phần Flow không phụ thuộc Examples.
-- `check_templates.py` báo template sửa `CHANGELOG.md`, `README.md` của main và thêm 6 file đóng gói levelbase ngoài
-  thư mục template (có từ trước): chuyển hoặc thêm ngoại lệ cho file đóng gói.
-- Chưa thử trong Editor có giao diện: *Copy Example To Game*, nút *Apply Default Font To Prefabs*, `IconButton`.
-- `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
-- Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
-- Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
+Việc riêng của một template nằm trong `Assets/Game/<Template>/Backlog.md` của nhánh template đó.
 
 ## Quyết định kiến trúc chưa làm (2026-12-02)
 
@@ -60,6 +50,7 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
 - `play.run` chưa chọn được kích thước Game view (chụp theo cửa sổ đang mở), chưa bấm được object 2D ngoài UI, chưa
   kéo/vuốt; bước `measure` chỉ ghi số tổng hợp, chưa lưu file Profiler `.data` để mở lại trong Profiler.
+- Chưa có lệnh `asset.delete`: bridge không thấy asset bị xóa ngoài Editor.
 - Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
 - Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13

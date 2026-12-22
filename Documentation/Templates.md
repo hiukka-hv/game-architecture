@@ -179,6 +179,10 @@ A template's landing page is `.github/README.md`. GitHub shows it in place of th
 template describes itself without editing a file of `main`; `main` never adds that file. A game made from a template is
 its own repository and rewrites the root `README.md` instead.
 
+A template's changes and open work go in `Assets/Game/<Template>/CHANGELOG.md` and `Assets/Game/<Template>/Backlog.md`.
+The root `CHANGELOG.md` and `Documentation/Backlog.md` belong to `main` (J2), so a merge of `main` never conflicts on
+them.
+
 ## What a template adds
 
 Create `Assets/Game/<Genre>/` with a folder per scene it adds to or replaces, its own assembly, and one
