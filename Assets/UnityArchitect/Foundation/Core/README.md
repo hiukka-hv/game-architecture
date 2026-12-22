@@ -49,6 +49,10 @@ takes part in a dependency cycle. A failed build seals the builder, so partial c
   every parameter is resolved as a required service.
 - `AddSingletonToCollection` and `AddTransientToCollection` register several implementations of one service; resolve them
   with `GetServices<T>()` (registration order).
+- `ReplaceSingleton` (a type, an instance or a factory) puts a singleton in place of a service another installer
+  registered. The service must already be registered as a single service, and it can be replaced once; replacing a
+  collection service, an unregistered one or a second time throws. A game replaces from its installer's
+  `ReplaceServices` ([Shell README](../../../Game/Shell/README.md#replacing-core-or-template-logic)).
 - Optional services use `provider.GetService<T>()`, which returns `null` when nothing is registered. A module that can run
   without a service (for example `ILogService`) should use it instead of `GetRequiredService`.
 - The container owns the disposables it creates and disposes them in reverse creation order. Instances you register

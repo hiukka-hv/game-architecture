@@ -20,6 +20,8 @@ loads, and stops a build whose Addressables drifted. Editor only. Layer: Shell.
 - *Tools > Unity Architect > Create Addressables Manifests From Groups* writes manifests from what a project
   registered by hand; an asset outside every `Assets/Game/<Owner>` folder goes to the Shell manifest.
 - *Assets > Unity Architect > Copy Example To Game* copies a template example into the game's matching folder.
+- From a tool: `addressables.register` adds an asset to its owner's manifest and `addressables.sync` applies the
+  manifests ([Editor commands](../../../../../Tools/UnityArchitect.Automation/README.md#editor-commands)).
 
 ## Flow
 1. `AddressablesSync.Sync` collects every manifest, creates missing groups, registers each asset under its file
