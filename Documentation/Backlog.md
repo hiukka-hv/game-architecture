@@ -29,9 +29,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 
 ### `template/level-base`
 
-- Áp quy tắc thư mục mới (D13, D14, D19, D37): Mission chia thành tính năng `Player`, `Orb`, `Input`; asset event
-  channel vào `Events`; biến thể ở lại trong thư mục loại của tính năng.
-
 - Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
 - `GameplayConfig` mặc định của template còn trỏ catalog tới mode Mission (nay là ví dụ); đổi sang catalog trống để
   phần Flow không phụ thuộc Examples.
