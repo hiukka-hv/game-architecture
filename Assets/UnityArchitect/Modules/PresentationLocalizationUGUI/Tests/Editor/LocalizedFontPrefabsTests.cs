@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using TMPro;
+using UnityArchitect.Platforms.Unity.Automation.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -66,6 +67,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor.Tests
                 Is.SameAs(_noto.material));
             Assert.That(LocalizedFontPrefabs.FindMismatches(_profile), Is.Empty);
             Assert.That(LocalizedFontPrefabs.Apply(_profile), Is.Empty);
+        }
+
+        [Test]
+        public void Command_ListsFirstAndAppliesOnlyWhenAsked()
+        {
+            var command = new LocalizedFontApplyCommand();
+
+            UnityAutomationCommandResult listed = command.Execute($"{{\"profile\":\"{ProfilePath}\"}}");
+            UnityAutomationCommandResult outside = command.Execute(
+                $"{{\"profile\":\"{ProfilePath}\",\"prefabs\":[\"Assets/Other/Text.prefab\"],\"apply\":true}}");
+            UnityAutomationCommandResult applied = command.Execute(
+                $"{{\"profile\":\"{ProfilePath}\",\"prefabs\":[\"{PrefabPath}\"],\"apply\":true}}");
+
+            Assert.That(listed.Passed, Is.False);
+            Assert.That(listed.OutputJson, Does.Contain("SampleText.prefab: SampleText"));
+            Assert.That(outside.Message, Does.Contain("is not a prefab of"));
+            Assert.That(applied.Passed, applied.Message);
+            Assert.That(LocalizedFontPrefabs.FindMismatches(_profile), Is.Empty);
         }
     }
 }

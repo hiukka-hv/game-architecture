@@ -92,6 +92,11 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 testRunId = runId;
             }
 
+            public void MarkPlaying()
+            {
+                stage = PlayingStage;
+            }
+
             public void SetDiscoveredTestCount(int count)
             {
                 discoveredTestCount = count;
@@ -158,6 +163,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             private TestFailure[] testFailures;
             [SerializeField]
             private string nunitXmlPath;
+            [SerializeField]
+            private string commandName;
+            [SerializeField]
+            private string commandOutput;
 
             public Result(
                 ActiveState active,
@@ -180,12 +189,19 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 compilerErrorCount = compilerDiagnostics.Count(value => value.Severity == "Error");
                 compilerWarningCount = compilerDiagnostics.Count(value => value.Severity == "Warning");
                 testFailures = active.TestFailures;
+                commandName = active.Request.CommandName;
             }
 
             public int SchemaVersion => schemaVersion;
             public string Token => token;
             public string SourceHash => sourceHash;
             public string Status => status;
+            public string CommandOutput => commandOutput;
+
+            public void SetCommandOutput(string outputJson)
+            {
+                commandOutput = outputJson;
+            }
 
             public void SetTestSummary(
                 int total,

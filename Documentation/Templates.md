@@ -162,20 +162,18 @@ main ──merge──▶ template/<genre> ──publish──▶ game repositor
 
 These rules are for the core and template branches; a game never edits their files.
 
-1. Change the core, a module or the startup flow on `main` only, then merge `main` into every template branch.
-2. A template branch **adds** files. It does not edit a file that exists on `main`; Unity scenes, prefabs and assets
-   cannot be merged reliably. If something has to change in the shell, add an extension point on `main`.
-3. Never merge a template branch back into `main`.
-
-A template keeps its scenes and content in its own Addressables group, not in the shell's `Scenes` group, which
-the scene authoring wizard proposes by default.
-
-The one exception to rule 2 is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
-Addressables group adds its entry there.
-
-`Tools/UnityArchitect.Templates/check_templates.py` also fails when a template adds files outside its own project
-folder (`Assets/Game/<Template>`, any folder there but `Shell`) and new Addressables groups: that is core or shell work
-and belongs on `main`.
+- **J1** Change the core, a module or the startup flow on `main` only, then merge `main` into every template branch.
+- **J2** A template branch **adds** files. It does not edit a file that exists on `main`; Unity scenes, prefabs and
+  assets cannot be merged reliably. If something has to change in the shell, add an extension point on `main`. The
+  one exception is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
+  Addressables group adds its entry there.
+- **J3** Never merge a template branch back into `main`.
+- **J4** A template keeps its scenes and content in its own Addressables group, not in the shell's `Scenes` group,
+  which the scene authoring wizard proposes by default.
+- **J5** A template adds files only inside its own project folder (`Assets/Game/<Template>`, any folder there but
+  `Shell`), its own Addressables groups (`Assets/AddressableAssetsData/AssetGroups`) and its `.github/README.md`.
+  A file anywhere else is core or shell work and belongs on `main`; `Tools/UnityArchitect.Templates/check_templates.py`
+  fails on it.
 
 A template's landing page is `.github/README.md`. GitHub shows it in place of the core's root `README.md`, so the
 template describes itself without editing a file of `main`; `main` never adds that file. A game made from a template is
@@ -303,7 +301,7 @@ git switch template/<genre>
 git merge main
 ```
 
-Then run the Edit Mode tests. A conflict means rule 2 was broken somewhere; fix it on the branch that edited a shell
+Then run the Edit Mode tests. A conflict means J2 was broken somewhere; fix it on the branch that edited a shell
 file instead of resolving it again at every merge.
 
 To release it to games, run `align_dependencies.py --apply` (it moves the template to the next beta when the core's

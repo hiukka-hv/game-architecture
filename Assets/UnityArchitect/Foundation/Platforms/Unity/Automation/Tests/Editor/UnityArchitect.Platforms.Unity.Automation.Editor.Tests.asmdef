@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Automation.Editor.Tests",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Automation.Editor.Tests",
   "references": [
-    "UnityArchitect.Platforms.Unity.Automation.Editor"
+    "UnityArchitect.Platforms.Unity.Automation.Editor",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [
     "Editor"

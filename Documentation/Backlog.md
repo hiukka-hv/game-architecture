@@ -41,7 +41,30 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Ví dụ Mission đặt popup ở `Examples/Mission/Prefabs/Popups/Result/`; theo D13 và D22 (core) không có thư mục
   `Popups`: chuyển vào thư mục chức năng của nó, giữ GUID.
 
+## Quyết định kiến trúc chưa làm (2026-12-02)
+
+- Unity RemoteConfig còn tham chiếu `UnityArchitect.Platforms.Unity.Save`; chỉ nên dùng `Systems.Save`.
+- Cầu nối ScriptableObject của Analytics và RemoteConfig chưa tách assembly riêng: cả hai còn tham chiếu
+  `UnityArchitect.Platforms.Unity.Events`.
+- Chưa thấy cảnh báo khi một service trong scene scope che service dùng chung cùng kiểu.
+
 ## Editor và công cụ
+
+- `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
+  `Library/PackageCache`).
+- Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
+- `asset.set` chưa sửa được file trong `ProjectSettings` (sorting layer theo C19, physics layer); hoãn vì sửa sai ảnh
+  hưởng cả project. Chưa có `prefab.apply` gỡ component, chưa sửa được object bên trong prefab lồng.
+- Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
+  riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
+- `play.run` chưa chọn được kích thước Game view (chụp theo cửa sổ đang mở), chưa bấm được object 2D ngoài UI, chưa
+  kéo/vuốt; bước `measure` chỉ ghi số tổng hợp, chưa lưu file Profiler `.data` để mở lại trong Profiler.
+- README Shell ("Debugging and validation") trỏ tới `.agents/skills/unity-architecture/scripts/query_architecture.py`,
+  file không còn trong repo: sửa hoặc bỏ đoạn đó.
+- Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.
+- Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
+- Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
+  là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
@@ -74,6 +97,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Localization Manager chưa có ô nhập `displayName`; chưa có test áp dụng bản dịch, thêm/xóa/sắp xếp ngôn ngữ, kiểm phủ
   glyph.
 
+- Audio chưa giải phóng clip đã cache khi nhận `LowMemory` (Lifecycle README liệt kê các phần đã làm).
+
 ## Tách file (làm cuối cùng)
 
 - File mã và test trên 500 dòng: GameFlow Editor authoring, Bootstrap/GameFlow tests, test Audio, test Game
@@ -97,6 +122,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Quyết định còn hiệu lực
 
 - Unity ghim 6000.3.10f1, UniTask ghim tag 2.5.11. Giấy phép MIT.
-- Phân phối bằng gói UPM và Starter. Hai file cấu hình Firebase của repo không đi theo bản phát hành; `.gitignore` giữ
-  mức tổng quan.
+- Phân phối bằng bundle qua git tag `upm/<bundle>/<version>` (xem Packaging README) và Starter. Hai file cấu hình
+  Firebase của repo không đi theo bản phát hành; `.gitignore` giữ mức tổng quan.
 - `ScriptableEvent.Raise` giữ ném `AggregateException`; Input giữ gọi callback trực tiếp.

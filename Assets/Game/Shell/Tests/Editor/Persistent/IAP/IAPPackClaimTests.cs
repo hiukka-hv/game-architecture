@@ -2,8 +2,10 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent.IAP;
+using Game.Rewards;
 using NUnit.Framework;
 using UnityArchitect.Systems.IAP;
+using UnityEngine;
 
 namespace Game.Tests.Persistent.IAP
 {
@@ -53,6 +55,44 @@ namespace Game.Tests.Persistent.IAP
             Assert.That(claims.IsClaimable("starter"), Is.False);
             Assert.That(packs.GetOffers(), Has.None.Matches<IAPPackOffer>(offer => offer.Pack.Id == "starter"));
             packs.Dispose();
+        }
+
+        [TestCase(IAPPurchaseStatus.Succeeded)]
+        [TestCase(IAPPurchaseStatus.Cancelled)]
+        [TestCase(IAPPurchaseStatus.Failed)]
+        public async Task Purchase_NeverTakesThePacksCoinsOffTheCounter(IAPPurchaseStatus status)
+        {
+            _world = await IAPPackTestWorld.CreateAsync();
+            await _world.Processor().ProcessAsync(IAPPackTestWorld.Order("before", "starter"));
+            RewardsConfig config = ScriptableObject.CreateInstance<RewardsConfig>();
+            var presentation = new RewardPresentationService(config, new IRewardPresentationStyle[0]);
+            var view = new Counter();
+            var counter = new WalletBalancePresenter(view, _world.Wallet, presentation);
+            counter.Initialize();
+            counter.Activate();
+            long whileBuying = -1;
+            var store = new Store
+            {
+                Status = status,
+                Buying = async () =>
+                {
+                    whileBuying = view.Shown;
+                    if (status == IAPPurchaseStatus.Succeeded)
+                    {
+                        await _world.Processor().ProcessAsync(IAPPackTestWorld.Order("bought", "coins_small"));
+                        Assert.That(view.Shown, Is.EqualTo(300), "The coins wait for their flight.");
+                    }
+                },
+            };
+
+            await new IAPPackPurchases(store, _world.Catalog, presentation).PurchaseAsync("coins_small");
+
+            Assert.That(whileBuying, Is.EqualTo(300));
+            Assert.That(view.Shown, Is.EqualTo(status == IAPPurchaseStatus.Succeeded ? 400 : 300));
+            Assert.That(view.Lowest, Is.EqualTo(300));
+            counter.Dispose();
+            UnityEngine.Object.DestroyImmediate(view.Anchor.gameObject);
+            UnityEngine.Object.DestroyImmediate(config);
         }
 
         [Test]
@@ -133,8 +173,25 @@ namespace Game.Tests.Persistent.IAP
             throw new AssertionException($"No offer for {packId}.");
         }
 
+        private sealed class Counter : IWalletBalanceView
+        {
+            public string Currency => "coin";
+            public RectTransform Anchor { get; } =
+                (RectTransform)new GameObject("Counter", typeof(RectTransform)).transform;
+            public long Shown { get; private set; }
+            public long Lowest { get; private set; } = long.MaxValue;
+
+            public void ShowBalance(long amount)
+            {
+                Shown = amount;
+                Lowest = Math.Min(Lowest, amount);
+            }
+        }
+
         private sealed class Store : IIAPService
         {
+            public IAPPurchaseStatus Status { get; set; } = IAPPurchaseStatus.Failed;
+            public Func<Task> Buying { get; set; }
             public int Purchases { get; private set; }
             public IAPServiceSnapshot Current => null;
             public event Action<IAPServiceSnapshot> Changed { add { } remove { } }
@@ -144,10 +201,16 @@ namespace Game.Tests.Persistent.IAP
                 Task.FromResult(new IAPRestoreResult(true));
             public Task RetryPendingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-            public Task<IAPPurchaseResult> PurchaseAsync(string productId, CancellationToken cancellationToken = default)
+            public async Task<IAPPurchaseResult> PurchaseAsync(string productId,
+                CancellationToken cancellationToken = default)
             {
                 Purchases++;
-                return Task.FromResult(new IAPPurchaseResult(IAPPurchaseStatus.Failed, productId));
+                if (Buying != null)
+                {
+                    await Buying();
+                }
+
+                return new IAPPurchaseResult(Status, productId);
             }
         }
     }

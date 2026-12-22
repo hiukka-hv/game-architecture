@@ -3,7 +3,9 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.UGUI.Presentation",
-    "UnityArchitect.Platforms.Unity.EditorUi"
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Platforms.Unity.Automation.Editor",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

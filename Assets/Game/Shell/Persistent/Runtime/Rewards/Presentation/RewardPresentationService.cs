@@ -52,7 +52,7 @@ namespace Game.Rewards
                 if (held)
                 {
                     // Every other counter of the kind held it too; they show the real balance now.
-                    ReceiveAll(item, except: target);
+                    ReleaseAll(item, request.Reservation.IsUpcoming, except: target);
                 }
 
                 if (target == null)
@@ -68,21 +68,37 @@ namespace Game.Rewards
             return UniTask.WhenAll(plays);
         }
 
-        public RewardReservation Reserve(IEnumerable<RewardItem> items)
+        public RewardReservation Reserve(IEnumerable<RewardItem> items) => Reserve(items, false);
+
+        public RewardReservation ReserveUpcoming(IEnumerable<RewardItem> items) => Reserve(items, true);
+
+        private RewardReservation Reserve(IEnumerable<RewardItem> items, bool upcoming)
         {
             RewardItem[] held = items?.Where(item => item != null && item.Amount > 0).ToArray()
                 ?? throw new ArgumentNullException(nameof(items));
-            var reservation = new RewardReservation(held, Release);
+            var reservation = new RewardReservation(held, Release, upcoming);
             _reservations.Add(reservation);
             foreach (RewardItem item in held)
             {
                 foreach (IRewardTarget target in _targets.Where(target => target.Kind == item.Kind).ToArray())
                 {
-                    target.Hold(item.Amount);
+                    Hold(target, item.Amount, upcoming);
                 }
             }
 
             return reservation;
+        }
+
+        private static void Hold(IRewardTarget target, long amount, bool upcoming)
+        {
+            if (upcoming)
+            {
+                target.HoldUpcoming(amount);
+            }
+            else
+            {
+                target.Hold(amount);
+            }
         }
 
         private void Release(RewardReservation reservation)
@@ -91,16 +107,25 @@ namespace Game.Rewards
             {
                 foreach (RewardItem item in reservation.Items)
                 {
-                    ReceiveAll(item, except: null);
+                    ReleaseAll(item, reservation.IsUpcoming, except: null);
                 }
             }
         }
 
-        private void ReceiveAll(RewardItem item, IRewardTarget except)
+        private void ReleaseAll(RewardItem item, bool upcoming, IRewardTarget except)
         {
             foreach (IRewardTarget target in _targets.Where(target => target.Kind == item.Kind).ToArray())
             {
-                if (!ReferenceEquals(target, except))
+                if (ReferenceEquals(target, except))
+                {
+                    continue;
+                }
+
+                if (upcoming)
+                {
+                    target.ReleaseUpcoming(item.Amount);
+                }
+                else
                 {
                     target.Receive(item.Amount);
                 }
@@ -115,11 +140,12 @@ namespace Game.Rewards
             }
 
             _targets.Add(target);
-            long reserved = _reservations.SelectMany(reservation => reservation.Items)
-                .Where(item => item.Kind == target.Kind).Sum(item => item.Amount);
-            if (reserved > 0)
+            foreach (RewardReservation reservation in _reservations)
             {
-                target.Hold(reserved);
+                foreach (RewardItem item in reservation.Items.Where(item => item.Kind == target.Kind))
+                {
+                    Hold(target, item.Amount, reservation.IsUpcoming);
+                }
             }
 
             var arrived = _waiting.Where(waiting => waiting.Item.Kind == target.Kind).ToArray();

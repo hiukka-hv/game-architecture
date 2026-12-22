@@ -44,6 +44,17 @@ git -C ..\game-architecture-upm push origin upm --tags                         #
 python -B Tools/UnityArchitect.Packaging/bundle_packages.py manifest core levelbase applovin-max firebase
 ```
 
+### Releasing
+
+1. Commit the change and its bundle changelog entry (`templates/<bundle>-bundle-CHANGELOG.md`, newest under
+   `{{VERSION}}`).
+2. `bump <bundle> --expected-version <current version>`: the flag is the version the bundle has now, not the new one.
+   Commit `bundles/<bundle>.json` as `-chore: <bundle> bundle <new version>`.
+3. `release` copies files from the working tree, uncommitted edits included. Before it, `git status` must show no
+   change inside the bundle's parts; stash or leave out other work, then read the release commit's file list.
+4. Push `main` (or the template branch), then `upm` and the new tag, only when asked.
+5. Update each game's `Packages/manifest.json` and `packages-lock.json` (tag and hash), run its tests, commit.
+
 `release` exports the bundle, commits it on `upm` and tags it `upm/<bundle>/<version>`; it refuses a tag that exists,
 so bump first. `manifest` prints the lines a game puts in `Packages/manifest.json`. Unity does not follow git
 dependencies, so a game lists every bundle it uses, the core included, plus UniTask and the SDKs its providers need
@@ -59,6 +70,21 @@ the editor may drop Addressables entries and create a new URP Global Settings as
 downloading. Discard those changes in `Assets/AddressableAssetsData/AssetGroups`, `ProjectSettings/GraphicsSettings.asset`
 and the new `Assets/UniversalRenderPipelineGlobalSettings.asset` and `Assets/DefaultVolumeProfile.asset`, then reopen.
 The build scene path changes from `Packages/com.unityarchitect.shell/` to `Packages/com.unityarchitect.core/`; keep that.
+
+### Testing a game on an unreleased change
+
+Run a game's tests on a core or template change before releasing it:
+
+1. `python -B Tools/UnityArchitect.Packaging/bundle_packages.py export core` (or `levelbase`) writes the bundle to
+   `Build/UnityArchitectPackages/Bundles/<package>` from the working tree, in about a minute.
+2. In the game's `Packages/manifest.json`, point the package at it:
+   `"com.unityarchitect.core": "file:../../game-architecture/Build/UnityArchitectPackages/Bundles/com.unityarchitect.core"`
+   (relative to the game's `Packages` folder).
+3. With the game's Editor open, run a `compile` through [Automation](../UnityArchitect.Automation/README.md); Unity
+   resolves the package again. `packages-lock.json` then shows the package with `"source": "local"`.
+4. Run the game's fixtures that `find_tests.py --since <ref> --also <game>` lists, with the game's `unity_automation.py`.
+5. Put back `manifest.json` and `packages-lock.json` (`git checkout -- Packages/manifest.json Packages/packages-lock.json`)
+   and compile once more, so the game is on its released tag again. Never commit the `file:` path.
 
 ## Local package registry
 

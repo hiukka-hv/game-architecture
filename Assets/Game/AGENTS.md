@@ -1,124 +1,72 @@
 # Game Layer Agent Guide
 
-## Scope
+These rules apply to all project-owned content under `Assets/Game`. The repository root `AGENTS.md` still applies.
+Where folders, assets and configs go is in [Naming](../../Documentation/Naming.md) (D12–D28); how a feature is split
+into parts is in [Features](../../Documentation/Features.md).
 
-These rules apply to all project-owned content under `Assets/Game`.
-The repository root `AGENTS.md` still applies; this file owns the closer Game
-layer conventions.
+## Ownership
 
-## Ownership Model
+- **C1** Treat `Assets/UnityArchitect` as the reusable architecture product.
+- **C2** Treat `Assets/Game` as the projects' composition, configuration, presentation and content layer, one folder
+  per project ([Naming](../../Documentation/Naming.md#folder-layout), D13).
 
-- Treat `Assets/UnityArchitect` as the reusable architecture product.
-- Treat `Assets/Game` as the projects' composition, configuration,
-  presentation, and content layer. Each project owns one folder: `Shell` for
-  the application shell on `main`, a template's or game's own name otherwise.
-  Never add a file to another project's folder.
-- Inside a project folder, go scene, then function, then asset kind, as
-  [Naming](../../Documentation/Naming.md#folder-layout) describes. The shell's
-  scenes are `Bootstrap`, `Splash`, `Persistent`, `Loading` and `Menu`; what
-  several of them use lives in `Shared`.
-- Keep thin project feature installers under `Shell/Bootstrap/Runtime/Installers`.
-  Keep bootstrap lifecycle owners and failure handling directly under
-  `Shell/Bootstrap/Runtime`.
-- Keep exactly one `GameApplicationCompositionRoot` in the Bootstrap
-  hierarchy. It is the only Game component that derives from
-  `UnityApplicationInstaller`.
-- Treat `GameFeatureInstaller` components as root-owned composition
-  contributions. Declare required ordering with `InstallAfter`; never use
-  hierarchy, Inspector, or component order as a dependency.
-- For application screens such as Loading and Splash, keep the feature config
-  and module at the feature root, execution contracts and services under
-  `Flow`, and presenters, binders, views, and presentation contracts under
-  `Presentation`.
-- Group persistent project adapters under `Shell/Persistent/Runtime/<Module>`.
-  Mobile-only adapters belong under `Shell/Persistent/Runtime/Mobile/<Module>` while
-  the shared mobile assembly definition remains at the `Mobile` boundary.
-- Mirror the runtime responsibility below the owning test mode, such as
-  `Tests/Editor/Bootstrap`. Do not mirror folders that have no tests.
-- Keep an asset used by only one function inside that function's folder,
-  including its scripts, configs, prefabs, art, audio and scenes.
-- Promote content to the project's `Shared` folder only after several scenes
-  require it.
-- Do not create catch-all `Common`, `Misc`, `Managers`, or `Helpers` folders.
-- Do not create empty placeholder folders. Add a focused subfolder only when
-  its owner has matching content.
+## Composition
 
-## Configuration Layout
+- **C3** Keep exactly one project composition root, `GameApplicationCompositionRoot`, in the Bootstrap hierarchy. It is
+  the only Game component that derives from `UnityApplicationInstaller`, and it selects genre defaults, providers,
+  project modules, replacements and extensions before the application is built.
+- **C4** Treat `GameFeatureInstaller` components as contributions the root owns. Declare their order with
+  `InstallAfter` ([Architecture](../../Documentation/Architecture.md), I4).
+- **C5** Keep application scenes project-owned and thin. Reusable lifecycle and flow behavior belongs in the owning
+  Foundation, module or genre package.
+- **C6** Put mechanics, level rules, win and loss conditions, progression, rewards and other product policy in the
+  owning feature. A genre may depend only on their narrow contracts and outcomes.
 
-- Keep a config in the `Configs` folder of the scene or function that uses it:
-  a scene's `GameScene` and presentation tuning next to that scene, shared ones
-  (`GameRuntimeConfig`, the scene catalog, transition, application flow under
-  `Configs/Flow` with `Conditions`, `Scopes` and `Steps`) in `Shell/Shared/Configs`.
-- Keep project-level service configuration under
-  `Shell/Persistent/Configs/Services/<Module>`, even when a module currently owns
-  one asset. A game edits these values in place, so the paths are part of the
-  adoption contract.
-- Keep Editor-only configuration under the owning `Editor` folder, never in a
-  runtime configuration location.
-- Feature-owned configuration belongs to that feature's `Configs` in its own
-  project folder, not the application-wide service configuration tree.
+## Resources and authoring
 
-## Genre Template Consumption
+- **C7** Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and
+  data through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature.
+  `GameFeatureSet` assets go in a `GameFeatures` folder, which Sync Addressables registers.
+- **C8** Author UI and prefabs in the Editor. Feature code may instantiate a prefab, bind data and toggle states, but
+  never builds a hierarchy (`new GameObject`, `AddComponent`) or saves a prefab it built. Configuration and game
+  data are ScriptableObject assets, not JSON.
 
-- Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and data
-  through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature. `GameFeatureSet`
-  assets go in a `GameFeatures` folder, which Sync Addressables registers.
-- Author UI and prefabs in the Editor. Feature code may instantiate a prefab, bind data and toggle states, but never
-  builds a hierarchy (`new GameObject`, `AddComponent`) or saves a prefab it built. Configuration and game data are
-  ScriptableObject assets, not JSON.
+## Extending a template
 
-- Branch rules and the `GameFeatureSet` extension point are in
-  `Documentation/Templates.md`. On a `template/*` branch add files only; add an
-  extension point on `main` instead of editing a shell scene, prefab or asset.
-- Treat Foundation, reusable module, and genre package source as read-only
-  while implementing a game. Put product changes under `Assets/Game`.
-- Keep one game-owned composition root that selects genre defaults, providers,
-  project modules, replacements, and extensions before the application is
-  built.
-- Customize a template through explicit `Configure`, `Replace`, ordered `Add`,
-  or `Decorate` contracts. Do not bypass the owning application or genre flow.
-- Put replacement implementations under their real owner, such as
-  `<Game>/Loading/Runtime` or `<Game>/Gameplay/PlayAttempts/Runtime`. Do not
-  create generic `Custom` or `Overrides` folders.
-- Use project-owned config assets for data changes and Prefab Variants or
-  project-owned presenters and views for visual changes. Never edit a package
-  config or prefab in place.
-- Keep application scenes project-owned and thin. Reusable lifecycle and flow
-  behavior belongs in the owning Foundation, module, or genre package.
-- Put mechanics, level rules, win and loss conditions, progression, rewards,
-  and other product policy in the owning feature. A genre may depend only on
-  their narrow contracts and outcomes.
-- When a required extension point is absent, first implement a game-owned
-  adapter or feature. Change a genre contract only when the extension is
-  reusable, preserves defaults, and has package-level validation.
-- A feature outside the current assembly directory must join the intended Game
-  assembly through an Assembly Definition Reference unless a real boundary
-  justifies a dedicated assembly.
-## Assembly Ownership
+- **C9** Treat Foundation, reusable module and genre package source as read-only while implementing a game; put
+  product changes under `Assets/Game`. Branch rules are in [Templates](../../Documentation/Templates.md#rules)
+  (J1–J5).
+- **C10** Customize a template through explicit `Configure`, `Replace`, ordered `Add` or `Decorate` contracts. Do not
+  bypass the owning application or genre flow.
+- **C11** Put a replacement implementation under its real owner, such as `<Game>/Loading/Runtime` or
+  `<Game>/Gameplay/PlayAttempts/Runtime`.
+- **C12** Use project-owned config assets for data changes and Prefab Variants or project-owned presenters and views
+  for visual changes. Never edit a package config or prefab in place.
+- **C13** When a required extension point is absent, first implement a game-owned adapter or feature. Change a genre
+  contract only when the extension is reusable, preserves defaults and has package-level validation.
 
-- Runtime Game code must compile into `UnityArchitect.Game`; Editor code into
-  `UnityArchitect.Game.Editor`; tests into the applicable Game test assembly.
-- Never allow project code to fall back to `Assembly-CSharp` or
-  `Assembly-CSharp-Editor`.
-- A feature outside the current assembly directory must explicitly join the
-  owning assembly through an Assembly Definition Reference, or receive a new
-  assembly only when a real dependency, packaging, platform, or test boundary
+## Assemblies
+
+- **C14** Runtime Game code compiles into `UnityArchitect.Game`, Editor code into `UnityArchitect.Game.Editor`, tests
+  into the applicable Game test assembly.
+- **C15** Never let project code fall back to `Assembly-CSharp` or `Assembly-CSharp-Editor`.
+- **C16** A feature outside the current assembly directory joins the owning assembly through an Assembly Definition
+  Reference, or receives a new assembly only when a real dependency, packaging, platform or test boundary
   justifies it.
-- Do not create an assembly merely because a feature folder exists.
+- **C17** Do not create an assembly merely because a feature folder exists.
 
-## Technical Naming
+## World objects and effects
 
-Folder, asset and identifier names follow [Naming](../../Documentation/Naming.md),
-which applies to the whole repository.
+- **C19** World objects draw in sorting layers named by role, back to front (for example `Background`, `Board`,
+  `Items`, `Effects`); `sortingOrder` orders objects inside one layer, and code changes only that order, never the
+  layer to fix an overlap. Parts that draw as one (a piece, its shadow, its contents) sit under one `SortingGroup`.
+- **C20** An effect shown over UI is a UI particle inside that canvas; a world particle never draws over a Screen
+  Space Overlay canvas. A world effect's renderer is in the `Effects` layer.
+- **C21** Objects a level makes and removes often (pieces, effects, list rows) come from a pool: an Addressable prefab
+  through `IUnityGameObjectPoolService`, a prefab in a serialized field through `IObjectPool<GameObject>`
+  ([Pooling](../UnityArchitect/Modules/Pooling/README.md)); never a pool of the game's own.
 
-## Unity Identity and Migration
+## Unity identity
 
-- Move or rename every Unity asset together with its `.meta` file so its GUID
-  remains stable.
-- Give every newly created Unity asset and folder a unique `.meta` GUID.
-- Treat folder or naming reorganization as a dedicated exact change list; do
-  not combine it incidentally with feature behavior changes.
-- After an approved filesystem batch, refresh Unity once, then verify import,
-  compiler diagnostics, focused tests, meta pairs, global GUID uniqueness,
-  stale paths, architecture manifest freshness, and marker cleanup.
-
+- **C18** Give every newly created Unity asset and folder a unique `.meta` GUID. Moving, renaming and reorganizing
+  follow [Naming › Renaming](../../Documentation/Naming.md#renaming) (D33–D35).

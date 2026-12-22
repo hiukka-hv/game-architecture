@@ -12,11 +12,21 @@ All notable changes to this template. Package versions are listed in the root RE
 - Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
   to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.
 - Template: `Services/Adjust/AdjustConfig` lists MAX ad revenue under `applovin_max`, so it reaches Adjust.
+- Automation: `prefab.check` no longer reports the names Unity gives inside a Dropdown template, a Slider or a
+  Scrollbar; their tap sizes and texts are still checked.
+- Automation: `addressables.register` accepts a prefab `popup.create` just added to the group; the new entry no
+  longer counts as one no manifest lists.
 - Ads: a game opened offline gets ads once the connection returns, also when MAX first reported an unsuccessful start.
 - Ads: AppLovin MAX keeps retrying a failed load instead of stopping after about a minute; a rewarded request with no ad ready starts a load.
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- UI layout: F30 takes a button's art as its tap area, with no transparent hit area and no minimum size;
+  `prefab.check` no longer measures tap sizes.
+- Naming: D13 places a file in the smallest owner holding all its users (function, scene, `Shared`) with one
+  layout; D22 splits `Prefabs` by role only at a scene or `Shared`; level prefabs are `Levels/Prefabs/`.
+- Docs: every rule has one owner document and a code (Architecture I, Templates J, one F code per UI rule); class
+  size, events, folder and config rules no longer disagree; Game AGENTS codes renumbered (C1–C18, Naming D1–D35).
 - Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
   button closes it; Back / Next are stacked in the bottom-left corner.
 - Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
@@ -37,6 +47,42 @@ All notable changes to this template. Package versions are listed in the root RE
 - Template: win double: `LevelResultPopupView.doubleRewardAmountText` (optional) shows twice the win on the double button.
 - Template: win double: a rewarded button on the level result popup pays the win's rewards once more
   (`ILevelWinDouble`, `GameplayConfig` placement / tracking placement / first level + remote key, `win_x2_first_level`).
+- Automation: `play.run` has a `measure` step that samples frame time, main thread time, GC allocation, draw calls,
+  batches, SetPass calls and used memory for a given time and reports them by name.
+- Automation: `play.run` enters Play Mode in the open Editor, waits for objects, taps them through the EventSystem
+  (refusing a covered one), takes Game view screenshots and reports every logged error, then leaves Play Mode.
+- Automation: `prefab.apply` builds or changes a prefab from a list of operations (add, nest an instance, remove,
+  rename, move, rect, add a component, set fields), creates a prefab or a Variant, saves only when every operation
+  succeeded and fails only on layout findings it added.
+- Automation: `asset.create` and `asset.set` create a ScriptableObject and write its fields, references and list
+  elements through SerializedObject; one wrong value writes nothing.
+- Automation: `font.apply` lists, then fixes, texts that do not use the font profile's default font (F28);
+  `prefab.render` takes `deactivate`.
+- Docs: the last task guides: `Scene.md`, `SettingsAndBuild.md`, `RunAndDebug.md`, `EditorTool.md`.
+- Docs: `Documentation/Tasks/Animation.md` and `ArtAndAudio.md`: Spine, Animator or code motion; importing art and audio.
+- Docs: `Documentation/Tasks/World2D.md` and `Effects.md`; Game rules C19–C21 (sorting layers by role, effects over
+  UI, pools for objects made often).
+- Docs: `Documentation/Tasks/UIScreen.md` and `Config.md`: building a screen or HUD, and adding a config or tuning value.
+- Docs: `Documentation/Tasks/Prefab.md`: choosing a prefab, a Prefab Variant or child objects, and making them.
+- Docs: `Documentation/Tasks/Popup.md`: making a popup with the Editor commands, step by step; it stops on a broken
+  catalog, follows the catalog's route form and uses `NavigationOnly` for a popup without logic of its own.
+- Docs: `Documentation/Tasks/UnityFiles.md`, the first task guide: how a scene, prefab, asset or `.meta` is changed;
+  rules B5–B7 (through the Editor, no copied `.meta`, no line merge of scenes and prefabs).
+- Validation: `check_source.py` runs `unity_files.py`; a missing or orphaned `.meta` and a duplicate GUID fail.
+- Automation: Editor commands through the bridge (`unity_automation.py --command <name> --arguments <json>`):
+  `popup.create`, `popup.check`, `prefab.check`, `prefab.render` (PNGs at several sizes with the safe area, plus a
+  mockup overlay), `addressables.register` and `addressables.sync`. Each check reports the rule codes it broke.
+  Commands implement `IUnityAutomationCommand`.
+- Create Popup: the saved root Canvas now overrides sorting and enables the TextMesh Pro shader channels, as the
+  popup standard asks; before, Unity dropped the sorting flag on the root canvas.
+- Validation: `source_rules.py` fails on new `new GameObject`/`AddComponent` and `Resources.Load` in game code
+  (C19, C18) and on new doc comments outside interfaces and base classes (B4); it warns on classes over 500 lines
+  across partial files or holding more than 7 services (H7), game interfaces with one implementation (B2) and id
+  fields without a picker (E1). `--details` lists them. Existing cases are in the baseline. Tested by
+  `tests/test_source_rules.py`; run on the core and one game and checked against hand counts.
+- Automation: `find_references.py` lists the prefabs, scenes and assets that use an asset or a script, in this
+  project and in the templates and games given with `--also`. Tested by `tests/test_find_references.py`; checked
+  against a plain search on the core, the template and one game.
 - Debug popup: a **Game UI** switch (`DebugOverlay.GameUi`) a game uses to hide its UI for videos and screenshots.
 - Debug pages: `DebugPageBuilder.NumberField` opens the phone's number keyboard.
 - Presentation: tab bar, page scope and a repeating page carousel (`UGuiTabBar`, `UnityUIPageScope`, `UGuiPageCarousel`).

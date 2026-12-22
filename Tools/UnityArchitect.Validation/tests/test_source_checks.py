@@ -30,7 +30,7 @@ class SourceChecksTests(unittest.TestCase):
 
     def test_commands_start_with_catalog_then_each_suite(self) -> None:
         names = [name for name, _ in checks.child_commands(self.root)]
-        self.assertEqual(names, ['package-catalog', *checks.TEST_SUITES])
+        self.assertEqual(names, ['package-catalog', 'source-rules', 'unity-files', *checks.TEST_SUITES])
 
     def test_child_failure_does_not_skip_following_command(self) -> None:
         marker = self.root / 'ran.txt'

@@ -5045,10 +5045,15 @@ class PackagingToolTests(unittest.TestCase):
             "FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled)",
             provider_source,
         )
-        self.assertNotIn(
-            "FirebaseAnalytics.SetConsent",
+        self.assertIn(
+            "FirebaseAnalytics.SetConsent(CreateConsent(enabled))",
             provider_source,
         )
+        for advertising_type in ("AdStorage", "AdUserData", "AdPersonalization"):
+            self.assertIn(
+                f"{{ ConsentType.{advertising_type}, ConsentStatus.Denied }}",
+                provider_source,
+            )
 
     def test_remote_config_package_boundaries_and_sdk_gates(self):
         repository_root = Path(__file__).resolve().parents[3]

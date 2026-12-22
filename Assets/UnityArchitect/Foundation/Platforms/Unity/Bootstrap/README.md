@@ -1,9 +1,8 @@
 # Bootstrap
 
 Builds, starts and shuts down the Unity application from the Bootstrap scene.
-Current startup behavior of the reference game is described in
-[Startup Flow](../../../../../../Documentation/StartupFlow.md); the target is the
-[Application Flow](../../../../../../Documentation/ApplicationFlow.md) standard.
+The shell's startup is described in
+[Startup flow](../../../../../Game/Shell/README.md#startup-flow).
 
 ## Quick start
 

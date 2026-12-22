@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import uuid
@@ -36,6 +37,8 @@ MAXIMUM_TIMEOUT_SECONDS = 600
 DEFAULT_TEST_RUNNER = "unity-test-runner"
 NUNIT_CONTRACT_RUNNER = "nunit-contract"
 TEST_RUNNERS = {DEFAULT_TEST_RUNNER, NUNIT_CONTRACT_RUNNER}
+OPERATIONS = ("compile", "test", "command")
+COMMAND_NAME = re.compile(r"^[a-z]+(\.[a-z]+)*$")
 
 
 class AutomationInputError(ValueError):
@@ -155,9 +158,20 @@ def build_request(
     token: str | None = None,
     requested_utc: str | None = None,
     test_runner: str = DEFAULT_TEST_RUNNER,
+    command_name: str = "",
+    command_arguments: dict | None = None,
 ) -> dict:
-    if operation not in {"compile", "test"}:
+    if operation not in OPERATIONS:
         raise AutomationInputError(f"Unsupported operation '{operation}'.")
+    if operation == "command":
+        if not COMMAND_NAME.match(command_name or ""):
+            raise AutomationInputError(
+                "A command request needs a command name such as 'prefab.render'."
+            )
+        if test_names:
+            raise AutomationInputError("Command requests must not name tests.")
+    elif command_name:
+        raise AutomationInputError("Only command requests can name a command.")
     if not assemblies or any(not value.strip() for value in assemblies):
         raise AutomationInputError(
             "At least one non-empty assembly is required."
@@ -170,9 +184,9 @@ def build_request(
         raise AutomationInputError(
             f"Unsupported test runner '{test_runner}'."
         )
-    if operation == "compile" and test_runner != DEFAULT_TEST_RUNNER:
+    if operation != "test" and test_runner != DEFAULT_TEST_RUNNER:
         raise AutomationInputError(
-            "Compile requests cannot select a test runner."
+            "Only test requests can select a test runner."
         )
     if (
         operation == "test"
@@ -204,6 +218,12 @@ def build_request(
         "testNames": list(test_names),
         "timeoutSeconds": timeout_seconds,
         "requestedUtc": requested_utc or utc_timestamp(),
+        "commandName": command_name if operation == "command" else "",
+        "commandArguments": (
+            json.dumps(command_arguments or {}, ensure_ascii=False)
+            if operation == "command"
+            else ""
+        ),
     }
 
 
@@ -296,7 +316,34 @@ def summarize_result(result: dict) -> dict:
         if value:
             summary[key] = value
 
+    if result.get("commandName"):
+        summary["commandName"] = result["commandName"]
+        summary["commandOutput"] = parse_command_output(result.get("commandOutput"))
+
     return summary
+
+
+def parse_command_output(raw: object) -> object:
+    if not isinstance(raw, str) or not raw.strip():
+        return {}
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        return {"unparsed": raw}
+
+
+def read_command_arguments(raw: str | None) -> dict:
+    if not raw:
+        return {}
+    path = Path(raw)
+    text = path.read_text(encoding="utf-8-sig") if path.is_file() else raw
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise AutomationInputError(f"Command arguments are not JSON: {error}") from error
+    if not isinstance(value, dict):
+        raise AutomationInputError("Command arguments must be a JSON object.")
+    return value
 
 
 def is_process_alive(pid: int) -> bool:
@@ -465,7 +512,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "operation",
-        choices=("compile", "test"),
+        choices=OPERATIONS,
+    )
+    parser.add_argument(
+        "--command",
+        default="",
+        dest="command_name",
+        help="Command to run with the command operation, such as prefab.render.",
+    )
+    parser.add_argument(
+        "--arguments",
+        default=None,
+        dest="command_arguments",
+        help="Command arguments: a JSON object, or the path of a JSON file.",
     )
     parser.add_argument(
         "--project-root",
@@ -551,6 +610,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.test_names,
             arguments.wait_seconds,
             test_runner=arguments.runner,
+            command_name=arguments.command_name,
+            command_arguments=read_command_arguments(arguments.command_arguments),
         )
         if arguments.no_queue:
             result, exit_code = request_and_wait(

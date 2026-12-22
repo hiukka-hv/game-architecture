@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Game.Rewards
 {
-    /// <summary>Keeps a balance view in step with the wallet.</summary>
     /// <summary>
     /// Shows a currency's balance and, while active, is the <see cref="IRewardTarget"/> of that currency: an earned
     /// reward on its way is held back from the number and counted up as it lands.
@@ -14,7 +13,7 @@ namespace Game.Rewards
         private readonly Wallet _wallet;
         private readonly IRewardTargetRegistry _targets;
         private IDisposable _registration;
-        private long _held;
+        private readonly RewardHold _hold = new RewardHold();
 
         public WalletBalancePresenter(IWalletBalanceView view, Wallet wallet, IRewardTargetRegistry targets = null)
             : base(view)
@@ -29,13 +28,25 @@ namespace Game.Rewards
 
         public void Hold(long amount)
         {
-            _held += Math.Max(0, amount);
+            _hold.Hold(amount);
+            Refresh();
+        }
+
+        public void HoldUpcoming(long amount)
+        {
+            _hold.HoldUpcoming(amount, _wallet.BalanceOf(View.Currency));
+            Refresh();
+        }
+
+        public void ReleaseUpcoming(long amount)
+        {
+            _hold.ReleaseUpcoming(amount);
             Refresh();
         }
 
         public void Receive(long amount)
         {
-            _held = Math.Max(0, _held - Math.Max(0, amount));
+            _hold.Receive(amount);
             Refresh();
         }
 
@@ -65,7 +76,7 @@ namespace Game.Rewards
 
         private void Refresh()
         {
-            View.ShowBalance(Math.Max(0, _wallet.BalanceOf(View.Currency) - _held));
+            View.ShowBalance(_hold.ShownOf(_wallet.BalanceOf(View.Currency)));
         }
     }
 }

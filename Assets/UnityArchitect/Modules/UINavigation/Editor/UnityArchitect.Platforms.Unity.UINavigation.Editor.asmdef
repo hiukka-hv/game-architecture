@@ -7,7 +7,8 @@
     "UnityArchitect.Platforms.Unity.EditorUi",
     "UnityArchitect.Platforms.Unity.UINavigation",
     "UnityArchitect.Platforms.Unity.Scene",
-    "Unity.Addressables.Editor"
+    "Unity.Addressables.Editor",
+    "UnityArchitect.Platforms.Unity.Automation.Editor"
   ],
   "includePlatforms": [
     "Editor"

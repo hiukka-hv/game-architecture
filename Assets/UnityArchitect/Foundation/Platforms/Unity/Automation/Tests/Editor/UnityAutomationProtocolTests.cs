@@ -130,6 +130,62 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             Assert.That(reason, Does.Contain("does not match"));
         }
 
+        [Test]
+        public void TryValidateRequest_WhenCommandIsNamed_ReturnsTrue()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CommandOperation, null, utcNow, commandName: "prefab.render");
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
+
+            Assert.That(passed, Is.True, reason);
+            Assert.That(request.CommandArguments, Is.EqualTo("{}"));
+        }
+
+        [TestCase(null)]
+        [TestCase("Prefab.Render")]
+        [TestCase("prefab..render")]
+        [TestCase(".render")]
+        public void TryValidateRequest_WhenCommandNameIsInvalid_ReturnsFalse(string commandName)
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CommandOperation, null, utcNow, commandName: commandName);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("command name"));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenCompileNamesACommand_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CompileOperation, null, utcNow, commandName: "prefab.render");
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("Only command requests"));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenCommandNamesTests_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CommandOperation, null, utcNow, testNames: new[] { "A" },
+                commandName: "prefab.render");
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(request, utcNow, out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("must not name tests"));
+        }
+
         private static UnityAutomationProtocol.Request CreateRequest(
             string operation,
             string testMode,
@@ -138,7 +194,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             string[] requiredAssemblies = null,
             string sourceHash = null,
             string[] testNames = null,
-            string testRunner = null)
+            string testRunner = null,
+            string commandName = null)
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
@@ -156,7 +213,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 testNames ?? Array.Empty<string>(),
                 timeoutSeconds,
                 UnityAutomationProtocol.UtcTimestamp(requestedUtc),
-                testRunner);
+                testRunner,
+                commandName);
         }
     }
 }

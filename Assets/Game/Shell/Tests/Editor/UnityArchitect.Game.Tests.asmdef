@@ -64,7 +64,8 @@
         "Unity.Services.Authentication",
         "Unity.Services.CloudSave",
         "UnityArchitect.Systems.Authentication",
-        "UnityArchitect.Platforms.Unity.Authentication"
+        "UnityArchitect.Platforms.Unity.Authentication",
+        "UnityArchitect.Platforms.Unity.Automation.Editor"
     ],
     "includePlatforms": [
         "Editor"

@@ -16,7 +16,7 @@ class BundlePackagesTests(unittest.TestCase):
 
     def test_provider_needs_only_the_core_and_keeps_each_part_in_its_folder(self):
         definition = bundle_packages.compose("firebase")
-        self.assertEqual({"com.unityarchitect.core": "1.0.0-beta.1"}, definition["dependencies"])
+        self.assertEqual(["com.unityarchitect.core"], list(definition["dependencies"]))
         targets = {mapping["targetDirectory"].split("/")[0] for mapping in definition["contentMappings"]}
         self.assertEqual({"FirebaseIntegration", "AnalyticsFirebase", "RemoteConfigFirebase"}, targets)
 

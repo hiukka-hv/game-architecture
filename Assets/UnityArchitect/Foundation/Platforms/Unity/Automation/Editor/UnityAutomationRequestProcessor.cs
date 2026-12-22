@@ -41,6 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             EditorApplication.update += Poll;
             AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
             RestoreTestCallback();
+            InitializePlay();
         }
 
         private static void OnBeforeAssemblyReload()
@@ -199,6 +200,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     RestoreTestCallback();
                     break;
 
+                case UnityAutomationProtocol.PlayingStage:
+                    FinishPlay(active, GetDiscoveredAssemblies());
+                    break;
+
                 default:
                     Complete(
                         active,
@@ -297,6 +302,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     UnityAutomationProtocol.PassedStatus,
                     "Unity imported the requested source and compilation passed.",
                     discoveredAssemblies);
+                return;
+            }
+
+            if (active.Request.Operation == UnityAutomationProtocol.CommandOperation)
+            {
+                RunCommand(active, discoveredAssemblies);
                 return;
             }
 

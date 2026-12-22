@@ -21,5 +21,5 @@ folder and a `GameFeatureSet`. After installing or updating, run `Tools > Unity 
 ## Reusable parts
 
 Tabs, a page carousel, pack offers, reward counters, tutorial steps and more are ready to use. Look in
-[Reusable Parts](https://github.com/hiukka-hv/game-architecture/blob/main/Documentation/ReusableParts.md) before
+[Capabilities](https://github.com/hiukka-hv/game-architecture/blob/main/Documentation/Capabilities.md) before
 writing one.

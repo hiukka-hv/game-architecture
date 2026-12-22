@@ -13,7 +13,8 @@
     "UnityArchitect.Platforms.Unity.UINavigation",
     "UniTask",
     "UnityArchitect.Platforms.Unity.UINavigation.Editor",
-    "UnityArchitect.Platforms.Unity.EditorUi"
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "Unity.Addressables.Editor"
   ],
   "includePlatforms": [
     "Editor"
