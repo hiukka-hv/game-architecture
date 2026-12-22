@@ -5,10 +5,10 @@ The Persistent scene owns long-lived services that are not required before
 
 ## Source layout convention
 
-- Group each project adapter under `Runtime/Persistent/<Module>` even when the
+- Group each project adapter under `Persistent/Runtime/<Module>` even when the
   module currently has only one installer. Add synchronizers and other
   project-owned integration behavior beside that installer.
-- Keep mobile-only adapters under `Runtime/Persistent/Mobile/<Module>` and keep
+- Keep mobile-only adapters under `Persistent/Runtime/Mobile/<Module>` and keep
   `UnityArchitect.Game.Mobile.asmdef` at the shared `Mobile` boundary.
 - These folders express module ownership, not new assembly boundaries. Do not
   create an empty module folder before its first project-owned implementation.
@@ -17,13 +17,16 @@ The Persistent scene owns long-lived services that are not required before
 
 - `PersistentSceneRoot` contains the single `UnitySharedSceneServiceScope` so
   every installer below the scene root participates in the same provider.
-- `Services` groups service-only modules. Each module has one direct child
-  named `<Module>Service` and exactly one `<Module>ServiceInstaller` derived
-  from `UnitySceneServiceInstaller`.
-- A module that owns a visible hierarchy may be a direct child of
-  `PersistentSceneRoot`. `ApplicationUi` is the current example and keeps its
-  installer, scope, Canvas, and presentation subtree in one prefab beside the
-  `Services` group.
+- `Services` groups the modules. Each module has one direct child named
+  `<Module>Service` holding its installer derived from
+  `UnitySceneServiceInstaller` (`SaveService` holds `SaveServiceInstaller`).
+  `PresentationService` holds `UiSensoryFeedbackServiceInstaller`;
+  `GameDebugService` also holds the `UnityUINavigationInstaller` of its popups.
+- A module that shows UI keeps it outside `Services`, as a direct child of
+  `PersistentSceneRoot`: `ApplicationUi` carries `ApplicationUiMount`, which
+  mounts the prefab the `ApplicationUiConfig` names, while its installer stays
+  on `Services/ApplicationUiService`; `DebugCanvas` holds the debug pull-down,
+  `DebugLayer` and `PopupRoot`.
 - Installer execution order comes only from `Dependencies`; hierarchy order is
   visual and must never be used as a runtime dependency.
 - If a module needs a Unity host component, keep the host on the same GameObject
@@ -52,17 +55,24 @@ Keep a service in Bootstrap only when GameFlow needs it before the Persistent
 scene is initialized. Moving such a service requires moving its dependent flow
 step after `LoadPersistentServicesGameFlowStep` first.
 
-Current dependency graph:
+Current dependency graph (each installer's `Dependencies`):
 
-`SaveServiceInstaller -> SettingsServiceInstaller -> AudioServiceInstaller`
+`SaveServiceInstaller -> LocalGuestProfileInstaller -> PlayerProgressInstaller`
+(PlayerProgress also depends on Save)
+
+`PlayerProgressInstaller -> PlayerAccountInstaller`, `RewardsServiceInstaller`, `TutorialServiceInstaller`
+
+`SaveServiceInstaller + PlayerProgressInstaller -> SettingsServiceInstaller`
+
+`SettingsServiceInstaller -> AudioServiceInstaller`, `HapticsServiceInstaller`, `QualityServiceInstaller`,
+`LocalizationServiceInstaller`
 
 `AudioServiceInstaller -> UiSensoryFeedbackServiceInstaller` (Haptics is optional)
 
-`PlayerProgressInstaller -> TutorialServiceInstaller`
+`SaveServiceInstaller -> RemoteConfigServiceInstaller`, `IAPServiceInstaller`
 
-`SaveServiceInstaller -> SettingsServiceInstaller -> LocalizationServiceInstaller`
-
-`SaveServiceInstaller -> RemoteConfigServiceInstaller`
+No dependency: `NetworkServiceInstaller`, `PrivacyServiceInstaller`, `AdvertisingServiceInstaller`,
+`SchedulerServiceInstaller`, `GameDebugInstaller`
 
 `NetworkServiceInstaller + RemoteConfigServiceInstaller -> AnalyticsServiceInstaller`
 (when an operational collection switch is assigned)
@@ -95,8 +105,9 @@ schema version; never skip versions or silently downgrade a newer save.
 
 `GameSettingsPersistence` initializes after the schema registry, subscribes to
 settings changes, debounces writable saves, starts a pending save at once when
-the app goes to background, and flushes before the scene scope is disposed. A newer or unmigratable settings save is read-only for the entire
-session so an older client cannot overwrite it.
+the app goes to background, and flushes before the scene scope is disposed. A
+newer or unmigratable settings save is read-only for the entire session so an
+older client cannot overwrite it.
 
 Configure its local save window through **SettingsServiceInstaller > Persistence >
 Save Debounce Seconds**. The default is 0.5 seconds; zero schedules the next update
@@ -121,9 +132,10 @@ registry so cancellation cannot affect notifications from other SDKs.
 
 ### Player Progress configuration
 
-Tools > Unity Architect > Player Progress > Player Progress Manager authors cloud
-and login configuration only. Player lookup and QA copy actions are available
-in the game's Modules > Player Progress dialog, including when playing in Editor.
+*Tools > Unity Architect > Player Progress > Player Progress Manager* authors
+cloud and login configuration only. Player lookup and QA copy actions are in the
+runtime debug overlay, group Modules, page Player Progress, including when
+playing in the Editor.
 
 The project UnityCloudConfig references UnityCloudCodeLookupConfig, configured
 with Module Name PlayerProgressQa and Function Name Lookup. The Inspector can
@@ -132,7 +144,7 @@ deploy anything or grant QA access.
 
 ## Runtime dialog player lookup
 
-Modules > Player Progress now includes Player ID, Fetch player data, explicit
+The debug page Modules > Player Progress includes Player ID, Fetch player data, explicit
 snapshot choice, Use player copy, Exit player copy and recovery retry. The
 provider-neutral service invalidates results after ID or cloud-caller changes,
 cancels obsolete reads and drains ownership before shutdown. Apply uses the
@@ -158,9 +170,9 @@ and timing settings. Other assets define their own compatibility and access.
 
 For the Unity Cloud Code implementation, device cross-player reads require deploying the
 readonly Cloud Code gateway and configuring its server-owned protected caller
-grant. No privileged credential is embedded in the build. See
-`Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
-deployment and device acceptance. Local compilation/tests do not close deployed
+grant. No privileged credential is embedded in the build. Gateway deployment,
+server capacity policy and device acceptance are not documented in this
+repository. Local compilation/tests do not close deployed
 cloud access or physical device keyboard/network/Init acceptance gates.
 
 ### Unity Cloud Code lookup setup Inspector
@@ -181,5 +193,4 @@ Set machine-local .NET SDK and UGS CLI executable paths first; authenticate the
 CLI in a terminal. Credentials and server-owned QA grants never enter the asset.
 Cancellation after deployment starts reports an uncertain remote outcome; check
 the target module before retrying. A successful endpoint check still requires
-an authorized caller and an in-game player lookup test. See the server setup guide
-for policy limits, full snapshot behavior and device acceptance.
+an authorized caller and an in-game player lookup test.

@@ -71,13 +71,8 @@ topologically sorts them, and completes all project registrations before the
 service provider is built. Hierarchy and component order define neither
 installation order nor runtime initialization order.
 
-Keep assets used by only one game feature inside that feature. Use focused
-subfolders such as `Runtime`, `Configs`, `Prefabs`, `UI`, `Art`, `Audio`,
-`Scenes`, `Editor`, and `Tests` only when the feature owns matching content.
-Models, textures, materials, animations, and prefabs that form one imported or
-authored unit should remain together beneath their feature. Promote an asset to
-its project's `Shared` folder only after several scenes genuinely depend on it. Do not create catch-all `Common`,
-`Misc`, `Managers`, or `Helpers` folders.
+Where each file goes (the smallest owner of its users, the kind folders, `Shared` only for what several scenes use,
+no catch-all folders) is [Naming](../../../Documentation/Naming.md#folder-layout) D13–D17.
 
 Vendor-owned packages and generated provider paths keep their original layout
 so upgrades and dependency resolution remain safe. A game-owned derivative may
@@ -128,13 +123,13 @@ its Game-layer feature set). After every installer has installed, the compositio
 game's installers only:
 
 ```csharp
-public sealed class PuzzleRulesInstaller : GameFeatureInstaller
+public sealed class GameRulesInstaller : GameFeatureInstaller
 {
     protected override void InstallFeature(ApplicationBuilder builder, UnityApplicationContext context) { }
 
     protected override void ReplaceServices(ApplicationBuilder builder, UnityApplicationContext context)
     {
-        builder.Services.ReplaceSingleton<ILevelWinInterstitial>(services => new PuzzleWinInterstitial(...));
+        builder.Services.ReplaceSingleton<ILevelWinInterstitial>(services => new GameWinInterstitial(...));
     }
 }
 ```
@@ -263,7 +258,7 @@ copies what a game starts from into `Assets/Game/<Game>`, where the game owns it
 
 - **Example**: every asset of a template's example (a feature set of layer
   Example), under the area the example sits in, such as `Gameplay`, with the
-  example's name replaced by the game's (`MissionConfig` → `<Game>Config`).
+  example's name replaced by the game's (`<Example>Config` → `<Game>Config`).
 - **Template**: the configs a template's feature set lists and the configs its
   installers hold, with the assets they reference.
 - **Shell**: the service configs and the Runtime, Splash, Loading and
@@ -360,8 +355,8 @@ presentation, not which routes navigation is allowed to reach.
   the shared cover/reveal transition for preparation and commit.
 - **Custom Timing** gives the pair its own **Cover Duration** and **Reveal Duration** (seconds, 0 cuts at once)
   in place of `TransitionConfig`'s, for every cover and reveal of that navigation. With a loading scene the
-  loading screen's own show and hide durations apply instead. Pairs without it, startup and restart keep `TransitionConfig`'s times. A listed pair still chooses its
-  loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
+  loading screen's own show and hide durations apply instead. Pairs without it, startup and restart keep
+  `TransitionConfig`'s times. A listed pair still chooses its loading scene from Scene Override, so to change only the timing of a pair that should keep Default Loading,
   assign Default Loading's scene as its Scene Override. A game lists its pairs in its `GameFeatureSet`'s
   **Route Overrides**.
 
@@ -376,7 +371,7 @@ the complete route registry, and normalized relative weights for scene loading,
 route preparation, and route commit progress. Each `ApplicationRoute` holds a
 stable lowercase slash-path id, a direct `GameScene` reference, a localized
 navigation message key, and an explicit retention policy. Use ids such as
-`menu`, `gameplay`, or `mode/puzzle`; consumers still select route assets
+`menu`, `gameplay`, or `mode/<name>`; consumers still select route assets
 directly rather than entering those ids as strings. In a player build, content
 in an Addressables bundle holds its own copy of a route asset that the built-in
 Bootstrap scene registers, so the navigator resolves a requested route to the
@@ -479,56 +474,18 @@ local cache data and must not be committed. The same export is available from
 local tooling. A schema upgrade refreshes the manifest once after the next
 Editor domain reload; normal asset changes require an explicit export.
 
-Repository agents should query this cache through
-`.agents/skills/unity-architecture/scripts/query_architecture.py`, starting with
-`summary`. For feature planning, run `plan "<feature request>"` to obtain an
-evidence-gated draft containing candidate ownership/layers, files to inspect,
-risks, validation work, and mandatory decision gates. The draft never
-authorizes mutations or invents an exact edit list before source review and
-user approval. After accepting that scope, run `review "<feature request>"` to
-collect bounded, line-numbered, redacted source evidence with content hashes and
-reconcile concepts that the manifest could not see. Review packets remain
-read-only and keep their mutation proposal empty. Use
-`design-proposal "<feature request>"` for a deterministic Editor-focused
-operation design with exact paths, content requirements, paired Unity meta
-operations, and affected assemblies inferred from those operations. It does not
-generate code or authorize mutation. After source interpretation, validate the
-exact JSON operation list with `validate-proposal -` through stdin or a
-project-relative file under `.agents/proposals`. Passing validation only means
-the proposal is ready to present for approval; it never authorizes or applies
-changes.
+In Editor and development builds, tap the FPS text in a screen corner to open the safe-area-aware Runtime Debug
+Hub ([Diagnostics](../../UnityArchitect/Modules/Diagnostics/README.md)). Its pages cover app health and startup,
+device, time, localization, scenes, settings, save data, remote config, player progress, audio, resources and logs.
+Destructive actions require a second tap within three seconds (`DiagnosticsUiConfig`). Internal module correctness
+probes belong in tests or logs instead of permanent phone UI.
 
-For bounded code generation, `prepare-run "<feature request>"` builds a compact
-provider prompt from the validated proposal and at most four reviewed source
-files. `run-agent "<feature request>"` reads the ignored local command-array
-configuration at `.agents/agent-runner.local.json`, invokes the provider without
-a shell, and rejects extra or missing paths. Inspect its normalized response,
-then use `apply-agent-response` with the returned approval code only after that
-exact response is approved. Apply supports create/edit, owns paired meta
-content, rolls back failed writes, and never commits. Optional response files
-belong under ignored `.agents/runs/`.
-
-Use `context "<feature request>"` when only verified facts and
-navigation paths are needed, then use the smallest relevant `flow`, `scene`,
-`module`, `type`, `validation`, or `search` query. A result with `"stale": true`
-is navigation help only and must be refreshed before it is treated as current
-architecture evidence.
-
-In Editor and development builds, tap the floating `DEBUG` button to open the
-safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
-workflows: application health and startup, time, localization,
-scenes, settings, save, audio, and resources. Destructive actions
-require a second tap within three seconds. Internal module correctness probes
-belong in tests or logs instead of permanent phone UI.
-
-The reusable gameplay Input adapters are available, but this game currently has
-no project gameplay `InputActionAsset` and does not install `UnityInputModule`.
-`Persistent/Scenes/Persistent.unity` owns the one application-level
-`EventSystem` and `InputSystemUIInputModule` used by transient scene Canvases;
-individual screens and popups must not create another input bridge. Define
-game-specific maps/actions before composing gameplay input, and do not invent
-gameplay action names in infrastructure. Register an Input debug page only
-after the service exists and there is a recurring device workflow to expose.
+`InputFeatureInstaller` in Bootstrap installs the Input module with the shell's
+`Persistent/Configs/Services/Input/GameInputActions.inputactions` (map `Menu`: `Start`, `Back`). A game adds its
+own maps through its feature set's **Input Actions**; they are combined with the shell's at startup.
+`Persistent/Scenes/Persistent.unity` owns the one application-level `EventSystem` and `InputSystemUIInputModule`
+used by transient scene Canvases; individual screens and popups must not create another input bridge. Game action
+names stay in the game's maps, never in the shell's.
 
 Logging is configured by `Persistent/Configs/Services/Logging/LogConfig.asset`. The master
 switch disables all output, while each level can be filtered independently.
@@ -566,9 +523,9 @@ Remote Config local defaults are configured in
 `Persistent/Runtime/RemoteConfig/RemoteConfigServiceInstaller`. The reusable Systems service owns
 immutable typed snapshots and uses the fallback order
 `Remote -> Cache -> Local Defaults`. Cache data is stored through `ISaveService`;
-a corrupt or unavailable cache leaves local defaults active. A provider failure
-is retried once by `RefreshRemoteConfigGameFlowStep` with a five-second timeout, then
-GameFlow continues with the committed fallback snapshot.
+a corrupt or unavailable cache leaves local defaults active. `RefreshRemoteConfigGameFlowStep` has a five-second
+timeout and failure mode Continue: a provider failure or timeout is not retried at startup, and GameFlow continues
+with the committed fallback snapshot.
 
 Provider SDKs implement `RemoteConfigSourceAsset` in the Unity platform layer
 and are assigned to the `RemoteConfigConfig` a game supplies in its feature set. The shell's own config has no
@@ -610,9 +567,9 @@ loading and compositions without the progress synchronizer. With the synchronize
 installed, saving delegates to the progress owner. Unsupported settings schemas
 block capture rather than overwriting incompatible data. Changes are debounced
 using `GameSettingsPersistenceConfig` (500 ms by default); going to background
-starts a pending save at once and shutdown flushes dirty state. Local persistence timing is separate from cloud autosave policy. Observer
-failures are isolated and logged. The Save debug page exposes persistence state,
-dirty/write flags, explicit save and flush operations.
+starts a pending save at once and shutdown flushes dirty state. Local persistence timing is separate from cloud
+autosave policy. Observer failures are isolated and logged. The Settings debug page shows persistence state,
+dirty/write flags, the last save and the last error, and has a Save Now button.
 
 Open `Tools > Unity Architect > Save > Save Manager` to inspect Editor-local
 save slots. It shows file size, modification time, envelope/schema metadata and
@@ -627,7 +584,7 @@ validate the settings defaults together with the localization catalog. The
 window previews effective audio levels, provides locale-aware language
 selection, and can import or export a defaults preset. Runtime mutations stay
 in the Runtime Debug Hub: the Settings page exposes every value, available
-languages, reset-to-defaults, and persistence save/flush state on device.
+languages, reset-to-defaults, and persistence state with Save Now on device.
 
 Settings Manager and the defaults Inspector use the selected LocalizationConfig
 and QualityConfig as the source for their pickers and validation. These Editor
@@ -733,11 +690,6 @@ In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
 assemblies, show validation issues only, copy a validation report, and export a
 machine-readable architecture manifest for local tooling.
 
-Architecture manifest queries are internal agent workflows. They provide
-project health, inventory, and bounded context without adding another Editor
-window. Feature development stays in the normal discuss, approve, implement,
-and verify loop.
-
 The `Health` runtime page probes Core, Bootstrap, and Persistent services
 independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module
 composition stays in the Editor Architecture Dashboard; scene hierarchy order
@@ -778,9 +730,9 @@ sorting, scope entry and exit, KeepAlive reuse, and final resource release.
 The popup owns one `UnityUIScope`, one navigation lifecycle bridge, and
 separate Localization and MVP participants. Its semantic hierarchy is
 `ViewRoot/Panel` with `Header`, `Content`, and `Footer`; the content groups
-Audio, Feedback, and Preferences sections instead of exposing a flat list of
-technical labels. It composes three shared Slider prefabs, one shared Toggle
-prefab, five shared ActionButton prefabs, and shared LocalizedText instances;
+Audio, Feedback, Preferences and Privacy sections, a Notifications row and an Account panel instead of exposing a
+flat list of technical labels. Notifications, Privacy and Account each have their own presenter binder beside
+`SettingsPresenterBinder`. It composes shared Slider, Toggle, ActionButton and LocalizedText prefabs;
 it does not copy their component stacks. The presenter binds master, music,
 and sound volume, vibration, language and quality values, reset, explicit
 save, save status, and close behavior. Repeated save or close input is
@@ -798,16 +750,14 @@ registration is needed. Game- or package-specific variants extend the shared
 atoms by prefab composition and presenter binders rather than introducing a
 hard dependency from base Presentation to UI Navigation or Game.
 
-Gameplay result presentation follows the payload boundary instead of using a
-shared mutable repository as a mailbox. `GameplaySceneServiceInstaller` owns
-the route-scoped result repository and resolves the Persistent save service
-through the local scope's parent provider. Mission completion records the
-result first, then passes the immutable `MissionResult` in a
-`UINavigationRequest`. `ResultPopupNavigationTarget` validates and prepares
-that typed payload before visual ownership changes; its presenter renders the
-prepared value and retains it only for locale-driven rerendering. Future
-outcome popups should follow the same split: persistence belongs to the owning
-feature scope, while one presentation request carries one immutable result.
+A result popup follows the payload boundary instead of using a shared mutable
+repository as a mailbox. The feature that produces the result records it in its
+own route-scoped repository first, then passes the immutable result in a
+`UINavigationRequest`. The popup's navigation target validates and prepares that
+typed payload before visual ownership changes; its presenter renders the prepared
+value and retains it only for locale-driven rerendering. Persistence belongs to
+the owning feature scope, while one presentation request carries one immutable
+result.
 
 `Shared/Prefabs/Controls/ActionButton.prefab` keeps the Unity Button
 transition at `None` and composes custom unscaled motion,
@@ -905,4 +855,4 @@ Malformed samples are excluded; absent measurements are not evidence of zero
 duration. The summary reports the slowest operation by category rather than
 summing potentially overlapping operations. Copy Report escapes CSV sample
 fields. This is an Editor-only view of existing logs, not a runtime profiler
-or total startup-duration measurement. Verify capture and presentation during R09.
+or total startup-duration measurement.

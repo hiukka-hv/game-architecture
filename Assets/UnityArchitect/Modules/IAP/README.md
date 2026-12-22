@@ -425,6 +425,13 @@ removes ads.
   values, advertising IDs, or device identifiers.
 - Confirmed orders discovered during restore are passed through the same
   idempotent processor but do not require store confirmation again.
+- A purchase report that a backend matches to a device reads its ids from
+  `IIAPDeviceIdSource` (`IAPDeviceIds`: device, vendor, attribution and
+  advertising id, empty when unknown). `UnityIAPDeviceIdSource` gives the engine
+  ids; an attribution provider registers its own source (the Adjust installer
+  adds the Adjust and advertising ids). A source never throws for a missing id
+  and returns in bounded time. The shell's server purchase reporter is the user
+  ([Shell IAP](../../../Game/Shell/Persistent/Runtime/IAP/README.md)).
 
 ## Validation boundary
 

@@ -240,6 +240,10 @@ when button sensory feedback is enabled. The implementation may require
 project audio, haptics, Addressables, or platform configuration; those
 dependencies do not belong in this module.
 
+The UGUI Editor assembly holds the Editor commands `prefab.apply` (build or change a prefab from a list of
+operations), `prefab.check` (layout and naming rules) and `prefab.render` (PNGs at several screen sizes), run through
+the [Automation bridge](../../../../Tools/UnityArchitect.Automation/README.md#editor-commands).
+
 No UI Toolkit adapter is implemented yet. A future adapter belongs in its own
 package and should be added only after a real screen-level consumer proof
 implements `IActionButtonView` without changing presenters or Foundation
