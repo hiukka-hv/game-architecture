@@ -38,6 +38,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - `LevelResultPopup.prefab` viết bằng YAML, chưa duyệt bằng mắt.
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
 - Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
+- Ví dụ Mission đặt popup ở `Examples/Mission/Prefabs/Popups/Result/`; theo D13 và D22 (core) không có thư mục
+  `Popups`: chuyển vào thư mục chức năng của nó, giữ GUID.
 
 ## Editor và công cụ
 
