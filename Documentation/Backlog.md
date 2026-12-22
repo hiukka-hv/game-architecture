@@ -60,8 +60,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
 - `play.run` chưa chọn được kích thước Game view (chụp theo cửa sổ đang mở), chưa bấm được object 2D ngoài UI, chưa
   kéo/vuốt; bước `measure` chỉ ghi số tổng hợp, chưa lưu file Profiler `.data` để mở lại trong Profiler.
-- README Shell ("Debugging and validation") trỏ tới `.agents/skills/unity-architecture/scripts/query_architecture.py`,
-  file không còn trong repo: sửa hoặc bỏ đoạn đó.
 - Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
 - Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13

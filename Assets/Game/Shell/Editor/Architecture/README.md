@@ -30,7 +30,8 @@ Timing. *Tools > Unity Architect > Architecture > Export Manifest* writes
 None. A game uses the window as it is.
 
 ## Must not break
-- `ArchitectureManifestExporter.ExportForAutomation` and the manifest's schema: local tools read them. No test.
+- `ArchitectureManifestExporter.ExportForAutomation` and the manifest's schema, for local tools outside this
+  repository; no tool in this repository reads the manifest. No test.
 - Dependency rules. `ArchitectureDependencyValidatorTests`.
 
 ## Used by
