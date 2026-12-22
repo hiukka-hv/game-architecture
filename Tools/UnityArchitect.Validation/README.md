@@ -35,6 +35,10 @@ It runs:
   refuses when that would add a defect, so the baseline only shrinks. A repository without a baseline (a new
   template or game) creates its first one with the same command. Each repository keeps its own baseline; on a merge
   from `main`, keep the receiving branch's file and run the command again.
+- The Unity files check (`unity_files.py`): under `Assets`, a file or folder without its `.meta`, a `.meta` without
+  its asset, and a GUID in two `.meta` files fail (B6, C18, D33, D35). Names Unity hides (starting with `.`, ending
+  with `~` or `.tmp`) are skipped, and so is the inside of a folder Unity imports as one asset (its `.meta` has no
+  `folderAsset: yes`, such as an `.androidlib`). References to a GUID that no longer exists are not checked.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
   that suite), `Templates` and `Validation`.

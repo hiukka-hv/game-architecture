@@ -13,6 +13,7 @@ sys.dont_write_bytecode = True
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 PACKAGING = Path('Tools/UnityArchitect.Packaging')
 SOURCE_RULES = Path('Tools/UnityArchitect.Validation/source_rules.py')
+UNITY_FILES = Path('Tools/UnityArchitect.Validation/unity_files.py')
 TEST_SUITES = (
     'Tools/UnityArchitect.Automation/tests',
     'Tools/UnityArchitect.Packaging/tests',
@@ -30,6 +31,7 @@ def child_commands(repository: Path) -> list[tuple[str, list[str]]]:
          '--repository', str(repository), '--packages', str(packaging / 'packages'),
          '--policy', str(packaging / 'catalog-policy.json'), '--compact']),
         ('source-rules', python + [str(repository / SOURCE_RULES), '--repository', str(repository)]),
+        ('unity-files', python + [str(repository / UNITY_FILES), '--repository', str(repository)]),
     ]
     for suite in TEST_SUITES:
         commands.append((suite, python + ['-m', 'unittest', 'discover',
