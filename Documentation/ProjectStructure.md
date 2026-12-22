@@ -13,20 +13,14 @@ specific component.
 | `Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap` | Unity bootstrap host and application composition boundary. |
 | `Assets/UnityArchitect/Foundation/GameFlow` | Startup pipeline, conditions, steps and Unity integration. |
 | `Assets/UnityArchitect/Modules` | Reusable capabilities with domain, Unity, Editor and provider code as applicable. |
-| `Assets/UnityArchitect/Providers` | Shared SDK integration, including Firebase and AppLovin MAX. |
-| `Assets/Game` | Application shell: composition, configuration, presentation and content up to the Menu. Gameplay comes from a [template branch](Templates.md). |
-| `Tools` | Packaging (starter and package export), Editor automation bridge, public API inventory and source checks. Python tests pass (`Tools/UnityArchitect.Validation/check_source.py`); PublicApi snapshot drift and a clean-consumer import have not been checked in this pass. |
+| `Assets/UnityArchitect/Providers` | SDK integrations: Adjust, AppLovin MAX, Firebase. |
+| `Assets/Game/Shell` | Application shell: composition, configuration, presentation and content up to the Menu. A template adds its own folder on its branch ([Templates](Templates.md)). |
+| `Documentation` | Workflow, capabilities, architecture, naming and the other repository-wide rules. |
+| `Tools/UnityArchitect.Automation` | Editor automation and parallel test slots (`unity_automation.py`, `unity_slots.py`). |
+| `Tools/UnityArchitect.Packaging` | Bundles released to the `upm` branch, package export and the starter. |
+| `Tools/UnityArchitect.Templates` | Scaffolding and branch checks for templates. |
+| `Tools/UnityArchitect.PublicApi` | Inventory of the public API surface. |
+| `Tools/UnityArchitect.Validation` | Source checks run by CI (`check_source.py`) and Unity test runs. |
 
-The project version file currently specifies Unity `6000.3.10f1`. This is a
-configuration observation, not an import or compilation result.
-
-No Unity Editor, device, provider, compilation or test run was performed for
-this documentation batch. Existing tests and old generated reports are not
-treated as fresh results.
-
-## Remaining review
-
-Review each module's public contracts, consumers, configuration, serialized
-assets, lifecycle and tests before declaring it complete. Open items are in
-`Documentation/Backlog.md`. Review packaging, clean consumer setup
-and target device behavior separately.
+Unity `6000.3.10f1` (`ProjectSettings/ProjectVersion.txt`). Games install the core and a template as packages
+([Packaging](../Tools/UnityArchitect.Packaging/README.md)). Open work is in [Backlog](Backlog.md).

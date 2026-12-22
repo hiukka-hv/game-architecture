@@ -29,8 +29,6 @@ not evidence that the test passed. Record the actual host and result when
 claiming a workflow is verified. Compilation does not establish performance,
 provider behavior or visual correctness.
 
-Documentation is being rebuilt. Module behavior, setup, public APIs, assets,
-tests and distribution still need individual review. Existing module READMEs
-under `Assets` are useful navigation, but check them against source before
-relying on their claims. Keep each fact under one owner and update it when the
-corresponding behavior or setup changes.
+Module READMEs are being brought to the [Module README template](ModuleReadme.md). A README in that shape says
+which commit it was checked against; read the code changed since then. Any other README is navigation: check it
+against the source before relying on it. Keep each fact under one owner and update it in the task that changes it.

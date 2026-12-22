@@ -87,8 +87,8 @@ blocker; UI Navigation operates within a UI/scene scope. Player Progress owns a
 profile-scoped session and local journal; Game coordinates identity and cloud
 workflows. Presentation provides UI contracts and scope lifecycle, with an
 optional MVP adapter. These observations cover representative source owners,
-not every caller, configuration or failure path. The Bootstrap scene exists,
-but its live composition and startup experience have not been revalidated.
+not every caller, configuration or failure path. `ApplicationStartupFlowTests` plays the Bootstrap scene through
+startup and shutdown.
 
 ## Compatibility and verification
 
@@ -103,25 +103,15 @@ verification before requesting approval. Report source analysis, automated
 checks, actual-host workflow verification and remaining work separately.
 Measure target-device frame time and allocations before claiming performance.
 
-Genre templates and extension points follow demonstrated consumer needs after
-the platform is stable; they are not required layers or evidence of reuse.
+Templates and their extension points are described in [Templates](Templates.md).
 
 ## Architecture decisions (2026-12-02)
 
 Recorded after a system-level review. Module audits apply these decisions.
 
-Changes to make:
-
-1. Done: Unity Lifecycle and Pooling do not depend on Bootstrap. Their modules
-   take the host object or root transform instead of the bootstrap context.
-2. Unity RemoteConfig depends on the Save contracts (`Systems.Save`) only, not
-   on the Unity Save adapter.
-3. ScriptableObject event bridges of Analytics and RemoteConfig move to
-   optional assemblies, so those modules do not require Events.
-4. One Play Mode integration test covers Bootstrap, GameFlow, the initial
-   route and shutdown.
-5. Publishing a scene service scope reports a scene service that hides a
-   shared service of the same type.
+Done: Unity Lifecycle and Pooling take the host object or root transform instead of the bootstrap context; one
+Play Mode test covers Bootstrap, GameFlow, the initial route and shutdown (`ApplicationStartupFlowTests`). The other
+changes decided that day are open work in [Backlog](Backlog.md).
 
 Conventions:
 

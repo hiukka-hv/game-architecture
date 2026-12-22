@@ -37,8 +37,9 @@ rules and add their own.
 ## Code rules
 
 - Format by `.editorconfig`: lines up to 120 characters (over 140 is a defect), methods about 60 lines, files about
-  500 lines, nesting up to 4 levels. Do not wrap a call or declaration that fits on one line. A long partial class
-  is still one class: split by responsibility.
+  500 lines (a cohesive class up to about 800, see [Architecture](Documentation/Architecture.md)), nesting up to 4
+  levels. Do not wrap a call or declaration that fits on one line. A long partial class is still one class: split by
+  responsibility.
 - One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
   and no boundary.
 - A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.

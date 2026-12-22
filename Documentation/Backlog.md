@@ -39,6 +39,13 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 - Khóa tiến độ đã đổi sang `gameplay.campaign.<modeId>`; game đã phát hành với khóa cũ cần chuyển dữ liệu.
 - Chưa có test tự động (cần Editor có giao diện): Play This Level, menu Level Data > Export/Import JSON.
 
+## Quyết định kiến trúc chưa làm (2026-12-02)
+
+- Unity RemoteConfig còn tham chiếu `UnityArchitect.Platforms.Unity.Save`; chỉ nên dùng `Systems.Save`.
+- Cầu nối ScriptableObject của Analytics và RemoteConfig chưa tách assembly riêng: cả hai còn tham chiếu
+  `UnityArchitect.Platforms.Unity.Events`.
+- Chưa thấy cảnh báo khi một service trong scene scope che service dùng chung cùng kiểu.
+
 ## Editor và công cụ
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
@@ -95,6 +102,6 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
 ## Quyết định còn hiệu lực
 
 - Unity ghim 6000.3.10f1, UniTask ghim tag 2.5.11. Giấy phép MIT.
-- Phân phối bằng gói UPM và Starter. Hai file cấu hình Firebase của repo không đi theo bản phát hành; `.gitignore` giữ
-  mức tổng quan.
+- Phân phối bằng bundle qua git tag `upm/<bundle>/<version>` (xem Packaging README) và Starter. Hai file cấu hình
+  Firebase của repo không đi theo bản phát hành; `.gitignore` giữ mức tổng quan.
 - `ScriptableEvent.Raise` giữ ném `AggregateException`; Input giữ gọi callback trực tiếp.
