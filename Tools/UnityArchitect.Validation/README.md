@@ -21,7 +21,7 @@ It runs:
   | A C# line over 140 characters (a long string literal excepted), a file over 800 lines | Fails when new or more than the baseline |
   | A broken relative link or anchor in `AGENTS.md`, `Documentation`, `Assets` or `Tools` Markdown | Fails when not in the baseline |
   | A module, or a Shell part with a README, whose folder is not cited in `Documentation/Capabilities.md` (short `Modules/X` or full `Assets/...` path) | Fails (no baseline) |
-  | `new GameObject` or `AddComponent` (C19) or `Resources.Load` (C18) in `Assets/Game` code outside `Editor` and `Tests` | Fails when new or more than the baseline |
+  | `new GameObject` or `AddComponent` (C8) or `Resources.Load` (C7) in `Assets/Game` code outside `Editor` and `Tests` | Fails when new or more than the baseline |
   | A `///` comment in a file with no interface, abstract class or virtual member (B4) | Fails when new or more than the baseline |
   | Lines of 121 to 140, files of 501 to 800 lines, methods over 60 lines or nested over 4 levels, module READMEs not in the shape of `Documentation/ModuleReadme.md` | Counted as warnings |
   | A class over 500 lines with all its partial files (H7), a class holding more than 7 services in `_` fields (H7), an `Assets/Game` interface with one implementation (B2), a serialized `string` field named `...Id`, `...Key`, `...Route` or `...Address` with no picker attribute (E1) | Counted as warnings; `--details` lists the classes and interfaces |

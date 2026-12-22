@@ -30,18 +30,20 @@ No other file changes in any of the three. When one would, the split is wrong.
 ## Rules
 
 1. **H1** One class does one job of the table above. A file named after a job (`Mode.Payment.cs`) is a separate job: make
-   it its own class.
+   it its own class. A config holds only the values of the part that reads them ([Naming](Naming.md#configs), D23).
 2. **H2** Each variant is its own class with its own asset, behind one contract the feature calls. The feature never
    special-cases a variant by type (`is X`, a `switch` on a kind): what differs lives in the variant.
 3. **H3** The coordinator stays thin: it starts, orders and ends the parts. A flow that belongs to another feature (an offer
    popup inside an item file, a purchase inside a level flow) moves to that feature.
-4. **H4** Features talk through a contract or an event channel (the [Events](../Assets/UnityArchitect/Modules/Events/README.md)
-   module), never by reaching into another feature's classes.
+4. **H4** Features talk through a contract the owner exposes or a C# event on it, never by reaching into another
+   feature's classes. Inside `Assets/Game` a feature may also use an event channel asset (the
+   [Events](../Assets/UnityArchitect/Modules/Events/README.md) module) that a designer wires in the Inspector; a core
+   module never requires one ([Architecture](Architecture.md), I8).
 5. **H5** Each method belongs to the feature and the job its folder and file name say.
 6. **H6** A feature registers itself: its installer and its `GameFeatureSet` entry. Removing the feature is deleting its
    folder and that entry.
-7. **H7** Split when a class (all its partial files together) passes about 500 lines, holds more than about 7 services, or
-   has partial files named after jobs.
+7. **H7** Review the split when a class (all its partial files together) passes about 500 lines (B1), holds more than
+   about 7 services, or has partial files named after jobs.
 
 ## Folders
 
@@ -64,9 +66,10 @@ Shared parts go by kind; each variant that has more than one file gets a folder 
   more than a few files.
 - The core already does this for providers: `Modules/Advertising/Providers/AdMob` and `.../MAX` each hold one
   provider whole.
+- The shell's Loading and Splash show the shared parts: `Runtime/Flow` holds the execution contracts and services,
+  `Runtime/Presentation` the presenters, binders and views; the config and module stay at the `Runtime` root.
 
-Folder and file names follow [Naming](Naming.md); views and presenters go in `Presentation`, as
-[Assets/Game/AGENTS.md](../Assets/Game/AGENTS.md) says.
+Folder and file names follow [Naming](Naming.md).
 
 ## Models in the core and the template
 

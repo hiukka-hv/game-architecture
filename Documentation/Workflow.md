@@ -89,7 +89,7 @@ Files:     each file and its change
 Affects:   each line of Users from step 2 → whether it must change too
 Keep:      from Keep in step 2
 Guide:     the task guide followed (Documentation/Tasks/<kind>.md), or "none yet"
-Rules:     the codes that apply (for example C19, D2, E1, H2)
+Rules:     the codes that apply (for example C8, D2, E1, H2)
 Check:     the tests (from find_tests, find_references), the checks by hand, what only the user can check (device)
 Docs:      the README, Capabilities and changelog entries to write
 Commit:    the commits, split by part, with their messages

@@ -53,9 +53,13 @@ Every rule has a code, a letter for its document and a number in order; plans an
 | C | [Assets/Game/AGENTS.md](Assets/Game/AGENTS.md) |
 | D | [Naming](Documentation/Naming.md) |
 | E | [Inspector Fields](Documentation/InspectorFields.md) |
-| F1–F7 | [UI Layout](Documentation/UILayout.md), its numbered sections |
+| F | [UI Layout](Documentation/UILayout.md) |
 | G | [Reusable Parts](Documentation/ReusableParts.md) |
 | H | [Features](Documentation/Features.md) |
+| I | [Architecture](Documentation/Architecture.md) |
+| J | [Templates](Documentation/Templates.md) |
+
+Each rule has one owner document; another document points to its code instead of repeating it.
 
 ## Always
 
@@ -75,10 +79,10 @@ Every rule has a code, a letter for its document and a number in order; plans an
 
 ## Code rules
 
-- **B1** Format by `.editorconfig`: lines up to 120 characters (over 140 is a defect), methods about 60 lines, files about
-  500 lines (a cohesive class up to about 800, see [Architecture](Documentation/Architecture.md)), nesting up to 4
-  levels. Do not wrap a call or declaration that fits on one line. A long partial class is still one class: split by
-  responsibility.
+- **B1** Format by `.editorconfig`: lines up to 120 characters (over 140 is a defect), methods about 60 lines,
+  nesting up to 4 levels. Do not wrap a call or declaration that fits on one line. A class, all its partial files
+  together, is reviewed at about 500 lines: split it by responsibility, or keep it whole up to about 800 when it is
+  one cohesive behavior and the plan says so. Over 800 is split.
 - **B2** One responsibility per class; depend on contracts the owner exposes. No interface with a single implementation
   and no boundary. A feature is split into parts as [Features](Documentation/Features.md) says.
 - **B3** A Unity or vendor default file (such as `AndroidManifest.xml`) starts from the default unchanged; only add lines.

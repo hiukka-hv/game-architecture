@@ -10,6 +10,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Docs: every rule has one owner document and a code (Architecture I, Templates J, one F code per UI rule); class
+  size, events, folder and config rules no longer disagree; Game AGENTS codes renumbered (C1–C18, Naming D1–D35).
 - Debug popup: sections are tabs, controls are finger-sized, it keeps to the safe area and only its header or Close
   button closes it; Back / Next are stacked in the bottom-left corner.
 - Feature sets: two same-layer configs fitting one setting (sibling types) fail at start-up instead of the first winning.
