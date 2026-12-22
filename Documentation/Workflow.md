@@ -9,8 +9,8 @@ the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `As
   - A reply is read as the answer to the last question still waiting for the user. When no question is waiting, or
     it is not clear which one it answers, ask.
   - A message with several requests is split into tasks, done in the order written; each task gets its own kind.
-- Kind: question, bug, change, new feature, ads/purchases/revenue, review or audit, docs, release (the rows of the
-  table in step 2). A task that fits two kinds takes the one with the deeper row.
+- Kind: question, bug, change, new feature, performance, ads/purchases/revenue, review or audit, docs, release (the
+  rows of the table in step 2). A task that fits two kinds takes the one with the deeper row.
 - Parts touched, and the docs to read for them (the table in `AGENTS.md`). When it is unclear whether the work belongs
   to the Shell, the template or the game, ask.
 - Look in [Capabilities](Capabilities.md): exists (use it), exists but short (extend it in its owner), missing (build).
@@ -72,6 +72,7 @@ than the request.
 | Question | Enough to answer with evidence; answer and stop here. |
 | Bug | All of the above, reproduction or exact cause required. |
 | Change | All of the above except the reproduction; name the behavior that changes and the users that see it. |
+| Performance | All of the above; measure the scene or flow first with a `play.run` script and its `measure` step, and give the same script for the check after the change ([Running, debugging and measuring](Tasks/RunAndDebug.md)). A target in milliseconds or megabytes is confirmed on a device. |
 | Ads, purchases, revenue | All of the above; trace serialized field, overriding property and consumer before calling anything a bug. |
 | Audit | Read every file of the part in full: list its classes (keep, redundant, wrong, missing), the capabilities it lacks and its main flow. |
 | New feature | Items 3, 4 and 5 required; answer "would another game need it?" |
@@ -125,8 +126,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   is fixed, or reported with the reason; never left unsaid.
 - Check the result against `Done when` from step 1: each point → its evidence (a test, a render, a log, a measured
   value). A point without evidence is not done: say so, and how the user can check it (device, store, ads).
-- Report results as they ran: a timeout or an abort is not a pass. Name what could not be checked (Play Mode,
-  device, store, ads).
+- Report results as they ran: a timeout or an abort is not a pass. Play Mode is checked with `play.run`; name what
+  could not be checked (sound, motion, device, store, ads).
 
 ## 6. Finish
 

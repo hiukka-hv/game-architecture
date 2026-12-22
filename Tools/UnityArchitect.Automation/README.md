@@ -91,6 +91,11 @@ Addressables, rendering and checking a prefab, running the game) through named c
 open Editor runs a command after the request's source compiled; each command checks the rules it owns before writing
 and reports what it checked by rule code.
 
+Commands, and compiles and tests sent to `unity_automation.py`, need the project open in the Editor. Before sending
+one, check it: a Unity window titled with the project's folder name is open (`Temp/UnityLockfile` also exists while
+it is open, but can stay after a crash). When it is not open, stop and ask the user to open it; a request sent to a
+closed Editor waits until `--wait-seconds` and proves nothing.
+
 ```powershell
 python Tools/UnityArchitect.Automation/unity_automation.py command --command prefab.render `
   --arguments '{"prefab": "Assets/Game/Shell/Menu/Settings/Prefabs/SettingsPopup.prefab", "activate": ["View"]}' `

@@ -29,7 +29,6 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | Anything | [Capabilities](Documentation/Capabilities.md): what the core and the template already give |
 | A scene, prefab, asset, `ProjectSettings` or `.meta` file | [Changing Unity files](Documentation/Tasks/UnityFiles.md) |
 | A new prefab, widget, level or Prefab Variant | [Making a prefab or widget](Documentation/Tasks/Prefab.md) |
-| A new screen or HUD, or a layout change | [Making a screen or HUD](Documentation/Tasks/UIScreen.md) |
 | A config or a tuning value | [Adding a config or a tuning value](Documentation/Tasks/Config.md) |
 | A sprite, collider or other world object | [Making world objects](Documentation/Tasks/World2D.md) |
 | A particle, sound, vibration or other feedback | [Making effects and feedback](Documentation/Tasks/Effects.md) |
@@ -47,7 +46,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | New or renamed folders, assets, identifiers | [Naming](Documentation/Naming.md) |
 | Serialized ids, keys, routes, addresses | [Inspector Fields](Documentation/InspectorFields.md) |
 | A new shared part, or moving a part to the core | [Reusable Parts](Documentation/ReusableParts.md) |
-| A screen, popup or HUD | [Making a popup](Documentation/Tasks/Popup.md) for a popup; [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
+| A screen, popup or HUD, or a layout change | [Making a screen or HUD](Documentation/Tasks/UIScreen.md), [Making a popup](Documentation/Tasks/Popup.md) for a popup; [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
 | Ads, purchases, rewards, revenue | Shell [Advertising](Assets/Game/Shell/Persistent/Runtime/Advertising/README.md), [IAP](Assets/Game/Shell/Persistent/Runtime/IAP/README.md), [Rewards](Assets/Game/Shell/Persistent/Runtime/Rewards/README.md), [Tracking](Assets/Game/Shell/Persistent/Runtime/Tracking/README.md); trace the path end to end |
 | Saved data, progress, settings | [Save](Assets/UnityArchitect/Modules/Save/README.md), Shell [PlayerProgress](Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md): keys, schema versions, migrations |
 | Assets, Addressables | [Naming](Documentation/Naming.md), [Addressables Sync](Assets/Game/Shell/Editor/Addressables/README.md) |

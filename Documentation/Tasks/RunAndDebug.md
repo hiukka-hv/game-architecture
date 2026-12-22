@@ -17,6 +17,9 @@ task or to find a bug's cause.
 
 ## Steps
 
+Before any request to the open Editor, check that the project is open in it; when it is not, ask the user to open
+it ([Automation](../../Tools/UnityArchitect.Automation/README.md#editor-commands)).
+
 1. A bug: follow Workflow step 2 for its kind; reproduce it or name its exact cause before changing anything (A1).
 2. Compile and test through the bridge: the fixtures `find_tests.py` lists for the change and its users.
 3. Look at screens with `prefab.render`; at the running game with `play.run` (wait for an object, click it, take a
