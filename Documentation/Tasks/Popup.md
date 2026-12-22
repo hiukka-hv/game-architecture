@@ -51,4 +51,5 @@ group change. A render shows the saved prefab: texts a presenter fills at run ti
 
 - `popup.check` and `prefab.check` report nothing.
 - The renders at the three sizes are shown to the user next to the mockup.
-- In Play Mode the opener opens the popup and its close button closes it (by hand until a Play Mode command exists).
+- `play.run` opens the popup from its opener and closes it with its close button, with a screenshot of each and no
+  error logged.

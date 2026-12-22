@@ -28,8 +28,8 @@ names `Fx...` for effect art and `Sfx...` for sounds (Naming, asset kinds).
 3. An effect over UI: a UI particle inside that canvas, or the screen's Full-screen effect layer (C20, F8).
 4. A sound: import it in `Audio/Sfx` with an `Sfx` name, make it Addressable, and play it by its address.
 5. Durations, strengths and which pattern plays go in the feature's config ([Adding a config](Config.md)).
-6. `prefab.check` on the effect prefab; the tests from `find_tests.py`; `check_source.py`. How it looks and sounds is
-   checked in Play Mode by hand until a Play Mode command exists.
+6. `prefab.check` on the effect prefab; the tests from `find_tests.py`; `check_source.py`. How it looks is checked
+   with `play.run` and a screenshot where it plays; how it sounds and moves is checked by hand.
 
 ## Rules
 
@@ -38,4 +38,4 @@ B5, C19–C21, D13, D14, D21, F8, E1.
 ## Check before handing over
 
 - No sound or vibration is played outside `IAudioService` and `IHapticsService`.
-- The Play Mode check by hand is named in the report as not automated.
+- The `play.run` screenshots are shown; the checks by hand (sound, motion) are named as not automated.

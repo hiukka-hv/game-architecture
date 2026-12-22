@@ -36,6 +36,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Automation: `play.run` enters Play Mode in the open Editor, waits for objects, taps them through the EventSystem
+  (refusing a covered one), takes Game view screenshots and reports every logged error, then leaves Play Mode.
 - Automation: `prefab.apply` builds or changes a prefab from a list of operations (add, nest an instance, remove,
   rename, move, rect, add a component, set fields), creates a prefab or a Variant, saves only when every operation
   succeeded and fails only on layout findings it added.

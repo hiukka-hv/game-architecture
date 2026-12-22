@@ -38,8 +38,8 @@ Skeleton files in the `Art/<Skeleton>` of the function that shows it, and its pr
    ([MVP](../../Assets/UnityArchitect/Modules/MVP/README.md)); animate position, scale and alpha only, so the
    saved scale stays 1 (F34).
 4. Objects that animate often under UI text get their own child `Canvas` (F35).
-5. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. How it moves is checked in Play Mode by hand
-   until a Play Mode command exists.
+5. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. Its poses are checked with `play.run`
+   screenshots at the moments that matter; how it moves is checked by hand.
 
 ## Rules
 
@@ -49,4 +49,4 @@ B5, C8, D20, F34, F35, H1, E1.
 
 - No duration or distance is written in code; each lives in a config.
 - Cancelling the move (closing the screen) leaves the object in its final state.
-- The Play Mode check by hand is named in the report as not automated.
+- The `play.run` screenshots are shown; the motion check by hand is named as not automated.

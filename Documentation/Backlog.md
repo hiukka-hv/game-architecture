@@ -55,8 +55,8 @@ Phiếu audit chi tiết đã được gỡ khỏi cây mã, vẫn xem được 
   hưởng cả project. Chưa có `prefab.apply` gỡ component, chưa sửa được object bên trong prefab lồng.
 - Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
-- `prefab.render` chưa render được giao diện lúc chạy (chữ code điền, nút sinh theo item) nên ảnh khác màn hình thật;
-  cần lệnh Play Mode (vòng 3).
+- `play.run` chưa chọn được kích thước Game view (chụp theo cửa sổ đang mở), chưa bấm được object 2D ngoài UI, chưa
+  kéo/vuốt; chưa có `profile.capture` (đo Profiler trước/sau).
 - README Shell ("Debugging and validation") trỏ tới `.agents/skills/unity-architecture/scripts/query_architecture.py`,
   file không còn trong repo: sửa hoặc bỏ đoạn đó.
 - Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.

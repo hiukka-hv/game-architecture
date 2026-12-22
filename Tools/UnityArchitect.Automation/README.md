@@ -87,7 +87,7 @@ python Tools/UnityArchitect.Automation/unity_automation.py compile `
 ## Editor commands
 
 An agent does Editor work (creating a popup, building a prefab, creating or setting an asset, registering
-Addressables, rendering and checking a prefab) through named commands, never by editing prefab or settings YAML. The
+Addressables, rendering and checking a prefab, running the game) through named commands, never by editing prefab or settings YAML. The
 open Editor runs a command after the request's source compiled; each command checks the rules it owns before writing
 and reports what it checked by rule code.
 
@@ -136,6 +136,33 @@ may start with the root's name, as the findings of `prefab.check` give it:
 | `set` | `component` (`GameObject` for the object itself), `values` | Writes the values into that component. |
 
 A prefab Unity saved has no Undo; git is the way back, so read the diff of every prefab a command changed.
+
+### Running the game: `play.run`
+
+`play.run` enters Play Mode in the open Editor from `startScene` (default: the first enabled scene in Build
+Settings), runs the steps in the game's player loop, leaves Play Mode and restores the Editor's start scene. The
+Editor is busy for the whole run; keep its Game view open, since screenshots are taken from it at its size.
+
+```json
+{"startScene": "Assets/Game/Shell/Bootstrap/Scenes/Bootstrap.unity", "allowErrors": false, "steps": [
+  {"action": "waitFor", "target": "MenuScreen", "seconds": 60},
+  {"action": "click", "target": "SettingsButton"},
+  {"action": "waitFor", "target": "Header/CloseButton", "seconds": 10},
+  {"action": "screenshot", "name": "Settings"}
+]}
+```
+
+| `action` | Fields | Does |
+| --- | --- | --- |
+| `waitFor` | `target`, `seconds` (default 30) | Waits until exactly one active object's path ends with `target`. |
+| `wait` | `seconds` | Waits that long in real time. |
+| `click` | `target`, `seconds` | Waits for the object, then taps its center through the EventSystem; fails when another object covers it. |
+| `screenshot` | `name` | Saves the Game view to `Library/UnityArchitect/Automation/Play/<name>.png`. |
+
+The output lists each step's outcome, the screenshots, the Game view size, every error or exception logged during
+the run and the number of warnings. A step that fails stops the run; a logged error fails it unless `allowErrors`.
+Give `--wait-seconds` enough for startup; the steps stop about 20 seconds before it so Play Mode can end. Batch
+slots cannot run it: there is no Game view.
 
 A new command is a top-level class implementing `IUnityAutomationCommand` in the Editor assembly of the module that
 owns the work, with a test; add it to this table.

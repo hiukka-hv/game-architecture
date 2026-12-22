@@ -30,8 +30,8 @@ sorting layers, physics layers and the collision matrix in `ProjectSettings` (Ta
 4. Many copies made and removed during play come from a pool (C21); the prefab is rented inactive, set up, then
    activated.
 5. Values someone tunes (speeds, sizes, spacing) live in a config ([Adding a config](Config.md)).
-6. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. Draw order and motion are checked in Play Mode
-   by hand until a Play Mode command exists.
+6. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. Draw order is checked with `play.run`
+   screenshots; motion is checked by hand.
 
 ## Rules
 
@@ -40,4 +40,4 @@ B5, C8, C19, C21, D13, D14, D29, E1.
 ## Check before handing over
 
 - Each renderer's sorting layer matches its role; no overlap is fixed by moving an object to another layer.
-- The Play Mode check by hand is named in the report as not automated.
+- The `play.run` screenshots are shown; the motion check by hand is named as not automated.

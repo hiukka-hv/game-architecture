@@ -19,8 +19,8 @@ task or to find a bug's cause.
 
 1. A bug: follow Workflow step 2 for its kind; reproduce it or name its exact cause before changing anything (A1).
 2. Compile and test through the bridge: the fixtures `find_tests.py` lists for the change and its users.
-3. Look at screens with `prefab.render`; look at the running game in Play Mode by hand until a Play Mode command
-   exists, and say which checks were by hand.
+3. Look at screens with `prefab.render`; at the running game with `play.run` (wait for an object, click it, take a
+   screenshot, collect the logged errors); say which checks were by hand (sound, motion, device).
 4. Logs: read the Editor or device log of the run; quote the lines that prove a cause.
 5. Performance: measure before and after with the Profiler on the same scene and device; report both numbers.
 6. A game on an unreleased core: export the bundle, point the game at it, compile first, run, then restore the
@@ -29,6 +29,10 @@ task or to find a bug's cause.
 ## Rules
 
 A1, A3; Workflow steps 2 and 5.
+
+An Edit Mode test that enters Play Mode (`yield return new EnterPlayMode()`) loses every object made before that
+line in the domain reload, including the hidden object of a lambda that captures a local: keep such state in a
+static field or create it after the line.
 
 ## Check before handing over
 
