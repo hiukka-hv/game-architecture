@@ -2,6 +2,14 @@
 
 ## [{{VERSION}}]
 
+- Folders follow the functions of the game: `Gameplay/Flow` is gone, its parts are in `Gameplay/Level`, `Pause`,
+  `Result`, `Runtime` and `Prefabs`. Files keep their GUIDs, so references in a game stay valid.
+- The level prefab cache, the transition cover and the route lease are classes of their own.
+- Mission is split by function, and its orbs leave the session.
+- Template READMEs match the code. Needs core 1.0.0-beta.83.
+
+## [1.0.0-beta.32]
+
 - The sample's feature sets are in `GameFeatures`, outside `Resources`; Sync Addressables registers them. Needs core
   1.0.0-beta.81.
 - The Gameplay route is recognised by its id, so another copy of the route asset in a build still opens the level.
