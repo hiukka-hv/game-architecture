@@ -79,22 +79,13 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             }
 
             var values = new Dictionary<string, RemoteConfigValue>(_defaults.Count, StringComparer.Ordinal);
+            var issues = new List<string>();
 
             foreach (KeyValuePair<string, RemoteConfigValue> pair
                      in _defaults)
             {
-                try
-                {
-                    values.Add(pair.Key, ReadValue( remoteConfig.GetValue(pair.Key), pair.Value.Type));
-                }
-                catch (Exception exception)
-                    when (!(exception is OperationCanceledException))
-                {
-                    throw new InvalidOperationException(
-                        $"Firebase Remote Config key '{pair.Key}' could " +
-                        $"not be converted to {pair.Value.Type}.",
-                        exception);
-                }
+                RemoteConfigValueType type = pair.Value.Type;
+                ReadInto(values, issues, pair.Key, type, () => ReadValue(remoteConfig.GetValue(pair.Key), type));
             }
 
             DateTime fetchTime = info.FetchTime;
@@ -102,7 +93,25 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                 ? DateTimeOffset.UtcNow
                 : new DateTimeOffset(fetchTime.ToUniversalTime());
 
-            return new RemoteConfigPayload(values, fetchedAtUtc);
+            return new RemoteConfigPayload(values, fetchedAtUtc, issues);
+        }
+
+        // One key typed wrongly in the console must not cost the game every other new value.
+        internal static void ReadInto(
+            IDictionary<string, RemoteConfigValue> values,
+            ICollection<string> issues,
+            string key,
+            RemoteConfigValueType type,
+            Func<RemoteConfigValue> read)
+        {
+            try
+            {
+                values.Add(key, read());
+            }
+            catch (Exception exception) when (!(exception is OperationCanceledException))
+            {
+                issues.Add($"key '{key}' could not be converted to {type} ({exception.Message})");
+            }
         }
 
         private Dictionary<string, object> CreateFirebaseDefaults()

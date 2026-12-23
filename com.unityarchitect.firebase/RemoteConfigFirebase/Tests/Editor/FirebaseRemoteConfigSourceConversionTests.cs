@@ -27,6 +27,22 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
         }
 
         [Test]
+        public void ReadInto_WhenAKeyCannotBeRead_NamesItAndReadsTheNext()
+        {
+            var values = new Dictionary<string, RemoteConfigValue>();
+            var issues = new List<string>();
+
+            FirebaseRemoteConfigSource.ReadInto(values, issues, "bad", RemoteConfigValueType.Integer,
+                () => throw new FormatException("not a number"));
+            FirebaseRemoteConfigSource.ReadInto(values, issues, "good", RemoteConfigValueType.Integer,
+                () => RemoteConfigValue.FromInteger(5));
+
+            Assert.That(values.Keys, Is.EqualTo(new[] { "good" }));
+            Assert.That(issues, Has.Count.EqualTo(1));
+            StringAssert.Contains("'bad'", issues[0]);
+        }
+
+        [Test]
         public void ToMilliseconds_RejectsNegativeDuration()
         {
             Assert.That(
