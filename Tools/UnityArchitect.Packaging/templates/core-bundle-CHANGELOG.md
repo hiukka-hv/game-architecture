@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** *Scenes > Play or Stop* starts through Bootstrap from any open scene. Unity's Play button still plays a
+  scene outside the catalog on its own.
 - Shell READMEs name the prefabs, catalog and scene where they are now (Game Debug, Rewards, Tracking, Tutorial).
 - Art guide: effect sprites get an atlas of their own.
 

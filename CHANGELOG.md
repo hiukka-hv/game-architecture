@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- Scenes menu: **Play or Stop** starts through Bootstrap from any open scene; Unity's Play button still plays a scene
+  outside the catalog on its own.
 - Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`
   for a shared or persistent config) instead of a `Configs` folder at the game's root (D13).
 - Docs: module, shell and root READMEs match the code again (bundles over git, debug hub access, remote config

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 using UnityEditor;
 using UnityEditor.PackageManager;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Tests
@@ -44,6 +45,25 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         public bool ShouldPlayThroughBootstrap_ForCatalogScenesOnly(string activePath, bool isCatalogScene)
         {
             return SceneCatalogPlayModeCoordinator.ShouldPlayThroughBootstrap(activePath, isCatalogScene);
+        }
+
+        [Test]
+        public void BootstrapOverride_StartsAtBootstrap_AndRestoresThePreviousStartScene()
+        {
+            SceneAsset bootstrap = SceneCatalogEditorUtility.FindBootstrapScene(out string _);
+            Assume.That(bootstrap, Is.Not.Null, "This project has no enabled Bootstrap scene.");
+            SceneAsset previous = EditorSceneManager.playModeStartScene;
+            try
+            {
+                Assert.That(SceneCatalogPlayModeCoordinator.TryApplyBootstrapOverride(false), Is.True);
+                Assert.That(EditorSceneManager.playModeStartScene, Is.EqualTo(bootstrap));
+            }
+            finally
+            {
+                SceneCatalogPlayModeCoordinator.RestorePreviousStartScene();
+            }
+
+            Assert.That(EditorSceneManager.playModeStartScene, Is.EqualTo(previous));
         }
 
         [Test]

@@ -97,6 +97,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Assets/Game/Shell/Persistent/Configs/PersistentScene.asset`, `Assets/Game/Shell/Menu/Configs/MenuScene.asset`,
   the splash and loading scenes above; template `Assets/Game/LevelBase/Gameplay/Configs/GameplayScene.asset`
 - Editor: *Tools > Unity Architect > Scenes > Scene Catalog*, toolbar *Scenes > Open Scene Catalog*, *Scenes > Play or Stop*
+  (always through Bootstrap; Unity's Play button plays a scene outside the catalog on its own)
 - Where: `Assets/UnityArchitect/Modules/Scene` · Layer: Core
 - How: [Scene](../Assets/UnityArchitect/Modules/Scene/README.md), [Scene catalog editor](../Assets/Game/Shell/README.md#scene-catalog-editor)
 
