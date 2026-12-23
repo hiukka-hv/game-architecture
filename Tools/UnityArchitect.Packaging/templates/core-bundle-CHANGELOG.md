@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Shell READMEs name the prefabs, catalog and scene where they are now (Game Debug, Rewards, Tracking, Tutorial).
+- Art guide: effect sprites get an atlas of their own.
+
+## [1.0.0-beta.83]
+
 - Automation runs Editor commands in the open Editor: `asset.create`, `asset.set`, `asset.move`, `prefab.check`,
   `prefab.render`, `prefab.apply`, `popup.create`, `popup.check`, `font.apply`, `addressables.register`,
   `addressables.sync` and `play.run`, which plays a script of steps and can measure frames. A project adds its own by
