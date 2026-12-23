@@ -66,9 +66,7 @@ namespace Game.Persistent.IAP
             Validate();
             bool appStore = IsAppStore();
             return new IAPServerPurchaseReporter(
-                () => ReadSettings(services.GetService<IRemoteConfigService>()?.Current is RemoteConfigSnapshot remote
-                    ? remote.TryGetValue
-                    : (RemoteValueLookup)null, appStore),
+                () => ReadCurrentSettings(services.GetService<IRemoteConfigService>(), appStore),
                 () => services.GetService<IIAPDeviceIdSource>() ?? UnityIAPDeviceIdSource.Instance,
                 CreateFormat(appStore, Application.isEditor),
                 new UnityWebRequestIAPServerTransport(),
@@ -88,6 +86,21 @@ namespace Game.Persistent.IAP
         protected virtual IIAPServerReportFormat CreateFormat(bool appStore, bool test)
         {
             return new IAPServerReceiptFormat(appStore, test);
+        }
+
+        /// <summary>The settings now, marked pending while a key can still get its first remote value.</summary>
+        internal IAPServerReportSettings ReadCurrentSettings(IRemoteConfigService service, bool appStore)
+        {
+            if (!(service?.Current is RemoteConfigSnapshot remote))
+            {
+                return ReadSettings(null, appStore);
+            }
+
+            IAPServerReportSettings settings = ReadSettings(remote.TryGetValue, appStore);
+            bool usesKeys = !string.IsNullOrWhiteSpace(enabledKey) || !string.IsNullOrWhiteSpace(endpointKey);
+            bool isPending = usesKeys && service.HasRemoteSource && remote.Origin == RemoteConfigOrigin.Defaults;
+            return new IAPServerReportSettings(settings.Enabled, settings.Endpoint, settings.ApiKeyHeader,
+                settings.ApiKey, isPending);
         }
 
         /// <summary>The settings for one report: a Remote Config value that is set wins over the field.</summary>

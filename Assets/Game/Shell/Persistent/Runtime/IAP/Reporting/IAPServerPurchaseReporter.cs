@@ -9,8 +9,11 @@ namespace Game.Persistent.IAP
     /// <summary>Where and whether purchases go to the server, read again for every report.</summary>
     public readonly struct IAPServerReportSettings
     {
-        public IAPServerReportSettings(bool enabled, string endpoint, string apiKeyHeader, string apiKey)
+        /// <param name="isPending">Remote Config, which may still change these settings, has not answered yet.</param>
+        public IAPServerReportSettings(bool enabled, string endpoint, string apiKeyHeader, string apiKey,
+            bool isPending = false)
         {
+            IsPending = isPending;
             Enabled = enabled;
             Endpoint = endpoint ?? string.Empty;
             ApiKeyHeader = apiKeyHeader ?? string.Empty;
@@ -21,6 +24,7 @@ namespace Game.Persistent.IAP
         public string Endpoint { get; }
         public string ApiKeyHeader { get; }
         public string ApiKey { get; }
+        public bool IsPending { get; }
     }
 
     /// <summary>Builds the request body and reads the answer of one server contract.</summary>
@@ -41,7 +45,8 @@ namespace Game.Persistent.IAP
     /// <summary>
     /// Posts each purchase to the game's server after it was granted, with the store receipt and the device ids,
     /// and reads whether the server accepted it. Never blocks a purchase. Connection problems, timeouts and 5xx,
-    /// 408 and 429 answers are sent again later; other refusals leave the queue with a warning. The API key and the
+    /// 408 and 429 answers are sent again later, and so is a purchase the settings do not send while Remote Config
+    /// may still change them; other refusals leave the queue with a warning. The API key and the
     /// endpoint are never logged. Runs on the main thread, one report at a time (the report queue serializes it).
     /// </summary>
     public sealed class IAPServerPurchaseReporter : IIAPPurchaseReporter
@@ -74,6 +79,12 @@ namespace Game.Persistent.IAP
 
             cancellationToken.ThrowIfCancellationRequested();
             IAPServerReportSettings settings = _settings();
+            if (settings.IsPending && (!settings.Enabled || string.IsNullOrWhiteSpace(settings.Endpoint)))
+            {
+                _logging.Information($"Purchase {report.OrderId} waits for Remote Config before it is sent.");
+                return IAPPurchaseReportOutcome.RetryLater;
+            }
+
             if (!settings.Enabled)
             {
                 return IAPPurchaseReportOutcome.Discard;

@@ -278,8 +278,8 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - Where: `Assets/Game/Shell/Menu/Shop` · Layer: Shell
 - How: [Packs outside the Shop](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#packs-outside-the-shop)
 
-### Report purchases to a backend
-- Use: `IAPServerPurchaseReporter`
+### Report purchases to a backend, sent again until it answers
+- Use: `IAPServerPurchaseReporter`, `IAPPurchaseReportQueue`
 - Where: `Assets/Game/Shell/Persistent/Runtime/IAP` · Layer: Shell
 - How: [Reporting purchases](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#reporting-purchases-to-a-backend)
 

@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Game.Persistent.IAP;
 using NUnit.Framework;
 using UnityEngine;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.RemoteConfig;
@@ -131,6 +133,59 @@ namespace Game.Tests.Persistent.IAP
             {
                 UnityEngine.Object.DestroyImmediate(factory);
             }
+        }
+
+        [Test]
+        public async Task ReadCurrentSettings_IsPendingUntilRemoteConfigHasValues()
+        {
+            var factory = IAPServerPurchaseReporterFactory.Create(true, string.Empty, "iap_server_check",
+                "iap_endpoint");
+            using IApplication withSource = RemoteConfigApplication(new EmptySource());
+            using IApplication withoutSource = RemoteConfigApplication(null);
+            try
+            {
+                var remote = withSource.Services.GetRequiredService<IRemoteConfigService>();
+                Assert.That(factory.ReadCurrentSettings(remote, false).IsPending, Is.True);
+
+                await remote.RefreshAsync();
+                Assert.That(factory.ReadCurrentSettings(remote, false).IsPending, Is.False);
+
+                Assert.That(factory.ReadCurrentSettings(
+                    withoutSource.Services.GetRequiredService<IRemoteConfigService>(), false).IsPending, Is.False);
+                Assert.That(factory.ReadCurrentSettings(null, false).IsPending, Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(factory);
+            }
+        }
+
+        [TestCase(true, IAPPurchaseReportOutcome.RetryLater)]
+        [TestCase(false, IAPPurchaseReportOutcome.Discard)]
+        public async Task Report_WithoutAnAddress_WaitsOnlyWhileSettingsArePending(bool isPending,
+            IAPPurchaseReportOutcome expected)
+        {
+            var reporter = new IAPServerPurchaseReporter(
+                () => new IAPServerReportSettings(true, string.Empty, "x-api-key", "key", isPending),
+                () => new FixedIds("ad"), new IAPServerReceiptFormat(false, true), new FakeTransport(default),
+                TimeSpan.FromSeconds(5), new NoopLog());
+
+            Assert.That(await reporter.ReportAsync(Report(), CancellationToken.None), Is.EqualTo(expected));
+        }
+
+        private static IApplication RemoteConfigApplication(IRemoteConfigSource source)
+        {
+            var builder = new ApplicationBuilder();
+            builder.Modules.Add(new RemoteConfigModule(new Dictionary<string, RemoteConfigValue>(), "remote-config",
+                source, null, false));
+            return builder.Build();
+        }
+
+        private sealed class EmptySource : IRemoteConfigSource
+        {
+            public Task<RemoteConfigPayload> FetchAsync(CancellationToken cancellationToken = default) =>
+                Task.FromResult(new RemoteConfigPayload(new Dictionary<string, RemoteConfigValue>(),
+                    DateTimeOffset.UtcNow));
         }
 
         private static IAPServerPurchaseReporter Reporter(FakeTransport transport, bool enabled = true,

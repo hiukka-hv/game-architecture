@@ -56,7 +56,7 @@ namespace Game.Tests.Persistent.IAP
         }
 
         [Test]
-        public async Task Flush_StopsAtRetryLaterAndKeepsTheRestForTheNextSession()
+        public async Task Flush_KeepsAReportToRetryLaterForTheNextSession()
         {
             IAPPurchaseReportQueue queue = Queue();
             await queue.EnqueueAsync(Report("order-1"));
@@ -70,6 +70,41 @@ namespace Game.Tests.Persistent.IAP
 
             Assert.That(left, Is.Zero);
             Assert.That(_reporter.Sent, Is.EqualTo(new[] { "order-2" }));
+        }
+
+        [Test]
+        public async Task Flush_WhenOneReportFails_SendsTheOthersAndPutsItLastNextTime()
+        {
+            IAPPurchaseReportQueue queue = Queue();
+            await queue.EnqueueAsync(Report("order-1"));
+            await queue.EnqueueAsync(Report("order-2"));
+            _reporter.Outcomes.Enqueue(IAPPurchaseReportOutcome.RetryLater);
+
+            Assert.That(await queue.FlushAsync(), Is.EqualTo(1));
+            Assert.That(_reporter.Sent, Is.EqualTo(new[] { "order-2" }));
+
+            await queue.EnqueueAsync(Report("order-3"));
+            Assert.That(await queue.FlushAsync(), Is.Zero);
+            Assert.That(_reporter.Sent, Is.EqualTo(new[] { "order-2", "order-3", "order-1" }));
+        }
+
+        [Test]
+        public async Task Flush_StopsAfterFailuresInARowAndTellsReportsAreLeft()
+        {
+            IAPPurchaseReportQueue queue = Queue();
+            for (int i = 0; i < IAPPurchaseReportQueue.MaxFailuresInARow + 2; i++)
+            {
+                await queue.EnqueueAsync(Report("order-" + i));
+            }
+
+            int told = 0;
+            queue.ReportsLeft += () => told++;
+            _reporter.Throw = true;
+
+            await queue.FlushAsync();
+
+            Assert.That(_reporter.Calls, Is.EqualTo(IAPPurchaseReportQueue.MaxFailuresInARow));
+            Assert.That(told, Is.EqualTo(1));
         }
 
         [Test]
@@ -173,10 +208,12 @@ namespace Game.Tests.Persistent.IAP
             public readonly List<IAPPurchaseReport> Reports = new List<IAPPurchaseReport>();
             public readonly Queue<IAPPurchaseReportOutcome> Outcomes = new Queue<IAPPurchaseReportOutcome>();
             public bool Throw;
+            public int Calls;
 
             public Task<IAPPurchaseReportOutcome> ReportAsync(IAPPurchaseReport report,
                 CancellationToken cancellationToken)
             {
+                Calls++;
                 if (Throw)
                 {
                     throw new InvalidOperationException("Backend unreachable.");

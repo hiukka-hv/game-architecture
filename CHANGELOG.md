@@ -5,6 +5,8 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
+  delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
 - Scenes menu: **Play or Stop** starts through Bootstrap from any open scene; Unity's Play button still plays a scene
   outside the catalog on its own.
 - Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`

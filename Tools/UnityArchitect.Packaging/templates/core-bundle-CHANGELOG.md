@@ -2,6 +2,12 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a
+  growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
+  dropped while Remote Config is not loaded yet.
+
+## [1.0.0-beta.84]
+
 - **Fix:** *Scenes > Play or Stop* starts through Bootstrap from any open scene. Unity's Play button still plays a
   scene outside the catalog on its own.
 - Shell READMEs name the prefabs, catalog and scene where they are now (Game Debug, Rewards, Tracking, Tutorial).

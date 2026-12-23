@@ -120,8 +120,11 @@ forwards revenue to attribution itself), or an attribution provider's reporter, 
 2. Return `Sent` when the backend accepted it, `RetryLater` on a network or server problem and `Discard` when the
    backend will never accept it.
 
-Reports wait in a saved queue (`reportQueueSaveKey`, at most 50, oldest dropped) and go out in order right after
-each purchase and when the IAP service starts; `RetryLater` or an exception stops the flush until the next one.
+Reports wait in a saved queue (`reportQueueSaveKey`, at most 50, oldest dropped). They go out in order after each
+purchase, when the IAP service starts, when the connection comes back and when the app returns to the foreground;
+while any are left, `IAPPurchaseReportRetry` tries again after 10 seconds, then twice as long each time up to 5
+minutes. A report that ends in `RetryLater` or an exception stays and goes after the others next time; three failures
+in a row stop the flush, since the backend is then likely down.
 Reporting never blocks a purchase: the pack is already granted and confirmed. To refuse unverified purchases
 instead, use the core module's server verification, which runs before the processor.
 
@@ -155,6 +158,7 @@ The default request is the receipt contract (`IAPServerReceiptFormat`):
 | 2xx with `valid: true` | sent |
 | 2xx with `valid: false` or unreadable, other 4xx | dropped with a warning |
 | no connection, timeout, 408, 429, 5xx | sent again later |
+| turned off or no endpoint, while the keys are used and Remote Config has no cached or fetched values yet | sent again later |
 | turned off, no endpoint, no receipt (simulated purchase) | dropped without a request |
 
 Ids come from the registered `IIAPDeviceIdSource`: the Adjust Services installer adds the Adjust id and the
