@@ -93,7 +93,7 @@ def check(repository: Path) -> dict[str, list[str]]:
     for name in files:
         if '/Art/' in name and ('/Art/Effects/' in name or re.search(r'/Fx[A-Z0-9][^/]*$', name)):
             effects_outside.append(name)
-        if not name.endswith(MOVABLE) or name not in users:
+        if not name.endswith(MOVABLE) or name not in users or '/Art/Background/' in name:
             continue
         owners = {user_owner(user) for user in users[name]}
         only, own = next(iter(owners)), owner_of(name)

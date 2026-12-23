@@ -48,7 +48,7 @@ It runs:
   pages (a folder with an `.atlas.txt`) are skipped. `asset_places.py` adds two lists: `effectOutsideEffects`, an effect in
   `Art` or `Prefabs` (a prefab whose root plays particles, an `Fx` name, or an image or material only effects use;
   D38), and `misplacedAsset`, an image, sound, animation, material or shader whose only users are in another function
-  or scene (D13, D14). It follows GUID references: a sound played by its address has none and is not checked. These
+  or scene (D13, D14); `Art/Background` is left out (D19). It follows GUID references: a sound played by its address has none and is not checked. These
   three lists may have a baseline, `unity-files-baseline.json`, which `unity_files.py --update-baseline` writes and
   only shrinks.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,

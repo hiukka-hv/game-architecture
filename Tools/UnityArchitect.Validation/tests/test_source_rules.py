@@ -147,7 +147,8 @@ class SourceRulesTests(unittest.TestCase):
         self.assertEqual(len(self.run_main()[1]['errors']), 1)
 
     def test_warns_about_code_named_for_a_neighbor_function(self) -> None:
-        for name in ('Board/Runtime/BoardView', 'Board/Runtime/BoardPots', 'Pots/Runtime/PotView'):
+        for name in ('Board/Runtime/BoardView', 'Board/Runtime/BoardPots', 'Pots/Runtime/PotView', 'Demos/Runtime/DemoView',
+                     'Board/Runtime/DemoBoard', 'Board/Runtime/DemoFrame'):
             self.write(f'Assets/Game/Demo/Gameplay/{name}.cs', 'class A\n{\n}\n')
         self.assertEqual(self.run_main('--details')[1]['details']['codeNamedForAnotherFunction'],
                          ['Assets/Game/Demo/Gameplay/Board/Runtime/BoardPots.cs -> Pots'])

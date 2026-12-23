@@ -220,6 +220,8 @@ def code_named_for_another_function(repository: Path) -> list[str]:
         function = match.group('function')
         known = {function_words(other)[-1]: other for other in functions[match.group('scene')]
                  if len(function_words(other)) == 1}
+        for word in function_words(name.split('/')[2]):
+            known.pop(word, None)
         words = [word for word in function_words(name.rsplit('/', 1)[1].split('.')[0]) if word in known]
         if words and known[words[-1]] != function:
             found.append(f'{name} -> {known[words[-1]]}')
