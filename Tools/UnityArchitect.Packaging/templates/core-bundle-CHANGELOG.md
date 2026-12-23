@@ -6,9 +6,9 @@
   growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
   dropped while Remote Config is not loaded yet.
 - **Fix:** a startup step's timeout counts running time, so leaving the app during loading no longer fails the step.
-- **Fix:** a finished tutorial is saved also when another save lands first. `PlayerProgressEdit.RunAsync` is new: one
-  saved change to player progress that runs again on newer data.
-- `LevelFlowBase.RetryAsync` and `PlayAsync` work after a win that could not be saved.
+- `PlayerProgressEdit.RunAsync` is new: one saved change to player progress that runs again on the newer data when
+  another save lands first, as rewards, the wallet and finished tutorials already did.
+- **Fix:** `LevelFlowBase.RetryAsync` and `PlayAsync` work after a win that could not be saved.
 - **Fix:** a tutorial step that allows only its target lets taps through, with a warning, when the target is not found
   for one second (`TutorialOverlay` **Missing Target Seconds**). `ITutorialService.SetTargetMissing` is new; a class of
   your own that implements the interface must add it.
