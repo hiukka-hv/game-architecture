@@ -59,6 +59,11 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Added
 - Progress: `PlayerProgressEdit.RunAsync` saves one change to player progress and runs it again on the newer data when
   another save lands first; rewards, the wallet and finished tutorials share it.
+- Naming: effects have a kind folder of their own, `Effects`, next to `Art` and `Prefabs` (D38); `Art/Effects` is gone.
+- Validation: comments are checked per type, `//` as well as `///` (B4); a new partial file named after a job fails
+  (H1); an effect in `Art` or `Prefabs` (D38) and an asset only another function uses (D13, D14) fail; code named for a
+  neighbor function is a warning. Existing defects are in the baselines, which only shrink. Tool tests and
+  `check_source.py` pass on the core.
 - Validation: `unity_files.py` lists sprites in a game `Art` folder that no Sprite Atlas packs (D36).
 - Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
   every move before moving any and can remove the folders it emptied.

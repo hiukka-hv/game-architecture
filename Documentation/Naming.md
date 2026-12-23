@@ -22,7 +22,7 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   | Background | `Background` | `Art/Background/BackgroundMenu.png` |
   | Icon | `Icon` | `Art/Hud/IconCoin.png` |
   | UI frame, button, panel | `Ui` | `Art/Hud/UiButtonGreen.png` |
-  | Effect | `Fx` | `Art/Effects/FxSparkle.png` |
+  | Effect | `Fx` | `Effects/FxSparkle.png` |
   | Gameplay sprite (board piece, item, character) | none | `Art/Board/Slot.png`, `Art/Items/Star.png` |
 
 - **D3** Any other type prefix is not used: no `SO_`, `PF_`, `MAT_`, `SCN_`, `SPR_`, `TEX_`, `SFX_`, `sfx_`, `btn_`,
@@ -61,11 +61,11 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   │   ├── Scenes/               the scene file
   │   ├── Configs/              what the whole scene reads: its scene asset, its UINavigationCatalog
   │   ├── Runtime/              the scene's installer and scene-wide code
-  │   ├── Prefabs/ Art/ Audio/  what several functions of the scene use (its root screen, its background)
+  │   ├── Prefabs/ Art/ Effects/ Audio/   what several functions of the scene use (root screen, background)
   │   └── <Function>/           Board, Hud, Result, Shop, Settings, DailyGift
-  │       └── Runtime/ Configs/ Prefabs/ Art/ Audio/ Events/   everything of the function, its variants included
-  ├── Shared/                   what several scenes use, laid out like a scene: Fonts/, Configs/, Art/, Audio/,
-  │                             Prefabs/ and <Function>/ (Shop, RemoveAds)
+  │       └── Runtime/ Configs/ Prefabs/ Art/ Effects/ Audio/ Events/   all of it, variants included
+  ├── Shared/                   what several scenes use, laid out like a scene: Fonts/, Configs/, Art/, Effects/,
+  │                             Audio/, Prefabs/ and <Function>/ (Shop, RemoveAds)
   ├── GameFeatures/             one per feature set
   ├── Editor/<Function>/
   ├── Tests/Editor/<Function>/  (D18)
@@ -77,10 +77,10 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
     everything it owns under its folder (fonts, art, configs, scenes, code) and never adds a file to another
     project's folder.
   - **Asset kind:** the leaves are only `Runtime`, `Editor`, `Tests`, `Design`, `Configs`, `Prefabs`, `Art`,
-    `Audio`, `Events`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content. `Events` holds
-    event channel assets; their classes are code and stay in `Runtime`. A function always splits its files by
-    these kinds. Inside a function they are not split further; at a scene or `Shared` they split by purpose: `Art`
-    (D19), `Audio` (D21), `Prefabs` (D22).
+    `Effects` (D38), `Audio`, `Events`, `Scenes`, `GameFeatures`, `Documentation`, created when they get content.
+    `Events` holds event channel assets; their classes are code and stay in `Runtime`. A function always
+    splits its files by these kinds. Inside a function they are not split further; at a scene or `Shared` they split
+    by purpose: `Art` (D19), `Audio` (D21), `Prefabs` (D22).
   - **Variants:** the kinds of one function (each booster, each enemy type, each reward kind: one class behind one
     contract, H2) never get a folder of their own; their class, config, prefab, art and sound go in the function's
     kind folders next to the others (`Boosters/Runtime/HammerBooster.cs`, `Boosters/Art/IconHammer.png`). A thing
@@ -100,7 +100,8 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   - **Moving:** when a new user appears in another function or scene, the asset moves up to the smallest owner
     holding every user, with `asset.move`; when its last user outside one function goes, it moves back down.
 - **D14** An asset used by only one function stays in that function's folder: its scripts, configs, prefabs, art,
-  audio and event channels.
+  effects, audio and event channels. `unity_files.py` reports an image, sound, animation or material of one function
+  that only another one uses; a level or a scene screen puts functions together and does not count as another one.
 - **D15** Content moves to the project's `Shared` folder only when several scenes use it.
 - **D16** No catch-all folders: no `Common`, `Misc`, `Managers`, `Helpers`, `Custom` or `Overrides`. A replacement
   lives under its real owner (`<Game>/Loading/Runtime`).
@@ -111,8 +112,9 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   needs no split), one folder per group, never a catch-all such as `Kit`, `Sprites`, `Textures`, `Images`
   or `New`:
   - `Art/Background` for backgrounds and scene dressing;
-  - `Art/Hud` for HUD and UI pieces several functions show;
-  - `Art/Effects` for particles, flashes and shards several functions play.
+  - `Art/Hud` for HUD and UI pieces several functions show.
+
+  Effects are not art: they have a folder of their own (D38).
   Art of one function stays in it (D14): board pieces in `Board/Art`, items in the items' function,
   win and lose art in `Result/Art`. Add a new purpose folder only when none of these fits, and name it the same way.
 - **D20** A Spine skeleton gets its own folder inside the `Art` of the function that shows it (`Art/Hero`),
@@ -125,8 +127,14 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   `Audio` does not split.
 - **D22** A scene's or `Shared`'s `Prefabs` splits by role (`Prefabs/Controls`, `Prefabs/Text`); a function's
   `Prefabs` does not split. Popups live in the folder of their function (D13), never in a `Popups` folder.
-- **D36** Every sprite in an `Art` folder under `Assets/Game` is packed by a Sprite Atlas of its scene or `Shared`,
-  which lists its folder or a parent folder; packing a function folder (`Gameplay/Boosters`) packs every variant
+- **D38** An effect (a particle, trail, flash, shard burst or full-screen wash) lives in `Effects`, a kind folder next
+  to `Art` and `Prefabs`: its prefab, materials, textures and shader together, so an effect is found, replaced or
+  deleted in one place. The effect of one function sits in that function's `Effects`; one several functions play, or a
+  texture or material several effects share, in the scene's or `Shared`'s `Effects`. A prefab that only holds an
+  effect among its children (a piece with a trail) stays in `Prefabs`. A Spine skeleton stays in `Art` (D20), a sound
+  in `Audio`. `unity_files.py` reports an effect found in `Art` or `Prefabs`.
+- **D36** Every sprite in an `Art` or `Effects` folder under `Assets/Game` is packed by a Sprite Atlas of its
+  scene or `Shared`, which lists its folder or a parent folder; packing a function folder (`Gameplay/Boosters`) packs every variant
   added later. Full-screen backgrounds (`Art/Background`) and Spine atlas pages (a folder with an `.atlas.txt`)
   stay out. `Tools/UnityArchitect.Validation/unity_files.py` reports a sprite no atlas packs.
 - **D37** A function folder takes the name of what it is in the game, in PascalCase: plural for a set of variants

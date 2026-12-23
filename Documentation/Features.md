@@ -57,6 +57,7 @@ files by kind; its variants never get a folder of their own and sit next to each
 ├── Configs/                        BoosterConfig.asset, HammerBooster.asset, BombBooster.asset
 ├── Prefabs/                        the function's prefabs and its variants' prefabs
 ├── Art/                            IconHammer.png, IconBomb.png
+├── Effects/                        BombBlast.prefab with its material and textures (D38)
 ├── Audio/                          SfxHammerHit.wav, SfxBombBlast.wav
 └── Events/                         event channel assets the function raises
 ```

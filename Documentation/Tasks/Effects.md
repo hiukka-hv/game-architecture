@@ -16,9 +16,10 @@ covers how it is made and wired in Unity.
 
 ## Where
 
-The effect's prefab, art and sounds in the function that plays it (`Prefabs`, `Art`, `Audio`; D13, D14,
-D21), up in the scene's `Prefabs`, `Art/Effects` and `Audio/Sfx` only when several functions play it;
-names `Fx...` for effect art and `Sfx...` for sounds (Naming, asset kinds).
+The effect's prefab, materials and textures together in the `Effects` of the function that plays it, its sounds in
+that function's `Audio` (D13, D14, D38), up in the scene's `Effects` and `Audio/Sfx` only when several functions play
+it or share the material or texture; never in `Art` or `Prefabs`. Names `Fx...` for effect art
+and `Sfx...` for sounds (Naming, asset kinds).
 
 ## Steps
 
@@ -34,9 +35,10 @@ names `Fx...` for effect art and `Sfx...` for sounds (Naming, asset kinds).
 
 ## Rules
 
-B5, C19–C21, D13, D14, D21, F8, E1.
+B5, C19–C21, D13, D14, D21, D38, F8, E1.
 
 ## Check before handing over
 
+- `unity_files.py` lists nothing of the effect in `effectOutsideEffects`.
 - No sound or vibration is played outside `IAudioService` and `IHapticsService`.
 - The `play.run` screenshots are shown; the checks by hand (sound, motion) are named as not automated.
