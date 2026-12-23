@@ -59,12 +59,30 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 return;
             }
 
-            if (!OpenOrKeepCurrent(scene) || !TryApplyBootstrapOverride(true))
+            if (OpenOrKeepCurrent(scene))
+            {
+                PlayThroughBootstrap();
+            }
+        }
+
+        internal static void PlayThroughBootstrap()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 return;
             }
 
-            EditorApplication.EnterPlaymode();
+            // Unity refuses Play here, and the start scene set for it would stay for the next Play.
+            if (EditorUtility.scriptCompilationFailed)
+            {
+                Debug.LogError("Fix the compiler errors before playing through Bootstrap.");
+                return;
+            }
+
+            if (TryApplyBootstrapOverride(true))
+            {
+                EditorApplication.EnterPlaymode();
+            }
         }
 
         private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -108,7 +126,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             return isCatalogScene && !string.IsNullOrEmpty(activeScenePath);
         }
 
-        private static bool TryApplyBootstrapOverride(bool showDialog)
+        internal static bool TryApplyBootstrapOverride(bool showDialog)
         {
             SceneAsset bootstrap =
                 SceneCatalogEditorUtility.FindBootstrapScene(out string bootstrapPath);
@@ -118,7 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     "An enabled Bootstrap scene was not found in Build Settings.";
                 if (showDialog)
                 {
-                    EditorUtility.DisplayDialog("Play Catalog Scene", message, "OK");
+                    EditorUtility.DisplayDialog("Play Through Bootstrap", message, "OK");
                 }
                 else
                 {
@@ -143,11 +161,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             EditorSceneManager.playModeStartScene = bootstrap;
             Debug.Log(
-                $"Playing catalog scene through Bootstrap: {bootstrapPath}");
+                $"Playing through Bootstrap: {bootstrapPath}");
             return true;
         }
 
-        private static void RestorePreviousStartScene()
+        internal static void RestorePreviousStartScene()
         {
             if (!SessionState.GetBool(OverrideSession, false))
             {

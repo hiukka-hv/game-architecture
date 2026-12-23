@@ -112,4 +112,4 @@ uses it with the bought pack's row as the origin.
 - Spend: `Wallet.TrySpendAsync(currency, amount, reason, placement)` with a `SpendReason` or the feature's
   own lowercase reason; `Wallet.Spent` reports each saved spend.
 
-`RewardsServiceInstaller` sits in `Scenes/Application/Persistent.unity` after `PlayerProgressInstaller`.
+`RewardsServiceInstaller` sits in `Persistent/Scenes/Persistent.unity` after `PlayerProgressInstaller`.
