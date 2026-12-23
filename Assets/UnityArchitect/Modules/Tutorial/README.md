@@ -60,6 +60,10 @@ The overlay blocks taps by the step's `input`; taps inside the target's hole pas
 pointer directly must skip taps over UI (`EventSystem.IsPointerOverGameObject`) to be blocked, and should ask
 `service.Allows(targetId)` before acting on a tap when several things share the hole.
 
+A `TargetOnly` step whose target is not found for `missingTargetSeconds` (1 on the overlay) lets every tap through and
+logs one warning with the tutorial and target id, so a wrong id never locks the screen; it blocks again when the target
+shows up. A `BlockAll` step always blocks. Another view of the service reports this with `service.SetTargetMissing`.
+
 ## Look
 
 The overlay prefab owns every part: blocker, four shade images, bubble with frame and text, mascot, hand and continue

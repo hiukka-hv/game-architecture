@@ -10,6 +10,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.
 - Progress: a finished tutorial and any `PlayerProgressEdit` are saved also when another save lands first. A level whose
   win could not be saved can be played again (`LevelFlowBase.RetryAsync`, `PlayAsync`).
+- Tutorial: a step that allows only its target lets taps through, with a warning, when the target is not found for one
+  second (`TutorialOverlay` **Missing Target Seconds**).
 - Scenes menu: **Play or Stop** starts through Bootstrap from any open scene; Unity's Play button still plays a scene
   outside the catalog on its own.
 - Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`

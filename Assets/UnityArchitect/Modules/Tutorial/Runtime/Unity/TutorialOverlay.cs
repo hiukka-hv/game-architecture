@@ -50,6 +50,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         [Tooltip("Seconds of one hand tap, and how far it moves, in canvas units.")]
         [SerializeField, Min(0.1f)] private float handPeriod = 0.9f;
         [SerializeField, Min(0f)] private float handTravel = 28f;
+        [Tooltip("Seconds a step that allows only its target waits for that target; after it, taps reach the game.")]
+        [SerializeField, Min(0f)] private float missingTargetSeconds = 1f;
         [Tooltip("The looks steps choose by name; the first is used for an empty or unknown name.")]
         [SerializeField] private List<TutorialStyle> styles = new List<TutorialStyle> { new TutorialStyle() };
 
@@ -62,6 +64,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
         private TutorialStep _step;
         private TutorialStyle _style;
         private Rect? _hole;
+        private float _missingFor;
+        private bool _isTargetMissing;
         private bool _pressStarted;
         private bool _bubbleBelow;
         private RectTransform _textRect;
@@ -110,7 +114,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
                 return false;
             }
 
-            return _step.Input == TutorialInputPolicy.BlockAll || !InHole(screenPoint);
+            return _step.Input == TutorialInputPolicy.BlockAll || (!_isTargetMissing && !InHole(screenPoint));
         }
 
         private void Awake()
@@ -140,6 +144,7 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             }
 
             _hole = ResolveHole();
+            TrackMissingTarget(Time.unscaledDeltaTime);
             Layout();
             ReadTap();
         }
@@ -149,6 +154,8 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
             _step = step;
             _style = StyleOf(step.Style);
             _pressStarted = false;
+            _missingFor = 0f;
+            _isTargetMissing = false;
             bubbleText.SetLocalizationKey(step.TextKey);
             _fittedText = null;
             transform.SetAsLastSibling();
@@ -159,6 +166,25 @@ namespace UnityArchitect.Platforms.Unity.Tutorial
 
             _hole = ResolveHole();
             Layout();
+        }
+
+        // A target can show up a little after its step; one that never does must not leave every tap blocked.
+        private void TrackMissingTarget(float seconds)
+        {
+            _missingFor = _hole.HasValue || _step.Input != TutorialInputPolicy.TargetOnly ? 0f : _missingFor + seconds;
+            bool isMissing = _missingFor > missingTargetSeconds;
+            if (isMissing == _isTargetMissing)
+            {
+                return;
+            }
+
+            _isTargetMissing = isMissing;
+            _service.SetTargetMissing(isMissing);
+            if (isMissing)
+            {
+                Debug.LogWarning($"Tutorial '{_service.CurrentTutorialId}' cannot find its target " +
+                    $"'{_step.TargetId}'; taps reach the game until it shows up.", this);
+            }
         }
 
         private void OnStepHidden(TutorialStep step)
