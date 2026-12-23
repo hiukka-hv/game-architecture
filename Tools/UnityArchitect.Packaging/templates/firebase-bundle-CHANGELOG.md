@@ -3,7 +3,7 @@
 ## [{{VERSION}}]
 
 - **Fix:** a Remote Config key that cannot be read as its type keeps its default and is named in the log; the other
-  keys take their new values. Needs the core bundle after 1.0.0-beta.84.
+  keys take their new values. Needs core 1.0.0-beta.85.
 
 ## [1.0.0-beta.3]
 
