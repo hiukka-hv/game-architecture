@@ -415,7 +415,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - How: [PlayerProgress](../Assets/UnityArchitect/Modules/PlayerProgress/README.md)
 
 ### The game's progress policy and its editor
-- Use: `GamePlayerProgressService`, `GamePlayerProgressCatalog`
+- Use: `GamePlayerProgressService`, `GamePlayerProgressCatalog`; `PlayerProgressEdit` for one saved change
 - Editor: *Tools > Unity Architect > Player Progress > Player Progress Manager*
 - Where: `Assets/Game/Shell/Persistent/Runtime/PlayerProgress`, `Assets/Game/Shell/Editor/PlayerProgress` · Layer: Shell
 - How: [Shell PlayerProgress](../Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md)

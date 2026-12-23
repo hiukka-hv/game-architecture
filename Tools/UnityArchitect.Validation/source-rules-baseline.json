@@ -172,7 +172,6 @@
     "Assets/Game/Shell/Persistent/Runtime/Rewards/RewardsConfig.cs": 5,
     "Assets/Game/Shell/Persistent/Runtime/Rewards/RewardsDebugSection.cs": 5,
     "Assets/Game/Shell/Persistent/Runtime/Rewards/RewardsProgress.cs": 11,
-    "Assets/Game/Shell/Persistent/Runtime/Rewards/RewardsProgressEdit.cs": 6,
     "Assets/Game/Shell/Persistent/Runtime/Rewards/RewardsServiceInstaller.cs": 5,
     "Assets/Game/Shell/Persistent/Runtime/Rewards/Wallet.cs": 10,
     "Assets/Game/Shell/Persistent/Runtime/Rewards/WalletSpend.cs": 5,

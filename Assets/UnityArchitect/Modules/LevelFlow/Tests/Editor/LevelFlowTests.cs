@@ -99,6 +99,21 @@ namespace UnityArchitect.Systems.LevelFlow.Tests
         }
 
         [Test]
+        public async Task RetryAfterAFailedWinSave_StartsTheLevelAgain()
+        {
+            var flow = new TestFlow(new Progression { Fail = true });
+            await flow.StartAsync(First);
+            LevelRun run = flow.Run;
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await flow.ReportWinAsync(run.Id));
+
+            Assert.That(await flow.RetryAsync(), Is.True);
+
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            Assert.That(flow.Run, Is.Not.SameAs(run));
+            await flow.ExitAsync();
+        }
+
+        [Test]
         public async Task ReviveKeepsAttemptAndDeclineSettlesLoss()
         {
             var flow = new TestFlow(new Progression(), new Revive());

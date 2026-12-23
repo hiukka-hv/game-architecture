@@ -39,7 +39,7 @@ namespace Game.Rewards
             CancellationToken cancellationToken = default)
         {
             var spend = new WalletSpend(currency, amount, reason, placement);
-            bool spent = await RewardsProgressEdit.RunAsync(_progress, draft =>
+            bool spent = await PlayerProgressEdit.RunAsync(_progress, draft =>
             {
                 WalletData wallet = RewardsProgress.WalletOf(draft);
                 if (wallet.BalanceOf(currency) < amount)

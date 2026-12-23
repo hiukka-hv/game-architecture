@@ -6,6 +6,9 @@
   growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
   dropped while Remote Config is not loaded yet.
 - **Fix:** a startup step's timeout counts running time, so leaving the app during loading no longer fails the step.
+- **Fix:** a finished tutorial is saved also when another save lands first. `PlayerProgressEdit.RunAsync` is new: one
+  saved change to player progress that runs again on newer data.
+- `LevelFlowBase.RetryAsync` and `PlayAsync` work after a win that could not be saved.
 
 ## [1.0.0-beta.84]
 
