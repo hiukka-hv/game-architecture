@@ -8,8 +8,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
   delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
 - Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.
-- Progress: a finished tutorial and any `PlayerProgressEdit` are saved also when another save lands first. A level whose
-  win could not be saved can be played again (`LevelFlowBase.RetryAsync`, `PlayAsync`).
+- Levels: a level whose win could not be saved can be played again (`LevelFlowBase.RetryAsync`, `PlayAsync`).
 - Tutorial: a step that allows only its target lets taps through, with a warning, when the target is not found for one
   second (`TutorialOverlay` **Missing Target Seconds**).
 - Ads: failed starts, loads and shows are logged with the placement and the network's error code.
@@ -58,6 +57,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Progress: `PlayerProgressEdit.RunAsync` saves one change to player progress and runs it again on the newer data when
+  another save lands first; rewards, the wallet and finished tutorials share it.
 - Validation: `unity_files.py` lists sprites in a game `Art` folder that no Sprite Atlas packs (D36).
 - Automation: `asset.move` moves or renames assets and folders through the AssetDatabase, keeping GUIDs; it checks
   every move before moving any and can remove the folders it emptied.
