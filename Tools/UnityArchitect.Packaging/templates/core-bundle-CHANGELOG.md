@@ -2,13 +2,19 @@
 
 ## [{{VERSION}}]
 
+- Automation runs Editor commands in the open Editor: `asset.create`, `asset.set`, `asset.move`, `prefab.check`,
+  `prefab.render`, `prefab.apply`, `popup.create`, `popup.check`, `font.apply`, `addressables.register`,
+  `addressables.sync` and `play.run`, which plays a script of steps and can measure frames. A project adds its own by
+  implementing `IUnityAutomationCommand`. See the Automation README.
+- Create Popup saves the sorting override and the canvas channels TextMeshPro needs.
+- **Fix:** Create Game Copy puts the config in the folder Game Setup uses.
+- Module and Shell READMEs match the code.
+
+## [1.0.0-beta.82]
+
 - Buying a pack no longer takes its coins off the counter while the store's sheet is open. The number stands still,
   then counts up as the coins land; a cancelled or failed purchase changes nothing. Reward claims do the same while
   they save. `IRewardPresentationService.ReserveUpcoming` is new, for rewards not granted yet; `Reserve` is unchanged.
-- `Documentation/Capabilities.md` lists every part by need, with its prefabs, configs, Editor menus, folder, layer and
-  set-up README. `Documentation/ReusableParts.md` keeps only the rules for adding a shared part. Every path, type
-  and menu in it was checked against the code; source checks, Validation and Packaging tests pass. Not checked in a
-  new session yet.
 
 ## [1.0.0-beta.81]
 
