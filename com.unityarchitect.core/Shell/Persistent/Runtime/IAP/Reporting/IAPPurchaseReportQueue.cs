@@ -11,13 +11,15 @@ namespace Game.Persistent.IAP
 {
     /// <summary>
     /// Purchase reports waiting for the backend, kept in the save so a closed app or a lost connection loses none.
-    /// Reports go out in order; the first <see cref="IAPPurchaseReportOutcome.RetryLater"/> stops a flush until the
-    /// next one (the next purchase or the next start). Holds at most <see cref="Capacity"/> reports, dropping the
-    /// oldest. Calls are serialized by one gate; sending runs outside it, one flush at a time.
+    /// Reports go out in order, those that failed before after the others, so one the backend never accepts does not
+    /// hold back the rest; a flush stops after <see cref="MaxFailuresInARow"/> failures in a row. The next flush comes
+    /// with the next purchase or from <see cref="IAPPurchaseReportRetry"/>. Holds at most <see cref="Capacity"/>
+    /// reports, dropping the oldest. Calls are serialized by one gate; sending runs outside it, one flush at a time.
     /// </summary>
     public sealed class IAPPurchaseReportQueue
     {
         public const int Capacity = 50;
+        internal const int MaxFailuresInARow = 3;
         private const int SchemaVersion = 1;
 
         private readonly IVersionedSaveService _save;
@@ -25,6 +27,7 @@ namespace Game.Persistent.IAP
         private readonly IIAPPurchaseReporter _reporter;
         private readonly ILogService _logging;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+        private readonly HashSet<string> _failed = new HashSet<string>(StringComparer.Ordinal);
 
         private List<IAPPurchaseReport> _reports;
         private int _flushing;
@@ -41,6 +44,8 @@ namespace Game.Persistent.IAP
 
         /// <summary>Reports still waiting; 0 before the queue is first loaded.</summary>
         public int Count => _reports?.Count ?? 0;
+
+        public event Action ReportsLeft;
 
         /// <summary>Saves the report; an order already queued is not added twice.</summary>
         public async Task EnqueueAsync(IAPPurchaseReport report, CancellationToken cancellationToken = default)
@@ -69,8 +74,7 @@ namespace Game.Persistent.IAP
             }, cancellationToken);
         }
 
-        /// <summary>Sends waiting reports in order; returns how many still wait. A running flush is not repeated.
-        /// </summary>
+        /// <summary>Sends waiting reports; returns how many still wait. A running flush is not repeated.</summary>
         public async Task<int> FlushAsync(CancellationToken cancellationToken = default)
         {
             if (Interlocked.Exchange(ref _flushing, 1) == 1)
@@ -81,14 +85,23 @@ namespace Game.Persistent.IAP
             var done = new HashSet<string>(StringComparer.Ordinal);
             try
             {
-                foreach (IAPPurchaseReport report in await SnapshotAsync(cancellationToken))
+                List<IAPPurchaseReport> waiting = await SnapshotAsync(cancellationToken);
+                int failures = 0;
+                foreach (IAPPurchaseReport report in waiting.OrderBy(item => _failed.Contains(item.OrderId)).ToList())
                 {
-                    if (!await SendAsync(report, cancellationToken))
+                    if (await SendAsync(report, cancellationToken))
+                    {
+                        failures = 0;
+                        _failed.Remove(report.OrderId);
+                        done.Add(report.OrderId);
+                        continue;
+                    }
+
+                    _failed.Add(report.OrderId);
+                    if (++failures == MaxFailuresInARow)
                     {
                         break;
                     }
-
-                    done.Add(report.OrderId);
                 }
             }
             finally
@@ -108,10 +121,15 @@ namespace Game.Persistent.IAP
                 }
             }
 
+            if (Count > 0)
+            {
+                ReportsLeft?.Invoke();
+            }
+
             return Count;
         }
 
-        // False stops the flush: the backend asked to retry later, or the reporter failed.
+        // False keeps the report: the backend asked to retry later, or the reporter failed.
         private async Task<bool> SendAsync(IAPPurchaseReport report, CancellationToken cancellationToken)
         {
             IAPPurchaseReportOutcome outcome;

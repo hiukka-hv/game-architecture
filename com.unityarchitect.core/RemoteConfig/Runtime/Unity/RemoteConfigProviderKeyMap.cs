@@ -132,7 +132,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     }
                 }
 
-                return new RemoteConfigPayload(values, payload.FetchedAtUtc);
+                return new RemoteConfigPayload(values, payload.FetchedAtUtc, payload.Issues);
             }
         }
     }

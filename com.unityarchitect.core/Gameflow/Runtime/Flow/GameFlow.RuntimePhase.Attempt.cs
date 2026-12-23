@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -26,13 +27,7 @@ namespace UnityArchitect.GameFlow
                 {
                     using CancellationTokenSource timeoutSource = new CancellationTokenSource();
                     Task attemptTask = step.ExecuteAsync(context, attemptSource.Token).AsTask();
-                    // Wall-clock time: one long frame (Editor domain reload, asset import) would otherwise add its
-                    // whole unscaled delta and end the timeout while the step has barely run.
-                    Task timeoutTask = UniTask.Delay(
-                        runtimeStep.Timeout,
-                        DelayType.Realtime,
-                        PlayerLoopTiming.Update,
-                        timeoutSource.Token).AsTask();
+                    Task timeoutTask = WaitRunningTimeAsync(runtimeStep.Timeout, timeoutSource.Token).AsTask();
 
                     Task completedTask;
                     try
@@ -99,6 +94,21 @@ namespace UnityArchitect.GameFlow
                 }
             }
 
+            // A frame counts for at most MaximumFrameSeconds: the app being in the background, or one long frame
+            // (Editor domain reload, asset import), must not end a timeout while the step could not run.
+            private static async UniTask WaitRunningTimeAsync(TimeSpan duration, CancellationToken cancellationToken)
+            {
+                TimeSpan maximumFrame = TimeSpan.FromSeconds(MaximumFrameSeconds);
+                TimeSpan running = TimeSpan.Zero;
+                Stopwatch frame = Stopwatch.StartNew();
+                while (running < duration)
+                {
+                    await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                    running += frame.Elapsed < maximumFrame ? frame.Elapsed : maximumFrame;
+                    frame.Restart();
+                }
+            }
+
             private static async UniTask<bool> WaitForStopAsync(Task attemptTask, string stepName)
             {
                 if (attemptTask.IsCompleted)
@@ -108,12 +118,8 @@ namespace UnityArchitect.GameFlow
 
                 using (CancellationTokenSource graceSource = new CancellationTokenSource())
                 {
-                    Task graceTask = UniTask.Delay(
-                            TimeSpan.FromSeconds(AbandonGraceSeconds),
-                            DelayType.Realtime,
-                            PlayerLoopTiming.Update,
-                            graceSource.Token)
-                        .AsTask();
+                    Task graceTask = WaitRunningTimeAsync(
+                        TimeSpan.FromSeconds(AbandonGraceSeconds), graceSource.Token).AsTask();
 
                     try
                     {

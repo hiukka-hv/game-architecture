@@ -1,11 +1,14 @@
 using System;
+using Game.Persistent.Network;
 using Game.Rewards;
 using Game.Tracking;
 using UnityArchitect.Systems.Threading;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.IAP;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Save;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.PlayerProgress;
@@ -87,6 +90,9 @@ namespace Game.Persistent.IAP
                 services.AddSingleton(provider => new IAPPurchaseReportQueue(
                     provider.GetRequiredService<IVersionedSaveService>(), reportQueueSaveKey,
                     reporter.CreateReporter(provider), provider.GetRequiredService<ILogService>()));
+                services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new IAPPurchaseReportRetry(
+                    provider.GetRequiredService<IAPPurchaseReportQueue>(), provider.GetService<IConnectivityGate>(),
+                    provider.GetService<IUnityLifecycle>(), provider.GetRequiredService<ILogService>()));
             }
         }
 

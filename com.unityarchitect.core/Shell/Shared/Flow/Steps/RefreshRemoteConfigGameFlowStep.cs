@@ -34,6 +34,11 @@ namespace Game.Flow
                 .RefreshAsync(cancellationToken)
                 .AsUniTask();
 
+            if (!string.IsNullOrEmpty(remoteConfig.LastError))
+            {
+                Debug.LogWarning(remoteConfig.LastError);
+            }
+
             context.ReportProgress(
                 1f,
                 remoteConfig.Current.Origin ==

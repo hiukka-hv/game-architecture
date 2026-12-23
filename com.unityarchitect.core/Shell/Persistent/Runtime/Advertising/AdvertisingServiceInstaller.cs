@@ -89,6 +89,9 @@ namespace Game.Persistent
                     removal.RemovedByPurchase));
             }
 
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider => new AdvertisingFailureLog(
+                provider.GetRequiredService<IAdvertisingService>(), provider.GetRequiredService<ILogService>()));
+
             // Same dependency shape as Analytics recovery: Persistent always
             // installs Network, so the connectivity gate is required.
             services.AddSingletonToCollection<ISceneServiceLifetime>(

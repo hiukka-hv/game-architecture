@@ -111,9 +111,13 @@ namespace UnityArchitect.Systems.RemoteConfig
                             .ConfigureAwait(false);
                     }
 
-                    RemoteConfigSnapshot snapshot = await FetchSnapshotAsync(fallback, operationToken);
+                    (RemoteConfigSnapshot snapshot, string schemaIssue) =
+                        await FetchSnapshotAsync(fallback, operationToken);
                     (bool cachePersisted, string cacheError) = await PersistCacheAsync(snapshot, operationToken);
-                    return await CommitSnapshotAsync(snapshot, cacheError, operationToken, cachePersisted)
+                    string error = schemaIssue == null || cacheError == null
+                        ? schemaIssue ?? cacheError
+                        : schemaIssue + " " + cacheError;
+                    return await CommitSnapshotAsync(snapshot, error, operationToken, cachePersisted)
                         .ConfigureAwait(false);
                 }
                 finally
@@ -127,7 +131,7 @@ namespace UnityArchitect.Systems.RemoteConfig
         }
 
         // On a provider failure the fallback is committed (with the error) before the failure is rethrown.
-        private async Task<RemoteConfigSnapshot> FetchSnapshotAsync(
+        private async Task<(RemoteConfigSnapshot Snapshot, string SchemaIssue)> FetchSnapshotAsync(
             RemoteConfigSnapshot fallback,
             CancellationToken operationToken)
         {
@@ -141,12 +145,13 @@ namespace UnityArchitect.Systems.RemoteConfig
                     throw new InvalidOperationException("Remote Config provider returned no payload.");
                 }
 
-                return CreateSchemaSnapshot(
+                RemoteConfigSnapshot snapshot = CreateSchemaSnapshot(
                     payload.Values,
                     RemoteConfigOrigin.Remote,
                     payload.FetchedAtUtc,
-                    true,
-                    out _);
+                    payload.Issues,
+                    out string schemaIssue);
+                return (snapshot, schemaIssue);
             }
             catch (OperationCanceledException) when (operationToken.IsCancellationRequested)
             {
@@ -309,7 +314,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             IReadOnlyDictionary<string, RemoteConfigValue> values,
             RemoteConfigOrigin origin,
             DateTimeOffset updatedAtUtc,
-            bool rejectTypeMismatch,
+            IReadOnlyList<string> providerIssues,
             out string schemaIssue)
         {
             if (values == null)
@@ -318,40 +323,33 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
 
             var reconciled = new Dictionary<string, RemoteConfigValue>(_defaults, StringComparer.Ordinal);
-            List<string> ignored = null;
+            var ignored = new List<string>(providerIssues);
 
             foreach (KeyValuePair<string, RemoteConfigValue> pair in values)
             {
                 if (!_defaults.TryGetValue(pair.Key, out RemoteConfigValue defaultValue))
                 {
-                    (ignored ??= new List<string>()).Add(
-                        $"unknown key '{pair.Key}'");
+                    if (origin == RemoteConfigOrigin.Cache)
+                    {
+                        ignored.Add($"unknown key '{pair.Key}'");
+                    }
+
                     continue;
                 }
 
                 if (pair.Value.Type != defaultValue.Type)
                 {
-                    string mismatch =
-                        $"key '{pair.Key}' is {pair.Value.Type}, expected " +
-                        $"{defaultValue.Type}";
-                    if (rejectTypeMismatch)
-                    {
-                        throw new InvalidOperationException(
-                            "Remote Config provider returned an invalid " +
-                            mismatch + ".");
-                    }
-
-                    (ignored ??= new List<string>()).Add(mismatch);
+                    ignored.Add($"key '{pair.Key}' is {pair.Value.Type}, expected {defaultValue.Type}");
                     continue;
                 }
 
                 reconciled[pair.Key] = pair.Value;
             }
 
-            schemaIssue = ignored == null
+            string holder = origin == RemoteConfigOrigin.Cache ? "cache" : "provider values";
+            schemaIssue = ignored.Count == 0
                 ? null
-                : "Remote Config cache ignored " +
-                  string.Join(", ", ignored) + ".";
+                : $"Remote Config {holder} ignored {string.Join(", ", ignored)}.";
 
             return new RemoteConfigSnapshot(reconciled, origin, updatedAtUtc);
         }

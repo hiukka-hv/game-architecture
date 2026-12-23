@@ -115,20 +115,19 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         }
 
         [Test]
-        public void ProviderTypeMismatchKeepsFallbackAndReportsFailure()
+        public async Task ProviderTypeMismatchKeepsThatDefaultAndTheOtherNewValues()
         {
-            using var service = new RemoteConfigService(
-                new InMemorySaveService(),
-                Values(("enabled", RemoteConfigValue.FromBoolean(false))),
-                "remote-config-test",
-                new StaticSource(
-                    Values(("enabled", RemoteConfigValue.FromString("yes")))));
+            using var service = new RemoteConfigService(new InMemorySaveService(),
+                Values(("enabled", RemoteConfigValue.FromBoolean(false)), ("lives", RemoteConfigValue.FromInteger(3))),
+                "remote-config-test", new StaticSource(Values(
+                    ("enabled", RemoteConfigValue.FromString("yes")), ("lives", RemoteConfigValue.FromInteger(5)))));
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await service.RefreshAsync().ConfigureAwait(false));
+            await service.RefreshAsync();
 
-            Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Defaults));
+            Assert.That(service.Current.Origin, Is.EqualTo(RemoteConfigOrigin.Remote));
             Assert.That(service.Current.GetBoolean("enabled"), Is.False);
-            StringAssert.Contains("invalid key", service.LastError);
+            Assert.That(service.Current.GetInteger("lives"), Is.EqualTo(5));
+            StringAssert.Contains("'enabled'", service.LastError);
         }
 
         [Test]

@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0-beta.85]
+
+- **Fix:** purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a
+  growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
+  dropped while Remote Config is not loaded yet.
+- **Fix:** a startup step's timeout counts running time, so leaving the app during loading no longer fails the step.
+- `PlayerProgressEdit.RunAsync` is new: one saved change to player progress that runs again on the newer data when
+  another save lands first, as rewards, the wallet and finished tutorials already did.
+- **Fix:** `LevelFlowBase.RetryAsync` and `PlayAsync` work after a win that could not be saved.
+- **Fix:** a tutorial step that allows only its target lets taps through, with a warning, when the target is not found
+  for one second (`TutorialOverlay` **Missing Target Seconds**). `ITutorialService.SetTargetMissing` is new; a class of
+  your own that implements the interface must add it.
+- Failed ad starts, loads and shows are logged with the placement, the network's error code and the next retry.
+- **Fix:** a Remote Config value of the wrong type keeps that key's default and is logged; the other keys take their new
+  values. `RefreshAsync` no longer throws for it.
+
 ## [1.0.0-beta.84]
 
 - **Fix:** *Scenes > Play or Stop* starts through Bootstrap from any open scene. Unity's Play button still plays a
