@@ -45,6 +45,8 @@ which comes from `main`.
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
 
 ### Fixed
+- A won level is saved also when another save lands first, and a save that fails is tried twice more, one second apart.
+  When it still fails, the player can retry the level.
 - Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it
   to close, so an ad whose close callback never arrives no longer leaves the player on the finished level.
 - `Services/Adjust/AdjustConfig` lists MAX ad revenue under `applovin_max`, so it reaches Adjust.

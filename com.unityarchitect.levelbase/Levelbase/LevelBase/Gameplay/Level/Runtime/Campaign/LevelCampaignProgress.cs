@@ -47,57 +47,37 @@ namespace Game.Gameplay
 
         public async Task<LevelSelection> CommitWinAsync(LevelRun run, CancellationToken token)
         {
-            if (_progress == null)
-            {
-                return run.Selection.Number < LastLevel ? Select(run.Selection.Number + 1) : null;
-            }
-
-            PlayerProgressSession session = _progress.Session;
-            using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
-            {
-                PlayerProgressDraft draft = session.BeginEdit();
-                Data data = ReadOrDefault(draft);
-                if (data.Completed < run.Selection.Number)
-                {
-                    data.Completed = run.Selection.Number;
-                    draft.Set(Definition, data);
-                    PlayerProgressCommitResult result = await operation.CommitAsync(draft, true, token);
-                    if (!result.Success)
-                    {
-                        throw new InvalidOperationException($"Level progress commit rejected: {result.Status}.");
-                    }
-                }
-            }
-
-            return run.Selection.Number < LastLevel ? Select(run.Selection.Number + 1) : null;
+            int number = run.Selection.Number;
+            await SaveAsync(completed => Math.Max(completed, number), token);
+            return number < LastLevel ? Select(number + 1) : null;
         }
 
-        public async Task SetCurrentAsync(int number, CancellationToken token)
+        public Task SetCurrentAsync(int number, CancellationToken token)
         {
-            int completed = Math.Max(0, Math.Min(number, LastLevel) - 1);
+            int current = Math.Max(0, Math.Min(number, LastLevel) - 1);
+            return SaveAsync(_ => current, token);
+        }
+
+        private Task SaveAsync(Func<int, int> change, CancellationToken token)
+        {
             if (_progress == null)
             {
-                return;
+                return Task.CompletedTask;
             }
 
-            PlayerProgressSession session = _progress.Session;
-            using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
+            return PlayerProgressEdit.RunAsync(_progress, draft =>
             {
-                PlayerProgressDraft draft = session.BeginEdit();
                 Data data = ReadOrDefault(draft);
-                if (data.Completed == completed)
+                int completed = change(data.Completed);
+                if (completed == data.Completed)
                 {
-                    return;
+                    return false;
                 }
 
                 data.Completed = completed;
                 draft.Set(Definition, data);
-                PlayerProgressCommitResult result = await operation.CommitAsync(draft, true, token);
-                if (!result.Success)
-                {
-                    throw new InvalidOperationException($"Level progress commit rejected: {result.Status}.");
-                }
-            }
+                return true;
+            }, token);
         }
 
         public LevelSelection Preview(int number) => number >= 1 && number <= LastLevel ? Select(number) : null;

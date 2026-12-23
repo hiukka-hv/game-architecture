@@ -112,32 +112,26 @@ namespace Game.Gameplay
         private Task SaveAsync(int number, CancellationToken cancellationToken) =>
             WriteAsync(number, false, cancellationToken);
 
-        private async Task WriteAsync(int number, bool allowLower, CancellationToken cancellationToken)
+        private Task WriteAsync(int number, bool allowLower, CancellationToken cancellationToken)
         {
             if (_progress == null)
             {
                 _completedInMemory = allowLower ? number : Math.Max(_completedInMemory, number);
-                return;
+                return Task.CompletedTask;
             }
 
-            PlayerProgressSession session = _progress.Session;
-            using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
+            return PlayerProgressEdit.RunAsync(_progress, draft =>
             {
-                PlayerProgressDraft draft = session.BeginEdit();
                 Data data = Read(draft);
                 if (data.Completed == number || (!allowLower && data.Completed > number))
                 {
-                    return;
+                    return false;
                 }
 
                 data.Completed = number;
                 draft.Set(DefinitionFor(_modeId), data);
-                PlayerProgressCommitResult result = await operation.CommitAsync(draft, true, cancellationToken);
-                if (!result.Success)
-                {
-                    throw new InvalidOperationException($"Saving progress of mode '{_modeId}' failed: {result.Status}.");
-                }
-            }
+                return true;
+            }, cancellationToken);
         }
 
         private Data Read(PlayerProgressDraft draft)

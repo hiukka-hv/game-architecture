@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.34]
+
+- **Fix:** a won level is saved also when another save lands first, and a save that fails is tried twice more, one
+  second apart. When it still fails, the player can retry the level. Needs core 1.0.0-beta.85.
+
 ## [1.0.0-beta.33]
 
 - Folders follow the functions of the game: `Gameplay/Flow` is gone, its parts are in `Gameplay/Level`, `Pause`,
