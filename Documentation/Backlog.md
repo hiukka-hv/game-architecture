@@ -38,9 +38,6 @@ Việc riêng của một template nằm trong `Assets/Game/<Template>/Backlog.m
 
 ## Editor và công cụ
 
-- D36 (`unity_files.py`) báo cả sprite chỉ dùng làm texture của particle hay material, nơi atlas không giúp gì. Khi
-  game đầu tiên áp dụng: quyết định cho chúng vào atlas hay thêm ngoại lệ có lý do (vd. `Art/Effects` của particle).
-
 - `unity_files.py` chưa kiểm reference trỏ tới GUID không còn tồn tại (cần quét cả GUID của package trong
   `Library/PackageCache`).
 - Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
