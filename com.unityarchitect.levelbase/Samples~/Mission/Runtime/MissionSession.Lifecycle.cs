@@ -55,16 +55,12 @@ namespace Game.Mission
 
         private async Task StartRuntimeAsync(CancellationToken cancellationToken)
         {
-            await _pool.PreloadAsync(
-                _config.EnergyOrbAddress,
-                _config.ActiveOrbCount,
-                _config.MaximumRetainedOrbs,
-                cancellationToken);
+            await _orbs.PreloadAsync(cancellationToken);
 
             for (int index = 0; index < _config.ActiveOrbCount; index++)
             {
                 CheckStartupAdmission(cancellationToken);
-                if (!TrySpawnOrb())
+                if (!_orbs.TrySpawn())
                 {
                     throw new InvalidOperationException(
                         "The prewarmed mission orb pool could not rent " +
@@ -151,21 +147,7 @@ namespace Game.Mission
         {
             StopRuntime();
 
-            for (int index = 0; index < _pendingReturns.Count; index++)
-            {
-                try
-                {
-                    await _pool.ReturnAsync(
-                        _pendingReturns[index],
-                        CancellationToken.None);
-                }
-                catch (Exception exception)
-                {
-                    RecordStopFailure(exception);
-                }
-            }
-
-            _pendingReturns.Clear();
+            await _orbs.ReturnPendingAsync(RecordStopFailure);
             if (_stopFailures != null)
             {
                 throw new AggregateException("Mission cleanup failed.", _stopFailures);
@@ -185,24 +167,12 @@ namespace Game.Mission
             TryStopAction(() => _lifecycle.PauseChanged -= OnPauseChanged);
             TryStopAction(() => _lifecycle.Quitting -= OnQuitting);
             TryStopAction(() => _input.SetMovementEnabled(false));
-            TryStopAction(CancelRespawns);
+            TryStopAction(_orbs.CancelRespawns);
             TryStopAction(() => ReleasePause(ref _focusPause));
             TryStopAction(() => ReleasePause(ref _lifecyclePause));
             TryStopAction(() => ReleasePause(ref _manualPause));
 
-            for (int index = _activeOrbs.Count - 1; index >= 0; index--)
-            {
-                try
-                {
-                    ReturnOrQueue(_activeOrbs[index].Instance);
-                }
-                catch (Exception exception)
-                {
-                    RecordStopFailure(exception);
-                }
-            }
-
-            _activeOrbs.Clear();
+            _orbs.ReturnActive(RecordStopFailure);
         }
 
         private void SetPause(
