@@ -5,6 +5,7 @@
 - **Fix:** purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a
   growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
   dropped while Remote Config is not loaded yet.
+- **Fix:** a startup step's timeout counts running time, so leaving the app during loading no longer fails the step.
 
 ## [1.0.0-beta.84]
 
