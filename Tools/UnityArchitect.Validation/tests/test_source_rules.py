@@ -108,7 +108,8 @@ class SourceRulesTests(unittest.TestCase):
     def test_game_runtime_code_must_not_build_hierarchy_or_load_resources(self) -> None:
         self.write('Assets/Game/Shell/Editor/Tool.cs', 'var go = new GameObject("Tool");\n')
         self.write('Assets/UnityArchitect/Modules/Save/Pool.cs', 'var go = new GameObject("Pool");\n')
-        self.write('Assets/Game/Shell/Runtime/Menu.cs', '[AddComponentMenu("Menu")]\n// new GameObject\n')
+        self.write('Assets/Game/Shell/Runtime/Menu.cs', '[AddComponentMenu("Menu")]\nclass Menu\n{\n    void Open()\n    {\n'
+                   '        // new GameObject\n    }\n}\n')
         self.assertEqual(self.run_main()[0], 0)
         self.write('Assets/Game/Shell/Runtime/Hud.cs', 'var go = new GameObject("Edge");\n'
                    'go.AddComponent<Image>();\nvar set = Resources.LoadAll<Config>("Sets");\n')
@@ -116,6 +117,40 @@ class SourceRulesTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('hierarchyInCode: Assets/Game/Shell/Runtime/Hud.cs has 2, baseline 0', result['errors'])
         self.assertIn('resourcesLoad: Assets/Game/Shell/Runtime/Hud.cs has 1, baseline 0', result['errors'])
+
+    def comments(self, source: str) -> int:
+        path = self.write('Assets/Game/Shop.cs', source)
+        defects, _ = rules.code_rules(self.root)
+        path.unlink()
+        return defects['comments'].get('Assets/Game/Shop.cs', 0)
+
+    def test_comments_in_an_ordinary_class_are_counted_outside_methods(self) -> None:
+        self.assertEqual(self.comments('// What it is.\n// Two lines.\nclass Shop\n{\n    int _a; // why\n}\n'), 3)
+        self.assertEqual(self.comments('class Shop\n{\n    // Adds.\n    void Add()\n    {\n    }\n}\n'), 1)
+        self.assertEqual(self.comments('class Shop\n{\n    string _a = "// no";\n    char _b = \'"\';\n}\n'), 0)
+
+    def test_a_comment_inside_a_method_is_one_line(self) -> None:
+        body = 'class Shop\n{{\n    void Add()\n    {{\n        if (_a)\n        {{\n{0}        }}\n    }}\n}}\n'
+        self.assertEqual(self.comments(body.format('            // A frame passes first.\n')), 0)
+        self.assertEqual(self.comments(body.format('            // A frame\n            // passes first.\n')), 2)
+
+    def test_an_interface_beside_an_ordinary_class_keeps_only_its_own_comments(self) -> None:
+        source = 'namespace A\n{\n    // Sells.\n    interface IShop\n    {\n        // Buys.\n        void Buy();\n    }\n' \
+                 '    // Shop.\n    sealed class Shop : IShop\n    {\n        // Buys.\n        void Buy() { }\n    }\n}\n'
+        self.assertEqual(self.comments(source), 2)
+        self.assertEqual(self.comments('// Base.\nclass Shop\n{\n    // Hook.\n    protected virtual void Buy() { }\n}\n'), 0)
+
+    def test_a_partial_file_named_after_a_job_fails(self) -> None:
+        self.write('Assets/Game/Mode.Payment.cs', 'public sealed partial class Mode\n{\n}\n')
+        self.write('Assets/Game/Input.Designer.cs', 'public partial class Input\n{\n}\n')
+        self.assertIn('partialByJob: Assets/Game/Mode.Payment.cs has 1, baseline 0', self.run_main()[1]['errors'])
+        self.assertEqual(len(self.run_main()[1]['errors']), 1)
+
+    def test_warns_about_code_named_for_a_neighbor_function(self) -> None:
+        for name in ('Board/Runtime/BoardView', 'Board/Runtime/BoardPots', 'Pots/Runtime/PotView'):
+            self.write(f'Assets/Game/Demo/Gameplay/{name}.cs', 'class A\n{\n}\n')
+        self.assertEqual(self.run_main('--details')[1]['details']['codeNamedForAnotherFunction'],
+                         ['Assets/Game/Demo/Gameplay/Board/Runtime/BoardPots.cs -> Pots'])
 
     def test_doc_comments_only_on_interfaces_and_base_classes(self) -> None:
         self.write('Assets/Game/IShop.cs', '/// <summary>Contract.</summary>\npublic interface IShop\n{\n}\n')
@@ -125,7 +160,7 @@ class SourceRulesTests(unittest.TestCase):
                    '    // A frame passes first.\n}\n')
         code, result = self.run_main()
         self.assertEqual(code, 1)
-        self.assertIn('docComments: Assets/Game/Shop.cs has 1, baseline 0', result['errors'])
+        self.assertIn('comments: Assets/Game/Shop.cs has 2, baseline 0', result['errors'])
 
     def test_design_warnings_measure_classes_across_partial_files(self) -> None:
         fields = ''.join(f'    [NonSerialized] private IService{n} _service{n};\n' for n in range(8))
@@ -138,7 +173,7 @@ class SourceRulesTests(unittest.TestCase):
         self.write('Assets/Game/Record.cs', '[SerializeField] private string offerRoute;\n'
                    '[SerializeField, PopupRoute] private string shopRoute;\npublic string Name;\n')
         code, result = self.run_main('--details')
-        self.assertEqual(code, 0, result)
+        self.assertEqual((code, result['errors']), (1, ['partialByJob: Assets/Game/Mode.Pause.cs has 1, baseline 0']))
         details = result['details']
         self.assertEqual(list(details['classesOver500']), ['Game.Mode'])
         self.assertEqual(details['classesOver7Dependencies'], {'Game.Mode': 8})
