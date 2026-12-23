@@ -55,7 +55,7 @@ A game that needs more settings subclasses `TrackingConfig`. Without a config th
 
 ## Parts
 
-- `TrackingServiceInstaller` (`Scenes/Application/Persistent.unity`, `TrackingService`) — ads, purchases,
+- `TrackingServiceInstaller` (`Persistent/Scenes/Persistent.unity`, `TrackingService`) — ads, purchases,
   loading and user properties. An observer is skipped when analytics or its service is missing.
 - `FeatureTrackingInstaller` — one per scene with popups, next to the scene's UI navigation installer
   (`MenuServices` in `Menu.unity`; templates add it to their gameplay scene).

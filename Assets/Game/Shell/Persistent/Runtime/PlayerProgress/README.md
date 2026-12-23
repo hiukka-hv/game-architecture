@@ -7,6 +7,9 @@ the policy described here.
 - **Confirmed cloud load:** before applying cloud progress the game asks the player, saves a unique
   local backup, then restarts the configured InitialRoute. Choosing "Later" keeps local play and blocks
   cloud writes.
+- **One change:** `PlayerProgressEdit.RunAsync(progress, draft => ..., cancellationToken)` commits and saves an
+  edit as a whole. When another save lands first it runs the edit again on the newer data, up to three times, so the
+  edit must read its values from the draft. Rewards, the wallet and finished tutorials use it.
 - **Auto-save:** uses the same guarded coordinator and defaults to off.
 - **Timing:** edit **Unity Player Progress Cloud Config > Timing** (read deadline, upload deadline and
   request poll interval). The config captures immutable options when its runtime is created; later edits

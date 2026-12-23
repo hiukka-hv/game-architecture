@@ -132,6 +132,26 @@ namespace UnityArchitect.Platforms.Unity.Tutorial.Tests
         }
 
         [Test]
+        public void Allows_WhileTheTargetIsMissing_LetsATargetStepThroughOnly()
+        {
+            _service.Register(Tutorial("intro", LevelOne, Tap("a", "item"), Anywhere("b"), Tap("c", "tray")));
+            _service.Raise(LevelOne);
+
+            _service.SetTargetMissing(true);
+            Assert.That(_service.Allows("other"), Is.True);
+            _service.SetTargetMissing(false);
+            Assert.That(_service.Allows("other"), Is.False, "The target is back.");
+
+            _service.SetTargetMissing(true);
+            _service.Raise(new TutorialSignal(TutorialSignal.TapTargetName, "item"));
+            _service.SetTargetMissing(true);
+            Assert.That(_service.Allows("other"), Is.False, "A blocking step stays blocking.");
+
+            _service.Raise(new TutorialSignal(TutorialSignal.TapAnywhereName));
+            Assert.That(_service.Allows("other"), Is.False, "Each step starts with its target expected.");
+        }
+
+        [Test]
         public void Skip_SavesTheTutorialAsDone()
         {
             _service.Register(Tutorial("intro", LevelOne, Anywhere("a"), Anywhere("b")));

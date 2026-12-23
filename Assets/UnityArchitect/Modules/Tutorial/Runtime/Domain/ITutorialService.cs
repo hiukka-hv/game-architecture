@@ -43,6 +43,12 @@ namespace UnityArchitect.Systems.Tutorial
         /// </summary>
         bool Allows(string targetId);
 
+        /// <summary>
+        /// The view tells whether it cannot find the showing step's target. While it is missing, a
+        /// <see cref="TutorialInputPolicy.TargetOnly"/> step allows every tap, so the player is never stuck.
+        /// </summary>
+        void SetTargetMissing(bool isMissing);
+
         /// <summary>Ends the running tutorial and saves it as done.</summary>
         void Skip();
 

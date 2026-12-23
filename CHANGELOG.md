@@ -5,6 +5,17 @@ All notable changes to this template. Package versions are listed in the root RE
 ## [Unreleased]
 
 ### Fixed
+- IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
+  delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
+- Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.
+- Progress: a finished tutorial and any `PlayerProgressEdit` are saved also when another save lands first. A level whose
+  win could not be saved can be played again (`LevelFlowBase.RetryAsync`, `PlayAsync`).
+- Tutorial: a step that allows only its target lets taps through, with a warning, when the target is not found for one
+  second (`TutorialOverlay` **Missing Target Seconds**).
+- Ads: failed starts, loads and shows are logged with the placement and the network's error code.
+- Remote Config: a value of the wrong type keeps that key's default and is logged; the other keys take their new values.
+- Scenes menu: **Play or Stop** starts through Bootstrap from any open scene; Unity's Play button still plays a scene
+  outside the catalog on its own.
 - Startup Settings: **Create Game Copy** puts the copy where Game Setup does (`<Scene>/Configs`, or `Shared/Configs`
   for a shared or persistent config) instead of a `Configs` folder at the game's root (D13).
 - Docs: module, shell and root READMEs match the code again (bundles over git, debug hub access, remote config

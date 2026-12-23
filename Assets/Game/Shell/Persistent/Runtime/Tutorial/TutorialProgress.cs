@@ -28,8 +28,6 @@ namespace Game.Tutorial
                 () => new TutorialProgressData(), data => data.Completed == null || data.Completed.Contains(null)
                     ? "Invalid tutorial progress." : null, isRequired: false);
 
-        private const int MaxAttempts = 3;
-
         private readonly GamePlayerProgressService _progress;
         private readonly ILogService _logging;
         private readonly HashSet<string> _pending = new HashSet<string>();
@@ -64,35 +62,18 @@ namespace Game.Tutorial
         {
             try
             {
-                PlayerProgressSession session = _progress.Session;
-                using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(session))
+                await PlayerProgressEdit.RunAsync(_progress, draft =>
                 {
-                    for (int attempt = 0; attempt < MaxAttempts; attempt++)
+                    TutorialProgressData data = Read(() => draft.Read(Definition));
+                    if (data.Completed.Contains(tutorialId))
                     {
-                        PlayerProgressDraft draft = session.BeginEdit();
-                        TutorialProgressData data = Read(() => draft.Read(Definition));
-                        if (data.Completed.Contains(tutorialId))
-                        {
-                            return;
-                        }
-
-                        data.Completed.Add(tutorialId);
-                        draft.Set(Definition, data);
-                        PlayerProgressCommitResult commit =
-                            await operation.CommitAsync(draft, true, CancellationToken.None);
-                        if (commit.Success)
-                        {
-                            return;
-                        }
-
-                        if (commit.Status != PlayerProgressCommitStatus.StaleDraft)
-                        {
-                            break;
-                        }
+                        return false;
                     }
-                }
 
-                _logging?.Warning($"Tutorial '{tutorialId}' was not saved as done.");
+                    data.Completed.Add(tutorialId);
+                    draft.Set(Definition, data);
+                    return true;
+                }, CancellationToken.None);
             }
             catch (Exception exception)
             {

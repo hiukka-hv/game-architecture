@@ -8,8 +8,8 @@ every template and game.
   it down and it follows the finger; past 30% or on a quick flick it stays open, otherwise it slides back. Dragging
   its header up closes it, as does the Close button; a drag on the rows only scrolls.
 - Only when `GameRuntimeOptions.IsDebugEnabled` (Sandbox builds): `GameDebugInstaller` binds the gesture then.
-- `Presentation/Prefabs/Popups/Debug/DebugPopup.prefab`, Addressable `DebugPopup`, route `debug` in
-  `Configs/Presentation/PersistentUINavigationCatalog.asset`. Persistent's `DebugCanvas` holds `GameDebugPullDown`,
+- `Persistent/Debug/Prefabs/DebugPopup.prefab`, Addressable `DebugPopup`, route `debug` in
+  `Persistent/Configs/PersistentUINavigationCatalog.asset`. Persistent's `DebugCanvas` holds `GameDebugPullDown`,
   an empty resident screen `DebugLayer` and `PopupRoot`; `Services/GameDebugService` holds the navigation installer
   and `GameDebugInstaller`. The popup uses `UnityUISlideNavigationTransition`, which follows the gesture as its
   `IUINavigationTransitionDriver`.

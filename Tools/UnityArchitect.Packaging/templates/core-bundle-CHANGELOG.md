@@ -2,6 +2,29 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a
+  growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
+  dropped while Remote Config is not loaded yet.
+- **Fix:** a startup step's timeout counts running time, so leaving the app during loading no longer fails the step.
+- **Fix:** a finished tutorial is saved also when another save lands first. `PlayerProgressEdit.RunAsync` is new: one
+  saved change to player progress that runs again on newer data.
+- `LevelFlowBase.RetryAsync` and `PlayAsync` work after a win that could not be saved.
+- **Fix:** a tutorial step that allows only its target lets taps through, with a warning, when the target is not found
+  for one second (`TutorialOverlay` **Missing Target Seconds**). `ITutorialService.SetTargetMissing` is new; a class of
+  your own that implements the interface must add it.
+- Failed ad starts, loads and shows are logged with the placement, the network's error code and the next retry.
+- **Fix:** a Remote Config value of the wrong type keeps that key's default and is logged; the other keys take their new
+  values. `RefreshAsync` no longer throws for it.
+
+## [1.0.0-beta.84]
+
+- **Fix:** *Scenes > Play or Stop* starts through Bootstrap from any open scene. Unity's Play button still plays a
+  scene outside the catalog on its own.
+- Shell READMEs name the prefabs, catalog and scene where they are now (Game Debug, Rewards, Tracking, Tutorial).
+- Art guide: effect sprites get an atlas of their own.
+
+## [1.0.0-beta.83]
+
 - Automation runs Editor commands in the open Editor: `asset.create`, `asset.set`, `asset.move`, `prefab.check`,
   `prefab.render`, `prefab.apply`, `popup.create`, `popup.check`, `font.apply`, `addressables.register`,
   `addressables.sync` and `play.run`, which plays a script of steps and can measure frames. A project adds its own by

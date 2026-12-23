@@ -97,6 +97,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Assets/Game/Shell/Persistent/Configs/PersistentScene.asset`, `Assets/Game/Shell/Menu/Configs/MenuScene.asset`,
   the splash and loading scenes above; template `Assets/Game/LevelBase/Gameplay/Configs/GameplayScene.asset`
 - Editor: *Tools > Unity Architect > Scenes > Scene Catalog*, toolbar *Scenes > Open Scene Catalog*, *Scenes > Play or Stop*
+  (always through Bootstrap; Unity's Play button plays a scene outside the catalog on its own)
 - Where: `Assets/UnityArchitect/Modules/Scene` · Layer: Core
 - How: [Scene](../Assets/UnityArchitect/Modules/Scene/README.md), [Scene catalog editor](../Assets/Game/Shell/README.md#scene-catalog-editor)
 
@@ -277,8 +278,8 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - Where: `Assets/Game/Shell/Menu/Shop` · Layer: Shell
 - How: [Packs outside the Shop](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#packs-outside-the-shop)
 
-### Report purchases to a backend
-- Use: `IAPServerPurchaseReporter`
+### Report purchases to a backend, sent again until it answers
+- Use: `IAPServerPurchaseReporter`, `IAPPurchaseReportQueue`
 - Where: `Assets/Game/Shell/Persistent/Runtime/IAP` · Layer: Shell
 - How: [Reporting purchases](../Assets/Game/Shell/Persistent/Runtime/IAP/README.md#reporting-purchases-to-a-backend)
 
@@ -414,7 +415,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - How: [PlayerProgress](../Assets/UnityArchitect/Modules/PlayerProgress/README.md)
 
 ### The game's progress policy and its editor
-- Use: `GamePlayerProgressService`, `GamePlayerProgressCatalog`
+- Use: `GamePlayerProgressService`, `GamePlayerProgressCatalog`; `PlayerProgressEdit` for one saved change
 - Editor: *Tools > Unity Architect > Player Progress > Player Progress Manager*
 - Where: `Assets/Game/Shell/Persistent/Runtime/PlayerProgress`, `Assets/Game/Shell/Editor/PlayerProgress` · Layer: Shell
 - How: [Shell PlayerProgress](../Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md)

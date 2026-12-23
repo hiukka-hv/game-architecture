@@ -105,9 +105,10 @@ or gameplay scene directly.
 
 The top-level **Scenes** menu sits alongside Tools. Its scene entries come from
 the default SceneCatalog; selecting an entry immediately opens it after Unity's
-modified-scene confirmation. **Play or Stop** executes Unity's normal Edit > Play
-command, preserving the existing play-through-Bootstrap preference and coordinator.
-It does not introduce a route override to the selected scene. **Open Scene Catalog**
+modified-scene confirmation. **Play or Stop** always starts through Bootstrap,
+whatever scene is open and whatever the *Play Catalog Scenes Through Bootstrap* preference says; the open scenes
+come back on Stop. Unity's own Play button follows that preference for catalog scenes, and plays any other
+scene on its own. Neither introduces a route override to the selected scene. **Open Scene Catalog**
 opens the full authoring window. The previous main-toolbar dropdown is removed.
 
 Dynamic native scene entries use a small Unity 6.3 internal Menu API adapter,

@@ -2,6 +2,9 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** a Remote Config key that cannot be read as its type keeps its default and is named in the log; the other
+  keys take their new values. Needs the core bundle after 1.0.0-beta.84.
+
 ## [1.0.0-beta.3]
 
 - Android: a custom main manifest made from Unity's template builds as it is. It lists both Unity activities as

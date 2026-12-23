@@ -163,7 +163,9 @@ or starting services.
   clamped. The runtime plan captures the converted durations before any step
   starts and passes them directly to UniTask. Actual timing remains subject
   to the Unity player loop and platform precision.
-- `timeoutSeconds` configures a cooperative deadline for one attempt. The
+- `timeoutSeconds` configures a cooperative deadline for one attempt, counted in
+  running time: a frame adds its real time but at most 1 second, so the app being
+  in the background, or one long Editor frame, does not use up the timeout. The
   attempt and timer race determines the winning task before its outcome is
   awaited. An attempt that wins preserves its original result or exception.
   If the timer wins, the attempt is cancelled and given a 2-second grace period

@@ -40,7 +40,9 @@ bool earned = await rewardedAds.ShowAsync(placementId, trackingPlacement, cancel
 5. `AdvertisingRecoveryCoordinator` retries a failed or unable start when the connection returns, or when the app
    resumes while online, at most once per 30 seconds, and reloads placements whose provider gave up
    (`AdvertisingRecoveryCoordinator.cs`).
-6. `AdsDebugSection` adds a toggle per format to the Debug popup; debug removal lasts for the session and never
+6. `AdvertisingFailureLog` logs each failed start, load or show as a warning with the placement, the network's error
+   code and the next retry; the same failure at most once a minute (`AdvertisingFailureLog.cs`).
+7. `AdsDebugSection` adds a toggle per format to the Debug popup; debug removal lasts for the session and never
    restores a purchased removal (`AdsDebugSection.cs`).
 
 ## Extending
@@ -71,7 +73,8 @@ bool earned = await rewardedAds.ShowAsync(placementId, trackingPlacement, cancel
   removals (`AdRemovalProgressSync.Apply`). Why two sources was not recorded.
 
 ## Tests
-`AdRemovalTests`, `AdRemovalRewardTests`, `AdvertisingRecoveryCoordinatorTests` in `UnityArchitect.Game.Tests`
+`AdRemovalTests`, `AdRemovalRewardTests`, `AdvertisingRecoveryCoordinatorTests`, `AdvertisingFailureLogTests` in
+`UnityArchitect.Game.Tests`
 (`Assets/Game/Shell/Tests/Editor/Persistent/Advertising`). Run them with
 [Automation](../../../../../../Tools/UnityArchitect.Automation/README.md). No test: `GameAdvertisingPresentationGuard`,
 `AdvertisingServiceInstaller` wiring.

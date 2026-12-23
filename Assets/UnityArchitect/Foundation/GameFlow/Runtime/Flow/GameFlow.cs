@@ -18,6 +18,7 @@ namespace UnityArchitect.GameFlow
     internal sealed partial class GameFlow : IGameFlow, IDisposable
     {
         internal const float AbandonGraceSeconds = 2f;
+        internal const float MaximumFrameSeconds = 1f;
 
         private readonly IReadOnlyList<RuntimePhase> _phases;
         private readonly GameFlowContext _context;

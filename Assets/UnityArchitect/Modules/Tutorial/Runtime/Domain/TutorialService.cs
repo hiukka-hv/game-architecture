@@ -17,6 +17,7 @@ namespace UnityArchitect.Systems.Tutorial
         private int _stepIndex;
         private double _elapsed;
         private bool _shown;
+        private bool _isTargetMissing;
 
         public TutorialService(ITutorialProgressStore store)
         {
@@ -113,13 +114,16 @@ namespace UnityArchitect.Systems.Tutorial
             switch (step.Input)
             {
                 case TutorialInputPolicy.TargetOnly:
-                    return step.HasTarget && string.Equals(step.TargetId, targetId, StringComparison.Ordinal);
+                    return _isTargetMissing ||
+                        (step.HasTarget && string.Equals(step.TargetId, targetId, StringComparison.Ordinal));
                 case TutorialInputPolicy.BlockAll:
                     return false;
                 default:
                     return true;
             }
         }
+
+        public void SetTargetMissing(bool isMissing) => _isTargetMissing = isMissing;
 
         public void Skip()
         {
@@ -199,6 +203,7 @@ namespace UnityArchitect.Systems.Tutorial
         private void Show()
         {
             _shown = true;
+            _isTargetMissing = false;
             _elapsed = 0.0;
             StepShown?.Invoke(_running.Steps[_stepIndex]);
         }

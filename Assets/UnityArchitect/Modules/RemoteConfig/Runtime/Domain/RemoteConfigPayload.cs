@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace UnityArchitect.Systems.RemoteConfig
 {
     /// <summary>
-    /// Values returned by a provider fetch together with the time they were fetched.
+    /// Values of a provider fetch and its time; Issues names the keys that could not be read and keep their defaults.
     /// </summary>
     public sealed class RemoteConfigPayload
     {
@@ -15,7 +15,12 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         public DateTimeOffset FetchedAtUtc { get; }
 
-        public RemoteConfigPayload(IReadOnlyDictionary<string, RemoteConfigValue> values, DateTimeOffset fetchedAtUtc)
+        public IReadOnlyList<string> Issues { get; }
+
+        public RemoteConfigPayload(
+            IReadOnlyDictionary<string, RemoteConfigValue> values,
+            DateTimeOffset fetchedAtUtc,
+            IReadOnlyList<string> issues = null)
         {
             Values = RemoteConfigValues.Normalize(values, nameof(values));
 
@@ -25,6 +30,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
 
             FetchedAtUtc = fetchedAtUtc.ToUniversalTime();
+            Issues = issues ?? Array.Empty<string>();
         }
     }
 }

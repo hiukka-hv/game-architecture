@@ -46,7 +46,7 @@ namespace Game.Rewards
             }
 
             IRewardHandler[] handlers = grant.Items.Select(HandlerOf).ToArray();
-            bool granted = await RewardsProgressEdit.RunAsync(_progress, draft =>
+            bool granted = await PlayerProgressEdit.RunAsync(_progress, draft =>
             {
                 RewardLedgerData ledger = RewardsProgress.LedgerOf(draft);
                 if (ledger.Contains(grant.Id))
