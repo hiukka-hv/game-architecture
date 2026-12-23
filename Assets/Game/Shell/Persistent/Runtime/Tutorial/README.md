@@ -10,12 +10,12 @@ Persistent scene (`TutorialServiceInstaller`, after `PlayerProgressInstaller`) a
 ## Use
 
 1. Create tutorials (`Create > Unity Architect > Tutorial > Tutorial`) and add them to
-   `Configs/Services/Tutorial/TutorialCatalog`.
+   `Persistent/Configs/Services/Tutorial/TutorialCatalog`.
 2. Raise signals where things happen: resolve `ITutorialService` and call
    `Raise(new TutorialSignal("level.start", "1"))`.
 3. Point at UI or fixed objects with a `TutorialTarget` component; for things known only at run time, add an
    `ITutorialTargetResolver` to `TutorialOverlayHost.Overlay` and remove it when the screen closes.
-4. Change the look with a prefab variant of `Presentation/Prefabs/Tutorial/TutorialOverlay` set in `TutorialConfig`.
+4. Change the look with a prefab variant of `Persistent/Prefabs/Tutorial/TutorialOverlay` set in `TutorialConfig`.
    The neutral prefab has three styles: `info` (shade, bubble beside the target, tap to continue), `action` (no
    shade, bubble anchored, mascot and hand on the target) and `spotlight` (shade with only the target's outline lit,
    hand on it). `spotlight` needs a resolver that lists the target's renderers; see the module's Highlight section.
