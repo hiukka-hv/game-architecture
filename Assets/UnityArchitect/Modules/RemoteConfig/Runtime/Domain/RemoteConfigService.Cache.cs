@@ -39,7 +39,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                         rawSnapshot.Values,
                         RemoteConfigOrigin.Cache,
                         rawSnapshot.UpdatedAtUtc,
-                        false,
+                        Array.Empty<string>(),
                         out cacheError);
                 }
                 else if (result.Status == SaveLoadStatus.Corrupted)

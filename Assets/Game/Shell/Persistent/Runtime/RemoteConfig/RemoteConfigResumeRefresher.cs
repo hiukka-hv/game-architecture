@@ -246,6 +246,10 @@ namespace Game.Persistent
             try
             {
                 await _remoteConfig.RefreshAsync(cancellationToken);
+                if (!string.IsNullOrEmpty(_remoteConfig.LastError))
+                {
+                    _log.Warning(_remoteConfig.LastError);
+                }
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)

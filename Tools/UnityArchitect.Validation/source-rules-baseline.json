@@ -688,7 +688,7 @@
     "Assets/UnityArchitect/Modules/Audio/Tests/Editor/AudioBackendLifecycleTests.cs": 1047,
     "Assets/UnityArchitect/Modules/IAP/Tests/Editor/IAPServiceContractTests.cs": 2633,
     "Assets/UnityArchitect/Modules/LocalNotifications/Tests/Editor/LocalNotificationsTests.cs": 1092,
-    "Assets/UnityArchitect/Modules/RemoteConfig/Tests/Editor/RemoteConfigServiceTests.cs": 878
+    "Assets/UnityArchitect/Modules/RemoteConfig/Tests/Editor/RemoteConfigServiceTests.cs": 877
   },
   "hierarchyInCode": {
     "Assets/Game/Shell/Bootstrap/Runtime/GameApplicationCompositionRoot.cs": 1,

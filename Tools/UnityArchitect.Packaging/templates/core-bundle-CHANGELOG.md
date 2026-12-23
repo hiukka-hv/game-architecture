@@ -12,6 +12,9 @@
 - **Fix:** a tutorial step that allows only its target lets taps through, with a warning, when the target is not found
   for one second (`TutorialOverlay` **Missing Target Seconds**). `ITutorialService.SetTargetMissing` is new; a class of
   your own that implements the interface must add it.
+- Failed ad starts, loads and shows are logged with the placement, the network's error code and the next retry.
+- **Fix:** a Remote Config value of the wrong type keeps that key's default and is logged; the other keys take their new
+  values. `RefreshAsync` no longer throws for it.
 
 ## [1.0.0-beta.84]
 

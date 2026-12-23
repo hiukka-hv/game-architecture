@@ -53,8 +53,10 @@ platform.
 Concurrent refresh requests are serialized. Cache loading and provider fetches
 produce candidates; `Current` and `LastError` are published at one commit
 boundary. Payloads are reconciled against the declared defaults schema: unknown
-keys are ignored, missing keys retain defaults, invalid remote types fail the
-refresh, and stale cache types fall back to current defaults.
+keys are ignored, missing keys retain defaults, and a remote or cached value of
+the wrong type keeps that key's default while the other keys take their new
+values. `LastError` then names the key; a provider lists the keys it could not
+read in `RemoteConfigPayload.Issues`. The startup step and the resume refresh log it.
 
 - Caller cancellation before commit leaves the observable snapshot unchanged,
   except that a cache loaded while the service still ran on defaults is
