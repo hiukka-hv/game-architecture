@@ -39,7 +39,8 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
    arrive after `Begin`), so a tutorial never shows over the loading screen or a board still moving; it is dropped
    if the level ends first. A mode does not raise it itself.
 3. **Play.** The mode reports the outcome through `LevelSession.ReportWinAsync` or `ReportLose`. A win is saved
-   under `gameplay.campaign.<modeId>`.
+   under `gameplay.campaign.<modeId>`; a save that fails is tried twice more, one second apart, before
+   `ReportWinAsync` throws. The player can then retry the level.
 4. **Result.** After the mode's `Win Delay` or `Lose Delay` (game time, so it stops while paused),
    `IGameplayLevels.OutcomeSettled` is raised and the result popup opens.
 5. **Next.** `NextAsync`, `RetryAsync`, `SkipAsync` (a loss counts as passed when the catalog allows it) and

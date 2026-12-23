@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** a won level is saved also when another save lands first, and a save that fails is tried twice more, one
+  second apart. When it still fails, the player can retry the level. Needs the core bundle after 1.0.0-beta.84.
+
+## [1.0.0-beta.33]
+
 - Folders follow the functions of the game: `Gameplay/Flow` is gone, its parts are in `Gameplay/Level`, `Pause`,
   `Result`, `Runtime` and `Prefabs`. Files keep their GUIDs, so references in a game stay valid.
 - The level prefab cache, the transition cover and the route lease are classes of their own.

@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Game.Gameplay;
 using NUnit.Framework;
 using UnityArchitect.Systems.LevelFlow;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Game.Tests.Gameplay
 {
@@ -163,6 +167,79 @@ namespace Game.Tests.Gameplay
             Assert.That(await flow.RetryAsync(), Is.True);
             Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
             await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task Win_WhoseSaveFails_IsSavedAgainAndSettlesOnce()
+        {
+            var mode = new RecordingMode();
+            var progression = new Progression { Failures = 2 };
+            GameplayLevelFlow flow = CreateFlow(mode, progression);
+            var settled = new List<LevelOutcome>();
+            flow.OutcomeSettled += settled.Add;
+            flow.WaitWinSaveRetry = _ => Task.CompletedTask;
+            await flow.StartAsync(First);
+            ExpectSaveWarnings(2);
+
+            Assert.That(await mode.Session.ReportWinAsync(), Is.True);
+
+            Assert.That(progression.Commits, Is.EqualTo(3));
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Won));
+            Assert.That(settled, Has.Count.EqualTo(1));
+            await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task Win_WhoseSaveKeepsFailing_ReportsTheErrorAndCanBePlayedAgain()
+        {
+            var mode = new RecordingMode();
+            GameplayLevelFlow flow = CreateFlow(mode, new Progression { Failures = 3 });
+            flow.WaitWinSaveRetry = _ => Task.CompletedTask;
+            await flow.StartAsync(First);
+            ExpectSaveWarnings(2);
+
+            Exception failure = null;
+            try
+            {
+                await mode.Session.ReportWinAsync();
+            }
+            catch (InvalidOperationException exception)
+            {
+                failure = exception;
+            }
+
+            Assert.That(failure, Is.Not.Null);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.WinPendingSave));
+            Assert.That(await flow.RetryAsync(), Is.True);
+            Assert.That(flow.State, Is.EqualTo(LevelFlowState.Playing));
+            await flow.ExitAsync();
+        }
+
+        [Test]
+        public async Task Win_WhenThePlayerLeavesBeforeTheNextSave_IsNotSavedAgain()
+        {
+            var mode = new RecordingMode();
+            var gate = new TaskCompletionSource<bool>();
+            var progression = new Progression { Failures = 1 };
+            GameplayLevelFlow flow = CreateFlow(mode, progression);
+            flow.WaitWinSaveRetry = _ => gate.Task;
+            await flow.StartAsync(First);
+            ExpectSaveWarnings(1);
+            Task<bool> report = mode.Session.ReportWinAsync();
+
+            await flow.ExitAsync();
+            gate.SetResult(true);
+
+            Assert.That(await report, Is.False);
+            Assert.That(progression.Commits, Is.EqualTo(1));
+        }
+
+        private static void ExpectSaveWarnings(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                LogAssert.Expect(LogType.Warning, new Regex("Saving a won level failed"));
+            }
         }
 
         private GameplayLevelFlow CreateDelayedFlow(RecordingMode mode, TaskCompletionSource<bool> gate,

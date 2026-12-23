@@ -283,10 +283,16 @@ namespace Game.Tests.Gameplay
         private sealed class Progression : ILevelProgression
         {
             public int Commits { get; private set; }
+            public int Failures { get; set; }
 
             public Task<LevelSelection> CommitWinAsync(LevelRun run, CancellationToken cancellationToken)
             {
                 Commits++;
+                if (Failures-- > 0)
+                {
+                    throw new InvalidOperationException("Progress is busy.");
+                }
+
                 return Task.FromResult(new LevelSelection(run.Selection.ModeId, run.Selection.Number + 1, "next"));
             }
         }

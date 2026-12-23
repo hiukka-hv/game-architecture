@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Systems.LevelFlow;
+using UnityEngine;
 
 namespace Game.Gameplay
 {
@@ -12,6 +13,9 @@ namespace Game.Gameplay
     /// </summary>
     public sealed partial class GameplayLevelFlow
     {
+        private const int MaxWinSaveRetries = 2;
+        private static readonly TimeSpan WinSaveRetryDelay = TimeSpan.FromSeconds(1);
+
         private int _outcomeVersion;
 
         /// <summary>Seconds to wait after a win before raising the outcome.</summary>
@@ -23,6 +27,8 @@ namespace Game.Gameplay
         /// <summary>Waits out an outcome delay; game time by default, replaceable for tests.</summary>
         public Func<TimeSpan, Task> WaitOutcomeDelay { get; set; } = WaitGameTimeAsync;
 
+        internal Func<TimeSpan, Task> WaitWinSaveRetry { get; set; } = WaitRealTimeAsync;
+
         /// <summary>
         /// Pays a won outcome as soon as the win is saved, before the delay, so leaving or retrying during the delay
         /// keeps what was earned. The settled outcome carries what this returns.
@@ -33,7 +39,7 @@ namespace Game.Gameplay
 
         private async Task<bool> ReportWinAndSettleAsync(Guid runId)
         {
-            bool reported = await ReportWinAsync(runId);
+            bool reported = await SaveReportedWinAsync(runId);
             if (reported)
             {
                 RaiseEnded(LevelResult.Win);
@@ -46,6 +52,32 @@ namespace Game.Gameplay
 
             return reported;
         }
+
+        // Progress can be busy for a moment, and the player has already won: try again before giving up.
+        private async Task<bool> SaveReportedWinAsync(Guid runId)
+        {
+            for (int retry = 0; ; retry++)
+            {
+                try
+                {
+                    return retry == 0 ? await ReportWinAsync(runId) : await RetryWinSaveAsync();
+                }
+                catch (Exception exception) when (!(exception is OperationCanceledException) &&
+                    retry < MaxWinSaveRetries && IsWinUnsaved(runId))
+                {
+                    Debug.LogWarning($"Saving a won level failed; trying again. {exception.Message}");
+                }
+
+                await WaitWinSaveRetry(WinSaveRetryDelay);
+                if (!IsWinUnsaved(runId))
+                {
+                    return false;
+                }
+            }
+        }
+
+        private bool IsWinUnsaved(Guid runId) =>
+            State == LevelFlowState.WinPendingSave && Run != null && Run.Id == runId;
 
         private bool ReportLoseAndSettle(Guid runId)
         {
@@ -99,5 +131,8 @@ namespace Game.Gameplay
 
         private static Task WaitGameTimeAsync(TimeSpan delay) =>
             UniTask.Delay(delay, DelayType.DeltaTime).AsTask();
+
+        private static Task WaitRealTimeAsync(TimeSpan delay) =>
+            UniTask.Delay(delay, DelayType.UnscaledDeltaTime).AsTask();
     }
 }
