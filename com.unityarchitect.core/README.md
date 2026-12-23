@@ -8,7 +8,7 @@ Add every Unity Architect package the game uses to `Packages/manifest.json` as a
 dependencies by itself, so a game lists the core too:
 
 ```json
-"com.unityarchitect.core": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.core#upm/core/1.0.0-beta.82"
+"com.unityarchitect.core": "https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.core#upm/core/1.0.0-beta.83"
 ```
 
 Access to the `hiukka-hv/game-architecture` repository is what grants access to the package.
@@ -21,5 +21,5 @@ folder and a `GameFeatureSet`. After installing or updating, run `Tools > Unity 
 ## Reusable parts
 
 Tabs, a page carousel, pack offers, reward counters, tutorial steps and more are ready to use. Look in
-[Reusable Parts](https://github.com/hiukka-hv/game-architecture/blob/main/Documentation/ReusableParts.md) before
+[Capabilities](https://github.com/hiukka-hv/game-architecture/blob/main/Documentation/Capabilities.md) before
 writing one.

@@ -11,7 +11,8 @@
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor",
     "Unity.TextMeshPro",
     "UnityArchitect.Platforms.Unity.Localization.Editor",
-    "UnityArchitect.Platforms.Unity.EditorUi"
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Platforms.Unity.Automation.Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

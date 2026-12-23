@@ -31,11 +31,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         }
 
         /// <summary>Texts in the project's prefabs whose font is not the profile's default font.</summary>
-        internal static List<string> FindMismatches(LocalizedFontProfile profile)
+        internal static List<string> FindMismatches(LocalizedFontProfile profile, ICollection<string> only = null)
         {
             var found = new List<string>();
             TMP_FontAsset font = DefaultFont(profile);
-            foreach (string path in PrefabPaths(profile))
+            foreach (string path in PrefabPaths(profile, only))
             {
                 GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 found.AddRange(root.GetComponentsInChildren<TMP_Text>(true)
@@ -47,11 +47,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         }
 
         /// <summary>Gives every text in the project's prefabs the default font; returns the texts it changed.</summary>
-        internal static List<string> Apply(LocalizedFontProfile profile)
+        internal static List<string> Apply(LocalizedFontProfile profile, ICollection<string> only = null)
         {
             var changed = new List<string>();
             TMP_FontAsset font = DefaultFont(profile);
-            foreach (string path in PrefabPaths(profile))
+            foreach (string path in PrefabPaths(profile, only))
             {
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 try
@@ -103,11 +103,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return font;
         }
 
-        private static IEnumerable<string> PrefabPaths(LocalizedFontProfile profile)
+        private static IEnumerable<string> PrefabPaths(LocalizedFontProfile profile, ICollection<string> only)
         {
             string folder = ProjectFolder(profile);
             return AssetDatabase.FindAssets("t:Prefab", new[] { folder })
                 .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(path => only == null || only.Count == 0 || only.Contains(path))
                 .Distinct()
                 .OrderBy(path => path, StringComparer.Ordinal);
         }
