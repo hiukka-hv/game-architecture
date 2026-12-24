@@ -62,6 +62,8 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Checks: `unity_files.py` reports sounds and `Art/Hud` images without the prefix of their kind (D2), kind folders at the
+  wrong level (D13) and references to a missing GUID; `game_names.py` finds game names in the core or a template (A2).
 - Progress: `PlayerProgressEdit.RunAsync` saves one change to player progress and runs it again on the newer data when
   another save lands first; rewards, the wallet and finished tutorials share it.
 - Naming: effects have a kind folder of their own, `Effects`, next to `Art` and `Prefabs` (D38); `Art/Effects` is gone.

@@ -16,7 +16,7 @@ FILE_META = 'fileFormatVersion: 2\nguid: {guid}\n'
 SPRITE_META = 'fileFormatVersion: 2\nguid: {guid}\nTextureImporter:\n  textureType: 8\n'
 ATLAS = 'SpriteAtlasAsset:\n  m_MasterAtlas: {{fileID: 0}}\n  m_ImporterData:\n    packables:\n    - {{fileID: 102900000, guid: {guid}, type: 3}}\n'
 PASSED = {'missingMeta': [], 'orphanedMeta': [], 'duplicateGuid': [], 'unpackedSprite': [],
-          'effectOutsideEffects': [], 'misplacedAsset': []}
+          'effectOutsideEffects': [], 'misplacedAsset': [], 'misnamedAsset': [], 'misplacedFolder': []}
 
 
 class UnityFilesTests(unittest.TestCase):
@@ -70,26 +70,26 @@ class UnityFilesTests(unittest.TestCase):
             self.write(folder + '.meta', FOLDER_META.format(guid=hashlib.md5(folder.encode()).hexdigest()))
 
     def test_a_sprite_below_a_packed_folder_passes(self) -> None:
-        self.write_folders('Assets/Game/Gameplay/Boosters/Hammer/Art')
-        self.write_folders('Assets/Game/Gameplay/Art')
-        self.write('Assets/Game/Gameplay/Boosters.meta', FOLDER_META.format(guid='a' * 32))
-        self.write_asset('Assets/Game/Gameplay/Boosters/Hammer/Art/IconHammer.png', SPRITE_META, 'b' * 32)
-        self.write_asset('Assets/Game/Gameplay/Art/Hud.spriteatlasv2', FILE_META, 'c' * 32, ATLAS.format(guid='a' * 32))
+        self.write_folders('Assets/Game/Demo/Gameplay/Boosters/Hammer/Art')
+        self.write_folders('Assets/Game/Demo/Gameplay/Art')
+        self.write('Assets/Game/Demo/Gameplay/Boosters.meta', FOLDER_META.format(guid='a' * 32))
+        self.write_asset('Assets/Game/Demo/Gameplay/Boosters/Hammer/Art/IconHammer.png', SPRITE_META, 'b' * 32)
+        self.write_asset('Assets/Game/Demo/Gameplay/Art/Hud.spriteatlasv2', FILE_META, 'c' * 32, ATLAS.format(guid='a' * 32))
         self.assertEqual(unity_files.check(self.root), PASSED)
 
     def test_reports_a_sprite_no_atlas_packs(self) -> None:
-        self.write_folders('Assets/Game/Gameplay/Boosters/Hammer/Art')
-        self.write_asset('Assets/Game/Gameplay/Boosters/Hammer/Art/IconHammer.png', SPRITE_META, 'b' * 32)
+        self.write_folders('Assets/Game/Demo/Gameplay/Boosters/Hammer/Art')
+        self.write_asset('Assets/Game/Demo/Gameplay/Boosters/Hammer/Art/IconHammer.png', SPRITE_META, 'b' * 32)
         self.assertEqual(unity_files.check(self.root)['unpackedSprite'],
-                         ['Assets/Game/Gameplay/Boosters/Hammer/Art/IconHammer.png'])
+                         ['Assets/Game/Demo/Gameplay/Boosters/Hammer/Art/IconHammer.png'])
 
     def test_skips_backgrounds_spine_pages_and_sprites_outside_game_art(self) -> None:
-        self.write_folders('Assets/Game/Gameplay/Art/Background')
-        self.write_folders('Assets/Game/Gameplay/Hero/Art/Hero')
+        self.write_folders('Assets/Game/Demo/Gameplay/Art/Background')
+        self.write_folders('Assets/Game/Demo/Gameplay/Hero/Art/Hero')
         self.write_folders('Assets/Plugins/Vendor')
-        self.write_asset('Assets/Game/Gameplay/Art/Background/BackgroundLevel.png', SPRITE_META, 'd' * 32)
-        self.write_asset('Assets/Game/Gameplay/Hero/Art/Hero/hero.png', SPRITE_META, 'e' * 32)
-        self.write_asset('Assets/Game/Gameplay/Hero/Art/Hero/Hero.atlas.txt', FILE_META, 'f' * 32)
+        self.write_asset('Assets/Game/Demo/Gameplay/Art/Background/BackgroundLevel.png', SPRITE_META, 'd' * 32)
+        self.write_asset('Assets/Game/Demo/Gameplay/Hero/Art/Hero/hero.png', SPRITE_META, 'e' * 32)
+        self.write_asset('Assets/Game/Demo/Gameplay/Hero/Art/Hero/Hero.atlas.txt', FILE_META, 'f' * 32)
         self.write_asset('Assets/Plugins/Vendor/Logo.png', SPRITE_META, '9' * 32)
         self.assertEqual(unity_files.check(self.root), PASSED)
 
@@ -125,6 +125,43 @@ class UnityFilesTests(unittest.TestCase):
         self.write_game('Pots/Art/FxWater.png', 'e' * 32)
         self.assertEqual(self.places()['effectOutsideEffects'],
                          ['Pots/Art/FxWater.png', 'Pots/Art/Steam.mat', 'Pots/Prefabs/Smoke.prefab'])
+
+    def test_reports_sounds_and_hud_art_without_the_prefix_of_their_kind(self) -> None:
+        for name in ('Audio/SfxTap.wav', 'Audio/MusicMenu.ogg', 'Audio/Tap.wav', 'Audio/Sfxdrop.wav', 'Art/Hud/IconCoin.png',
+                     'Art/Hud/UiFrame.png', 'Art/Hud/Coin.png', 'Art/Board/Slot.png', 'Art/Background/Tree.png'):
+            self.write(f'Assets/Game/Demo/Gameplay/{name}')
+        self.assertEqual([path.rpartition('/')[2] for path in unity_files.check(self.root)['misnamedAsset']],
+                         ['Coin.png', 'Sfxdrop.wav', 'Tap.wav'])
+
+    def misplaced_folders(self, *files: str) -> list[str]:
+        for name in files:
+            self.write(f'Assets/Game/Demo/{name}')
+        return [path.replace('Assets/Game/Demo/', '') for path in unity_files.check(self.root)['misplacedFolder']]
+
+    def test_reports_kind_folders_at_the_wrong_level(self) -> None:
+        self.assertEqual(self.misplaced_folders(
+            'Prefabs/A.prefab', 'Gameplay/Art/Prefabs/B.prefab', 'Menu/Popups/C.prefab',
+            'Gameplay/Board/Runtime/D.cs', 'Gameplay/Prefabs/Board/E.prefab', 'Gameplay/Runtime/Board/F.cs'),
+            ['Gameplay/Art/Prefabs', 'Gameplay/Prefabs/Board', 'Gameplay/Runtime/Board', 'Menu/Popups', 'Prefabs'])
+
+    def test_accepts_the_layout_of_naming(self) -> None:
+        self.assertEqual(self.misplaced_folders(
+            'GameFeatures/A.asset', 'Editor/Board/B.cs', 'Tests/Editor/Board/C.cs', 'Documentation/D.md',
+            'Gameplay/Board/Runtime/E.cs', 'Gameplay/Board/Prefabs/F.prefab', 'Gameplay/Configs/Board/G.asset',
+            'Gameplay/Hud/Runtime/H.cs', 'Gameplay/Art/Hud/IconI.png', 'Gameplay/Prefabs/Controls/J.prefab',
+            'Shared/Runtime/Audio/K.cs', 'Persistent/Runtime/Shop/L.cs', 'Persistent/Shop/Runtime/M.cs'), [])
+
+    def test_reports_a_reference_to_a_guid_nothing_holds(self) -> None:
+        self.write('Library/PackageCache/com.demo/Lit.shader.meta', FILE_META.format(guid='b' * 32))
+        self.write('Library/PackageCache/com.demo/Hidden~/Old.mat.meta', FILE_META.format(guid='c' * 32))
+        self.write_game('Art/Slot.png', 'a' * 32)
+        self.write_game('Prefabs/Slot.prefab', 'd' * 32, 'a' * 32, 'b' * 32, 'c' * 32, '0' * 16 + 'f' + '0' * 15)
+        self.assertEqual(unity_files.check(self.root)['brokenReference'],
+                         [f"Assets/Game/Demo/Gameplay/Prefabs/Slot.prefab -> {'c' * 32}"])
+
+    def test_references_are_not_checked_without_the_packages(self) -> None:
+        self.write_game('Prefabs/Slot.prefab', 'd' * 32, 'a' * 32)
+        self.assertNotIn('brokenReference', unity_files.check(self.root))
 
     def test_a_known_defect_passes_and_a_new_one_does_not(self) -> None:
         found = {'missingMeta': ['A'], 'misplacedAsset': ['B', 'C']}

@@ -26,7 +26,7 @@ hand.
 ## Which tests to run: `find_tests.py`
 
 ```sh
-python -B Tools/UnityArchitect.Automation/find_tests.py --since HEAD --also ../level-base --also ../food-sort
+python -B Tools/UnityArchitect.Automation/find_tests.py --since HEAD --also ../level-base --also ../<game>
 python -B Tools/UnityArchitect.Automation/find_tests.py --path Assets/Game/Shell/Persistent/Runtime/Rewards/Wallet.cs
 ```
 
