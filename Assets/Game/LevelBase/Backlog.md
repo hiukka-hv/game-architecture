@@ -6,9 +6,6 @@ Chỉ ghi việc chưa xong của `template/level-base`. Việc của core và s
 - Menu chưa có màn chọn mode: `IGameplayModeSelector` và điều kiện mở khóa đã có, chưa có UI và trạng thái khóa.
 - `GameplayConfig` mặc định của template còn trỏ catalog tới mode Mission (nay là ví dụ); đổi sang catalog trống để
   phần Flow không phụ thuộc Examples.
-- `Gameplay/Tests` và `Gameplay/Editor` nằm trong scene; theo D13 là `Tests/Editor/<Function>` và `Editor/<Function>`
-  của project. Chuyển bằng `asset.move` (cần Editor mở template), rồi sửa `excludedDirectories` trong
-  `Tools/UnityArchitect.Packaging/packages/levelbase.json`.
 - 12 file partial đặt tên theo việc (`partialByJob` trong baseline): `GameplayRouteContributor`, `GameplayLevelFlow`,
   `MissionSession` và test của chúng cần tách thành lớp.
 - Chưa thử trong Editor có giao diện: *Copy Example To Game*, nút *Apply Default Font To Prefabs*, `IconButton`.

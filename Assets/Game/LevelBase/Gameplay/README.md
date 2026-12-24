@@ -22,8 +22,8 @@ The gameplay scene's feature, split by function ([Naming](../../../../Documentat
 | `Debug` | The Level section of the Debug popup |
 | `Examples/` | **Examples a game copies** (*Copy Example To Game*); the package ships them as Package Manager samples (`Samples~`), not as package content |
 | `Examples/Mission` | The sample mode, with its own feature set (Layer `Example`), assembly, tests, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded) and `MissionAddressablesManifest` (marked Examples) |
-| `Editor`, `Tests` | Level tools and tests, each with its own assembly |
-| `../Editor` | The flow's Addressables manifest |
+| `../Editor` | Level tools (`Level`) with their assembly, and the flow's Addressables manifest |
+| `../Tests` | Tests of the flow (`Editor`) and what the examples' tests also use (`Support`), each with its own assembly |
 
 ## Flow
 

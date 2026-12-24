@@ -31,6 +31,8 @@ which comes from `main`.
   Firebase source, which the shell no longer ships.
 
 ### Changed
+- The template's tests and Editor tools sit at its root (`Tests`, `Editor/Level`), as D13 lays them out; assemblies and
+  GUIDs are the same.
 - Comments follow B4: only interfaces and base classes explain contracts, a method keeps one line where the code cannot
   say why. No behavior changed.
 - Changelog and open work of the template moved to `Assets/Game/LevelBase/CHANGELOG.md` and

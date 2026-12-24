@@ -11,7 +11,7 @@
       "sourceDirectoryMeta": "Assets/Game/LevelBase.meta",
       "targetDirectory": "LevelBase",
       "excludedDirectories": [
-        "Gameplay/Tests",
+        "Tests",
         "Gameplay/Examples"
       ],
       "files": "code"
@@ -21,7 +21,7 @@
       "sourceDirectoryMeta": "Assets/Game/LevelBase.meta",
       "targetDirectory": "Samples~/LevelBase",
       "excludedDirectories": [
-        "Gameplay/Tests",
+        "Tests",
         "Gameplay/Examples"
       ],
       "files": "content"
