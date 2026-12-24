@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check Unity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique, every game
-sprite in an Art or Effects folder is packed by a Sprite Atlas, and effects, images and sounds sit with their owner."""
+sprite in an Art or Effects folder is packed by a Sprite Atlas, effects, images and sounds sit with their owner and
+carry the prefix of their kind, kind folders sit at their level, and no game asset points at a missing GUID."""
 
 from __future__ import annotations
 
@@ -14,10 +15,13 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_links  # noqa: E402
+import asset_names  # noqa: E402
 import asset_places  # noqa: E402
 
 BASELINE = Path('Tools/UnityArchitect.Validation/unity-files-baseline.json')
-BASELINE_KINDS = ('unpackedSprite', 'effectOutsideEffects', 'misplacedAsset')
+BASELINE_KINDS = ('unpackedSprite', 'effectOutsideEffects', 'misplacedAsset', 'misnamedAsset', 'misplacedFolder',
+                  'brokenReference')
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 GUID = re.compile(r'^guid:\s*([0-9a-fA-F]{32})\s*$', re.MULTILINE)
 FOLDER_ASSET = re.compile(r'^folderAsset:\s*yes\s*$', re.MULTILINE)
@@ -63,6 +67,7 @@ def unpacked_sprites(repository: Path, sprites: list[str], atlases: list[str], g
 
 
 def check(repository: Path) -> dict[str, list]:
+    """Findings by kind; a kind this machine cannot check is left out."""
     assets = repository / 'Assets'
     missing, orphaned, sprites, atlases = [], [], [], []
     spine_folders: set[str] = set()
@@ -97,8 +102,11 @@ def check(repository: Path) -> dict[str, list]:
         folders[:] = [name for name in folders if not imported_as_one_asset(current / name)]
     duplicates = [{'guid': guid, 'metas': metas} for guid, metas in sorted(guids.items()) if len(metas) > 1]
     unpacked = unpacked_sprites(repository, sorted(sprites), atlases, guids, spine_folders)
+    files = asset_places.game_files(repository)
+    broken = asset_links.check(repository, files)
     return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates, 'unpackedSprite': unpacked,
-            **asset_places.check(repository)}
+            **asset_places.check(repository), **asset_names.check(files),
+            **({} if broken is None else {'brokenReference': broken})}
 
 
 def new_findings(findings: dict[str, list], baseline: dict[str, list]) -> dict[str, list]:
@@ -119,17 +127,19 @@ def main(argv: list[str] | None = None) -> int:
     findings = check(repository)
     new = new_findings(findings, baseline)
     if arguments.update_baseline:
-        added = {kind: new[kind] for kind in BASELINE_KINDS if kind in baseline and new[kind]}
+        added = {kind: new[kind] for kind in BASELINE_KINDS if kind in baseline and new.get(kind)}
         if not added:
-            known = {kind: findings[kind] for kind in BASELINE_KINDS}
+            known = {kind: findings.get(kind, baseline.get(kind)) for kind in BASELINE_KINDS}
+            known = {kind: items for kind, items in known.items() if items is not None}
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(known, indent=2) + '\n', encoding='utf-8', newline='\n')
         print(json.dumps({'updated': not added, 'errors': added}, indent=2))
         return 1 if added else 0
     passed = not any(new.values())
-    known = sum(len(findings[kind]) - len(new[kind]) for kind in BASELINE_KINDS)
-    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D13', 'D14', 'D33', 'D35', 'D36', 'D38'],
-                      'knownDefects': known, **new}, indent=2))
+    known = sum(len(findings[kind]) - len(new[kind]) for kind in BASELINE_KINDS if kind in findings)
+    unchecked = [kind for kind in BASELINE_KINDS if kind not in findings]
+    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D2', 'D13', 'D14', 'D33', 'D35', 'D36', 'D38'],
+                      'knownDefects': known, 'notChecked': unchecked, **new}, indent=2))
     return 0 if passed else 1
 
 

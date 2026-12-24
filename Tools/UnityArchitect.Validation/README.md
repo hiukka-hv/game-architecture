@@ -42,15 +42,20 @@ It runs:
 - The Unity files check (`unity_files.py`): under `Assets`, a file or folder without its `.meta`, a `.meta` without
   its asset, and a GUID in two `.meta` files fail (B6, C18, D33, D35). Names Unity hides (starting with `.`, ending
   with `~` or `.tmp`) are skipped, and so is the inside of a folder Unity imports as one asset (its `.meta` has no
-  `folderAsset: yes`, such as an `.androidlib`). References to a GUID that no longer exists are not checked. A
+  `folderAsset: yes`, such as an `.androidlib`). A
   sprite (`textureType: 8`) in an `Art` or `Effects` folder under `Assets/Game` that no `.spriteatlas` or `.spriteatlasv2`
   packs, by its own GUID or a parent folder's, is listed in `unpackedSprite` (D36); `Art/Background` and Spine
   pages (a folder with an `.atlas.txt`) are skipped. `asset_places.py` adds two lists: `effectOutsideEffects`, an effect in
   `Art` or `Prefabs` (a prefab whose root plays particles, an `Fx` name, or an image or material only effects use;
   D38), and `misplacedAsset`, an image, sound, animation, material or shader whose only users are in another function
-  or scene (D13, D14); `Art/Background` is left out (D19). It follows GUID references: a sound played by its address has none and is not checked. These
-  three lists may have a baseline, `unity-files-baseline.json`, which `unity_files.py --update-baseline` writes and
-  only shrinks.
+  or scene (D13, D14); `Art/Background` is left out (D19). It follows GUID references: a sound played by its address has none and is not checked. `asset_names.py`
+  adds `misnamedAsset`, a sound without `Sfx`, `Music`, `Ambience` or `Voice`, or an image in `Art/Hud` without `Icon`
+  or `Ui` (D2; other art is read by hand), and `misplacedFolder`, a kind folder directly in the project or inside
+  another kind, a `Popups` folder, or a kind folder of a scene split by a function that has its own folder there (D13;
+  the scene `Persistent` is left out of the last one). `asset_links.py` adds `brokenReference`, a game asset that
+  points at a GUID neither `Assets` nor a package holds. It needs `Library/PackageCache`, which Unity writes: without
+  it, as on GitHub, the result names it in `notChecked`. These six lists may have a baseline,
+  `unity-files-baseline.json`, which `unity_files.py --update-baseline` writes and only shrinks.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
   that suite), `Templates` and `Validation`.
@@ -62,6 +67,16 @@ provider or device behavior, or review design. Those need their own evidence.
 `.github/workflows/checks.yml` runs this command and the
 [template checks](../UnityArchitect.Templates/README.md) on GitHub. Make a job a
 required check only after a real run of it has passed.
+
+## Game names in the core or a template
+
+```sh
+python -B Tools/UnityArchitect.Validation/game_names.py --game ../<game>
+```
+
+Lists the tracked files and lines that name a game (A2). The names are the project folders under `Assets/Game` of
+each `--game` repository, in any case, with the words together or apart. Run it before a release; `check_source.py`
+does not, because it needs the game checked out. A game's own terms, such as a mechanic, are not found: read for them.
 
 ## Unity tests
 

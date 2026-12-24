@@ -659,10 +659,15 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Editor/**/Automation` · Layer: Core
 - How: [Editor commands](../Tools/UnityArchitect.Automation/README.md#editor-commands)
 
-### Check Unity files: metas, GUIDs, sprites outside every atlas
+### Check Unity files: metas, GUIDs, broken references, sprites outside every atlas, asset names and folders
 - Use: `Tools/UnityArchitect.Validation/unity_files.py` (run by `check_source.py`)
 - Where: `Tools/UnityArchitect.Validation` · Layer: Core
 - How: [Validation](../Tools/UnityArchitect.Validation/README.md)
+
+### Find game names in the core or a template
+- Use: `Tools/UnityArchitect.Validation/game_names.py --game ../<game>`
+- Where: `Tools/UnityArchitect.Validation` · Layer: Core
+- How: [Validation](../Tools/UnityArchitect.Validation/README.md#game-names-in-the-core-or-a-template)
 
 ### See modules, dependencies, startup and validation in one window
 - Editor: *Tools > Unity Architect > Architecture Dashboard*, *Tools > Unity Architect > Architecture > Export Manifest*
