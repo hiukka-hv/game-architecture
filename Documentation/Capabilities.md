@@ -341,7 +341,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 ### Many levels by address, packs, loop order
 - Use: `LevelCatalog`, the level tools
 - Editor: *Window > Game > Levels*, *Assets > Play This Level*
-- Where: `Assets/Game/LevelBase/Gameplay/Level/Runtime`, `Assets/Game/LevelBase/Gameplay/Editor` · Layer: Template
+- Where: `Assets/Game/LevelBase/Gameplay/Level/Runtime`, `Assets/Game/LevelBase/Editor` · Layer: Template
 - How: level-base Gameplay README, Add levels and Level tools
 
 ### Win and lose popup: next, retry, skip, home
