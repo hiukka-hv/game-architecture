@@ -67,7 +67,6 @@ Parts defined in `Tools/UnityArchitect.Packaging/packages`; games install them g
 | `com.unityarchitect.iap` | 0.1.0-beta.8 | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. |
 | `com.unityarchitect.input` | 0.1.0-beta.3 | Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects. |
 | `com.unityarchitect.inspector` | 0.1.0-beta.1 | Reusable Inspector attributes, Hierarchy decoration and an asset reference finder for Unity Architect projects. |
-| `com.unityarchitect.levelbase` | 0.1.0-beta.14 | Level-based game template on the shell: Gameplay scene and route, level modes and catalogs, missions, pause, result and win flow, with AppLovin MAX ads and Firebase analytics and remote config. |
 | `com.unityarchitect.level-flow` | 0.1.0-beta.2 | Attempt lifecycle for level-based games: load, play, win with idempotent progress commit, loss, optional revival and Addressable level ownership. |
 | `com.unityarchitect.lifecycle` | 0.1.0-beta.2 | Unity application callbacks, thread-safe lifecycle subscriptions, low-memory signaling, and deterministic shutdown for Unity Architect projects. |
 | `com.unityarchitect.local-notifications` | 0.1.0-beta.8 | Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling. |
