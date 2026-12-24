@@ -5,8 +5,8 @@ namespace Game.Tests
 {
     public sealed class GameFeatureProjectsTests
     {
-        [TestCase("Assets/Game/FoodSort/Gameplay/Resources/GameFeatures/A.asset", "FoodSort")]
-        [TestCase("Assets\\Game\\FoodSort\\Resources\\GameFeatures\\A.asset", "FoodSort")]
+        [TestCase("Assets/Game/Fruit/Gameplay/Resources/GameFeatures/A.asset", "Fruit")]
+        [TestCase("Assets\\Game\\Fruit\\Resources\\GameFeatures\\A.asset", "Fruit")]
         [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/A.asset", null)]
         [TestCase("Assets/Other/Resources/GameFeatures/A.asset", null)]
         [TestCase("Assets/Game/A.asset", null)]
@@ -21,8 +21,8 @@ namespace Game.Tests
         {
             Assert.That(GameFeatureProjects.FindConflict(new[]
             {
-                "Assets/Game/FoodSort/Gameplay/Resources/GameFeatures/Classic.asset",
-                "Assets/Game/FoodSort/Timed/Resources/GameFeatures/Timed.asset",
+                "Assets/Game/Fruit/Gameplay/Resources/GameFeatures/Classic.asset",
+                "Assets/Game/Fruit/Timed/Resources/GameFeatures/Timed.asset",
                 "Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/Gameplay.asset",
             }), Is.Null);
         }
@@ -32,11 +32,11 @@ namespace Game.Tests
         {
             string conflict = GameFeatureProjects.FindConflict(new[]
             {
-                "Assets/Game/FoodSort/Resources/GameFeatures/A.asset",
+                "Assets/Game/Fruit/Resources/GameFeatures/A.asset",
                 "Assets/Game/Other/Resources/GameFeatures/B.asset",
             });
 
-            StringAssert.Contains("2 projects (FoodSort, Other)", conflict);
+            StringAssert.Contains("2 projects (Fruit, Other)", conflict);
         }
 
         [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Resources/GameFeatures/A.asset",
@@ -45,7 +45,7 @@ namespace Game.Tests
             GameFeatureLayer.Template, false)]
         [TestCase("Packages/com.unityarchitect.levelbase/Gameplay/Examples/Mission/Resources/GameFeatures/A.asset",
             GameFeatureLayer.Example, false)]
-        [TestCase("Assets/Game/FoodSort/Resources/GameFeatures/A.asset", GameFeatureLayer.Game, false)]
+        [TestCase("Assets/Game/Fruit/Resources/GameFeatures/A.asset", GameFeatureLayer.Game, false)]
         [TestCase("Assets/Game/LevelBase/Gameplay/Resources/GameFeatures/A.asset", GameFeatureLayer.Template, false)]
         public void FindLayerMismatch_FlagsOnlyAPackageSetNotMarkedTemplate(
             string path, GameFeatureLayer layer, bool mismatch)
