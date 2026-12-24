@@ -29,6 +29,11 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Templates: J2 and J5 allow what a template needs outside its folder: its own validation baselines and its package
+  definition in `Tools/UnityArchitect.Packaging`; `check_templates.py` follows them. The template folder layout in
+  `Templates.md` matches the real one.
+- Naming: D13 names its one exception, the systems already in the Shell's `Persistent`, which keep the kind before the
+  function; a new function there follows the layout.
 - Game AGENTS: on a template branch, read the template's landing page and its task guides in
   `Assets/Game/<Template>/Tasks/`; a game reads the guides in the template's installed package or its repository
   checked out next to it.

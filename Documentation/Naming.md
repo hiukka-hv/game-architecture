@@ -66,7 +66,7 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   │       └── Runtime/ Configs/ Prefabs/ Art/ Effects/ Audio/ Events/   all of it, variants included
   ├── Shared/                   what several scenes use, laid out like a scene: Fonts/, Configs/, Art/, Effects/,
   │                             Audio/, Prefabs/ and <Function>/ (Shop, RemoveAds)
-  ├── GameFeatures/             one per feature set
+  ├── GameFeatures/             one per feature set (a template's sits in its scene's folder)
   ├── Editor/<Function>/
   ├── Tests/Editor/<Function>/  (D18)
   └── Documentation/
@@ -97,6 +97,11 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
     `Gameplay/Levels/Prefabs/Level21.prefab`, `Gameplay/Boosters/Art/IconHammer.png`,
     `Gameplay/Boosters/Audio/SfxHammerHit.wav`, `Menu/Prefabs/MenuScreen.prefab`,
     `Shared/Prefabs/Controls/ActionButton.prefab`.
+  - **Exception:** the systems already in the Shell's `Persistent` keep the kind before the function
+    (`Persistent/Runtime/<System>`, `Persistent/Prefabs/<System>`), and service configs stay in
+    `Persistent/Configs/Services/<Module>` (D25): a game's files from the Shell sample sit at the same paths, so they
+    are not moved. A new function of `Persistent`, in the Shell or in a game, follows the layout above, as
+    `Persistent/Debug` does.
   - **Moving:** when a new user appears in another function or scene, the asset moves up to the smallest owner
     holding every user, with `asset.move`; when its last user outside one function goes, it moves back down.
 - **D14** An asset used by only one function stays in that function's folder: its scripts, configs, prefabs, art,

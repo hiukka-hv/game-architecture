@@ -20,7 +20,9 @@ routes, text and input maps to the feature set. Create the template's Addressabl
 python -B Tools/UnityArchitect.Templates/check_templates.py
 ```
 
-For every `template/*` branch it reports files of `main` that the template changed or deleted (the Addressables
-settings file is allowed), files it added outside its own folder (`Assets/Game/<Template>`, that is any folder
-there but `Shell`, new Addressables groups and its landing page `.github/README.md`) and paths that would conflict when `main` is merged into it. It reads committed history
+For every `template/*` branch it reports files of `main` that the template changed or deleted, files it added outside
+its own places, and paths that would conflict when `main` is merged into it. What J2 and J5 allow passes: the
+Addressables settings file, the validation baselines, any folder of `Assets/Game` but `Shell`, new Addressables groups,
+the landing page `.github/README.md`, and the packaging files named after the template's folder
+(`bundles/<name>.json`, `packages/<name>.json`, `templates/<name>-bundle-README.md`). It reads committed history
 only and checks nothing out. It does not compile C# or run Unity tests; run those on the template after merging.
