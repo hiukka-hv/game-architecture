@@ -10,7 +10,6 @@ using UnityEngine.TestTools;
 
 namespace Game.Tests.Gameplay
 {
-    // One test per path of the level flow: start, win, lose, revive, pause and the result actions.
     public sealed partial class GameplayLevelModeTests
     {
         [Test]

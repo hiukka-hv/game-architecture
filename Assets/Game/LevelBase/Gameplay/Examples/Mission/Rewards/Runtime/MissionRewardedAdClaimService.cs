@@ -127,8 +127,7 @@ namespace Game.Mission
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            // Ownership transfers here. A caller may leave the popup, but
-            // an earned provider reward must still reach its durable commit.
+            // The caller may leave the popup; an earned reward must still reach its commit.
             AdvertisingShowResult showResult =
                 await _rewarded.ShowResultAsync(
                     _placementId,

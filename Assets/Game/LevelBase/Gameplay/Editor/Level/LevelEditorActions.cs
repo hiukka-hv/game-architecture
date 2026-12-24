@@ -12,16 +12,11 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// The level authoring commands shared by the Levels window and the level prefab panel: find modes and their
-    /// levels, add a prefab to a catalog (making it Addressable), open, play, and export or import level data JSON. Stateless; editor main thread only.
-    /// </summary>
     [InitializeOnLoad]
     public static class LevelEditorActions
     {
         private const string LevelsProperty = "levels";
 
-        // Lookups run on every Inspector repaint, so they are cached until the project or Addressables change.
         private static List<LevelModeDefinition> _modes;
         private static Dictionary<string, string> _pathByAddress;
 
@@ -31,7 +26,6 @@ namespace Game.Gameplay.Editor
             AddressableAssetSettings.OnModificationGlobal += (settings, change, data) => ClearCache();
         }
 
-        /// <summary>Every mode definition in the project, by mode id.</summary>
         public static IReadOnlyList<LevelModeDefinition> Modes()
         {
             _modes?.RemoveAll(mode => mode == null);
@@ -42,7 +36,6 @@ namespace Game.Gameplay.Editor
                 .ToList();
         }
 
-        /// <summary>The Addressables address of a prefab, or null when it is not Addressable.</summary>
         public static string AddressOf(GameObject prefab)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
@@ -50,7 +43,6 @@ namespace Game.Gameplay.Editor
             return settings != null && !string.IsNullOrEmpty(guid) ? settings.FindAssetEntry(guid)?.address : null;
         }
 
-        /// <summary>The prefab behind an Addressables address, or null.</summary>
         public static GameObject PrefabAt(string address)
         {
             if (string.IsNullOrWhiteSpace(address))
@@ -80,7 +72,6 @@ namespace Game.Gameplay.Editor
             _pathByAddress = null;
         }
 
-        /// <summary>The modes whose catalog lists the address, with its 1-based level number in each.</summary>
         public static IReadOnlyList<(LevelModeDefinition Mode, int Number)> Placements(string address)
         {
             var found = new List<(LevelModeDefinition, int)>();
@@ -103,11 +94,6 @@ namespace Game.Gameplay.Editor
             return found;
         }
 
-        /// <summary>
-        /// Makes every prefab directly in <paramref name="folder"/> Addressable under its file name (a prefab that
-        /// already has an address keeps it), then names the catalog's levels by the format those addresses share.
-        /// Returns a message for the user: the format and count it set, or why it could not.
-        /// </summary>
         public static string AddLevelFolder(LevelCatalog catalog, string folder)
         {
             if (catalog == null || !AssetDatabase.IsValidFolder(folder))
@@ -159,10 +145,6 @@ namespace Game.Gameplay.Editor
                     ?.parentGroup;
         }
 
-        /// <summary>
-        /// Sets catalog entry <paramref name="index"/> (or appends when it equals the count) to the prefab, making
-        /// the prefab Addressable next to the catalog's other levels when it is not yet.
-        /// </summary>
         public static void SetLevel(LevelCatalog catalog, int index, GameObject prefab)
         {
             if (catalog == null || prefab == null || !PrefabUtility.IsPartOfPrefabAsset(prefab))
@@ -170,8 +152,7 @@ namespace Game.Gameplay.Editor
                 return;
             }
 
-            // A catalog named by an address format has no list: the prefab only has to be Addressable under its file
-            // name, and the level count grows to include it.
+            // A catalog named by an address format has no list; its level count grows instead.
             if (catalog.UsesAddressFormat)
             {
                 if (AddressOf(prefab) == null)
@@ -223,7 +204,6 @@ namespace Game.Gameplay.Editor
             PlayThisLevelMenu.Play(address);
         }
 
-        /// <summary>Whether the object holds level data that can be exported.</summary>
         public static bool HasLevelData(GameObject root) =>
             root != null && root.GetComponentInChildren<ILevelDataParticipant>(true) != null;
 
@@ -246,10 +226,6 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        /// <summary>
-        /// Opens the prefab in Prefab Mode and applies a JSON file there without saving, so it can be inspected and
-        /// then saved or discarded. Undo reverts it.
-        /// </summary>
         public static void ImportJson(GameObject prefab)
         {
             string json = ReadJson("Import Level Data");
@@ -309,7 +285,6 @@ namespace Game.Gameplay.Editor
             return string.IsNullOrEmpty(path) ? null : File.ReadAllText(path);
         }
 
-        // Puts the prefab in the group of the catalog's first level, addressed by its file name.
         private static string MakeAddressable(LevelCatalog catalog, GameObject prefab)
         {
             AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);

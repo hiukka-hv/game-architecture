@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Shows the authoring issues of a mode from its last check, with a Refresh button and a warning while that check
-    /// is out of date, so drawing never re-checks every level prefab. Stateless; editor main thread only.
-    /// </summary>
     internal static class LevelModeIssuesView
     {
         public static void Draw(LevelModeDefinition mode)

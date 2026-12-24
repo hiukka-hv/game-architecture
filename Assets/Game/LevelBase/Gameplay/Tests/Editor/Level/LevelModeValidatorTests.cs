@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>The editor check of mode definitions and their level catalogs.</summary>
     public sealed class LevelModeValidatorTests
     {
         private const string ShippedLevel = "MissionLevel1";

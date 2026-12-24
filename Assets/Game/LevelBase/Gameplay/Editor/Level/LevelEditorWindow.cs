@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Window > Game > Levels: pick a mode, edit its level catalog by dragging level prefabs, see the mode's
-    /// authoring issues, and open, play or export, import and view the data of the selected level. Editor main
-    /// thread only.
-    /// </summary>
     internal sealed class LevelEditorWindow : EditorWindow
     {
         [SerializeField] private string modeId;
@@ -20,7 +15,6 @@ namespace Game.Gameplay.Editor
         [MenuItem("Window/Game/Levels")]
         public static void ShowWindow() => GetWindow<LevelEditorWindow>("Levels");
 
-        /// <summary>Opens the window on a mode.</summary>
         public static void Show(LevelModeDefinition mode)
         {
             LevelEditorWindow window = GetWindow<LevelEditorWindow>("Levels");
@@ -96,7 +90,6 @@ namespace Game.Gameplay.Editor
             LevelPrefabPanel.Draw(prefab);
         }
 
-        // The level open in Prefab Mode, else the prefab asset selected in the Project window.
         internal static GameObject SelectedLevelPrefab()
         {
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();

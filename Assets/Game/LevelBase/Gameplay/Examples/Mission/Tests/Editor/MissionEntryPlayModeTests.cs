@@ -151,8 +151,7 @@ namespace Game.Tests.Mission
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
-            // UI feedback sounds stay resident for the Persistent lifetime (Audio SFX bank); routes must not
-            // add handles beyond them, and shutdown releases them all.
+            // UI feedback sounds stay resident; routes must not add handles beyond them.
             int residentAssetHandles = resources.ActiveAssetHandleCount;
             Assert.That(residentAssetHandles, Is.GreaterThan(0));
 
@@ -440,8 +439,7 @@ namespace Game.Tests.Mission
                 }
                 catch (OperationCanceledException)
                 {
-                    // UniTask.AsTask can surface cancellation as a faulted Task.
-                    // Shutdown intentionally cancels this in-flight navigation.
+                    // UniTask.AsTask can surface the cancellation shutdown causes as a faulted Task.
                 }
             }
 
@@ -744,8 +742,6 @@ namespace Game.Tests.Mission
                    !input.GetMap(disabledMapName).IsEnabled;
         }
 
-        // These tests exercise the shipped Mission sample; a game that lists other modes first still runs them on
-        // Mission, and one without Mission skips them.
         private static void SelectMissionMode(IServiceProvider services)
         {
             LevelModeCatalog catalog = services.GetRequiredService<GameplayConfig>().ModeCatalog;

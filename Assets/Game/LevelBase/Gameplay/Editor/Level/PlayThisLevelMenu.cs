@@ -13,11 +13,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// "Play This Level" on an Addressable level prefab: enters Play Mode through the Bootstrap scene with a level
-    /// test override, waits for startup and opens gameplay, which plays that prefab without saving progress.
-    /// Restores the start scene and clears the override when Play Mode ends. Editor main thread only.
-    /// </summary>
     [InitializeOnLoad]
     internal static class PlayThisLevelMenu
     {
@@ -36,7 +31,6 @@ namespace Game.Gameplay.Editor
         [MenuItem(MenuPath, false, 30)]
         private static void PlaySelected() => Play(Entry()?.address);
 
-        /// <summary>Enters Play Mode and opens gameplay on the level at this Addressables address.</summary>
         internal static void Play(string address)
         {
             string bootstrap = EditorBuildSettings.scenes.FirstOrDefault(scene => scene.enabled)?.path;
@@ -91,7 +85,6 @@ namespace Game.Gameplay.Editor
                 ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(previous);
         }
 
-        // Waits for the app to finish startup, then navigates from the initial route into gameplay.
         private static async Task OpenGameplayAsync()
         {
             try

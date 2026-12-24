@@ -4,7 +4,6 @@ using UnityArchitect.Systems.Localization;
 
 namespace Game.Gameplay
 {
-    /// <summary>Writes the next level into its label when the screen opens and when the language changes.</summary>
     public sealed class NextLevelLabelPresenter : Presenter<INextLevelLabelView>
     {
         private readonly ILevelContinuation _levels;
@@ -33,9 +32,9 @@ namespace Game.Gameplay
             Refresh();
         }
 
-        // Before the player's progress is open there is no level to name, so the label stays empty.
         private void Refresh()
         {
+            // Before the player's progress is open there is no level to name.
             int number = _levels.NextLevelNumber;
             View.ShowText(number > 0 ? _localization.Format(View.LabelKey, number) : string.Empty);
         }

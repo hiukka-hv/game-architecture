@@ -7,21 +7,18 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>How levels repeat once the player passes the last one.</summary>
     public enum LevelLoopOrder
     {
         InOrder,
         Shuffle
     }
 
-    /// <summary>One generated loop round: catalog level numbers in the order players meet them.</summary>
     [Serializable]
     public struct LevelLoopRound
     {
         public int[] levels;
     }
 
-    /// <summary>Replaces the address of one catalog level when the catalog names its levels by a format.</summary>
     [Serializable]
     public struct LevelAddressOverride
     {
@@ -29,13 +26,6 @@ namespace Game.Gameplay
         [ResourceAddress(typeof(GameObject))] public string address;
     }
 
-    /// <summary>
-    /// The levels of a mode in play order, as Addressables addresses of level prefabs, and what happens after the
-    /// last one: stop, or loop from a level onward in order or by a generated loop order (rounds stored in the asset,
-    /// so every player on every build meets the same levels, and the order only changes when it is regenerated). Levels are either listed one by one or named by
-    /// <see cref="AddressFormat"/> and a count, with optional overrides for single levels. Edit it in the
-    /// Inspector; immutable at run time.
-    /// </summary>
     [CreateAssetMenu(menuName = "Game/Gameplay/Level Catalog", fileName = "LevelCatalog")]
     public sealed class LevelCatalog : ScriptableObject
     {
@@ -70,7 +60,6 @@ namespace Game.Gameplay
         [Tooltip("How many shuffled rounds Generate Loop Order stores; play repeats them after the last one.")]
         private int loopRoundCount = 10;
 
-        // Written by Generate Loop Order with the settings it used, so the inspector can tell when they changed.
         [SerializeField, HideInInspector] private LevelLoopRound[] loopRounds = Array.Empty<LevelLoopRound>();
         [SerializeField, HideInInspector] private int generatedCount;
         [SerializeField, HideInInspector] private int generatedLoopFrom;
@@ -97,14 +86,11 @@ namespace Game.Gameplay
         public int LoopRoundCount => loopRoundCount;
         public IReadOnlyList<LevelLoopRound> LoopRounds => loopRounds ?? Array.Empty<LevelLoopRound>();
 
-        /// <summary>Whether the stored loop order was generated for the current count, loop start and seed.</summary>
         public bool LoopOrderMatchesSettings => LoopRounds.Count > 0 && generatedCount == Count &&
             generatedLoopFrom == loopFrom && generatedSeed == shuffleSeed;
 
-        /// <summary>Whether player level <paramref name="number"/> (1-based, unbounded when looping) exists.</summary>
         public bool Has(int number) => number >= 1 && (number <= Count || Loops);
 
-        /// <summary>The level prefab address the player plays as level <paramref name="number"/>.</summary>
         public string AddressOf(int number)
         {
             if (!Has(number))
@@ -115,7 +101,6 @@ namespace Game.Gameplay
             return AddressAt(IndexOf(number) + 1);
         }
 
-        /// <summary>The address of catalog level <paramref name="catalogNumber"/> (1-based, before any loop).</summary>
         public string AddressAt(int catalogNumber)
         {
             if (catalogNumber < 1 || catalogNumber > Count)
@@ -140,11 +125,9 @@ namespace Game.Gameplay
             return FormatAddress(addressFormat, catalogNumber);
         }
 
-        /// <summary>The address a format gives a level; throws when the format is malformed.</summary>
         public static string FormatAddress(string format, int catalogNumber) =>
             string.Format(System.Globalization.CultureInfo.InvariantCulture, format, catalogNumber);
 
-        /// <summary>The 0-based catalog index of player level <paramref name="number"/>.</summary>
         public int IndexOf(int number)
         {
             int count = Count;
@@ -161,8 +144,7 @@ namespace Game.Gameplay
                 return start + offset % length;
             }
 
-            // Play walks the stored rounds one after another and repeats them; rounds keep their own lengths so an
-            // order generated before levels were added stays valid.
+            // Rounds keep their own lengths, so an order older than the last levels stays valid.
             IReadOnlyList<LevelLoopRound> rounds = LoopRounds;
             int total = 0;
             foreach (LevelLoopRound round in rounds)

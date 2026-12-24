@@ -4,10 +4,6 @@ using Game.Rewards;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// A settled attempt, raised after the mode's win or lose delay: what result to show, which commands apply and
-    /// the rewards the win just gave. Immutable.
-    /// </summary>
     public sealed class LevelOutcome
     {
         private static readonly IReadOnlyList<RewardItem> NoRewards = new RewardItem[0];
@@ -24,7 +20,6 @@ namespace Game.Gameplay
             Rewards = rewards ?? NoRewards;
         }
 
-        /// <summary>The attempt that settled; each attempt's win pays its own rewards.</summary>
         public Guid RunId { get; }
 
         public string ModeId { get; }
@@ -33,7 +28,6 @@ namespace Game.Gameplay
         public bool HasNext { get; }
         public bool CanSkip { get; }
 
-        /// <summary>What this win gave; empty for a loss, a mode without rewards or an attempt already paid.</summary>
         public IReadOnlyList<RewardItem> Rewards { get; }
 
         public LevelOutcome WithRewards(IReadOnlyList<RewardItem> rewards) =>

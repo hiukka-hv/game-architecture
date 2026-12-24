@@ -3,7 +3,6 @@ using NUnit.Framework;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>Finding the address format that a folder of level prefabs shares.</summary>
     public sealed class LevelAddressPatternTests
     {
         [Test]

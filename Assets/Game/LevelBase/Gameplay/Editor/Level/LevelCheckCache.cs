@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// The last level check of a catalog or mode, kept until the user presses Refresh, so inspectors stay fast with
-    /// many levels. A result is stale once its asset or the project's Addressables changed after it was taken.
-    /// Editor main thread only.
-    /// </summary>
     internal static class LevelCheckCache
     {
         private static readonly Dictionary<Object, CatalogCheck> Catalogs = new Dictionary<Object, CatalogCheck>();
@@ -23,7 +18,6 @@ namespace Game.Gameplay.Editor
             AddressableAssetSettings.OnModificationGlobal += (settings, change, data) => _projectVersion++;
         }
 
-        /// <summary>The last check of <paramref name="catalog"/>, or null before the first Refresh.</summary>
         public static CatalogCheck Catalog(LevelCatalog catalog) =>
             catalog != null && Catalogs.TryGetValue(catalog, out CatalogCheck check) ? check : null;
 
@@ -66,7 +60,6 @@ namespace Game.Gameplay.Editor
             return text.ToString();
         }
 
-        /// <summary>The address and prefab of every catalog level at the time of the check.</summary>
         internal sealed class CatalogCheck
         {
             public CatalogCheck(LevelCatalog catalog, string signature)

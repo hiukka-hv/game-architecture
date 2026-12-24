@@ -4,10 +4,6 @@ using System.Text.RegularExpressions;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Finds the address format a set of level addresses shares, such as 'Level{0}' for Level1..Level120, or
-    /// 'Level{0:000}' when every number is zero-padded to one width. Stateless; editor only.
-    /// </summary>
     public static class LevelAddressPattern
     {
         private static readonly Regex Numbered = new Regex(@"^(?<head>.*?)(?<number>\d+)(?<tail>\D*)$");

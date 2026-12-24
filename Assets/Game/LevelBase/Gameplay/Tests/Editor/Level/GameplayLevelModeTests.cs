@@ -194,10 +194,10 @@ namespace Game.Tests.Gameplay
         {
             LevelModeDefinition definition = CreateDefinition("campaign");
             var serialized = new SerializedObject(definition);
-            serialized.FindProperty("winPopupRoute").stringValue = "yarn.win";
+            serialized.FindProperty("winPopupRoute").stringValue = "custom.win";
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            Assert.That(definition.WinPopupRoute("gameplay.win"), Is.EqualTo("yarn.win"));
+            Assert.That(definition.WinPopupRoute("gameplay.win"), Is.EqualTo("custom.win"));
             Assert.That(definition.LosePopupRoute("gameplay.lose"), Is.EqualTo("gameplay.lose"));
         }
 

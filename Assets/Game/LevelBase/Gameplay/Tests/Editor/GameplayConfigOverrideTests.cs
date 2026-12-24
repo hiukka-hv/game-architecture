@@ -15,7 +15,6 @@ namespace Game.Tests.Gameplay
         private const string FeatureSetPath =
             "Assets/Game/LevelBase/Gameplay/GameFeatures/GameplayFeatureSet.asset";
 
-        // The shell ships without providers; the template supplies its ads, analytics and remote config source.
         [Test]
         public void FeatureSet_WhenImported_SuppliesAdsAnalyticsAndRemoteConfigProviders()
         {
@@ -35,7 +34,6 @@ namespace Game.Tests.Gameplay
         private static bool IsA(System.Type type, string baseName) =>
             type != null && (type.Name == baseName || IsA(type.BaseType, baseName));
 
-        // A game keeps its own GameplayConfig in its project folder; the template's installer must use it.
         [Test]
         public void Prepare_WithASuppliedGameplayConfig_UsesItInPlaceOfTheSerializedOne()
         {

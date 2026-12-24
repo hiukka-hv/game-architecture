@@ -8,9 +8,6 @@ namespace Game.Tests.Gameplay
 {
     public sealed class GameplaySharedServicesTests
     {
-        // Advertising, analytics and remote config live in the Persistent scene, which the application scope that
-        // builds the level services cannot see by itself: without the shared lookup the win interstitial and level
-        // analytics got null and stayed silent.
         [Test]
         public void Shared_FindsAServiceOfThePersistentScene_WhenTheApplicationHasNone()
         {

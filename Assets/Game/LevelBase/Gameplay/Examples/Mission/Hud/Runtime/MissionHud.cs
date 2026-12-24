@@ -3,10 +3,6 @@ using UnityArchitect.Systems.Localization;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// Renders mission snapshots and locale changes into a <see cref="MissionHudView"/> for one attempt; disposing
-    /// it stops listening. Main thread only.
-    /// </summary>
     internal sealed class MissionHud : IDisposable
     {
         private readonly MissionHudView _view;

@@ -4,12 +4,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// A full-screen cover that fades in while a level is replaced and fades out once the new one shows, so a retry
-    /// does not cut. Its look (colour, sorting, art) is its prefab, assigned in <see cref="GameplayConfig"/>; the
-    /// gameplay route creates it once per visit. It runs on unscaled time, so it also plays from a paused game, and
-    /// blocks taps while it is visible. Main thread only.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class LevelTransitionFade : MonoBehaviour
     {
@@ -23,10 +17,8 @@ namespace Game.Gameplay
 
         private void Awake() => Show(0f);
 
-        /// <summary>Fades the cover in; the screen is covered when it completes.</summary>
         public UniTask CoverAsync(CancellationToken token = default) => FadeAsync(1f, fadeIn, token);
 
-        /// <summary>Fades the cover out; taps reach the game again when it completes.</summary>
         public UniTask RevealAsync(CancellationToken token = default) => FadeAsync(0f, fadeOut, token);
 
         private async UniTask FadeAsync(float to, float duration, CancellationToken token)

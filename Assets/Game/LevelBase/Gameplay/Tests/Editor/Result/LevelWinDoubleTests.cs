@@ -7,7 +7,6 @@ using UnityArchitect.Systems.Logging;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>When the template's win double offers its rewarded ad.</summary>
     public sealed class LevelWinDoubleTests
     {
         private static readonly RewardItem[] Coins = { new RewardItem("coin", 25) };

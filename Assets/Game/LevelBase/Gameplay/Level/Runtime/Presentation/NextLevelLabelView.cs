@@ -5,7 +5,6 @@ using UnityArchitect.Systems.Presentation;
 
 namespace Game.Gameplay
 {
-    /// <summary>Shows the level Play opens next, such as the "Level 10" text on a Menu's Play button.</summary>
     [DisallowMultipleComponent]
     public sealed class NextLevelLabelView : MonoBehaviour, INextLevelLabelView
     {

@@ -17,7 +17,6 @@ using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>The shared level result popup: its prefab wiring and the commands each outcome offers.</summary>
     public sealed class LevelResultPopupTests
     {
         private const string PrefabPath =
@@ -343,9 +342,9 @@ namespace Game.Tests.Gameplay
             Assert.That(Visible("doubleRewardButton"), Is.False);
         }
 
-        // The shared prefab has no amount on its double button; a copy of the reward label stands in for one.
         private void GiveTheDoubleButtonAnAmount()
         {
+            // The shared prefab has no amount on its double button.
             var label = (MonoBehaviour)Field("rewardAmountText").GetValue(_view);
             MonoBehaviour copy = UnityEngine.Object.Instantiate(label, label.transform.parent);
             Field("doubleRewardAmountText").SetValue(_view, copy);
@@ -356,7 +355,6 @@ namespace Game.Tests.Gameplay
 
         private string RewardText() => TextOf("rewardAmountText");
 
-        // A label's shown text, read from whichever text component it drives.
         private string TextOf(string field)
         {
             var label = (MonoBehaviour)Field(field).GetValue(_view);
@@ -398,7 +396,6 @@ namespace Game.Tests.Gameplay
 
             public List<string> Log { get; } = new List<string>();
 
-            // Set to keep the ad open forever, as when its close callback never arrives.
             public bool NeverCloses { get; set; }
 
             public Task ShowAfterWinAsync(int levelNumber, CancellationToken cancellationToken)
@@ -421,7 +418,6 @@ namespace Game.Tests.Gameplay
 
             public List<string> Log { get; } = new List<string>();
 
-            // Set to keep the coins flying until it completes.
             public UniTaskCompletionSource Hold { get; set; }
 
             public UniTask PresentAsync(Game.Rewards.RewardPresentationRequest request,

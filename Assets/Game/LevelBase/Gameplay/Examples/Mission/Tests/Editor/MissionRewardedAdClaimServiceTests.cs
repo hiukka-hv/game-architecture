@@ -191,7 +191,6 @@ namespace Game.Tests.Mission
                 new MissionRewardRepository(_context.Owner), "reward", 25);
         }
 
-        /// <summary>Rewarded ads over the fake service, with one rewarded placement <c>reward</c>.</summary>
         internal static GameRewardedAds Rewarded(IAdvertisingService advertising, AdRemoval removal = null) =>
             new GameRewardedAds(advertising, new RewardCatalog(), removal ?? new AdRemoval());
 

@@ -11,13 +11,6 @@ using UnityArchitect.Systems.Time;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// The mission's gameplay route content: loads <see cref="MissionModeConfig"/> when gameplay opens, checks it and
-    /// its input, and builds the session factory from it. Mission code reads them with <c>Require&lt;T&gt;()</c>;
-    /// they are released after the gameplay scene unloads. Save-backed services are made per scene with
-    /// <see cref="CreateResults"/> and <see cref="CreateRewardedAdClaims"/>, since player progress lives in the
-    /// persistent scope, not the application root. Main thread only.
-    /// </summary>
     public sealed class MissionContentLoader : GameplayRouteContentLoader<MissionModeConfig>
     {
         private readonly string _address;
@@ -55,11 +48,9 @@ namespace Game.Mission
             return new object[] { config, config.MissionConfig, config.MissionSnapshotChannel, sessions };
         }
 
-        /// <summary>The mission result store over the given player progress, with this feature's retry policy.</summary>
         internal MissionResultRepository CreateResults(GamePlayerProgressService progress) =>
             new MissionResultRepository(progress ?? throw new ArgumentNullException(nameof(progress)), _retry);
 
-        /// <summary>The rewarded ad claim for the loaded mission settings; only while gameplay is open.</summary>
         internal MissionRewardedAdClaimService CreateRewardedAdClaims(
             GamePlayerProgressService progress, GameRewardedAds rewarded)
         {

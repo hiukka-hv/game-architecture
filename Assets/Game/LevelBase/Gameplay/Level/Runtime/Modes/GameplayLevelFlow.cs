@@ -9,10 +9,6 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The base level flow: loads the level prefab under the level root, binds the level's session receivers and
-    /// runs the chosen <see cref="LevelMode"/>. Owned by the gameplay route; main thread only.
-    /// </summary>
     public sealed partial class GameplayLevelFlow : AddressableLevelFlowBase
     {
         private readonly LevelMode _mode;
@@ -79,8 +75,7 @@ namespace Game.Gameplay
         {
             _verify?.Invoke(token);
             KeepInGameplayScene(instance);
-            // The scene's services answer first (its popup service knows the mode's popup routes), then the
-            // application's and the shared ones.
+            // The scene's popup service knows the mode's popup routes, so it answers first.
             IServiceProvider services = _scene != null && _scene.SceneServices != null
                 ? new GameplayServices(_services, _scene.SceneServices)
                 : _services;
@@ -147,10 +142,9 @@ namespace Game.Gameplay
             LevelEnded?.Invoke(session, result);
         }
 
-        // A world level has no parent, so Unity puts it in whichever scene is active while the route prepares,
-        // which navigation may unload. Move it into the gameplay scene so it lives as long as the route.
         private void KeepInGameplayScene(GameObject instance)
         {
+            // A level without a parent lands in the active scene, which navigation may unload.
             if (instance.transform.parent == null && _scene != null && _scene.gameObject.scene.IsValid() &&
                 instance.scene != _scene.gameObject.scene)
             {
@@ -173,7 +167,6 @@ namespace Game.Gameplay
             }
         }
 
-        // Forwards revival to the mode for the session of the current run.
         private sealed class Revive : ILevelRevive
         {
             public GameplayLevelFlow Flow { get; set; }

@@ -6,7 +6,6 @@ using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.PlayerProgress.Tests
 {
-    /// <summary>The shared progress fixture with the mission sections registered.</summary>
     internal static class MissionProgressFixture
     {
         internal static Task<GamePlayerProgressIntegrationTests.Context> CreateAsync()

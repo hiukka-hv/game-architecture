@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>A level pack carries each level's data by address and puts it back.</summary>
     public sealed class LevelPackActionsTests
     {
         private readonly List<GameObject> _roots = new List<GameObject>();
@@ -75,7 +74,6 @@ namespace Game.Tests.Gameplay
         }
     }
 
-    /// <summary>A level data participant holding one string, for pack tests.</summary>
     public sealed class PackProbe : MonoBehaviour, ILevelDataParticipant
     {
         public string value;

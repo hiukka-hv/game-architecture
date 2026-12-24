@@ -490,7 +490,6 @@ namespace Game.Tests.Gameplay
             Assert.That(shipped.ModeCatalog.Modes, Is.Empty, "the template's package ships no example mode");
         }
 
-        // Counts the route and level hooks the gameplay route calls.
         private sealed class RouteRecordingMode : LevelMode
         {
             private int _released;
@@ -530,8 +529,6 @@ namespace Game.Tests.Gameplay
             }
         }
 
-        // A copy of the shipped config that always opens the mission mode, so these tests keep working when a
-        // project makes another mode the default.
         private GameplayConfig LoadConfig()
         {
             GameplayConfig shipped =

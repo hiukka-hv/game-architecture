@@ -5,7 +5,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>The popup shown after a won level: result text, the optional rewarded-ad bonus and the way back.</summary>
     [DisallowMultipleComponent]
     public sealed class WinPopupView : ResultPopupViewBase
     {

@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>The level authoring commands that read or edit catalogs without changing project settings.</summary>
     public sealed class LevelEditorActionsTests
     {
         private const string ShippedLevel = "MissionLevel1";

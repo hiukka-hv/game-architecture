@@ -7,10 +7,6 @@ using UnityArchitect.Systems.Logging;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The level win interstitial's placement and rules: their default values and the remote config keys that may
-    /// replace them. An empty key keeps the default.
-    /// </summary>
     internal sealed class LevelWinInterstitialSettings
     {
         public LevelWinInterstitialSettings(string placementId, int firstLevel, int levelInterval,
@@ -37,16 +33,9 @@ namespace Game.Gameplay
         public string CooldownSecondsKey { get; }
         public string TrackingPlacement { get; }
 
-        /// <summary>The first due win shows without waiting for the level interval.</summary>
         public bool ShowOnFirstDueWin { get; }
     }
 
-    /// <summary>
-    /// The interstitial shown when the player leaves a won level for the next one: from a first level on, once every
-    /// so many won levels and no sooner than a cooldown after the last one closed. The rules are read from remote
-    /// config on every win, so a refresh applies at once. The count and cooldown live for the application run. An
-    /// advertisement that cannot show or fails never stops the next level. Main thread only.
-    /// </summary>
     internal sealed class LevelWinInterstitial : ILevelWinInterstitial
     {
         private readonly LevelWinInterstitialSettings _settings;
@@ -59,8 +48,6 @@ namespace Game.Gameplay
         private bool _shown;
         private double _lastClosedAt = double.NegativeInfinity;
 
-        /// <param name="remoteInteger">The remote config integer of a key, or null when it has none.</param>
-        /// <param name="clock">Seconds from a clock that keeps running while the game is paused.</param>
         public LevelWinInterstitial(LevelWinInterstitialSettings settings, Func<string, long?> remoteInteger,
             Func<double> clock, IAdvertisingService advertising, ILogService logging,
             AdTrackingPlacements placements = null)
@@ -75,7 +62,6 @@ namespace Game.Gameplay
 
         private bool Enabled => _advertising != null && !string.IsNullOrEmpty(_settings.PlacementId);
 
-        /// <summary>Counts the won level and shows the interstitial when it is due; completes when it closed.</summary>
         public async Task ShowAfterWinAsync(int levelNumber, CancellationToken cancellationToken)
         {
             if (!Enabled)

@@ -6,13 +6,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Tells the tutorial service about a level flow: the start signal with the level number as argument when an
-    /// attempt begins and the mode's opening is over, and the end signal with the <see cref="LevelResult"/> when it ends, after stopping any tutorial
-    /// still running so a level's tutorial never outlives the level. While a route transition still covers the
-    /// screen (the loading screen when the gameplay route opens), or the mode reports
-    /// <see cref="LevelMode.IsOpening"/>, the start signal waits, and is dropped when the level ends first. Signal names come from <see cref="GameplayConfig"/>. Main thread only.
-    /// </summary>
     internal sealed class LevelTutorialSignals
     {
         private readonly ITutorialService _tutorials;
@@ -21,7 +14,6 @@ namespace Game.Gameplay
         private LevelSession _current;
         private LevelMode _mode;
 
-        /// <param name="isTransitioning">True while a route transition covers the screen; null never waits.</param>
         public LevelTutorialSignals(ITutorialService tutorials, LevelTutorialSettings settings,
             Func<bool> isTransitioning = null)
         {
@@ -100,7 +92,6 @@ namespace Game.Gameplay
         }
     }
 
-    /// <summary>The signal names a level flow sends to tutorials; empty sends none.</summary>
     internal readonly struct LevelTutorialSettings
     {
         public LevelTutorialSettings(string startSignal, string endSignal, bool stopOnEnd)

@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// The level list of one <see cref="LevelCatalog"/>: each row shows the level prefab behind its address, accepts
-    /// a dragged prefab (made Addressable on the way in), and opens or plays it. Rows reorder and remove with undo.
-    /// Owned by the window or inspector that draws it; editor main thread only.
-    /// </summary>
     internal sealed class LevelCatalogList
     {
         private const float ButtonWidth = 44f;
@@ -47,8 +42,6 @@ namespace Game.Gameplay.Editor
             HandleDrop(GUILayoutUtility.GetLastRect());
         }
 
-        // Levels named by the address format. Rows and status come from the last Refresh, so the inspector stays
-        // fast with thousands of levels; only the visible rows are drawn.
         private void DrawFormatted()
         {
             EditorGUILayout.LabelField($"Levels ({_catalog.Count}, named by '{_catalog.AddressFormat}')",

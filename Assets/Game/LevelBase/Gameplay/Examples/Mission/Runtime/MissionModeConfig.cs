@@ -9,10 +9,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// Settings of the sample mission mode: player, mission rules, movement input, result popups and rewarded ad.
-    /// Gameplay route content: Addressable, loaded by <see cref="MissionContentLoader"/> when gameplay opens.
-    /// </summary>
     [CreateAssetMenu(fileName = "MissionModeConfig", menuName = "Game/Mission/Mission Mode Config")]
     public sealed class MissionModeConfig : ScriptableObject
     {

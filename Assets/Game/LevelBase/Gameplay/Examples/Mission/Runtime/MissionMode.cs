@@ -16,29 +16,20 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// The sample mode: spawns the player, reads movement input and runs a mission session over the loaded level;
-    /// a completed mission snapshot reports the outcome. The HUD (<see cref="MissionHudView"/>), notifications and
-    /// result popups are created once per gameplay route in <see cref="EnterAsync"/>, shared by every level. Settings and services come from
-    /// <see cref="MissionContentLoader"/>. Main thread only; one session at a time.
-    /// </summary>
     [Serializable]
-    // Saved modes still name the assembly this class had before the template's assemblies took its name.
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, "Game.Mission", "UnityArchitect.Game.Mission", "MissionMode")]
     public sealed class MissionMode : LevelMode
     {
         [NonSerialized] private Attempt _attempt;
         [NonSerialized] private Presentation _presentation;
 
-        // Mission results open from MissionNotificationCoordinator with the mission's own payload.
         public override bool ShowsResultPopup => false;
 
         public override bool HasPendingCleanup => _attempt?.Player != null;
 
-        // The HUD and the mission notifications and result popups need the gameplay scene's UI; a route without one
-        // (a headless test) runs the rules only.
         public override async Task EnterAsync(LevelModeRoute route, CancellationToken cancellationToken)
         {
+            // A route without a gameplay UI (a headless test) runs the rules only.
             if (route.FindService<IUIPopupService>() is not IUIPopupService popups)
             {
                 return;
@@ -130,7 +121,6 @@ namespace Game.Mission
             }
         }
 
-        // What the route owns: one HUD instance and the notifications, shared by every level and retry.
         private sealed class Presentation
         {
             public IUnityResourceInstanceHandle Instance { get; set; }
@@ -157,8 +147,6 @@ namespace Game.Mission
             }
         }
 
-        // Everything one attempt owns. Mission, motor and input are released once; a player instance whose
-        // release stays pending is kept for the next release, and earlier failures are reported once it is done.
         private sealed class Attempt
         {
             private readonly MissionSessionFactory _missions;

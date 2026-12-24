@@ -3,11 +3,6 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The services a mode can resolve from its session: the ones the gameplay route was built with (asking any
-    /// provider among them), then the application's, then the shared (Persistent scene) services the application
-    /// cannot see itself. Immutable; safe from any thread.
-    /// </summary>
     internal sealed class GameplayServices : IServiceProvider
     {
         private readonly IServiceProvider _application;

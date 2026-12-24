@@ -93,7 +93,6 @@ namespace Game.Tests.Gameplay
             (LevelRun)Activator.CreateInstance(typeof(LevelRun), BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new object[] { selection }, null);
 
-        // Holds writes until the gate opens, so a second save starts while the first is still running.
         private sealed class HeldStorage : ISaveStorage
         {
             private readonly RewardServiceTests.MemoryStorage _storage = new RewardServiceTests.MemoryStorage();

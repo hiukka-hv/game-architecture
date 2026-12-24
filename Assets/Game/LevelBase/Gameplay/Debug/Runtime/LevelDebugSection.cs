@@ -8,13 +8,6 @@ using UnityArchitect.Systems.LevelFlow;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Debug popup section for the level being played: go back, replay or go to the next level, win or lose now,
-    /// and play any level of the current mode. Every action goes through the real flow, so saves, analytics, result
-    /// popups and ads behave as in play. Back, Replay, Next and Play level open a level directly, from any state, and
-    /// save it as the next level to play, also when it is lower than the progress, so the game reopens there; the
-    /// result popup's own Retry and Skip are tried by losing. A debug loss reports the reason <c>debug</c>.
-    /// </summary>
     internal sealed class LevelDebugSection : IGameDebugSection
     {
         public const string LoseReason = "debug";
@@ -24,7 +17,6 @@ namespace Game.Gameplay
         private readonly Func<int, Task<bool>> _play;
         private string _number = "1";
 
-        /// <param name="play">Opens a level and saves it as the next to play; null opens it only.</param>
         public LevelDebugSection(IGameplayLevels levels, Func<LevelSession> session,
             Func<int, Task<bool>> play = null)
         {
@@ -35,7 +27,6 @@ namespace Game.Gameplay
 
         public int Order => 10;
 
-        /// <summary>The floating Back and Next buttons shown over a level.</summary>
         public GameDebugShortcut BackShortcut => new GameDebugShortcut("< Back", BackAsync, InLevel);
 
         public GameDebugShortcut NextShortcut => new GameDebugShortcut("Next >", NextAsync, InLevel);

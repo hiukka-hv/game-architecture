@@ -7,11 +7,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The win double's rewarded placement, the placement its ad events and <c>resource_earn</c> report, and the
-    /// first level that offers it, with an optional remote config key replacing that level. An empty placement
-    /// offers nothing.
-    /// </summary>
     internal sealed class LevelWinDoubleSettings
     {
         public LevelWinDoubleSettings(string placementId, string trackingPlacement, int firstLevel,
@@ -29,11 +24,6 @@ namespace Game.Gameplay
         public string FirstLevelKey { get; }
     }
 
-    /// <summary>
-    /// Offers a rewarded ad on a won level from the first level on, once per won attempt, and then pays the win's
-    /// rewards a second time through <see cref="RewardClaims"/> as a <c>rewarded_ad</c> grant, so the player ends
-    /// with twice the win. The first level is read from remote config on every win. Main thread only.
-    /// </summary>
     internal sealed class LevelWinDouble : ILevelWinDouble
     {
         private const string GrantSuffix = "_double";
@@ -52,14 +42,12 @@ namespace Game.Gameplay
             _logging = (logging ?? throw new ArgumentNullException(nameof(logging))).For<LevelWinDouble>();
         }
 
-        /// <summary>The grant id of the double of one won attempt; paid at most once.</summary>
         public static string GrantId(LevelOutcome outcome) =>
             LevelWinRewards.GrantId(outcome.ModeId, outcome.LevelNumber, outcome.RunId) + GrantSuffix;
 
         public bool IsOffered(LevelOutcome outcome) =>
             _claims != null && Allows(outcome) && !_claims.WasClaimed(GrantId(outcome));
 
-        /// <summary>The rules without the payment: a placement, a win that paid, and the first level reached.</summary>
         internal bool Allows(LevelOutcome outcome) =>
             !string.IsNullOrEmpty(_settings.PlacementId) && outcome != null && outcome.Won &&
             outcome.Rewards.Count > 0 && outcome.LevelNumber >= FirstLevel();

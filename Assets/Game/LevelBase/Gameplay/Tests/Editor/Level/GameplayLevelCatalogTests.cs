@@ -443,7 +443,6 @@ namespace Game.Tests.Gameplay
             return flow.Make(selection);
         }
 
-        // Builds a LevelRun through a flow, since runs are only created by flows.
         private sealed class RunFactory : LevelFlowBase
         {
             public RunFactory() : base(new NoProgression())

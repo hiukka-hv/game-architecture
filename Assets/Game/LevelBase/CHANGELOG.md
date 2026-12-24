@@ -31,6 +31,8 @@ which comes from `main`.
   Firebase source, which the shell no longer ships.
 
 ### Changed
+- Comments follow B4: only interfaces and base classes explain contracts, a method keeps one line where the code cannot
+  say why. No behavior changed.
 - Changelog and open work of the template moved to `Assets/Game/LevelBase/CHANGELOG.md` and
   `Assets/Game/LevelBase/Backlog.md`; the root `CHANGELOG.md` and `Documentation/Backlog.md` are `main`'s.
 - Mission: each function (`Hud`, `Input`, `Rewards`, `Player`, `Orbs`) splits its files by kind (`Runtime`,

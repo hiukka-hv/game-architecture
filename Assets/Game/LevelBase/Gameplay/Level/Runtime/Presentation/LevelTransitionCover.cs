@@ -36,7 +36,6 @@ namespace Game.Gameplay
 
         public Task<bool> RetryAsync(GameplayLevelFlow flow) => RetryBehindAsync(flow, _fade);
 
-        // The level is replaced while the cover hides it; the cover lifts even when the retry fails.
         internal static async Task<bool> RetryBehindAsync(GameplayLevelFlow flow, LevelTransitionFade cover)
         {
             if (cover == null)

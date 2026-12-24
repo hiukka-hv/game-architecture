@@ -3,15 +3,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Makes a world-space level play the same on every screen. The level is authored inside a design frame
-    /// (<see cref="designSize"/>, 1080x1920 portrait at orthographic size 5 by default) centred on this transform.
-    /// The main camera grows until the whole frame fits inside the safe area and is centred on it when there is room
-    /// to spare, so longer phones and tablets only see more background around an identical play area. Raises
-    /// <see cref="Fitted"/> after each change so a level can stretch its background to <see cref="View"/>. Rechecks
-    /// the screen every frame and refits only when it changed; gives the shell camera its size and position back
-    /// when disabled. Main thread only.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class LevelScreenFrame : MonoBehaviour
     {
@@ -31,21 +22,14 @@ namespace Game.Gameplay
         private Rect _lastSafe;
         private Vector2Int _lastScreen;
 
-        /// <summary>Raised after the camera was refitted; <see cref="View"/> holds the new visible area.</summary>
         public event Action Fitted;
 
         public Vector2 DesignSize => designSize;
 
-        /// <summary>The design frame in world space.</summary>
         public Rect Frame => new Rect((Vector2)transform.position - designSize * 0.5f, designSize);
 
-        /// <summary>What the camera shows, in world space; empty before the first fit.</summary>
         public Rect View { get; private set; }
 
-        /// <summary>
-        /// The orthographic half height and the camera centre height that show <paramref name="frame"/> whole inside
-        /// <paramref name="safe"/> of a <paramref name="screen"/>-pixel screen, centred on the frame when possible.
-        /// </summary>
         public static Vector2 Fit(Rect frame, Vector2Int screen, Rect safe)
         {
             float aspect = (float)screen.x / screen.y;
@@ -64,9 +48,9 @@ namespace Game.Gameplay
             _lastScreen = Vector2Int.zero;
         }
 
-        // The camera belongs to the application shell and outlives the level.
         private void OnDisable()
         {
+            // The camera belongs to the application shell and outlives the level.
             if (_camera != null)
             {
                 _camera.orthographicSize = _cameraSize;
@@ -109,9 +93,9 @@ namespace Game.Gameplay
             Fitted?.Invoke();
         }
 
-        // A camera drawing into a texture (a capture) has no device safe area.
         private Rect SafeArea(Vector2Int screen)
         {
+            // A camera drawing into a texture (a capture) has no device safe area.
             if (_camera.targetTexture != null || Screen.width != screen.x || Screen.height != screen.y)
             {
                 return new Rect(0f, 0f, screen.x, screen.y);

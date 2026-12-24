@@ -147,10 +147,8 @@ namespace Game.Gameplay
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
 
-        /// <summary>The first won level whose next button returns home; 0 for none.</summary>
         public int ReturnHomeFromLevel => returnHomeFromLevel;
 
-        /// <summary>The assigned return route, or the application's first route when none is assigned.</summary>
         public ApplicationRoute ResolveReturnRoute(ApplicationRoutingConfig routing)
         {
             if (returnRoute != null)

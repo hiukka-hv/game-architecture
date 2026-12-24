@@ -9,7 +9,6 @@ using UnityArchitect.Systems.Logging;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>When the level win interstitial shows, how remote config changes it; it never blocks.</summary>
     public sealed class LevelWinInterstitialTests
     {
         private const string Placement = "inter";

@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>The services the template lets a game replace are registered through their interfaces.</summary>
     public sealed class GameplayReplaceableServicesTests
     {
         private const string ConfigPath = "Assets/Game/LevelBase/Gameplay/Configs/Settings/GameplayConfig.asset";

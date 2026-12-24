@@ -5,7 +5,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>The popup shown after a lost level: result text, a new attempt and the way back.</summary>
     [DisallowMultipleComponent]
     public sealed class LosePopupView : ResultPopupViewBase
     {

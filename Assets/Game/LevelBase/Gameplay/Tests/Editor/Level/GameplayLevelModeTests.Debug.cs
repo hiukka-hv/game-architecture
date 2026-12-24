@@ -94,7 +94,6 @@ namespace Game.Tests.Gameplay
         private static DebugButton Button(DebugPage page, string label) => page.Controls.OfType<DebugActionRow>()
             .SelectMany(row => row.Buttons).Single(button => button.Label == label);
 
-        // A button shows with the action row that holds it.
         private static bool Visible(DebugPage page, string label)
         {
             DebugControl control = page.Controls.OfType<DebugActionRow>()
@@ -102,7 +101,6 @@ namespace Game.Tests.Gameplay
             return control.VisibleWhen == null || control.VisibleWhen();
         }
 
-        // Records the levels the debug asks for; the test flow has no campaign to open them.
         private sealed class PickedLevels : IGameplayLevels
         {
             private readonly GameplayLevelFlow _flow;

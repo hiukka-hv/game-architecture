@@ -105,9 +105,9 @@ namespace Game.Gameplay
                 "Returning to menu from the pause popup failed.");
         }
 
-        // The pause is released with the popup, so the retried level starts on a running clock.
         private async void OnRetryRequested()
         {
+            // The pause is released with the popup, so the retried level starts on a running clock.
             await RunAsync(
                 View.SetRetryBusy,
                 async token =>

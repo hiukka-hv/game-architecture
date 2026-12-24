@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Finds what a player level plays: type any level number (past the end it follows the loop settings) to see
-    /// its catalog level, address and prefab, and ping, open or play it. Owned by the catalog inspector; editor main
-    /// thread only.
-    /// </summary>
     internal sealed class LevelCatalogFind
     {
         private readonly LevelCatalog _catalog;

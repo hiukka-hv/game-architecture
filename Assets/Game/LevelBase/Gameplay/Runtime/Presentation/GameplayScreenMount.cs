@@ -5,7 +5,6 @@ using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Gameplay
 {
-    /// <summary>Mounts the gameplay screen that the game's or the template's <see cref="GameplayScreenConfig"/> names.</summary>
     [AddComponentMenu("Game/Gameplay/Gameplay Screen Mount")]
     [DisallowMultipleComponent]
     public sealed class GameplayScreenMount : UnitySceneContentMount

@@ -12,10 +12,6 @@ using UnityArchitect.Systems.Resource;
 
 namespace Game.Tests.Gameplay
 {
-    /// <summary>
-    /// The mission's route content (the reference for mode features): loaded with the gameplay route, served
-    /// while it is open, released after it.
-    /// </summary>
     public sealed partial class GameplayRouteContributorTests
     {
         private const string MissionContentPath = "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionModeConfig.asset";

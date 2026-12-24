@@ -11,13 +11,6 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Shows a settled <see cref="LevelOutcome"/> and runs the command the player picks: next level, retry, skip or
-    /// back to the menu. A won level starts its interstitial before either way out without waiting for it to close,
-    /// so an ad whose close callback never arrives cannot hold the player on the finished level. From the configured
-    /// level on, next goes back to the menu instead. One command at a time; main thread only, for the lifetime of its
-    /// popup.
-    /// </summary>
     public sealed class LevelResultPopupPresenter : Presenter<LevelResultPopupView>
     {
         private readonly LevelResultPopupNavigationTarget _target;
@@ -95,7 +88,6 @@ namespace Game.Gameplay
             View.SetDoubleRewardAmount(RewardAmount(outcome, 2));
         }
 
-        // The first reward's amount: a result popup shows one, typically the coins the win paid.
         internal static string RewardAmount(LevelOutcome outcome, long times = 1) => outcome.Rewards.Count == 0 ? null
             : (outcome.Rewards[0].Amount * times).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
 
@@ -114,7 +106,6 @@ namespace Game.Gameplay
 
         private void OnLocaleChanged(string locale) => Render();
 
-        // From the configured level on, a won level's next button goes home; the progress already moved on.
         private bool ReturnsHome(LevelOutcome outcome) =>
             _returnHomeFromLevel > 0 && outcome != null && outcome.Won && outcome.LevelNumber >= _returnHomeFromLevel;
 
@@ -166,11 +157,9 @@ namespace Game.Gameplay
             }, showBusyIndicator: false);
         }
 
-        // Starts the win interstitial and goes on at once: the next level or the menu loads behind the ad. A full-screen
-        // ad may never report its close (the app left and reopened from its icon while it showed), so nothing waits
-        // for it. Not bound to the popup's lifetime, which ends with the level; a failure is logged.
         private void StartInterstitial(int levelNumber)
         {
+            // A full-screen ad may never report its close, so nothing waits for it.
             _ = ShowInterstitialAsync(levelNumber);
         }
 
@@ -216,7 +205,6 @@ namespace Game.Gameplay
             }, showBusyIndicator: false);
         }
 
-        // The paid reward flies from the popup into its counter before the popup closes and any ad shows.
         private async Task ClaimRewardAsync(CancellationToken token)
         {
             RewardReservation reservation = _reservation;
@@ -234,11 +222,10 @@ namespace Game.Gameplay
             reservation?.Dispose();
         }
 
-        // Every command only locks the buttons: the coins flying or the ad playing shows the wait, so no button turns
-        // into a spinner and all of them keep their look.
         private async Task RunAsync(string failure, Func<CancellationToken, Task> command,
             bool showBusyIndicator = true)
         {
+            // The flying coins or the ad show the wait, so a command only locks the buttons.
             if (!_observing || _busy)
             {
                 return;

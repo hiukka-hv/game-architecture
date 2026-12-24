@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Raises <see cref="OutcomeSettled"/> once a win is saved or a loss is final, after the configured delay, so
-    /// presenters show results only when the board's own feedback is done. The delay runs on game time, so it follows
-    /// the time scale and stops while paused. A newer attempt cancels a pending one.
-    /// </summary>
     public sealed partial class GameplayLevelFlow
     {
         private const int MaxWinSaveRetries = 2;
@@ -18,21 +13,14 @@ namespace Game.Gameplay
 
         private int _outcomeVersion;
 
-        /// <summary>Seconds to wait after a win before raising the outcome.</summary>
         public float WinDelay { get; set; }
 
-        /// <summary>Seconds to wait after a final loss before raising the outcome.</summary>
         public float LoseDelay { get; set; }
 
-        /// <summary>Waits out an outcome delay; game time by default, replaceable for tests.</summary>
         public Func<TimeSpan, Task> WaitOutcomeDelay { get; set; } = WaitGameTimeAsync;
 
         internal Func<TimeSpan, Task> WaitWinSaveRetry { get; set; } = WaitRealTimeAsync;
 
-        /// <summary>
-        /// Pays a won outcome as soon as the win is saved, before the delay, so leaving or retrying during the delay
-        /// keeps what was earned. The settled outcome carries what this returns.
-        /// </summary>
         public Func<LevelOutcome, Task<LevelOutcome>> PayOutcome { get; set; }
 
         public event Action<LevelOutcome> OutcomeSettled;
@@ -53,9 +41,9 @@ namespace Game.Gameplay
             return reported;
         }
 
-        // Progress can be busy for a moment, and the player has already won: try again before giving up.
         private async Task<bool> SaveReportedWinAsync(Guid runId)
         {
+            // Progress can be busy for a moment, and the player has already won.
             for (int retry = 0; ; retry++)
             {
                 try
