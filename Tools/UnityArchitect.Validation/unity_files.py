@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check Unity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique, and every
-game sprite in an Art folder is packed by a Sprite Atlas."""
+"""Check Unity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique, every game
+sprite in an Art or Effects folder is packed by a Sprite Atlas, and effects, images and sounds sit with their owner."""
 
 from __future__ import annotations
 
@@ -13,13 +13,18 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import asset_places  # noqa: E402
+
+BASELINE = Path('Tools/UnityArchitect.Validation/unity-files-baseline.json')
+BASELINE_KINDS = ('unpackedSprite', 'effectOutsideEffects', 'misplacedAsset')
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 GUID = re.compile(r'^guid:\s*([0-9a-fA-F]{32})\s*$', re.MULTILINE)
 FOLDER_ASSET = re.compile(r'^folderAsset:\s*yes\s*$', re.MULTILINE)
 SPRITE = re.compile(r'^\s*textureType:\s*8\s*$', re.MULTILINE)
 PACKABLE = re.compile(r'^\s*-\s*\{[^}]*guid:\s*([0-9a-fA-F]{32})', re.MULTILINE)
 ATLAS_SUFFIXES = ('.spriteatlas', '.spriteatlasv2')
-GAME_ART = re.compile(r'^Assets/Game/(?:.+/)?Art/')
+GAME_ART = re.compile(r'^Assets/Game/(?:.+/)?(?:Art|Effects)/')
 
 
 def hidden(name: str) -> bool:
@@ -92,16 +97,39 @@ def check(repository: Path) -> dict[str, list]:
         folders[:] = [name for name in folders if not imported_as_one_asset(current / name)]
     duplicates = [{'guid': guid, 'metas': metas} for guid, metas in sorted(guids.items()) if len(metas) > 1]
     unpacked = unpacked_sprites(repository, sorted(sprites), atlases, guids, spine_folders)
-    return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates, 'unpackedSprite': unpacked}
+    return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates, 'unpackedSprite': unpacked,
+            **asset_places.check(repository)}
+
+
+def new_findings(findings: dict[str, list], baseline: dict[str, list]) -> dict[str, list]:
+    return {kind: [item for item in items if kind not in BASELINE_KINDS or item not in baseline.get(kind, [])]
+            for kind, items in findings.items()}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', type=Path, default=REPOSITORY_ROOT)
+    parser.add_argument('--update-baseline', action='store_true',
+                        help='write the current known defects; refused when it would add one, except for a first '
+                             'baseline or a kind the baseline does not hold yet')
     arguments = parser.parse_args(argv)
-    findings = check(arguments.repository.resolve())
-    passed = not any(findings.values())
-    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D33', 'D35', 'D36'], **findings}, indent=2))
+    repository = arguments.repository.resolve()
+    path = repository / BASELINE
+    baseline = json.loads(read(path)) if path.is_file() else {}
+    findings = check(repository)
+    new = new_findings(findings, baseline)
+    if arguments.update_baseline:
+        added = {kind: new[kind] for kind in BASELINE_KINDS if kind in baseline and new[kind]}
+        if not added:
+            known = {kind: findings[kind] for kind in BASELINE_KINDS}
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(known, indent=2) + '\n', encoding='utf-8', newline='\n')
+        print(json.dumps({'updated': not added, 'errors': added}, indent=2))
+        return 1 if added else 0
+    passed = not any(new.values())
+    known = sum(len(findings[kind]) - len(new[kind]) for kind in BASELINE_KINDS)
+    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D13', 'D14', 'D33', 'D35', 'D36', 'D38'],
+                      'knownDefects': known, **new}, indent=2))
     return 0 if passed else 1
 
 

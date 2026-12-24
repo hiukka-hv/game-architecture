@@ -15,7 +15,8 @@ FOLDER_META = 'fileFormatVersion: 2\nguid: {guid}\nfolderAsset: yes\n'
 FILE_META = 'fileFormatVersion: 2\nguid: {guid}\n'
 SPRITE_META = 'fileFormatVersion: 2\nguid: {guid}\nTextureImporter:\n  textureType: 8\n'
 ATLAS = 'SpriteAtlasAsset:\n  m_MasterAtlas: {{fileID: 0}}\n  m_ImporterData:\n    packables:\n    - {{fileID: 102900000, guid: {guid}, type: 3}}\n'
-PASSED = {'missingMeta': [], 'orphanedMeta': [], 'duplicateGuid': [], 'unpackedSprite': []}
+PASSED = {'missingMeta': [], 'orphanedMeta': [], 'duplicateGuid': [], 'unpackedSprite': [],
+          'effectOutsideEffects': [], 'misplacedAsset': []}
 
 
 class UnityFilesTests(unittest.TestCase):
@@ -91,6 +92,44 @@ class UnityFilesTests(unittest.TestCase):
         self.write_asset('Assets/Game/Gameplay/Hero/Art/Hero/Hero.atlas.txt', FILE_META, 'f' * 32)
         self.write_asset('Assets/Plugins/Vendor/Logo.png', SPRITE_META, '9' * 32)
         self.assertEqual(unity_files.check(self.root), PASSED)
+
+
+    def write_game(self, path: str, guid: str, *uses: str, text: str = '') -> None:
+        name = f'Assets/Game/Demo/Gameplay/{path}'
+        self.write(name, text + ''.join(f'  - {{fileID: 1, guid: {used}, type: 3}}\n' for used in uses))
+        self.write(name + '.meta', FILE_META.format(guid=guid))
+
+    def places(self) -> dict:
+        found = unity_files.check(self.root)
+        return {kind: [item.replace('Assets/Game/Demo/Gameplay/', '') for item in found[kind]]
+                for kind in ('effectOutsideEffects', 'misplacedAsset')}
+
+    def test_reports_an_asset_only_another_function_uses(self) -> None:
+        self.write_game('Board/Art/Lock.png', 'a' * 32)
+        self.write_game('Board/Art/Mask.png', 'b' * 32)
+        self.write_game('Art/Hud/Coin.png', 'c' * 32)
+        self.write_game('Obstacles/Prefabs/Lock.prefab', 'd' * 32, 'a' * 32, 'c' * 32)
+        self.write_game('Levels/Prefabs/Level1.prefab', 'e' * 32, 'b' * 32)
+        self.write_game('Hud/Prefabs/Hud.prefab', 'f' * 32, 'c' * 32)
+        self.assertEqual(self.places(), {'effectOutsideEffects': [],
+                                         'misplacedAsset': ['Board/Art/Lock.png -> Demo/Gameplay/Obstacles']})
+
+    def test_reports_effects_among_art_and_prefabs(self) -> None:
+        particles = '--- !u!4 &10\nTransform:\n  m_GameObject: {fileID: 1}\n  m_Father: {fileID: 0}\n' \
+                    '--- !u!198 &11\nParticleSystem:\n  m_GameObject: {fileID: 1}\n'
+        held = particles.replace('ParticleSystem:\n  m_GameObject: {fileID: 1}', 'ParticleSystem:\n  m_GameObject: {fileID: 2}')
+        self.write_game('Pots/Prefabs/Smoke.prefab', 'a' * 32, text=particles)
+        self.write_game('Pots/Prefabs/Pot.prefab', 'b' * 32, text=held)
+        self.write_game('Pots/Effects/Steam.prefab', 'c' * 32, 'd' * 32, text=particles)
+        self.write_game('Pots/Art/Steam.mat', 'd' * 32)
+        self.write_game('Pots/Art/FxWater.png', 'e' * 32)
+        self.assertEqual(self.places()['effectOutsideEffects'],
+                         ['Pots/Art/FxWater.png', 'Pots/Art/Steam.mat', 'Pots/Prefabs/Smoke.prefab'])
+
+    def test_a_known_defect_passes_and_a_new_one_does_not(self) -> None:
+        found = {'missingMeta': ['A'], 'misplacedAsset': ['B', 'C']}
+        self.assertEqual(unity_files.new_findings(found, {'missingMeta': ['A'], 'misplacedAsset': ['B']}),
+                         {'missingMeta': ['A'], 'misplacedAsset': ['C']})
 
 
 if __name__ == '__main__':

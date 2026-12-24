@@ -13,6 +13,8 @@ New or replaced sprites, textures, fonts, materials, sounds or music from a desi
 
 ## Where
 
+Textures and materials of an effect go to `Effects`, not `Art` (D38, [Making effects and feedback](Effects.md)).
+
 The `Art` or `Audio` of the smallest owner using it (D13, D14): one function, `<Function>/Art` and `<Function>/Audio`,
 its variants' files included, without a split. At a scene or `Shared`, `Art/<Purpose>` (D19) and
 `Audio/Music`, `Audio/Ambience`, `Audio/Sfx` (D21). A Spine skeleton gets its own folder (D20). Fonts in the
@@ -29,7 +31,7 @@ project's `Shared/Fonts`.
 4. UI sprites: 9-slice borders for frames that stretch (F31); packing settings of the atlas (F32).
 5. Every sprite is packed by a Sprite Atlas of its scene that lists its folder or a parent, full-screen backgrounds
    and Spine pages out (D36); a new folder outside every packed folder is added to the atlas. Sprites used by
-   particles and materials (`Art/Effects`) get an atlas of their own, so the atlas of the board or the pieces stays
+   particles and materials (`Effects`, D38) get an atlas of their own, so the atlas of the board or the pieces stays
    on one page. A Spine page imports as a Default texture, not a Sprite, or a folder atlas packs it a second time.
    `check_source.py` reports a sprite no atlas packs.
 6. A file loaded by address: `addressables.register` it in the owner's manifest; its file name is its address and is

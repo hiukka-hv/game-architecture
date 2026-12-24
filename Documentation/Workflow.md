@@ -122,6 +122,10 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
 - Run `python -B Tools/UnityArchitect.Validation/check_source.py` (code and doc rules, tool tests). It fails on
   a new defect only; when a part is fixed, shrink the baseline (see the Validation README).
 - Before a release, run every test of the repository.
+- A tool checks only the rules its README lists; its pass says nothing about the others. For every new or changed
+  file, answer by reading it: does each class sit in the function its work belongs to (D13, H5), does a config hold
+  only the values of the part that reads it (D23, H1), is each comment allowed (B4), does each asset sit with its
+  only user (D14, D38). The style of the old code around it is not an answer (A5).
 - Check each code in `Rules`: pass or fail, with its source (the line, the tool output, a render). A failed rule
   is fixed, or reported with the reason; never left unsaid.
 - Check the result against `Done when` from step 1: each point → its evidence (a test, a render, a log, a measured
@@ -142,7 +146,7 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   `-type: summary` (`fix`, `feat`, `update`, `refactor`, `docs`, `chore`), no body; the configured git user is the
   only author, no co-author lines.
   Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
-- Report what was done, each `Done when` point with its evidence, each rule code with its result, what was checked
-  and what was not.
+- Report what was done, each `Done when` point with its evidence, each rule code with its result, which rules a
+  tool checked and which were read by hand, and what was not checked.
 - A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
   misread.

@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import comment_rules  # noqa: E402
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BASELINE = Path('Tools/UnityArchitect.Validation/source-rules-baseline.json')
 CODE_ROOTS = ('Assets/UnityArchitect', 'Assets/Game')
@@ -33,10 +36,12 @@ HEADING = re.compile(r'^(#{1,6})\s+(.*?)\s*#*\s*$')
 GAME_ROOT = 'Assets/Game/'
 CLASS_SOFT = 500
 DEPENDENCIES_SOFT = 7
-COUNTED_KINDS = ('linesOver140', 'filesOver800', 'hierarchyInCode', 'resourcesLoad', 'docComments')
+COUNTED_KINDS = ('linesOver140', 'filesOver800', 'hierarchyInCode', 'resourcesLoad', 'comments', 'partialByJob')
 HIERARCHY = re.compile(r'\bnew\s+GameObject\s*\(|\bAddComponent\s*(<|\(\s*typeof)')
 RESOURCES_LOAD = re.compile(r'\bResources\.Load(All|Async)?\b')
-BASE_TYPE = re.compile(r'\binterface\s+[A-Z]|\babstract\s+(partial\s+)?class\b|\b(virtual|abstract)\s+[\w<>\[\], ]+\(')
+PARTIAL = re.compile(r'\bpartial\s+(?:class|struct|record|interface)\b')
+FUNCTION_CODE = re.compile(r'(?P<scene>Assets/Game/[^/]+/[^/]+)/(?P<function>[A-Z]\w*)/Runtime/')
+GENERATED = ('.g', '.Designer', '.generated')
 TYPE_DECL = re.compile(r'^\s*(?:\[[^\]]*\]\s*)*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|'
                        r'readonly|unsafe|new)\s+)*(?:class|struct|record|interface)\s+([A-Z]\w*)', re.MULTILINE)
 NAMESPACE = re.compile(r'^\s*namespace\s+([\w.]+)', re.MULTILINE)
@@ -124,15 +129,22 @@ def code_rules(repository: Path) -> tuple[dict, dict]:
     defects = {kind: {} for kind in COUNTED_KINDS}
     soft = {'lines121To140': 0, 'files501To800': 0, 'methodsOver60': 0, 'methodsNestedOver4': 0,
             'idFieldsWithoutPicker': 0}
-    for path in code_files(repository):
-        lines, name = read_lines(path), relative(path, repository)
+    sources = {path: path.read_text(encoding='utf-8-sig', errors='replace') for path in code_files(repository)}
+    contracts: dict[Path, set[str]] = {}
+    for path, source in sources.items():
+        contracts.setdefault(path.parent, set()).update(comment_rules.contract_names(source))
+    for path in sources:
+        lines, name = sources[path].splitlines(), relative(path, repository)
         code = [code_only(line) for line in lines]
         soft['idFieldsWithoutPicker'] += id_fields_without_picker(lines)
         if is_game_runtime(name):
             count_into(defects['hierarchyInCode'], name, sum(bool(HIERARCHY.search(line)) for line in code))
             count_into(defects['resourcesLoad'], name, sum(bool(RESOURCES_LOAD.search(line)) for line in code))
-        if not any(BASE_TYPE.search(line) for line in code):
-            count_into(defects['docComments'], name, sum(line.lstrip().startswith('///') for line in lines))
+        source = sources[path]
+        wrong = comment_rules.wrong_comments(source, frozenset(contracts[path.parent]))
+        count_into(defects['comments'], name, sum(comment.last_line - comment.first_line + 1 for comment in wrong))
+        if '.' in path.stem and not path.stem.endswith(GENERATED) and any(PARTIAL.search(line) for line in code):
+            defects['partialByJob'][name] = 1
         long_lines = sum(1 for line in lines if is_long(line))
         if long_lines:
             defects['linesOver140'][name] = long_lines
@@ -183,8 +195,37 @@ def design_rules(repository: Path) -> dict:
         'classesOver500': {key: size for key, size in sorted(sizes.items()) if size > CLASS_SOFT},
         'classesOver7Dependencies': {key: len(found) for key, found in sorted(dependencies.items())
                                      if len(found) > DEPENDENCIES_SOFT},
+        'codeNamedForAnotherFunction': code_named_for_another_function(repository),
         'gameInterfacesWithOneImplementation': sorted(name for name, count in implementations.items() if count == 1),
     }
+
+
+def function_words(name: str) -> list[str]:
+    return [word[:-1] if word.endswith('s') and not word.endswith('ss') else word
+            for word in re.findall(r'[A-Z][a-z0-9]*', name)]
+
+
+def code_named_for_another_function(repository: Path) -> list[str]:
+    """Game classes whose name ends in the name of a neighbor function: FoodBoardPots in Board while Pots exists."""
+    functions: dict[str, set[str]] = {}
+    files = []
+    for path in code_files(repository):
+        name = relative(path, repository)
+        match = FUNCTION_CODE.match(name)
+        if match:
+            functions.setdefault(match.group('scene'), set()).add(match.group('function'))
+            files.append((name, match))
+    found = []
+    for name, match in files:
+        function = match.group('function')
+        known = {function_words(other)[-1]: other for other in functions[match.group('scene')]
+                 if len(function_words(other)) == 1}
+        for word in function_words(name.split('/')[2]):
+            known.pop(word, None)
+        words = [word for word in function_words(name.rsplit('/', 1)[1].split('.')[0]) if word in known]
+        if words and known[words[-1]] != function:
+            found.append(f'{name} -> {known[words[-1]]}')
+    return found
 
 
 def markdown_files(repository: Path) -> list[Path]:
