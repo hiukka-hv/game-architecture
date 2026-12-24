@@ -82,6 +82,27 @@ class CheckTemplatesTests(unittest.TestCase):
 
         self.assertEqual(result, 0, output)
 
+    def test_package_definition_named_after_the_template_is_its_own_and_another_name_is_not(self) -> None:
+        packaging = 'Tools/UnityArchitect.Packaging'
+        self.template({'Assets/Game/OwnBase/a.cs': 'a\n', f'{packaging}/bundles/ownbase.json': '{}\n',
+                       f'{packaging}/packages/ownbase.json': '{}\n',
+                       f'{packaging}/templates/ownbase-bundle-README.md': '# Own\n',
+                       f'{packaging}/bundles/other.json': '{}\n', f'{packaging}/ownbase.py': 'pass\n'})
+
+        outside = checks.added_outside_templates(self.root, 'main', 'template/sample')
+
+        self.assertEqual(sorted(outside), [f'{packaging}/bundles/other.json', f'{packaging}/ownbase.py'])
+
+    def test_each_branch_keeps_its_own_baseline(self) -> None:
+        baseline = 'Tools/UnityArchitect.Validation/source-rules-baseline.json'
+        self.commit({baseline: 'first\n'})
+        self.template({'Assets/Game/Own/a.cs': 'a\n', baseline: 'template\n'})
+        self.commit({baseline: 'main\n'})
+
+        result, output = self.run_check()
+
+        self.assertEqual(result, 0, output)
+
     def test_uncommitted_files_outside_the_template_are_reported_and_fail_when_strict(self) -> None:
         self.template({'Assets/Game/Own/a.cs': 'a\n'})
         self.git('switch', '-q', 'template/sample')

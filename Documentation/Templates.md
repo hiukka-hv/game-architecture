@@ -2,10 +2,8 @@
 
 Every game is built from three layers. Each layer is edited only in its own repository and reaches the next one as a
 [bundle over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install), released on the
-`upm` branch:
-
-A package holds code only. Its scenes, prefabs, configs, fonts and sounds ship beside it as a Package Manager
-sample, which the game imports and moves into its own folder once; from then on the game owns them.
+`upm` branch. A package holds code only. Its scenes, prefabs, configs, fonts and sounds ship beside it as a Package
+Manager sample, which the game imports and moves into its own folder once; from then on the game owns them.
 
 ```
 main (game-architecture)              template/level-base
@@ -69,18 +67,20 @@ release, and raise the game's version.
 Folders go project, then scene, then function, then asset kind ([Naming](Naming.md#folder-layout)). `Shared` holds
 what several scenes use.
 
-A template keeps its flow and its examples apart inside each scene:
+A template's scene holds its flow, one folder per function, and keeps what a game copies in `Examples`:
 
 ```
 Assets/Game/<Template>/
-├─ Shared/                  configs and art the template's scenes share
-├─ Gameplay/
-│  ├─ Flow/                 required: modes, level flow, result, pause, tutorial signals, campaign
-│  ├─ Scenes/  Configs/
-│  └─ Examples/             to copy: sample mode, Hud, Win/Lose/Pause popups, sample configs and levels
+├─ Gameplay/                the template's scene
+│  ├─ Scenes/  Configs/  Runtime/  Prefabs/   what the whole scene uses
+│  ├─ GameFeatures/         the scene's feature set
+│  ├─ <Function>/           the flow, required: Level (modes, level flow, campaign), Result, Pause, Tutorial, Debug
+│  └─ Examples/<Example>/   to copy: a sample mode with its Hud, popups, configs, levels, feature set and Tests
+├─ Shared/                  only when several of the template's scenes use it
 ├─ Editor/                  editors, validators, AddressablesManifest (flow assets only)
-├─ Tests/
-└─ GameFeatures/
+├─ Tests/Editor/<Function>/ tests of the flow; Tests/Support for what the examples' tests also use
+├─ Tasks/                   task guides for a game made from the template
+└─ CHANGELOG.md  Backlog.md
 ```
 
 A template lists its examples in an `AddressablesManifest` of their own with **Examples** ticked. Sync registers it in
@@ -164,14 +164,18 @@ These rules are for the core and template branches; a game never edits their fil
 
 - **J1** Change the core, a module or the startup flow on `main` only, then merge `main` into every template branch.
 - **J2** A template branch **adds** files. It does not edit a file that exists on `main`; Unity scenes, prefabs and
-  assets cannot be merged reliably. If something has to change in the shell, add an extension point on `main`. The
-  one exception is `Assets/AddressableAssetsData/AddressableAssetSettings.asset`: a template that adds an
-  Addressables group adds its entry there.
+  assets cannot be merged reliably. If something has to change in the shell, add an extension point on `main`. Two
+  exceptions: `Assets/AddressableAssetsData/AddressableAssetSettings.asset`, where a template that adds an
+  Addressables group adds its entry, and the baselines `source-rules-baseline.json` and `unity-files-baseline.json`
+  in `Tools/UnityArchitect.Validation`, which every branch keeps for itself. When a merge of `main` conflicts on a
+  baseline, keep the template's file and run the check again with `--update-baseline`.
 - **J3** Never merge a template branch back into `main`.
 - **J4** A template keeps its scenes and content in its own Addressables group, not in the shell's `Scenes` group,
   which the scene authoring wizard proposes by default.
 - **J5** A template adds files only inside its own project folder (`Assets/Game/<Template>`, any folder there but
-  `Shell`), its own Addressables groups (`Assets/AddressableAssetsData/AssetGroups`) and its `.github/README.md`.
+  `Shell`), its own Addressables groups (`Assets/AddressableAssetsData/AssetGroups`), its `.github/README.md` and its
+  package definition in `Tools/UnityArchitect.Packaging`: `bundles/<name>.json`, `packages/<name>.json` and
+  `templates/<name>-{bundle,package}-{README,CHANGELOG}.md`, where `<name>` is the project folder in lower case.
   A file anywhere else is core or shell work and belongs on `main`; `Tools/UnityArchitect.Templates/check_templates.py`
   fails on it.
 
@@ -305,7 +309,7 @@ git switch template/<genre>
 git merge main
 ```
 
-Then run the Edit Mode tests. A conflict means J2 was broken somewhere; fix it on the branch that edited a shell
+Then run the Edit Mode tests. A conflict outside a baseline (J2) means J2 was broken somewhere; fix it on the branch that edited a shell
 file instead of resolving it again at every merge.
 
 To release it to games, run `align_dependencies.py --apply` (it moves the template to the next beta when the core's

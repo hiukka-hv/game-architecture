@@ -50,8 +50,6 @@ Việc riêng của một template nằm trong `Assets/Game/<Template>/Backlog.m
 - Chưa có lệnh `asset.delete`: bridge không thấy asset bị xóa ngoài Editor.
 - Chưa có lệnh build player; hướng dẫn `SettingsAndBuild.md` để người dùng build trong Editor.
 - Kiểm tra thư mục trong `check_source` theo D13: thư mục loại asset ở sai cấp, thư mục `Popups`.
-- Shell `Persistent` còn xếp loại asset trước chức năng (`Persistent/Runtime/<X>`, `Persistent/Prefabs/<X>`); theo D13
-  là `Persistent/<X>/{Runtime,Prefabs}`. Chuyển giữ GUID, commit riêng (D34).
 
 - Drawer "chọn ID": `ResourceAddress`, Audio, RemoteConfig dùng `EditorUiSelectorDrawer`. IAP, Privacy, Localization,
   SaveKey, Advertising, Input giữ riêng theo quyết định ngày 2026-12-04.
