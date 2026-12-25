@@ -33,7 +33,13 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         public bool Refresh()
         {
-            return Apply(Screen.width, Screen.height);
+            return Refresh(Screen.width, Screen.height);
+        }
+
+        internal bool Refresh(int width, int height)
+        {
+            // Unity reports an empty screen for a frame while the Game view or window changes size.
+            return width > 0 && height > 0 && Apply(width, height);
         }
 
         public bool Apply(int width, int height)

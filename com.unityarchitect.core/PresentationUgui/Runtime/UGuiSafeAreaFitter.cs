@@ -32,7 +32,13 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         public bool Refresh()
         {
-            return Apply(Screen.safeArea, new Vector2(Screen.width, Screen.height));
+            return Refresh(Screen.safeArea, new Vector2(Screen.width, Screen.height));
+        }
+
+        internal bool Refresh(Rect safeArea, Vector2 screenSize)
+        {
+            // Unity reports an empty screen for a frame while the Game view or window changes size.
+            return screenSize.x > 0f && screenSize.y > 0f && Apply(safeArea, screenSize);
         }
 
         public bool Apply(Rect safeArea, Vector2 screenSize)
