@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** `UGuiSafeAreaFitter` and `UGuiAdaptiveCanvasScaler` skip a frame whose screen size is 0 instead of logging
+  "Screen dimensions must be positive", as Unity reports it while the Game view changes size.
+
+## [1.0.0-beta.85]
+
 - **Fix:** purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a
   growing delay (10 seconds up to 5 minutes). One that keeps failing no longer holds back the others, and none is
   dropped while Remote Config is not loaded yet.
