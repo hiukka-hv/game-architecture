@@ -176,8 +176,9 @@ variant. The screen field each config marks with `[ScreenPrefab]` is the one it 
 ### The shell's content as a sample
 
 The core package ships the shell's scripts; its scenes, prefabs, configs, fonts and sounds come as the **Shell**
-sample (a template ships its own the same way). A game owns them: open *Tools > Unity Architect > Game Setup*,
-and under *Package samples* press *Import And Move* on a sample. Package Manager imports it into `Assets/Samples`,
+sample (a template ships its own the same way). A game owns them: **Create Game** in
+[Game Setup](#game-setup) copies them in. After a package update, *Advanced > Package samples > Import And Move* brings
+in what is new: Package Manager imports the sample into `Assets/Samples`,
 then *Move Samples To Game* moves every file into `Assets/Game/<Game>/<same folders>` under its own name
 (`Splash/Scenes/Splash.unity` becomes `Assets/Game/<Game>/Splash/Scenes/Splash.unity`): file names are Addressables
 addresses, which configs name, so they stay. Moving keeps each GUID, so whatever pointed at the package's or the
@@ -254,8 +255,25 @@ disabled during Play Mode, compilation and import.
 
 ## Game Setup
 
-**Tools > Unity Architect > Game Setup** (also on the Architecture Dashboard)
-copies what a game starts from into `Assets/Game/<Game>`, where the game owns it:
+**Tools > Unity Architect > Game Setup** (also on the Architecture Dashboard) makes a new game in one step: type its
+name, choose what it starts from (*Empty game*, or *Sample Game*: the template's example, with its name in brackets
+when there are several) and press **Create Game**. It
+
+1. copies the content samples of the installed `com.unityarchitect.*` packages into `Assets/Game/<Game>` and the
+   chosen example, scripts included, into `Gameplay/<Example>`; each file keeps its name and GUID, and a file the
+   project already has, also one it moved elsewhere, is left alone;
+2. once the scripts compiled, creates `GameFeatures/<Game>FeatureSet` with Layer `Game` (the example's own feature
+   set becomes it) and makes the example's Addressables manifest one a build carries;
+3. puts Bootstrap first in Build Settings, assigns the game's render pipeline asset when the project has none, turns
+   Run In Background on and syncs Addressables.
+
+What it did shows under the button. A copy that fails deletes what it wrote. The button stays off, with the reason,
+when the name is not PascalCase, the project holds another game or the game is already created. An agent runs the
+same through the `game.create` command.
+
+**Advanced: bring in single files** is for a game that exists. *Package samples* imports one sample of a base package
+again after an update ([The shell's content as a sample](#the-shells-content-as-a-sample)); the rows below it copy
+single assets into `Assets/Game/<Game>`:
 
 - **Example**: every asset of a template's example (a feature set of layer
   Example), under the area the example sits in, such as `Gameplay`, with the
@@ -808,7 +826,7 @@ behavior.
 game-owned sensory adapter.
 `Persistent/Configs/Services/Presentation/UiSensoryFeedbackProfile.asset` maps semantic
 cues to catalog-selected Addressable audio and optional haptics. The current
-Confirm cue uses `Click`; the clip is project content under `Shared/Audio/UI`.
+Confirm cue uses `SfxButtonTap`; the clip is project content under `Shared/Audio/Sfx`.
 Click haptics are off in the shipped profile: Android's pattern fallback is a
 vibration pulse, which feels heavy on every press. Enable a binding's haptics
 only for cues that warrant it. Every profile sound is preloaded while the
