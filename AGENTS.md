@@ -49,7 +49,7 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | A screen, popup or HUD, or a layout change | [Making a screen or HUD](Documentation/Tasks/UIScreen.md), [Making a popup](Documentation/Tasks/Popup.md) for a popup; [UI Layout](Documentation/UILayout.md) (canvas, anchors, safe area, several sizes), [popup standard](Assets/UnityArchitect/Modules/UINavigation/README.md#popup-prefab-standard), [Inspector Fields](Documentation/InspectorFields.md) |
 | Ads, purchases, rewards, revenue | Shell [Advertising](Assets/Game/Shell/Persistent/Runtime/Advertising/README.md), [IAP](Assets/Game/Shell/Persistent/Runtime/IAP/README.md), [Rewards](Assets/Game/Shell/Persistent/Runtime/Rewards/README.md), [Tracking](Assets/Game/Shell/Persistent/Runtime/Tracking/README.md); trace the path end to end |
 | Saved data, progress, settings | [Save](Assets/UnityArchitect/Modules/Save/README.md), Shell [PlayerProgress](Assets/Game/Shell/Persistent/Runtime/PlayerProgress/README.md): keys, schema versions, migrations |
-| Assets, Addressables | [Naming](Documentation/Naming.md), [Addressables Sync](Assets/Game/Shell/Editor/Addressables/README.md) |
+| Assets, Addressables | [Grouping Addressable assets](Documentation/Tasks/Addressables.md), [Naming](Documentation/Naming.md), [Addressables Sync](Assets/Game/Shell/Editor/Addressables/README.md) |
 | Startup steps | [Startup flow](Assets/Game/Shell/README.md#startup-flow), [GameFlow](Assets/UnityArchitect/Foundation/GameFlow/README.md) |
 | Running Unity tests | [Automation](Tools/UnityArchitect.Automation/README.md): `unity_slots.py` with a session name of its own |
 | Package releases | [Packaging](Tools/UnityArchitect.Packaging/README.md) |

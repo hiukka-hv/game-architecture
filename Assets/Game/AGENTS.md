@@ -28,7 +28,8 @@ template's repository checked out next to it.
 ## Resources and authoring
 
 - **C7** Never put content in a `Resources` folder and never call `Resources.Load`. Load prefabs, sprites, configs and
-  data through `IResourceService` or `IUnityResourceService` from an Addressables group owned by the feature.
+  data through `IResourceService` or `IUnityResourceService` registered in the owner's Addressables manifest
+  ([which group](../../Documentation/Tasks/Addressables.md)).
   `GameFeatureSet` assets go in a `GameFeatures` folder, which Sync Addressables registers.
 - **C8** Author UI and prefabs in the Editor. Feature code may instantiate a prefab, bind data and toggle states, but
   never builds a hierarchy (`new GameObject`, `AddComponent`) or saves a prefab it built. Configuration and game

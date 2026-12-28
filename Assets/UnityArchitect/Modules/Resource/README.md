@@ -40,12 +40,13 @@ is `SettingsPopup`, `Menu.unity` is `Menu`, `Level12.prefab` is `Level12`. Nobod
 pick from a list filtered by asset type.
 
 - The rule runs on its own: make an asset Addressable, rename or move it, and its address follows the file name.
-- Groups stay yours. Mark a folder Addressable in a group (for example `Popups/` in `UI`, `Levels/Pack01/` in
-  `Levels_Pack01`) and every asset saved in that folder gets its own entry in that group, under its file name.
+- Groups stay yours ([which group](../../../../Documentation/Tasks/Addressables.md)). Mark a folder Addressable in a
+  group no manifest names (for example `Levels/Pack01/` in `Levels_Pack01`) and every asset saved in that folder gets its own entry in that group, under its file name.
 - File names must be unique across Addressable assets. Use a type suffix (`SettingsPopup`, `GameplayHud`) and
   number repeated content without zero padding (`Level1` ... `Level1000`). When a rename gives two assets one
   address, the rule logs a warning naming both.
-- An asset or folder with the label `manual-address` keeps the address set by hand.
+- An asset or folder with the label `manual-address` keeps the address set by hand: entries that only let bundles
+  share an asset, which nobody loads by address.
 - When the rule changes an address it also updates assets, prefabs and scenes that stored the old one. Addresses
   written as code constants are not changed; keep defaults in code empty or equal to the file name.
 - **Project Settings > Unity Architect > Address Naming** switches the rule and the manual label.
