@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- **Fix:** the analytics provider starts on the main thread also when a provider before it failed on another one; its
+  "no app token" warning failed there, and its trackers started off the main thread.
+
+## [1.0.0-beta.7]
+
 - Dispatch Adjust SDK calls to Unity's main thread and request the Adjust ID at startup so purchase reporting can use it.
 
 ## [1.0.0-beta.6]

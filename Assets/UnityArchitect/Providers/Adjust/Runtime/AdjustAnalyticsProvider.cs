@@ -38,6 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Adjust
 
         public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
         {
+            await UniTask.SwitchToMainThread(cancellationToken);
             await SetCollectionEnabledAsync(collectionEnabled, cancellationToken);
             if (_companions != null || _createCompanions == null)
             {
@@ -51,11 +52,11 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             }
         }
 
-        public Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
+        public async Task SetCollectionEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            await UniTask.SwitchToMainThread(cancellationToken);
             _runtime.SetCollectionEnabled(enabled);
-            return Task.CompletedTask;
         }
 
         public Task SendBatchAsync(IReadOnlyList<AnalyticsEvent> events, CancellationToken cancellationToken = default)

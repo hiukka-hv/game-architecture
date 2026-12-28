@@ -10,6 +10,7 @@ All notable changes to this template. Package versions are listed in the root RE
 - Game Setup: **Create Game** makes a new game in one step (content, example, feature set, Build Settings, render
   pipeline, Addressables), and the window lists only the base's own packages, a template's example as
   *Sample Game*; single files are under *Advanced*.
+- Adjust: the analytics provider starts on the main thread also when a provider before it failed on another one.
 - IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
   delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
 - Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.

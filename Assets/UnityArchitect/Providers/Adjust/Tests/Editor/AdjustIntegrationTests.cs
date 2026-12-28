@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.IAP;
 
@@ -281,6 +283,42 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
             Assert.That(_sdk.Starts, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator Provider_StartedOffTheMainThread_RunsTheTrackersOnTheMainThread()
+        {
+            int main = Thread.CurrentThread.ManagedThreadId;
+            var tracker = new RecordingLifetime();
+            var provider = new AdjustAnalyticsProvider(_runtime, () => new[] { tracker });
+
+            Task initialize = Task.Run(() => provider.InitializeAsync(true));
+            while (!initialize.IsCompleted)
+            {
+                yield return null;
+            }
+
+            Assert.That(initialize.Exception, Is.Null);
+            Assert.That(tracker.InitializeThread, Is.EqualTo(main));
+        }
+
+        [UnityTest]
+        public IEnumerator Provider_WithoutAToken_StartedOffTheMainThread_WarnsAndStaysOff()
+        {
+            AdjustConfig empty = ScriptableObject.CreateInstance<AdjustConfig>();
+            empty.name = "Empty";
+            var provider = new AdjustAnalyticsProvider(new AdjustRuntime(empty, _sdk));
+            LogAssert.Expect(LogType.Warning, "Empty: no Adjust app token for this platform, so Adjust stays off.");
+
+            Task initialize = Task.Run(() => provider.InitializeAsync(true));
+            while (!initialize.IsCompleted)
+            {
+                yield return null;
+            }
+
+            UnityEngine.Object.DestroyImmediate(empty);
+            Assert.That(initialize.Exception, Is.Null);
+            Assert.That(_sdk.Starts, Is.Zero);
+        }
+
         private sealed class Services : IServiceProvider
         {
             private readonly AdjustRuntime _runtime;
@@ -294,8 +332,11 @@ namespace UnityArchitect.Platforms.Unity.Adjust.Tests
         {
             public readonly List<string> Calls = new List<string>();
 
+            public int InitializeThread { get; private set; }
+
             public Cysharp.Threading.Tasks.UniTask InitializeAsync(CancellationToken cancellationToken = default)
             {
+                InitializeThread = Thread.CurrentThread.ManagedThreadId;
                 Calls.Add("init");
                 return Cysharp.Threading.Tasks.UniTask.CompletedTask;
             }
