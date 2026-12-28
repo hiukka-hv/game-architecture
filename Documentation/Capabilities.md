@@ -113,7 +113,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - How: [Lifecycle](../Assets/UnityArchitect/Modules/Lifecycle/README.md)
 
 ### Set up a new game from the shell and a template
-- Use: Game Setup, `ShellProjectSetup` (runs at Editor load)
+- Use: Game Setup (**Create Game**, command `game.create`), `ShellProjectSetup` (runs at Editor load)
 - Editor: *Tools > Unity Architect > Game Setup*, *Tools > Unity Architect > Startup > Startup Settings*,
   *Assets > Unity Architect > Customize Screen For Game*, *Assets > Unity Architect > Move Samples To Game*,
   *Assets > Unity Architect > Copy Example To Game*

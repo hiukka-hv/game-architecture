@@ -119,6 +119,7 @@ scripts just written, the prefab); `--assembly` names the assembly that holds th
 | `asset.move` | `moves` (`from`, `to`), `createFolders`, `removeEmptyFolders` | Moves or renames assets and folders through the AssetDatabase, so GUIDs and references stay; checks every move first (under `Assets/`, same extension, free target, folder per D13) and moves nothing when one fails; can delete the folders it emptied. | B5, D13, D34 |
 | `font.apply` | `profile`, `prefabs` (limit to these), `apply` | Lists the texts in the project's prefabs that do not use the profile's default font; with `apply` it gives them that font. | F28 |
 | `addressables.register` | `manifest`, `entries` (`asset`, `group`) | Adds the assets to the owner's manifest and syncs. Refuses a group that holds entries no manifest lists, because Sync would remove them. | D10 |
+| `game.create` | `game`, `example` (an example's name, or none), `status` (only report) | Makes a new game like *Game Setup > Create Game*. It finishes after the copied scripts compiled: run it again with `status` for the report. | C7, D13 |
 | `addressables.sync` | `apply` | Reports how Addressables differ from the manifests; with `apply` it syncs. | D10 |
 
 A value in `values` is `{"property": "<SerializedProperty path>", "value": "<text>"}`, or `"reference": "<path>"`

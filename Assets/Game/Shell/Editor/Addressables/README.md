@@ -43,7 +43,7 @@ loads, and stops a build whose Addressables drifted. Editor only. Layer: Shell.
 - The repository's Addressables match its manifests. `Addressables_MatchTheManifests`.
 
 ## Used by
-- Shell: `ShellProjectSetup`, Game Setup (`GameSetupWiring`, `GameSetupWindow.Samples`, `GameSampleMove`).
+- Shell: `ShellProjectSetup`, Game Setup (`GameCreator`, `GameSetupWiring`, `GameSetupWindow.Samples`, `GameSampleMove`).
 - Every manifest in the shell, the templates and the games.
 
 ## Decisions

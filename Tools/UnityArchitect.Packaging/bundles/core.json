@@ -1,6 +1,6 @@
 {
   "name": "com.unityarchitect.core",
-  "version": "1.0.0-beta.85",
+  "version": "1.0.0-beta.86",
   "displayName": "Unity Architect Core",
   "description": "The application core every game installs: dependency injection, modules (save, audio, ads and analytics contracts, UI navigation, level flow and more) and the shell (Bootstrap, Splash, Loading, Menu and Persistent scenes, startup flow, popups and settings).",
   "unity": "6000.3",

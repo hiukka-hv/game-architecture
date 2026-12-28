@@ -66,7 +66,7 @@ namespace Game.Editor
             return report;
         }
 
-        private static GameFeatureSet CreateFeatureSet(string game, List<string> report)
+        internal static GameFeatureSet CreateFeatureSet(string game, List<string> report)
         {
             string path = FeatureSetPath(game);
             Directory.CreateDirectory(Path.GetDirectoryName(path) ?? path);

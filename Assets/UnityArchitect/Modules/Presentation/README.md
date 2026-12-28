@@ -161,7 +161,8 @@ production adapter:
   in Prefab Mode. See [UI Layout](../../../../Documentation/UILayout.md).
 - `UGuiTabBar`, `UGuiTabButton` and `UnityUIPageScope` switch the pages of one screen; `UGuiPageCarousel` slides
   through pages that repeat. See the two sections below.
-- `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
+- `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation. `Refresh` of the fitter and of the canvas
+  scaler below skips a frame whose screen size is 0; `Apply` still rejects such a size.
 - `UGuiAdaptiveCanvasScaler` configures a sibling `CanvasScaler` for
   `ScaleWithScreenSize` plus `Expand`, using `1920x1080` in landscape and
   `1080x1920` in portrait by default. This avoids a single width/height match

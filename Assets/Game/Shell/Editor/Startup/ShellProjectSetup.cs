@@ -52,7 +52,7 @@ namespace Game.Editor
             }
         }
 
-        private static void AddBootstrapScene(List<string> changes)
+        internal static void AddBootstrapScene(List<string> changes)
         {
             if (SceneCatalogEditorUtility.FindBootstrapScene(out string _) != null)
             {

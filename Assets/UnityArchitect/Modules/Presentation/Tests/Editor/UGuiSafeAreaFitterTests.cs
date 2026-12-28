@@ -77,6 +77,20 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             Assert.That(_target.anchorMax.x, Is.EqualTo(0.9f));
         }
 
+        [TestCase(0f, 500f)]
+        [TestCase(1000f, 0f)]
+        public void Refresh_WhenTheScreenIsEmpty_KeepsTheAnchorsUntilItHasASize(float width, float height)
+        {
+            var safeArea = new Rect(100f, 50f, 800f, 400f);
+            _fitter.Apply(safeArea, new Vector2(1000f, 500f));
+
+            Assert.That(_fitter.Refresh(Rect.zero, new Vector2(width, height)), Is.False);
+            Assert.That(_target.anchorMin, Is.EqualTo(new Vector2(0.1f, 0.1f)));
+            Assert.That(_target.anchorMax, Is.EqualTo(new Vector2(0.9f, 0.9f)));
+
+            Assert.That(_fitter.Refresh(safeArea, new Vector2(2000f, 1000f)), Is.True);
+        }
+
         [Test]
         public void Refresh_WhenCalled_UsesCurrentScreenWithoutThrowing()
         {

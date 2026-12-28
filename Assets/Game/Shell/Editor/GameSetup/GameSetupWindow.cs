@@ -8,17 +8,14 @@ using UnityEngine;
 
 namespace Game.Editor
 {
-    /// <summary>
-    /// Tools > Unity Architect > Game Setup: lists what a game can copy from its template, examples and the shell,
-    /// with each source's state, and creates the missing copies the user picks. Replace, Link and Copy Again act on
-    /// one row at a time and ask first; nothing ever writes over a file the game's record does not list.
-    /// </summary>
     internal sealed partial class GameSetupWindow : EditorWindow
     {
         private string _game;
         private List<GameSetupRow> _rows = new List<GameSetupRow>();
         private readonly List<string> _report = new List<string>();
         private Vector2 _scroll;
+        private GameCreatePanel _createPanel;
+        private bool _showAdvanced;
 
         [MenuItem("Tools/Unity Architect/Game Setup")]
         public static void Open()
@@ -29,6 +26,8 @@ namespace Game.Editor
         private void OnEnable()
         {
             _game = string.IsNullOrEmpty(_game) ? GuessGame() : _game;
+            _createPanel = new GameCreatePanel();
+            _showAdvanced = GuessGame() != null || !_createPanel.HasSamples;
             Reload();
         }
 
@@ -77,13 +76,14 @@ namespace Game.Editor
                 }
             }
 
-            if (!IsGameName(_game))
+            _createPanel.Draw(_game);
+            _showAdvanced = EditorGUILayout.Foldout(_showAdvanced, "Advanced: bring in single files", true);
+            if (!_showAdvanced || !IsGameName(_game))
             {
-                EditorGUILayout.HelpBox("Type the game's folder name under Assets/Game, in PascalCase.",
-                    MessageType.Info);
                 return;
             }
 
+            DrawReport();
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             DrawSamples();
             foreach (IGrouping<string, GameSetupRow> group in _rows.GroupBy(row => row.Source.Label))
@@ -91,7 +91,6 @@ namespace Game.Editor
                 DrawGroup(group);
             }
 
-            DrawReport();
             EditorGUILayout.EndScrollView();
             int count = GameSetupPlanner.ToCreate(_rows).Count;
             using (new EditorGUI.DisabledScope(count == 0))

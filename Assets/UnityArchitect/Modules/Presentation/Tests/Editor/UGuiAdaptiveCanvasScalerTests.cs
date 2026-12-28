@@ -92,6 +92,18 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
                 () => _adaptiveScaler.Apply(0, 1080));
         }
 
+        [TestCase(0, 1080)]
+        [TestCase(1920, 0)]
+        public void Refresh_WhenTheScreenIsEmpty_KeepsTheScaleUntilItHasASize(int width, int height)
+        {
+            _adaptiveScaler.Apply(1920, 1080);
+
+            Assert.That(_adaptiveScaler.Refresh(width, height), Is.False);
+            Assert.That(_canvasScaler.referenceResolution, Is.EqualTo(new Vector2(1920f, 1080f)));
+
+            Assert.That(_adaptiveScaler.Refresh(1080, 1920), Is.True);
+        }
+
         [Test]
         public void Refresh_WhenCalled_UsesCurrentScreenWithoutThrowing()
         {

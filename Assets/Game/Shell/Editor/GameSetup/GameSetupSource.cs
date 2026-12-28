@@ -34,7 +34,7 @@ namespace Game.Editor
         public string Path { get; }
         public GameSetupKind Kind { get; }
 
-        /// <summary>The group it is listed under, such as "Example: Mission".</summary>
+        /// <summary>The group it is listed under, such as "Sample Game".</summary>
         public string Label { get; }
 
         /// <summary>The folder its path is taken relative to, ending in '/'.</summary>
@@ -43,7 +43,7 @@ namespace Game.Editor
         /// <summary>The game's folder its copy goes into, such as "Gameplay" or "Shared/Configs".</summary>
         public string TargetFolder { get; }
 
-        /// <summary>The name part a copy replaces with the game's name, such as an example's "Mission".</summary>
+        /// <summary>The name part a copy replaces with the game's name, such as an example's folder name.</summary>
         public string Prefix { get; }
 
         public bool SelectedByDefault { get; }
