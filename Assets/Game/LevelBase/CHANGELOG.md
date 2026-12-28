@@ -7,6 +7,8 @@ which comes from `main`.
 
 ### Added
 - Mission has two levels (`MissionLevelCatalog`) and a Next button on its win popup.
+- `Tasks/LevelGame.md` and the landing page start a new game from the core's one guide, *A game* in
+  `Documentation/Templates.md`, instead of a copy of this branch.
 - Task guide `Tasks/LevelGame.md`: making a level game from the template, step by step with its rules and checks;
   the landing page links it.
 - Debug popup: the level number field opens the number keyboard.

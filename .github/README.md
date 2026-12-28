@@ -21,15 +21,16 @@ Target engine: **Unity 6000.3.10f1**. Open the project and play `Assets/Game/She
 The full steps, the rules they follow and the checks are in
 [Making a level game](../Assets/Game/LevelBase/Tasks/LevelGame.md).
 
-1. Create the game's repository from this branch.
-2. Run **Tools > Unity Architect > Game Setup** to copy the template's configs, and the Mission example when wanted,
-   into `Assets/Game/<Game>` ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
+1. Create an empty Unity project and install the core and this template as packages
+   ([A game](../Documentation/Templates.md#a-game)); a game is never a copy of this branch.
+2. Press **Create Game** in **Tools > Unity Architect > Game Setup**: *Sample Game* starts from Mission, *Empty game*
+   without a mode ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
 3. Add each mode as a function of the game's gameplay scene, `Assets/Game/<Game>/Gameplay/<Mode>`: derive
    `LevelMode`, give it a `LevelCatalog` of level prefabs and register it in the mode catalog
    ([Add a mode](../Assets/Game/LevelBase/Gameplay/README.md#add-a-mode)).
 4. Author levels with the level tools ([Add levels](../Assets/Game/LevelBase/Gameplay/README.md#add-levels),
    [Level tools](../Assets/Game/LevelBase/Gameplay/README.md#level-tools)).
-5. Replace the root `README.md` with the game's own page; the game is its own repository.
+5. Keep the game in its own repository, with its own `README.md`.
 
 Core changes (modules, startup flow, shell) are made in the core and arrive here by merge; this branch only adds
 files ([Templates and branches](../Documentation/Templates.md)).
