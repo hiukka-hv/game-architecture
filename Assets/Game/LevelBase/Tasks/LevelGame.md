@@ -33,6 +33,9 @@ tuning values (`GameplayConfig`, mode catalog) in `Gameplay/Configs/Settings` (D
    data goes behind a `GameplayRouteContentLoader<T>` ([Route content](../Gameplay/README.md#route-content)).
 4. Make levels as Addressable prefabs and list them in a **Level Catalog**, or use **Address Format** and **Level
    Count** for many ([Add levels](../Gameplay/README.md#add-levels), [Level tools](../Gameplay/README.md#level-tools)).
+   Register the first one in a group `Levels`; the Levels window puts the next ones beside it. The sprites, atlases and
+   materials levels share with the HUD or a popup go to `Shared`
+   ([Grouping Addressable assets](../../../../Documentation/Tasks/Addressables.md)).
 5. Build the mode's HUD as a prefab created in `EnterAsync` under `route.Scene.ModeHudRoot`; pause and home buttons
    use `GameplayControlButtons` ([Making a screen or HUD](../../../../Documentation/Tasks/UIScreen.md)).
 6. Results: restyle the shared `LevelResultPopup` through a Prefab Variant, or give the mode its own popups through
@@ -55,4 +58,5 @@ A2, C2, C7, C9–C13, D13, D27, H1–H7 (splitting a mode into parts), J5.
 
 - The mode inspector lists no authoring issue, and every level of the catalog opens.
 - Win, lose, retry, next and home each reach the right screen, with the interstitial and rewards the configs set.
+- Addressables Analyze lists no font, atlas, config or material in two bundles.
 - No file outside `Assets/Game/<Game>` changed, other than the game's own Addressables groups.

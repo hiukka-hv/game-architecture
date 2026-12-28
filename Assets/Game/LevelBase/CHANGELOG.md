@@ -6,6 +6,7 @@ which comes from `main`.
 ## [Unreleased]
 
 ### Added
+- `Tasks/LevelGame.md` says which Addressables groups levels and what they share go to.
 - Mission has two levels (`MissionLevelCatalog`) and a Next button on its win popup.
 - `Tasks/LevelGame.md` and the landing page start a new game from the core's one guide, *A game* in
   `Documentation/Templates.md`, instead of a copy of this branch.

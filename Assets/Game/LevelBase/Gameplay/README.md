@@ -123,7 +123,8 @@ route content itself in a feature installer: that loads it at boot and keeps it 
 
 ## Add levels
 
-1. Make each level a prefab (variants of one base prefab work well) and mark it Addressable.
+1. Make each level a prefab (variants of one base prefab work well) and mark it Addressable, a game's in
+   the group `Levels` ([which group](../../../../Documentation/Tasks/Addressables.md)).
 2. Create **Game > Gameplay > Level Catalog**, list the addresses in play order (or, for many
    levels, set an **Address Format** and **Level Count**; see [Level tools](#level-tools)) and assign it to the mode
    definition.
@@ -193,7 +194,7 @@ level panel with the same commands.
   check which levels are missing (the result stays until the next Refresh, and a warning shows when it is out of
   date); **Find Level** shows the catalog level and prefab any player level plays, with Ping, Open and Play.
 - **Level packs**: keep each pack in its own folder and Addressables group (for example `Levels/Pack01` with
-  levels 1-50 in group `Levels_Pack01`), with assets the levels share in a separate group. File names must be
+  levels 1-50 in group `Levels_Pack01`), with assets the levels share in the group `Shared`. File names must be
   unique across the project; the validator reports an address that more than one asset uses.
 - **Play** enters Play Mode from Bootstrap and opens gameplay on that level without saving progress (also
   **Assets > Play This Level** on a prefab).
