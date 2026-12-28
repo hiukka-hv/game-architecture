@@ -28,6 +28,9 @@ while collection is off; global parameters and the push token are kept and appli
 | Push token | `SetPushToken(token)` for uninstall and reinstall tracking. |
 | State and ids | `IsStarted`, `IsTracking`, `Attribution` and `AttributionChanged`, `GetAdidAsync`, `GetAdvertisingIdAsync` (IDFA on iOS, Google Advertising ID on Android), `GetSdkVersionAsync`. |
 
+Every SDK call runs on Unity's main thread: a call from another thread (such as analytics starting its providers
+after an await) is queued on the SDK's dispatcher, and a call that fails is logged as an error.
+
 ## Consent
 
 Adjust starts only when analytics collection is first allowed (after the game's consent step), and turning
