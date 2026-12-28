@@ -41,6 +41,9 @@ Việc riêng của một template nằm trong `Assets/Game/<Template>/Backlog.m
 - Chưa có `.gitattributes`: git đang `autocrlf=true`, chưa chốt line ending và cách merge file YAML của Unity (B7).
 - `asset.set` chưa sửa được file trong `ProjectSettings` (sorting layer theo C19, physics layer); hoãn vì sửa sai ảnh
   hưởng cả project. Chưa có `prefab.apply` gỡ component, chưa sửa được object bên trong prefab lồng.
+- `asset.set` chưa thêm được phần tử kiểu struct vào danh sách (mục localization, mục trong Addressables manifest).
+  `prefab.apply` gán tham chiếu kiểu `MonoBehaviour` thì lấy component đầu tiên của object (thường là Image) và không
+  báo; cần cho chọn component. `addressables.register` từ chối manifest của ví dụ nằm trong `Configs`.
 - Nút mở popup dùng chung trong core (một `[PopupRoute]`, gọi `PresentAsync`), để mở popup không cần viết binder
   riêng; hiện chỉ có `ShopOpenButton` và binder của từng màn hình.
 - `play.run` chưa chọn được kích thước Game view (chụp theo cửa sổ đang mở), chưa bấm được object 2D ngoài UI, chưa

@@ -11,6 +11,8 @@ All notable changes to this template. Package versions are listed in the root RE
   pipeline, Addressables), and the window lists only the base's own packages, a template's example as
   *Sample Game*; single files are under *Advanced*.
 - Adjust: the analytics provider starts on the main thread also when a provider before it failed on another one.
+- Shell: `ApplicationUi.prefab` no longer lists a component that does not exist, and the button sound is
+  `Shared/Audio/Sfx/SfxButtonTap.wav` (address `SfxButtonTap`, was `Click`).
 - IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
   delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
 - Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.
