@@ -2,14 +2,8 @@ using UnityEditor;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Generates and stores a catalog's shuffled loop order: each round holds every loop level once, a round never
-    /// starts with the level the previous one ended on, and the same count, loop start and seed always give the
-    /// same rounds. Stateless; editor main thread only.
-    /// </summary>
     public static class LevelLoopOrderGenerator
     {
-        /// <summary>Rounds of catalog level numbers from <paramref name="loopFrom"/> to <paramref name="count"/>.</summary>
         public static int[][] Generate(int count, int loopFrom, int seed, int rounds)
         {
             if (loopFrom < 1 || loopFrom > count || rounds < 1)
@@ -49,7 +43,6 @@ namespace Game.Gameplay.Editor
             return result;
         }
 
-        /// <summary>Generates the catalog's rounds from its settings and stores them with those settings (one undo step).</summary>
         public static void Apply(LevelCatalog catalog)
         {
             int[][] rounds = Generate(catalog.Count, catalog.LoopFrom, catalog.ShuffleSeed, catalog.LoopRoundCount);
@@ -72,7 +65,6 @@ namespace Game.Gameplay.Editor
             serialized.ApplyModifiedProperties();
         }
 
-        // SplitMix64 step.
         private static ulong Next(ref ulong state)
         {
             unchecked

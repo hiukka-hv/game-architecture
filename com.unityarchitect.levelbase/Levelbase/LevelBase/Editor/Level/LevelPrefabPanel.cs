@@ -6,11 +6,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// The level panel drawn at the top of the Inspector for a level prefab (selected in the Project window or open
-    /// in Prefab Mode) and in the Levels window: where the level is used, and play, open, and level data JSON
-    /// commands. A prefab counts as a level when a catalog lists it or it holds level data. Editor main thread only.
-    /// </summary>
     [InitializeOnLoad]
     internal static class LevelPrefabPanel
     {
@@ -89,7 +84,6 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        // The prefab asset for a selected prefab asset root or for the root of the open prefab stage.
         private static GameObject PrefabOf(GameObject target)
         {
             if (PrefabUtility.IsPartOfPrefabAsset(target) && target.transform.parent == null)

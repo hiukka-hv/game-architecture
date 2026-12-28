@@ -2,7 +2,6 @@ using UnityEditor;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>Draws a mode definition with the issues of its last check under it.</summary>
     [CustomEditor(typeof(LevelModeDefinition))]
     internal sealed class LevelModeDefinitionEditor : UnityEditor.Editor
     {

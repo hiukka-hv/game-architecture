@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>A command the level result popup offers besides returning to the menu.</summary>
     public enum LevelResultAction
     {
         Next,
@@ -12,10 +11,6 @@ namespace Game.Gameplay
         Skip,
     }
 
-    /// <summary>
-    /// The result popup every mode can use: title, summary, next, retry, skip and the way back. Derive from it for
-    /// extra controls, or point the mode definition at another popup route.
-    /// </summary>
     [DisallowMultipleComponent]
     public class LevelResultPopupView : ResultPopupViewBase
     {
@@ -56,17 +51,14 @@ namespace Game.Gameplay
 
         public event Action<LevelResultAction> ActionRequested;
 
-        /// <summary>Raised when the player asks for the win's rewards once more through a rewarded ad.</summary>
         public event Action DoubleRewardRequested;
 
-        /// <summary>Shows or hides the double reward button; does nothing on a popup without one.</summary>
         public void SetDoubleRewardVisible(bool isVisible)
         {
             ResolveReferences();
             _doubleReward?.SetVisible(isVisible);
         }
 
-        /// <summary>Shows what the double reward pays in all; does nothing on a popup without its text.</summary>
         public void SetDoubleRewardAmount(string amount)
         {
             ResolveReferences();
@@ -82,11 +74,9 @@ namespace Game.Gameplay
             Button(action).SetVisible(isVisible);
         }
 
-        /// <summary>Where the paid reward starts when it flies to its counter.</summary>
         public RectTransform RewardOrigin => rewardOrigin != null ? rewardOrigin
             : rewardRoot != null && rewardRoot.activeSelf ? rewardRoot.transform as RectTransform : null;
 
-        /// <summary>Shows the amount a win paid, or hides the reward when <paramref name="amount"/> is null.</summary>
         public void SetReward(string amount)
         {
             ResolveReferences();

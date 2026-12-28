@@ -30,7 +30,6 @@ namespace Game.Gameplay
 
         public int LevelNumber => _levelFlow?.Run?.Selection.Number ?? 0;
 
-        // The campaign Play would open, built from the saved progress without a gameplay scene.
         public int NextLevelNumber
         {
             get
@@ -50,7 +49,6 @@ namespace Game.Gameplay
         public string PausePopupRoute(string fallback) =>
             LevelModeCatalog.Resolve(_config.ModeCatalog, _modes?.SelectedModeId).PausePopupRoute(fallback);
 
-        /// <summary>The attempt being played, or null outside a level.</summary>
         internal LevelSession Session => _levelFlow?.Session;
 
         public bool CanSkip => _levelFlow?.CanSkip == true;
@@ -59,16 +57,11 @@ namespace Game.Gameplay
 
         public Task<bool> PlayLevelAsync(int number) => _levelFlow?.PlayLevelAsync(number) ?? Task.FromResult(false);
 
-        /// <summary>Opens level <paramref name="number"/> and saves it as the next level to play (debug jumps).</summary>
         internal Task<bool> PlayLevelAsCurrentAsync(int number) =>
             _levelFlow?.PlayLevelAsCurrentAsync(number) ?? Task.FromResult(false);
 
         public event Action<LevelOutcome> OutcomeSettled;
 
-        /// <summary>
-        /// Resolves the mode, starts its flow on the bound scene and returns a lease that exits the flow when
-        /// navigation leaves gameplay. A failed start releases everything it acquired.
-        /// </summary>
         private async UniTask<IApplicationRouteLease> OpenLevelAsync(
             GameplayRouteBinding binding, CancellationToken cancellationToken)
         {
@@ -128,10 +121,9 @@ namespace Game.Gameplay
             }
         }
 
-        // The gameplay scene's contributors and the application's, each with its parent scopes: a scope's own list
-        // hides its parents'.
         private IEnumerable<ILevelAnalyticsContributor> LevelAnalyticsContributors(GameplaySceneContext scene)
         {
+            // A scope's own list hides its parents'.
             IEnumerable<ILevelAnalyticsContributor> contributors =
                 _services.GetServicesFromAllScopes<ILevelAnalyticsContributor>();
             if (scene.SceneServices != null)
@@ -143,7 +135,6 @@ namespace Game.Gameplay
             return contributors.Distinct();
         }
 
-        // The mode's own campaign first, then its level catalog, then the gameplay config's single level.
         private ILevelCampaign CreateCampaign(LevelModeDefinition definition, GamePlayerProgressService progress)
         {
             ILevelCampaign own = definition.Mode.CreateCampaign(new LevelCampaignContext(

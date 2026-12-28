@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-beta.35]
+
+- The Mission sample has two levels (`MissionLevelCatalog`) and a Next button on its win popup.
+- **Fix:** Mission shows its win or lose popup after every attempt, not only the first one since the gameplay scene
+  opened, so a retry no longer ends without a popup.
+
 ## [1.0.0-beta.34]
 
 - **Fix:** a won level is saved also when another save lands first, and a save that fails is tried twice more, one

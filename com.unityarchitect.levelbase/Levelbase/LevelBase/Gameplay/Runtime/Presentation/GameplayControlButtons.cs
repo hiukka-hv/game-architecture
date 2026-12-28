@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The pause and return-to-menu buttons of a mode's HUD, wired to <see cref="IGameplayControls"/>. Either button
-    /// may be left empty when the HUD does not offer it. Main thread only.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class GameplayControlButtons : MonoBehaviour
     {
@@ -23,7 +19,6 @@ namespace Game.Gameplay
         private IActionButtonView _pause;
         private IActionButtonView _returnToMenu;
 
-        /// <summary>Starts sending clicks to <paramref name="controls"/> and showing its state.</summary>
         public void Bind(IGameplayControls controls)
         {
             Unbind();

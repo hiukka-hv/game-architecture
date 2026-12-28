@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The modes this game offers, and which one opens by default. An empty catalog, or none at all, still runs
-    /// the level with <see cref="DefaultLevelMode"/>. Edit it in the Inspector.
-    /// </summary>
     [CreateAssetMenu(menuName = "Game/Gameplay/Level Mode Catalog", fileName = "LevelModeCatalog")]
     public sealed class LevelModeCatalog : ScriptableObject
     {
@@ -17,7 +13,6 @@ namespace Game.Gameplay
 
         public System.Collections.Generic.IReadOnlyList<LevelModeDefinition> Modes => modes;
 
-        /// <summary>The mode with this id, the default mode for an empty id, or a rule-free fallback.</summary>
         public static LevelModeDefinition Resolve(LevelModeCatalog catalog, string modeId = null)
         {
             if (catalog != null)

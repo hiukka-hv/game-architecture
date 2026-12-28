@@ -39,7 +39,6 @@ namespace Game.Gameplay
         [SerializeField]
         private GameplayConfig gameplayConfig;
 
-        // The config a game's feature set supplies in place of the serialized one; kept off the prefab asset.
         [NonSerialized]
         private GameplayConfig _config;
 
@@ -56,8 +55,6 @@ namespace Game.Gameplay
                 .Validate();
         }
 
-        // A service of the application, else of the Persistent scene, which the application scope cannot see itself
-        // (advertising, analytics, remote config).
         internal static T Shared<T>(IServiceProvider services) where T : class =>
             services.GetService<T>() ?? (services.GetService<ISharedServiceProvider>()?.GetService(typeof(T)) as T);
 
@@ -148,7 +145,6 @@ namespace Game.Gameplay
                             GameplayRouteContributor>()));
         }
 
-        // Mode ids that keep campaign progress of their own, so the save can hold one record per mode.
         private System.Collections.Generic.IReadOnlyList<string> CatalogModeIds()
         {
             var ids = new System.Collections.Generic.List<string>();
@@ -166,7 +162,6 @@ namespace Game.Gameplay
             return ids;
         }
 
-        // The current integer of a remote config key; none without the service, a fetched value or an integer.
         private static Func<string, long?> RemoteIntegers(IRemoteConfigService remote) =>
             key => remote?.Current != null && remote.Current.TryGetValue(key, out RemoteConfigValue value) &&
                 value.TryGetInteger(out long number) ? number : (long?)null;
@@ -177,7 +172,6 @@ namespace Game.Gameplay
             private readonly GameplayConfig _config;
             private readonly IInputService _input;
 
-            // Mode content (settings and its input) is checked when it loads, by that mode's route content loader.
             public GameplayCompositionValidator(
                 GameplayConfig config,
                 IInputService input,

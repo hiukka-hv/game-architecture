@@ -10,10 +10,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// Presents a lost level and offers a new attempt or the way back. Runs on the Unity main thread for the
-    /// lifetime of its popup.
-    /// </summary>
     public sealed class LosePopupPresenter : Presenter<LosePopupView>
     {
         private readonly ResultPopupNavigationTarget _navigationTarget;

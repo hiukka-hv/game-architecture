@@ -4,10 +4,6 @@ using UnityArchitect.Systems.LevelFlow;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The campaign of a level test: opens the chosen level address (as its catalog number when listed) and keeps
-    /// progress in memory only, so testing never changes the saved game. Main thread only.
-    /// </summary>
     internal sealed class LevelTestCampaign : ILevelCampaign, ILevelCampaignCurrent
     {
         private readonly LevelCampaign _inner;

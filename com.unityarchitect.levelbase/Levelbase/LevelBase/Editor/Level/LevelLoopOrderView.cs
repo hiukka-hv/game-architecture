@@ -3,10 +3,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// The loop order part of the catalog inspector: Generate Loop Order, whether the stored rounds still match the
-    /// settings, and a foldout listing the rounds. Owned by the catalog inspector; editor main thread only.
-    /// </summary>
     internal sealed class LevelLoopOrderView
     {
         private readonly LevelCatalog _catalog;

@@ -18,7 +18,6 @@ namespace Game.Gameplay
         bool IsUnlocked(string modeId, Game.Persistent.GamePlayerProgressService progress);
     }
 
-    /// <summary>The selected mode of the gameplay route, checked against the configured catalog. Main thread only.</summary>
     internal sealed class GameplayModeSelector : IGameplayModeSelector
     {
         private readonly LevelModeCatalog _catalog;

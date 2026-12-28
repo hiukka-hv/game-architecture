@@ -11,11 +11,6 @@ using UnityArchitect.Platforms.Unity.Resource;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// Registers the sample mission mode: its save definitions and legacy import (needed at boot, before the save
-    /// loads) and its gameplay route content loader. Everything else loads with the gameplay route. Installs from
-    /// its prefab asset while the application is composed; main thread only.
-    /// </summary>
     [AddComponentMenu("Unity Architect/Features/Mission")]
     [DisallowMultipleComponent]
     public sealed class MissionFeatureInstaller : GameFeatureInstaller

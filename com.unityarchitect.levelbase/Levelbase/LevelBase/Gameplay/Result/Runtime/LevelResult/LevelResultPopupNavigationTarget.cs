@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>Receives the <see cref="LevelOutcome"/> the result popup opens with. Main thread only.</summary>
     [DisallowMultipleComponent]
     public sealed class LevelResultPopupNavigationTarget : UnityUINavigationPopup<LevelOutcome>
     {

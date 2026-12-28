@@ -9,10 +9,6 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// The gameplay screen's presenter: attaches the route host and runs the route's own actions (pause, return to
-    /// menu) as <see cref="IGameplayControls"/> for the mode HUD's buttons and the return input action.
-    /// </summary>
     public sealed class GameplayPresenter : Presenter<IGameplayView>, IGameplayControls
     {
         private readonly IApplicationRouteNavigator _routeNavigator;

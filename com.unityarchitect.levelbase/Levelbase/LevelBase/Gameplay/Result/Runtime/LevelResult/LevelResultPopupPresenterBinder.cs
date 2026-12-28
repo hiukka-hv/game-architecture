@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>Creates the <see cref="LevelResultPopupPresenter"/> for the popup prefab it sits on.</summary>
     [DisallowMultipleComponent]
     public sealed class LevelResultPopupPresenterBinder : PresenterBinder
     {

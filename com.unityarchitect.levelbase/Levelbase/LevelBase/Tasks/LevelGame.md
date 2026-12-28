@@ -8,9 +8,9 @@ A new game built on `template/level-base`, or a new mode, level set, HUD or resu
 
 - The gameplay route, modes, campaigns, level loading, progress per mode, results, win rewards, win double, pause,
   level tools and level tracking: [Gameplay](../Gameplay/README.md).
-- A sample mode to copy from: [Mission](../Gameplay/Examples/Mission/README.md) (**Copy Example To Game**).
-- Copying the template's and shell's configs into the game: **Tools > Unity Architect > Game Setup**
-  ([Game Setup](../../Shell/README.md#game-setup)).
+- A sample mode to start from: [Mission](../Gameplay/Examples/Mission/README.md), *Sample Game* in Game Setup.
+- Creating the game with the shell's, the template's and the sample's content: **Create Game** in
+  **Tools > Unity Architect > Game Setup** ([Game Setup](../../Shell/README.md#game-setup)).
 - Ads, analytics and remote config already supplied by the template's feature set
   ([Ads, analytics and remote config](../Gameplay/README.md#ads-analytics-and-remote-config)).
 - Everything from boot to the Menu: the shell and the core ([Capabilities](../../../../Documentation/Capabilities.md)).
@@ -24,10 +24,10 @@ tuning values (`GameplayConfig`, mode catalog) in `Gameplay/Configs/Settings` (D
 
 ## Steps
 
-1. Create the game's repository from the template ([landing page](../../../../.github/README.md)); the core and the
-   template arrive as bundles ([Templates](../../../../Documentation/Templates.md)).
-2. Run **Game Setup**: it creates `GameFeatures/<Game>FeatureSet` and copies the configs the game will tune. Take the
-   Mission example too when the game starts from it.
+1. For a new game, follow [A game](../../../../Documentation/Templates.md#a-game) up to **Create Game**: an empty Unity
+   project with the core and the template as packages, never a copy of this branch.
+2. Choose *Sample Game* there to start from Mission, in `Gameplay/Mission`, or *Empty game* to add the first mode
+   yourself. The configs to tune and `GameFeatures/<Game>FeatureSet` are in the game's folder afterwards.
 3. Add each mode: derive `LevelMode` and override only what it needs, create its definition with **Game > Gameplay >
    Level Mode** and add it to the game's mode catalog ([Add a mode](../Gameplay/README.md#add-a-mode)). Route-only
    data goes behind a `GameplayRouteContentLoader<T>` ([Route content](../Gameplay/README.md#route-content)).

@@ -8,7 +8,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    // The only reader of the two obsolete mission save keys.
     internal sealed class MissionLegacyProgressImporter : IPlayerProgressLegacyImporter
     {
         internal const string ResultKey = "gameplay_mission_best";

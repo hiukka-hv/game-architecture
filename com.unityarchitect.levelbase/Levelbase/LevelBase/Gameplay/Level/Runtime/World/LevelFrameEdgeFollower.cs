@@ -2,12 +2,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Keeps a UI element on the top or bottom edge of a level's <see cref="LevelScreenFrame"/>, so HUD parts sit at
-    /// the same place relative to the play area on every screen. Only the height moves; the element's own edge
-    /// (bottom for <see cref="Edge.Bottom"/>, top for <see cref="Edge.Top"/>) is placed on the frame edge. Idle until
-    /// <see cref="Follow"/> gives it a frame. Main thread only.
-    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RectTransform))]
     public sealed class LevelFrameEdgeFollower : MonoBehaviour
@@ -22,7 +16,6 @@ namespace Game.Gameplay
 
         private LevelScreenFrame _frame;
 
-        /// <summary>Starts following <paramref name="frame"/>; null stops and leaves the element where it is.</summary>
         public void Follow(LevelScreenFrame frame) => _frame = frame;
 
         private void LateUpdate()

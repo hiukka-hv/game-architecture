@@ -1,9 +1,5 @@
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Editor-only request to open one level prefab, set by "Play This Level"; the gameplay route then plays it
-    /// without saving progress. Always empty in a player build. Main thread only.
-    /// </summary>
     public static class LevelTestOverride
     {
         private const string Key = "Game.Gameplay.LevelTestOverride";

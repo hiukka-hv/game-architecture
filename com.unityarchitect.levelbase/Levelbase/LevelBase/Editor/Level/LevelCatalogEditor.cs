@@ -2,10 +2,6 @@ using UnityEditor;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Draws a level catalog: how levels are named first, then its levels as prefabs with their status, then the loop
-    /// settings and a finder for the catalog level any player level plays.
-    /// </summary>
     [CustomEditor(typeof(LevelCatalog))]
     internal sealed class LevelCatalogEditor : UnityEditor.Editor
     {

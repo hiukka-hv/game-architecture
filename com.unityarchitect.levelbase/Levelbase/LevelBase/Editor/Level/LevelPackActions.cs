@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>One level of a pack: the level's address and its level data JSON.</summary>
     [Serializable]
     public sealed class LevelPackEntry
     {
@@ -16,14 +15,12 @@ namespace Game.Gameplay.Editor
         public string data = string.Empty;
     }
 
-    /// <summary>Every level of a catalog in one JSON file.</summary>
     [Serializable]
     public sealed class LevelPack
     {
         public List<LevelPackEntry> levels = new List<LevelPackEntry>();
     }
 
-    /// <summary>What a pack import did: levels written, and addresses with no level or that failed.</summary>
     public sealed class LevelPackImportResult
     {
         public int Applied { get; internal set; }
@@ -31,13 +28,8 @@ namespace Game.Gameplay.Editor
         public List<string> Failed { get; } = new List<string>();
     }
 
-    /// <summary>
-    /// Exports and imports a level pack: the level data of many levels, keyed by address, in one JSON file. Import
-    /// writes each level prefab directly (saved; there is no undo). Stateless; editor main thread only.
-    /// </summary>
     public static class LevelPackActions
     {
-        /// <summary>The pack of the given level roots, in order; roots without level data are left out.</summary>
         public static string Export(IEnumerable<(string Address, GameObject Root)> levels)
         {
             var pack = new LevelPack();
@@ -52,7 +44,6 @@ namespace Game.Gameplay.Editor
             return JsonUtility.ToJson(pack, true);
         }
 
-        /// <summary>Applies each entry of the pack to the root <paramref name="rootOf"/> gives for its address.</summary>
         public static async Task<LevelPackImportResult> ImportAsync(string json, Func<string, GameObject> rootOf,
             Action<GameObject> applied = null)
         {
@@ -86,7 +77,6 @@ namespace Game.Gameplay.Editor
             return result;
         }
 
-        /// <summary>Asks for a file and writes every level of the catalog to it.</summary>
         public static void ExportPack(LevelCatalog catalog)
         {
             string path = EditorUtility.SaveFilePanel("Export Level Pack", string.Empty, catalog.name, "json");
@@ -113,7 +103,6 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        /// <summary>Asks for a pack file and writes each of its levels into the level prefab at that address.</summary>
         public static async void ImportPack()
         {
             string path = EditorUtility.OpenFilePanel("Import Level Pack", string.Empty, "json");

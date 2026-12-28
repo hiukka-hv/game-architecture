@@ -6,7 +6,6 @@ using UnityArchitect.Systems.Localization;
 
 namespace Game.Gameplay
 {
-    /// <summary>Binds a <see cref="NextLevelLabelView"/>; list it in the screen's ViewRoot binders.</summary>
     [DisallowMultipleComponent]
     public sealed class NextLevelLabelPresenterBinder : PresenterBinder
     {

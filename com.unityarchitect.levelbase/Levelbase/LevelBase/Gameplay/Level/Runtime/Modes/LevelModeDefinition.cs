@@ -8,10 +8,6 @@ using UnityEngine;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// Authored description of one mode: its id, its rules class and the popups it overrides. Empty popup routes
-    /// use the gameplay defaults. Create it from the Create menu and list it in a <see cref="LevelModeCatalog"/>.
-    /// </summary>
     [CreateAssetMenu(menuName = "Game/Gameplay/Level Mode", fileName = "LevelMode")]
     public sealed class LevelModeDefinition : ScriptableObject
     {
@@ -53,7 +49,6 @@ namespace Game.Gameplay
         public float LoseDelay => loseDelay;
         public string UnlockByModeId => unlockByModeId;
 
-        /// <summary>The rewards a won level gives; empty when the mode gives none.</summary>
         public IReadOnlyList<RewardItem> WinRewards =>
             (winRewards ?? new List<LevelWinReward>()).Where(reward => reward != null).Select(reward => reward.ToItem())
             .ToList();
@@ -79,7 +74,6 @@ namespace Game.Gameplay
         }
     }
 
-    /// <summary>One reward a won level gives, as authored on a <see cref="LevelModeDefinition"/>.</summary>
     [Serializable]
     public sealed class LevelWinReward
     {

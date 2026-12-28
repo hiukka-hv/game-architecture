@@ -52,6 +52,7 @@ namespace Game.Mission
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
                 config.ResolveReturnRoute(serviceProvider.GetRequiredService<ApplicationRoutingConfig>()),
+                serviceProvider.GetRequiredService<IGameplayLevels>(),
                 serviceProvider.GetRequiredService<MissionContentLoader>().CreateRewardedAdClaims(
                     serviceProvider.GetRequiredService<GamePlayerProgressService>(),
                     serviceProvider.GetRequiredService<GameRewardedAds>()),

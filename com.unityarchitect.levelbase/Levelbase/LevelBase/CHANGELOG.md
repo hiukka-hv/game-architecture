@@ -6,6 +6,9 @@ which comes from `main`.
 ## [Unreleased]
 
 ### Added
+- Mission has two levels (`MissionLevelCatalog`) and a Next button on its win popup.
+- `Tasks/LevelGame.md` and the landing page start a new game from the core's one guide, *A game* in
+  `Documentation/Templates.md`, instead of a copy of this branch.
 - Task guide `Tasks/LevelGame.md`: making a level game from the template, step by step with its rules and checks;
   the landing page links it.
 - Debug popup: the level number field opens the number keyboard.
@@ -31,6 +34,10 @@ which comes from `main`.
   Firebase source, which the shell no longer ships.
 
 ### Changed
+- The template's tests and Editor tools sit at its root (`Tests`, `Editor/Level`), as D13 lays them out; assemblies and
+  GUIDs are the same.
+- Comments follow B4: only interfaces and base classes explain contracts, a method keeps one line where the code cannot
+  say why. No behavior changed.
 - Changelog and open work of the template moved to `Assets/Game/LevelBase/CHANGELOG.md` and
   `Assets/Game/LevelBase/Backlog.md`; the root `CHANGELOG.md` and `Documentation/Backlog.md` are `main`'s.
 - Mission: each function (`Hud`, `Input`, `Rewards`, `Player`, `Orbs`) splits its files by kind (`Runtime`,
@@ -45,6 +52,7 @@ which comes from `main`.
   (`LevelOutcome.RunId`). A re-settled win of the same attempt still pays nothing more.
 
 ### Fixed
+- Mission shows its win or lose popup after every attempt, not only the first one since the gameplay scene opened.
 - A won level is saved also when another save lands first, and a save that fails is tried twice more, one second apart.
   When it still fails, the player can retry the level.
 - Level result popup: Next and back home start the win interstitial and go on at once instead of waiting for it

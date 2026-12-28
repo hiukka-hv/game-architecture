@@ -4,7 +4,6 @@ using Game.Gameplay;
 
 namespace Game.Mission
 {
-    /// <summary>Bounds retries when another progress commit makes a mission draft stale.</summary>
     [Serializable]
     public sealed class MissionCommitRetryConfig
     {

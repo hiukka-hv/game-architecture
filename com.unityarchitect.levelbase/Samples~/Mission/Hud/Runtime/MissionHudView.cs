@@ -4,10 +4,6 @@ using UnityArchitect.Systems.Presentation;
 
 namespace Game.Mission
 {
-    /// <summary>
-    /// The mission's in-level HUD: the timer and objective texts authored in the level prefab. Holds no state;
-    /// <see cref="MissionHud"/> writes to it while a mission attempt runs. Main thread only.
-    /// </summary>
     [DisallowMultipleComponent]
     public sealed class MissionHudView : MonoBehaviour
     {

@@ -8,11 +8,6 @@ using UnityEngine;
 
 namespace Game.Gameplay.Editor
 {
-    /// <summary>
-    /// Finds authoring mistakes in a mode definition before Play Mode: catalog addresses that are blank, repeated or
-    /// not Addressable, a loop start past the last level, and level prefabs without the components the mode
-    /// requires. Stateless; editor main thread only.
-    /// </summary>
     public static class LevelModeValidator
     {
         public static IReadOnlyList<string> Check(LevelModeDefinition definition)
@@ -135,7 +130,6 @@ namespace Game.Gameplay.Editor
             }
         }
 
-        // "Level 4", or consecutive numbers as ranges: "Levels 21-30, 35".
         public static string Levels(IReadOnlyList<int> numbers)
         {
             var parts = new List<string>();
@@ -154,7 +148,6 @@ namespace Game.Gameplay.Editor
             return (numbers.Count == 1 ? "Level " : "Levels ") + string.Join(", ", parts);
         }
 
-        // A format must name each level differently, and every override must point at one level in range.
         private static bool CheckFormat(LevelCatalog catalog, SerializedObject serialized, List<string> issues)
         {
             string first;
@@ -192,7 +185,6 @@ namespace Game.Gameplay.Editor
             return true;
         }
 
-        // Every Addressable entry by address; addresses that more than one asset uses go to shared.
         private static Dictionary<string, AddressableAssetEntry> AddressableEntries(out HashSet<string> shared)
         {
             var entries = new Dictionary<string, AddressableAssetEntry>(StringComparer.Ordinal);

@@ -8,11 +8,6 @@ using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Gameplay
 {
-    /// <summary>
-    /// A mode's campaign driven by its <see cref="LevelCatalog"/>: the player's level number grows without bound,
-    /// the catalog maps it to a level prefab (looping as configured), and progress is saved per mode id. Without a
-    /// progress service (isolated tests) progress stays in memory. Main thread only.
-    /// </summary>
     public sealed class LevelCampaign : ILevelCampaign, ILevelCampaignCurrent
     {
         private static readonly Dictionary<string, PlayerProgressDataDefinition<Data>> Definitions =
@@ -24,7 +19,6 @@ namespace Game.Gameplay
         private readonly Func<string, string> _remote;
         private int _completedInMemory;
 
-        /// <param name="remote">Reads a remote config string by key, for level variants; null without remote config.</param>
         public LevelCampaign(string modeId, LevelCatalog catalog, GamePlayerProgressService progress,
             Func<string, string> remote = null)
         {
@@ -37,7 +31,6 @@ namespace Game.Gameplay
 
         public bool AdvancesOnLoss => _catalog.NextLevelWhenLose;
 
-        /// <summary>The saved progress definition of a mode; the same instance for the same id.</summary>
         public static PlayerProgressDataDefinition<Data> DefinitionFor(string modeId)
         {
             if (!Definitions.TryGetValue(modeId, out PlayerProgressDataDefinition<Data> definition))
@@ -59,7 +52,6 @@ namespace Game.Gameplay
         public LevelSelection Preview(int number) =>
             _catalog.Has(number) ? new LevelSelection(_modeId, number, _catalog.AddressOf(number) + Variant()) : null;
 
-        /// <summary>The highest level number of <paramref name="modeId"/> the player has passed.</summary>
         public static int CompletedOf(string modeId, GamePlayerProgressService progress)
         {
             if (progress == null)
@@ -105,7 +97,6 @@ namespace Game.Gameplay
             return _progress == null ? _completedInMemory : Read(_progress.Session.BeginEdit()).Completed;
         }
 
-        /// <summary>Saves <paramref name="number"/> as the next level to play, lower than the progress or not.</summary>
         public Task SetCurrentAsync(int number, CancellationToken cancellationToken) =>
             WriteAsync(Math.Max(0, number - 1), true, cancellationToken);
 
@@ -146,7 +137,6 @@ namespace Game.Gameplay
             }
         }
 
-        /// <summary>Saved campaign progress: the highest level number passed.</summary>
         [Serializable]
         public sealed class Data
         {
@@ -154,7 +144,6 @@ namespace Game.Gameplay
         }
     }
 
-    /// <summary>Registers the saved progress definition of every mode that has a level catalog.</summary>
     internal sealed class LevelCampaignDefinitions : IPlayerProgressDefinitionContributor
     {
         private readonly IReadOnlyList<string> _modeIds;

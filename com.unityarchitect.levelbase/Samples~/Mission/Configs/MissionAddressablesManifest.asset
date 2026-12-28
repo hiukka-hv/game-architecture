@@ -27,4 +27,6 @@ MonoBehaviour:
     group: Gameplay
   - asset: {fileID: 100100, guid: 53e08febe4d54897b832126da6a5b9e1, type: 3}
     group: Gameplay
+  - asset: {fileID: 3182065560657819597, guid: c2312eeaee70bfc4fa6b9ec73bf6e800, type: 3}
+    group: Gameplay
   examples: 1

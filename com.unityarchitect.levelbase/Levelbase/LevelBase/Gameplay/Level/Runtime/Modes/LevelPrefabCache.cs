@@ -17,10 +17,9 @@ namespace Game.Gameplay
             _resources = resources;
         }
 
-        // Releasing an attempt drops its instance; without this handle the prefab would unload with it and a retry
-        // would load it again. The playing level is already loaded, so keeping it costs no load and no memory.
         public void KeepPlaying(string key)
         {
+            // Without this handle the prefab unloads with its attempt, and a retry loads it again.
             if (_resources != null && !string.IsNullOrEmpty(key) && !_kept.Holds(key))
             {
                 _kept.Load(_resources, key);
