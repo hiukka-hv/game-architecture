@@ -101,6 +101,7 @@ namespace Game.Tests
 
             Assert.That(rows.Select(row => row.CopyPath), Is.EquivalentTo(new[] { GameConfigPath, GameDataPath }));
             Assert.That(rows.All(row => row.State == GameSetupState.Missing && row.Selected), Is.True);
+            Assert.That(Row(rows, ConfigPath).Source.Label, Is.EqualTo("Sample Game"));
             Assert.That(Row(rows, ConfigPath).Source.IsConfigRoot, Is.True);
             Assert.That(Row(rows, ConfigPath).Source.Dependencies,
                 Is.EqualTo(new[] { AssetDatabase.AssetPathToGUID(DataPath) }));

@@ -43,7 +43,7 @@ namespace Game.Editor
                 GameFeatureLayer? layer = LayerOf(path);
                 if (layer == GameFeatureLayer.Example)
                 {
-                    AddExample(sources, path);
+                    AddExample(sources, path, exampleRoots.Count);
                 }
                 else if (layer == GameFeatureLayer.Template)
                 {
@@ -66,7 +66,8 @@ namespace Game.Editor
             return AssetDatabase.LoadAssetAtPath<GameFeatureSet>(path)?.Layer;
         }
 
-        private static void AddExample(Dictionary<string, GameSetupSource> sources, string featureSetPath)
+        private static void AddExample(Dictionary<string, GameSetupSource> sources, string featureSetPath,
+            int exampleCount)
         {
             string root = RootOf(featureSetPath);
             string name = root.TrimEnd('/').Substring(root.TrimEnd('/').LastIndexOf('/') + 1);
@@ -78,8 +79,8 @@ namespace Game.Editor
                          IsCopyable(candidate)))
             {
                 string guid = AssetDatabase.AssetPathToGUID(path);
-                Add(sources, new GameSetupSource(guid, path, GameSetupKind.Example, "Example: " + name, root, area,
-                    name, true) { IsConfigRoot = configs.Contains(guid) });
+                Add(sources, new GameSetupSource(guid, path, GameSetupKind.Example,
+                    GameContentSamples.ExampleTitle(name, exampleCount), root, area, name, true) { IsConfigRoot = configs.Contains(guid) });
             }
         }
 

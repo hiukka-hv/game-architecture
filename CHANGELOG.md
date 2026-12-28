@@ -7,6 +7,9 @@ All notable changes to this template. Package versions are listed in the root RE
 ### Fixed
 - UI: the safe area and canvas scale components skip a frame whose screen size is 0 instead of logging an error, as
   Unity reports it while the Game view changes size.
+- Game Setup: **Create Game** makes a new game in one step (content, example, feature set, Build Settings, render
+  pipeline, Addressables), and the window lists only the base's own packages, a template's example as
+  *Sample Game*; single files are under *Advanced*.
 - IAP: purchase reports the backend could not take are sent again after startup, a reconnect, a resume and a growing
   delay; one that keeps failing no longer holds back the others, and none is dropped while Remote Config is not loaded.
 - Startup: a step's timeout counts running time, so leaving the app during loading no longer fails the step.

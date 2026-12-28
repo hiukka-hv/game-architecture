@@ -18,8 +18,7 @@ main (game-architecture)              template/level-base
                                                Samples~/<Example>  examples to copy
         │                                           │
         └──── git URL in Packages/manifest.json ────┴──▶ game repository
-                                                          Package Manager > Import sample
-                                                          Game Setup > Package samples > Import And Move
+                                                          Game Setup > Create Game
                                                           ▼
                                                         Assets/Game/<Game>  (owns all content)
 ```
@@ -96,10 +95,9 @@ named after the game, with a new GUID, and the game changes it freely. A build s
 uses an example from the package.
 
 The shell's and the template's own content (their scenes, screens, popups and configs, not the examples) ship
-as one content sample each (`Shell`, `<Template>`). A game moves it in with *Game Setup > Package samples > Import
-And Move*: unlike *Copy Example To Game*, the move keeps every GUID and file name, because file names are
-Addressables addresses that configs name, and repoints Build Settings and Addressables. A file the game already has
-stays in the sample and is listed.
+as one content sample each (`Shell`, `<Template>`). A new game gets it, and the example it starts from, with
+*Game Setup > Create Game*: unlike *Copy Example To Game*, this keeps every GUID and file name, because file names are
+Addressables addresses that configs name. A file the game already has is left alone and listed.
 
 A game follows the same split, with one folder per function inside each scene:
 
@@ -268,13 +266,13 @@ Set the game up once:
    `bundle_packages.py manifest` prints the lines; see
    [Bundles over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install). Unity does not
    follow git dependencies, so list the core next to the template.
-2. Import *TMP Essential Resources*.
-3. Open *Tools > Unity Architect > Game Setup* and, under *Package samples*, press *Import And Move* on the core's
-   `Shell` sample and then the template's sample. The scenes, screens, popups and configs land in
-   `Assets/Game/<Game>/` under their own names and GUIDs, Build Settings start from the moved `Bootstrap` scene and
-   Addressables are synced.
-4. Give the game its own assemblies and one `GameFeatureSet` under `GameFeatures` with Layer `Game`, or
-   fold the template's moved feature set into it (see [Roles](#roles)).
+2. Open the project and wait until the core imported *TMP Essential Resources*.
+3. Open *Tools > Unity Architect > Game Setup*, type the game's name, choose *Sample Game* or *Empty game* and press
+   *Create Game*. The scenes, screens, popups and configs land in `Assets/Game/<Game>/`, the example in
+   `Gameplay/<Example>`, and the game's feature set, Build Settings, render pipeline and Addressables are set
+   ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
+4. Give the game's own code its own assemblies. The template's feature set (Layer `Template`) can stay, or its fields
+   can move into the game's (see [Roles](#roles)).
 
 Then build the game in its own folder:
 

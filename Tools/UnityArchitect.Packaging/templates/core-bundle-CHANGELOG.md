@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Game Setup makes a new game in one step: type a name, choose *Sample Game* or *Empty game* and press
+  **Create Game** (command `game.create`). It lists only `com.unityarchitect.*` packages; importing one sample again is under *Advanced*.
+
+## [1.0.0-beta.86]
+
 - **Fix:** `UGuiSafeAreaFitter` and `UGuiAdaptiveCanvasScaler` skip a frame whose screen size is 0 instead of logging
   "Screen dimensions must be positive", as Unity reports it while the Game view changes size.
 
