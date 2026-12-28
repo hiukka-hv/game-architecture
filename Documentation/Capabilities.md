@@ -562,7 +562,8 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Assets/Game/LevelBase/Editor/LevelBaseAddressablesManifest.asset`
 - Editor: *Tools > Unity Architect > Sync Addressables*, *Tools > Unity Architect > Create Addressables Manifests From Groups*
 - Where: `Assets/Game/Shell/Editor/Addressables` · Layer: Shell
-- How: [Addressables Sync](../Assets/Game/Shell/Editor/Addressables/README.md)
+- How: [Addressables Sync](../Assets/Game/Shell/Editor/Addressables/README.md); which group an asset goes to:
+  [Grouping Addressable assets](Tasks/Addressables.md)
 
 ### Reuse objects instead of creating them
 - Use: `IObjectPool<T>`, GameObject pools

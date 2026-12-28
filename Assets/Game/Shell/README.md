@@ -100,7 +100,8 @@ A gameplay feature provides these parts, all inside its own folder:
 - An `IPlayerProgressDefinitionContributor` registered with
   `AddSingletonToCollection`. Persistent progress calls every contributor
   when it builds the shared catalog.
-- An Addressables group for the feature's content and route scene.
+- Its content and route scene in the owner's Addressables manifest
+  ([which group](../../../Documentation/Tasks/Addressables.md)).
 - When it gives the player something, grants through `RewardService` and, for
   a new reward kind, an `IRewardHandler` registered with
   `AddSingletonToCollection` (see `Persistent/Runtime/Rewards/README.md`).

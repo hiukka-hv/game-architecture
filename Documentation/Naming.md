@@ -42,7 +42,9 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
 - **D10** Addressables addresses are asset file names (see the Resource module README), so an Addressable file name
   must be unique in the project, and renaming it changes its address: update its references in the same change.
   Each owner lists its Addressable assets in `<Owner>/Editor/<Owner>AddressablesManifest.asset`;
-  *Tools > Unity Architect > Sync Addressables* registers them and stops on a repeated file name.
+  *Tools > Unity Architect > Sync Addressables* registers them and stops on a repeated file name. The
+  exception is an entry nobody loads by address, there only so that bundles share it: it has the label
+  `manual-address` and keeps its project path ([Grouping Addressable assets](Tasks/Addressables.md)).
 - **D11** Third-party files keep their vendor names (fonts such as `NotoSans-VariableFont.ttf`, SDK assets); they live
   in their own folder and are not models for project names.
 

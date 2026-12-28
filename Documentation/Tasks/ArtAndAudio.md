@@ -35,7 +35,7 @@ project's `Shared/Fonts`.
    on one page. A Spine page imports as a Default texture, not a Sprite, or a folder atlas packs it a second time.
    `check_source.py` reports a sprite no atlas packs.
 6. A file loaded by address: `addressables.register` it in the owner's manifest; its file name is its address and is
-   unique in the project (D10).
+   unique in the project (D10). Which group it goes to: [Grouping Addressable assets](Addressables.md).
 7. A sound plays through `IAudioService` by its address ([Making effects and feedback](Effects.md)).
 8. `unity_files.py` (through `check_source.py`) for the `.meta` files; `prefab.render` of the screens that show the
    new art.

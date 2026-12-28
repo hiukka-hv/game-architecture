@@ -32,7 +32,8 @@ name (D10); its route is in the function's `UINavigationCatalog`.
 3. `popup.create` with the name, function folder, catalog, group, mode, route, and the view and binder types when
    step 2 wrote them. When it refuses because the catalog is broken (a route or prefab in two catalogs), stop and
    report it to the user; do not move the popup to another catalog to get around it.
-4. When the project keeps an owner manifest, `addressables.register` the prefab in it.
+4. `addressables.register` the prefab in its owner's manifest, in the group of its scene
+   ([Grouping Addressable assets](Addressables.md)).
 5. Build the layout under `View/VisualRoot` with `prefab.apply` (F1–F38), as the screen guide's steps 2 to 5 say,
    then `font.apply` with the prefab and `apply` (F28).
 6. Open it from a `[PopupRoute]` field set to the new route; close it with `DismissAsync`.
