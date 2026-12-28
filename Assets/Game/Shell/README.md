@@ -826,7 +826,7 @@ behavior.
 game-owned sensory adapter.
 `Persistent/Configs/Services/Presentation/UiSensoryFeedbackProfile.asset` maps semantic
 cues to catalog-selected Addressable audio and optional haptics. The current
-Confirm cue uses `Click`; the clip is project content under `Shared/Audio/UI`.
+Confirm cue uses `SfxButtonTap`; the clip is project content under `Shared/Audio/Sfx`.
 Click haptics are off in the shipped profile: Android's pattern fallback is a
 vibration pulse, which feels heavy on every press. Enable a binding's haptics
 only for cues that warrant it. Every profile sound is preloaded while the

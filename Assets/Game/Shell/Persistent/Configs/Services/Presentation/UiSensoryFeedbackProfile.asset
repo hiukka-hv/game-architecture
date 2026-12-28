@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.UiSensoryFeedbackProfile
   bindings:
   - cue: 2
-    audioAddress: Click
+    audioAddress: SfxButtonTap
     playHaptics: 0
     hapticPattern: 1
