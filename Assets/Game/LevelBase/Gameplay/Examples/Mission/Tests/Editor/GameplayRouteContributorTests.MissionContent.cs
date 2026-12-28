@@ -8,6 +8,7 @@ using Game.PlayerProgress.Tests;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Systems.LevelFlow;
 using UnityArchitect.Systems.Resource;
 
 namespace Game.Tests.Gameplay
@@ -16,6 +17,33 @@ namespace Game.Tests.Gameplay
     {
         private const string MissionContentPath = "Assets/Game/LevelBase/Gameplay/Examples/Mission/Configs/MissionModeConfig.asset";
         private const string MissionContentAddress = "MissionModeConfig";
+
+        [Test]
+        public async Task Level_WhenMissionSucceeds_OpensTheNextLevelAndEndsAfterTheLast()
+        {
+            GameplayConfig config = LoadConfig();
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingUnityResourceService());
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+
+            Mission.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
+            await Task.Yield();
+
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Won));
+            Assert.That(contributor.HasNext, Is.True);
+            Assert.That(await contributor.NextAsync(), Is.True);
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Playing));
+            Assert.That(contributor.LevelNumber, Is.EqualTo(2));
+
+            Mission.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
+            await Task.Yield();
+
+            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Won));
+            Assert.That(contributor.HasNext, Is.False, "The example ships two levels.");
+            Assert.That(await contributor.NextAsync(), Is.False);
+            await lease.ReleaseAsync();
+        }
 
         [Test]
         public async Task MissionContentLoader_ServesTheContentUntilItsLeaseIsReleased()

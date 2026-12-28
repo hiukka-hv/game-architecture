@@ -10,16 +10,16 @@ depends on [Gameplay](../../README.md); Gameplay does not know it.
 | --- | --- |
 | `Prefabs/MissionFeatures.prefab` | `MissionFeatureInstaller`, listed by `GameFeatures/MissionFeatureSet.asset` |
 | `GameFeatures` | `MissionFeatureSet.asset` (Layer `Example`) |
-| `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), `MissionConfig`, the mode definition `MissionMode`, `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded), localization, the win/lose UI catalog and `MissionAddressablesManifest` |
+| `Configs` | `MissionModeConfig` (Addressable `MissionModeConfig`), `MissionConfig`, the mode definition `MissionMode`, `MissionLevelCatalog` (its two levels), `MissionGameplayConfig` and `MissionLevelModeCatalog` (they replace the template's while no game is loaded), localization, the win/lose UI catalog and `MissionAddressablesManifest` |
 | `Events` | `MissionSnapshotEventChannel.asset`, the snapshot channel the session raises (its class is in `Runtime`) |
 | `Runtime` | Mode, session, content loader, notifications and save sections; the assembly `UnityArchitect.Game.LevelBase.Mission` sits at the folder's root and covers every function folder |
 | `Hud` | `Runtime`: `MissionHud`, `MissionHudView`; `Prefabs`: `MissionHud.prefab` |
-| `Result` | The win and lose popups: `Runtime` (presenters, views, navigation target) and `Prefabs` |
+| `Result` | The win popup (Next while the campaign has a level left, reward, Menu) and the lose popup (Retry, Menu): `Runtime` (presenters, views, navigation target) and `Prefabs` |
 | `Player` | `Runtime`: `GameplayPlayerMotor`; `Prefabs`: `PlayerCharacter.prefab` |
 | `Orbs` | `Runtime`: `MissionOrbField` (spawns, collects, respawns) and `EnergyOrbView`; `Prefabs`: `EnergyOrb.prefab` |
 | `Input` | `Runtime`: `GameplayInputReader`; `Prefabs`: `MovementJoystick.prefab` |
 | `Rewards` | `Runtime`: Mission rewards and the rewarded ad claim |
-| `Levels/Prefabs` | The level prefabs |
+| `Levels/Prefabs` | `MissionLevel1` and its Variant `MissionLevel2` |
 | `Tests/Editor` | Tests, compiled into `UnityArchitect.Game.Template.Tests` through an `.asmref` |
 
 ## Lifetime
@@ -29,7 +29,12 @@ depends on [Gameplay](../../README.md); Gameplay does not know it.
 - **Gameplay route:** `MissionContentLoader` loads `MissionModeConfig`, checks it and its input, and builds the
   `MissionSessionFactory`. It is released after the gameplay scene unloads.
 - **Attempt:** `MissionMode` spawns the player, starts a session, and drives the level's `MissionHudView`, the
-  notifications and the win/lose popups. Everything is released with the attempt.
+  notifications and the win/lose popups. Everything is released with the attempt. The notifications live as long as
+  the route, so `MissionMode` calls `BeginAttempt` on them before each attempt: a retry and the next level get their
+  own warning and result popup.
+- **Next level:** the win popup shows Next once the win is saved (`IGameplayLevels.OutcomeSettled`) and a level is
+  left in `MissionLevelCatalog`; another level is a prefab listed in that catalog and in
+  `MissionAddressablesManifest`.
 
 Save-backed services (`MissionResultRepository`, rewarded ad claims) are created from the scene's player progress
 through the loader, because progress lives in the persistent scope, not the application root.

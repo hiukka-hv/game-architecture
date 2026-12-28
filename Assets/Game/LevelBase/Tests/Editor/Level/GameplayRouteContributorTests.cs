@@ -101,7 +101,7 @@ namespace Game.Tests.Gameplay
             _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync(configure: catalog =>
             {
                 Game.Mission.MissionProgressDefinitions.Register(catalog);
-                new LevelCampaignProgress().RegisterDefinitions(catalog);
+                new LevelCampaignDefinitions(new[] { "campaign" }).RegisterDefinitions(catalog);
             });
             GameplayRouteContributor contributor = CreateContributor(LoadConfig(), new RecordingUnityResourceService(),
                 null, _progress.Owner);
@@ -181,24 +181,6 @@ namespace Game.Tests.Gameplay
 
             Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Idle));
             Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
-        }
-
-        [Test]
-        public async Task Level_WhenMissionSucceeds_WinsTheLastLevelOfTheCampaign()
-        {
-            GameplayConfig config = LoadConfig();
-            GameplayRouteContributor contributor = CreateContributor(
-                config, new RecordingUnityResourceService());
-            Attach(contributor);
-            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
-
-            Mission.MissionSnapshotChannel.Raise(new MissionSnapshot(3, 3, 5f, false, true, true));
-            await Task.Yield();
-
-            Assert.That(contributor.State, Is.EqualTo(LevelFlowState.Won));
-            Assert.That(contributor.HasNext, Is.False, "The template ships one level.");
-            Assert.That(await contributor.NextAsync(), Is.False);
-            await lease.ReleaseAsync();
         }
 
         [Test]
@@ -540,6 +522,8 @@ namespace Game.Tests.Gameplay
             LevelModeCatalog catalog = ScriptableObject.CreateInstance<LevelModeCatalog>();
             SetField(catalog, "modes", new[] { LoadMissionMode() });
             SetField(config, "modeCatalog", catalog);
+            SetField(config, "levelAddress", "MissionLevel1");
+            SetField(config, "levelTransition", null);
             _assets.Add(config);
             _assets.Add(catalog);
             return config;

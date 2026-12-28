@@ -70,6 +70,40 @@ namespace Game.Tests.Mission
         }
 
         [Test]
+        public async Task BeginAttempt_AfterAResult_PresentsTheNextAttemptsResultAndWarning()
+        {
+            MissionSnapshotEventChannel channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _progress = await MissionProgressFixture.CreateAsync();
+            var popups = new RecordingPopupService();
+            var notifications = new RecordingNotifications();
+            try
+            {
+                using (var coordinator = new MissionNotificationCoordinator(_config, channel, notifications,
+                    new MissionSensoryFeedback(new RecordingSensoryService()),
+                    new MissionResultRepository(_progress.Owner), popups, "gameplay.win", "gameplay.lose",
+                    new RecordingLogService()))
+                {
+                    await coordinator.ProcessAsync(Snapshot(1, 9f, true, false, false));
+                    await coordinator.ProcessAsync(Snapshot(1, 0f, false, true, false));
+                    Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.lose"));
+
+                    coordinator.BeginAttempt();
+                    await coordinator.ProcessAsync(Snapshot(1, 9f, true, false, false));
+                    await coordinator.ProcessAsync(Snapshot(8, 7f, false, true, true));
+
+                    Assert.That(popups.PresentCount, Is.EqualTo(2));
+                    Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.win"));
+                    Assert.That(notifications.Shown.Count(value => value.Id.Value == "gameplay.mission.low_time"),
+                        Is.EqualTo(2));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
         public async Task Snapshots_EmitMilestoneWarningAndCompletionFeedback()
         {
             MissionSnapshotEventChannel channel =

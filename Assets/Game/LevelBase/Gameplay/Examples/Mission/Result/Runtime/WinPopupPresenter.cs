@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Localization;
@@ -16,6 +17,7 @@ namespace Game.Mission
         private readonly IUIPopupService _popups;
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly ApplicationRoute _returnRoute;
+        private readonly IGameplayLevels _levels;
         private readonly MissionRewardedAdClaimService _rewardClaims;
         private readonly ILogService _logging;
 
@@ -34,6 +36,7 @@ namespace Game.Mission
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
             ApplicationRoute returnRoute,
+            IGameplayLevels levels,
             MissionRewardedAdClaimService rewardClaims,
             ILogService logging)
             : base(view)
@@ -47,6 +50,7 @@ namespace Game.Mission
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
             _returnRoute = returnRoute
                 ?? throw new ArgumentNullException(nameof(returnRoute));
+            _levels = levels ?? throw new ArgumentNullException(nameof(levels));
             _rewardClaims = rewardClaims
                 ?? throw new ArgumentNullException(nameof(rewardClaims));
             _logging = logging
@@ -61,6 +65,7 @@ namespace Game.Mission
             View.SetRewardBusy(false);
             View.SetRewardInteractable(false);
             View.SetRewardVisible(false);
+            View.SetNextVisible(false);
         }
 
         protected override void OnActivate()
@@ -70,7 +75,10 @@ namespace Game.Mission
             _activationVersion++;
             View.SetReturnToMenuBusy(_navigationRequestActive);
             View.SetReturnToMenuInteractable(!_navigationRequestActive && !_rewardRequestActive);
+            RefreshNext();
             View.SetRewardBusy(_rewardRequestActive);
+            View.NextRequested += OnNextRequested;
+            _levels.OutcomeSettled += OnOutcomeSettled;
             View.RewardRequested += OnRewardRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
             _localization.LocaleChanged += OnLocaleChanged;
@@ -96,6 +104,23 @@ namespace Game.Mission
 
         private async void OnReturnToMenuRequested()
         {
+            await LeaveAsync("Returning to menu from the result popup failed.",
+                async token => await _routeNavigator.NavigateAsync(_returnRoute, token));
+        }
+
+        private async void OnNextRequested()
+        {
+            await LeaveAsync("Opening the next level from the result popup failed.", async _ =>
+            {
+                if (!await _levels.NextAsync())
+                {
+                    throw new InvalidOperationException("The campaign has no next level to open.");
+                }
+            });
+        }
+
+        private async Task LeaveAsync(string failure, Func<CancellationToken, Task> leave)
+        {
             if (!_observing || _navigationRequestActive || _rewardRequestActive)
             {
                 return;
@@ -108,12 +133,11 @@ namespace Game.Mission
                 View.SetReturnToMenuBusy(true);
                 View.SetReturnToMenuInteractable(false);
                 View.SetRewardInteractable(false);
+                RefreshNext();
                 await _popups.DismissAllAsync(
                     true,
                     token);
-                await _routeNavigator.NavigateAsync(
-                    _returnRoute,
-                    token);
+                await leave(token);
             }
             catch (OperationCanceledException)
                 when (token.IsCancellationRequested)
@@ -121,9 +145,7 @@ namespace Game.Mission
             }
             catch (Exception exception)
             {
-                _logging.Error(
-                    "Returning to menu from the result popup failed.",
-                    exception);
+                _logging.Error(failure, exception);
             }
             finally
             {
@@ -148,6 +170,7 @@ namespace Game.Mission
             View.SetRewardBusy(true);
             View.SetRewardInteractable(false);
             View.SetReturnToMenuInteractable(false);
+            RefreshNext();
 
             try
             {
@@ -189,6 +212,18 @@ namespace Game.Mission
                     RefreshRewardState(_currentResult.Value);
                 }
             }
+        }
+
+        private void OnOutcomeSettled(LevelOutcome outcome)
+        {
+            // The win counts once it is saved, which can be after the popup opened.
+            RefreshNext();
+        }
+
+        private void RefreshNext()
+        {
+            View.SetNextVisible(_levels.HasNext);
+            View.SetNextInteractable(!_navigationRequestActive && !_rewardRequestActive);
         }
 
         private void OnRewardDataChanged()
@@ -330,6 +365,7 @@ namespace Game.Mission
 
             View.SetReturnToMenuBusy(_navigationRequestActive);
             View.SetReturnToMenuInteractable(!_navigationRequestActive && !_rewardRequestActive);
+            RefreshNext();
             View.SetRewardBusy(_rewardRequestActive);
             View.SetRewardInteractable(!_navigationRequestActive && !_rewardRequestActive && _currentRewardState?.CanClaim == true);
         }
@@ -354,6 +390,8 @@ namespace Game.Mission
         {
             _observing = false;
             _activationVersion++;
+            View.NextRequested -= OnNextRequested;
+            _levels.OutcomeSettled -= OnOutcomeSettled;
             View.RewardRequested -= OnRewardRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;

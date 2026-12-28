@@ -35,6 +35,7 @@ namespace Game.Mission
         private Task<MissionResult> _recordTask;
         private Task _presentationTask;
         private bool _presentationHandled;
+        private int _attempt;
         private int _activationVersion;
         private bool _disposed;
 
@@ -89,6 +90,18 @@ namespace Game.Mission
                     ObserveSnapshot(snapshot);
                 }
             });
+        }
+
+        internal void BeginAttempt()
+        {
+            Deactivate();
+            _attempt++;
+            _lastCollectedEnergy = 0;
+            _warningShown = false;
+            _recordTask = null;
+            _presentationTask = null;
+            _presentationHandled = false;
+            Activate();
         }
 
         internal void Deactivate()
@@ -182,19 +195,28 @@ namespace Game.Mission
             try
             {
                 await PresentResultAsync(result, version, cancellationToken);
-                _presentationTask = null;
+                ClearPresentation(completion.Task);
                 completion.TrySetResult(true);
             }
             catch (Exception exception)
             {
-                _presentationTask = null;
+                ClearPresentation(completion.Task);
                 completion.TrySetException(exception);
+            }
+        }
+
+        private void ClearPresentation(Task finished)
+        {
+            if (ReferenceEquals(_presentationTask, finished))
+            {
+                _presentationTask = null;
             }
         }
 
         private async Task PresentResultAsync(MissionResult result, int version, CancellationToken cancellationToken)
         {
             MissionSnapshot snapshot = result.Snapshot;
+            int attempt = _attempt;
             await PresentFeedbackAsync(snapshot, version, cancellationToken);
             if (!IsCurrent(version, cancellationToken))
             {
@@ -214,7 +236,7 @@ namespace Game.Mission
 
             await _popups.PresentAsync(new UINavigationRequest(snapshot.IsSuccessful ? _winPopupRoute : _losePopupRoute, result),
                 UIPopupPresentationMode.ReplaceCurrent, cancellationToken);
-            _presentationHandled = true;
+            _presentationHandled |= attempt == _attempt;
         }
 
         private Task<MissionResult> RecordOnceAsync(MissionSnapshot snapshot)

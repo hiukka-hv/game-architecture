@@ -11,16 +11,22 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1b51c063e3157af4db231cea7b2c96cd, type: 3}
   m_Name: MissionMode
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   modeId: campaign
   mode:
     rid: 4527841725671400001
-  winPopupRoute:
-  losePopupRoute:
-  pausePopupRoute:
+  levels: {fileID: 11400000, guid: ecaa69abaa375454ba6a55bbc629e022, type: 2}
+  unlockAtLevel: 0
+  unlockByModeId: 
+  winDelay: 1
+  loseDelay: 0.5
+  winRewards: []
+  winPopupRoute: 
+  losePopupRoute: 
+  pausePopupRoute: 
   references:
     version: 2
     RefIds:
     - rid: 4527841725671400001
       type: {class: MissionMode, ns: Game.Mission, asm: UnityArchitect.Game.LevelBase.Mission}
-      data:
+      data: 

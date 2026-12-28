@@ -21,6 +21,8 @@ MonoBehaviour:
     entries:
     - key: ui.gameplay.level.sample
       value: Sample Level
+    - key: ui.gameplay.level.sample2
+      value: Sample Level 2
     - key: ui.gameplay.timer
       value: 'Time: {0}'
     - key: ui.gameplay.objective
@@ -54,6 +56,8 @@ MonoBehaviour:
     entries:
     - key: ui.gameplay.level.sample
       value: "M\xE0n ch\u01A1i m\u1EABu"
+    - key: ui.gameplay.level.sample2
+      value: "M\xE0n ch\u01A1i m\u1EABu 2"
     - key: ui.gameplay.timer
       value: "Th\u1EDDi gian: {0}"
     - key: ui.gameplay.objective
@@ -92,6 +96,8 @@ MonoBehaviour:
     entries:
     - key: ui.gameplay.level.sample
       value: "\u793A\u4F8B\u5173\u5361"
+    - key: ui.gameplay.level.sample2
+      value: "\u793A\u4F8B\u5173\u5361 2"
     - key: ui.gameplay.timer
       value: "\u65F6\u95F4: {0}"
     - key: ui.gameplay.objective
@@ -125,6 +131,8 @@ MonoBehaviour:
     entries:
     - key: ui.gameplay.level.sample
       value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB"
+    - key: ui.gameplay.level.sample2
+      value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB 2"
     - key: ui.gameplay.timer
       value: "\u6642\u9593: {0}"
     - key: ui.gameplay.objective
@@ -162,6 +170,8 @@ MonoBehaviour:
     entries:
     - key: ui.gameplay.level.sample
       value: "\uC0D8\uD50C \uB808\uBCA8"
+    - key: ui.gameplay.level.sample2
+      value: "\uC0D8\uD50C \uB808\uBCA8 2"
     - key: ui.gameplay.timer
       value: "\uC2DC\uAC04: {0}"
     - key: ui.gameplay.objective

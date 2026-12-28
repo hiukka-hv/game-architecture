@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 413b24c31ac313e4299b2f8e7ce87d59, type: 3}
+  m_Name: MissionLevelCatalog
+  m_EditorClassIdentifier: UnityArchitect.Game.LevelBase::Game.Gameplay.LevelCatalog
+  levels:
+  - MissionLevel1
+  - MissionLevel2
+  addressFormat: 
+  levelCount: 0
+  overrides: []
+  loopFrom: 0
+  loopOrder: 0
+  shuffleSeed: 1
+  loopRoundCount: 10
+  loopRounds: []
+  generatedCount: 0
+  generatedLoopFrom: 0
+  generatedSeed: 0
+  nextLevelWhenLose: 0
+  remoteVariantKey: 

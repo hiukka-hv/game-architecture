@@ -31,6 +31,7 @@ namespace Game.Tests.Mission
         private WinPopupView _view;
         private RecordingPopupService _popups;
         private RecordingNavigator _navigator;
+        private RecordingLevels _levels;
 
         [SetUp]
         public async Task SetUp()
@@ -53,11 +54,12 @@ namespace Game.Tests.Mission
             field.SetValue(target, new MissionResult(1, MissionProgressFixture.CompletedMission(), 7f));
             _popups = new RecordingPopupService();
             _navigator = new RecordingNavigator();
+            _levels = new RecordingLevels();
             MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(
                 MissionRewardedAdClaimServiceTests.Rewarded(new RecordingAdvertisingService()),
                 new MissionRewardRepository(_progress.Owner), "reward", 25);
             _presenter = new WinPopupPresenter(_view, target, new RecordingLocalization(), _popups, _navigator,
-                config.ResolveReturnRoute(ShellRouting()), claims, new RecordingLogService());
+                config.ResolveReturnRoute(ShellRouting()), _levels, claims, new RecordingLogService());
             _presenter.Initialize();
         }
 
@@ -127,6 +129,39 @@ namespace Game.Tests.Mission
             }
             Assert.That(_navigator.NavigateCalls, Is.EqualTo(1));
             Assert.That(GetButton("returnToMenuButton").IsBusy, Is.False);
+        }
+
+        [Test]
+        public void Next_IsHiddenOnTheLastLevel_AndShownOnceTheWinIsSaved()
+        {
+            _presenter.Activate();
+            Assert.That(GetButton("nextButton").IsVisible, Is.False);
+
+            _levels.HasNext = true;
+            _levels.Settle();
+
+            Assert.That(GetButton("nextButton").IsVisible, Is.True);
+            Assert.That(GetButton("nextButton").IsInteractable, Is.True);
+        }
+
+        [Test]
+        public async Task Next_WhenRequestedTwice_ClosesThePopupsThenOpensOneLevel()
+        {
+            _levels.HasNext = true;
+            _popups.DismissGate = new TaskCompletionSource<bool>();
+            _presenter.Activate();
+
+            RequestNext();
+            RequestNext();
+            Assert.That(_popups.DismissCalls, Is.EqualTo(1));
+            Assert.That(_levels.NextCalls, Is.Zero, "The popups close before the next level loads.");
+            Assert.That(GetButton("returnToMenuButton").IsInteractable, Is.False);
+
+            _popups.DismissGate.TrySetResult(true);
+            await _levels.Advanced.Task;
+
+            Assert.That(_levels.NextCalls, Is.EqualTo(1));
+            Assert.That(_navigator.NavigateCalls, Is.Zero);
         }
 
         [Test]
@@ -215,7 +250,12 @@ namespace Game.Tests.Mission
             public TaskCompletionSource<bool> Retried { get; } =
                 new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             public LevelFlowState State => LevelFlowState.Lost;
-            public bool HasNext => false;
+            public bool HasNext { get; set; }
+            public int NextCalls { get; private set; }
+            public TaskCompletionSource<bool> Advanced { get; } =
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public void Settle() => OutcomeSettled?.Invoke(new LevelOutcome("campaign", 1, true, HasNext, false));
 
             public Task<bool> RetryAsync()
             {
@@ -224,7 +264,12 @@ namespace Game.Tests.Mission
                 return Task.FromResult(true);
             }
 
-            public Task<bool> NextAsync() => Task.FromResult(false);
+            public Task<bool> NextAsync()
+            {
+                NextCalls++;
+                Advanced.TrySetResult(true);
+                return Task.FromResult(HasNext);
+            }
 
             public int LevelNumber => 1;
             public bool CanSkip => false;
@@ -233,11 +278,7 @@ namespace Game.Tests.Mission
 
             public Task<bool> PlayLevelAsync(int number) => Task.FromResult(false);
 
-            public event System.Action<LevelOutcome> OutcomeSettled
-            {
-                add { }
-                remove { }
-            }
+            public event System.Action<LevelOutcome> OutcomeSettled;
         }
 
         private IActionButtonView GetButton(string fieldName)
@@ -251,6 +292,13 @@ namespace Game.Tests.Mission
         private void RequestReturn()
         {
             MethodInfo method = typeof(ResultPopupViewBase).GetMethod("OnReturnToMenuClicked", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            method.Invoke(_view, null);
+        }
+
+        private void RequestNext()
+        {
+            MethodInfo method = typeof(WinPopupView).GetMethod("OnNextClicked", BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
             method.Invoke(_view, null);
         }

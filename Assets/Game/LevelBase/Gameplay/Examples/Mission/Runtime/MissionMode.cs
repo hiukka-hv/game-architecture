@@ -75,6 +75,7 @@ namespace Game.Mission
 
         public override async Task PrepareAsync(LevelSession session, CancellationToken cancellationToken)
         {
+            _presentation?.Notifications.BeginAttempt();
             var content = session.GetService<MissionContentLoader>();
             var config = content.Require<MissionModeConfig>();
             var resources = session.GetService<IUnityResourceService>();
