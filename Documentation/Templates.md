@@ -259,19 +259,59 @@ internals and test fixtures to that name. Shell tests must not refer to a templa
 
 ## A game
 
-Set the game up once:
+This is the one way to start a game; the other documents point here. Set the game up once:
 
-1. Add the core and template bundles to `Packages/manifest.json` as git URLs, for example
-   `https://github.com/hiukka-hv/game-architecture.git?path=/com.unityarchitect.levelbase#upm/levelbase/<version>`.
-   `bundle_packages.py manifest` prints the lines; see
-   [Bundles over git](../Tools/UnityArchitect.Packaging/README.md#bundles-over-git-what-games-install). Unity does not
-   follow git dependencies, so list the core next to the template.
-2. Open the project and wait until the core imported *TMP Essential Resources*.
-3. Open *Tools > Unity Architect > Game Setup*, type the game's name, choose *Sample Game* or *Empty game* and press
+1. In Unity Hub create a project with the version in `ProjectSettings/ProjectVersion.txt` from an empty template
+   without URP: *Create Game* assigns the game's own pipeline asset only when the project has none. Close the project.
+2. Merge the registries and dependencies below into its `Packages/manifest.json`, keeping the lines Unity wrote. Unity
+   does not follow git dependencies, so every bundle, UniTask and each SDK is listed. The bundle lines with their
+   current versions come from
+   `python -B Tools/UnityArchitect.Packaging/bundle_packages.py manifest core levelbase adjust applovin-max firebase`,
+   run in the template's checkout; a game without a template leaves `levelbase` out.
+
+   ```json
+   {
+     "scopedRegistries": [
+       {
+         "name": "AppLovin MAX Unity",
+         "url": "https://unity.packages.applovin.com/",
+         "scopes": [
+           "com.applovin.mediation.ads",
+           "com.applovin.mediation.adapters",
+           "com.applovin.mediation.dsp"
+         ]
+       },
+       {
+         "name": "UnityArchitect Firebase Registry",
+         "url": "https://hiukka-hv.github.io/unityarchitect-sdk-catalog",
+         "scopes": [
+           "com.google.firebase",
+           "com.google.external-dependency-manager"
+         ]
+       }
+     ],
+     "dependencies": {
+       "com.adjust.sdk": "https://github.com/adjust/unity_sdk.git?path=Assets/Adjust#v5.8.0",
+       "com.applovin.mediation.ads": "8.7.1",
+       "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+       "com.google.firebase.analytics": "13.15.0",
+       "com.google.firebase.app": "13.15.0",
+       "com.google.firebase.remote-config": "13.15.0",
+       "com.unity.render-pipelines.universal": "17.3.0"
+     }
+   }
+   ```
+
+3. Open the project and wait until it compiled and the core imported *TMP Essential Resources*. Unity may restart once.
+4. Open *Tools > Unity Architect > Game Setup*, type the game's name, choose *Sample Game* or *Empty game* and press
    *Create Game*. The scenes, screens, popups and configs land in `Assets/Game/<Game>/`, the example in
    `Gameplay/<Example>`, and the game's feature set, Build Settings, render pipeline and Addressables are set
    ([Game Setup](../Assets/Game/Shell/README.md#game-setup)).
-4. Give the game's own code its own assemblies. The template's feature set (Layer `Template`) can stay, or its fields
+5. Play the Bootstrap scene through to the Menu. Firebase logs errors until step 6; the game runs on its defaults.
+6. Supply what belongs to this game only: `Assets/google-services.json` and `Assets/GoogleService-Info.plist` from its
+   own Firebase project, the Adjust app tokens in its `AdjustConfig`, the AppLovin MAX SDK key and ad unit ids, and the
+   bundle id, company and product name ([Project settings and builds](Tasks/SettingsAndBuild.md)).
+7. Give the game's own code its own assemblies. The template's feature set (Layer `Template`) can stay, or its fields
    can move into the game's (see [Roles](#roles)).
 
 Then build the game in its own folder:

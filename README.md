@@ -27,14 +27,9 @@ No runtime code under `Assets/UnityArchitect` references `Assets/Game` types; th
 
 ## Start a new game
 
-Create a starter project that contains the Foundation packages and a minimal `Assets/Game`:
+Follow [A game](Documentation/Templates.md#a-game): an empty Unity project, the bundles and SDKs in its manifest, then **Tools > Unity Architect > Game Setup > Create Game**.
 
-```sh
-python -B Tools/UnityArchitect.Packaging/create_foundation_starter.py <new-project-path>
-# Review the selection, then repeat with --apply.
-```
-
-Open the new project with Unity 6000.3, run **Tools > Foundation > Create Starter Scenes**, then play the Bootstrap scene. Add capabilities later with `update_foundation_packages.py`. Details: [Packaging tools](Tools/UnityArchitect.Packaging/README.md).
+A project that wants only the Foundation packages, without the shell or a template, starts from `create_foundation_starter.py` instead: [Packaging tools](Tools/UnityArchitect.Packaging/README.md).
 
 ## Add a module to your game
 
