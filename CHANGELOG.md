@@ -10,6 +10,8 @@ All notable changes to this template. Package versions are listed in the root RE
 - Game Setup: **Create Game** makes a new game in one step (content, example, feature set, Build Settings, render
   pipeline, Addressables), and the window lists only the base's own packages, a template's example as
   *Sample Game*; single files are under *Advanced*.
+- Docs: *A game* in `Documentation/Templates.md` is the one guide for starting a game, with the empty project, the
+  registries, the SDK versions and the per-game files; the root README points to it.
 - Adjust: the analytics provider starts on the main thread also when a provider before it failed on another one.
 - Shell: `ApplicationUi.prefab` no longer lists a component that does not exist, and the button sound is
   `Shared/Audio/Sfx/SfxButtonTap.wav` (address `SfxButtonTap`, was `Click`).
