@@ -87,6 +87,7 @@ All notable changes to this template. Package versions are listed in the root RE
   rewards fly; closing it stops the flight and the counters show the saved balance.
 
 ### Added
+- Audio: `SfxPlayOptions` takes a pitch next to the volume (1 plays the clip as it is).
 - Checks: `unity_files.py` reports sounds and `Art/Hud` images without the prefix of their kind (D2), kind folders at the
   wrong level (D13) and references to a missing GUID; `game_names.py` finds game names in the core or a template (A2).
 - Progress: `PlayerProgressEdit.RunAsync` saves one change to player progress and runs it again on the newer data when

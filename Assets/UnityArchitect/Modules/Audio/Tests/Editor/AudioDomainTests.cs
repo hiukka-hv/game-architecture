@@ -142,6 +142,24 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
             Assert.AreEqual(1, _backend.Calls);
         }
 
+        [TestCase(0.5f)]
+        [TestCase(3f)]
+        public void SfxPitch_ValidValue_IsKept(float pitch)
+        {
+            Assert.AreEqual(1f, new SfxPlayOptions(0.5f).Pitch);
+            Assert.AreEqual(pitch, new SfxPlayOptions(pitch: pitch).Pitch);
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(3.1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void SfxPitch_InvalidValue_Throws(float pitch)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SfxPlayOptions(pitch: pitch));
+        }
+
         [TestCase(-0.1f)]
         [TestCase(1.1f)]
         [TestCase(float.NaN)]

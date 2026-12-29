@@ -14,6 +14,8 @@ services.AddAudioServices().AddUnityAudio(host);   // host: the scene-owned Unit
 
 await audio.PlayMusicAsync(musicAddress, new MusicPlayOptions(volume: 0.8f, fadeDuration: 0.5f), token);
 await audio.PlaySfxAsync(clickAddress, new SfxPlayOptions(0.8f), token);
+// 4 semitones up; pitch 2 is an octave up and twice as fast
+await audio.PlaySfxAsync(chimeAddress, new SfxPlayOptions(pitch: Mathf.Pow(2f, 4 / 12f)), token);
 audio.SetVolume(AudioChannel.Music, 0.5f);
 audio.SetMuted(AudioChannel.Sfx, true);
 

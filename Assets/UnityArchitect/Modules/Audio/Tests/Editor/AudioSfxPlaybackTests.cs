@@ -111,6 +111,20 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         }
 
         [Test]
+        public async Task Pitch_ReusedSource_ReturnsToTheClipsOwnPitch()
+        {
+            _playback = _audio.PlaySfxAsync(ClipKey, new SfxPlayOptions(pitch: 1.5f), _cancellation.Token);
+            AudioSource source = GetSource();
+            Assert.That(source.pitch, Is.EqualTo(1.5f));
+            StopAndTick();
+            await _playback;
+
+            StartPlayback();
+            Assert.That(GetSource(), Is.SameAs(source));
+            Assert.That(source.pitch, Is.EqualTo(1f));
+        }
+
+        [Test]
         public async Task Cancel_CommittedPlayback_ReturnsSourceAndResidentLease()
         {
             await _bank.PreloadSfxAsync(ClipKey);

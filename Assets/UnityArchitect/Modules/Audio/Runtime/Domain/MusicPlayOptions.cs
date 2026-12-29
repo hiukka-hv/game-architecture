@@ -22,6 +22,8 @@ namespace UnityArchitect.Systems.Audio
 
     internal static class AudioOptionValidation
     {
+        public const float MaxPitch = 3f;
+
         public static void ValidateVolume(float volume)
         {
             if (float.IsNaN(volume) ||
@@ -30,6 +32,15 @@ namespace UnityArchitect.Systems.Audio
                 volume > 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(volume), volume, "Volume must be between 0 and 1.");
+            }
+        }
+
+        public static void ValidatePitch(float pitch)
+        {
+            if (float.IsNaN(pitch) || pitch <= 0f || pitch > MaxPitch)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pitch), pitch,
+                    $"Pitch must be above 0 and at most {MaxPitch}.");
             }
         }
 

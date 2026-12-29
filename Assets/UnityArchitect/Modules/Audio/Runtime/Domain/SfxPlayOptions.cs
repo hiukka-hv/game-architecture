@@ -5,10 +5,14 @@ namespace UnityArchitect.Systems.Audio
     {
         public float Volume { get; }
 
-        public SfxPlayOptions(float volume = 1f)
+        public float Pitch { get; }
+
+        public SfxPlayOptions(float volume = 1f, float pitch = 1f)
         {
             AudioOptionValidation.ValidateVolume(volume);
+            AudioOptionValidation.ValidatePitch(pitch);
             Volume = volume;
+            Pitch = pitch;
         }
     }
 }

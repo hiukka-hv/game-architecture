@@ -474,7 +474,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 ## Sound and haptics
 
 ### Music and sounds through one service
-- Use: `IAudioService`, `IAudioSuspension`
+- Use: `IAudioService`, `IAudioSuspension`; volume and pitch of one sound: `SfxPlayOptions`
 - Editor: *Tools > Unity Architect > Audio > Audio Manager*
 - Where: `Assets/UnityArchitect/Modules/Audio`, `Assets/Game/Shell/Persistent/Runtime/Audio` · Layer: Core, Shell
 - How: [Audio](../Assets/UnityArchitect/Modules/Audio/README.md)

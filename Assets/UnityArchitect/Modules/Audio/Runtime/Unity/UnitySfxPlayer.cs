@@ -94,6 +94,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             source.clip = clip;
             source.loop = false;
+            source.pitch = options.Pitch;
             ApplyVolume(playback);
             _playbacks.Add(playback);
             source.Play();
