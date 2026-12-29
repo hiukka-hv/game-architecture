@@ -83,8 +83,8 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
     `Events` holds event channel assets; their classes are code and stay in `Runtime`. A function always
     splits its files by these kinds. Inside a function they are not split further; at a scene or `Shared` they split
     by purpose: `Art` (D19), `Audio` (D21), `Prefabs` (D22).
-  - **Variants:** the kinds of one function (each booster, each enemy type, each reward kind: one class behind one
-    contract, H2) never get a folder of their own; their class, config, prefab, art and sound go in the function's
+  - **Variants:** the kinds of one function (each booster, each enemy type, each reward kind: a class or an asset
+    behind one contract, H2) never get a folder of their own; their class, config, prefab, art and sound go in the function's
     kind folders next to the others (`Boosters/Runtime/HammerBooster.cs`, `Boosters/Art/IconHammer.png`). A thing
     of the game with its own behavior and its own assets (`Player`, `Enemies`, `Boosters`) is a function, not a
     variant.
@@ -141,8 +141,8 @@ change (see [Renaming](#renaming)); it is never copied as a pattern for new file
   effect among its children (a piece with a trail) stays in `Prefabs`. A Spine skeleton stays in `Art` (D20), a sound
   in `Audio`. `unity_files.py` reports an effect found in `Art` or `Prefabs`.
 - **D36** Every sprite in an `Art` or `Effects` folder under `Assets/Game` is packed by a Sprite Atlas of its
-  scene or `Shared`, which lists its folder or a parent folder; packing a function folder (`Gameplay/Boosters`) packs every variant
-  added later. Full-screen backgrounds (`Art/Background`) and Spine atlas pages (a folder with an `.atlas.txt`)
+  scene or `Shared`, which lists its folder or a parent folder; packing a function folder (`Gameplay/Boosters`)
+  packs every variant added later. Full-screen backgrounds (`Art/Background`) and Spine atlas pages (a folder with an `.atlas.txt`)
   stay out. `Tools/UnityArchitect.Validation/unity_files.py` reports a sprite no atlas packs.
 - **D37** A function folder takes the name of what it is in the game, in PascalCase: plural for a set of variants
   (`Boosters`, `Enemies`, `Levels`), singular for one thing (`Player`, `Hud`, `Shop`). A variant's files carry the

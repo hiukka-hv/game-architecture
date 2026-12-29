@@ -90,8 +90,9 @@ runs on the template the way a game does: a config it supplies replaces the temp
 over Example over Template). The template's package ships each example as a Package Manager sample (`Samples~`), not
 as package content, so a game compiles none of it until it imports the sample (*Package Manager > the template >
 Samples > Import*). A game takes an example by importing it and running
-*Assets > Unity Architect > Copy Example To Game* on it (an imported sample's `Assets/Samples/<Package>/<Version>/<Sample>/…` goes to `Assets/Game/<Game>/<Sample>/…`): the copy lands in the same scene folder of `Assets/Game/<Game>`,
-named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
+*Assets > Unity Architect > Copy Example To Game* on it (an imported sample's
+`Assets/Samples/<Package>/<Version>/<Sample>/…` goes to `Assets/Game/<Game>/<Sample>/…`): the copy lands in the same
+scene folder of `Assets/Game/<Game>`, named after the game, with a new GUID, and the game changes it freely. A build stops while a game's feature set still
 uses an example from the package.
 
 The shell's and the template's own content (their scenes, screens, popups and configs, not the examples) ship
@@ -176,6 +177,11 @@ These rules are for the core and template branches; a game never edits their fil
   `templates/<name>-{bundle,package}-{README,CHANGELOG}.md`, where `<name>` is the project folder in lower case.
   A file anywhere else is core or shell work and belongs on `main`; `Tools/UnityArchitect.Templates/check_templates.py`
   fails on it.
+- **J6** A template's flow offers its moments as contracts a game's part registers for: the route opening and closing,
+  the level prepared, begun, ended and released, and each place where parts take turns as a list of steps ordered by
+  data (H8, H9). A game adds a HUD part, a banner or a check before the loss by registering it, never by editing the
+  flow or by growing one class that knows every part. A template's example follows Features, Prefabs and Unity Scripts
+  in full, because a game copies it.
 
 A template's landing page is `.github/README.md`. GitHub shows it in place of the core's root `README.md`, so the
 template describes itself without editing a file of `main`; `main` never adds that file. A game made from a template is
@@ -347,8 +353,8 @@ git switch template/<genre>
 git merge main
 ```
 
-Then run the Edit Mode tests. A conflict outside a baseline (J2) means J2 was broken somewhere; fix it on the branch that edited a shell
-file instead of resolving it again at every merge.
+Then run the Edit Mode tests. A conflict outside a baseline (J2) means J2 was broken somewhere; fix it on the branch
+that edited a shell file instead of resolving it again at every merge.
 
 To release it to games, run `align_dependencies.py --apply` (it moves the template to the next beta when the core's
 versions changed), then release the template bundle on the `upm` branch as

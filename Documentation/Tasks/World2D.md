@@ -21,8 +21,9 @@ sorting layers, physics layers and the collision matrix in `ProjectSettings` (Ta
 
 ## Steps
 
-1. Make the object a prefab (see [Making a prefab or widget](Prefab.md)) with a `SpriteRenderer` at the sprite's
-   size; scale stays 1 unless the mockup scales it.
+1. Make the object a prefab (see [Making a prefab or widget](Prefab.md)) in the shape of a world part
+   ([Prefabs](../Prefabs.md#shape-of-a-part)) with a `SpriteRenderer` at the sprite's size; scale stays 1 unless the
+   mockup scales it, and then by one factor for x and y (K9).
 2. Draw order: put each renderer in the sorting layer of its role and order it inside the layer (C19); group the
    parts that draw as one under a `SortingGroup`. A missing layer is added in Project Settings > Tags and Layers,
    and its name goes in the change's description.
@@ -36,7 +37,7 @@ sorting layers, physics layers and the collision matrix in `ProjectSettings` (Ta
 
 ## Rules
 
-B5, C8, C19, C21, D13, D14, D29, D36, D37, E1.
+B5, C8, C19, C21, D13, D14, D29, D36, D37, E1, K1–K16, L1–L13.
 
 ## Check before handing over
 

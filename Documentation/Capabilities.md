@@ -107,8 +107,9 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
 - Where: `Assets/UnityArchitect/Modules/Transition` · Layer: Core
 - How: [Transition](../Assets/UnityArchitect/Modules/Transition/README.md)
 
-### Pause, focus, low memory and quit without a MonoBehaviour
-- Use: `IUnityLifecycle`
+### Every frame, pause, focus, low memory and quit without a MonoBehaviour
+- Use: `IUnityLifecycle` (`Updated`, `LateUpdated`, `FixedUpdated` and the application events); when a component's own
+  `Update` fits better is [Unity Scripts](UnityScripts.md#running-every-frame)
 - Where: `Assets/UnityArchitect/Modules/Lifecycle` · Layer: Core
 - How: [Lifecycle](../Assets/UnityArchitect/Modules/Lifecycle/README.md)
 
@@ -660,7 +661,7 @@ or moving one to the core follows [Reusable Parts](ReusableParts.md).
   `Editor/**/Automation` · Layer: Core
 - How: [Editor commands](../Tools/UnityArchitect.Automation/README.md#editor-commands)
 
-### Check Unity files: metas, GUIDs, broken references, sprites outside every atlas, asset names and folders
+### Check Unity files: metas, GUIDs, broken references, atlases, art proportions, asset names and folders
 - Use: `Tools/UnityArchitect.Validation/unity_files.py` (run by `check_source.py`)
 - Where: `Tools/UnityArchitect.Validation` · Layer: Core
 - How: [Validation](../Tools/UnityArchitect.Validation/README.md)

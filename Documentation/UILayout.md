@@ -79,7 +79,8 @@ a larger font.
 - **F20** Give the text a rect that is exactly the free space of its frame: between the icon and the plus button of a
   counter, inside the face of a button (not its rim).
 - **F21** One-line labels (buttons, counters, titles): no wrapping, **Auto Size** on with a minimum that is still
-  readable (about 60% of the maximum) and the mockup size as the maximum, **Ellipsis** overflow as the last resort.
+  readable (about 60% of the maximum) and the mockup size as the maximum, **Ellipsis** overflow as the last resort. A text that
+  changes many times a second is the exception (F42).
 - **F22** Multi-line text (descriptions, messages): wrapping on, Auto Size between a readable minimum and the mockup
   size, and a frame tall enough for the longest language; check the longest translation.
 - **F23** Amounts: `WalletBalanceView` **Compact From** (for example 100000) shortens large values to `100K` or
@@ -98,6 +99,10 @@ a larger font.
 - **F28** Text in a game's prefabs uses its font profile's default font, so the Editor shows what play shows: run
   **Apply Default Font To Prefabs** on the profile (or the `font.apply` command) after creating prefabs or
   changing that font.
+
+- **F42** A text that changes many times a second (a timer, a rolling amount) has Auto Size **off**: TextMesh Pro lays a
+  text out several times to find its size. Give it a fixed size at which its longest value fits, and its own
+  `Canvas` (F35).
 
 ## Building blocks
 

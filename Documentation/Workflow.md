@@ -46,7 +46,9 @@ the start of a session; read `Assets/Game/AGENTS.md` too when the work is in `As
    not searched.
 4. Check the layer: does the change belong to the core, the template or the game? Game names, genre examples and
    game values never go into the core or the template.
-5. Open a similar part that exists, to reuse rather than write anew.
+5. Open a similar part that exists, to reuse rather than write anew. When nothing can be reused, name the part whose
+   shape the new code follows, one that keeps the [Features](Features.md) rules (A5). List the other places with the
+   same need: the answer should serve them too.
 6. For a bug: reproduce it, or trace it to the exact line. A symptom is not a cause.
 7. Compare the docs with the code. Where they differ, the code is the fact; note the doc to fix.
 
@@ -60,6 +62,8 @@ Keep:       public API, saved data, fields, GUIDs, config paths that must not ch
 Cause:      (bug) the line that fails, or the log or test that reproduces it
 Reuse:      what the core or template already gives for this (its Capabilities block, the README read);
             building something new instead says why
+Model:      the existing part whose split, folders and names the new code follows → its folder
+Similar:    the other places with the same need → file:line; changed only when the plan is approved with them
 Read:       the docs and files read
 Unchecked:  what is still a guess, and how to check it
 ```
@@ -86,6 +90,7 @@ Built from the output of step 2, in the user's language and this shape:
 ```text
 State:     the cause or current state → its source from step 2
 Approach:  what and why; with several ways, the recommended one first, the others and the trade-off
+Parts:     the table below, for work that adds or splits a part or adds something seen or tuned
 Files:     each file and its change
 Affects:   each line of Users from step 2 → whether it must change too
 Keep:      from Keep in step 2
@@ -96,6 +101,16 @@ Docs:      the README, Capabilities and changelog entries to write
 Commit:    the commits, split by part, with their messages
 Approval:  wait or go ahead, and why
 ```
+
+`Parts` comes before any code, one row per part, by the rules H1–H11 of [Features](Features.md#rules) and
+K1–K16 of [Prefabs](Prefabs.md):
+
+| Part and its folder | Does | Script and prefab | Config fields | Connects by | Kinds |
+| --- | --- | --- | --- | --- | --- |
+| `<Scene>/<Function>` | one job | its own, or "none" and why | every value someone may tune | event, step or call (H9) | base class, assets, or "one" |
+
+Under it, two lines: what adding one more kind touches, and what removing the part deletes. A change inside one
+existing part writes "Parts: unchanged" and still names the config field of each new value.
 
 A new game would need it too? Propose the core or the template in `Approach`.
 
@@ -126,6 +141,8 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   file, answer by reading it: does each class sit in the function its work belongs to (D13, H5), does a config hold
   only the values of the part that reads it (D23, H1), is each comment allowed (B4), does each asset sit with its
   only user (D14, D38). The style of the old code around it is not an answer (A5).
+- Compare the diff with `Parts`, row by row: its own folder, script and prefab, each value in the config named there,
+  each connection of the kind named there. A difference is fixed or reported, never left for the user to find.
 - Check each code in `Rules`: pass or fail, with its source (the line, the tool output, a render). A failed rule
   is fixed, or reported with the reason; never left unsaid.
 - Check the result against `Done when` from step 1: each point → its evidence (a test, a render, a log, a measured
@@ -148,5 +165,7 @@ ask, do not add it. Three failed tries at the same problem: stop, recheck the as
   Push only when asked. A release follows [Packaging](../Tools/UnityArchitect.Packaging/README.md#releasing).
 - Report what was done, each `Done when` point with its evidence, each rule code with its result, which rules a
   tool checked and which were read by hand, and what was not checked.
-- A rule the user settles goes into `AGENTS.md` or the docs at once. When a result was wrong, note what was
-  misread.
+- A rule the user settles goes into `AGENTS.md` or the docs at once.
+- When the user corrects the way something was built, fixing that place is half the work. Find the rule that should
+  have prevented it: missing, write it as a general rule; there but not followed, add the step or the tool check that
+  would have caught it. Then list the other places with the same defect and ask whether to fix them.

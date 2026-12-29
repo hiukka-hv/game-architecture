@@ -1,8 +1,8 @@
 # Working in this repository
 
 This file is the entry: the steps of every request, what to read, the rules that always hold, and the code rules.
-Templates and games built from this repository keep these rules and may add their own; they never loosen one. Repository rules win over
-skills, memory and habit when they disagree.
+Templates and games built from this repository keep these rules and may add their own; they never loosen one.
+Repository rules win over skills, memory and habit when they disagree.
 
 ## Every request
 
@@ -11,12 +11,14 @@ skills, memory and habit when they disagree.
    reply answers the last question still waiting; when it is unclear which, ask.
 2. Read the rules of each part (its README, the table below) and trace the real code and every user of it (Shell,
    template, games). Say what was read and what is still a guess; do not act on a guess.
-3. Plan from what step 2 found, in the shape in [Workflow](Documentation/Workflow.md#3-plan): what changes, who is
-   affected, how it is checked, docs and commits. Wait for approval of a core, template or shared change, a deletion
-   or a large change; anything outside the approved plan waits for approval again.
+3. Plan from what step 2 found, in the shape in [Workflow](Documentation/Workflow.md#3-plan): the table of parts (each
+   with its folder, script and prefab, config fields, how it connects, its kinds), what changes, who is affected, how
+   it is checked, docs and commits. Wait for approval of a core, template or shared change, a deletion or a large
+   change; anything outside the approved plan waits for approval again.
 4. Change only the approved scope.
 5. Verify: `Tools/UnityArchitect.Automation/find_tests.py` for the tests of the change and of its users, then
-   `Tools/UnityArchitect.Validation/check_source.py`. Report what ran, what failed and what was not checked.
+   `Tools/UnityArchitect.Validation/check_source.py`. Compare the diff with the table of parts, row by row. Report what
+   ran, what failed, what differs from the plan and what was not checked.
 6. Finish: the part's README, Capabilities, changelog. Commit only when the user approves, per part, with
    explicit paths; push only when asked.
 
@@ -28,7 +30,8 @@ The depth of each step per kind of request is in [Workflow](Documentation/Workfl
 | --- | --- |
 | Anything | [Capabilities](Documentation/Capabilities.md): what the core and the template already give |
 | A scene, prefab, asset, `ProjectSettings` or `.meta` file | [Changing Unity files](Documentation/Tasks/UnityFiles.md) |
-| A new prefab, widget, level or Prefab Variant | [Making a prefab or widget](Documentation/Tasks/Prefab.md) |
+| A new prefab, widget, level or Prefab Variant | [Prefabs](Documentation/Prefabs.md) (split, reuse, where a value is set), then [Making a prefab or widget](Documentation/Tasks/Prefab.md) |
+| A script on a prefab: `Update`, `enabled`, showing and hiding, events, async | [Unity Scripts](Documentation/UnityScripts.md) |
 | A config or a tuning value | [Adding a config or a tuning value](Documentation/Tasks/Config.md) |
 | A sprite, collider or other world object | [Making world objects](Documentation/Tasks/World2D.md) |
 | A particle, sound, vibration or other feedback | [Making effects and feedback](Documentation/Tasks/Effects.md) |
@@ -69,6 +72,8 @@ Every rule has a code, a letter for its document and a number in order; plans an
 | H | [Features](Documentation/Features.md) |
 | I | [Architecture](Documentation/Architecture.md) |
 | J | [Templates](Documentation/Templates.md) |
+| K | [Prefabs](Documentation/Prefabs.md) |
+| L | [Unity Scripts](Documentation/UnityScripts.md) |
 
 Each rule has one owner document; another document points to its code instead of repeating it.
 

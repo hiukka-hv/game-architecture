@@ -26,17 +26,19 @@ and `Sfx...` for sounds (Naming, asset kinds).
 1. Reuse first: a sound through `IAudioService`, a vibration through `IHapticsService`, a tap feedback through
    `UGuiButtonSensoryFeedback`, a reward flight through the Rewards presentation.
 2. A world particle: a prefab with its `ParticleSystem` renderer in the `Effects` sorting layer (C19, C20), played
-   from a pool when it repeats (C21).
+   from a pool when it repeats (C21), every value a former use changed set again (L10). It plays at an `EffectPoint`
+   of the part that shows it ([Prefabs](../Prefabs.md#shape-of-a-part)).
 3. An effect over UI: a UI particle inside that canvas, or the screen's Full-screen effect layer (C20, F8).
-4. A sound: import it in `Audio/Sfx` with an `Sfx` name, `addressables.register` it in its owner's manifest
+4. A sound: import it in the folder of Where with an `Sfx` name, `addressables.register` it in its owner's manifest
    ([which group](Addressables.md)), and play it by its address.
-5. Durations, strengths and which pattern plays go in the feature's config ([Adding a config](Config.md)).
+5. What plays (the prefab, the sound's address, the vibration pattern), durations, strengths and colors go in the
+   part's config ([Adding a config](Config.md), H11), so another effect is chosen without code.
 6. `prefab.check` on the effect prefab; the tests from `find_tests.py`; `check_source.py`. How it looks is checked
    with `play.run` and a screenshot where it plays; how it sounds and moves is checked by hand.
 
 ## Rules
 
-B5, C19–C21, D13, D14, D21, D38, F8, E1.
+B5, C19–C21, D13, D14, D21, D38, E1, F8, H9, H11, K16, L10.
 
 ## Check before handing over
 

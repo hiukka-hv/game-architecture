@@ -1,8 +1,10 @@
 # Game Layer Agent Guide
 
 These rules apply to all project-owned content under `Assets/Game`. The repository root `AGENTS.md` still applies.
-Where folders, assets and configs go is in [Naming](../../Documentation/Naming.md) (D12–D28); how a feature is split
-into parts is in [Features](../../Documentation/Features.md). On a template branch, also read the template's landing
+Where folders, assets and configs go is in [Naming](../../Documentation/Naming.md) (D12–D28, D36–D38); how a feature is
+split into parts is in [Features](../../Documentation/Features.md), how its prefabs are split, reused and configured in
+[Prefabs](../../Documentation/Prefabs.md), and how its scripts use Unity in
+[Unity Scripts](../../Documentation/UnityScripts.md). On a template branch, also read the template's landing
 page `.github/README.md` and its task guides in `Assets/Game/<Template>/Tasks/`. A game built from a template reads
 those guides in the template's installed package (`Packages/com.unityarchitect.<template>/`, folder `Tasks`) or in the
 template's repository checked out next to it.
@@ -39,7 +41,7 @@ template's repository checked out next to it.
 
 - **C9** Treat Foundation, reusable module and genre package source as read-only while implementing a game; put
   product changes under `Assets/Game`. Branch rules are in [Templates](../../Documentation/Templates.md#rules)
-  (J1–J5).
+  (J1–J6).
 - **C10** Customize a template through explicit `Configure`, `Replace`, ordered `Add` or `Decorate` contracts. Do not
   bypass the owning application or genre flow.
 - **C11** Put a replacement implementation under its real owner, such as `<Game>/Loading/Runtime` or

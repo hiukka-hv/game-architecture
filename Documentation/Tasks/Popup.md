@@ -43,7 +43,7 @@ name (D10); its route is in the function's `UINavigationCatalog`.
 
 ## Rules
 
-B5, C8, D1, D10, D13, D16, D29, E1, F1–F41, H1–H7.
+B5, C8, D1, D10, D13, D16, D29, E1, F1–F42, H1–H11, K1–K16, L1–L13.
 
 Creating the popup also rewrites the hash line of `AddressableAssetSettings.asset`; that line changes with any
 group change. A render shows the saved prefab: texts a presenter fills at run time are empty in it.

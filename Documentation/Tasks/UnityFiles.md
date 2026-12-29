@@ -9,12 +9,13 @@ Any change to a scene, prefab, ScriptableObject asset, material, `ProjectSetting
 - Editor commands: `unity_automation.py --command` ([Automation](../../Tools/UnityArchitect.Automation/README.md#editor-commands)).
 - Editor tools: **Create Popup...**, **Sync Addressables**, **Apply Default Font To Prefabs**, `new_template_feature.py`.
 - `find_references.py`: who uses an asset. `find_tests.py`: which tests cover the code.
-- `check_source.py` runs `unity_files.py`: a missing or orphaned `.meta`, a GUID used twice, a
-  reference to a GUID nothing holds, a sound or `Art/Hud` image without its prefix and a misplaced kind folder fail.
+- `check_source.py` runs `unity_files.py`: a missing or orphaned `.meta`, a GUID used twice, a reference to a GUID
+  nothing holds, a name or folder that breaks Naming, a sprite outside every atlas, an effect outside `Effects` and
+  art out of proportion fail ([Validation](../../Tools/UnityArchitect.Validation/README.md)).
 
 ## Where
 
-Assets keep their path and their `.meta`; folders and names follow [Naming](../Naming.md) (D1–D35).
+Assets keep their path and their `.meta`; folders and names follow [Naming](../Naming.md) (D1–D38).
 
 ## Steps
 

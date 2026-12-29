@@ -41,6 +41,19 @@ All notable changes to this template. Package versions are listed in the root RE
 - Adjust: AppLovin MAX ad revenue reaches Adjust (source key `applovin_max`; an old `max` entry still matches).
 
 ### Changed
+- Docs: how a part attaches itself, how parts connect, when to inherit and what goes in a config (Features H8–H11, with
+  a SOLID table); a plan lists its parts first and the finished work is compared with that list (Workflow); a part
+  with its own behavior gets its own prefab even when used once.
+- Docs: `Documentation/Prefabs.md` (K1–K16: splitting a big prefab, reusing its parts, instance, Variant, config or
+  subclass, where each value is set) and `Documentation/UnityScripts.md` (L1–L13: `Update`, `enabled`, showing and
+  hiding, lifecycle, pools, async); `AGENTS.md` asks for the table of parts in every plan and compares it at the end.
+- UI layout: F42, a text that changes many times a second does not use Auto Size.
+- Docs: one reading of a variant everywhere (a class when it behaves differently, an asset when only its values differ:
+  H2, H10, D13); Templates J6, a template's flow offers its moments and ordered steps so a game's part registers itself;
+  the animation, effect, world object, screen and Unity file guides cite the prefab and script rules; Capabilities names
+  the per-frame tick of `IUnityLifecycle`.
+- Validation: `stretchedArt` fails on new prefab art out of its proportions (K9), and `componentsWithFixedValues`
+  counts numbers and text formats written in components (H11, K16); the interface count is faster.
 - Templates: J2 and J5 allow what a template needs outside its folder: its own validation baselines and its package
   definition in `Tools/UnityArchitect.Packaging`; `check_templates.py` follows them. The template folder layout in
   `Templates.md` matches the real one.

@@ -33,17 +33,19 @@ Skeleton files in the `Art/<Skeleton>` of the function that shows it, and its pr
 1. Reuse a transition, the button motion or the reward flight before making one.
 2. Spine: import the `.json`, `.atlas.txt` and pages into `Art/<Skeleton>` and let spine-unity generate its assets
    (D20); animation names come from the skeleton, so the code reads them from a serialized field, not a literal.
-3. A motion in code: durations, distances and curves in the feature's config ([Adding a config](Config.md)); the
-   move takes a cancellation token and ends in its final state when cancelled
-   ([MVP](../../Assets/UnityArchitect/Modules/MVP/README.md)); animate position, scale and alpha only, so the
+3. A motion in code: durations, distances and curves in the feature's config ([Adding a config](Config.md)); it
+   follows elapsed time and sets its exact end value (L4), and runs only while it moves (L1). A move someone waits
+   for returns a task, takes a cancellation token and ends in its final state when cancelled
+   ([MVP](../../Assets/UnityArchitect/Modules/MVP/README.md), L13).
+4. Move, scale or fade the part's `Visual`, never its root (K8): the root's place belongs to the holder, and the
    saved scale stays 1 (F34).
-4. Objects that animate often under UI text get their own child `Canvas` (F35).
-5. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. Its poses are checked with `play.run`
+5. Objects that animate often under UI text get their own child `Canvas` (F35).
+6. `prefab.check`; the tests from `find_tests.py`; `check_source.py`. Its poses are checked with `play.run`
    screenshots at the moments that matter; how it moves is checked by hand.
 
 ## Rules
 
-B5, C8, D20, F34, F35, H1, E1.
+B5, C8, D20, E1, F34, F35, H1, H11, K8, K16, L1–L4, L13.
 
 ## Check before handing over
 
