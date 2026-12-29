@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.88]
+
+- `SfxPlayOptions` takes a **pitch** next to the volume (above 0, at most 3; 1 plays the clip as it is), so one clip can
+  rise with a combo or vary a little each time.
+
 ## [1.0.0-beta.87]
 
 - Game Setup makes a new game in one step: type a name, choose *Sample Game* or *Empty game* and press

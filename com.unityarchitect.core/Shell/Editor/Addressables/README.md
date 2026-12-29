@@ -10,7 +10,8 @@ loads, and stops a build whose Addressables drifted. Editor only. Layer: Shell.
 
 ## When to use
 - Make an asset Addressable for the shell, a template or a game: add it to that owner's manifest, then sync.
-- Group layout, profiles and remote catalogs: Unity's Addressables settings; the sync only creates the groups the
+- Which group an asset goes to: [Grouping Addressable assets](../../../../../Documentation/Tasks/Addressables.md).
+- Profiles and remote catalogs: Unity's Addressables settings; the sync only creates the groups the
   manifests name and leaves other groups alone.
 
 ## Setup and use
@@ -18,7 +19,8 @@ loads, and stops a build whose Addressables drifted. Editor only. Layer: Shell.
 - *Tools > Unity Architect > Sync Addressables* applies every manifest in Assets and Packages. `ShellProjectSetup`
   runs it at Editor load when it finds drift.
 - *Tools > Unity Architect > Create Addressables Manifests From Groups* writes manifests from what a project
-  registered by hand; an asset outside every `Assets/Game/<Owner>` folder goes to the Shell manifest.
+  registered by hand; an asset outside every `Assets/Game/<Owner>` folder goes to the Shell manifest. It lists every
+  group: take out the entries of `Shared`, `Fonts` and `Levels`, which no manifest names.
 - *Assets > Unity Architect > Copy Example To Game* copies a template example into the game's matching folder.
 - From a tool: `addressables.register` adds an asset to its owner's manifest and `addressables.sync` applies the
   manifests ([Editor commands](../../../../../Tools/UnityArchitect.Automation/README.md#editor-commands)).
@@ -35,10 +37,10 @@ loads, and stops a build whose Addressables drifted. Editor only. Layer: Shell.
 
 ## Extending
 - Add: a manifest in the game's folder for the game's assets.
-- Two assets with the same file name, or one asset in two groups, are refused: rename one.
+- Two listed assets with the same file name, or one asset in two groups, are refused: rename one.
 
 ## Must not break
-- Address = file name; code and configs load by it. `AddressablesManifestTests.Collect_UsesTheFileNameAsTheAddress`.
+- Address of a listed asset = file name; code and configs load by it. `AddressablesManifestTests.Collect_UsesTheFileNameAsTheAddress`.
 - Examples from a package never register. `Registers_SkipsATemplatesExamplesOnlyWhenTheyComeFromAPackage`.
 - The repository's Addressables match its manifests. `Addressables_MatchTheManifests`.
 
