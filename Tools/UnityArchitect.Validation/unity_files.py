@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check Unity files under Assets: every asset has its .meta, every .meta has its asset, GUIDs are unique, every game
 sprite in an Art or Effects folder is packed by a Sprite Atlas, effects, images and sounds sit with their owner and
-carry the prefix of their kind, kind folders sit at their level, and no game asset points at a missing GUID."""
+carry the prefix of their kind, kind folders sit at their level, prefabs keep the proportions of their art, and no game
+asset points at a missing GUID."""
 
 from __future__ import annotations
 
@@ -18,10 +19,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asset_links  # noqa: E402
 import asset_names  # noqa: E402
 import asset_places  # noqa: E402
+import asset_proportions  # noqa: E402
 
 BASELINE = Path('Tools/UnityArchitect.Validation/unity-files-baseline.json')
 BASELINE_KINDS = ('unpackedSprite', 'effectOutsideEffects', 'misplacedAsset', 'misnamedAsset', 'misplacedFolder',
-                  'brokenReference')
+                  'stretchedArt', 'brokenReference')
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 GUID = re.compile(r'^guid:\s*([0-9a-fA-F]{32})\s*$', re.MULTILINE)
 FOLDER_ASSET = re.compile(r'^folderAsset:\s*yes\s*$', re.MULTILINE)
@@ -106,6 +108,7 @@ def check(repository: Path) -> dict[str, list]:
     broken = asset_links.check(repository, files)
     return {'missingMeta': missing, 'orphanedMeta': orphaned, 'duplicateGuid': duplicates, 'unpackedSprite': unpacked,
             **asset_places.check(repository), **asset_names.check(files),
+            'stretchedArt': asset_proportions.check(repository, files),
             **({} if broken is None else {'brokenReference': broken})}
 
 
@@ -138,7 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     passed = not any(new.values())
     known = sum(len(findings[kind]) - len(new[kind]) for kind in BASELINE_KINDS if kind in findings)
     unchecked = [kind for kind in BASELINE_KINDS if kind not in findings]
-    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D2', 'D13', 'D14', 'D33', 'D35', 'D36', 'D38'],
+    print(json.dumps({'passed': passed, 'rules': ['B6', 'C18', 'D2', 'D13', 'D14', 'D33', 'D35', 'D36', 'D38',
+                                                 'K9'],
                       'knownDefects': known, 'notChecked': unchecked, **new}, indent=2))
     return 0 if passed else 1
 

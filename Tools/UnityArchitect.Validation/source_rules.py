@@ -12,6 +12,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import comment_rules  # noqa: E402
+import fixed_values  # noqa: E402
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BASELINE = Path('Tools/UnityArchitect.Validation/source-rules-baseline.json')
@@ -173,9 +174,14 @@ def design_rules(repository: Path) -> dict:
     dependencies: dict[str, set[str]] = {}
     declared: set[str] = set()
     texts = []
+    fixed: dict[str, int] = {}
     for path in code_files(repository):
         text = path.read_text(encoding='utf-8-sig', errors='replace')
         texts.append(text)
+        name = relative(path, repository)
+        if is_game_runtime(name) and fixed_values.is_component(text):
+            lines = text.splitlines()
+            count_into(fixed, name, fixed_values.count(lines, [code_only(line) for line in lines]))
         if '/Tests/' in path.as_posix():
             continue
         key = type_key(text, path)
@@ -184,11 +190,13 @@ def design_rules(repository: Path) -> dict:
         sizes[key] = sizes.get(key, 0) + len(text.splitlines())
         found = {match.group(1).split('<')[0] for match in DEPENDENCY.finditer(text)} - NOT_DEPENDENCIES
         dependencies.setdefault(key, set()).update(found)
-        if relative(path, repository).startswith(GAME_ROOT):
+        if name.startswith(GAME_ROOT):
             declared.update(INTERFACE.findall(text))
     implementations = {name: 0 for name in declared}
     for text in texts:
         for name in declared:
+            if name not in text:
+                continue
             implementations[name] += len(re.findall(rf'(?:class|struct|record)\s+\w+[^{{;=]*:[^{{;]*\b{name}\b',
                                                     text))
     return {
@@ -196,6 +204,7 @@ def design_rules(repository: Path) -> dict:
         'classesOver7Dependencies': {key: len(found) for key, found in sorted(dependencies.items())
                                      if len(found) > DEPENDENCIES_SOFT},
         'codeNamedForAnotherFunction': code_named_for_another_function(repository),
+        'componentsWithFixedValues': fixed,
         'gameInterfacesWithOneImplementation': sorted(name for name, count in implementations.items() if count == 1),
     }
 

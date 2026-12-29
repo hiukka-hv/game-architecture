@@ -26,6 +26,7 @@ It runs:
   | A partial file named after a job, such as `Mode.Payment.cs` (H1); generated files excepted | Fails when new |
   | Lines of 121 to 140, files of 501 to 800 lines, methods over 60 lines or nested over 4 levels, module READMEs not in the shape of `Documentation/ModuleReadme.md` | Counted as warnings |
   | A class over 500 lines with all its partial files (H7), a class holding more than 7 services in `_` fields (H7), an `Assets/Game` interface with one implementation (B2), a serialized `string` field named `...Id`, `...Key`, `...Route` or `...Address` with no picker attribute (E1) | Counted as warnings; `--details` lists the classes and interfaces |
+  | Lines of a component, view or presenter in `Assets/Game` that hold a time, size or offset as a number, or a text format, instead of a field (H11, K16, `fixed_values.py`) | Counted as a warning by file; `--details` lists them |
   | A game class named for a neighbor function, such as `BoardPots` in `Board` while `Pots` exists (H5) | Counted as a warning; `--details` lists the files |
 
   The method and nesting counts follow braces, so they are close, not exact. The design warnings match text: a
@@ -42,20 +43,23 @@ It runs:
 - The Unity files check (`unity_files.py`): under `Assets`, a file or folder without its `.meta`, a `.meta` without
   its asset, and a GUID in two `.meta` files fail (B6, C18, D33, D35). Names Unity hides (starting with `.`, ending
   with `~` or `.tmp`) are skipped, and so is the inside of a folder Unity imports as one asset (its `.meta` has no
-  `folderAsset: yes`, such as an `.androidlib`). A
-  sprite (`textureType: 8`) in an `Art` or `Effects` folder under `Assets/Game` that no `.spriteatlas` or `.spriteatlasv2`
-  packs, by its own GUID or a parent folder's, is listed in `unpackedSprite` (D36); `Art/Background` and Spine
-  pages (a folder with an `.atlas.txt`) are skipped. `asset_places.py` adds two lists: `effectOutsideEffects`, an effect in
-  `Art` or `Prefabs` (a prefab whose root plays particles, an `Fx` name, or an image or material only effects use;
-  D38), and `misplacedAsset`, an image, sound, animation, material or shader whose only users are in another function
-  or scene (D13, D14); `Art/Background` is left out (D19). It follows GUID references: a sound played by its address has none and is not checked. `asset_names.py`
+  `folderAsset: yes`, such as an `.androidlib`). A sprite (`textureType: 8`) in an `Art` or `Effects` folder under
+  `Assets/Game` that no `.spriteatlas` or `.spriteatlasv2` packs, by its own GUID or a parent folder's, is listed in
+  `unpackedSprite` (D36); `Art/Background` and Spine pages (a folder with an `.atlas.txt`) are skipped.
+  `asset_places.py` adds two lists: `effectOutsideEffects`, an effect in `Art` or `Prefabs` (a prefab whose root plays
+  particles, an `Fx` name, or an image or material only effects use; D38), and `misplacedAsset`, an image, sound,
+  animation, material or shader whose only users are in another function or scene (D13, D14); `Art/Background` is left
+  out (D19). It follows GUID references: a sound played by its address has none and is not checked. `asset_names.py`
   adds `misnamedAsset`, a sound without `Sfx`, `Music`, `Ambience` or `Voice`, or an image in `Art/Hud` without `Icon`
   or `Ui` (D2; other art is read by hand), and `misplacedFolder`, a kind folder directly in the project or inside
   another kind, a `Popups` folder, or a kind folder of a scene split by a function that has its own folder there (D13;
   the scene `Persistent` is left out of the last one). `asset_links.py` adds `brokenReference`, a game asset that
-  points at a GUID neither `Assets` nor a package holds. It needs `Library/PackageCache`, which Unity writes: without
-  it, as on GitHub, the result names it in `notChecked`. These six lists may have a baseline,
-  `unity-files-baseline.json`, which `unity_files.py --update-baseline` writes and only shrinks.
+  points at a GUID neither `Assets` nor a package holds. `asset_proportions.py` adds `stretchedArt`, a picture whose
+  size and scale saved in a prefab are more than 3% off the proportions of its file (K9); art that is 9-sliced, tiled
+  or anchored to stretch is left out, and a size set at run time or by a Variant is not seen. The `brokenReference`
+  list needs `Library/PackageCache`, which Unity writes: without it, as on GitHub, the result names it in
+  `notChecked`. These seven lists may have a baseline, `unity-files-baseline.json`, which `unity_files.py
+  --update-baseline` writes and only shrinks.
 - The Python test suites of `Tools/UnityArchitect.Automation`, `Packaging`,
   `PublicApi` (its tests build the .NET 9 tool, so the .NET 9 SDK is required for
   that suite), `Templates` and `Validation`.

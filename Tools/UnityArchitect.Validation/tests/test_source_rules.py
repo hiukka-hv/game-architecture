@@ -181,6 +181,15 @@ class SourceRulesTests(unittest.TestCase):
         self.assertEqual(details['gameInterfacesWithOneImplementation'], ['IOnly'])
         self.assertEqual(result['warnings']['idFieldsWithoutPicker'], 1)
 
+    def test_counts_fixed_values_in_components_and_leaves_fields_and_plain_classes(self) -> None:
+        body = ("{\n    [SerializeField] private float speed = 0.35f;\n    private const float Limit = 0.2f;\n"
+                "    private void Show()\n    {\n        Fade(0.35f);\n        Fade(0.5f + Mathf.Max(0.01f, speed));\n"
+                "        label.SetText(\"x{0}\", 3);\n        label.SetText(format, 3);\n    }\n}\n")
+        self.write('Assets/Game/Demo/Runtime/Notice.cs', 'public sealed class Notice : MonoBehaviour\n' + body)
+        self.write('Assets/Game/Demo/Runtime/Solver.cs', 'public sealed class Solver\n' + body)
+        details = self.run_main('--details')[1]['details']
+        self.assertEqual(details['componentsWithFixedValues'], {'Assets/Game/Demo/Runtime/Notice.cs': 2})
+
     def test_baseline_accepts_known_defects_and_only_shrinks(self) -> None:
         long_line = 'var value = ' + 'Call(a) + ' * 15 + 'b;\n'
         self.write('Assets/Game/Long.cs', long_line)

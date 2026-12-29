@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,7 +17,39 @@ FILE_META = 'fileFormatVersion: 2\nguid: {guid}\n'
 SPRITE_META = 'fileFormatVersion: 2\nguid: {guid}\nTextureImporter:\n  textureType: 8\n'
 ATLAS = 'SpriteAtlasAsset:\n  m_MasterAtlas: {{fileID: 0}}\n  m_ImporterData:\n    packables:\n    - {{fileID: 102900000, guid: {guid}, type: 3}}\n'
 PASSED = {'missingMeta': [], 'orphanedMeta': [], 'duplicateGuid': [], 'unpackedSprite': [],
-          'effectOutsideEffects': [], 'misplacedAsset': [], 'misnamedAsset': [], 'misplacedFolder': []}
+          'effectOutsideEffects': [], 'misplacedAsset': [], 'misnamedAsset': [], 'misplacedFolder': [],
+          'stretchedArt': []}
+
+
+ART_META = ('fileFormatVersion: 2\nguid: {guid}\nTextureImporter:\n  spriteMode: 1\n'
+            '  spriteBorder: {{x: {border}, y: 0, z: 0, w: 0}}\n')
+PICTURE = '''--- !u!1 &1
+GameObject:
+  m_Name: Picture
+--- !u!224 &2
+RectTransform:
+  m_GameObject: {{fileID: 1}}
+  m_LocalScale: {{x: {scale}, y: 1, z: 1}}
+  m_Father: {{fileID: {father}}}
+  m_AnchorMin: {{x: 0.5, y: 0.5}}
+  m_AnchorMax: {{x: {anchor}, y: 0.5}}
+  m_SizeDelta: {{x: 200, y: {height}}}
+--- !u!114 &3
+MonoBehaviour:
+  m_GameObject: {{fileID: 1}}
+  m_Sprite: {{fileID: 21300000, guid: {guid}, type: 3}}
+  m_Type: {type}
+  m_PreserveAspect: {keep}
+'''
+HOLDER = '''--- !u!1 &8
+GameObject:
+  m_Name: Holder
+--- !u!4 &9
+Transform:
+  m_GameObject: {{fileID: 8}}
+  m_LocalScale: {{x: {scale}, y: 1, z: 1}}
+  m_Father: {{fileID: 0}}
+'''
 
 
 class UnityFilesTests(unittest.TestCase):
@@ -162,6 +195,31 @@ class UnityFilesTests(unittest.TestCase):
     def test_references_are_not_checked_without_the_packages(self) -> None:
         self.write_game('Prefabs/Slot.prefab', 'd' * 32, 'a' * 32)
         self.assertNotIn('brokenReference', unity_files.check(self.root))
+
+    def stretched(self, border: int = 0, holder: float = 1, **changes: object) -> list[str]:
+        guid = 'e' * 32
+        art = self.root / 'Assets/Game/Demo/Menu/Art/Slot.png'
+        art.parent.mkdir(parents=True, exist_ok=True)
+        art.write_bytes(b'\x89PNG\r\n\x1a\n' + b'\0' * 8 + struct.pack('>II', 100, 50))
+        self.write('Assets/Game/Demo/Menu/Art/Slot.png.meta', ART_META.format(guid=guid, border=border))
+        values = {'scale': 1, 'father': 9, 'anchor': 0.5, 'height': 100, 'type': 0, 'keep': 0, **changes}
+        self.write('Assets/Game/Demo/Menu/Prefabs/Slot.prefab',
+                   HOLDER.format(scale=holder) + PICTURE.format(guid=guid, **values))
+        return unity_files.check(self.root)['stretchedArt']
+
+    def test_accepts_art_in_its_proportions_and_art_made_to_stretch(self) -> None:
+        self.assertEqual(self.stretched(), [])
+        self.assertEqual(self.stretched(height=80, keep=1), [])
+        self.assertEqual(self.stretched(height=80, type=1, border=10), [])
+        self.assertEqual(self.stretched(height=80, type=2), [])
+        self.assertEqual(self.stretched(height=80, anchor=1), [])
+
+    def test_reports_art_stretched_by_its_size_its_scale_or_a_parent(self) -> None:
+        found = 'Assets/Game/Demo/Menu/Prefabs/Slot.prefab: Picture {}'
+        self.assertEqual(self.stretched(height=80), [found.format('+25%')])
+        self.assertEqual(self.stretched(height=80, type=1), [found.format('+25%')])
+        self.assertEqual(self.stretched(scale=1.5), [found.format('+50%')])
+        self.assertEqual(self.stretched(holder=0.5), [found.format('-50%')])
 
     def test_a_known_defect_passes_and_a_new_one_does_not(self) -> None:
         found = {'missingMeta': ['A'], 'misplacedAsset': ['B', 'C']}
