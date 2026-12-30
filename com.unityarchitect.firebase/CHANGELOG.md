@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-beta.5]
+
+- **Fix:** Firebase Analytics collects from the moment the app opens, so `first_open` and `session_start` are
+  recorded. This holds when every `AnalyticsConfig` has collection on and `NeverAsk` (the default); with `AlwaysAsk`
+  it still waits for consent. Advertising storage, ad user data, ad personalization and the advertising id start off.
+- **Fix:** analytics storage is granted before collection turns on, so `first_open` carries the user id.
+- Disposing the provider no longer turns collection off for the next launch.
+- An install that already missed `first_open` does not get it later.
+
 ## [1.0.0-beta.4]
 
 - **Fix:** a Remote Config key that cannot be read as its type keeps its default and is named in the log; the other

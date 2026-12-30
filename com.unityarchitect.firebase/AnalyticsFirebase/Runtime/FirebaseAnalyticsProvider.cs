@@ -18,10 +18,27 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
         private readonly HashSet<string> _activeUserPropertyNames =
             new HashSet<string>(StringComparer.Ordinal);
 
+        private readonly Func<CancellationToken, Task> _initializeFirebase;
+        private readonly Action<bool> _applyCollection;
+        private readonly Action<bool> _applyConsent;
         private readonly object _sync = new object();
         private bool _initialized;
         private bool _firebaseInitialized;
         private bool _disposed;
+
+        public FirebaseAnalyticsProvider()
+            : this(FirebaseRuntimeHost.InitializeAsync, FirebaseAnalytics.SetAnalyticsCollectionEnabled,
+                allowed => FirebaseAnalytics.SetConsent(CreateConsent(allowed)))
+        {
+        }
+
+        internal FirebaseAnalyticsProvider(Func<CancellationToken, Task> initializeFirebase,
+            Action<bool> applyCollection, Action<bool> applyConsent)
+        {
+            _initializeFirebase = initializeFirebase;
+            _applyCollection = applyCollection;
+            _applyConsent = applyConsent;
+        }
 
         public async Task InitializeAsync(bool collectionEnabled, CancellationToken cancellationToken = default)
         {
@@ -32,11 +49,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 cancellationToken.ThrowIfCancellationRequested();
                 alreadyInitialized = _initialized;
                 _initialized = true;
-            }
-
-            if (!collectionEnabled && !alreadyInitialized)
-            {
-                return;
             }
 
             try
@@ -67,31 +79,27 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 {
                     throw new InvalidOperationException("Firebase Analytics provider is not initialized.");
                 }
-
-                if (!enabled && !_firebaseInitialized)
-                {
-                    return;
-                }
             }
 
-            if (enabled)
-            {
-                await EnsureFirebaseInitializedAsync(cancellationToken).ConfigureAwait(false);
-            }
-
+            // Turning off reaches Firebase too: the build may have started it collecting.
+            await EnsureFirebaseInitializedAsync(cancellationToken).ConfigureAwait(false);
             await UniTask.SwitchToMainThread(cancellationToken);
             lock (_sync)
             {
                 EnsureReady(cancellationToken);
-                FirebaseAnalytics.SetAnalyticsCollectionEnabled(enabled);
-                FirebaseAnalytics.SetConsent(CreateConsent(enabled));
+                if (enabled)
+                {
+                    // Firebase records first_open when collection turns on; without consent it carries no user id.
+                    _applyConsent(true);
+                    _applyCollection(true);
+                    return;
+                }
+
+                _applyCollection(false);
+                _applyConsent(false);
             }
         }
 
-        /// <summary>
-        /// Consent Mode follows collection for analytics storage. Advertising consent stays denied: no consent
-        /// source grants it yet, and the build starts every type denied.
-        /// </summary>
         /// <summary>The consent types by name and whether each is granted, for tests that cannot see Firebase.</summary>
         internal static IReadOnlyDictionary<string, bool> DescribeConsent(bool analyticsAllowed)
         {
@@ -203,7 +211,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 
         public void Dispose()
         {
-            bool disable;
             lock (_sync)
             {
                 if (_disposed)
@@ -211,29 +218,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                     return;
                 }
 
-                disable = _firebaseInitialized;
                 _disposed = true;
                 _initialized = false;
                 _firebaseInitialized = false;
                 _activeUserPropertyNames.Clear();
-            }
-
-            if (disable)
-            {
-                _ = DisableCollectionOnDisposeAsync();
-            }
-        }
-
-        private static async Task DisableCollectionOnDisposeAsync()
-        {
-            try
-            {
-                await UniTask.SwitchToMainThread();
-                FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-            }
-            catch
-            {
-                // Shutdown must remain idempotent if the native SDK is gone.
             }
         }
 
@@ -249,17 +237,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 }
             }
 
-            await FirebaseRuntimeHost.InitializeAsync(cancellationToken).ConfigureAwait(false);
-            await UniTask.SwitchToMainThread(cancellationToken);
+            await _initializeFirebase(cancellationToken).ConfigureAwait(false);
             lock (_sync)
             {
                 ThrowIfDisposed();
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!_firebaseInitialized)
-                {
-                    FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-                    _firebaseInitialized = true;
-                }
+                _firebaseInitialized = true;
             }
         }
 

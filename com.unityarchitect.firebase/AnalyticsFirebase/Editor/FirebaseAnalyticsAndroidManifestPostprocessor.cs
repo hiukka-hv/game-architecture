@@ -8,11 +8,11 @@ using UnityEditor.Build;
 namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 {
     /// <summary>
-    /// Writes Firebase's fail-closed defaults into the generated Android manifest, so a game keeps Unity's own
-    /// manifest and needs no custom one: collection and every Consent Mode default start off, and the runtime turns
-    /// them on once collection is allowed. A custom manifest Unity made from its template lists both Unity
-    /// activities as launchers; the generated copy keeps only the one Player Settings > Application Entry picks, so
-    /// the app shows one icon. The file under Assets is never changed.
+    /// Writes Firebase's start-up defaults into the generated Android manifest, so a game keeps Unity's own manifest
+    /// and needs no custom one. Collection and analytics storage start on when the game collects from the first
+    /// launch, and off when it asks for consent first; every advertising default starts off. A custom manifest Unity
+    /// made from its template lists both Unity activities as launchers; the generated copy keeps only the one Player
+    /// Settings > Application Entry picks, so the app shows one icon. The file under Assets is never changed.
     /// </summary>
     internal sealed class FirebaseAnalyticsAndroidManifestPostprocessor : IPostGenerateGradleAndroidProject
     {
@@ -20,11 +20,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         internal const string UnityActivity = "com.unity3d.player.UnityPlayerActivity";
         internal const string UnityGameActivity = "com.unity3d.player.UnityPlayerGameActivity";
 
-        internal static readonly string[] DisabledByDefault =
+        internal static readonly string[] CollectionKeys =
         {
             "firebase_analytics_collection_enabled",
+            "google_analytics_default_allow_analytics_storage"
+        };
+
+        internal static readonly string[] AdvertisingKeys =
+        {
             "google_analytics_adid_collection_enabled",
-            "google_analytics_default_allow_analytics_storage",
             "google_analytics_default_allow_ad_storage",
             "google_analytics_default_allow_ad_user_data",
             "google_analytics_default_allow_ad_personalization_signals"
@@ -44,15 +48,17 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             document.Load(manifestPath);
             AndroidApplicationEntry entry = PlayerSettings.Android.applicationEntry;
             Apply(document, (entry & AndroidApplicationEntry.Activity) != 0,
-                (entry & AndroidApplicationEntry.GameActivity) != 0);
+                (entry & AndroidApplicationEntry.GameActivity) != 0,
+                FirebaseAnalyticsBuildValidator.CollectsFromFirstLaunch());
             document.Save(manifestPath);
         }
 
         /// <summary>
-        /// Keeps the launcher of the chosen application entry, checks one launcher is left and sets every default to
-        /// false; running it twice changes nothing.
+        /// Keeps the launcher of the chosen application entry, checks one launcher is left and sets every default;
+        /// running it twice changes nothing.
         /// </summary>
-        internal static void Apply(XmlDocument document, bool activityEntry, bool gameActivityEntry)
+        internal static void Apply(XmlDocument document, bool activityEntry, bool gameActivityEntry,
+            bool collectsFromFirstLaunch)
         {
             var namespaces = new XmlNamespaceManager(document.NameTable);
             namespaces.AddNamespace("android", AndroidNamespace);
@@ -61,9 +67,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
             DropUnusedUnityLauncher(application, namespaces, activityEntry, gameActivityEntry);
             RequireSingleLauncher(application, namespaces);
-            foreach (string key in DisabledByDefault)
+            foreach (string key in CollectionKeys)
             {
-                SetFalse(document, application, namespaces, key);
+                SetValue(document, application, namespaces, key, collectsFromFirstLaunch);
+            }
+
+            foreach (string key in AdvertisingKeys)
+            {
+                SetValue(document, application, namespaces, key, false);
             }
         }
 
@@ -108,8 +119,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             }
         }
 
-        private static void SetFalse(XmlDocument document, XmlElement application, XmlNamespaceManager namespaces,
-            string key)
+        private static void SetValue(XmlDocument document, XmlElement application, XmlNamespaceManager namespaces,
+            string key, bool value)
         {
             XmlNodeList existing = application.SelectNodes($"meta-data[@android:name='{key}']", namespaces);
             if (existing != null)
@@ -122,7 +133,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
             XmlElement metadata = document.CreateElement("meta-data");
             metadata.SetAttribute("name", AndroidNamespace, key);
-            metadata.SetAttribute("value", AndroidNamespace, "false");
+            metadata.SetAttribute("value", AndroidNamespace, value ? "true" : "false");
             application.AppendChild(metadata);
         }
     }

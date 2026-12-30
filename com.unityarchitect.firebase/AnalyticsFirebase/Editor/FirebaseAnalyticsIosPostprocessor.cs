@@ -8,14 +8,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 {
     internal static class FirebaseAnalyticsIosPostprocessor
     {
-        private const string CollectionKey =
-            "FIREBASE_ANALYTICS_COLLECTION_ENABLED";
-
-        /// <summary>Collection and every Consent Mode default start off; the runtime turns them on.</summary>
-        internal static readonly string[] DisabledByDefault =
+        internal static readonly string[] CollectionKeys =
         {
-            CollectionKey,
-            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE",
+            "FIREBASE_ANALYTICS_COLLECTION_ENABLED",
+            "GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE"
+        };
+
+        internal static readonly string[] AdvertisingKeys =
+        {
             "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE",
             "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA",
             "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS"
@@ -26,10 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             BuildTarget target,
             string pathToBuiltProject)
         {
-            if (target != BuildTarget.iOS ||
-                AssetDatabase.FindAssets(
-                        "t:FirebaseAnalyticsProviderFactoryAsset")
-                    .Length == 0)
+            if (target != BuildTarget.iOS || !FirebaseAnalyticsBuildValidator.IsProviderConfigured())
             {
                 return;
             }
@@ -43,24 +40,24 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 XmlResolver = null
             };
             document.Load(plistPath);
-            SetDefaultsDisabled(document);
+            Apply(document, FirebaseAnalyticsBuildValidator.CollectsFromFirstLaunch());
             document.Save(plistPath);
         }
 
-        internal static void SetDefaultsDisabled(XmlDocument document)
+        internal static void Apply(XmlDocument document, bool collectsFromFirstLaunch)
         {
-            foreach (string key in DisabledByDefault)
+            foreach (string key in CollectionKeys)
             {
-                SetFalse(document, key);
+                SetValue(document, key, collectsFromFirstLaunch);
+            }
+
+            foreach (string key in AdvertisingKeys)
+            {
+                SetValue(document, key, false);
             }
         }
 
-        internal static void SetCollectionDisabled(XmlDocument document)
-        {
-            SetFalse(document, CollectionKey);
-        }
-
-        private static void SetFalse(XmlDocument document, string keyName)
+        private static void SetValue(XmlDocument document, string keyName, bool value)
         {
             XmlNode dictionary = document.SelectSingleNode("/plist/dict")
                 ?? throw new InvalidOperationException(
@@ -82,9 +79,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
             XmlElement key = document.CreateElement("key");
             key.InnerText = keyName;
-            XmlElement disabled = document.CreateElement("false");
             dictionary.AppendChild(key);
-            dictionary.AppendChild(disabled);
+            dictionary.AppendChild(document.CreateElement(value ? "true" : "false"));
         }
 
         private static XmlNode FindKey(XmlNode dictionary, string key)
