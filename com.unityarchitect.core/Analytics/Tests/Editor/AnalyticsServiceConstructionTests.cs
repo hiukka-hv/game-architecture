@@ -183,6 +183,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
         {
             public Exception CurrentFailure { get; set; }
 
+            public bool IsBackgrounded => false;
+
             public IReadOnlyList<AnalyticsUserProperty> InitialProperties { get; set; } =
                 new[] { AnalyticsUserProperty.Set("language", AnalyticsValue.FromString("en")) };
 

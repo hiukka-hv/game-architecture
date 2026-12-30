@@ -51,8 +51,7 @@ namespace UnityArchitect.Systems.Analytics
         private bool _dispatchingNotification;
         private CancellationTokenSource _collectionLifetime;
         private Task _initializationTask;
-        private Task _flushTask;
-        private CancellationToken _flushCollectionToken;
+        private FlushRun _flushRun;
         private Task _collectionChangeTask;
         private Task _userPropertySyncTask;
         private CancellationToken _userPropertyCollectionToken;
@@ -180,6 +179,7 @@ namespace UnityArchitect.Systems.Analytics
 
             _provider.ValidateEvent(analyticsEvent);
 
+            bool backgrounded = _flushTrigger?.IsBackgrounded == true;
             AnalyticsTrackResult result;
             AnalyticsServiceSnapshot snapshot;
             bool requestFlush;
@@ -217,7 +217,7 @@ namespace UnityArchitect.Systems.Analytics
 
                 requestFlush = status == AnalyticsTrackStatus.Accepted &&
                                _providerInitialized &&
-                               _pending.Count >= _options.BatchSize;
+                               (backgrounded || _pending.Count >= _options.BatchSize);
                 snapshot = RefreshSnapshotLocked();
                 result = new AnalyticsTrackResult(status, _pending.Count);
             }
@@ -227,7 +227,7 @@ namespace UnityArchitect.Systems.Analytics
 
             if (requestFlush)
             {
-                RequestBackgroundFlush();
+                _ = ScheduleFlush(background: true, inline: backgrounded);
             }
 
             return result;
@@ -343,7 +343,8 @@ namespace UnityArchitect.Systems.Analytics
 
         private bool IsFlushRunningLocked()
         {
-            return _flushTask != null && !_flushTask.IsCompleted && IsCollectionEpochCurrentLocked(_flushCollectionToken);
+            return _flushRun != null && !_flushRun.Task.IsCompleted &&
+                   IsCollectionEpochCurrentLocked(_flushRun.CollectionToken);
         }
 
         // A trigger fires on the main thread right before the app may be suspended, so delivery starts inline
@@ -360,10 +361,9 @@ namespace UnityArchitect.Systems.Analytics
 
         private Task ScheduleFlush(bool background, bool inline = false)
         {
-            Task operation;
-            TaskCompletionSource<bool> completion = null;
-            CancellationToken lifetimeToken = default;
-            CancellationToken collectionToken;
+            FlushRun run;
+            bool published = false;
+            bool startNow;
             AnalyticsServiceSnapshot snapshot = null;
 
             lock (_sync)
@@ -380,27 +380,36 @@ namespace UnityArchitect.Systems.Analytics
                     return Task.CompletedTask;
                 }
 
-                collectionToken = _collectionLifetime.Token;
-                operation = _flushTask;
-                if (operation == null || _flushCollectionToken != collectionToken)
+                CancellationToken collectionToken = _collectionLifetime.Token;
+                run = _flushRun;
+                if (run == null || run.CollectionToken != collectionToken)
                 {
-                    lifetimeToken = _lifetime.Token;
-                    completion = CreateCompletionSource();
-                    operation = completion.Task;
-                    _flushTask = operation;
-                    _flushCollectionToken = collectionToken;
+                    run = new FlushRun(_lifetime.Token, collectionToken);
+                    _flushRun = run;
+                    published = true;
                     snapshot = RefreshSnapshotLocked();
                 }
+
+                // An inline request also starts a flush that still waits for the next frame.
+                startNow = inline && run.TryStart();
             }
 
-            if (completion != null)
+            if (published)
             {
-                ObserveBackgroundOperation(operation);
+                ObserveBackgroundOperation(run.Task);
                 NotifyChanged(snapshot);
-                _ = RunFlushAsync(completion, lifetimeToken, collectionToken, inline);
             }
 
-            return operation;
+            if (startNow)
+            {
+                _ = RunFlushAsync(run);
+            }
+            else if (published)
+            {
+                _ = RunFlushOnNextFrameAsync(run);
+            }
+
+            return run.Task;
         }
 
         private static void ObserveBackgroundOperation(Task operation)

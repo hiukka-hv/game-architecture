@@ -8,18 +8,30 @@ namespace UnityArchitect.Systems.Analytics
     // Background flush and batch delivery under the provider gate.
     internal sealed partial class AnalyticsService
     {
-        private async Task RunFlushAsync(
-            TaskCompletionSource<bool> completion,
-            CancellationToken lifetimeToken,
-            CancellationToken collectionToken,
-            bool inline)
+        private async Task RunFlushOnNextFrameAsync(FlushRun run)
+        {
+            // A batch-size flush leaves the tracking caller before any provider call runs.
+            await Task.Yield();
+            bool start;
+            lock (_sync)
+            {
+                start = run.TryStart();
+            }
+
+            if (start)
+            {
+                await RunFlushAsync(run).ConfigureAwait(false);
+            }
+        }
+
+        private async Task RunFlushAsync(FlushRun run)
         {
             bool completedNormally = false;
             Exception failure = null;
 
             try
             {
-                completedNormally = await FlushOwnedAsync(lifetimeToken, collectionToken, inline).ConfigureAwait(false);
+                completedNormally = await FlushOwnedAsync(run.LifetimeToken, run.CollectionToken).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -31,29 +43,28 @@ namespace UnityArchitect.Systems.Analytics
 
             lock (_sync)
             {
-                bool revoked = !IsCollectionEpochCurrentLocked(collectionToken);
+                bool revoked = !IsCollectionEpochCurrentLocked(run.CollectionToken);
 
-                if (ReferenceEquals(_flushTask, completion.Task))
+                if (ReferenceEquals(_flushRun, run))
                 {
-                    _flushTask = null;
-                    _flushCollectionToken = default;
+                    _flushRun = null;
                     requestAnotherFlush = !_disposed && _providerInitialized && _collectionEnabled &&
                                           _pending.Count >= _options.BatchSize &&
                                           (revoked || (completedNormally && failure == null));
                     snapshot = _disposed ? null : RefreshSnapshotLocked();
                 }
 
-                if (_disposed || lifetimeToken.IsCancellationRequested)
+                if (_disposed || run.LifetimeToken.IsCancellationRequested)
                 {
-                    completion.TrySetCanceled(lifetimeToken);
+                    run.Completion.TrySetCanceled(run.LifetimeToken);
                 }
                 else if (failure != null)
                 {
-                    completion.TrySetException(failure);
+                    run.Completion.TrySetException(failure);
                 }
                 else
                 {
-                    completion.TrySetResult(true);
+                    run.Completion.TrySetResult(true);
                 }
             }
 
@@ -64,17 +75,8 @@ namespace UnityArchitect.Systems.Analytics
             }
         }
 
-        private async Task<bool> FlushOwnedAsync(
-            CancellationToken lifetimeToken,
-            CancellationToken collectionToken,
-            bool inline)
+        private async Task<bool> FlushOwnedAsync(CancellationToken lifetimeToken, CancellationToken collectionToken)
         {
-            if (!inline)
-            {
-                // A batch-size flush leaves the tracking caller before any provider call runs.
-                await Task.Yield();
-            }
-
             try
             {
                 lock (_sync)
@@ -225,6 +227,29 @@ namespace UnityArchitect.Systems.Analytics
             _sentEventCount = count > long.MaxValue - _sentEventCount
                 ? long.MaxValue
                 : _sentEventCount + count;
+        }
+
+        private sealed class FlushRun
+        {
+            private bool _started;
+
+            public FlushRun(CancellationToken lifetimeToken, CancellationToken collectionToken)
+            {
+                LifetimeToken = lifetimeToken;
+                CollectionToken = collectionToken;
+            }
+
+            public TaskCompletionSource<bool> Completion { get; } = CreateCompletionSource();
+            public Task Task => Completion.Task;
+            public CancellationToken LifetimeToken { get; }
+            public CancellationToken CollectionToken { get; }
+
+            public bool TryStart()
+            {
+                bool first = !_started;
+                _started = true;
+                return first;
+            }
         }
     }
 }

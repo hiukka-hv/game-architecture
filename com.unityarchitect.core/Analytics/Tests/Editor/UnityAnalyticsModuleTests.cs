@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -271,6 +273,56 @@ namespace UnityArchitect.Systems.Analytics.Tests
             lifecycle.SetPaused(true);
             lifecycle.RaiseUnusedEvents();
             Assert.That(requests, Is.EqualTo(2), "Backgrounding requests once; the timer waits for the foreground.");
+        }
+
+        [TestCase(1)]
+        [TestCase(8)]
+        public async Task LifecyclePause_EventTrackedByALaterSubscriber_ReachesTheProviderBeforeTheCallbackReturns(
+            int batchSize)
+        {
+            var lifecycle = new TestUnityLifecycle();
+            var provider = new RecordingAnalyticsProvider();
+            using var trigger = new UnityAnalyticsLifecycleFlushTrigger(lifecycle);
+            using var service = new AnalyticsService(provider, new AnalyticsOptions(batchSize: batchSize), trigger);
+            await service.InitializeAsync();
+            lifecycle.PauseChanged += paused => service.Track("level_exit");
+
+            lifecycle.SetPaused(true);
+
+            Assert.That(provider.SentEvents, Has.Count.EqualTo(1),
+                "The app may be closed before another frame runs, so the event cannot wait for one.");
+        }
+
+        [Test]
+        public async Task LifecyclePause_EventTrackedJustBefore_ReachesTheProviderBeforeTheCallbackReturns()
+        {
+            var lifecycle = new TestUnityLifecycle();
+            var provider = new RecordingAnalyticsProvider();
+            using var trigger = new UnityAnalyticsLifecycleFlushTrigger(lifecycle);
+            using var service = new AnalyticsService(provider, new AnalyticsOptions(batchSize: 1), trigger);
+            await service.InitializeAsync();
+            SynchronizationContext previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new NeverRunningContext());
+            try
+            {
+                service.Track("level_end");
+                Assert.That(provider.SentEvents, Is.Empty);
+
+                lifecycle.SetPaused(true);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+
+            Assert.That(provider.SentEvents, Has.Count.EqualTo(1));
+        }
+
+        private sealed class NeverRunningContext : SynchronizationContext
+        {
+            public override void Post(SendOrPostCallback callback, object state)
+            {
+            }
         }
 
         private sealed class TestProviderFactoryAsset :

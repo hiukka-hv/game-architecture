@@ -8,6 +8,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
     {
         public event Action FlushRequested;
 
+        public bool IsBackgrounded { get; set; }
+
         public void Raise()
         {
             FlushRequested?.Invoke();

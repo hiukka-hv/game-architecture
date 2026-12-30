@@ -24,6 +24,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
         public event Action FlushRequested;
 
+        public bool IsBackgrounded => _lifecycle.IsPaused || !_lifecycle.HasFocus;
+
         public UnityAnalyticsLifecycleFlushTrigger(
             IUnityLifecycle lifecycle,
             float intervalSeconds = 0f,

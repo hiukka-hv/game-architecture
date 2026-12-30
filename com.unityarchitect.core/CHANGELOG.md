@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-beta.89]
+
+- **Fix:** an analytics event tracked while the app is paused or loses focus, such as `level_exit`, reaches the
+  providers at once. It used to wait for a next frame and was lost when the player closed the app.
+- `IAnalyticsFlushTrigger` has a new member, `IsBackgrounded`; a game's own trigger has to add it.
+
 ## [1.0.0-beta.88]
 
 - `SfxPlayOptions` takes a **pitch** next to the volume (above 0, at most 3; 1 plays the clip as it is), so one clip can
