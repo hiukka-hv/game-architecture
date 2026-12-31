@@ -162,7 +162,7 @@ MonoBehaviour:
     - key: ui.shop.price.unavailable
       value: Price unavailable
     - key: ui.shop.claim
-      value: "Claim"
+      value: Claim
     - key: ui.shop.status.initializing
       value: Initializing purchases
     - key: ui.shop.status.ready
@@ -190,7 +190,7 @@ MonoBehaviour:
     - key: ui.shop.status.purchase_failed
       value: Purchase failed
     - key: ui.shop.sale_ends
-      value: "Ends in {0}"
+      value: Ends in {0}
     - key: ui.reward.coin
       value: coins
     - key: ui.menu.start
@@ -271,6 +271,10 @@ MonoBehaviour:
       value: Privacy
     - key: ui.settings.privacy.manage
       value: Manage
+    - key: ui.settings.restore.claim_ready
+      value: Purchases restored. Claim them in the Shop.
+    - key: ui.settings.restore.nothing
+      value: No purchases to restore.
     - key: ui.settings.notifications.status.loading
       value: Checking reminders...
     - key: ui.settings.notifications.status.disabled
@@ -293,7 +297,8 @@ MonoBehaviour:
     displayName: 
     entries:
     - key: ui.tutorial.continue
-      value: Chạm vào bất kỳ đâu để tiếp tục
+      value: "Ch\u1EA1m v\xE0o b\u1EA5t k\u1EF3 \u0111\xE2u \u0111\u1EC3 ti\u1EBFp
+        t\u1EE5c"
     - key: ui.cloud.local_changes
       value: "C\xF3 ti\u1EBFn tr\xECnh m\u1EDBi tr\xEAn thi\u1EBFt b\u1ECB ch\u01B0a
         l\u01B0u l\xEAn cloud."
@@ -464,7 +469,7 @@ MonoBehaviour:
     - key: ui.shop.price.unavailable
       value: "Ch\u01B0a c\xF3 gi\xE1"
     - key: ui.shop.claim
-      value: "Nh\u1eadn"
+      value: "Nh\u1EADn"
     - key: ui.shop.status.initializing
       value: "\u0110ang kh\u1EDFi t\u1EA1o giao d\u1ECBch mua"
     - key: ui.shop.status.ready
@@ -492,7 +497,7 @@ MonoBehaviour:
     - key: ui.shop.status.purchase_failed
       value: "Mua h\xE0ng kh\xF4ng th\xE0nh c\xF4ng"
     - key: ui.shop.sale_ends
-      value: "K\u1ebft th\u00fac sau {0}"
+      value: "K\u1EBFt th\xFAc sau {0}"
     - key: ui.reward.coin
       value: xu
     - key: ui.menu.start
@@ -571,9 +576,14 @@ MonoBehaviour:
     - key: ui.settings.notifications
       value: "Nh\u1EAFc h\u1EB1ng ng\xE0y"
     - key: ui.settings.privacy
-      value: Quyền riêng tư
+      value: "Quy\u1EC1n ri\xEAng t\u01B0"
     - key: ui.settings.privacy.manage
-      value: Quản lý
+      value: "Qu\u1EA3n l\xFD"
+    - key: ui.settings.restore.claim_ready
+      value: "\u0110\xE3 kh\xF4i ph\u1EE5c giao d\u1ECBch. V\xE0o C\u1EEDa h\xE0ng
+        \u0111\u1EC3 nh\u1EADn."
+    - key: ui.settings.restore.nothing
+      value: "Kh\xF4ng c\xF3 giao d\u1ECBch n\xE0o \u0111\u1EC3 kh\xF4i ph\u1EE5c."
     - key: ui.settings.notifications.status.loading
       value: "\u0110ang ki\u1EC3m tra l\u1EDDi nh\u1EAFc..."
     - key: ui.settings.notifications.status.disabled
@@ -596,7 +606,7 @@ MonoBehaviour:
     displayName: 
     entries:
     - key: ui.tutorial.continue
-      value: 点击任意位置继续
+      value: "\u70B9\u51FB\u4EFB\u610F\u4F4D\u7F6E\u7EE7\u7EED"
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -738,7 +748,7 @@ MonoBehaviour:
     - key: ui.shop.price.unavailable
       value: "\u4EF7\u683C\u4E0D\u53EF\u7528"
     - key: ui.shop.claim
-      value: "\u9886\u53d6"
+      value: "\u9886\u53D6"
     - key: ui.shop.status.initializing
       value: "\u6B63\u5728\u521D\u59CB\u5316\u8D2D\u4E70\u670D\u52A1"
     - key: ui.shop.status.ready
@@ -766,9 +776,9 @@ MonoBehaviour:
     - key: ui.shop.status.purchase_failed
       value: "\u8D2D\u4E70\u5931\u8D25"
     - key: ui.shop.sale_ends
-      value: "{0}\u540e\u7ed3\u675f"
+      value: "{0}\u540E\u7ED3\u675F"
     - key: ui.reward.coin
-      value: "\u91d1\u5e01"
+      value: "\u91D1\u5E01"
     - key: ui.menu.start
       value: "\u5F00\u59CB"
     - key: ui.loading.progress
@@ -844,9 +854,13 @@ MonoBehaviour:
     - key: ui.settings.notifications
       value: "\u6BCF\u65E5\u63D0\u9192"
     - key: ui.settings.privacy
-      value: 隐私
+      value: "\u9690\u79C1"
     - key: ui.settings.privacy.manage
-      value: 管理
+      value: "\u7BA1\u7406"
+    - key: ui.settings.restore.claim_ready
+      value: "\u8D2D\u4E70\u5DF2\u6062\u590D\uFF0C\u8BF7\u524D\u5F80\u5546\u5E97\u9886\u53D6\u3002"
+    - key: ui.settings.restore.nothing
+      value: "\u6CA1\u6709\u53EF\u6062\u590D\u7684\u8D2D\u4E70\u3002"
     - key: ui.settings.notifications.status.loading
       value: "\u6B63\u5728\u68C0\u67E5\u63D0\u9192..."
     - key: ui.settings.notifications.status.disabled
@@ -869,7 +883,7 @@ MonoBehaviour:
     displayName: 
     entries:
     - key: ui.tutorial.continue
-      value: どこかをタップして続ける
+      value: "\u3069\u3053\u304B\u3092\u30BF\u30C3\u30D7\u3057\u3066\u7D9A\u3051\u308B"
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -1011,7 +1025,7 @@ MonoBehaviour:
     - key: ui.shop.price.unavailable
       value: "\u4FA1\u683C\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
     - key: ui.shop.claim
-      value: "\u53d7\u3051\u53d6\u308b"
+      value: "\u53D7\u3051\u53D6\u308B"
     - key: ui.shop.status.initializing
       value: "\u8CFC\u5165\u30B5\u30FC\u30D3\u30B9\u3092\u521D\u671F\u5316\u4E2D"
     - key: ui.shop.status.ready
@@ -1039,9 +1053,9 @@ MonoBehaviour:
     - key: ui.shop.status.purchase_failed
       value: "\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
     - key: ui.shop.sale_ends
-      value: "\u6b8b\u308a {0}"
+      value: "\u6B8B\u308A {0}"
     - key: ui.reward.coin
-      value: "\u30b3\u30a4\u30f3"
+      value: "\u30B3\u30A4\u30F3"
     - key: ui.menu.start
       value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.loading.progress
@@ -1118,9 +1132,13 @@ MonoBehaviour:
     - key: ui.settings.notifications
       value: "\u6BCE\u65E5\u306E\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC"
     - key: ui.settings.privacy
-      value: プライバシー
+      value: "\u30D7\u30E9\u30A4\u30D0\u30B7\u30FC"
     - key: ui.settings.privacy.manage
-      value: 管理
+      value: "\u7BA1\u7406"
+    - key: ui.settings.restore.claim_ready
+      value: "\u8CFC\u5165\u3092\u5FA9\u5143\u3057\u307E\u3057\u305F\u3002\u30B7\u30E7\u30C3\u30D7\u3067\u53D7\u3051\u53D6\u3063\u3066\u304F\u3060\u3055\u3044\u3002"
+    - key: ui.settings.restore.nothing
+      value: "\u5FA9\u5143\u3067\u304D\u308B\u8CFC\u5165\u306F\u3042\u308A\u307E\u305B\u3093\u3002"
     - key: ui.settings.notifications.status.loading
       value: "\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u3092\u78BA\u8A8D\u4E2D..."
     - key: ui.settings.notifications.status.disabled
@@ -1143,7 +1161,7 @@ MonoBehaviour:
     displayName: 
     entries:
     - key: ui.tutorial.continue
-      value: 아무 곳이나 탭하여 계속하기
+      value: "\uC544\uBB34 \uACF3\uC774\uB098 \uD0ED\uD558\uC5EC \uACC4\uC18D\uD558\uAE30"
     - key: ui.cloud.local_changes
       value: This device has progress that has not been saved to cloud.
     - key: ui.cloud.first_save_detail
@@ -1285,7 +1303,7 @@ MonoBehaviour:
     - key: ui.shop.price.unavailable
       value: "\uAC00\uACA9\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
     - key: ui.shop.claim
-      value: "\ubc1b\uae30"
+      value: "\uBC1B\uAE30"
     - key: ui.shop.status.initializing
       value: "\uAD6C\uB9E4 \uC11C\uBE44\uC2A4 \uCD08\uAE30\uD654 \uC911"
     - key: ui.shop.status.ready
@@ -1313,9 +1331,9 @@ MonoBehaviour:
     - key: ui.shop.status.purchase_failed
       value: "\uAD6C\uB9E4\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
     - key: ui.shop.sale_ends
-      value: "{0} \ud6c4 \uc885\ub8cc"
+      value: "{0} \uD6C4 \uC885\uB8CC"
     - key: ui.reward.coin
-      value: "\ucf54\uc778"
+      value: "\uCF54\uC778"
     - key: ui.menu.start
       value: "\uC2DC\uC791"
     - key: ui.loading.progress
@@ -1393,9 +1411,14 @@ MonoBehaviour:
     - key: ui.settings.notifications
       value: "\uB9E4\uC77C \uC54C\uB9BC"
     - key: ui.settings.privacy
-      value: 개인정보
+      value: "\uAC1C\uC778\uC815\uBCF4"
     - key: ui.settings.privacy.manage
-      value: 관리
+      value: "\uAD00\uB9AC"
+    - key: ui.settings.restore.claim_ready
+      value: "\uAD6C\uB9E4\uB97C \uBCF5\uC6D0\uD588\uC2B5\uB2C8\uB2E4. \uC0C1\uC810\uC5D0\uC11C
+        \uBC1B\uC544 \uC8FC\uC138\uC694."
+    - key: ui.settings.restore.nothing
+      value: "\uBCF5\uC6D0\uD560 \uAD6C\uB9E4 \uB0B4\uC5ED\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
     - key: ui.settings.notifications.status.loading
       value: "\uC54C\uB9BC\uC744 \uD655\uC778\uD558\uB294 \uC911..."
     - key: ui.settings.notifications.status.disabled

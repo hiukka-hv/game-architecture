@@ -142,6 +142,12 @@ namespace Game.Persistent
             new UnityAnalyticsModule(config, providerFactory)
                 .ConfigureServices(services);
 
+            ITrackingPermission trackingPermission = providerFactory.CreateTrackingPermission();
+            if (trackingPermission != null)
+            {
+                services.AddSingleton(trackingPermission);
+            }
+
             bool hasOperationalPolicy =
                 operationalCollectionEnabled != null;
 

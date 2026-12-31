@@ -48,6 +48,27 @@ consent provider reports `IsPrivacyOptionsRequired` (a GDPR player); pressing it
 Without Advertising, and always in the Editor, the section stays hidden. A game that rebuilds its own Settings popup
 adds `PrivacySettingsView` and `PrivacySettingsPresenterBinder` the same way.
 
+## Restore Purchases in Settings
+
+A Restore Purchases button for a game's Settings popup, next to or instead of the one in the Shop. The Shell's own
+popup does not have it; to add it:
+
+1. Put an `ActionButton` in the popup (`localizationKey` `ui.shop.restore`).
+2. Add `RestorePurchasesView` to `View`: **Row** is the object to hide, which may be the button, and **Restore Button**
+   its `ActionButton`.
+3. Add `RestorePurchasesPresenterBinder` to `MvpScope/Presenter`, assign the view and list the binder in the `ViewRoot`.
+
+| Field of the binder | Meaning |
+| --- | --- |
+| Show On | `AppleOnly` (default) shows the row in iOS and macOS builds, and in the Editor on those build targets; `All` shows it everywhere. |
+| Claim Wait Seconds | How long a restored pack may take to arrive after the store reports success (3). |
+| Messages | The localization keys of the four results. |
+
+While the store answers, the button is busy. The result is an in-app message: packs wait to be claimed, nothing to
+restore, the request is sent (the store did not answer in time, such as during a long sign-in) or it failed. Restored
+packs are not paid here: they wait for [Claim](Persistent/Runtime/IAP/README.md#restored-packs-claim) in the Shop.
+Tests: `RestorePurchasesPresenterTests`.
+
 ## Structure
 
 The shell is the core project's folder under `Assets/Game`. It goes scene, then function, then asset kind, like a
@@ -202,7 +223,9 @@ Player account sign-in, the connectivity check and the Remote Config refresh
 run before `InitializePrivacyConsentGameFlowStep` by decision: the project
 treats them as strictly necessary for operating the game. Analytics,
 Advertising and IAP start only from `StartOptionalServicesGameFlowStep`, after
-consent is resolved. Moving a data-collecting service ahead of the consent
+consent is resolved. When the analytics provider asks for the tracking permission
+(`ITrackingPermission`, such as ATT through Adjust on iOS), the three wait for the
+player's answer or its timeout first. Moving a data-collecting service ahead of the consent
 step requires the same explicit decision.
 
 The reference purchase processor sells packs (`IAPPackPurchaseProcessor`, see

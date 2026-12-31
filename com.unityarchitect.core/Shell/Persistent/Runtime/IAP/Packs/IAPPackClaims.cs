@@ -25,6 +25,17 @@ namespace Game.Persistent.IAP
         /// <summary>A product became claimable or was claimed; the argument is its product id.</summary>
         public event Action<string> Changed;
 
+        public bool HasAny
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _orders.Count > 0;
+                }
+            }
+        }
+
         public bool IsClaimable(string productId)
         {
             lock (_sync)

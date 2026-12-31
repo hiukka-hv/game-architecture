@@ -91,6 +91,16 @@ namespace Game.Flow
                 return;
             }
 
+            ITrackingPermission trackingPermission = _persistentServices.GetService<ITrackingPermission>();
+            if (trackingPermission != null)
+            {
+                await RequestTrackingPermissionAsync(trackingPermission, cancellationToken);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+            }
+
             IAnalyticsService analytics = _persistentServices.GetService<IAnalyticsService>();
             IAdvertisingService advertising = _persistentServices.GetService<IAdvertisingService>();
             IIAPService iap = _persistentServices.GetService<IIAPService>();
@@ -109,6 +119,22 @@ namespace Game.Flow
                 analyticsTask,
                 advertisingTask,
                 iapTask);
+        }
+
+        private async Task RequestTrackingPermissionAsync(ITrackingPermission permission,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                await permission.RequestAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logging.Warning("Asking for the tracking permission failed.", exception);
+            }
         }
 
         private async Task InitializeAnalyticsAsync(

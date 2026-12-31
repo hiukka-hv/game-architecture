@@ -58,6 +58,8 @@ a new device, and after Restore on iOS) and this save has not paid its order, th
   `purchase`. No `iap_purchase`, no server report.
 - Consumables left pending and new purchases are still paid at once. Claims live in memory; the store reports owned
   products again on the next start.
+- `IAPPackClaims.HasAny` is true while any pack waits; the
+  [Restore Purchases button in Settings](../../../README.md#restore-purchases-in-settings) uses it for its message.
 
 ## Shop
 

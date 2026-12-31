@@ -8,5 +8,9 @@ namespace UnityArchitect.Systems.Analytics.Tests
     {
         public override IAnalyticsProvider CreateProvider(IServiceProvider services) =>
             new RecordingAnalyticsProvider();
+
+        public ITrackingPermission TrackingPermission { get; set; }
+
+        public override ITrackingPermission CreateTrackingPermission() => TrackingPermission;
     }
 }

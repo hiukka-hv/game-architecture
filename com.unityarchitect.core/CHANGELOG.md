@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-beta.91]
+
+- A **Restore Purchases** button for a game's Settings popup: `RestorePurchasesView` and
+  `RestorePurchasesPresenterBinder`, by default on Apple stores only. A message says whether restored packs wait to be
+  claimed. The texts are the new keys `ui.settings.restore.claim_ready` and `ui.settings.restore.nothing`: a game with
+  its own localization config adds them. See *Restore Purchases in Settings* in the Shell README.
+- `ITrackingPermission`: an analytics provider can ask for the platform's tracking permission (ATT on iOS) before
+  analytics, ads and IAP start. Nothing is asked unless a provider does; the Adjust bundle has the prompt.
+
 ## [1.0.0-beta.90]
 
 - **Fix:** an iOS build compiles again. The local notification provider used two types that Unity Mobile Notifications
