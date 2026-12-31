@@ -9,12 +9,6 @@ using UnityArchitect.Systems.LocalNotifications;
 using UnityArchitect.Systems.Threading;
 using static UnityArchitect.Core.Async.SafeEventInvoker;
 
-#if UNITYARCHITECT_MOBILE_NOTIFICATIONS && UNITY_ANDROID
-using Unity.Notifications.Android;
-#elif UNITYARCHITECT_MOBILE_NOTIFICATIONS && UNITY_IOS
-using Unity.Notifications.iOS;
-#endif
-
 namespace UnityArchitect.Platforms.Unity.LocalNotifications
 {
 #if UNITYARCHITECT_MOBILE_NOTIFICATIONS

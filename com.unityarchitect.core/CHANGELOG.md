@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.90]
+
+- **Fix:** an iOS build compiles again. The local notification provider used two types that Unity Mobile Notifications
+  2.4 has both in its shared and its iOS API (error CS0104). Notifications work as before.
+
 ## [1.0.0-beta.89]
 
 - **Fix:** an analytics event tracked while the app is paused or loses focus, such as `level_exit`, reaches the
