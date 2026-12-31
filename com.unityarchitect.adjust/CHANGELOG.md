@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-beta.9]
+
+- **Request Tracking Permission** in `AdjustConfig` (off by default) asks for ATT on iOS before Adjust, analytics and ads
+  start, and waits at most `Tracking Permission Timeout Seconds`. An iOS build stops when the Adjust SDK settings have no
+  User Tracking Usage Description. Needs core 1.0.0-beta.91.
+
 ## [1.0.0-beta.8]
 
 - **Fix:** the analytics provider starts on the main thread also when a provider before it failed on another one; its

@@ -74,6 +74,9 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             }
         }
 
+        public static void RequestTrackingPermission(Action<int> callback) =>
+            OnMain("RequestAppTrackingAuthorization", () => AdjustApi.RequestAppTrackingAuthorization(callback));
+
         public void TrackEvent(AdjustEventRequest request)
         {
             var adjustEvent = new AdjustEvent(request.Token)

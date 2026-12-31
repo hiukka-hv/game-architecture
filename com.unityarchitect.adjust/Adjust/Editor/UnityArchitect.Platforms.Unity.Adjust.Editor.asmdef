@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Adjust.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Adjust.Editor",
   "references": [
-    "AdjustSdk.Editor"
+    "AdjustSdk.Editor",
+    "UnityArchitect.Platforms.Unity.Adjust"
   ],
   "includePlatforms": [
     "Editor"
