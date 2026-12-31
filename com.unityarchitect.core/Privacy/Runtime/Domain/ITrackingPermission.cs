@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace UnityArchitect.Systems.Analytics
+namespace UnityArchitect.Systems.Privacy
 {
     /// <summary>
     /// Asks the player for the platform's permission to track, such as App Tracking Transparency on iOS. The app asks

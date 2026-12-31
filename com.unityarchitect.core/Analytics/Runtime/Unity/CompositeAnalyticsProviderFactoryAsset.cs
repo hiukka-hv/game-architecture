@@ -47,20 +47,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             }
         }
 
-        public override ITrackingPermission CreateTrackingPermission()
-        {
-            foreach (UnityAnalyticsProviderFactoryAsset factory in providers)
-            {
-                ITrackingPermission permission = factory != null ? factory.CreateTrackingPermission() : null;
-                if (permission != null)
-                {
-                    return permission;
-                }
-            }
-
-            return null;
-        }
-
         public override void Validate(AnalyticsConfig config)
         {
             ValidateProviders();

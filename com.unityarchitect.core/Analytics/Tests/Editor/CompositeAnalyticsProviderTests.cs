@@ -24,29 +24,6 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
-        public void TrackingPermission_ComesFromTheFirstProviderThatAsksForOne()
-        {
-            var silent = ScriptableObject.CreateInstance<FixedAnalyticsProviderFactoryAsset>();
-            var asking = ScriptableObject.CreateInstance<FixedAnalyticsProviderFactoryAsset>();
-            CompositeAnalyticsProviderFactoryAsset composite =
-                CompositeAnalyticsProviderFactoryAsset.Create(new[] { silent, asking });
-            Assert.That(composite.CreateTrackingPermission(), Is.Null);
-
-            asking.TrackingPermission = new GrantedPermission();
-
-            Assert.That(composite.CreateTrackingPermission(), Is.SameAs(asking.TrackingPermission));
-            UnityEngine.Object.DestroyImmediate(composite);
-            UnityEngine.Object.DestroyImmediate(asking);
-            UnityEngine.Object.DestroyImmediate(silent);
-        }
-
-        private sealed class GrantedPermission : ITrackingPermission
-        {
-            public Task RequestAsync(System.Threading.CancellationToken cancellationToken = default) =>
-                Task.CompletedTask;
-        }
-
-        [Test]
         public async Task Send_WhenOneProviderFails_TheOtherGetsEachEventOnceAndTheFailingOneCatchesUp()
         {
             CompositeAnalyticsProvider composite = await StartedAsync();

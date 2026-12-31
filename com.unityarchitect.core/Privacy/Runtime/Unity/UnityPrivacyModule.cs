@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Systems.Privacy;
+using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Privacy
 {
@@ -15,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         private readonly UnityPrivacyConsentProviderFactoryAsset
             _providerFactory;
         private readonly bool _consentFlowEnabled;
+        private readonly ITrackingPermission _trackingPermission;
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -29,6 +31,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             _catalog = configuration.Catalog;
             _providerFactory = configuration.ProviderFactory;
             _consentFlowEnabled = configuration.ConsentFlowEnabled;
+            _trackingPermission = CreateTrackingPermission(configuration, Application.platform);
         }
 
         public UnityPrivacyModule(
@@ -67,7 +70,20 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                         $"Privacy consent provider factory " +
                         $"'{_providerFactory.name}' returned no provider."));
 
+            if (_trackingPermission != null)
+            {
+                services.AddSingleton(_trackingPermission);
+            }
+
             new PrivacyModule().ConfigureServices(services);
+        }
+
+        internal static ITrackingPermission CreateTrackingPermission(PrivacyConfiguration configuration,
+            RuntimePlatform platform)
+        {
+            return configuration.AskTrackingPermission && platform == RuntimePlatform.IPhonePlayer
+                ? new IosTrackingPermission(TimeSpan.FromSeconds(configuration.TrackingPermissionTimeoutSeconds))
+                : null;
         }
     }
 }

@@ -24,12 +24,32 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         [SerializeField]
         private UnityPrivacyConsentProviderFactoryAsset providerFactory;
 
+        [Header("iOS tracking permission (ATT)")]
+        [Tooltip("Ask the player for Apple's tracking permission before ads and analytics start. Leave it off when " +
+            "an ads SDK asks by itself, such as with the AppLovin MAX consent flow on.")]
+        [SerializeField]
+        private bool askTrackingPermission;
+
+        [Tooltip("Why the app asks, shown in Apple's prompt. An iOS build stops when the prompt is on without it.")]
+        [SerializeField, TextArea(2, 4)]
+        private string trackingUsageDescription = string.Empty;
+
+        [Tooltip("The longest ads and analytics wait for the player's answer.")]
+        [SerializeField, Min(1)]
+        private int trackingPermissionTimeoutSeconds = 60;
+
         public bool ConsentFlowEnabled => consentFlowEnabled;
 
         public PrivacyConsentCatalog Catalog => catalog;
 
         public UnityPrivacyConsentProviderFactoryAsset ProviderFactory =>
             providerFactory;
+
+        public bool AskTrackingPermission => askTrackingPermission;
+
+        public string TrackingUsageDescription => trackingUsageDescription;
+
+        public int TrackingPermissionTimeoutSeconds => trackingPermissionTimeoutSeconds;
 
         public void Validate()
         {

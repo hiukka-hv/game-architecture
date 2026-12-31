@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-beta.92]
+
+- The iOS tracking permission (ATT) is part of Privacy, not of Adjust: turn on *Ask Tracking Permission* in
+  `PrivacyConfiguration` and write *Tracking Usage Description*. The build writes the text to `Info.plist` and stops when
+  it is empty. Off by default; Android does not change. Adds Unity's `com.unity.ads.ios-support` 1.3.0.
+- **Breaking:** `UnityAnalyticsProviderFactoryAsset.CreateTrackingPermission` from beta.91 is gone, and
+  `ITrackingPermission` moved to `UnityArchitect.Systems.Privacy`. With the Adjust bundle, take 1.0.0-beta.10 with it;
+  beta.9 does not compile with this version.
+
 ## [1.0.0-beta.91]
 
 - A **Restore Purchases** button for a game's Settings popup: `RestorePurchasesView` and

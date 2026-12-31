@@ -177,6 +177,29 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     _configuration.ConsentFlowEnabled
                         ? MessageType.Info
                         : MessageType.Warning);
+                DrawTrackingPermission(serialized);
+            }
+        }
+
+        private static void DrawTrackingPermission(SerializedObject serialized)
+        {
+            SerializedProperty asks = serialized.FindProperty("askTrackingPermission");
+            SerializedProperty description = serialized.FindProperty("trackingUsageDescription");
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                EditorGUILayout.PropertyField(asks);
+                if (asks.boolValue)
+                {
+                    EditorGUILayout.PropertyField(description);
+                    EditorGUILayout.PropertyField(serialized.FindProperty("trackingPermissionTimeoutSeconds"));
+                }
+
+                serialized.ApplyModifiedProperties();
+            }
+
+            if (asks.boolValue && string.IsNullOrWhiteSpace(description.stringValue))
+            {
+                EditorGUILayout.HelpBox("Write why the app asks; an iOS build stops without it.", MessageType.Error);
             }
         }
 

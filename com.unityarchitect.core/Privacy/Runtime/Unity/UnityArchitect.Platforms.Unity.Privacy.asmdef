@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Privacy"
+    "UnityArchitect.Systems.Privacy",
+    "Unity.Advertisement.IosSupport"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

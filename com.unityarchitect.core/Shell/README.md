@@ -223,8 +223,8 @@ Player account sign-in, the connectivity check and the Remote Config refresh
 run before `InitializePrivacyConsentGameFlowStep` by decision: the project
 treats them as strictly necessary for operating the game. Analytics,
 Advertising and IAP start only from `StartOptionalServicesGameFlowStep`, after
-consent is resolved. When the analytics provider asks for the tracking permission
-(`ITrackingPermission`, such as ATT through Adjust on iOS), the three wait for the
+consent is resolved. When `PrivacyConfiguration` asks for the iOS tracking permission
+([ATT](../../UnityArchitect/Modules/Privacy/README.md#ios-tracking-permission-att)), the three wait for the
 player's answer or its timeout first. Moving a data-collecting service ahead of the consent
 step requires the same explicit decision.
 

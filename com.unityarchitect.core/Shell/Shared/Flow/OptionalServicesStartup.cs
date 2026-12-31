@@ -8,6 +8,7 @@ using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
 using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Privacy;
 
 namespace Game.Flow
 {
