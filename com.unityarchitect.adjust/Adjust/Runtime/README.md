@@ -35,24 +35,9 @@ after an await) is queued on the SDK's dispatcher, and a call that fails is logg
 
 Adjust starts only when analytics collection is first allowed (after the game's consent step), and turning
 collection off disables it. Before that, ad revenue and events are skipped and purchase reports wait in the IAP report
-queue.
-
-## iOS tracking permission (ATT)
-
-Without it iOS gives no advertising id (IDFA). To ask the player:
-
-1. In `AdjustConfig`, turn on **Request Tracking Permission**. Assign that config to the Adjust analytics provider asset,
-   also when the scene has the Adjust Services installer.
-2. In `Assets/Adjust/Resources/AdjustSettings.asset`, write the **User Tracking Usage Description** (the text iOS shows in
-   the prompt) and keep the App Tracking Transparency framework on. An iOS build stops when either is missing.
-
-The app asks on its first start after loading, before Adjust, analytics, ads and IAP start, so the first ad request
-already follows the answer. iOS shows the prompt once; later starts go on at once. When the player says no, everything
-still runs, without the IDFA. `Tracking Permission Timeout Seconds` (60) is the longest the start waits. Android and the
-Editor never ask.
-
-Use one owner for the prompt: with the AppLovin MAX consent flow on, MAX asks on iOS itself, so leave this off.
-`ATT Consent Waiting Seconds` is for that case: Adjust itself then holds its first session until the player answers.
+queue. Apple's tracking prompt (ATT) is not Adjust's: the app asks for it before Adjust starts, see
+[iOS tracking permission](../../../Modules/Privacy/README.md#ios-tracking-permission-att). `ATT Consent Waiting Seconds`
+is for a prompt that comes later from another SDK: Adjust then holds its first session until the player answers.
 
 ## Setup
 

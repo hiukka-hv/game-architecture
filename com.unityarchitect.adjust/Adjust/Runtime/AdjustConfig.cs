@@ -58,14 +58,6 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         [SerializeField, Min(0), Tooltip("iOS: seconds Adjust waits for the ATT answer before its first session.")]
         private int attConsentWaitingSeconds;
 
-        [SerializeField, Tooltip("iOS: ask the player for the tracking permission (ATT) before Adjust, analytics and " +
-            "ads start. Needs a User Tracking Usage Description in the Adjust SDK settings (AdjustSettings).")]
-        private bool requestTrackingPermission;
-
-        [SerializeField, Min(1), Tooltip("iOS: seconds analytics and ads wait for the ATT answer before they start " +
-            "without it.")]
-        private int trackingPermissionTimeoutSeconds = 60;
-
         [SerializeField, Tooltip("Analytics events also sent to Adjust. Events not listed are not sent.")]
         private List<EventToken> eventTokens = new List<EventToken>();
 
@@ -98,8 +90,6 @@ namespace UnityArchitect.Platforms.Unity.Adjust
         public AdjustBuildEnvironment Environment => environment;
         public AdjustSdkLogLevel LogLevel => logLevel;
         public int AttConsentWaitingSeconds => attConsentWaitingSeconds;
-        public bool RequestTrackingPermission => requestTrackingPermission;
-        public int TrackingPermissionTimeoutSeconds => trackingPermissionTimeoutSeconds;
         public string PurchaseEventToken => purchaseEventToken;
         public bool AttributionUserProperties => attributionUserProperties;
         public int UserPropertyValueLength => userPropertyValueLength;

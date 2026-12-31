@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.0-beta.10]
+
+- **Request Tracking Permission** and its timeout, added in beta.9, are gone: the prompt (ATT) is the app's, so it is now
+  *Ask Tracking Permission* in the core's `PrivacyConfiguration` (core 1.0.0-beta.92). Adjust starts after the answer.
+
 ## [1.0.0-beta.9]
 
 - **Request Tracking Permission** in `AdjustConfig` (off by default) asks for ATT on iOS before Adjust, analytics and ads

@@ -32,16 +32,6 @@ namespace UnityArchitect.Platforms.Unity.Adjust
             return new AdjustAnalyticsProvider(runtime, () => CreateCompanions(services, runtime));
         }
 
-        public override ITrackingPermission CreateTrackingPermission()
-        {
-            bool asks = settings != null && settings.RequestTrackingPermission &&
-                Application.platform == RuntimePlatform.IPhonePlayer;
-            return asks
-                ? new AdjustTrackingPermission(UnityAdjustSdk.RequestTrackingPermission,
-                    TimeSpan.FromSeconds(settings.TrackingPermissionTimeoutSeconds))
-                : null;
-        }
-
         // Without the installer, the provider runs what the installer would: ad revenue and attribution tracking.
         private static IEnumerable<ISceneServiceLifetime> CreateCompanions(IServiceProvider services,
             AdjustRuntime runtime)
